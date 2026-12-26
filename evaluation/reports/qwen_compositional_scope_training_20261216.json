@@ -1,0 +1,180 @@
+{
+  "model": "qwen4-35b-a3b",
+  "prompt": "Return JSON only, exactly eight examples. Teach these surface variants in paired contrastive examples: (A) I doubt P and I doubt that P, family UNCERTAIN_DOUBT; (B) Honestly, I doubt that P, same family, Honestly is an introductory modifier; (C) It is untrue that P and It’s untrue that P, family DENIAL_UNTRUE; (D) I can’t confirm that P and I can’t confirm whether P, family UNCERTAIN_CANNOT_CONFIRM. Give two different propositions for each family+surface variant. Include ASCII and curly apostrophes. At least two propositions concern arbitrary subjects and unfamiliar noun zorp. Each row has family, proposition, assertion exactly equal proposition, wrapped exact sentence, commitment uncertain or denial, source speaker, and a short explanation. Each wrapped contains the proposition once. Schema {\"examples\":[{\"family\":\"...\",\"proposition\":\"...\",\"assertion\":\"...\",\"wrapped\":\"...\",\"commitment\":\"uncertain|denial\",\"source\":\"speaker\",\"explanation\":\"...\"}]}. No other prose.",
+  "response": "{\"examples\":[{\"family\":\"UNCERTAIN_DOUBT\",\"proposition\":\"the zorp is a reliable source\",\"assertion\":\"the zorp is a reliable source\",\"wrapped\":\"I doubt the zorp is a reliable source.\",\"commitment\":\"uncertain\",\"source\":\"Dr. Maren\",\"explanation\":\"Bare-clause complement without 'that'; speaker signals low confidence in the proposition.\"},{\"family\":\"UNCERTAIN_DOUBT\",\"proposition\":\"the zorp is a reliable source\",\"assertion\":\"the zorp is a reliable source\",\"wrapped\":\"I doubt that the zorp is a reliable source.\",\"commitment\":\"uncertain\",\"source\":\"Dr. Maren\",\"explanation\":\"Complement introduced by 'that'; semantically equivalent to the bare-clause variant, same uncertainty commitment.\"},{\"family\":\"UNCERTAIN_DOUBT\",\"proposition\":\"the shipment arrived before midnight\",\"assertion\":\"the shipment arrived before midnight\",\"wrapped\":\"I doubt the shipment arrived before midnight.\",\"commitment\":\"uncertain\",\"source\":\"Logistics clerk Patel\",\"explanation\":\"Bare-clause form; speaker is skeptical about a specific factual claim.\"},{\"family\":\"UNCERTAIN_DOUBT\",\"proposition\":\"the shipment arrived before midnight\",\"assertion\":\"the shipment arrived before midnight\",\"wrapped\":\"I doubt that the shipment arrived before midnight.\",\"commitment\":\"uncertain\",\"source\":\"Logistics clerk Patel\",\"explanation\":\"That-clause variant; identical truth-conditional content, slightly more formal register.\"},{\"family\":\"UNCERTAIN_DOUBT\",\"proposition\":\"the zorp was designed by a committee\",\"assertion\":\"the zorp was designed by a committee\",\"wrapped\":\"Honestly, I doubt the zorp was designed by a committee.\",\"commitment\":\"uncertain\",\"source\":\"Reviewer Okafor\",\"explanation\":\"Introductory modifier 'Honestly' adds speaker stance; bare-clause complement follows.\"},{\"family\":\"UNCERTAIN_DOUBT\",\"proposition\":\"the zorp was designed by a committee\",\"assertion\":\"the zorp was designed by a committee\",\"wrapped\":\"Honestly, I doubt that the zorp was designed by a committee.\",\"commitment\":\"uncertain\",\"source\":\"Reviewer Okafor\",\"explanation\":\"Introductory modifier 'Honestly' with that-clause; the modifier is an epistemic stance marker, not part of the embedded proposition.\"},{\"family\":\"UNCERTAIN_DOUBT\",\"proposition\":\"the witness saw the entire event\",\"assertion\":\"the witness saw the entire event\",\"wrapped\":\"Honestly, I doubt the witness saw the entire event.\",\"commitment\":\"uncertain\",\"source\":\"Attorney Liu\",\"explanation\":\"Bare-clause complement after 'Honestly, I doubt'; speaker expresses skepticism about witness testimony.\"},{\"family\":\"UNCERTAIN_DOUBT\",\"proposition\":\"the witness saw the entire event\",\"assertion\":\"the witness saw the entire event\",\"wrapped\":\"Honestly, I doubt that the witness saw the entire event.\",\"commitment\":\"uncertain\",\"source\":\"Attorney Liu\",\"explanation\":\"That-clause variant with introductory modifier; same commitment level, marginally more explicit subordination.\"},{\"family\":\"DENIAL_UNTRUE\",\"proposition\":\"the contract was signed voluntarily\",\"assertion\":\"the contract was signed voluntarily\",\"wrapped\":\"It is untrue that the contract was signed voluntarily.\",\"commitment\":\"denial\",\"source\":\"Complainant Reyes\",\"explanation\":\"Full form 'It is untrue'; speaker categorically denies the proposition.\"},{\"family\":\"DENIAL_UNTRUE\",\"proposition\":\"the contract was signed voluntarily\",\"assertion\":\"the contract was signed voluntarily\",\"wrapped\":\"It\\u2019s untrue that the contract was signed voluntarily.\",\"commitment\":\"denial\",\"source\":\"Complainant Reyes\",\"explanation\":\"Contracted form with curly apostrophe; identical denial force, more colloquial register.\"},{\"family\":\"DENIAL_UNTRUE\",\"proposition\":\"the zorp was ever used for navigation\",\"assertion\":\"the zorp was ever used for navigation\",\"wrapped\":\"It is untrue that the zorp was ever used for navigation.\",\"commitment\":\"denial\",\"source\":\"Archivist Holm\",\"explanation\":\"Full form; speaker denies a historical claim about an unfamiliar noun.\"},{\"family\":\"DENIAL_UNTRUE\",\"proposition\":\"the zorp was ever used for navigation\",\"assertion\":\"the zorp was ever used for navigation\",\"wrapped\":\"It\\u2019s untrue that the zorp was ever used for navigation.\",\"commitment\":\"denial\",\"source\":\"Archivist Holm\",\"explanation\":\"Contracted variant with curly apostrophe; same categorical denial, informal spoken style.\"},{\"family\":\"DENIAL_UNTRUE\",\"proposition\":\"the manager approved the overtime request\",\"assertion\":\"the manager approved the overtime request\",\"wrapped\":\"It is untrue that the manager approved the overtime request.\",\"commitment\":\"denial\",\"source\":\"Employee Torres\",\"explanation\":\"Full form; speaker flatly denies a specific workplace assertion.\"},{\"family\":\"DENIAL_UNTRUE\",\"proposition\":\"the manager approved the overtime request\",\"assertion\":\"the manager approved the overtime request\",\"wrapped\":\"It\\u2019s untrue that the manager approved the overtime request.\",\"commitment\":\"denial\",\"source\":\"Employee Torres\",\"explanation\":\"Contracted form; same denial content, reduced phonological form typical of casual speech.\"},{\"family\":\"UNCERTAIN_CANNOT_CONFIRM\",\"proposition\":\"the zorp was manufactured in 1987\",\"assertion\":\"the zorp was manufactured in 1987\",\"wrapped\":\"I can\\u2019t confirm that the zorp was manufactured in 1987.\",\"commitment\":\"uncertain\",\"source\":\"Curator Adeyemi\",\"explanation\":\"That-clause complement; speaker lacks evidence to verify the claim about an unfamiliar noun.\"},{\"family\":\"UNCERTAIN_CANNOT_CONFIRM\",\"proposition\":\"the zorp was manufactured in 1987\",\"assertion\":\"the zorp was manufactured in 1987\",\"wrapped\":\"I can\\u2019t confirm whether the zorp was manufactured in 1987.\",\"commitment\":\"uncertain\",\"source\":\"Curator Adeyemi\",\"explanation\":\"Whether-clause complement; frames the proposition as an open question rather than a single claim.\"},{\"family\":\"UNCERTAIN_CANNOT_CONFIRM\",\"proposition\":\"the suspect left the building at dawn\",\"assertion\":\"the suspect left the building at dawn\",\"wrapped\":\"I can\\u2019t confirm that the suspect left the building at dawn.\",\"commitment\":\"uncertain\",\"source\":\"Detective Marsh\",\"explanation\":\"That-clause form; speaker states inability to verify a specific factual assertion.\"},{\"family\":\"UNCERTAIN_CANNOT_CONFIRM\",\"proposition\":\"the suspect left the building at dawn\",\"assertion\":\"the suspect left the building at dawn\",\"wrapped\":\"I can\\u2019t confirm whether the suspect left the building at dawn.\",\"commitment\":\"uncertain\",\"source\":\"Detective Marsh\",\"explanation\":\"Whether-clause variant; same epistemic gap, but the complement is framed as an unresolved yes/no question.\"}]}",
+  "usage": {
+    "prompt_tokens": 255,
+    "completion_tokens": 1448
+  },
+  "finish_reason": "stop",
+  "elapsed_seconds": 16.475,
+  "journal": "evaluation/reports/qwen_compositional_scope_training_20261216-calls.jsonl",
+  "parse_status": "complete_with_count_deviation",
+  "parse_error": "",
+  "parse_note": "Qwen returned 18 rows instead of requested 8. All are retained; evaluator validates proposition alignment and per-surface support before acquisition.",
+  "example_count": 18,
+  "examples": [
+    {
+      "family": "UNCERTAIN_DOUBT",
+      "proposition": "the zorp is a reliable source",
+      "assertion": "the zorp is a reliable source",
+      "wrapped": "I doubt the zorp is a reliable source.",
+      "commitment": "uncertain",
+      "source": "Dr. Maren",
+      "explanation": "Bare-clause complement without 'that'; speaker signals low confidence in the proposition."
+    },
+    {
+      "family": "UNCERTAIN_DOUBT",
+      "proposition": "the zorp is a reliable source",
+      "assertion": "the zorp is a reliable source",
+      "wrapped": "I doubt that the zorp is a reliable source.",
+      "commitment": "uncertain",
+      "source": "Dr. Maren",
+      "explanation": "Complement introduced by 'that'; semantically equivalent to the bare-clause variant, same uncertainty commitment."
+    },
+    {
+      "family": "UNCERTAIN_DOUBT",
+      "proposition": "the shipment arrived before midnight",
+      "assertion": "the shipment arrived before midnight",
+      "wrapped": "I doubt the shipment arrived before midnight.",
+      "commitment": "uncertain",
+      "source": "Logistics clerk Patel",
+      "explanation": "Bare-clause form; speaker is skeptical about a specific factual claim."
+    },
+    {
+      "family": "UNCERTAIN_DOUBT",
+      "proposition": "the shipment arrived before midnight",
+      "assertion": "the shipment arrived before midnight",
+      "wrapped": "I doubt that the shipment arrived before midnight.",
+      "commitment": "uncertain",
+      "source": "Logistics clerk Patel",
+      "explanation": "That-clause variant; identical truth-conditional content, slightly more formal register."
+    },
+    {
+      "family": "UNCERTAIN_DOUBT",
+      "proposition": "the zorp was designed by a committee",
+      "assertion": "the zorp was designed by a committee",
+      "wrapped": "Honestly, I doubt the zorp was designed by a committee.",
+      "commitment": "uncertain",
+      "source": "Reviewer Okafor",
+      "explanation": "Introductory modifier 'Honestly' adds speaker stance; bare-clause complement follows."
+    },
+    {
+      "family": "UNCERTAIN_DOUBT",
+      "proposition": "the zorp was designed by a committee",
+      "assertion": "the zorp was designed by a committee",
+      "wrapped": "Honestly, I doubt that the zorp was designed by a committee.",
+      "commitment": "uncertain",
+      "source": "Reviewer Okafor",
+      "explanation": "Introductory modifier 'Honestly' with that-clause; the modifier is an epistemic stance marker, not part of the embedded proposition."
+    },
+    {
+      "family": "UNCERTAIN_DOUBT",
+      "proposition": "the witness saw the entire event",
+      "assertion": "the witness saw the entire event",
+      "wrapped": "Honestly, I doubt the witness saw the entire event.",
+      "commitment": "uncertain",
+      "source": "Attorney Liu",
+      "explanation": "Bare-clause complement after 'Honestly, I doubt'; speaker expresses skepticism about witness testimony."
+    },
+    {
+      "family": "UNCERTAIN_DOUBT",
+      "proposition": "the witness saw the entire event",
+      "assertion": "the witness saw the entire event",
+      "wrapped": "Honestly, I doubt that the witness saw the entire event.",
+      "commitment": "uncertain",
+      "source": "Attorney Liu",
+      "explanation": "That-clause variant with introductory modifier; same commitment level, marginally more explicit subordination."
+    },
+    {
+      "family": "DENIAL_UNTRUE",
+      "proposition": "the contract was signed voluntarily",
+      "assertion": "the contract was signed voluntarily",
+      "wrapped": "It is untrue that the contract was signed voluntarily.",
+      "commitment": "denial",
+      "source": "Complainant Reyes",
+      "explanation": "Full form 'It is untrue'; speaker categorically denies the proposition."
+    },
+    {
+      "family": "DENIAL_UNTRUE",
+      "proposition": "the contract was signed voluntarily",
+      "assertion": "the contract was signed voluntarily",
+      "wrapped": "It’s untrue that the contract was signed voluntarily.",
+      "commitment": "denial",
+      "source": "Complainant Reyes",
+      "explanation": "Contracted form with curly apostrophe; identical denial force, more colloquial register."
+    },
+    {
+      "family": "DENIAL_UNTRUE",
+      "proposition": "the zorp was ever used for navigation",
+      "assertion": "the zorp was ever used for navigation",
+      "wrapped": "It is untrue that the zorp was ever used for navigation.",
+      "commitment": "denial",
+      "source": "Archivist Holm",
+      "explanation": "Full form; speaker denies a historical claim about an unfamiliar noun."
+    },
+    {
+      "family": "DENIAL_UNTRUE",
+      "proposition": "the zorp was ever used for navigation",
+      "assertion": "the zorp was ever used for navigation",
+      "wrapped": "It’s untrue that the zorp was ever used for navigation.",
+      "commitment": "denial",
+      "source": "Archivist Holm",
+      "explanation": "Contracted variant with curly apostrophe; same categorical denial, informal spoken style."
+    },
+    {
+      "family": "DENIAL_UNTRUE",
+      "proposition": "the manager approved the overtime request",
+      "assertion": "the manager approved the overtime request",
+      "wrapped": "It is untrue that the manager approved the overtime request.",
+      "commitment": "denial",
+      "source": "Employee Torres",
+      "explanation": "Full form; speaker flatly denies a specific workplace assertion."
+    },
+    {
+      "family": "DENIAL_UNTRUE",
+      "proposition": "the manager approved the overtime request",
+      "assertion": "the manager approved the overtime request",
+      "wrapped": "It’s untrue that the manager approved the overtime request.",
+      "commitment": "denial",
+      "source": "Employee Torres",
+      "explanation": "Contracted form; same denial content, reduced phonological form typical of casual speech."
+    },
+    {
+      "family": "UNCERTAIN_CANNOT_CONFIRM",
+      "proposition": "the zorp was manufactured in 1987",
+      "assertion": "the zorp was manufactured in 1987",
+      "wrapped": "I can’t confirm that the zorp was manufactured in 1987.",
+      "commitment": "uncertain",
+      "source": "Curator Adeyemi",
+      "explanation": "That-clause complement; speaker lacks evidence to verify the claim about an unfamiliar noun."
+    },
+    {
+      "family": "UNCERTAIN_CANNOT_CONFIRM",
+      "proposition": "the zorp was manufactured in 1987",
+      "assertion": "the zorp was manufactured in 1987",
+      "wrapped": "I can’t confirm whether the zorp was manufactured in 1987.",
+      "commitment": "uncertain",
+      "source": "Curator Adeyemi",
+      "explanation": "Whether-clause complement; frames the proposition as an open question rather than a single claim."
+    },
+    {
+      "family": "UNCERTAIN_CANNOT_CONFIRM",
+      "proposition": "the suspect left the building at dawn",
+      "assertion": "the suspect left the building at dawn",
+      "wrapped": "I can’t confirm that the suspect left the building at dawn.",
+      "commitment": "uncertain",
+      "source": "Detective Marsh",
+      "explanation": "That-clause form; speaker states inability to verify a specific factual assertion."
+    },
+    {
+      "family": "UNCERTAIN_CANNOT_CONFIRM",
+      "proposition": "the suspect left the building at dawn",
+      "assertion": "the suspect left the building at dawn",
+      "wrapped": "I can’t confirm whether the suspect left the building at dawn.",
+      "commitment": "uncertain",
+      "source": "Detective Marsh",
+      "explanation": "Whether-clause variant; same epistemic gap, but the complement is framed as an unresolved yes/no question."
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+# Periodic autonomous causal localisation and bounded repair (USER timer).
+#
+# Runs the bounded oneshot service every 60 seconds. It is idempotent:
+# unchanged worker/curiosity/experiments/evidence digest produces an idle
+# cycle with zero forks and no generation. New evidence or retained graph
+# result produces only the relevant bounded work; STOP flags (own or any
+# upstream) fail closed with exit 4. It never applies a repair to the live
+# worker; apply-worker and timer enablement remain explicit review steps.
+#
+# Enable only after explicit review (not enabled by this work):
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-autonomous-causal-investigator.timer
+#   systemctl --user list-timers ocelot-autonomous-causal-investigator.timer
+
+[Unit]
+Description=Run Ocelot autonomous causal investigator periodically
+
+[Timer]
+OnBootSec=70s
+OnUnitActiveSec=60s
+AccuracySec=5s
+Persistent=true
+Unit=ocelot-autonomous-causal-investigator.service
+
+[Install]
+WantedBy=timers.target

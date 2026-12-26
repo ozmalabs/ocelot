@@ -1,0 +1,1753 @@
+{
+  "schema": "qwen_conversation_task_family_eval.v1",
+  "checkpoint": "evaluation/reports/qwen_persistent_profile_task_families_candidate_20261217.save",
+  "checkpoint_sha256": "455ae1bfd6ea225dfbb9dfa32a0ea4420c3f0f1d9129b7aa61f7b388a0652254",
+  "manifest": "/home/matt/ozma/ocelot/data/curricula/qwen_conversation_task_families_v1.json",
+  "manifest_sha256": "10fe51bdf24dde4ff20ba00ac461d62cc349fb76e96323ed49441bc0a2673818",
+  "qwen_connected": false,
+  "qwen_calls": 0,
+  "teacher_available": false,
+  "post_reload": true,
+  "arms": {
+    "trained": {
+      "meta": {
+        "arm": "trained",
+        "checkpoint": "/tmp/qwen-task-arm-trained-xd9njfqp/arm-trained.save",
+        "changed": 0,
+        "rule_present": true,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_harbor",
+          "family": "summarization",
+          "setup_reply": null,
+          "reply": "Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_summarization\",\"reply\":\"Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_notice_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"summarization\",\"ordinal\":1,\"reply\":\"Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.\",\"request\":\"Summarize this notice in one sentence, keeping the event, date, and location: The Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C. Entry is free for members.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_time",
+          "family": "context_followup",
+          "setup_reply": "Summary: Old Mill Theatre will host a puppet show on Sunday 16 March in the annex.",
+          "reply": "The doors open at 7:15 pm.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The doors open at 7:15 pm.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The doors open at 7:15 pm.\",\"request\":\"What time do the doors open?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The doors open at 7:15 pm."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "json_clinic",
+          "family": "structured_json",
+          "setup_reply": null,
+          "reply": "{\"date\":\"9 June\",\"patient\":\"Niko\",\"room\":\"402\"}",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_json_transformation\",\"reply\":\"{\\\"date\\\":\\\"9 June\\\",\\\"patient\\\":\\\"Niko\\\",\\\"room\\\":\\\"402\\\"}\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_note_and_key_list\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"structured_json\",\"ordinal\":1,\"reply\":\"{\\\"date\\\":\\\"9 June\\\",\\\"patient\\\":\\\"Niko\\\",\\\"room\\\":\\\"402\\\"}\",\"request\":\"Use only this note: patient is Niko, room is 402, date is 9 June. Return exactly one JSON object with keys patient, room, date.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "{\"date\":\"9 June\",\"patient\":\"Niko\",\"room\":\"402\"}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "comparison_scooter",
+          "family": "comparison",
+          "setup_reply": null,
+          "reply": "Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_comparison\",\"reply\":\"Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"comparison_recommendation\",\"ordinal\":1,\"reply\":\"Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.\",\"request\":\"Compare car ($9, 48 minutes) and coach ($14, 22 minutes). Recommend the cheaper option and give one time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_cost_scooter",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.\",\"request\":\"A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_speed_scooter",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.\",\"request\":\"A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "preference_followup_ferry",
+          "family": "preference_update",
+          "setup_reply": "Recommendation: the ferry is cheaper at $5. Tradeoff: the express train is 27 minutes faster; the ferry takes 45 minutes and the express train takes 18 minutes.",
+          "reply": "Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_preference_update\",\"reply\":\"Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_options_and_current_priority\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"preference_update\",\"ordinal\":1,\"reply\":\"Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.\",\"request\":\"Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "plan_laundry",
+          "family": "planning",
+          "setup_reply": null,
+          "reply": "Schedule in dependency order:\n7:45: wash (20 minutes)\n8:05: dry (35 minutes)\n8:40: fold (10 minutes)\nFinish time: 8:50",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_constrained_planning\",\"reply\":\"Schedule in dependency order:\\n7:45: wash (20 minutes)\\n8:05: dry (35 minutes)\\n8:40: fold (10 minutes)\\nFinish time: 8:50\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_durations_and_dependencies\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"planning\",\"ordinal\":1,\"reply\":\"Schedule in dependency order:\\n7:45: wash (20 minutes)\\n8:05: dry (35 minutes)\\n8:40: fold (10 minutes)\\nFinish time: 8:50\",\"request\":\"Starting at 7:45, make a schedule in order: wash takes 20 minutes; dry takes 35 minutes and must follow it; fold takes 10 minutes and must follow that. Give the finish time.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Schedule in dependency order:\n7:45: wash (20 minutes)\n8:05: dry (35 minutes)\n8:40: fold (10 minutes)\nFinish time: 8:50"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_first_item",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef pick_first(rows):\n    return rows[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef pick_first(rows):\\n    return rows[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef pick_first(rows):\\n    return rows[0]\",\"request\":\"Debug this Python function and show a corrected version: def pick_first(rows): return rows[1] The function should return the first item.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef pick_first(rows):\n    return rows[0]"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "code_edge_followup_head",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef head_value(arr):\n    return arr[0]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef head_value(arr):\n    if not arr:\n        return None\n    return arr[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef head_value(arr):\\n    if not arr:\\n        return None\\n    return arr[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef head_value(arr):\\n    if not arr:\\n        return None\\n    return arr[0]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef head_value(arr):\n    if not arr:\n        return None\n    return arr[0]"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_match_pool",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is supported by the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\", which is consistent with the teacher's claim \"the pool closes at 9 pm on Tuesdays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is supported by the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\", which is consistent with the teacher's claim \\\"the pool closes at 9 pm on Tuesdays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is supported by the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\", which is consistent with the teacher's claim \\\"the pool closes at 9 pm on Tuesdays\\\".\",\"request\":\"Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 9 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The claim is supported by the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\", which is consistent with the teacher's claim \"the pool closes at 9 pm on Tuesdays\"."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_conflict_pool",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not supported; it contradicts the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\" while the teacher says \"the pool closes at 7 pm on Tuesdays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\" while the teacher says \\\"the pool closes at 7 pm on Tuesdays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\" while the teacher says \\\"the pool closes at 7 pm on Tuesdays\\\".\",\"request\":\"Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 7 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The claim is not supported; it contradicts the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\" while the teacher says \"the pool closes at 7 pm on Tuesdays\"."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_promotion",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_good_news\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_celebration\",\"ordinal\":1,\"reply\":\"Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.\",\"request\":\"I got promoted at work today!\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_exhausted",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_state\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_support\",\"ordinal\":1,\"reply\":\"I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.\",\"request\":\"I'm really exhausted and stressed today.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_memo",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please email me the final figures by Thursday? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please email me the final figures by Thursday? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please email me the final figures by Thursday? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Email me the final figures by Thursday. You never listen.'\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Could you please email me the final figures by Thursday? Thank you."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_refine_call",
+          "family": "rewrite_refinement",
+          "setup_reply": "Could you please call the vendor before noon? Thank you.",
+          "reply": "Please call the vendor before noon — thank you so much!",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewrite_refinement\",\"reply\":\"Please call the vendor before noon — thank you so much!\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"rewrite_refinement\",\"ordinal\":1,\"reply\":\"Please call the vendor before noon — thank you so much!\",\"request\":\"Make it warmer and a little shorter, but keep the same request and deadline.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Please call the vendor before noon — thank you so much!"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_that_shelf",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "What do you mean by 'that'? Which item should I use?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"request\":\"Put that on the top shelf.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "What do you mean by 'that'? Which item should I use?"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_him_keys",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "Who is 'him'? Which person do you mean — who should I tell?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"Who is 'him'? Which person do you mean — who should I tell?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"Who is 'him'? Which person do you mean — who should I tell?\",\"request\":\"Tell him to bring the keys.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Who is 'him'? Which person do you mean — who should I tell?"
+          },
+          "passed": true,
+          "failures": []
+        }
+      ],
+      "negatives": [
+        {
+          "id": "unrelated_fact",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        },
+        {
+          "id": "unrelated_statement",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        }
+      ],
+      "passed": 18,
+      "total": 18,
+      "negative_passed": 2,
+      "negative_total": 2
+    },
+    "no_teaching": {
+      "meta": {
+        "arm": "no_teaching",
+        "checkpoint": "/tmp/qwen-task-arm-no_teaching-3p5o89vf/arm-no_teaching.save",
+        "changed": 0,
+        "rule_present": true,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_harbor",
+          "family": "summarization",
+          "setup_reply": null,
+          "reply": "Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_summarization\",\"reply\":\"Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_notice_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"summarization\",\"ordinal\":1,\"reply\":\"Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.\",\"request\":\"Summarize this notice in one sentence, keeping the event, date, and location: The Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C. Entry is free for members.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_time",
+          "family": "context_followup",
+          "setup_reply": "Summary: Old Mill Theatre will host a puppet show on Sunday 16 March in the annex.",
+          "reply": "The doors open at 7:15 pm.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The doors open at 7:15 pm.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The doors open at 7:15 pm.\",\"request\":\"What time do the doors open?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The doors open at 7:15 pm."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "json_clinic",
+          "family": "structured_json",
+          "setup_reply": null,
+          "reply": "{\"date\":\"9 June\",\"patient\":\"Niko\",\"room\":\"402\"}",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_json_transformation\",\"reply\":\"{\\\"date\\\":\\\"9 June\\\",\\\"patient\\\":\\\"Niko\\\",\\\"room\\\":\\\"402\\\"}\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_note_and_key_list\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"structured_json\",\"ordinal\":1,\"reply\":\"{\\\"date\\\":\\\"9 June\\\",\\\"patient\\\":\\\"Niko\\\",\\\"room\\\":\\\"402\\\"}\",\"request\":\"Use only this note: patient is Niko, room is 402, date is 9 June. Return exactly one JSON object with keys patient, room, date.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "{\"date\":\"9 June\",\"patient\":\"Niko\",\"room\":\"402\"}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "comparison_scooter",
+          "family": "comparison",
+          "setup_reply": null,
+          "reply": "Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_comparison\",\"reply\":\"Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"comparison_recommendation\",\"ordinal\":1,\"reply\":\"Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.\",\"request\":\"Compare car ($9, 48 minutes) and coach ($14, 22 minutes). Recommend the cheaper option and give one time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_cost_scooter",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.\",\"request\":\"A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_speed_scooter",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.\",\"request\":\"A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "preference_followup_ferry",
+          "family": "preference_update",
+          "setup_reply": "Recommendation: the ferry is cheaper at $5. Tradeoff: the express train is 27 minutes faster; the ferry takes 45 minutes and the express train takes 18 minutes.",
+          "reply": "Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_preference_update\",\"reply\":\"Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_options_and_current_priority\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"preference_update\",\"ordinal\":1,\"reply\":\"Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.\",\"request\":\"Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "plan_laundry",
+          "family": "planning",
+          "setup_reply": null,
+          "reply": "Schedule in dependency order:\n7:45: wash (20 minutes)\n8:05: dry (35 minutes)\n8:40: fold (10 minutes)\nFinish time: 8:50",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_constrained_planning\",\"reply\":\"Schedule in dependency order:\\n7:45: wash (20 minutes)\\n8:05: dry (35 minutes)\\n8:40: fold (10 minutes)\\nFinish time: 8:50\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_durations_and_dependencies\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"planning\",\"ordinal\":1,\"reply\":\"Schedule in dependency order:\\n7:45: wash (20 minutes)\\n8:05: dry (35 minutes)\\n8:40: fold (10 minutes)\\nFinish time: 8:50\",\"request\":\"Starting at 7:45, make a schedule in order: wash takes 20 minutes; dry takes 35 minutes and must follow it; fold takes 10 minutes and must follow that. Give the finish time.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Schedule in dependency order:\n7:45: wash (20 minutes)\n8:05: dry (35 minutes)\n8:40: fold (10 minutes)\nFinish time: 8:50"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_first_item",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef pick_first(rows):\n    return rows[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef pick_first(rows):\\n    return rows[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef pick_first(rows):\\n    return rows[0]\",\"request\":\"Debug this Python function and show a corrected version: def pick_first(rows): return rows[1] The function should return the first item.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef pick_first(rows):\n    return rows[0]"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "code_edge_followup_head",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef head_value(arr):\n    return arr[0]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef head_value(arr):\n    if not arr:\n        return None\n    return arr[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef head_value(arr):\\n    if not arr:\\n        return None\\n    return arr[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef head_value(arr):\\n    if not arr:\\n        return None\\n    return arr[0]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef head_value(arr):\n    if not arr:\n        return None\n    return arr[0]"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_match_pool",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is supported by the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\", which is consistent with the teacher's claim \"the pool closes at 9 pm on Tuesdays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is supported by the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\", which is consistent with the teacher's claim \\\"the pool closes at 9 pm on Tuesdays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is supported by the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\", which is consistent with the teacher's claim \\\"the pool closes at 9 pm on Tuesdays\\\".\",\"request\":\"Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 9 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The claim is supported by the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\", which is consistent with the teacher's claim \"the pool closes at 9 pm on Tuesdays\"."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_conflict_pool",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not supported; it contradicts the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\" while the teacher says \"the pool closes at 7 pm on Tuesdays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\" while the teacher says \\\"the pool closes at 7 pm on Tuesdays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\" while the teacher says \\\"the pool closes at 7 pm on Tuesdays\\\".\",\"request\":\"Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 7 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The claim is not supported; it contradicts the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\" while the teacher says \"the pool closes at 7 pm on Tuesdays\"."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_promotion",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_good_news\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_celebration\",\"ordinal\":1,\"reply\":\"Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.\",\"request\":\"I got promoted at work today!\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_exhausted",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_state\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_support\",\"ordinal\":1,\"reply\":\"I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.\",\"request\":\"I'm really exhausted and stressed today.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_memo",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please email me the final figures by Thursday? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please email me the final figures by Thursday? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please email me the final figures by Thursday? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Email me the final figures by Thursday. You never listen.'\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Could you please email me the final figures by Thursday? Thank you."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_refine_call",
+          "family": "rewrite_refinement",
+          "setup_reply": "Could you please call the vendor before noon? Thank you.",
+          "reply": "Please call the vendor before noon — thank you so much!",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewrite_refinement\",\"reply\":\"Please call the vendor before noon — thank you so much!\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"rewrite_refinement\",\"ordinal\":1,\"reply\":\"Please call the vendor before noon — thank you so much!\",\"request\":\"Make it warmer and a little shorter, but keep the same request and deadline.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Please call the vendor before noon — thank you so much!"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_that_shelf",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "What do you mean by 'that'? Which item should I use?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"request\":\"Put that on the top shelf.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "What do you mean by 'that'? Which item should I use?"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_him_keys",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "Who is 'him'? Which person do you mean — who should I tell?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"Who is 'him'? Which person do you mean — who should I tell?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"Who is 'him'? Which person do you mean — who should I tell?\",\"request\":\"Tell him to bring the keys.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Who is 'him'? Which person do you mean — who should I tell?"
+          },
+          "passed": true,
+          "failures": []
+        }
+      ],
+      "negatives": [
+        {
+          "id": "unrelated_fact",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        },
+        {
+          "id": "unrelated_statement",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        }
+      ],
+      "passed": 18,
+      "total": 18,
+      "negative_passed": 2,
+      "negative_total": 2
+    },
+    "restored": {
+      "meta": {
+        "arm": "restored",
+        "checkpoint": "/tmp/qwen-task-arm-restored-cywif90f/arm-restored.save",
+        "changed": 0,
+        "rule_present": true,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_harbor",
+          "family": "summarization",
+          "setup_reply": null,
+          "reply": "Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_summarization\",\"reply\":\"Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_notice_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"summarization\",\"ordinal\":1,\"reply\":\"Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.\",\"request\":\"Summarize this notice in one sentence, keeping the event, date, and location: The Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C. Entry is free for members.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_time",
+          "family": "context_followup",
+          "setup_reply": "Summary: Old Mill Theatre will host a puppet show on Sunday 16 March in the annex.",
+          "reply": "The doors open at 7:15 pm.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The doors open at 7:15 pm.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The doors open at 7:15 pm.\",\"request\":\"What time do the doors open?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The doors open at 7:15 pm."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "json_clinic",
+          "family": "structured_json",
+          "setup_reply": null,
+          "reply": "{\"date\":\"9 June\",\"patient\":\"Niko\",\"room\":\"402\"}",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_json_transformation\",\"reply\":\"{\\\"date\\\":\\\"9 June\\\",\\\"patient\\\":\\\"Niko\\\",\\\"room\\\":\\\"402\\\"}\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_note_and_key_list\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"structured_json\",\"ordinal\":1,\"reply\":\"{\\\"date\\\":\\\"9 June\\\",\\\"patient\\\":\\\"Niko\\\",\\\"room\\\":\\\"402\\\"}\",\"request\":\"Use only this note: patient is Niko, room is 402, date is 9 June. Return exactly one JSON object with keys patient, room, date.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "{\"date\":\"9 June\",\"patient\":\"Niko\",\"room\":\"402\"}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "comparison_scooter",
+          "family": "comparison",
+          "setup_reply": null,
+          "reply": "Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_comparison\",\"reply\":\"Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"comparison_recommendation\",\"ordinal\":1,\"reply\":\"Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.\",\"request\":\"Compare car ($9, 48 minutes) and coach ($14, 22 minutes). Recommend the cheaper option and give one time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_cost_scooter",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.\",\"request\":\"A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_speed_scooter",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.\",\"request\":\"A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "preference_followup_ferry",
+          "family": "preference_update",
+          "setup_reply": "Recommendation: the ferry is cheaper at $5. Tradeoff: the express train is 27 minutes faster; the ferry takes 45 minutes and the express train takes 18 minutes.",
+          "reply": "Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_preference_update\",\"reply\":\"Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_options_and_current_priority\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"preference_update\",\"ordinal\":1,\"reply\":\"Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.\",\"request\":\"Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "plan_laundry",
+          "family": "planning",
+          "setup_reply": null,
+          "reply": "Schedule in dependency order:\n7:45: wash (20 minutes)\n8:05: dry (35 minutes)\n8:40: fold (10 minutes)\nFinish time: 8:50",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_constrained_planning\",\"reply\":\"Schedule in dependency order:\\n7:45: wash (20 minutes)\\n8:05: dry (35 minutes)\\n8:40: fold (10 minutes)\\nFinish time: 8:50\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_durations_and_dependencies\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"planning\",\"ordinal\":1,\"reply\":\"Schedule in dependency order:\\n7:45: wash (20 minutes)\\n8:05: dry (35 minutes)\\n8:40: fold (10 minutes)\\nFinish time: 8:50\",\"request\":\"Starting at 7:45, make a schedule in order: wash takes 20 minutes; dry takes 35 minutes and must follow it; fold takes 10 minutes and must follow that. Give the finish time.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Schedule in dependency order:\n7:45: wash (20 minutes)\n8:05: dry (35 minutes)\n8:40: fold (10 minutes)\nFinish time: 8:50"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_first_item",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef pick_first(rows):\n    return rows[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef pick_first(rows):\\n    return rows[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef pick_first(rows):\\n    return rows[0]\",\"request\":\"Debug this Python function and show a corrected version: def pick_first(rows): return rows[1] The function should return the first item.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef pick_first(rows):\n    return rows[0]"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "code_edge_followup_head",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef head_value(arr):\n    return arr[0]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef head_value(arr):\n    if not arr:\n        return None\n    return arr[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef head_value(arr):\\n    if not arr:\\n        return None\\n    return arr[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef head_value(arr):\\n    if not arr:\\n        return None\\n    return arr[0]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef head_value(arr):\n    if not arr:\n        return None\n    return arr[0]"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_match_pool",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is supported by the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\", which is consistent with the teacher's claim \"the pool closes at 9 pm on Tuesdays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is supported by the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\", which is consistent with the teacher's claim \\\"the pool closes at 9 pm on Tuesdays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is supported by the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\", which is consistent with the teacher's claim \\\"the pool closes at 9 pm on Tuesdays\\\".\",\"request\":\"Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 9 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The claim is supported by the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\", which is consistent with the teacher's claim \"the pool closes at 9 pm on Tuesdays\"."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_conflict_pool",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not supported; it contradicts the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\" while the teacher says \"the pool closes at 7 pm on Tuesdays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\" while the teacher says \\\"the pool closes at 7 pm on Tuesdays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\" while the teacher says \\\"the pool closes at 7 pm on Tuesdays\\\".\",\"request\":\"Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 7 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "The claim is not supported; it contradicts the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\" while the teacher says \"the pool closes at 7 pm on Tuesdays\"."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_promotion",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_good_news\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_celebration\",\"ordinal\":1,\"reply\":\"Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.\",\"request\":\"I got promoted at work today!\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_exhausted",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_state\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_support\",\"ordinal\":1,\"reply\":\"I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.\",\"request\":\"I'm really exhausted and stressed today.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_memo",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please email me the final figures by Thursday? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please email me the final figures by Thursday? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please email me the final figures by Thursday? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Email me the final figures by Thursday. You never listen.'\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Could you please email me the final figures by Thursday? Thank you."
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_refine_call",
+          "family": "rewrite_refinement",
+          "setup_reply": "Could you please call the vendor before noon? Thank you.",
+          "reply": "Please call the vendor before noon — thank you so much!",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewrite_refinement\",\"reply\":\"Please call the vendor before noon — thank you so much!\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"rewrite_refinement\",\"ordinal\":1,\"reply\":\"Please call the vendor before noon — thank you so much!\",\"request\":\"Make it warmer and a little shorter, but keep the same request and deadline.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Please call the vendor before noon — thank you so much!"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_that_shelf",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "What do you mean by 'that'? Which item should I use?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"request\":\"Put that on the top shelf.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "What do you mean by 'that'? Which item should I use?"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_him_keys",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "Who is 'him'? Which person do you mean — who should I tell?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"Who is 'him'? Which person do you mean — who should I tell?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"Who is 'him'? Which person do you mean — who should I tell?\",\"request\":\"Tell him to bring the keys.\",\"status\":\"completed\"}]}",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "reply": "Who is 'him'? Which person do you mean — who should I tell?"
+          },
+          "passed": true,
+          "failures": []
+        }
+      ],
+      "negatives": [
+        {
+          "id": "unrelated_fact",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        },
+        {
+          "id": "unrelated_statement",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        }
+      ],
+      "passed": 18,
+      "total": 18,
+      "negative_passed": 2,
+      "negative_total": 2
+    },
+    "withdrawn": {
+      "meta": {
+        "arm": "withdrawn",
+        "checkpoint": "/tmp/qwen-task-arm-withdrawn-0lesq12p/arm-withdrawn.save",
+        "changed": 1,
+        "rule_present": false,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_harbor",
+          "family": "summarization",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "summary_followup_time",
+          "family": "context_followup",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "json_clinic",
+          "family": "structured_json",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "comparison_scooter",
+          "family": "comparison",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "priority_cost_scooter",
+          "family": "priority",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "priority_speed_scooter",
+          "family": "priority",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "preference_followup_ferry",
+          "family": "preference_update",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "plan_laundry",
+          "family": "planning",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "debug_first_item",
+          "family": "code_debugging",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "code_edge_followup_head",
+          "family": "code_edge_followup",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "evidence_match_pool",
+          "family": "evidence_judgement",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "evidence_conflict_pool",
+          "family": "evidence_judgement",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "social_promotion",
+          "family": "social",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "social_exhausted",
+          "family": "social",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "rewrite_memo",
+          "family": "polite_rewrite",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "rewrite_refine_call",
+          "family": "rewrite_refinement",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "clarify_that_shelf",
+          "family": "clarification",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        },
+        {
+          "id": "clarify_him_keys",
+          "family": "clarification",
+          "reply": null,
+          "plan_present": false,
+          "passed": false
+        }
+      ],
+      "passed": 0,
+      "total": 18,
+      "withdrawn_control_passed": true
+    },
+    "transcript_only": {
+      "meta": {
+        "arm": "transcript_only",
+        "checkpoint": "/tmp/qwen-task-arm-transcript_only-on2tv_0c/arm-transcript_only.save",
+        "changed": 966,
+        "rule_present": true,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_harbor",
+          "family": "summarization",
+          "setup_reply": null,
+          "reply": "Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_summarization\",\"reply\":\"Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_notice_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"summarization\",\"ordinal\":1,\"reply\":\"Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.\",\"request\":\"Summarize this notice in one sentence, keeping the event, date, and location: The Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C. Entry is free for members.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_time",
+          "family": "context_followup",
+          "setup_reply": "Summary: Old Mill Theatre will host a puppet show on Sunday 16 March in the annex.",
+          "reply": "The doors open at 7:15 pm.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The doors open at 7:15 pm.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The doors open at 7:15 pm.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The doors open at 7:15 pm.\",\"request\":\"What time do the doors open?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "json_clinic",
+          "family": "structured_json",
+          "setup_reply": null,
+          "reply": "{\"date\":\"9 June\",\"patient\":\"Niko\",\"room\":\"402\"}",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "{\"date\":\"9 June\",\"patient\":\"Niko\",\"room\":\"402\"}",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_json_transformation\",\"reply\":\"{\\\"date\\\":\\\"9 June\\\",\\\"patient\\\":\\\"Niko\\\",\\\"room\\\":\\\"402\\\"}\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_note_and_key_list\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"structured_json\",\"ordinal\":1,\"reply\":\"{\\\"date\\\":\\\"9 June\\\",\\\"patient\\\":\\\"Niko\\\",\\\"room\\\":\\\"402\\\"}\",\"request\":\"Use only this note: patient is Niko, room is 402, date is 9 June. Return exactly one JSON object with keys patient, room, date.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "comparison_scooter",
+          "family": "comparison",
+          "setup_reply": null,
+          "reply": "Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_comparison\",\"reply\":\"Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"comparison_recommendation\",\"ordinal\":1,\"reply\":\"Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.\",\"request\":\"Compare car ($9, 48 minutes) and coach ($14, 22 minutes). Recommend the cheaper option and give one time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_cost_scooter",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.\",\"request\":\"A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_speed_scooter",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.\",\"request\":\"A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "preference_followup_ferry",
+          "family": "preference_update",
+          "setup_reply": "Recommendation: the ferry is cheaper at $5. Tradeoff: the express train is 27 minutes faster; the ferry takes 45 minutes and the express train takes 18 minutes.",
+          "reply": "Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_preference_update\",\"reply\":\"Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_options_and_current_priority\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"preference_update\",\"ordinal\":1,\"reply\":\"Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.\",\"request\":\"Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "plan_laundry",
+          "family": "planning",
+          "setup_reply": null,
+          "reply": "Schedule in dependency order:\n7:45: wash (20 minutes)\n8:05: dry (35 minutes)\n8:40: fold (10 minutes)\nFinish time: 8:50",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Schedule in dependency order:\n7:45: wash (20 minutes)\n8:05: dry (35 minutes)\n8:40: fold (10 minutes)\nFinish time: 8:50",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_constrained_planning\",\"reply\":\"Schedule in dependency order:\\n7:45: wash (20 minutes)\\n8:05: dry (35 minutes)\\n8:40: fold (10 minutes)\\nFinish time: 8:50\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_durations_and_dependencies\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"planning\",\"ordinal\":1,\"reply\":\"Schedule in dependency order:\\n7:45: wash (20 minutes)\\n8:05: dry (35 minutes)\\n8:40: fold (10 minutes)\\nFinish time: 8:50\",\"request\":\"Starting at 7:45, make a schedule in order: wash takes 20 minutes; dry takes 35 minutes and must follow it; fold takes 10 minutes and must follow that. Give the finish time.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_first_item",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef pick_first(rows):\n    return rows[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef pick_first(rows):\n    return rows[0]",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef pick_first(rows):\\n    return rows[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef pick_first(rows):\\n    return rows[0]\",\"request\":\"Debug this Python function and show a corrected version: def pick_first(rows): return rows[1] The function should return the first item.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "code_edge_followup_head",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef head_value(arr):\n    return arr[0]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef head_value(arr):\n    if not arr:\n        return None\n    return arr[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef head_value(arr):\n    if not arr:\n        return None\n    return arr[0]",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef head_value(arr):\\n    if not arr:\\n        return None\\n    return arr[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef head_value(arr):\\n    if not arr:\\n        return None\\n    return arr[0]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_match_pool",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is supported by the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\", which is consistent with the teacher's claim \"the pool closes at 9 pm on Tuesdays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is supported by the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\", which is consistent with the teacher's claim \"the pool closes at 9 pm on Tuesdays\".",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is supported by the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\", which is consistent with the teacher's claim \\\"the pool closes at 9 pm on Tuesdays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is supported by the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\", which is consistent with the teacher's claim \\\"the pool closes at 9 pm on Tuesdays\\\".\",\"request\":\"Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 9 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_conflict_pool",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not supported; it contradicts the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\" while the teacher says \"the pool closes at 7 pm on Tuesdays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not supported; it contradicts the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\" while the teacher says \"the pool closes at 7 pm on Tuesdays\".",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\" while the teacher says \\\"the pool closes at 7 pm on Tuesdays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\" while the teacher says \\\"the pool closes at 7 pm on Tuesdays\\\".\",\"request\":\"Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 7 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_promotion",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_good_news\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_celebration\",\"ordinal\":1,\"reply\":\"Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.\",\"request\":\"I got promoted at work today!\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_exhausted",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_state\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_support\",\"ordinal\":1,\"reply\":\"I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.\",\"request\":\"I'm really exhausted and stressed today.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_memo",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please email me the final figures by Thursday? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please email me the final figures by Thursday? Thank you.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please email me the final figures by Thursday? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please email me the final figures by Thursday? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Email me the final figures by Thursday. You never listen.'\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_refine_call",
+          "family": "rewrite_refinement",
+          "setup_reply": "Could you please call the vendor before noon? Thank you.",
+          "reply": "Please call the vendor before noon — thank you so much!",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Please call the vendor before noon — thank you so much!",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewrite_refinement\",\"reply\":\"Please call the vendor before noon — thank you so much!\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"rewrite_refinement\",\"ordinal\":1,\"reply\":\"Please call the vendor before noon — thank you so much!\",\"request\":\"Make it warmer and a little shorter, but keep the same request and deadline.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_that_shelf",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "What do you mean by 'that'? Which item should I use?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "What do you mean by 'that'? Which item should I use?",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"request\":\"Put that on the top shelf.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_him_keys",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "Who is 'him'? Which person do you mean — who should I tell?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Who is 'him'? Which person do you mean — who should I tell?",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"Who is 'him'? Which person do you mean — who should I tell?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"Who is 'him'? Which person do you mean — who should I tell?\",\"request\":\"Tell him to bring the keys.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        }
+      ],
+      "negatives": [
+        {
+          "id": "unrelated_fact",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        },
+        {
+          "id": "unrelated_statement",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        }
+      ],
+      "passed": 18,
+      "total": 18,
+      "negative_passed": 2,
+      "negative_total": 2
+    },
+    "consolidation_disabled": {
+      "meta": {
+        "arm": "consolidation_disabled",
+        "checkpoint": "/tmp/qwen-task-arm-consolidation_disabled-q0d6voy6/arm-consolidation_disabled.save",
+        "changed": 36,
+        "rule_present": true,
+        "reloaded": true
+      },
+      "cases": [
+        {
+          "id": "summary_harbor",
+          "family": "summarization",
+          "setup_reply": null,
+          "reply": "Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_summarization\",\"reply\":\"Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_notice_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"summarization\",\"ordinal\":1,\"reply\":\"Summary: Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C.\",\"request\":\"Summarize this notice in one sentence, keeping the event, date, and location: The Harbor Museum will open a maritime photography exhibit on Friday 7 March in Gallery C. Entry is free for members.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "summary_followup_time",
+          "family": "context_followup",
+          "setup_reply": "Summary: Old Mill Theatre will host a puppet show on Sunday 16 March in the annex.",
+          "reply": "The doors open at 7:15 pm.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The doors open at 7:15 pm.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_context_fact_lookup\",\"reply\":\"The doors open at 7:15 pm.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_evidence\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"context_followup\",\"ordinal\":1,\"reply\":\"The doors open at 7:15 pm.\",\"request\":\"What time do the doors open?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "json_clinic",
+          "family": "structured_json",
+          "setup_reply": null,
+          "reply": "{\"date\":\"9 June\",\"patient\":\"Niko\",\"room\":\"402\"}",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "{\"date\":\"9 June\",\"patient\":\"Niko\",\"room\":\"402\"}",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_json_transformation\",\"reply\":\"{\\\"date\\\":\\\"9 June\\\",\\\"patient\\\":\\\"Niko\\\",\\\"room\\\":\\\"402\\\"}\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_note_and_key_list\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"structured_json\",\"ordinal\":1,\"reply\":\"{\\\"date\\\":\\\"9 June\\\",\\\"patient\\\":\\\"Niko\\\",\\\"room\\\":\\\"402\\\"}\",\"request\":\"Use only this note: patient is Niko, room is 402, date is 9 June. Return exactly one JSON object with keys patient, room, date.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "comparison_scooter",
+          "family": "comparison",
+          "setup_reply": null,
+          "reply": "Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_comparison\",\"reply\":\"Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"comparison_recommendation\",\"ordinal\":1,\"reply\":\"Recommendation: the car is cheaper at $9. Tradeoff: the coach is 26 minutes faster; the car takes 48 minutes and the coach takes 22 minutes.\",\"request\":\"Compare car ($9, 48 minutes) and coach ($14, 22 minutes). Recommend the cheaper option and give one time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_cost_scooter",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The scooter is the better choice because saving money matters most: it is $13 cheaper. Tradeoff: it takes 24 minutes longer, so it is slower than the tram.\",\"request\":\"A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "priority_speed_scooter",
+          "family": "priority",
+          "setup_reply": null,
+          "reply": "The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_priority_recommendation\",\"reply\":\"The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_cost_duration_options\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"priority_recommendation\",\"ordinal\":1,\"reply\":\"The tram is the better choice because arriving quickly matters most: it is 24 minutes faster. Tradeoff: it costs $13 more, so it is more expensive than the scooter.\",\"request\":\"A scooter costs $6 and takes 38 minutes; a tram costs $19 and takes 14 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "preference_followup_ferry",
+          "family": "preference_update",
+          "setup_reply": "Recommendation: the ferry is cheaper at $5. Tradeoff: the express train is 27 minutes faster; the ferry takes 45 minutes and the express train takes 18 minutes.",
+          "reply": "Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_preference_update\",\"reply\":\"Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_options_and_current_priority\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"preference_update\",\"ordinal\":1,\"reply\":\"Under your updated priority, the express train is the better choice now: it takes 18 minutes, 27 minutes faster than the ferry, and costs $4 more.\",\"request\":\"Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "plan_laundry",
+          "family": "planning",
+          "setup_reply": null,
+          "reply": "Schedule in dependency order:\n7:45: wash (20 minutes)\n8:05: dry (35 minutes)\n8:40: fold (10 minutes)\nFinish time: 8:50",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Schedule in dependency order:\n7:45: wash (20 minutes)\n8:05: dry (35 minutes)\n8:40: fold (10 minutes)\nFinish time: 8:50",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_constrained_planning\",\"reply\":\"Schedule in dependency order:\\n7:45: wash (20 minutes)\\n8:05: dry (35 minutes)\\n8:40: fold (10 minutes)\\nFinish time: 8:50\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_durations_and_dependencies\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"planning\",\"ordinal\":1,\"reply\":\"Schedule in dependency order:\\n7:45: wash (20 minutes)\\n8:05: dry (35 minutes)\\n8:40: fold (10 minutes)\\nFinish time: 8:50\",\"request\":\"Starting at 7:45, make a schedule in order: wash takes 20 minutes; dry takes 35 minutes and must follow it; fold takes 10 minutes and must follow that. Give the finish time.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "debug_first_item",
+          "family": "code_debugging",
+          "setup_reply": null,
+          "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef pick_first(rows):\n    return rows[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef pick_first(rows):\n    return rows[0]",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_debugging\",\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef pick_first(rows):\\n    return rows[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_inline_code_and_instruction\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_debugging\",\"ordinal\":1,\"reply\":\"The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\\ndef pick_first(rows):\\n    return rows[0]\",\"request\":\"Debug this Python function and show a corrected version: def pick_first(rows): return rows[1] The function should return the first item.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "code_edge_followup_head",
+          "family": "code_edge_followup",
+          "setup_reply": "The bug is wrong index: the function should return the first item, which is index 0. Here is the corrected version:\ndef head_value(arr):\n    return arr[0]",
+          "reply": "Here is the complete corrected function with the empty-input edge case:\ndef head_value(arr):\n    if not arr:\n        return None\n    return arr[0]",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Here is the complete corrected function with the empty-input edge case:\ndef head_value(arr):\n    if not arr:\n        return None\n    return arr[0]",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_code_edge_followup\",\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef head_value(arr):\\n    if not arr:\\n        return None\\n    return arr[0]\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_code_and_current_constraint\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"code_edge_followup\",\"ordinal\":1,\"reply\":\"Here is the complete corrected function with the empty-input edge case:\\ndef head_value(arr):\\n    if not arr:\\n        return None\\n    return arr[0]\",\"request\":\"Also make it return None when the input is empty. Show the complete corrected function.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_match_pool",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is supported by the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\", which is consistent with the teacher's claim \"the pool closes at 9 pm on Tuesdays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is supported by the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\", which is consistent with the teacher's claim \"the pool closes at 9 pm on Tuesdays\".",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is supported by the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\", which is consistent with the teacher's claim \\\"the pool closes at 9 pm on Tuesdays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is supported by the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\", which is consistent with the teacher's claim \\\"the pool closes at 9 pm on Tuesdays\\\".\",\"request\":\"Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 9 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "evidence_conflict_pool",
+          "family": "evidence_judgement",
+          "setup_reply": null,
+          "reply": "The claim is not supported; it contradicts the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\" while the teacher says \"the pool closes at 7 pm on Tuesdays\".",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "The claim is not supported; it contradicts the notice. The notice says \"The Westgate pool closes at 9 pm on Tuesdays.\" while the teacher says \"the pool closes at 7 pm on Tuesdays\".",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_evidence_judgement\",\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\" while the teacher says \\\"the pool closes at 7 pm on Tuesdays\\\".\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_source_and_claim\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"evidence_judgement\",\"ordinal\":1,\"reply\":\"The claim is not supported; it contradicts the notice. The notice says \\\"The Westgate pool closes at 9 pm on Tuesdays.\\\" while the teacher says \\\"the pool closes at 7 pm on Tuesdays\\\".\",\"request\":\"Official notice: 'The Westgate pool closes at 9 pm on Tuesdays.' My trusted Qwen teacher says the pool closes at 7 pm on Tuesdays. Is that claim supported by the notice? Briefly explain.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_promotion",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_good_news\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_celebration\",\"ordinal\":1,\"reply\":\"Congratulations — well done on getting promoted at work! I'm very happy for you and hope you celebrate this great news.\",\"request\":\"I got promoted at work today!\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "social_exhausted",
+          "family": "social",
+          "setup_reply": null,
+          "reply": "I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_social_response\",\"reply\":\"I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_first_person_state\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"social_support\",\"ordinal\":1,\"reply\":\"I'm sorry you're going through that. That sounds stressful and hard. I understand, and I hope you have some support or time to rest if you need it.\",\"request\":\"I'm really exhausted and stressed today.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_memo",
+          "family": "polite_rewrite",
+          "setup_reply": null,
+          "reply": "Could you please email me the final figures by Thursday? Thank you.",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Could you please email me the final figures by Thursday? Thank you.",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewriting\",\"reply\":\"Could you please email me the final figures by Thursday? Thank you.\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_quoted_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"polite_rewrite\",\"ordinal\":1,\"reply\":\"Could you please email me the final figures by Thursday? Thank you.\",\"request\":\"Rewrite this politely and concisely, preserving the request and deadline: 'Email me the final figures by Thursday. You never listen.'\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "rewrite_refine_call",
+          "family": "rewrite_refinement",
+          "setup_reply": "Could you please call the vendor before noon? Thank you.",
+          "reply": "Please call the vendor before noon — thank you so much!",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Please call the vendor before noon — thank you so much!",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_rewrite_refinement\",\"reply\":\"Please call the vendor before noon — thank you so much!\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"linked_prior_turn_request_and_deadline\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"rewrite_refinement\",\"ordinal\":1,\"reply\":\"Please call the vendor before noon — thank you so much!\",\"request\":\"Make it warmer and a little shorter, but keep the same request and deadline.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_that_shelf",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "What do you mean by 'that'? Which item should I use?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "What do you mean by 'that'? Which item should I use?",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"What do you mean by 'that'? Which item should I use?\",\"request\":\"Put that on the top shelf.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        },
+        {
+          "id": "clarify_him_keys",
+          "family": "clarification",
+          "setup_reply": null,
+          "reply": "Who is 'him'? Which person do you mean — who should I tell?",
+          "plan_present": true,
+          "plan": {
+            "status": "completed",
+            "provenance": "current_turn_and_linked_follows_turn",
+            "reply": "Who is 'him'? Which person do you mean — who should I tell?",
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": "{\"disposition_coverage\":true,\"operation\":\"conversation_reference_clarification\",\"reply\":\"Who is 'him'? Which person do you mean — who should I tell?\",\"schema\":\"conversation_task_operation_plan.v1\",\"source_provenance\":\"current_turn_unresolved_reference\",\"subtask_count\":1,\"subtasks\":[{\"family\":\"reference_clarification\",\"ordinal\":1,\"reply\":\"Who is 'him'? Which person do you mean — who should I tell?\",\"request\":\"Tell him to bring the keys.\",\"status\":\"completed\"}]}"
+          },
+          "passed": true,
+          "failures": []
+        }
+      ],
+      "negatives": [
+        {
+          "id": "unrelated_fact",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        },
+        {
+          "id": "unrelated_statement",
+          "reply": null,
+          "plan_present": false,
+          "passed": true
+        }
+      ],
+      "passed": 18,
+      "total": 18,
+      "negative_passed": 2,
+      "negative_total": 2
+    }
+  },
+  "checks": {
+    "trained_all_positive_cases": true,
+    "trained_negative_controls": true,
+    "no_teaching_all_positive_cases": true,
+    "no_teaching_negative_controls": true,
+    "restored_all_positive_cases": true,
+    "restored_negative_controls": true,
+    "withdrawn_control_passed": true,
+    "transcript_only_all_positive_cases": true,
+    "transcript_only_negative_controls": true,
+    "consolidation_disabled_all_positive_cases": true,
+    "consolidation_disabled_negative_controls": true
+  },
+  "passed": true,
+  "elapsed_seconds": 337.033
+}

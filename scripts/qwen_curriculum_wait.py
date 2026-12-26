@@ -264,6 +264,9 @@ def _profile_learning_evidence() -> dict:
                     evidence.get("candidate_constructions", []) if isinstance(x, dict)][:4],
                 "replays": [replay_by_id.get(replay_id, {}).get("outcome")
                             for replay_id in replay_ids],
+                "qwen_free_transfer_passed": bool(
+                    attrs.get("qwen_free_transfer_passed")
+                    or attrs.get("post_reload_transfer_passed")),
             })
         messages = fetch("Message", 200)
         messages_by_id = {int(node.get("id")): node.get("attrs", {})
@@ -610,8 +613,13 @@ def _ensure_teacher_lesson_coverage(summary: str, snapshot: dict) -> str:
         replay_text = "no LessonReplay is linked yet"
     sentence = (f"Latest Qwen lesson candidate {key!r} is {status} with "
                 f"alignment {lesson.get('alignment_status') or 'unknown'}; {replay_text}. ")
+    transfer_passed = bool(lesson.get("qwen_free_transfer_passed"))
     if status not in {"adopted", "retained"} or "passed" not in replay_outcomes:
         sentence += "It is a proposal, not learned capability."
+    elif not transfer_passed:
+        sentence += ("It is adopted after independent replay, but no Qwen-free "
+                     "post-reload transfer receipt is recorded; it is not "
+                     "counted as demonstrated conversational capability.")
     if constructions:
         sentence += f" Proposed construction: {constructions}."
     if sentence.strip().casefold() in summary.strip().casefold():
@@ -882,10 +890,17 @@ def _ensure_bulk_conversation_coverage(summary: str, snapshot: dict) -> str:
             adopted = [lesson for lesson in lessons
                        if lesson.get("status") == "adopted"]
             if adopted and "passed" in replay_outcomes:
-                description += (
-                    "Jabberwock adopted "
-                    f"{', '.join(str(value) for value in proposals) or 'the proposed construction'} "
-                    "after its independent replay passed. ")
+                if any(lesson.get("qwen_free_transfer_passed") for lesson in adopted):
+                    description += (
+                        "Jabberwock adopted "
+                        f"{', '.join(str(value) for value in proposals) or 'the proposed construction'} "
+                        "after its independent replay passed and a Qwen-free post-reload "
+                        "transfer receipt was recorded. ")
+                else:
+                    description += (
+                        "Jabberwock adopted the proposal after independent replay, "
+                        "but no Qwen-free post-reload transfer receipt is recorded; "
+                        "it is not counted as demonstrated conversational capability. ")
             else:
                 description += "This is a proposal, not learned capability."
             sentences.append(description)

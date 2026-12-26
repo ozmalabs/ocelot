@@ -1,0 +1,3948 @@
+{
+  "id": "local_conversation_signal_learning",
+  "version": "1.0.0",
+  "depends_on": [
+    "local_cue_category_learning"
+  ],
+  "area": "learning",
+  "description": "Opt-in graph-native intake/pursuit for live local conversation observations, explicit corrections, independently observable outcome signals and unresolved concerns: prediction minting, failed-prediction residuals, graph-issued discriminating observation requests, explicit-target outcome confirmation/mismatch, semantic-key dedup, resolved retirement and unknown/pending preservation. No teacher requests, expected labels or ordinary-text truth inference live here.",
+  "microtheory": {
+    "name": "local_conversation_signal_learning",
+    "description": "An observation, an explicit correction, an independent outcome and held-out validation are distinct evidence; a correction or concern never becomes truth without an independently observable targeted outcome."
+  },
+  "nodes": [
+    {
+      "local_id": 1,
+      "type": "LocalSignalLearningPolicy",
+      "attrs": {
+        "name": "local_signal_learning_v1",
+        "enabled": 0.0,
+        "observe": 0.0
+      }
+    }
+  ],
+  "edges": [
+    {
+      "src": {
+        "role": "agent_root"
+      },
+      "type": "has_local_signal_policy",
+      "tgt": {
+        "local": 1
+      },
+      "attrs": {}
+    }
+  ],
+  "productions": [
+    {
+      "provenance": "local_signal_learning:edge-0",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_local_signal_policy",
+      "tgt": {
+        "type": "LocalSignalLearningPolicy",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-1",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_local_conversation_observation",
+      "tgt": {
+        "type": "LocalConversationObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-2",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_local_prediction",
+      "tgt": {
+        "type": "LocalPrediction",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-3",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_local_correction_observation",
+      "tgt": {
+        "type": "LocalCorrectionObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-4",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_local_concern_observation",
+      "tgt": {
+        "type": "LocalConcernObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-5",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_local_independent_outcome",
+      "tgt": {
+        "type": "LocalIndependentOutcome",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-6",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_local_prediction_residual",
+      "tgt": {
+        "type": "LocalPredictionResidual",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-7",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_local_concern",
+      "tgt": {
+        "type": "LocalConcern",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-8",
+      "src": {
+        "type": "Agent",
+        "var": "s"
+      },
+      "edge_type": "has_local_discriminating_request",
+      "tgt": {
+        "type": "LocalDiscriminatingObservationRequest",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-9",
+      "src": {
+        "type": "LocalPrediction",
+        "var": "s"
+      },
+      "edge_type": "from_conversation_observation",
+      "tgt": {
+        "type": "LocalConversationObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-10",
+      "src": {
+        "type": "LocalPredictionResidual",
+        "var": "s"
+      },
+      "edge_type": "about_prediction",
+      "tgt": {
+        "type": "LocalPrediction",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-11",
+      "src": {
+        "type": "LocalPredictionResidual",
+        "var": "s"
+      },
+      "edge_type": "from_correction",
+      "tgt": {
+        "type": "LocalCorrectionObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-12",
+      "src": {
+        "type": "LocalPredictionResidual",
+        "var": "s"
+      },
+      "edge_type": "from_independent_outcome",
+      "tgt": {
+        "type": "LocalIndependentOutcome",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-13",
+      "src": {
+        "type": "LocalPredictionResidual",
+        "var": "s"
+      },
+      "edge_type": "confirmed_by_outcome",
+      "tgt": {
+        "type": "LocalIndependentOutcome",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-14",
+      "src": {
+        "type": "LocalPredictionResidual",
+        "var": "s"
+      },
+      "edge_type": "retired_by_concern_observation",
+      "tgt": {
+        "type": "LocalConcernObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-15",
+      "src": {
+        "type": "LocalConcern",
+        "var": "s"
+      },
+      "edge_type": "from_concern_observation",
+      "tgt": {
+        "type": "LocalConcernObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-16",
+      "src": {
+        "type": "LocalConcern",
+        "var": "s"
+      },
+      "edge_type": "from_correction",
+      "tgt": {
+        "type": "LocalCorrectionObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-17",
+      "src": {
+        "type": "LocalConcern",
+        "var": "s"
+      },
+      "edge_type": "retired_by_concern_observation",
+      "tgt": {
+        "type": "LocalConcernObservation",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-18",
+      "src": {
+        "type": "LocalConcern",
+        "var": "s"
+      },
+      "edge_type": "observed_by_outcome",
+      "tgt": {
+        "type": "LocalIndependentOutcome",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-19",
+      "src": {
+        "type": "LocalDiscriminatingObservationRequest",
+        "var": "s"
+      },
+      "edge_type": "requests_observation_for",
+      "tgt": {
+        "type": "LocalPredictionResidual",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-20",
+      "src": {
+        "type": "LocalDiscriminatingObservationRequest",
+        "var": "s"
+      },
+      "edge_type": "requests_observation_for",
+      "tgt": {
+        "type": "LocalConcern",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-21",
+      "src": {
+        "type": "LocalDiscriminatingObservationRequest",
+        "var": "s"
+      },
+      "edge_type": "fulfilled_by_outcome",
+      "tgt": {
+        "type": "LocalIndependentOutcome",
+        "var": "t"
+      }
+    },
+    {
+      "provenance": "local_signal_learning:edge-22",
+      "src": {
+        "type": "LocalPrediction",
+        "var": "s"
+      },
+      "edge_type": "confirmed_by_outcome",
+      "tgt": {
+        "type": "LocalIndependentOutcome",
+        "var": "t"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "name": "lsc_mint_prediction_for_observation",
+      "area": "local_signal_learning",
+      "order": 10,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_conversation_observation",
+          "obs"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "obs"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "observed"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "obs"
+                },
+                "key": "prediction_status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "prediction_recorded"
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalPrediction"
+              },
+              "var_name": "prior",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior"
+                      },
+                      "key": "prediction_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "obs"
+                      },
+                      "key": "source_id"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "pred",
+          "LocalPrediction",
+          {
+            "prediction_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "obs"
+                },
+                "key": "source_id"
+              }
+            },
+            "source_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "obs"
+                },
+                "key": "source_id"
+              }
+            },
+            "session_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "obs"
+                },
+                "key": "session_id"
+              }
+            },
+            "message_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "obs"
+                },
+                "key": "message_id"
+              }
+            },
+            "predicted_value": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "obs"
+                },
+                "key": "predicted_value"
+              }
+            },
+            "predicted_reply": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "obs"
+                },
+                "key": "released_reply"
+              }
+            },
+            "predicted_kind": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "obs"
+                },
+                "key": "dispatch_path"
+              }
+            },
+            "status": "unverified",
+            "provenance": "graph_prediction_from_conversation_turn"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_local_prediction",
+          "pred",
+          {}
+        ],
+        [
+          "add_edge",
+          "pred",
+          "from_conversation_observation",
+          "obs",
+          {}
+        ],
+        [
+          "set_attr",
+          "obs",
+          "prediction_status",
+          "prediction_recorded"
+        ],
+        [
+          "set_attr",
+          "obs",
+          "prediction_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "obs"
+              },
+              "key": "source_id"
+            }
+          }
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_mint_residual_for_correction",
+      "area": "local_signal_learning",
+      "order": 20,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_correction_observation",
+          "corr"
+        ],
+        [
+          "agent",
+          "has_local_prediction",
+          "pred"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "corr"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "observed"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "corr"
+                },
+                "key": "target_source_id"
+              },
+              "b": {
+                "type": "Lit",
+                "value": ""
+              }
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "corr"
+                  },
+                  "key": "target_source_id"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pred"
+                  },
+                  "key": "prediction_key"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "corr"
+                  },
+                  "key": "target_source_id"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pred"
+                  },
+                  "key": "source_id"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalPredictionResidual"
+              },
+              "var_name": "prior",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior"
+                      },
+                      "key": "residual_key"
+                    },
+                    "b": {
+                      "type": "ToJsonString",
+                      "value": {
+                        "type": "MkDict",
+                        "items": [
+                          {
+                            "type": "Lit",
+                            "value": "kind"
+                          },
+                          {
+                            "type": "Lit",
+                            "value": "correction_residual"
+                          },
+                          {
+                            "type": "Lit",
+                            "value": "correction"
+                          },
+                          {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "corr"
+                            },
+                            "key": "correction_key"
+                          },
+                          {
+                            "type": "Lit",
+                            "value": "prediction"
+                          },
+                          {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "pred"
+                            },
+                            "key": "prediction_key"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "res",
+          "LocalPredictionResidual",
+          {
+            "residual_key": {
+              "__term__": {
+                "type": "ToJsonString",
+                "value": {
+                  "type": "MkDict",
+                  "items": [
+                    {
+                      "type": "Lit",
+                      "value": "kind"
+                    },
+                    {
+                      "type": "Lit",
+                      "value": "correction_residual"
+                    },
+                    {
+                      "type": "Lit",
+                      "value": "correction"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "corr"
+                      },
+                      "key": "correction_key"
+                    },
+                    {
+                      "type": "Lit",
+                      "value": "prediction"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "pred"
+                      },
+                      "key": "prediction_key"
+                    }
+                  ]
+                }
+              }
+            },
+            "prediction_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "pred"
+                },
+                "key": "prediction_key"
+              }
+            },
+            "source_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "pred"
+                },
+                "key": "source_id"
+              }
+            },
+            "session_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "pred"
+                },
+                "key": "session_id"
+              }
+            },
+            "correction_session_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "corr"
+                },
+                "key": "session_id"
+              }
+            },
+            "residual_kind": "explicit_correction",
+            "observed_basis": "correction",
+            "outcome_agreement": "unknown",
+            "status": "open",
+            "pursuit_status": "open",
+            "correction_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "corr"
+                },
+                "key": "correction_key"
+              }
+            },
+            "provenance": "graph_prediction_residual_from_correction"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_local_prediction_residual",
+          "res",
+          {}
+        ],
+        [
+          "add_edge",
+          "res",
+          "about_prediction",
+          "pred",
+          {}
+        ],
+        [
+          "add_edge",
+          "res",
+          "from_correction",
+          "corr",
+          {}
+        ],
+        [
+          "set_attr",
+          "corr",
+          "status",
+          "linked_residual"
+        ],
+        [
+          "set_attr",
+          "pred",
+          "status",
+          "challenged"
+        ],
+        [
+          "set_attr",
+          "pred",
+          "challenged_by_correction",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "corr"
+              },
+              "key": "correction_key"
+            }
+          }
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_open_concern_for_unlinked_correction",
+      "area": "local_signal_learning",
+      "order": 21,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_correction_observation",
+          "corr"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "corr"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "observed"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "corr"
+                  },
+                  "key": "target_source_id"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": ""
+                }
+              },
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Exists",
+                  "source": {
+                    "type": "NodesOfType",
+                    "node_type": "LocalPrediction"
+                  },
+                  "var_name": "pred",
+                  "predicate": {
+                    "type": "Or",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "pred"
+                          },
+                          "key": "prediction_key"
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "corr"
+                          },
+                          "key": "target_source_id"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "pred"
+                          },
+                          "key": "source_id"
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "corr"
+                          },
+                          "key": "target_source_id"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalConcern"
+              },
+              "var_name": "prior",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior"
+                      },
+                      "key": "concern_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "corr"
+                      },
+                      "key": "correction_key"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "concern",
+          "LocalConcern",
+          {
+            "concern_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "corr"
+                },
+                "key": "correction_key"
+              }
+            },
+            "concern_kind": "explicit_correction",
+            "content_lower": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "corr"
+                },
+                "key": "correction_text_lower"
+              }
+            },
+            "session_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "corr"
+                },
+                "key": "session_id"
+              }
+            },
+            "target_source_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "corr"
+                },
+                "key": "target_source_id"
+              }
+            },
+            "source_status": "unresolved_correction",
+            "status": "unresolved",
+            "pursuit_status": "open",
+            "provenance": "graph_unlinked_correction_concern"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_local_concern",
+          "concern",
+          {}
+        ],
+        [
+          "add_edge",
+          "concern",
+          "from_correction",
+          "corr",
+          {}
+        ],
+        [
+          "set_attr",
+          "corr",
+          "status",
+          "concern_filed"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_open_concern_for_observation",
+      "area": "local_signal_learning",
+      "order": 22,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_concern_observation",
+          "cobs"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "cobs"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "observed"
+            }
+          },
+          {
+            "type": "And",
+            "items": [
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "cobs"
+                    },
+                    "key": "source_status"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "resolved"
+                  }
+                }
+              },
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "cobs"
+                    },
+                    "key": "source_status"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "retired"
+                  }
+                }
+              },
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "cobs"
+                    },
+                    "key": "source_status"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "processed"
+                  }
+                }
+              },
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "cobs"
+                    },
+                    "key": "source_status"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "closed"
+                  }
+                }
+              },
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "cobs"
+                    },
+                    "key": "source_status"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "done"
+                  }
+                }
+              },
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "cobs"
+                    },
+                    "key": "source_status"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "dismissed"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalConcern"
+              },
+              "var_name": "prior",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior"
+                      },
+                      "key": "concern_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "cobs"
+                      },
+                      "key": "concern_key"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "concern",
+          "LocalConcern",
+          {
+            "concern_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "cobs"
+                },
+                "key": "concern_key"
+              }
+            },
+            "concern_kind": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "cobs"
+                },
+                "key": "concern_kind"
+              }
+            },
+            "content_lower": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "cobs"
+                },
+                "key": "content_lower"
+              }
+            },
+            "session_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "cobs"
+                },
+                "key": "session_id"
+              }
+            },
+            "target_source_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "cobs"
+                },
+                "key": "target_source_id"
+              }
+            },
+            "source_status": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "cobs"
+                },
+                "key": "source_status"
+              }
+            },
+            "status": "unresolved",
+            "pursuit_status": "open",
+            "provenance": "graph_structured_concern_observation"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_local_concern",
+          "concern",
+          {}
+        ],
+        [
+          "add_edge",
+          "concern",
+          "from_concern_observation",
+          "cobs",
+          {}
+        ],
+        [
+          "set_attr",
+          "cobs",
+          "status",
+          "concern_filed"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_retire_concern_on_resolved_observation",
+      "area": "local_signal_learning",
+      "order": 23,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_concern_observation",
+          "cobs"
+        ],
+        [
+          "agent",
+          "has_local_concern",
+          "concern"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "cobs"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "observed"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "resolved"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "retired"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "processed"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "closed"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "done"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "dismissed"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "concern"
+              },
+              "key": "concern_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "cobs"
+              },
+              "key": "concern_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "concern"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "unresolved"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "concern",
+          "status",
+          "retired"
+        ],
+        [
+          "set_attr",
+          "concern",
+          "pursuit_status",
+          "source_resolved"
+        ],
+        [
+          "set_attr",
+          "concern",
+          "resolution_source_status",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "cobs"
+              },
+              "key": "source_status"
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "concern",
+          "retired_by_concern_observation",
+          "cobs",
+          {}
+        ],
+        [
+          "set_attr",
+          "cobs",
+          "status",
+          "retirement_recorded"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_retire_residual_on_resolved_correction_basis",
+      "area": "local_signal_learning",
+      "order": 23,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_concern_observation",
+          "cobs"
+        ],
+        [
+          "agent",
+          "has_local_prediction_residual",
+          "res"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "cobs"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "observed"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "resolved"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "retired"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "processed"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "closed"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "done"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "cobs"
+                  },
+                  "key": "source_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "dismissed"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "res"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "open"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "res"
+              },
+              "key": "correction_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "cobs"
+              },
+              "key": "concern_key"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "res",
+          "status",
+          "retired"
+        ],
+        [
+          "set_attr",
+          "res",
+          "pursuit_status",
+          "source_resolved"
+        ],
+        [
+          "set_attr",
+          "res",
+          "resolution_source_status",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "cobs"
+              },
+              "key": "source_status"
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "res",
+          "retired_by_concern_observation",
+          "cobs",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_retire_duplicate_concerns",
+      "area": "local_signal_learning",
+      "order": 24,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_concern",
+          "sc"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "sc"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "unresolved"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Var",
+                "name": "sc"
+              },
+              "b": {
+                "type": "Argmin",
+                "source": {
+                  "type": "Filter",
+                  "source": {
+                    "type": "NodesOfType",
+                    "node_type": "LocalConcern"
+                  },
+                  "var_name": "y",
+                  "predicate": {
+                    "type": "And",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "y"
+                          },
+                          "key": "status"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "unresolved"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "y"
+                          },
+                          "key": "concern_kind"
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "sc"
+                          },
+                          "key": "concern_kind"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "y"
+                          },
+                          "key": "content_lower"
+                        },
+                        "b": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "sc"
+                          },
+                          "key": "content_lower"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "var_name": "z",
+                "value": {
+                  "type": "Var",
+                  "name": "z"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "sc",
+          "status",
+          "retired"
+        ],
+        [
+          "set_attr",
+          "sc",
+          "pursuit_status",
+          "duplicate_retired"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_request_observation_for_residual",
+      "area": "local_signal_learning",
+      "order": 30,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_prediction_residual",
+          "res"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "res"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "open"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "res"
+              },
+              "key": "observed_basis"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "correction"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "res"
+              },
+              "key": "outcome_agreement"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "unknown"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "res"
+                },
+                "key": "pursuit_status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "observation_requested"
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "res"
+                },
+                "key": "pursuit_status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "observation_observed"
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalDiscriminatingObservationRequest"
+              },
+              "var_name": "prior",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior"
+                      },
+                      "key": "target_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "res"
+                      },
+                      "key": "residual_key"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "req",
+          "LocalDiscriminatingObservationRequest",
+          {
+            "request_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "res"
+                },
+                "key": "residual_key"
+              }
+            },
+            "target_kind": "prediction_residual",
+            "target_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "res"
+                },
+                "key": "residual_key"
+              }
+            },
+            "prediction_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "res"
+                },
+                "key": "prediction_key"
+              }
+            },
+            "source_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "res"
+                },
+                "key": "source_id"
+              }
+            },
+            "session_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "res"
+                },
+                "key": "session_id"
+              }
+            },
+            "requested_observation": "independent_outcome_for_predicted_action",
+            "discriminating_dimension": "outcome_agreement_with_prediction",
+            "residual_kind": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "res"
+                },
+                "key": "residual_kind"
+              }
+            },
+            "status": "pending",
+            "provenance": "graph_prediction_residual_observation_request"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_local_discriminating_request",
+          "req",
+          {}
+        ],
+        [
+          "add_edge",
+          "req",
+          "requests_observation_for",
+          "res",
+          {}
+        ],
+        [
+          "set_attr",
+          "res",
+          "pursuit_status",
+          "observation_requested"
+        ],
+        [
+          "set_attr",
+          "res",
+          "observation_request_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "res"
+              },
+              "key": "residual_key"
+            }
+          }
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_request_observation_for_concern",
+      "area": "local_signal_learning",
+      "order": 31,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_concern",
+          "concern"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "concern"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "unresolved"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "concern"
+                  },
+                  "key": "pursuit_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "open"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "concern"
+                  },
+                  "key": "pursuit_status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "new"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalDiscriminatingObservationRequest"
+              },
+              "var_name": "prior",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior"
+                      },
+                      "key": "target_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "concern"
+                      },
+                      "key": "concern_key"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "req",
+          "LocalDiscriminatingObservationRequest",
+          {
+            "request_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "concern_key"
+              }
+            },
+            "target_kind": "concern",
+            "target_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "concern_key"
+              }
+            },
+            "source_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "target_source_id"
+              }
+            },
+            "session_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "session_id"
+              }
+            },
+            "concern_kind": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "concern_kind"
+              }
+            },
+            "requested_observation": "independent_outcome_or_explicit_clarification",
+            "discriminating_dimension": "unresolved_concern_observation",
+            "status": "pending",
+            "provenance": "graph_unresolved_concern_observation_request"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_local_discriminating_request",
+          "req",
+          {}
+        ],
+        [
+          "add_edge",
+          "req",
+          "requests_observation_for",
+          "concern",
+          {}
+        ],
+        [
+          "set_attr",
+          "concern",
+          "pursuit_status",
+          "observation_requested"
+        ],
+        [
+          "set_attr",
+          "concern",
+          "observation_request_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "concern"
+              },
+              "key": "concern_key"
+            }
+          }
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_confirm_prediction_from_outcome",
+      "area": "local_signal_learning",
+      "order": 40,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_independent_outcome",
+          "out"
+        ],
+        [
+          "agent",
+          "has_local_prediction",
+          "pred"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "out"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "observed"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "out"
+                  },
+                  "key": "target_prediction_key"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pred"
+                  },
+                  "key": "prediction_key"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "out"
+                  },
+                  "key": "target_source_id"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pred"
+                  },
+                  "key": "source_id"
+                }
+              }
+            ]
+          },
+          {
+            "type": "And",
+            "items": [
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "out"
+                    },
+                    "key": "observed_value"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": ""
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "out"
+                  },
+                  "key": "observed_value"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pred"
+                  },
+                  "key": "predicted_value"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "pred"
+                },
+                "key": "status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "confirmed"
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "pred",
+          "status",
+          "confirmed"
+        ],
+        [
+          "add_edge",
+          "pred",
+          "confirmed_by_outcome",
+          "out",
+          {}
+        ],
+        [
+          "set_attr",
+          "out",
+          "status",
+          "linked_confirmed"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_mint_outcome_mismatch_residual",
+      "area": "local_signal_learning",
+      "order": 41,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_independent_outcome",
+          "out"
+        ],
+        [
+          "agent",
+          "has_local_prediction",
+          "pred"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "out"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "observed"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "out"
+                  },
+                  "key": "target_prediction_key"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pred"
+                  },
+                  "key": "prediction_key"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "out"
+                  },
+                  "key": "target_source_id"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pred"
+                  },
+                  "key": "source_id"
+                }
+              }
+            ]
+          },
+          {
+            "type": "And",
+            "items": [
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "out"
+                    },
+                    "key": "observed_value"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": ""
+                  }
+                }
+              },
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "out"
+                    },
+                    "key": "observed_value"
+                  },
+                  "b": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "pred"
+                    },
+                    "key": "predicted_value"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalPredictionResidual"
+              },
+              "var_name": "prior",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior"
+                      },
+                      "key": "residual_key"
+                    },
+                    "b": {
+                      "type": "ToJsonString",
+                      "value": {
+                        "type": "MkDict",
+                        "items": [
+                          {
+                            "type": "Lit",
+                            "value": "kind"
+                          },
+                          {
+                            "type": "Lit",
+                            "value": "outcome_mismatch_residual"
+                          },
+                          {
+                            "type": "Lit",
+                            "value": "outcome"
+                          },
+                          {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "out"
+                            },
+                            "key": "outcome_key"
+                          },
+                          {
+                            "type": "Lit",
+                            "value": "prediction"
+                          },
+                          {
+                            "type": "Attr",
+                            "node": {
+                              "type": "Var",
+                              "name": "pred"
+                            },
+                            "key": "prediction_key"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "res",
+          "LocalPredictionResidual",
+          {
+            "residual_key": {
+              "__term__": {
+                "type": "ToJsonString",
+                "value": {
+                  "type": "MkDict",
+                  "items": [
+                    {
+                      "type": "Lit",
+                      "value": "kind"
+                    },
+                    {
+                      "type": "Lit",
+                      "value": "outcome_mismatch_residual"
+                    },
+                    {
+                      "type": "Lit",
+                      "value": "outcome"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "out"
+                      },
+                      "key": "outcome_key"
+                    },
+                    {
+                      "type": "Lit",
+                      "value": "prediction"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "pred"
+                      },
+                      "key": "prediction_key"
+                    }
+                  ]
+                }
+              }
+            },
+            "prediction_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "pred"
+                },
+                "key": "prediction_key"
+              }
+            },
+            "source_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "pred"
+                },
+                "key": "source_id"
+              }
+            },
+            "session_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "pred"
+                },
+                "key": "session_id"
+              }
+            },
+            "outcome_session_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "out"
+                },
+                "key": "session_id"
+              }
+            },
+            "residual_kind": "independent_outcome_mismatch",
+            "observed_basis": "independent_outcome",
+            "outcome_agreement": "mismatch",
+            "observed_value": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "out"
+                },
+                "key": "observed_value"
+              }
+            },
+            "status": "open",
+            "pursuit_status": "outcome_recorded",
+            "outcome_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "out"
+                },
+                "key": "outcome_key"
+              }
+            },
+            "provenance": "graph_prediction_residual_from_independent_outcome"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_local_prediction_residual",
+          "res",
+          {}
+        ],
+        [
+          "add_edge",
+          "res",
+          "about_prediction",
+          "pred",
+          {}
+        ],
+        [
+          "add_edge",
+          "res",
+          "from_independent_outcome",
+          "out",
+          {}
+        ],
+        [
+          "set_attr",
+          "pred",
+          "status",
+          "challenged"
+        ],
+        [
+          "set_attr",
+          "out",
+          "status",
+          "linked_mismatch"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_retire_residual_confirmed",
+      "area": "local_signal_learning",
+      "order": 42,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_independent_outcome",
+          "out"
+        ],
+        [
+          "agent",
+          "has_local_prediction",
+          "pred"
+        ],
+        [
+          "agent",
+          "has_local_prediction_residual",
+          "res"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pred"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "confirmed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "res"
+              },
+              "key": "prediction_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pred"
+              },
+              "key": "prediction_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "res"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "open"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "out"
+                  },
+                  "key": "target_prediction_key"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pred"
+                  },
+                  "key": "prediction_key"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "out"
+                  },
+                  "key": "target_source_id"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pred"
+                  },
+                  "key": "source_id"
+                }
+              }
+            ]
+          },
+          {
+            "type": "And",
+            "items": [
+              {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "out"
+                    },
+                    "key": "observed_value"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": ""
+                  }
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "out"
+                  },
+                  "key": "observed_value"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "pred"
+                  },
+                  "key": "predicted_value"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "res",
+          "status",
+          "retired"
+        ],
+        [
+          "set_attr",
+          "res",
+          "outcome_agreement",
+          "confirmed"
+        ],
+        [
+          "set_attr",
+          "res",
+          "pursuit_status",
+          "confirmed_by_outcome"
+        ],
+        [
+          "add_edge",
+          "res",
+          "confirmed_by_outcome",
+          "out",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_fulfill_residual_request_from_outcome",
+      "area": "local_signal_learning",
+      "order": 43,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_discriminating_request",
+          "req"
+        ],
+        [
+          "req",
+          "requests_observation_for",
+          "res"
+        ],
+        [
+          "agent",
+          "has_local_independent_outcome",
+          "out"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "target_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "prediction_residual"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "out"
+                  },
+                  "key": "target_prediction_key"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "res"
+                  },
+                  "key": "prediction_key"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "out"
+                  },
+                  "key": "target_source_id"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "res"
+                  },
+                  "key": "source_id"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "out"
+                },
+                "key": "status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "observed_unused"
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "req",
+          "status",
+          "fulfilled"
+        ],
+        [
+          "set_attr",
+          "req",
+          "fulfilled_outcome_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "out"
+              },
+              "key": "outcome_key"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "req",
+          "outcome_kind",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "out"
+              },
+              "key": "outcome_kind"
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "req",
+          "fulfilled_by_outcome",
+          "out",
+          {}
+        ],
+        [
+          "set_attr",
+          "res",
+          "pursuit_status",
+          "observation_observed"
+        ],
+        [
+          "set_attr",
+          "res",
+          "observed_outcome_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "out"
+              },
+              "key": "outcome_key"
+            }
+          }
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_fulfill_concern_request_from_outcome",
+      "area": "local_signal_learning",
+      "order": 44,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_discriminating_request",
+          "req"
+        ],
+        [
+          "req",
+          "requests_observation_for",
+          "concern"
+        ],
+        [
+          "agent",
+          "has_local_independent_outcome",
+          "out"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "target_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "concern"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "out"
+                  },
+                  "key": "target_concern_key"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "concern"
+                  },
+                  "key": "concern_key"
+                }
+              },
+              {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Not",
+                    "arg": {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "concern"
+                        },
+                        "key": "target_source_id"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": ""
+                      }
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "out"
+                      },
+                      "key": "target_source_id"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "concern"
+                      },
+                      "key": "target_source_id"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "req",
+          "status",
+          "fulfilled"
+        ],
+        [
+          "set_attr",
+          "req",
+          "fulfilled_outcome_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "out"
+              },
+              "key": "outcome_key"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "req",
+          "outcome_kind",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "out"
+              },
+              "key": "outcome_kind"
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "req",
+          "fulfilled_by_outcome",
+          "out",
+          {}
+        ],
+        [
+          "set_attr",
+          "concern",
+          "pursuit_status",
+          "observation_observed"
+        ],
+        [
+          "set_attr",
+          "concern",
+          "observed_outcome_key",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "out"
+              },
+              "key": "outcome_key"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "concern",
+          "observed_outcome_kind",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "out"
+              },
+              "key": "outcome_kind"
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "concern",
+          "observed_by_outcome",
+          "out",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_retire_request_for_closed_concern",
+      "area": "local_signal_learning",
+      "order": 45,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_discriminating_request",
+          "req"
+        ],
+        [
+          "req",
+          "requests_observation_for",
+          "concern"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "target_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "concern"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "concern"
+                },
+                "key": "status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "unresolved"
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "req",
+          "status",
+          "retired_target_closed"
+        ],
+        [
+          "set_attr",
+          "req",
+          "resolution_reason",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "concern"
+              },
+              "key": "status"
+            }
+          }
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lsc_retire_request_for_closed_residual",
+      "area": "local_signal_learning",
+      "order": 46,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_signal_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_discriminating_request",
+          "req"
+        ],
+        [
+          "req",
+          "requests_observation_for",
+          "res"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "target_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "prediction_residual"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "res"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "confirmed"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "res"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "retired"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "req",
+          "status",
+          "retired_target_closed"
+        ],
+        [
+          "set_attr",
+          "req",
+          "resolution_reason",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "res"
+              },
+              "key": "status"
+            }
+          }
+        ]
+      ],
+      "batch": false
+    }
+  ]
+}

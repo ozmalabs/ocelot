@@ -1,0 +1,954 @@
+{
+  "schema": "qwen_productive_grammar_experiment.v1",
+  "started_at": "2026-12-16T09:36:21.316188+00:00",
+  "manifest": "data/curricula/qwen_productive_grammar_eval_v1.json",
+  "freeze": {
+    "manifest_sha256": "0521172f5f45b1b27262191d6251755004fb3da2863b3bbfdfd280abf89bd8f4",
+    "training_sha256": "905154dc3b7acaa26d6ca3139287cfb370d89063bf0e142b081cec9168d93235",
+    "scope_training_sha256": "bc3c115083d0ca2e7cc259fc6acec32f14ea29ad7cdaa6dcec0d165e5d71fdac",
+    "relevant_file_sha256": {
+      "domains/proposition_commitment_constructions.py": "44d0319d7c9cb28d9d06759ac0afbb4932dba1c353a870bddfe0b48328d64b81",
+      "domains/dialogue_relation_learning.py": "5fbfc3c306d9294a172bd1c8dc860776ea7755d431a2c8c2545a5a3383771ec7",
+      "substrate/world_adapter.py": "fad4142d62ef73957d25b3854dbc04a6bd0dba947eda74e35739f9a09ee8a996",
+      "scripts/qwen_productive_grammar_experiment.py": "cea791b4434fc4c2fb8bd76ffdfe45ad99b0ca9bae3fe550d8a60ed7c044330f",
+      "tests/test_qwen_compositional_scope_learning.py": "587e359da36d3547caf240a15fa8fe76d8f4d5576d9af67acd341de96e93ceb9",
+      "tests/test_qwen_commitment_construction_learning.py": "4dbf560cd3dfe2b623bbfaf140c38fe5dc57e9cc4b82034ba351d5af5ec36ae7"
+    }
+  },
+  "training_artifacts": {
+    "participant_and_attitude": "evaluation/reports/qwen_productive_grammar_training_20261216.json",
+    "scope_operators": "evaluation/reports/qwen_productive_scope_operator_training_20261216.json",
+    "no_eval_examples_embedded": true
+  },
+  "evaluation": {
+    "qwen_connected": false,
+    "input_units": 12,
+    "multi_turn_episodes": 4,
+    "modes": [
+      "untrained",
+      "prior_forms",
+      "trained",
+      "withdrawn",
+      "restored"
+    ],
+    "metrics": {
+      "untrained": {
+        "participant_roles": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "modifier_composition": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "nested_scope": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "multi_turn_repair": {
+          "denominator": 4,
+          "parser_exact_passes": null,
+          "released_answer_or_repair_passes": 0
+        }
+      },
+      "prior_forms": {
+        "participant_roles": {
+          "denominator": 4,
+          "parser_exact_passes": 1,
+          "released_answer_or_repair_passes": 1
+        },
+        "modifier_composition": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "nested_scope": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "multi_turn_repair": {
+          "denominator": 4,
+          "parser_exact_passes": null,
+          "released_answer_or_repair_passes": 0
+        }
+      },
+      "trained": {
+        "participant_roles": {
+          "denominator": 4,
+          "parser_exact_passes": 4,
+          "released_answer_or_repair_passes": 3
+        },
+        "modifier_composition": {
+          "denominator": 4,
+          "parser_exact_passes": 4,
+          "released_answer_or_repair_passes": 4
+        },
+        "nested_scope": {
+          "denominator": 4,
+          "parser_exact_passes": 4,
+          "released_answer_or_repair_passes": 3
+        },
+        "multi_turn_repair": {
+          "denominator": 4,
+          "parser_exact_passes": null,
+          "released_answer_or_repair_passes": 4
+        }
+      },
+      "withdrawn": {
+        "participant_roles": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "modifier_composition": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "nested_scope": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "multi_turn_repair": {
+          "denominator": 4,
+          "parser_exact_passes": null,
+          "released_answer_or_repair_passes": 0
+        }
+      },
+      "restored": {
+        "participant_roles": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "modifier_composition": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "nested_scope": {
+          "denominator": 4,
+          "parser_exact_passes": 0,
+          "released_answer_or_repair_passes": 0
+        },
+        "multi_turn_repair": {
+          "denominator": 4,
+          "parser_exact_passes": null,
+          "released_answer_or_repair_passes": 0
+        }
+      }
+    },
+    "control_checks": {
+      "untrained": {
+        "multi_turn_repair": 0,
+        "modifier_composition": 0,
+        "nested_scope": 0
+      },
+      "prior_forms": {
+        "multi_turn_repair": 0,
+        "modifier_composition": 0,
+        "nested_scope": 0
+      },
+      "trained": {
+        "multi_turn_repair": 4,
+        "modifier_composition": 4,
+        "nested_scope": 3
+      },
+      "withdrawn": {
+        "multi_turn_repair": 0,
+        "modifier_composition": 0,
+        "nested_scope": 0
+      },
+      "restored": {
+        "multi_turn_repair": 0,
+        "modifier_composition": 0,
+        "nested_scope": 0
+      }
+    },
+    "trained_combined_case_passes": 14,
+    "trained_combined_denominator": 16,
+    "per_group_shortfall": {
+      "participant_roles": 0,
+      "modifier_composition": 0,
+      "nested_scope": 0,
+      "multi_turn_repair": 0
+    }
+  },
+  "checkpoints": {
+    "untrained": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_checkpoints_20261216/untrained.save",
+      "sha256": "0b5984ec47d08936551dde3d0f74d7883eb6401da8e4ea81f0bdf06dba8b9bae",
+      "acquisition": null,
+      "node_counts": {
+        "PropositionConstructionDemonstration": 0,
+        "LearnedPropositionCommitmentConstruction": 0,
+        "LearnedPropositionDiscourseModifier": 0,
+        "PropositionCommitmentCorrection": 0
+      }
+    },
+    "prior_forms": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_checkpoints_20261216/prior_forms.save",
+      "sha256": "1077d6967d7e40626dd02dcd09373d70921506b7d3bef563b157938eb82cdce0",
+      "acquisition": {
+        "demonstrations": 18,
+        "retained_forms": 8,
+        "retained_modifiers": 1,
+        "forms": [
+          {
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source_anchor": "first_person",
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_DOUBT",
+            "status": "retained",
+            "commitment_source": "speaker",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "teacher_source": "Qwen4-35B-A3B",
+            "prefix_tokens_json": "[\"i\", \"doubt\"]",
+            "semantic_effect_json": "{}",
+            "family": "outer_proposition_scope"
+          },
+          {
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source_anchor": "first_person",
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_DOUBT",
+            "status": "retained",
+            "commitment_source": "speaker",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "teacher_source": "Qwen4-35B-A3B",
+            "prefix_tokens_json": "[\"i\", \"doubt\", \"that\"]",
+            "semantic_effect_json": "{}",
+            "family": "outer_proposition_scope"
+          },
+          {
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source_anchor": "first_person",
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_DOUBT",
+            "status": "retained",
+            "commitment_source": "speaker",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "teacher_source": "Qwen4-35B-A3B",
+            "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\"]",
+            "semantic_effect_json": "{}",
+            "family": "outer_proposition_scope"
+          },
+          {
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source_anchor": "first_person",
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_DOUBT",
+            "status": "retained",
+            "commitment_source": "speaker",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "teacher_source": "Qwen4-35B-A3B",
+            "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\", \"that\"]",
+            "semantic_effect_json": "{}",
+            "family": "outer_proposition_scope"
+          },
+          {
+            "supporting_proposition_count": 3,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source_anchor": "utterance_source",
+            "suffix_tokens_json": "[]",
+            "construction_key": "DENIAL_UNTRUE",
+            "status": "retained",
+            "commitment_source": "speaker",
+            "confidence": 0.7,
+            "commitment": "denial",
+            "teacher_source": "Qwen4-35B-A3B",
+            "prefix_tokens_json": "[\"it\", \"is\", \"untrue\", \"that\"]",
+            "semantic_effect_json": "{}",
+            "family": "outer_proposition_scope"
+          },
+          {
+            "supporting_proposition_count": 3,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source_anchor": "utterance_source",
+            "suffix_tokens_json": "[]",
+            "construction_key": "DENIAL_UNTRUE",
+            "status": "retained",
+            "commitment_source": "speaker",
+            "confidence": 0.7,
+            "commitment": "denial",
+            "teacher_source": "Qwen4-35B-A3B",
+            "prefix_tokens_json": "[\"it's\", \"untrue\", \"that\"]",
+            "semantic_effect_json": "{}",
+            "family": "outer_proposition_scope"
+          },
+          {
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source_anchor": "first_person",
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+            "status": "retained",
+            "commitment_source": "speaker",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "teacher_source": "Qwen4-35B-A3B",
+            "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"that\"]",
+            "semantic_effect_json": "{}",
+            "family": "outer_proposition_scope"
+          },
+          {
+            "supporting_proposition_count": 2,
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "schema": "learned_proposition_commitment_construction.v1",
+            "commitment_source_anchor": "first_person",
+            "suffix_tokens_json": "[]",
+            "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+            "status": "retained",
+            "commitment_source": "speaker",
+            "confidence": 0.7,
+            "commitment": "uncertainty",
+            "teacher_source": "Qwen4-35B-A3B",
+            "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"whether\"]",
+            "semantic_effect_json": "{}",
+            "family": "outer_proposition_scope"
+          }
+        ],
+        "modifiers": [
+          {
+            "source_call_id": "qwen_compositional_scope_training_20261216",
+            "schema": "learned_proposition_discourse_modifier.v1",
+            "supporting_example_count": 4,
+            "tokens_json": "[\"honestly\"]",
+            "teacher_source": "Qwen4-35B-A3B",
+            "surface": "Honestly,",
+            "commitment_effect": "none",
+            "semantic_effect_json": "{}",
+            "status": "retained"
+          }
+        ]
+      },
+      "node_counts": {
+        "PropositionConstructionDemonstration": 18,
+        "LearnedPropositionCommitmentConstruction": 8,
+        "LearnedPropositionDiscourseModifier": 1,
+        "PropositionCommitmentCorrection": 0
+      }
+    },
+    "trained": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_checkpoints_20261216/trained.save",
+      "sha256": "74824d076d1abe25bb7a233d9e4f223beae4b47aad7878e87774f5274ce60de8",
+      "acquisition": {
+        "prior_forms": {
+          "demonstrations": 18,
+          "retained_forms": 8,
+          "retained_modifiers": 1,
+          "forms": [
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_DOUBT",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "Qwen4-35B-A3B",
+              "prefix_tokens_json": "[\"i\", \"doubt\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_DOUBT",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "Qwen4-35B-A3B",
+              "prefix_tokens_json": "[\"i\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_DOUBT",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "Qwen4-35B-A3B",
+              "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_DOUBT",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "Qwen4-35B-A3B",
+              "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 3,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "utterance_source",
+              "suffix_tokens_json": "[]",
+              "construction_key": "DENIAL_UNTRUE",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "denial",
+              "teacher_source": "Qwen4-35B-A3B",
+              "prefix_tokens_json": "[\"it\", \"is\", \"untrue\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 3,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "utterance_source",
+              "suffix_tokens_json": "[]",
+              "construction_key": "DENIAL_UNTRUE",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "denial",
+              "teacher_source": "Qwen4-35B-A3B",
+              "prefix_tokens_json": "[\"it's\", \"untrue\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "Qwen4-35B-A3B",
+              "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "Qwen4-35B-A3B",
+              "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"whether\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            }
+          ],
+          "modifiers": [
+            {
+              "source_call_id": "qwen_compositional_scope_training_20261216",
+              "schema": "learned_proposition_discourse_modifier.v1",
+              "supporting_example_count": 4,
+              "tokens_json": "[\"honestly\"]",
+              "teacher_source": "Qwen4-35B-A3B",
+              "surface": "Honestly,",
+              "commitment_effect": "none",
+              "semantic_effect_json": "{}",
+              "status": "retained"
+            }
+          ]
+        },
+        "participant_commitment": {
+          "demonstrations": 12,
+          "retained_forms": 5,
+          "retained_modifiers": 0,
+          "forms": [
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "participant_slot",
+              "suffix_tokens_json": "[]",
+              "construction_key": "UNCERTAIN_DOUBT",
+              "status": "retained",
+              "commitment_source": "Mira",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"mira\", \"doubts\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "BELIEF_ATTITUDE",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "belief",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"i\", \"believe\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "participant_slot",
+              "suffix_tokens_json": "[]",
+              "construction_key": "BELIEF_ATTITUDE",
+              "status": "retained",
+              "commitment_source": "Daro",
+              "confidence": 0.7,
+              "commitment": "belief",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"daro\", \"believes\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "DENIAL_ATTITUDE",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "denial",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"i\", \"deny\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "participant_slot",
+              "suffix_tokens_json": "[]",
+              "construction_key": "DENIAL_ATTITUDE",
+              "status": "retained",
+              "commitment_source": "Kesa",
+              "confidence": 0.7,
+              "commitment": "denial",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"kesa\", \"denies\", \"that\"]",
+              "semantic_effect_json": "{}",
+              "family": "outer_proposition_scope"
+            }
+          ],
+          "modifiers": []
+        },
+        "scope_operators": {
+          "demonstrations": 22,
+          "retained_forms": 11,
+          "retained_modifiers": 2,
+          "forms": [
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_BASE",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"i\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"baseline\"}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_SERIOUS",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"i\", \"seriously\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"high\"}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_SLIGHT",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"i\", \"slightly\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"low\"}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "participant_slot",
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_NAMED",
+              "status": "retained",
+              "commitment_source": "Tomas",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"tomas\", \"doubts\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"baseline\"}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "participant_slot",
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_SOMETIMES",
+              "status": "retained",
+              "commitment_source": "Tomas",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"tomas\", \"sometimes\", \"doubts\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic\", \"frequency\": \"sometimes\", \"operator\": \"doubt\"}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "participant_slot",
+              "suffix_tokens_json": "[]",
+              "construction_key": "DOUBT_CEASED",
+              "status": "retained",
+              "commitment_source": "Tomas",
+              "confidence": 0.7,
+              "commitment": "cessation",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"tomas\", \"no\", \"longer\", \"doubts\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"temporal_epistemic\", \"operator\": \"past_doubt\", \"replacement_attitude\": \"unspecified\", \"temporal\": \"cessation\"}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "CANNOT_CONFIRM",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"i\", \"cannot\", \"confirm\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic_access\", \"operator\": \"cannot_confirm\"}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "CANNOT_YET_CONFIRM",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"i\", \"cannot\", \"yet\", \"confirm\", \"that\"]",
+              "semantic_effect_json": "{\"family\": \"epistemic_access\", \"operator\": \"cannot_confirm\", \"temporal\": \"not_yet\"}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "first_person",
+              "suffix_tokens_json": "[]",
+              "construction_key": "FRANKLY_DOUBT",
+              "status": "retained",
+              "commitment_source": "speaker",
+              "confidence": 0.7,
+              "commitment": "uncertainty",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"frankly\", \"i\", \"doubt\", \"that\"]",
+              "semantic_effect_json": "{\"content_effect\": \"none\", \"family\": \"discourse\", \"operator\": \"frankness\"}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "utterance_source",
+              "suffix_tokens_json": "[]",
+              "construction_key": "APPARENT_BELIEF",
+              "status": "retained",
+              "commitment_source": "Tomas",
+              "confidence": 0.7,
+              "commitment": "belief",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"apparently\", \"tomas\", \"believes\"]",
+              "semantic_effect_json": "{\"family\": \"evidential\", \"operator\": \"apparent\", \"outer_commitment\": \"reported_speech\"}",
+              "family": "outer_proposition_scope"
+            },
+            {
+              "supporting_proposition_count": 2,
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_commitment_construction.v1",
+              "commitment_source_anchor": "participant_slot",
+              "suffix_tokens_json": "[]",
+              "construction_key": "REPORTED_BELIEF",
+              "status": "retained",
+              "commitment_source": "Tomas",
+              "confidence": 0.7,
+              "commitment": "belief",
+              "teacher_source": "qwen4-35b-a3b",
+              "prefix_tokens_json": "[\"tomas\", \"reportedly\", \"believes\"]",
+              "semantic_effect_json": "{\"family\": \"reportative\", \"operator\": \"reported\", \"outer_commitment\": \"reported_speech\"}",
+              "family": "outer_proposition_scope"
+            }
+          ],
+          "modifiers": [
+            {
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_discourse_modifier.v1",
+              "supporting_example_count": 2,
+              "tokens_json": "[\"frankly\"]",
+              "teacher_source": "qwen4-35b-a3b",
+              "surface": "Frankly",
+              "commitment_effect": "none",
+              "semantic_effect_json": "{\"content_effect\": \"none\", \"family\": \"discourse\", \"operator\": \"frankness\"}",
+              "status": "retained"
+            },
+            {
+              "source_call_id": "qwen_productive_scope_operator_training_20261216",
+              "schema": "learned_proposition_discourse_modifier.v1",
+              "supporting_example_count": 2,
+              "tokens_json": "[\"apparently\"]",
+              "teacher_source": "qwen4-35b-a3b",
+              "surface": "Apparently",
+              "commitment_effect": "none",
+              "semantic_effect_json": "{\"family\": \"evidential\", \"operator\": \"apparent\", \"outer_commitment\": \"reported_speech\"}",
+              "status": "retained"
+            }
+          ]
+        }
+      },
+      "node_counts": {
+        "PropositionConstructionDemonstration": 52,
+        "LearnedPropositionCommitmentConstruction": 24,
+        "LearnedPropositionDiscourseModifier": 3,
+        "PropositionCommitmentCorrection": 0
+      }
+    },
+    "withdrawn": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_checkpoints_20261216/withdrawn.save",
+      "sha256": "e05a4374f38b0906f4857dccb28b7ae6cfb95571a66edecc96385e87c87f5442",
+      "changed_operator_nodes": 27,
+      "node_counts": {
+        "LearnedPropositionCommitmentConstruction": 24,
+        "LearnedPropositionDiscourseModifier": 3
+      }
+    },
+    "restored": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_checkpoints_20261216/restored.save",
+      "sha256": "8f24e7f68650a4bc72054833f8cad553e994055a740689e8a27e086f31acfe56",
+      "restored_operator_nodes": 0,
+      "node_counts": {
+        "LearnedPropositionCommitmentConstruction": 24,
+        "LearnedPropositionDiscourseModifier": 3
+      }
+    }
+  },
+  "persisted_trained_learner": {
+    "path": "evaluation/reports/qwen_productive_grammar_trained_20261216.save",
+    "sha256": "74824d076d1abe25bb7a233d9e4f223beae4b47aad7878e87774f5274ce60de8"
+  },
+  "transcript": "evaluation/reports/qwen_productive_grammar_final_20261216-transcript.jsonl",
+  "transcript_sha256": "a5af5ad559d2851386f57c3ef2dd8a525ae74c93d5bf9832c36da2aa67d72d66",
+  "qwen_training_cost": {
+    "dispatch_attempts": 6,
+    "completed_generations": 5,
+    "failed_attempts": 1,
+    "prompt_tokens": 1321,
+    "completion_tokens": 7195,
+    "inference_seconds": 167.568,
+    "attempt_rows": [
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_belief_correction_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "09c6901b3b9257cceb59fd89de735e69f4cc4df804bbb63b99758e8dd6d7f027",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 2500,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_belief_correction_v1-calls.jsonl",
+        "status": "received",
+        "call": 1,
+        "elapsed_seconds": 86.155,
+        "prompt_tokens": 298,
+        "completion_tokens": 1931,
+        "finish_reason": "stop",
+        "tool_call_count": 0,
+        "content_chars": 6010
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_nested_scope_retry_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "4b34e7d864cc49b01a40b525cdb77e62bb32903b0c0817fcf7f625fea7779c5a",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 850,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_nested_scope_retry_v1-calls.jsonl",
+        "status": "received",
+        "call": 1,
+        "elapsed_seconds": 15.5071,
+        "prompt_tokens": 170,
+        "completion_tokens": 490,
+        "finish_reason": "stop",
+        "tool_call_count": 0,
+        "content_chars": 848
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_scope_operators_second_proposition_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "4ce256245f0407ce1fb5128a0db1502a027c9b77068fe7bf00d64ff9b13afbde",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 2100,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_scope_operators_second_proposition_v1-calls.jsonl",
+        "status": "received",
+        "call": 1,
+        "elapsed_seconds": 13.9256,
+        "prompt_tokens": 283,
+        "completion_tokens": 1284,
+        "finish_reason": "stop",
+        "tool_call_count": 0,
+        "content_chars": 3180
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_scope_operators_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "22633b93242633214077c01bd86799a390b1b6048b52dc9d50813fe57ebbae8e",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 2300,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_scope_operators_v1-calls.jsonl",
+        "status": "received",
+        "call": 1,
+        "elapsed_seconds": 28.4216,
+        "prompt_tokens": 357,
+        "completion_tokens": 2300,
+        "finish_reason": "length",
+        "tool_call_count": 0,
+        "content_chars": 3963
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_training_retry_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "3dcdd0bf27800a4b1ae9df7c22a0fac4981733c89e2ee569df3fabd1d58d350a",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 1200,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_training_retry_v1-calls.jsonl",
+        "status": "received",
+        "call": 1,
+        "elapsed_seconds": 23.559,
+        "prompt_tokens": 213,
+        "completion_tokens": 1190,
+        "finish_reason": "stop",
+        "tool_call_count": 0,
+        "content_chars": 2647
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_training_v1-calls.jsonl",
+        "status": "dispatched",
+        "request_sha256": "8ab347eee3381588ed6a589743f1f1702c10f07be85e1449ac5f5070377a0dcb",
+        "model": "qwen4-35b-a3b",
+        "completion_token_limit": 3000,
+        "call": 1
+      },
+      {
+        "journal": "/home/matt/ozma/ocelot/evaluation/reports/qwen_productive_grammar_training_v1-calls.jsonl",
+        "status": "transport_error",
+        "call": 1
+      }
+    ]
+  },
+  "qwen_heldout_calls": 0,
+  "evaluation_wall_seconds": 22.299,
+  "rerun": "python scripts/qwen_productive_grammar_experiment.py --report evaluation/reports/qwen_productive_grammar_final_20261216.json --transcript evaluation/reports/qwen_productive_grammar_final_20261216-transcript.jsonl --learner evaluation/reports/qwen_productive_grammar_trained_20261216.save",
+  "decision": "pending_control_audit"
+}

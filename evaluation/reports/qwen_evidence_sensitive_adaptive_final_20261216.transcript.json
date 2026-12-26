@@ -1,0 +1,150 @@
+{
+  "trial": "adaptive_primary",
+  "requested_exchanges": 10,
+  "completed_exchanges": 9,
+  "dialogue": [
+    {
+      "exchange": 1,
+      "partner_utterance": "So for our overnight trip, we should figure out each place's glim — from what I've got in the notes, Pavo sleeps three guests, which seems tight for us.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 283,
+          "completion_tokens": 53
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "74eb2934045d1a885e1dba4569daa12845f5b537ee7a2f385f0d9b279d83fee0",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "I am checking whether this is an instruction before acting."
+    },
+    {
+      "exchange": 2,
+      "partner_utterance": "Fair enough — nothing's urgent, I just wanted to start somewhere concrete, so: Pavo sleeps three guests, and I'm curious whether that's enough for the two of us plus gear.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 338,
+          "completion_tokens": 119
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "99a226ca89ec4d7c83ef81f62093799b48d2ae513b9af6e10da0270240591b0c",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "I am checking whether this is an instruction before acting."
+    },
+    {
+      "exchange": 3,
+      "partner_utterance": "No pressure at all — I'll just leave the notes here: Kora sleeps four, Mira six, and if anyone says Kora sleeps nine, that doesn't match what I have, so we should double-check it.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 400,
+          "completion_tokens": 79
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "0830d42a4200440b26cddd9677eb2c7ca11ea9b16bb5070dc86414e40df42105",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "exchange": 4,
+      "partner_utterance": "No problem — my last point was just that the notes say Kora sleeps four, not nine, so let's treat that claim as unconfirmed unless someone can source it.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 467,
+          "completion_tokens": 69
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "fec7c31929ddbc6df5800358c83766a71151fdb49b64069ea0b4d6ac14c76be4",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "exchange": 5,
+      "partner_utterance": "That error message doesn't tell me much — want to just pick a place? Mira sleeps six, so there's room either way, unless you'd rather have Kora's four for a cozier setup.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 524,
+          "completion_tokens": 68
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "bff9888432e8d82002165ed94549dadb5e91ff009b6c044346f04f176dc3bf1b",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "I understood that as an instruction to that 'setup', but I hold no faculty for it yet -- I've filed it as a gap to work on."
+    },
+    {
+      "exchange": 6,
+      "partner_utterance": "Got it — then no setup needed from me. Simplest question left: do you want the bigger room for comfort, or the smaller one?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 609,
+          "completion_tokens": 58
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "dc8129529ba7d4af8975d87b8facec37f0d9293f871bcfda92b5312068184c3a",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "What information should I use to answer that?"
+    },
+    {
+      "exchange": 7,
+      "partner_utterance": "Honestly, just the capacities from the notes — Kora four, Mira six, Pavo three — plus how many of us are actually going, which the notes don't say. My guess: two people makes any of them fine, so pick on comfort rather than numbers.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 659,
+          "completion_tokens": 88
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "e40d09027061e5edbaacc907346c798cede73740f6921dcf748f6e7a980117d1",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "I don't know 'Honestly' — what does it mean?"
+    },
+    {
+      "exchange": 8,
+      "failure": "TeacherTransportError: Arcangel request failed",
+      "qwen_call": {
+        "generation_count": 1,
+        "usage": {}
+      }
+    },
+    {
+      "exchange": 8,
+      "partner_utterance": "It just means \"to be straightforward\" — like, \"honestly, I don't have more information than the notes.\" Want me to rephrase without it?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 739,
+          "completion_tokens": 51
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "56b55e935002bcf7951a3649bc9860f2f70338eb1dfd482fa22f326c5603e3a9",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "exchange": 9,
+      "partner_utterance": "No worries. Rephrasing it plainly: the notes give only capacities — Kora four, Mira six, Pavo three — and nothing about how many of us are going, so I'd suggest Mira unless you prefer smaller.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 794,
+          "completion_tokens": 76
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "687a9a8bde2cdee81f10578cb42a2506d9246a9a057eb74f81ebfcbaebdcff55",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated."
+    }
+  ]
+}

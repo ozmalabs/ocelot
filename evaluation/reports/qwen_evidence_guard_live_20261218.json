@@ -1,0 +1,43 @@
+{
+  "source": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T051541_832378.save",
+  "source_sha256": "7e78397a6cf5500472308603b0090a872222a85faf21a5463e8b6d709fdcbfb3",
+  "backup": "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-evidence-guard-20261218.save",
+  "backup_sha256": "7e78397a6cf5500472308603b0090a872222a85faf21a5463e8b6d709fdcbfb3",
+  "output": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T161553_evidence_guard.save",
+  "output_sha256": "55e38108c3671d630305d8456bbc3b8e399b06c34cf56ba0ad026216fd17bcc1",
+  "legacy_rule": {
+    "retired": [
+      {
+        "rule_uid": 789,
+        "rule_name": "iu_request_qwen_for_selected_self_curriculum_gap_v2_single_dimension",
+        "content_hash": 8176141813907099045,
+        "raw_rule_body_sha256": "3027ae1ffc0efacf69c795861c0b3848396f5cfba3808aac48299d35be38868d",
+        "retirement_node_id": 215020,
+        "removed": true,
+        "raw_record_preserved": true,
+        "inactive_after": true
+      }
+    ],
+    "active_legacy_rule_uids_after": [],
+    "rules_total_after": 1155,
+    "active_rules_after": 1081
+  },
+  "failed_cycle_artifacts": {
+    "retired_artifact_count": 2,
+    "records": [
+      {
+        "record_id": 215021,
+        "artifact_type": "SelfCurriculumSelection",
+        "artifact_id": 214868,
+        "original_status": "selected"
+      },
+      {
+        "record_id": 215022,
+        "artifact_type": "SelfConcern",
+        "artifact_id": 214869,
+        "original_status": "promoted"
+      }
+    ],
+    "raw_records_preserved": true
+  }
+}

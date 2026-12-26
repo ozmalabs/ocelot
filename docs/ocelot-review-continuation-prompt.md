@@ -1,0 +1,67 @@
+# Ocelot handoff, 26 December 2026
+
+**Current goal** — Give Ocelot enough context to propose a real change, then
+check the result against the requested behavior. Start with the
+[coding guide](ocelot-coding-ability.md) for examples and measured limits.
+The [research review](ocelot-coding-research.md) explains how to tell whether
+a change did useful work.
+
+## What changed
+
+- The [25 December review](ocelot-review-2026-12-25.md) recorded 18 failures.
+  The [implementation plan](ocelot-review-implementation-dag.md) is historical.
+  Integration `e0b117fe` combined the local work, `main` and the Jabberwock branch.
+  The [validation report](ocelot-review-validation-2026-12-26.md) covers
+  `011ff667`. All 220 focused checks passed. The four original groups yielded
+  232 passes, five historical digest mismatches, three opt-in skips and
+  48 deselections. Sixteen of the original 18 failing checks passed.
+- **Autonomous rollout remains on hold.** A reduced worker can learn and
+  restart. It omits situation reasoning. One full conversation checkpoint
+  measured 145,845,627 bytes against a 64 MiB worker limit. Source comparison
+  verified no improvements in six cases. A reviewed source edit does not
+  authorize learning, deployment or access to live state.
+- At `42b4ca41` the function-writing group had 33 passes and 14 failures.
+  The eight starter prompts worked in the writer but failed in conversation.
+  An incoming message could have both `code_write_outcome=handled` and
+  `instruction_gap_noted=1.0`. The conversation path now validates the
+  generated function before releasing the reply. A teaching example binds
+  to the previous unanswered request from the same participant.
+- The [native editor](../runners/coding/src/lib.rs) now proposes changes to
+  explicit source snapshots. It can also fit integer arithmetic from examples
+  and reject a candidate on separate checks. The [pinned cases](../evaluation/repository_coding/cases.json)
+  and [three-file SDK case](../evaluation/repository_coding/office.json)
+  preserve exactly what the instructor supplied.
+
+## Continue from a clean checkout
+
+```bash
+git status --short --branch
+git log -5 --oneline
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+PYTHONPATH=.:runners/dsl/python OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 OCELOT_TEST_LIVE_STATE=0 \
+  python -m pytest --require-current-engine -q tests/test_code_writing_migrated.py tests/test_repository_coding.py
+```
+
+If the preflight fails, check the import path and the
+[build manifest](../runners/dsl/python/substrate_rs/_native.build.json).
+Rebuild changed Rust sources with `bash scripts/engine_build.sh`. Use
+disposable checkouts and bounded test groups. The original checklist is
+available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
+
+## What would demonstrate more progress
+
+1. Freeze Ocelot before selecting an unfamiliar change. The five sibling
+   starting points were `ozmaos` at `8d95c10`, `ozma-sdk` at `ce9eed1`,
+   `ozma` at `origin/main` revision `1a1d5e8b`, `ozmastudio` at `1339f1e`
+   and `ozagia` at `565ac792`. Ozma had local-only work and an edited
+   lockfile. Use a detached snapshot of its fetched history.
+2. Record the task, limits and success conditions before examining the
+   target patch. Try the outcome alone, then add one instruction at a
+   time. Preserve unsuccessful attempts and identify when an operator
+   was added. Keep decisions in the Rust engine and graph under the
+   [architecture rule](../CLAUDE.md#architecture-rule--the-agent-is-rust).
+3. Run the same checks on parent and proposal. Include a case where behavior
+   must stay unchanged. Withdraw each instruction separately. Reserve a
+   final check unseen during repair and report which inputs discriminate
+   between plausible solutions. Preserve earlier reports with their
+   original source revisions.

@@ -1,0 +1,59 @@
+# Ocelot autonomous causal investigator v2 (USER unit, oneshot).
+#
+# ADDITIVE v2 MODULE — graph-native structural parsing runs inside the
+# ordinary unmodified worker _apply_turn path on standalone reloaded
+# checkpoints; candidate checkpoints are validated in fresh subprocesses with
+# no investigator imports.  Owns only its own protected state directory
+# (%S/ocelot-autonomous-causal-investigator-v2, mode 0700).  Reads READ-ONLY:
+#   * %h/.local/state/ocelot-independent-worker (commit/checkpoint verified,
+#     inspected and copied to disposable builds/probes in own state; STOP
+#     respected)
+#   * %h/.local/state/ocelot-autonomous-curiosity (commit/checkpoint verified;
+#     retained binding checked; STOP respected)
+#   * %h/.local/state/ocelot-autonomous-experiments (commit/checkpoint verified;
+#     six prior verdicts audited and quarantined as untrusted; STOP respected)
+#   * allowlisted repository source files for read-only audit facts.
+# It never writes upstream state, checkpoints, STOP flags, daemon/Qwen state
+# or existing reports, and it never auto-applies a repair to the live worker.
+# Candidates remain in this module's own protected state pending review.
+# No network, teacher/model, host action or supplied code execution exists.
+#
+# Install only after explicit human review (see docs/features/
+# OCELOT_AUTONOMOUS_CAUSAL_INVESTIGATOR_V2.md and
+# evaluation/reports/ocelot_autonomous_causal_investigator_v2_20261219.json):
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/ocelot-autonomous-causal-investigator-v2.service \
+#      deploy/ocelot-autonomous-causal-investigator-v2.timer \
+#      ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now \
+#      ocelot-autonomous-causal-investigator-v2.timer
+#   systemctl --user list-timers \
+#      ocelot-autonomous-causal-investigator-v2.timer
+#   journalctl --user -u ocelot-autonomous-causal-investigator-v2.service -n 50
+#
+# Privacy-safe status / health readback (hashes/counts/structural enums only):
+#   python3 scripts/ocelot_autonomous_causal_investigator_v2.py status \
+#     --state ~/.local/state/ocelot-autonomous-causal-investigator-v2 \
+#     --verify-load
+#
+# Fail-closed operator STOP (own + worker/curiosity/experiments STOP):
+#   touch ~/.local/state/ocelot-autonomous-causal-investigator-v2/STOP
+
+[Unit]
+Description=Ocelot autonomous causal investigator v2 (graph-native, own protected state)
+After=ocelot-autonomous-experiments.service ocelot-autonomous-curiosity.service ocelot-independent-worker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ozma/ocelot
+Environment=PYTHONPATH=%h/ozma/ocelot/runners/dsl/python:%h/ozma/ocelot
+Environment=OZMA_SEED_PERSIST_DISABLED=1
+StateDirectory=ocelot-autonomous-causal-investigator-v2
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 scripts/ocelot_autonomous_causal_investigator_v2.py run --state %S/ocelot-autonomous-causal-investigator-v2 --worker-state %h/.local/state/ocelot-independent-worker --curiosity-state %h/.local/state/ocelot-autonomous-curiosity --experiments-state %h/.local/state/ocelot-autonomous-experiments --source-root %h/ozma/ocelot --once
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryMax=1G
+SuccessExitStatus=4

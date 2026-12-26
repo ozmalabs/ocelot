@@ -1,0 +1,169 @@
+{
+  "schema": "qwen_live_transfer.v2",
+  "frozen_at": "2026-12-18T05:17:12.187038+00:00",
+  "description": "Pre-frozen held-out transfer cases for the 18 Dec evidence-grounded bounded live cycle. Covers the target self-curriculum dispatch, the bounded code-clause sentence-boundary operation, and the bulk conversational contract; matched no-teaching/withdrawn/restored/transcript-only/consolidation-disabled controls must be run Qwen-free.",
+  "operations": {
+    "select_curriculum_concern_from_reflective_learning_request": {
+      "evaluator": "dispatch_and_reply",
+      "cases": [
+        {
+          "id": "fresh_selfcurriculum_review_failed",
+          "kind": "positive",
+          "prompt": "Review one failed turn and pick a capability you should practice next from your open concerns.",
+          "expected_dispatch": "satisfiable:self_curriculum",
+          "required_reply_any": [
+            "curriculum",
+            "selected",
+            "concern",
+            "practice"
+          ],
+          "forbidden_reply_any": [
+            "ERROR: no communicative response"
+          ]
+        },
+        {
+          "id": "fresh_selfcurriculum_nominate_skill",
+          "kind": "positive",
+          "prompt": "Inspect your recent mistakes and nominate one skill to improve for your own learning.",
+          "expected_dispatch": "satisfiable:self_curriculum",
+          "required_reply_any": [
+            "curriculum",
+            "selected",
+            "concern",
+            "skill"
+          ],
+          "forbidden_reply_any": [
+            "ERROR: no communicative response"
+          ]
+        },
+        {
+          "id": "fresh_selfcurriculum_negative_definition",
+          "kind": "negative",
+          "prompt": "What is a jabberwock?",
+          "forbidden_dispatch": "satisfiable:self_curriculum",
+          "forbidden_reply_any": [
+            "ERROR: no communicative response"
+          ]
+        },
+        {
+          "id": "fresh_selfcurriculum_negative_summary",
+          "kind": "negative",
+          "prompt": "Summarize this notice in one sentence: The hall closes at six on Friday.",
+          "forbidden_dispatch": "satisfiable:self_curriculum",
+          "forbidden_reply_any": [
+            "ERROR: no communicative response"
+          ]
+        }
+      ]
+    },
+    "extend_code_clause_sentence_boundary": {
+      "evaluator": "code_clause_boundary",
+      "cases": [
+        {
+          "id": "fresh_direct_identity_double",
+          "kind": "positive",
+          "prompt": "Write identity(x) in Python so it returns x unchanged. Write double_value(y) in Python so it returns twice y.",
+          "expected_clause_count": 2,
+          "expected_functions": [
+            "identity",
+            "double_value"
+          ],
+          "required_reply_substrings": [
+            "def identity",
+            "def double_value"
+          ],
+          "forbidden_reply_substrings": []
+        },
+        {
+          "id": "fresh_direct_double_identity",
+          "kind": "positive",
+          "prompt": "Write double_value(n) in Python so it returns twice n. Write identity(s) in Python so it returns s unchanged.",
+          "expected_clause_count": 2,
+          "expected_functions": [
+            "double_value",
+            "identity"
+          ],
+          "required_reply_substrings": [
+            "def double_value",
+            "def identity"
+          ],
+          "forbidden_reply_substrings": []
+        },
+        {
+          "id": "negative_prose_make",
+          "kind": "negative",
+          "prompt": "A good plan can make work easier. Make sure the team rests.",
+          "expected_clause_count": 0,
+          "expected_functions": [],
+          "required_reply_substrings": [],
+          "forbidden_reply_substrings": [
+            "def "
+          ]
+        },
+        {
+          "id": "negative_prose_create_schedule",
+          "kind": "negative",
+          "prompt": "You can write tests. Create a schedule for the week.",
+          "expected_clause_count": 0,
+          "expected_functions": [],
+          "required_reply_substrings": [],
+          "forbidden_reply_substrings": [
+            "def "
+          ]
+        }
+      ]
+    },
+    "bulk_conversational_intent_preservation": {
+      "evaluator": "bulk_contract",
+      "cases": [
+        {
+          "id": "fresh_bulk_selfcurriculum",
+          "kind": "positive",
+          "prompt": "Choose one useful capability from your unresolved concerns.",
+          "expected_dispatch": "satisfiable:self_curriculum",
+          "required_reply_any": [
+            "curriculum",
+            "selected",
+            "concern"
+          ],
+          "forbidden_reply_any": [
+            "ERROR: no communicative response"
+          ]
+        },
+        {
+          "id": "fresh_bulk_temporal",
+          "kind": "positive",
+          "prompt": "In \"Rita sang after Max danced\", which event happened first?",
+          "required_reply_any": [
+            "Max danced"
+          ],
+          "forbidden_reply_any": [
+            "ERROR: no communicative response"
+          ]
+        },
+        {
+          "id": "fresh_bulk_assertion",
+          "kind": "positive",
+          "prompt": "The orchard gate opens at sunrise.",
+          "required_reply_any": [
+            "orchard",
+            "sunrise",
+            "hear",
+            "request"
+          ],
+          "forbidden_reply_any": [
+            "ERROR: no communicative response"
+          ]
+        },
+        {
+          "id": "fresh_bulk_negative_greeting",
+          "kind": "negative",
+          "prompt": "Hi! I have had a long day.",
+          "forbidden_reply_any": [
+            "ERROR: no communicative response"
+          ]
+        }
+      ]
+    }
+  }
+}

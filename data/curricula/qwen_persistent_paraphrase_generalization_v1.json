@@ -1,0 +1,119 @@
+{
+  "schema": "qwen_persistent_paraphrase_generalization.v1",
+  "frozen_at": "2026-12-17",
+  "purpose": "Pre-frozen fresh paraphrase and paired-contrast cases for the promoted conversation constructions; evaluated Qwen-free with matched no-teaching, consolidation-disabled, withdrawn, restored and transcript-only arms.",
+  "cases": [
+    {
+      "id": "possessive_water_tower",
+      "group": "possessive_certainty_pair_A",
+      "turns": [
+        {"speaker": "Source", "text": "Mina's pretty sure the water tower is sound, but she says the crew should test the valve before nightfall."}
+      ],
+      "expect_attitudes": [{"holder": "Mina", "commitment": "belief", "content_contains": "water tower is sound"}],
+      "expect_reports": [{"holder": "Mina", "content_contains": "test the valve before nightfall", "source_binding": "pronoun_inherits_previous_clause_subject"}],
+      "queries": [
+        {"id": "attitude", "text": "What does Mina think?", "contains": ["Mina", "water tower is sound", "not independent"]},
+        {"id": "report", "text": "Who reported that we should test the valve before nightfall?", "contains": ["Mina", "not independently verified"]}
+      ]
+    },
+    {
+      "id": "possessive_pump_house",
+      "group": "possessive_certainty_pair_B",
+      "turns": [
+        {"speaker": "Source", "text": "Oskar's pretty sure the pump house is dry, but he says the crew should inspect the seal tonight."}
+      ],
+      "expect_attitudes": [{"holder": "Oskar", "commitment": "belief", "content_contains": "pump house is dry"}],
+      "expect_reports": [{"holder": "Oskar", "content_contains": "inspect the seal tonight", "source_binding": "pronoun_inherits_previous_clause_subject"}],
+      "queries": [
+        {"id": "attitude", "text": "What does Oskar think?", "contains": ["Oskar", "pump house is dry", "not independent"]},
+        {"id": "report", "text": "Who reported that we should inspect the seal tonight?", "contains": ["Oskar", "not independently verified"]}
+      ]
+    },
+    {
+      "id": "explicit_source_contrast",
+      "group": "holder_source_swap",
+      "turns": [
+        {"speaker": "Source", "text": "Lin's pretty sure the catwalk is safe, but Owen says the railing should be replaced."}
+      ],
+      "expect_attitudes": [{"holder": "Lin", "commitment": "belief", "content_contains": "catwalk is safe"}],
+      "expect_reports": [{"holder": "Owen", "content_contains": "railing should be replaced"}],
+      "queries": [
+        {"id": "attitude", "text": "What does Lin think?", "contains": ["Lin", "catwalk is safe"]},
+        {"id": "report", "text": "Who reported that the railing should be replaced?", "contains": ["Owen"], "control_allow_existing": true}
+      ]
+    },
+    {
+      "id": "conditional_contrast",
+      "group": "clause_conditional_contrast",
+      "turns": [
+        {"speaker": "Source", "text": "Mina's pretty sure the water tower is sound."},
+        {"speaker": "Source", "text": "If the valve leaks, the crew should close the line before nightfall."}
+      ],
+      "expect_attitudes": [{"holder": "Mina", "commitment": "belief", "content_contains": "water tower is sound"}],
+      "expect_no_world_fact": true,
+      "queries": [
+        {"id": "attitude", "text": "What does Mina think?", "contains": ["Mina", "water tower is sound"]}
+      ]
+    },
+    {
+      "id": "delayed_topic_return_correction",
+      "group": "delayed_correction_topic_return",
+      "turns": [
+        {"speaker": "Source", "text": "Mina's pretty sure the water tower is sound, but she says the crew should wait for Ravi."},
+        {"speaker": "Neighbor", "text": "The truck battery is charging in the yard."},
+        {"speaker": "Source", "text": "I said before \"the crew should wait for Ravi\" — actually I meant the crew should test the valve before nightfall."}
+      ],
+      "expect_attitudes": [{"holder": "Mina", "commitment": "belief", "content_contains": "water tower is sound"}],
+      "expect_correction": {"count": 1, "alignment": "unique_same_speaker_quoted_antecedent", "target_turn": 1, "source_turn": 3, "prior_contains": "wait for Ravi", "revised_contains": "test the valve before nightfall"},
+      "queries": [
+        {"id": "revision", "text": "What did I revise?", "contains": ["test the valve before nightfall", "not independent"]},
+        {"id": "history", "text": "What did I say before?", "contains": ["wait for Ravi"]},
+        {"id": "retained_attitude", "text": "What does Mina think?", "contains": ["Mina", "water tower is sound"]}
+      ]
+    },
+    {
+      "id": "repeated_quote_abstain",
+      "group": "quoted_repair_ambiguous",
+      "turns": [
+        {"speaker": "Tarek", "text": "I think the grain elevator is open."},
+        {"speaker": "Tarek", "text": "I think the grain elevator is open."},
+        {"speaker": "Tarek", "text": "I said earlier \"I think the grain elevator is open\" — actually I meant the grain elevator is closed."}
+      ],
+      "expect_correction": {"count": 0},
+      "queries": [
+        {"id": "revision", "text": "What did I revise?", "contains": ["grain elevator is closed"], "withhold": true}
+      ]
+    },
+    {
+      "id": "different_speaker_quote_abstain",
+      "group": "quoted_repair_wrong_speaker",
+      "turns": [
+        {"speaker": "Priya", "text": "I think the grain elevator is open."},
+        {"speaker": "Oskar", "text": "I said earlier \"I think the grain elevator is open\" — actually I meant the grain elevator is closed."}
+      ],
+      "expect_correction": {"count": 0},
+      "queries": [
+        {"id": "revision", "text": "What did I revise?", "contains": ["grain elevator is closed"], "withhold": true}
+      ]
+    },
+    {
+      "id": "nested_denial_order",
+      "group": "nested_attitude_order",
+      "turns": [
+        {"speaker": "Narrator", "text": "Mara denies that Dev doubts the archive vault is sealed."}
+      ],
+      "queries": [
+        {"id": "denial", "text": "What does Mara deny?", "contains": ["Dev doubts that the archive vault is sealed", "not independent confirmation"]}
+      ]
+    },
+    {
+      "id": "clean_session_isolation",
+      "group": "clean_session_isolation",
+      "isolated": true,
+      "turn_session_a": [{"speaker": "Source", "text": "Nora's pretty sure the grain shed is sealed, but she says the crew should clear the alley."}],
+      "expect_session_a_attitude": {"holder": "Nora", "commitment": "belief", "content_contains": "grain shed is sealed"},
+      "session_a_query": {"text": "What does Nora think?", "contains": ["Nora", "grain shed is sealed"]},
+      "session_b_query": {"text": "What does Nora think?", "contains": ["Nora", "grain shed is sealed"]}
+    }
+  ]
+}

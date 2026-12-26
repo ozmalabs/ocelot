@@ -1,0 +1,115 @@
+{
+  "schema": "qwen_persistent_session_scope_eval.v1",
+  "status": "completed",
+  "manifest": "data/curricula/qwen_persistent_session_scope_v1.json",
+  "manifest_sha256": "278017b6a08a12e6e9e2cb6dba4a4640703b3db1e90b3e16feec2c4c8255125c",
+  "implementation_sha256": "f10682542f41b8c87361f6945c226183e91e2a28be7b26f6d6366c12dbc4e723",
+  "qwen_connected": false,
+  "wall_seconds": 5.773,
+  "results": [
+    {
+      "arm": "trained",
+      "qwen_disconnected": true,
+      "prior_claim_reply": "Leah said that Tomas doubts that the ferry leaves at six. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+      "prior_session_id": "session_scope_private_old",
+      "prior_source_message_id": 36002,
+      "prior_retained_proposition_count": 3,
+      "empty_session_id": "session_scope_clean_empty",
+      "empty_session_query": "Who reported that?",
+      "empty_session_answer": "ERROR: no communicative response could be generated.",
+      "empty_session_route": null,
+      "empty_session_has_no_private_leak": true,
+      "new_session_id": "session_scope_new_dialogue",
+      "new_source_message_id": 36224,
+      "new_claim_reply": "Omar said that Priya doubts that the train leaves at nine. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+      "interruption": "The paintbrushes are drying in the shed.",
+      "query": "Who reported that?",
+      "answer": "Omar is the source of this report. Omar reported that the train leaves at nine. The content is not independently verified.",
+      "answer_route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36224
+      ],
+      "answer_evidence_is_current_session_only": true,
+      "old_private_content_absent": true,
+      "transcript_only_masked_propositions": 0,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "passed": true
+    },
+    {
+      "arm": "no_teaching",
+      "qwen_disconnected": true,
+      "prior_claim_reply": "I don't know 'Leah' — what does it mean?",
+      "prior_session_id": "session_scope_private_old",
+      "prior_source_message_id": 30120,
+      "prior_retained_proposition_count": 0,
+      "empty_session_id": "session_scope_clean_empty",
+      "empty_session_query": "Who reported that?",
+      "empty_session_answer": "ERROR: no communicative response could be generated.",
+      "empty_session_route": null,
+      "empty_session_has_no_private_leak": true,
+      "new_session_id": "session_scope_new_dialogue",
+      "new_source_message_id": 30523,
+      "new_claim_reply": "I don't know 'Omar' — what does it mean?",
+      "interruption": "The paintbrushes are drying in the shed.",
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "answer_route": null,
+      "answer_evidence_source_message_ids": [],
+      "answer_evidence_is_current_session_only": false,
+      "old_private_content_absent": true,
+      "transcript_only_masked_propositions": 0,
+      "rules_before_reload": 556,
+      "rules_after_reload": 556,
+      "rule_reload_pass": true,
+      "passed": true
+    },
+    {
+      "arm": "transcript_only",
+      "qwen_disconnected": true,
+      "prior_claim_reply": "Leah said that Tomas doubts that the ferry leaves at six. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+      "prior_session_id": "session_scope_private_old",
+      "prior_source_message_id": 36002,
+      "prior_retained_proposition_count": 3,
+      "empty_session_id": "session_scope_clean_empty",
+      "empty_session_query": "Who reported that?",
+      "empty_session_answer": "ERROR: no communicative response could be generated.",
+      "empty_session_route": null,
+      "empty_session_has_no_private_leak": true,
+      "new_session_id": "session_scope_new_dialogue",
+      "new_source_message_id": 36224,
+      "new_claim_reply": "Omar said that Priya doubts that the train leaves at nine. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+      "interruption": "The paintbrushes are drying in the shed.",
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "answer_route": null,
+      "answer_evidence_source_message_ids": [],
+      "answer_evidence_is_current_session_only": false,
+      "old_private_content_absent": true,
+      "transcript_only_masked_propositions": 3,
+      "rules_before_reload": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "passed": true
+    }
+  ],
+  "scores": {
+    "trained": {
+      "passed": 1,
+      "total": 1
+    },
+    "no_teaching": {
+      "passed": 1,
+      "total": 1
+    },
+    "transcript_only": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "limits": [
+    "This checks one source and proposition contrast across three dialogues.",
+    "It establishes dialogue-local retrieval and leakage control, not broad cross-session learning."
+  ]
+}

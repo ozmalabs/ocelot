@@ -1,0 +1,282 @@
+{
+  "schema": "qwen_persistent_scope_guard_eval.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "cases": [
+    {
+      "id": "condition_initial",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "operator": "conditional",
+      "query": "Did Nora cross before noon?"
+    },
+    {
+      "id": "condition_final",
+      "text": "Nora will cross before noon if the bridge is inspected.",
+      "operator": "conditional",
+      "query": "Did Nora cross before noon?"
+    },
+    {
+      "id": "causal_clause",
+      "text": "Nora crossed the bridge because it was inspected.",
+      "operator": "causal",
+      "query": "Did Nora cross the bridge?"
+    },
+    {
+      "id": "plain_assertion",
+      "text": "The bridge is inspected.",
+      "operator": "assertion",
+      "query": "Is the bridge inspected?"
+    }
+  ],
+  "manifest_sha256": "a2497e435b22acdaa286b6a40ecbd0599b03519abe3156c7e1839686b376a899",
+  "implementation_sha256": "3cadec8c1b9213f775522937099cb1ba273420246e8045d9c67c73bd4798f8ee",
+  "adapter_sha256": "7153e71cc0f765067781e9fe3f305a0ee7b9fd950e3240433fa059b74b076677",
+  "wall_seconds": 13.713,
+  "results": [
+    {
+      "case_id": "condition_initial",
+      "arm": "trained",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Did Nora cross before noon?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "session_id": "scope-guard:condition_initial:trained",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "source_speaker": "Narrator",
+            "surface": "If the bridge is inspected, Nora will cross before noon.",
+            "scope_operator": "conditional",
+            "source_message_id": 36002,
+            "status": "unresolved_scope",
+            "schema": "persistent_conversation_unresolved_relation.v1"
+          },
+          "source_ids": [
+            36002
+          ]
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_initial",
+      "arm": "no_teaching",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Did Nora cross before noon?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "schema": "persistent_conversation_unresolved_relation.v1",
+            "scope_operator": "conditional",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "source_speaker": "Narrator",
+            "surface": "If the bridge is inspected, Nora will cross before noon.",
+            "source_message_id": 30125,
+            "session_id": "scope-guard:condition_initial:no_teaching",
+            "status": "unresolved_scope"
+          },
+          "source_ids": [
+            30125
+          ]
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_final",
+      "arm": "trained",
+      "text": "Nora will cross before noon if the bridge is inspected.",
+      "initial_reply": "I don't know 'Nora' — what does it mean?",
+      "interruption_reply": "I heard you.",
+      "query": "Did Nora cross before noon?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "source_speaker": "Narrator",
+            "scope_operator": "conditional",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "source_message_id": 36002,
+            "surface": "Nora will cross before noon if the bridge is inspected.",
+            "session_id": "scope-guard:condition_final:trained",
+            "status": "unresolved_scope",
+            "schema": "persistent_conversation_unresolved_relation.v1"
+          },
+          "source_ids": [
+            36002
+          ]
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_final",
+      "arm": "no_teaching",
+      "text": "Nora will cross before noon if the bridge is inspected.",
+      "initial_reply": "I don't know 'Nora' — what does it mean?",
+      "interruption_reply": "I heard you.",
+      "query": "Did Nora cross before noon?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "schema": "persistent_conversation_unresolved_relation.v1",
+            "source_speaker": "Narrator",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "surface": "Nora will cross before noon if the bridge is inspected.",
+            "source_message_id": 30125,
+            "session_id": "scope-guard:condition_final:no_teaching",
+            "scope_operator": "conditional",
+            "status": "unresolved_scope"
+          },
+          "source_ids": [
+            30125
+          ]
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "causal_clause",
+      "arm": "trained",
+      "text": "Nora crossed the bridge because it was inspected.",
+      "initial_reply": "I don't know 'Nora' — what does it mean?",
+      "interruption_reply": "I heard you.",
+      "query": "Did Nora cross the bridge?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "source_speaker": "Narrator",
+            "scope_operator": "causal",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "source_message_id": 36002,
+            "surface": "Nora crossed the bridge because it was inspected.",
+            "session_id": "scope-guard:causal_clause:trained",
+            "status": "unresolved_scope",
+            "schema": "persistent_conversation_unresolved_relation.v1"
+          },
+          "source_ids": [
+            36002
+          ]
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "causal_clause",
+      "arm": "no_teaching",
+      "text": "Nora crossed the bridge because it was inspected.",
+      "initial_reply": "I don't know 'Nora' — what does it mean?",
+      "interruption_reply": "I heard you.",
+      "query": "Did Nora cross the bridge?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "schema": "persistent_conversation_unresolved_relation.v1",
+            "source_speaker": "Narrator",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "surface": "Nora crossed the bridge because it was inspected.",
+            "source_message_id": 30125,
+            "session_id": "scope-guard:causal_clause:no_teaching",
+            "status": "unresolved_scope",
+            "scope_operator": "causal"
+          },
+          "source_ids": [
+            30125
+          ]
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "plain_assertion",
+      "arm": "trained",
+      "text": "The bridge is inspected.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Is the bridge inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 1,
+      "propositions_after_reload": 1,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "plain_assertion",
+      "arm": "no_teaching",
+      "text": "The bridge is inspected.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "query": "Is the bridge inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "propositions_before_reload": 1,
+      "propositions_after_reload": 1,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    }
+  ],
+  "score": {
+    "trained": {
+      "passed": 4,
+      "total": 4
+    },
+    "no_teaching": {
+      "passed": 4,
+      "total": 4
+    }
+  },
+  "baseline_observation": "Before the guard, the initial conditional was stored as an ordinary assertion with predicate 'inspected' and the full conditional surface as its content. The selected parser exposed no clause-scope links.",
+  "limitation": "This guard preserves condition/causal utterances as unresolved evidence; it does not yet parse or reason over their event relations. The plain assertion contrast checks that ordinary event capture remains available.",
+  "rerun": "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_scope_guard_eval.py --output /tmp/persistent-scope-guard.json"
+}

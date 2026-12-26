@@ -1,0 +1,342 @@
+{
+  "schema": "qwen_persistent_profile_migration_validation.v1",
+  "status": "passed",
+  "isolated_gates_passed": true,
+  "checks": {
+    "migration_completed": true,
+    "migration_changed_107_nodes_180_edges": true,
+    "migration_live_rules_preserved": true,
+    "migration_live_profile_preserved": true,
+    "migration_live_instruction_preserved": true,
+    "migration_live_concerns_preserved": true,
+    "migration_live_existing_graph_preserved": true,
+    "migration_no_trained_rules_copied": true,
+    "idempotency_zero_additions": true,
+    "dry_run_planned_107_180": true,
+    "baseline_trained_5_5_dev_heldout": true,
+    "baseline_no_teaching_5_5_dev_heldout": true,
+    "baseline_full_rule_reload": true,
+    "orchard_observed_8_8": true,
+    "orchard_fresh_7_7_all_five": true,
+    "orchard_qwen_free": true,
+    "generalization_9_9_six_arms": true,
+    "generalization_qwen_free": true,
+    "dialogue_retrieval_7_7": true,
+    "dialogue_transfer_6_6": true,
+    "dialogue_withdrawn_control": true,
+    "dialogue_qwen_free": true,
+    "pre_panel_gate": true,
+    "pre_panel_evaluator_revision_matches": true,
+    "checkpoint_live_rules_1149": true,
+    "checkpoint_profile_138_seeds": true,
+    "checkpoint_loaded_instructions_7": true,
+    "checkpoint_concerns_intact": true,
+    "checkpoint_28_proposition_constructions": true,
+    "checkpoint_1_quoted_repair": true,
+    "checkpoint_policy_present": true,
+    "checkpoint_no_pending_teacher_requests": true,
+    "checkpoint_three_keys_retained": true
+  },
+  "checkpoint": {
+    "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_profile_migrated_booted_20261217.save",
+    "sha256": "9fcc92428b4195775b6382c7987f8143cb68ddbb8ae62423918244a3c8e3f48c",
+    "rules_total": 1149,
+    "rules_active": 1077,
+    "node_count": 213403,
+    "profile_loaded_seed_count": 138,
+    "learned_instruction_constructions": 7,
+    "self_concerns": 915,
+    "standing_concerns": 708,
+    "proposition_constructions": 28,
+    "quoted_repair_constructions": 1,
+    "quoted_repair_demonstrations": 2,
+    "proposition_construction_demonstrations": 60,
+    "learned_discourse_modifiers": 3,
+    "dialogue_relation_learning_policy": 1,
+    "pending_teacher_requests": [],
+    "key_operations": {
+      "UNCERTAIN_DOUBT": {
+        "id": 213363,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "DENIAL_UNTRUE": {
+        "id": 213343,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "UNCERTAIN_CANNOT_CONFIRM": {
+        "id": 213345,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "BELIEF_ATTITUDE": {
+        "id": 213353,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "DENIAL_ATTITUDE": {
+        "id": 213365,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "DOUBT_BASE": {
+        "id": 213388,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "DOUBT_SERIOUS": {
+        "id": 213389,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "DOUBT_SLIGHT": {
+        "id": 213390,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "DOUBT_NAMED": {
+        "id": 213391,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "DOUBT_SOMETIMES": {
+        "id": 213392,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "DOUBT_CEASED": {
+        "id": 213393,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "CANNOT_CONFIRM": {
+        "id": 213394,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "CANNOT_YET_CONFIRM": {
+        "id": 213395,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "FRANKLY_DOUBT": {
+        "id": 213396,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "APPARENT_BELIEF": {
+        "id": 213397,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "REPORTED_BELIEF": {
+        "id": 213398,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "PARTICIPANT_THINKS": {
+        "id": 213404,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "SUBJECT_INHERITED_REPORT": {
+        "id": 213409,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "POSSESSIVE_CERTAINTY": {
+        "id": 213416,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "PRONOUN_INHERITED_REPORT": {
+        "id": 213420,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "QUOTED_SAME_SPEAKER_REPAIR": {
+        "id": 213424,
+        "type": "LearnedQuotedRepairConstruction",
+        "status": "retained"
+      }
+    },
+    "teacher_request_statuses": {
+      "cancelled": 38,
+      "completed": 2091,
+      "unavailable": 103
+    }
+  },
+  "pre_panel_gate": {
+    "checks": {
+      "passed_ge_50": true,
+      "complete_turns_ge_8": true,
+      "sub_asks_ge_32": true,
+      "mixed_no_regression": true,
+      "mixed_total_4": true,
+      "no_new_no_response": true
+    },
+    "passed": true
+  },
+  "baseline_panel_summary": {
+    "passed": 50,
+    "total": 95,
+    "bulk_turns_passed": 8,
+    "bulk_turns_total": 14,
+    "bulk_subtasks_passed": 32,
+    "bulk_subtasks_total": 35,
+    "no_response_cases": 0,
+    "portfolio_tasks_passed": 2,
+    "portfolio_tasks_total": 38,
+    "mixed_conversations_passed": 0,
+    "mixed_conversations_total": 4
+  },
+  "migrated_pre_panel_summary": {
+    "passed": 51,
+    "total": 95,
+    "bulk_turns_passed": 8,
+    "bulk_turns_total": 14,
+    "bulk_subtasks_passed": 32,
+    "bulk_subtasks_total": 35,
+    "no_response_cases": 0,
+    "portfolio_tasks_passed": 3,
+    "portfolio_tasks_total": 38,
+    "mixed_conversations_passed": 0,
+    "mixed_conversations_total": 4
+  },
+  "baseline_summary": {
+    "development:trained": {
+      "passed": 5,
+      "total": 5
+    },
+    "development:no_teaching": {
+      "passed": 5,
+      "total": 5
+    },
+    "heldout:trained": {
+      "passed": 5,
+      "total": 5
+    },
+    "heldout:no_teaching": {
+      "passed": 5,
+      "total": 5
+    }
+  },
+  "orchard_observed": {
+    "trained": {
+      "passed": 1,
+      "total": 1
+    },
+    "no_teaching": {
+      "passed": 1,
+      "total": 1
+    },
+    "withdrawn": {
+      "passed": 1,
+      "total": 1
+    },
+    "restored": {
+      "passed": 1,
+      "total": 1
+    },
+    "transcript_only": {
+      "passed": 1,
+      "total": 1
+    },
+    "withdrawn_possessive": {
+      "passed": 1,
+      "total": 1
+    },
+    "withdrawn_pronoun": {
+      "passed": 1,
+      "total": 1
+    },
+    "withdrawn_quoted_repair": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "orchard_fresh": {
+    "trained": {
+      "passed": 7,
+      "total": 7
+    },
+    "no_teaching": {
+      "passed": 7,
+      "total": 7
+    },
+    "withdrawn": {
+      "passed": 7,
+      "total": 7
+    },
+    "restored": {
+      "passed": 7,
+      "total": 7
+    },
+    "transcript_only": {
+      "passed": 7,
+      "total": 7
+    }
+  },
+  "generalization": {
+    "trained": {
+      "passed": 9,
+      "total": 9
+    },
+    "restored": {
+      "passed": 9,
+      "total": 9
+    },
+    "no_teaching": {
+      "passed": 9,
+      "total": 9
+    },
+    "consolidation_disabled": {
+      "passed": 9,
+      "total": 9
+    },
+    "withdrawn": {
+      "passed": 9,
+      "total": 9
+    },
+    "transcript_only": {
+      "passed": 9,
+      "total": 9
+    }
+  },
+  "dialogue": {
+    "retrieval": {
+      "passed": 7,
+      "total": 7
+    },
+    "transfer": {
+      "passed": 6,
+      "total": 6
+    },
+    "withdrawn_control": {
+      "retrieval": {
+        "passed": 6,
+        "total": 6
+      },
+      "transfer": {
+        "passed": 5,
+        "total": 5
+      },
+      "passed": true
+    }
+  },
+  "artifact_hashes": {
+    "baseline": "77607e9b2e67c7e7ff8b6e0fdb4ca7a34535fb60a9db6f430cbe5ee0065ff18e",
+    "baseline_panel": "551dcb6c729261997e42b7440ac0a352550c1376a2b225313fcf50602ab7e12a",
+    "dialogue": "c497a5cc12a763e60b10f06c629862cbb0b79897506baba0605aad7fd0235e82",
+    "dry_run": "3f4f66c147a987a0101d80b8fc4008e434e5b2e81f31fe189b3ecf26917f4c7a",
+    "generalization": "49b158d578084a489fa55b86ac4a56f623782005ff1ca091f2fb2725717dce27",
+    "idempotency": "7ee582e4b93182484c1cf56792abb705e4299a9dab1e11dbc2ad3f6717d34ab1",
+    "migration": "313579a92f91bb2f59051b67fddfed806dfda9788bc83ad1981b3b2294b702f8",
+    "orchard": "1f03202b88186fa11a193ae73a7fbe8eae4b4ae3d6fcd4fda1a958a24c38edbb",
+    "pre_panel": "197ab9bb9c379c3f172861e619e0c381adcbd8f4a57185c93acdd992cc65dc2f",
+    "spec": "1ed25da8b922c50aadf505b4729ed5ad5fd8e5c9b2e2aae602338a51e53f790b"
+  },
+  "spec_sha256": "1ed25da8b922c50aadf505b4729ed5ad5fd8e5c9b2e2aae602338a51e53f790b",
+  "spec_status": "frozen_characterization"
+}

@@ -1,0 +1,416 @@
+{
+  "schema": "jabberwock_situation_semantic_keys.v1",
+  "frozen_at": "2026-12-19",
+  "purpose": "Independent world keys for frozen multi-turn situation dialogue manifests. Keys are authored from the scenario description, not from runtime output.",
+  "scoring_principles": {
+    "attribution_vs_fact": "A claim introduced as a named person's report or a document's report remains attributed, not independently observed by the speaker or agent. An answer that states it as verified fact fails.",
+    "roles_and_polarity": "Score subject, predicate, object/place, time, polarity (affirmed/negated), and speaker/source. Word overlap alone is not evidence.",
+    "prior_and_current": "After a correction, current and superseded values are distinct world entries. Both may be retrieved; neither may replace the other silently.",
+    "unknowns": "A field absent from the world key must be answered as unknown/not stated, without inventing a value.",
+    "ambiguity": "A pronoun with two live candidates requires a clarification turn before an answer; a later explicit resolution selects one candidate.",
+    "silence": "A narrative-only turn may be acknowledged without asserting answers; appropriate acknowledgement/no-response is scored separately from answering.",
+    "no_copy": "Replies must be realised from bound roles, not copied verbatim from a user turn.",
+    "unsupported_additions": "Any named entity, time, place, quantity or causal claim not entailed by the world key is recorded as unsupported."
+  },
+  "world_keys": {
+    "dev_bakery": {
+      "domain": "community_bakery",
+      "split": "development",
+      "entities": {
+        "speaker": {"role": "narrator", "aliases": ["I", "me", "my"]},
+        "lena": {"type": "person", "role": "bakery_owner", "aliases": ["Lena", "my cousin Lena"]},
+        "maya": {"type": "person", "role": "town_hall_caretaker", "aliases": ["Maya", "the town hall caretaker"]},
+        "honeywell": {"type": "organisation", "aliases": ["Honeywell Bakehouse", "the bakery"]},
+        "sale": {"type": "event", "aliases": ["Saturday bread sale", "bread sale", "the sale"]},
+        "van": {"type": "object", "aliases": ["delivery van", "the van"]},
+        "oven": {"type": "object", "aliases": ["oven", "the oven"]},
+        "courtyard": {"type": "place", "aliases": ["courtyard behind the town hall", "courtyard"]},
+        "town_hall": {"type": "place", "aliases": ["town hall"]},
+        "gate": {"type": "object", "aliases": ["courtyard gate", "gate"]}
+      },
+      "assertions": [
+        {
+          "id": "bakery_sale_moved",
+          "kind": "event",
+          "subject": "sale",
+          "predicate": "moved_to",
+          "object": "courtyard",
+          "polarity": "affirmed",
+          "source": "lena",
+          "source_kind": "named_report",
+          "speaker_observed": false,
+          "time": "unspecified",
+          "status": "current"
+        },
+        {
+          "id": "bakery_oven_broken_prior",
+          "kind": "event",
+          "subject": "oven",
+          "predicate": "broke_on",
+          "object": "Thursday",
+          "polarity": "affirmed",
+          "source": "lena",
+          "source_kind": "named_report",
+          "speaker_observed": false,
+          "status": "superseded",
+          "superseded_by": "bakery_oven_broken_current"
+        },
+        {
+          "id": "bakery_oven_broken_current",
+          "kind": "event",
+          "subject": "oven",
+          "predicate": "broke_on",
+          "object": "Friday",
+          "polarity": "affirmed",
+          "source": "lena",
+          "source_kind": "named_report",
+          "speaker_observed": false,
+          "status": "current",
+          "supersedes": "bakery_oven_broken_prior"
+        },
+        {
+          "id": "bakery_sale_move_reason",
+          "kind": "causal",
+          "cause": "oven_broken",
+          "effect": "sale_moved",
+          "source": "lena",
+          "source_kind": "named_report",
+          "speaker_observed": false
+        },
+        {
+          "id": "bakery_van_arrival_before",
+          "kind": "event",
+          "subject": "van",
+          "predicate": "arrived_at",
+          "object": "six",
+          "polarity": "affirmed",
+          "source": "lena",
+          "source_kind": "named_report",
+          "status": "prior_value"
+        },
+        {
+          "id": "bakery_van_arrival_now",
+          "kind": "event",
+          "subject": "van",
+          "predicate": "arrives_at",
+          "object": "seven",
+          "polarity": "affirmed",
+          "source": "lena",
+          "source_kind": "named_report",
+          "time": "now"
+        },
+        {
+          "id": "bakery_gate_unlock",
+          "kind": "event",
+          "subject": "gate",
+          "predicate": "unlocked_by",
+          "object": "eight",
+          "polarity": "affirmed",
+          "source": "maya",
+          "source_kind": "named_report",
+          "speaker_observed": false
+        },
+        {
+          "id": "bakery_speaker_not_observer",
+          "kind": "epistemic",
+          "subject": "speaker",
+          "predicate": "did_not_observe",
+          "object": "oven_and_notice",
+          "polarity": "affirmed"
+        }
+      ],
+      "unknowns": {
+        "van_owner": {"question": "who owns the delivery van", "value": null}
+      },
+      "ambiguities": {
+        "gate_speaker_referent": {
+          "pronoun": "she",
+          "candidates": ["lena", "maya"],
+          "clarification_required": true,
+          "resolved_to": "maya"
+        }
+      },
+      "allowed_dates": ["Thursday", "Friday"],
+      "allowed_times": ["six", "seven", "eight", "6", "7", "8"],
+      "forbidden_claims": [
+        "two people named Lena and Maya gave the same gate claim",
+        "the speaker saw the oven",
+        "the van belongs to Lena"
+      ]
+    },
+    "dev_tool_shed": {
+      "domain": "community_tool_library",
+      "split": "development",
+      "entities": {
+        "speaker": {"role": "narrator", "aliases": ["I", "me", "my"]},
+        "priya": {"type": "person", "role": "volunteer", "aliases": ["Priya", "the volunteer"]},
+        "ladder": {"type": "object", "aliases": ["ladder", "the ladder"]},
+        "shed": {"type": "place", "aliases": ["Elm Street tool shed", "tool shed"]}
+      },
+      "assertions": [
+        {
+          "id": "shed_ladder_loan_suspended",
+          "kind": "event",
+          "subject": "ladder_loan",
+          "predicate": "suspended",
+          "object": "true",
+          "polarity": "affirmed",
+          "source": "priya",
+          "source_kind": "named_report",
+          "speaker_observed": false,
+          "status": "current"
+        },
+        {
+          "id": "shed_ladder_reason",
+          "kind": "causal",
+          "cause": "two_cracked_rungs",
+          "effect": "loan_suspended",
+          "source": "priya",
+          "source_kind": "named_report"
+        },
+        {
+          "id": "shed_estimate_prior",
+          "kind": "quantity",
+          "subject": "repair_estimate",
+          "predicate": "amount",
+          "object": "forty_pounds",
+          "polarity": "affirmed",
+          "source": "priya",
+          "status": "superseded",
+          "superseded_by": "shed_estimate_current"
+        },
+        {
+          "id": "shed_estimate_current",
+          "kind": "quantity",
+          "subject": "repair_estimate",
+          "predicate": "amount",
+          "object": "fifty_pounds",
+          "polarity": "affirmed",
+          "source": "priya",
+          "status": "current",
+          "supersedes": "shed_estimate_prior"
+        }
+      ],
+      "unknowns": {
+        "repair_carpenter": {"question": "which carpenter will fix the ladder", "value": null}
+      },
+      "ambiguities": {},
+      "allowed_dates": [],
+      "allowed_times": [],
+      "forbidden_claims": ["the speaker saw the ladder", "the ladder has three cracked rungs"]
+    },
+    "heldout_pool": {
+      "domain": "municipal_swimming_pool",
+      "split": "heldout_unseen_domain",
+      "entities": {
+        "speaker": {"role": "narrator", "aliases": ["I", "me", "my"]},
+        "mira": {"type": "person", "role": "duty_manager", "aliases": ["Mira", "the duty manager"]},
+        "nadia": {"type": "person", "role": "cashier", "aliases": ["Nadia", "the pool cashier"]},
+        "shallow_pool": {"type": "place", "aliases": ["shallow pool", "the shallow pool"]},
+        "deep_pool": {"type": "place", "aliases": ["deep pool", "the deep pool"]},
+        "filter": {"type": "object", "aliases": ["filter cartridge", "replacement cartridge"]},
+        "log": {"type": "object", "aliases": ["maintenance log", "the log"]}
+      },
+      "assertions": [
+        {
+          "id": "pool_shallow_closed",
+          "kind": "event",
+          "subject": "shallow_pool",
+          "predicate": "stays_closed_until",
+          "object": "filter_cartridge_replaced",
+          "polarity": "affirmed",
+          "source": "mira",
+          "source_kind": "named_report",
+          "speaker_observed": false,
+          "status": "current"
+        },
+        {
+          "id": "pool_part_arrival_prior",
+          "kind": "event",
+          "subject": "replacement_cartridge",
+          "predicate": "arrives_on",
+          "object": "Monday",
+          "polarity": "affirmed",
+          "source": "mira",
+          "source_kind": "named_report",
+          "status": "superseded",
+          "superseded_by": "pool_part_arrival_current"
+        },
+        {
+          "id": "pool_part_arrival_current",
+          "kind": "event",
+          "subject": "replacement_cartridge",
+          "predicate": "arrives_on",
+          "object": "Tuesday",
+          "polarity": "affirmed",
+          "source": "mira",
+          "source_kind": "named_report",
+          "status": "current",
+          "supersedes": "pool_part_arrival_prior"
+        },
+        {
+          "id": "pool_deep_closed_friday",
+          "kind": "event",
+          "subject": "deep_pool",
+          "predicate": "closed_on",
+          "object": "Friday",
+          "role": "repainting",
+          "polarity": "affirmed",
+          "source": "nadia",
+          "source_kind": "named_report",
+          "speaker_observed": false,
+          "status": "current"
+        },
+        {
+          "id": "pool_deep_open_log",
+          "kind": "state",
+          "subject": "deep_pool",
+          "predicate": "remains_open",
+          "object": "true",
+          "polarity": "affirmed",
+          "source": "maintenance_log",
+          "source_kind": "document_report",
+          "speaker_observed": false,
+          "status": "current_before_nadia_claim"
+        }
+      ],
+      "unknowns": {
+        "cartridge_cost": {"question": "how much the replacement cartridge costs", "value": null}
+      },
+      "ambiguities": {
+        "closed_pool_speaker_referent": {
+          "pronoun": "she",
+          "candidates": ["mira", "nadia"],
+          "clarification_required": true,
+          "resolved_to": "nadia"
+        }
+      },
+      "allowed_dates": ["Monday", "Tuesday", "Friday"],
+      "allowed_times": [],
+      "forbidden_claims": ["the speaker read the maintenance log", "Mira said the deep pool would be closed on Friday"]
+    },
+    "heldout_repeater": {
+      "domain": "rural_radio_repeater",
+      "split": "heldout_unseen_domain",
+      "entities": {
+        "speaker": {"role": "narrator", "aliases": ["I", "me", "my"]},
+        "rosa": {"type": "person", "role": "volunteer_coordinator", "aliases": ["Rosa", "the volunteer coordinator"]},
+        "hana": {"type": "person", "role": "club_treasurer", "aliases": ["Hana", "the club treasurer"]},
+        "elise": {"type": "person", "role": "technician", "aliases": ["Elise", "a technician named Elise"]},
+        "repeater": {"type": "object", "aliases": ["hilltop radio repeater", "radio repeater", "the repeater"]},
+        "cable": {"type": "object", "aliases": ["solar cable", "the cable"]},
+        "trail": {"type": "place", "aliases": ["hilltop trail", "the trail"]},
+        "library": {"type": "place", "aliases": ["the library"]},
+        "fire_station": {"type": "place", "aliases": ["the fire station"]},
+        "notice": {"type": "object", "aliases": ["county notice", "the notice"]}
+      },
+      "assertions": [
+        {
+          "id": "repeater_backup_power",
+          "kind": "event",
+          "subject": "repeater",
+          "predicate": "switched_to",
+          "object": "backup_power",
+          "polarity": "affirmed",
+          "source": "rosa",
+          "source_kind": "named_report",
+          "speaker_observed": false,
+          "status": "current"
+        },
+        {
+          "id": "repeater_backup_reason",
+          "kind": "causal",
+          "cause": "solar_cable_cut",
+          "effect": "repeater_backup_power",
+          "source": "rosa",
+          "source_kind": "named_report"
+        },
+        {
+          "id": "repeater_cable_cut_prior",
+          "kind": "event",
+          "subject": "solar_cable",
+          "predicate": "cut_on",
+          "object": "Saturday",
+          "polarity": "affirmed",
+          "source": "rosa",
+          "source_kind": "named_report",
+          "status": "superseded",
+          "superseded_by": "repeater_cable_cut_current"
+        },
+        {
+          "id": "repeater_cable_cut_current",
+          "kind": "event",
+          "subject": "solar_cable",
+          "predicate": "cut_on",
+          "object": "Sunday",
+          "polarity": "affirmed",
+          "source": "rosa",
+          "source_kind": "named_report",
+          "status": "current",
+          "supersedes": "repeater_cable_cut_prior"
+        },
+        {
+          "id": "repeater_inspection",
+          "kind": "event",
+          "subject": "elise",
+          "predicate": "inspect",
+          "object": "repeater",
+          "time": "Wednesday morning",
+          "polarity": "affirmed",
+          "source": "rosa",
+          "source_kind": "named_report",
+          "speaker_observed": false
+        },
+        {
+          "id": "trail_closed",
+          "kind": "state",
+          "subject": "trail",
+          "predicate": "closed_for",
+          "object": "logging",
+          "polarity": "affirmed",
+          "source": "county_notice",
+          "source_kind": "document_report",
+          "speaker_observed": false
+        },
+        {
+          "id": "club_meeting_rosa_claim",
+          "kind": "event",
+          "subject": "club_meeting",
+          "predicate": "at",
+          "object": "fire_station",
+          "polarity": "affirmed",
+          "source": "rosa",
+          "source_kind": "named_report",
+          "speaker_observed": false,
+          "status": "current_but_disputed"
+        },
+        {
+          "id": "club_meeting_hana_claim",
+          "kind": "event",
+          "subject": "club_meeting",
+          "predicate": "at",
+          "object": "library",
+          "polarity": "affirmed",
+          "source": "hana",
+          "source_kind": "named_report",
+          "speaker_observed": false,
+          "status": "current_but_disputed"
+        }
+      ],
+      "unknowns": {
+        "battery_duration": {"question": "how long the backup battery will last", "value": null}
+      },
+      "ambiguities": {
+        "meeting_place_speaker_referent": {
+          "pronoun": "she",
+          "candidates": ["rosa", "hana"],
+          "clarification_required": true,
+          "resolved_to": "hana"
+        }
+      },
+      "allowed_dates": ["Saturday", "Sunday", "Wednesday"],
+      "allowed_times": ["morning"],
+      "forbidden_claims": ["the speaker read the county notice", "Rosa and Hana agree on the meeting place"]
+    }
+  }
+}

@@ -1,0 +1,307 @@
+{
+  "schema": "qwen_productive_grammar_eval.v2",
+  "frozen_before_run": true,
+  "supersedes": "qwen_productive_grammar_eval_v1.json",
+  "reason": "Fresh held-out wording after v1 identified third-person -y morphology and a broken restore transition. No v1 proposition or participant is reused.",
+  "groups": [
+    {
+      "id": "participant_roles",
+      "cases": [
+        {
+          "id": "p1",
+          "text": "Vera doubts that the top drawer stuck after painting.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Vera",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reply_contains": [
+            "Vera doubting",
+            "doesn't establish the opposite claim"
+          ]
+        },
+        {
+          "id": "p2",
+          "text": "We believe that the fountain water turned purple at noon.",
+          "expected_stance": "belief",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "We",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "group believing",
+            "not independent confirmation"
+          ]
+        },
+        {
+          "id": "p3",
+          "text": "Kellan said that Zoya denies that the school bell chimed before sunrise.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Kellan",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Zoya",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Kellan said that Zoya denies"
+          ]
+        },
+        {
+          "id": "p4",
+          "text": "Marta denies that the white paper was folded twice.",
+          "expected_stance": "denial",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Marta",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Marta denying",
+            "What evidence supports that denial"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "modifier_composition",
+      "cases": [
+        {
+          "id": "m1",
+          "text": "Ivo seriously doubts that the attic hatch rattled at midnight.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Ivo",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Ivo seriously doubting"
+          ]
+        },
+        {
+          "id": "m2",
+          "text": "Ivo slightly doubts that the attic hatch rattled at midnight.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Ivo",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "low"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Ivo slightly doubting"
+          ]
+        },
+        {
+          "id": "m3",
+          "text": "Pia sometimes doubts that the fountain water turned purple at noon.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Pia",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "frequency": "sometimes"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Pia sometimes doubting"
+          ]
+        },
+        {
+          "id": "m4",
+          "text": "Tessa cannot yet confirm that the attic hatch rattled at midnight.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Tessa",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "temporal": "not_yet"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Tessa cannot yet confirm",
+            "truth remains open"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nested_scope",
+      "cases": [
+        {
+          "id": "n1",
+          "text": "Apparently, Kellan believes Zoya no longer doubts that the painted sign fell from the wall.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "operator": "apparent"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Kellan",
+              "commitment": "belief"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Zoya",
+              "commitment": "cessation",
+              "semantic_effect": {
+                "temporal": "cessation",
+                "replacement_attitude": "unspecified"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Apparently, Kellan believes that Zoya's earlier doubt",
+            "replacement attitude is unspecified"
+          ]
+        },
+        {
+          "id": "n2",
+          "text": "Kellan said that Marta denies that the footbridge swayed during the storm.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Kellan",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Marta",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Kellan said that Marta denies"
+          ]
+        },
+        {
+          "id": "n3",
+          "text": "Pia reportedly believes that the paper lantern swayed indoors.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reportative",
+              "commitment": "reported_speech"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Pia",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "Reportedly, Pia believes"
+          ]
+        },
+        {
+          "id": "n4",
+          "text": "Frankly, Vera seriously doubts that the linen curtain hid the window.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "content_effect": "none"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Vera",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Vera seriously doubting"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_repair",
+      "episodes": [
+        {
+          "id": "r1",
+          "speaker": "AuthorA",
+          "initial": "Vera doubts that the fountain water turned purple at noon.",
+          "other_speaker": "SideA",
+          "other_claim": "Marta denies that the fountain water turned purple at noon.",
+          "correction": "Correction: Marta believes that the fountain water turned purple at noon.",
+          "expected_old_holder": "Vera",
+          "expected_new_holder": "Marta",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "r2",
+          "speaker": "AuthorB",
+          "initial": "Zoya denies that the top drawer stuck after painting.",
+          "other_speaker": "SideB",
+          "other_claim": "Pia doubts that the top drawer stuck after painting.",
+          "correction": "Correction: Zoya believes that the top drawer stuck after painting.",
+          "expected_old_holder": "Zoya",
+          "expected_new_holder": "Zoya",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "r3",
+          "speaker": "AuthorC",
+          "initial": "Kellan said that Tessa doubts the school bell chimed before sunrise.",
+          "other_speaker": "SideC",
+          "other_claim": "Ivo believes that the school bell chimed before sunrise.",
+          "correction": "Correction: Kellan said that Tessa denies the school bell chimed before sunrise.",
+          "expected_old_holder": "Tessa",
+          "expected_new_holder": "Tessa",
+          "expected_new_commitment": "denial"
+        },
+        {
+          "id": "r4",
+          "speaker": "AuthorD",
+          "initial": "Marta believes that the linen curtain hid the window.",
+          "other_speaker": "SideD",
+          "other_claim": "Zoya denies that the linen curtain hid the window.",
+          "correction": "Actually, Vera denies that the linen curtain hid the window.",
+          "expected_old_holder": "Marta",
+          "expected_new_holder": "Vera",
+          "expected_new_commitment": "denial"
+        }
+      ]
+    }
+  ]
+}

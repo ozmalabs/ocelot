@@ -1,0 +1,2477 @@
+{
+  "id": "local_cue_worker_control",
+  "version": "1.0.0",
+  "depends_on": [
+    "local_cue_category_learning"
+  ],
+  "area": "cue_worker_control",
+  "description": "Graph-owned unattended worker control for the local cue-category learner: open-gap discriminating observation requests, outcome fulfillment and explicit conflict rejection, one independent replay request per staged frozen lesson, replay verdict resolution and pending-request recovery. No labels, teacher requests or Python selections live here.",
+  "microtheory": {
+    "name": "local_cue_worker_control",
+    "description": "Unattended local improvement pursues an open cue-category gap by requesting the smallest discriminating outcome observation, requests independent replay for staged candidates and rejects conflicting evidence."
+  },
+  "nodes": [],
+  "rules": [
+    {
+      "name": "lcw_request_observation_for_gap",
+      "area": "cue_worker_control",
+      "order": 20,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_cue_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_cue_gap",
+          "gap"
+        ],
+        [
+          "gap",
+          "about_source",
+          "src"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "gap"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "open"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "gap"
+                },
+                "key": "pursuit_status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "observation_requested"
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "gap"
+                },
+                "key": "pursuit_status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "observation_observed"
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "gap"
+                },
+                "key": "pursuit_status"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "conflicting_observations"
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LearnedInstructionConstruction"
+              },
+              "var_name": "bound",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "bound"
+                      },
+                      "key": "status"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "adopted"
+                    }
+                  },
+                  {
+                    "type": "Or",
+                    "items": [
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "bound"
+                          },
+                          "key": "operation"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "bind_attribution_cue_category"
+                        }
+                      },
+                      {
+                        "type": "Eq",
+                        "a": {
+                          "type": "Attr",
+                          "node": {
+                            "type": "Var",
+                            "name": "bound"
+                          },
+                          "key": "operation"
+                        },
+                        "b": {
+                          "type": "Lit",
+                          "value": "bind_attribution_source_role_by_cue_scope_shape"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "bound"
+                      },
+                      "key": "binding_cue_surface"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "src"
+                      },
+                      "key": "cue_surface_lower"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalCueObservationRequest"
+              },
+              "var_name": "prior_req",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior_req"
+                      },
+                      "key": "session_id"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "gap"
+                      },
+                      "key": "session_id"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior_req"
+                      },
+                      "key": "surface_lower"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "src"
+                      },
+                      "key": "surface_lower"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior_req"
+                      },
+                      "key": "cue_surface_lower"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "src"
+                      },
+                      "key": "cue_surface_lower"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior_req"
+                      },
+                      "key": "claim_content_lower"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "src"
+                      },
+                      "key": "claim_content_lower"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior_req"
+                      },
+                      "key": "source_rank"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "src"
+                      },
+                      "key": "source_rank"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior_req"
+                      },
+                      "key": "scope_depth"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "src"
+                      },
+                      "key": "scope_depth"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "req",
+          "LocalCueObservationRequest",
+          {
+            "request_key": {
+              "__term__": {
+                "type": "ToJsonString",
+                "value": {
+                  "type": "MkDict",
+                  "items": [
+                    {
+                      "type": "Lit",
+                      "value": "session_id"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "gap"
+                      },
+                      "key": "session_id"
+                    },
+                    {
+                      "type": "Lit",
+                      "value": "surface_lower"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "src"
+                      },
+                      "key": "surface_lower"
+                    },
+                    {
+                      "type": "Lit",
+                      "value": "cue_surface_lower"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "src"
+                      },
+                      "key": "cue_surface_lower"
+                    },
+                    {
+                      "type": "Lit",
+                      "value": "claim_content_lower"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "src"
+                      },
+                      "key": "claim_content_lower"
+                    },
+                    {
+                      "type": "Lit",
+                      "value": "source_rank"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "src"
+                      },
+                      "key": "source_rank"
+                    },
+                    {
+                      "type": "Lit",
+                      "value": "scope_depth"
+                    },
+                    {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "src"
+                      },
+                      "key": "scope_depth"
+                    }
+                  ]
+                }
+              }
+            },
+            "session_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "gap"
+                },
+                "key": "session_id"
+              }
+            },
+            "message_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "gap"
+                },
+                "key": "message_id"
+              }
+            },
+            "surface": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "src"
+                },
+                "key": "surface"
+              }
+            },
+            "surface_lower": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "src"
+                },
+                "key": "surface_lower"
+              }
+            },
+            "source_rank": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "src"
+                },
+                "key": "source_rank"
+              }
+            },
+            "scope_depth": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "src"
+                },
+                "key": "scope_depth"
+              }
+            },
+            "cue_surface": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "src"
+                },
+                "key": "cue_surface"
+              }
+            },
+            "cue_surface_lower": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "src"
+                },
+                "key": "cue_surface_lower"
+              }
+            },
+            "claim_content_lower": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "src"
+                },
+                "key": "claim_content_lower"
+              }
+            },
+            "requested_observation": "independent_outcome_for_actor_claim",
+            "discriminating_dimension": "outcome_kind_for_source_cue",
+            "candidate_role_count": {
+              "__term__": {
+                "type": "Count",
+                "source": {
+                  "type": "NodesOfType",
+                  "node_type": "CueRoleCategory"
+                }
+              }
+            },
+            "status": "pending",
+            "provenance": "graph_gap_pursuit_observation_request"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_local_cue_observation_request",
+          "req",
+          {}
+        ],
+        [
+          "add_edge",
+          "req",
+          "requested_from_gap",
+          "gap",
+          {}
+        ],
+        [
+          "add_edge",
+          "req",
+          "observation_request_for_source",
+          "src",
+          {}
+        ],
+        [
+          "set_attr",
+          "gap",
+          "pursuit_status",
+          "observation_requested"
+        ],
+        [
+          "set_attr",
+          "gap",
+          "observation_request_key",
+          {
+            "__term__": {
+              "type": "ToJsonString",
+              "value": {
+                "type": "MkDict",
+                "items": [
+                  {
+                    "type": "Lit",
+                    "value": "session_id"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "gap"
+                    },
+                    "key": "session_id"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": "surface_lower"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "src"
+                    },
+                    "key": "surface_lower"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": "cue_surface_lower"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "src"
+                    },
+                    "key": "cue_surface_lower"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": "claim_content_lower"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "src"
+                    },
+                    "key": "claim_content_lower"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": "source_rank"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "src"
+                    },
+                    "key": "source_rank"
+                  },
+                  {
+                    "type": "Lit",
+                    "value": "scope_depth"
+                  },
+                  {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "src"
+                    },
+                    "key": "scope_depth"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lcw_record_conflicting_outcome_rejection",
+      "area": "cue_worker_control",
+      "order": 21,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_cue_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_cue_observed_role",
+          "oa"
+        ],
+        [
+          "agent",
+          "has_local_cue_observed_role",
+          "ob"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "oa"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "observed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "observed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "oa"
+              },
+              "key": "cue_surface_lower"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "cue_surface_lower"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "oa"
+                },
+                "key": "relation_role"
+              },
+              "b": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "ob"
+                },
+                "key": "relation_role"
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "oa"
+                },
+                "key": "event_id"
+              },
+              "b": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "ob"
+                },
+                "key": "event_id"
+              }
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "oa"
+              },
+              "key": "message_id"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "ob"
+              },
+              "key": "message_id"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalCueEvidenceRejection"
+              },
+              "var_name": "prior_rej",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior_rej"
+                      },
+                      "key": "reason"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "conflicting_independent_outcomes"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior_rej"
+                      },
+                      "key": "cue_surface_lower"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "oa"
+                      },
+                      "key": "cue_surface_lower"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "rej",
+          "LocalCueEvidenceRejection",
+          {
+            "session_id": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "oa"
+                },
+                "key": "session_id"
+              }
+            },
+            "cue_surface": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "oa"
+                },
+                "key": "cue_surface_lower"
+              }
+            },
+            "cue_surface_lower": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "oa"
+                },
+                "key": "cue_surface_lower"
+              }
+            },
+            "surface_lower": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "oa"
+                },
+                "key": "source_surface_lower"
+              }
+            },
+            "claim_content_lower": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "oa"
+                },
+                "key": "claim_content_lower"
+              }
+            },
+            "reason": "conflicting_independent_outcomes",
+            "status": "rejected",
+            "provenance": "graph_independent_outcome_conflict",
+            "conflicting_role_a": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "oa"
+                },
+                "key": "relation_role"
+              }
+            },
+            "conflicting_role_b": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "ob"
+                },
+                "key": "relation_role"
+              }
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_local_cue_rejection",
+          "rej",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lcw_mark_observation_request_conflicting",
+      "area": "cue_worker_control",
+      "order": 22,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_cue_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_cue_observation_request",
+          "req"
+        ],
+        [
+          "agent",
+          "has_local_cue_rejection",
+          "rej"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "rej"
+              },
+              "key": "reason"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "conflicting_independent_outcomes"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "rej"
+              },
+              "key": "cue_surface_lower"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "cue_surface_lower"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "req",
+          "status",
+          "conflicting_evidence"
+        ],
+        [
+          "set_attr",
+          "req",
+          "resolution_reason",
+          "conflicting_independent_outcomes"
+        ],
+        [
+          "add_edge",
+          "req",
+          "request_conflict_reported_by",
+          "rej",
+          {}
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lcw_fulfill_observation_request",
+      "area": "cue_worker_control",
+      "order": 22,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_cue_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_cue_observation_request",
+          "req"
+        ],
+        [
+          "req",
+          "observation_request_for_source",
+          "src"
+        ],
+        [
+          "req",
+          "requested_from_gap",
+          "gap"
+        ],
+        [
+          "agent",
+          "has_local_cue_observed_role",
+          "obs"
+        ],
+        [
+          "agent",
+          "has_cue_role_category",
+          "role"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "observe"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "obs"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "observed"
+            }
+          },
+          {
+            "type": "And",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "obs"
+                  },
+                  "key": "session_id"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "src"
+                  },
+                  "key": "session_id"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "obs"
+                  },
+                  "key": "source_surface_lower"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "src"
+                  },
+                  "key": "surface_lower"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "obs"
+                  },
+                  "key": "cue_surface_lower"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "src"
+                  },
+                  "key": "cue_surface_lower"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "obs"
+                  },
+                  "key": "claim_content_lower"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "src"
+                  },
+                  "key": "claim_content_lower"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "obs"
+                  },
+                  "key": "source_rank"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "src"
+                  },
+                  "key": "source_rank"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "obs"
+                  },
+                  "key": "scope_depth"
+                },
+                "b": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "src"
+                  },
+                  "key": "scope_depth"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "obs"
+              },
+              "key": "outcome_kind"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "role"
+              },
+              "key": "outcome_kind"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "obs"
+              },
+              "key": "relation_role"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "role"
+              },
+              "key": "relation_role"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Filter",
+                "source": {
+                  "type": "NodesOfType",
+                  "node_type": "LocalCueObservedRole"
+                },
+                "var_name": "o2",
+                "predicate": {
+                  "type": "And",
+                  "items": [
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "o2"
+                        },
+                        "key": "status"
+                      },
+                      "b": {
+                        "type": "Lit",
+                        "value": "observed"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "o2"
+                        },
+                        "key": "session_id"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "obs"
+                        },
+                        "key": "session_id"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "o2"
+                        },
+                        "key": "source_surface_lower"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "obs"
+                        },
+                        "key": "source_surface_lower"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "o2"
+                        },
+                        "key": "cue_surface_lower"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "obs"
+                        },
+                        "key": "cue_surface_lower"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "o2"
+                        },
+                        "key": "claim_content_lower"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "obs"
+                        },
+                        "key": "claim_content_lower"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "o2"
+                        },
+                        "key": "source_rank"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "obs"
+                        },
+                        "key": "source_rank"
+                      }
+                    },
+                    {
+                      "type": "Eq",
+                      "a": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "o2"
+                        },
+                        "key": "scope_depth"
+                      },
+                      "b": {
+                        "type": "Attr",
+                        "node": {
+                          "type": "Var",
+                          "name": "obs"
+                        },
+                        "key": "scope_depth"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalCueEvidenceRejection"
+              },
+              "var_name": "prior_rej",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior_rej"
+                      },
+                      "key": "request_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "req"
+                      },
+                      "key": "request_key"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "req",
+          "status",
+          "fulfilled"
+        ],
+        [
+          "set_attr",
+          "req",
+          "outcome_kind",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "obs"
+              },
+              "key": "outcome_kind"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "req",
+          "fulfilled_relation_role",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "role"
+              },
+              "key": "relation_role"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "req",
+          "fulfilled_source_surface",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "obs"
+              },
+              "key": "source_surface"
+            }
+          }
+        ],
+        [
+          "set_attr",
+          "req",
+          "fulfilled_event_id",
+          {
+            "__term__": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "obs"
+              },
+              "key": "event_id"
+            }
+          }
+        ],
+        [
+          "add_edge",
+          "req",
+          "fulfilled_by_observation",
+          "obs",
+          {}
+        ],
+        [
+          "set_attr",
+          "gap",
+          "pursuit_status",
+          "observation_observed"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lcw_request_replay_for_staged_lesson",
+      "area": "cue_worker_control",
+      "order": 24,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_cue_policy",
+          "pol"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "lesson_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "local_cue_category_binding"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "frozen_for_replay"
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalReplayRequest"
+              },
+              "var_name": "prior_req",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior_req"
+                      },
+                      "key": "lesson_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "lesson"
+                      },
+                      "key": "lesson_key"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "req",
+          "LocalReplayRequest",
+          {
+            "request_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "key": "lesson_key"
+              }
+            },
+            "lesson_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "key": "lesson_key"
+              }
+            },
+            "binding_cue_surface": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "key": "binding_cue_surface"
+              }
+            },
+            "relation_role": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "key": "relation_role"
+              }
+            },
+            "evaluator_id": "local_cue_category_binding_replay.v1",
+            "status": "pending_replay",
+            "provenance": "graph_replay_request"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_local_replay_request",
+          "req",
+          {}
+        ],
+        [
+          "add_edge",
+          "req",
+          "requests_replay_for",
+          "lesson",
+          {}
+        ],
+        [
+          "add_edge",
+          "req",
+          "replay_candidate",
+          "proposal",
+          {}
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "replay_requested",
+          1.0
+        ],
+        [
+          "set_attr",
+          "proposal",
+          "replay_requested",
+          1.0
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lcw_resolve_replay_request_passed",
+      "area": "cue_worker_control",
+      "order": 25,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_cue_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_replay_request",
+          "req"
+        ],
+        [
+          "req",
+          "requests_replay_for",
+          "lesson"
+        ],
+        [
+          "req",
+          "replay_candidate",
+          "proposal"
+        ],
+        [
+          "lesson",
+          "validated_by",
+          "replay"
+        ],
+        [
+          "lesson",
+          "has_construction_witness",
+          "witness"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending_replay"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "lesson"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "replayed_passed"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "lesson"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "adopted"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "proposal"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "replayed_passed"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "proposal"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "adopted"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "passed"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "req",
+          "status",
+          "resolved_passed"
+        ],
+        [
+          "set_attr",
+          "req",
+          "resolution_outcome",
+          "passed"
+        ],
+        [
+          "add_edge",
+          "req",
+          "resolved_by_replay",
+          "replay",
+          {}
+        ],
+        [
+          "add_edge",
+          "req",
+          "resolved_by_witness",
+          "witness",
+          {}
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "replay_request_status",
+          "resolved_passed"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lcw_resolve_replay_request_rejected",
+      "area": "cue_worker_control",
+      "order": 25,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_cue_policy",
+          "pol"
+        ],
+        [
+          "agent",
+          "has_local_replay_request",
+          "req"
+        ],
+        [
+          "req",
+          "requests_replay_for",
+          "lesson"
+        ],
+        [
+          "req",
+          "replay_candidate",
+          "proposal"
+        ],
+        [
+          "lesson",
+          "validated_by",
+          "replay"
+        ],
+        [
+          "lesson",
+          "has_construction_witness",
+          "witness"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "req"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "pending_replay"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "blocked"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "outcome"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "failed"
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "set_attr",
+          "req",
+          "status",
+          "resolved_rejected"
+        ],
+        [
+          "set_attr",
+          "req",
+          "resolution_outcome",
+          "failed"
+        ],
+        [
+          "add_edge",
+          "req",
+          "resolved_by_replay",
+          "replay",
+          {}
+        ],
+        [
+          "add_edge",
+          "req",
+          "resolved_by_witness",
+          "witness",
+          {}
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "replay_request_status",
+          "resolved_rejected"
+        ]
+      ],
+      "batch": false
+    },
+    {
+      "name": "lcw_recover_missing_replay_request",
+      "area": "cue_worker_control",
+      "order": 26,
+      "latency_class": "soft_realtime",
+      "match": [
+        [
+          "agent",
+          "has_local_cue_policy",
+          "pol"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "lesson",
+          "has_construction_witness",
+          "witness"
+        ]
+      ],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "pol"
+              },
+              "key": "enabled"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1.0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "lesson_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "local_cue_category_binding"
+            }
+          },
+          {
+            "type": "Or",
+            "items": [
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "lesson"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "replayed_passed"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "lesson"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "blocked"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "lesson"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "adopted"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "LocalReplayRequest"
+              },
+              "var_name": "prior_req",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "prior_req"
+                      },
+                      "key": "lesson_key"
+                    },
+                    "b": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "lesson"
+                      },
+                      "key": "lesson_key"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "effects": [
+        [
+          "add_node",
+          "req",
+          "LocalReplayRequest",
+          {
+            "request_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "key": "lesson_key"
+              }
+            },
+            "lesson_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "key": "lesson_key"
+              }
+            },
+            "binding_cue_surface": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "key": "binding_cue_surface"
+              }
+            },
+            "relation_role": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "key": "relation_role"
+              }
+            },
+            "evaluator_id": "local_cue_category_binding_replay.v1",
+            "status": "recovered_resolved",
+            "resolution_outcome": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "key": "status"
+              }
+            },
+            "provenance": "graph_pending_recovery"
+          }
+        ],
+        [
+          "add_edge",
+          "agent",
+          "has_local_replay_request",
+          "req",
+          {}
+        ],
+        [
+          "add_edge",
+          "req",
+          "requests_replay_for",
+          "lesson",
+          {}
+        ],
+        [
+          "add_edge",
+          "req",
+          "replay_candidate",
+          "proposal",
+          {}
+        ],
+        [
+          "set_attr",
+          "lesson",
+          "replay_request_status",
+          "recovered_resolved"
+        ]
+      ],
+      "batch": false
+    }
+  ],
+  "productions": [
+    {
+      "src": {
+        "type": "Agent",
+        "var": "src"
+      },
+      "edge_type": "has_local_cue_observation_request",
+      "tgt": {
+        "type": "LocalCueObservationRequest",
+        "var": "tgt"
+      },
+      "provenance": "local_cue_worker_control:production"
+    },
+    {
+      "src": {
+        "type": "LocalCueObservationRequest",
+        "var": "src"
+      },
+      "edge_type": "requested_from_gap",
+      "tgt": {
+        "type": "LocalCueGap",
+        "var": "tgt"
+      },
+      "provenance": "local_cue_worker_control:production"
+    },
+    {
+      "src": {
+        "type": "LocalCueObservationRequest",
+        "var": "src"
+      },
+      "edge_type": "observation_request_for_source",
+      "tgt": {
+        "type": "LocalCueSource",
+        "var": "tgt"
+      },
+      "provenance": "local_cue_worker_control:production"
+    },
+    {
+      "src": {
+        "type": "LocalCueObservationRequest",
+        "var": "src"
+      },
+      "edge_type": "fulfilled_by_observation",
+      "tgt": {
+        "type": "LocalCueObservedRole",
+        "var": "tgt"
+      },
+      "provenance": "local_cue_worker_control:production"
+    },
+    {
+      "src": {
+        "type": "Agent",
+        "var": "src"
+      },
+      "edge_type": "has_local_cue_rejection",
+      "tgt": {
+        "type": "LocalCueEvidenceRejection",
+        "var": "tgt"
+      },
+      "provenance": "local_cue_worker_control:production"
+    },
+    {
+      "src": {
+        "type": "LocalCueObservationRequest",
+        "var": "src"
+      },
+      "edge_type": "request_conflict_reported_by",
+      "tgt": {
+        "type": "LocalCueEvidenceRejection",
+        "var": "tgt"
+      },
+      "provenance": "local_cue_worker_control:production"
+    },
+    {
+      "src": {
+        "type": "Agent",
+        "var": "src"
+      },
+      "edge_type": "has_local_replay_request",
+      "tgt": {
+        "type": "LocalReplayRequest",
+        "var": "tgt"
+      },
+      "provenance": "local_cue_worker_control:production"
+    },
+    {
+      "src": {
+        "type": "LocalReplayRequest",
+        "var": "src"
+      },
+      "edge_type": "requests_replay_for",
+      "tgt": {
+        "type": "LessonCandidate",
+        "var": "tgt"
+      },
+      "provenance": "local_cue_worker_control:production"
+    },
+    {
+      "src": {
+        "type": "LocalReplayRequest",
+        "var": "src"
+      },
+      "edge_type": "replay_candidate",
+      "tgt": {
+        "type": "LocalCueCategoryProposal",
+        "var": "tgt"
+      },
+      "provenance": "local_cue_worker_control:production"
+    },
+    {
+      "src": {
+        "type": "LocalReplayRequest",
+        "var": "src"
+      },
+      "edge_type": "resolved_by_replay",
+      "tgt": {
+        "type": "LessonReplay",
+        "var": "tgt"
+      },
+      "provenance": "local_cue_worker_control:production"
+    },
+    {
+      "src": {
+        "type": "LocalReplayRequest",
+        "var": "src"
+      },
+      "edge_type": "resolved_by_witness",
+      "tgt": {
+        "type": "IndependentConstructionReplayWitness",
+        "var": "tgt"
+      },
+      "provenance": "local_cue_worker_control:production"
+    }
+  ]
+}

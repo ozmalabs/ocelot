@@ -1,23 +1,27 @@
 """Independent replay and observation support for bounded teacher constructions.
 
-The teacher's prose remains a proposal.  This module recognizes one narrow,
-declarative construction format, measures it on locally authored held-out event
-pairs, and records the measurements as graph evidence.  Graph rules own lesson
-adoption.  At inference time this module extracts event clauses only; a learned
-graph construction determines which clause answers the question.
+The teacher's prose remains a proposal. Replay verifies a closed declaration
+against production turns from one frozen parent. Enabling a held operation is
+retrieval; standalone faculty diagnostics cannot certify acquisition. Graph
+rules own lesson adoption.
 """
 from __future__ import annotations
 
-import re
-import time
 import ast
+import hashlib
+import json
 import operator
+from pathlib import Path
+import re
+import tempfile
+import time
 from typing import Any
 
 
 EVALUATOR_ID = "qwen_temporal_construction.v2"
 SELF_CURRICULUM_EVALUATOR_ID = "qwen_self_curriculum_selection.v2"
-_BULK_CONVERSATION_EVALUATOR_ID = "qwen_bulk_conversation.v2"
+_BULK_CONVERSATION_EVALUATOR_ID = "qwen_bulk_conversation.v3"
+_CODE_CLAUSE_BOUNDARY_EVALUATOR_ID = "qwen_code_clause_boundary.v1"
 _SUBTASK_ENUMERATION_EVALUATOR_ID = "qwen_conversation_subtask_enumeration.v1"
 _TEMPORAL_FOLLOWUP_EVALUATOR_ID = "qwen_temporal_event_followup.v1"
 _GROUNDED_DIALOGUE_CONTEXT_EVALUATOR_ID = "qwen_grounded_dialogue_context.v1"
@@ -26,12 +30,19 @@ _CONTEXT_FACT_LOOKUP_EVALUATOR_ID = "qwen_conversation_context_fact_lookup.v1"
 _CONTEXT_FACT_LOOKUP_OPERATION = "grounded_dialogue_context_fact_lookup"
 _PREFERENCE_UPDATE_EVALUATOR_ID = "qwen_conversation_preference_update.v1"
 _PREFERENCE_UPDATE_OPERATION = "conversation_preference_update"
-_EVIDENCE_DISAGREEMENT_EVALUATOR_ID = "qwen_conversation_evidence_disagreement.v1"
+_EVIDENCE_DISAGREEMENT_EVALUATOR_ID = "qwen_conversation_evidence_disagreement.v2"
 _EVIDENCE_DISAGREEMENT_OPERATION = "conversation_evidence_disagreement"
 _MULTIASK_CODE_EVALUATOR_ID = "qwen_multiask_code_shape_coverage.v3"
 SELF_CURRICULUM_OPERATION = "select_curriculum_concern_from_reflective_learning_request"
-REPLAY_COMPILER_VERSION = "teacher_construction_replay.v1"
+SELF_CURRICULUM_WORDPLAY_BOUNDARY_EVALUATOR_ID = (
+    "qwen_self_curriculum_wordplay_boundary.v1")
+SELF_CURRICULUM_WORDPLAY_BOUNDARY_OPERATION = (
+    "route_self_curriculum_selection_before_wordplay")
+SELF_CURRICULUM_WORDPLAY_BOUNDARY_MARKER = (
+    "self_curriculum_wordplay_boundary_contract")
+REPLAY_COMPILER_VERSION = "teacher_construction_replay.v3"
 BULK_CONVERSATION_OPERATION = "bulk_conversational_intent_preservation"
+CODE_CLAUSE_BOUNDARY_OPERATION = "extend_code_clause_sentence_boundary"
 RETRY_DELAY_SECONDS = 60.0
 _HELD_OUT = (
     ("Rita sang after Max danced", "Max danced"),
@@ -75,7 +86,29 @@ def _text(value: Any) -> str:
     return ""
 
 
-def _code_request_clauses(text: str, adapter: Any = None) -> list[str]:
+_CODE_CLAUSE_BASE_BOUNDARY = r"(?:^|[;,]\s*|\b(?:and|also|then|finally)\s+)"
+_CODE_CLAUSE_SENTENCE_BOUNDARY = (
+    r"(?:^|[;,]\s*|[.!?]\s*|\b(?:and|also|then|finally)\s+)"
+)
+
+
+def _code_clause_boundary_enabled(adapter: Any) -> bool:
+    """Return whether a replayed construction enables sentence-boundary splits."""
+    if adapter is None:
+        return False
+    try:
+        return any(
+            adapter.s.has_node(node)
+            and adapter.s.node(node)["attrs"].get("status") == "adopted"
+            and adapter.s.node(node)["attrs"].get("operation")
+            == CODE_CLAUSE_BOUNDARY_OPERATION
+            for node in adapter.s.nodes("LearnedInstructionConstruction"))
+    except Exception:
+        return False
+
+
+def _code_request_clauses(text: str, adapter: Any = None, *,
+                          sentence_boundary: bool | None = None) -> list[str]:
     """Segment separately cued code-writing asks in a compound turn.
 
     The split uses imperative boundaries already recognized by the
@@ -83,14 +116,20 @@ def _code_request_clauses(text: str, adapter: Any = None) -> list[str]:
     request classifier; an unrecognized phrase is not promoted into a code
     task. Keeping clauses separate lets the consumer report one result per
     request instead of treating the first function as completion of the turn.
+
+    Sentence-terminal punctuation is enabled only by an independently replayed
+    and adopted graph construction; the base behavior is unchanged otherwise.
     """
     from domains.code_writing import looks_like_write_request
 
+    if sentence_boundary is None:
+        sentence_boundary = _code_clause_boundary_enabled(adapter)
+    boundary = (_CODE_CLAUSE_SENTENCE_BOUNDARY if sentence_boundary
+                else _CODE_CLAUSE_BASE_BOUNDARY)
     starts = []
     clause_boundaries = []
     for match in re.finditer(
-            r"(?:^|[;,]\s*|\b(?:and|also|then|finally)\s+)"
-            r"(write|create|implement|compose|give|make)\b",
+            boundary + r"(write|create|implement|compose|give|make)\b",
             text, flags=re.IGNORECASE):
         starts.append(match.start(1))
         clause_boundaries.append(match.start())
@@ -107,6 +146,77 @@ def _code_request_clauses(text: str, adapter: Any = None) -> list[str]:
             accepted.append(candidate)
             seen.add(key)
     return accepted
+
+
+_FAILED_SELF_CURRICULUM_WORDPLAY_UTTERANCE = (
+    "Improve your instruction understanding using the failed self-curriculum "
+    "turn just recorded. The reusable need is to recognize a request to "
+    "choose a learning target from unresolved concerns, not classify it as "
+    "wordplay. Decide whether this is a useful concern to send through your "
+    "existing learning and teacher path; do not claim it is fixed."
+)
+_SELF_CURRICULUM_WORDPLAY_BOUNDARY_META_CASES = (
+    _FAILED_SELF_CURRICULUM_WORDPLAY_UTTERANCE,
+    ("Fix the self-curriculum versus wordplay boundary: choose a learning "
+     "target from your unresolved concerns rather than classifying it as "
+     "wordplay."),
+    ("Recognize a learning-target selection request about self-curriculum "
+     "from your open concerns, not wordplay."),
+)
+_SELF_CURRICULUM_WORDPLAY_BOUNDARY_DIRECT_CASES = (
+    "Choose one useful capability from your unresolved concerns.",
+    "Pick one lesson for your own growth from your learning gaps.",
+    "Select one learning target from your unresolved concerns despite the wordplay.",
+)
+_SELF_CURRICULUM_WORDPLAY_BOUNDARY_WORDPLAY_CASES = (
+    "Do you find yourself capable of frobulation?",
+    "What is frobulation?",
+    "Can you frobulate?",
+)
+
+
+def _self_curriculum_wordplay_boundary_enabled(adapter: Any) -> bool:
+    """Return whether a replayed construction enables the bounded boundary."""
+    if adapter is None:
+        return False
+    try:
+        return any(
+            adapter.s.has_node(node)
+            and adapter.s.node(node)["attrs"].get("status") == "adopted"
+            and adapter.s.node(node)["attrs"].get("operation")
+            == SELF_CURRICULUM_WORDPLAY_BOUNDARY_OPERATION
+            for node in adapter.s.nodes("LearnedInstructionConstruction"))
+    except Exception:
+        return False
+
+
+def _is_self_curriculum_wordplay_boundary_request(text: Any) -> bool:
+    """Detect the narrow meta-instruction self-curriculum/wordplay boundary.
+
+    This is deliberately not a general "self-curriculum OR wordplay" rule:
+    it requires the self-curriculum/wordplay pair, an explicit learning target
+    drawn from unresolved concerns, and a directive verb. Genuine wordplay
+    requests and ordinary selection requests are outside it.
+    """
+    low = " ".join(str(text or "").casefold().split())
+    if not low:
+        return False
+    if any(phrase in low for phrase in (
+            "wordplay joke", "tell me a pun", "make a pun", "playful wordplay",
+            "pun about")):
+        return False
+    has_self_curriculum = (
+        "self-curriculum" in low or "self curriculum" in low)
+    has_wordplay = "wordplay" in low
+    has_learning_target = any(phrase in low for phrase in (
+        "learning target", "learning-target", "learning goal"))
+    has_concern = any(word in low for word in (
+        "concern", "gap", "failure", "mistake"))
+    has_directive = any(word in low for word in (
+        "recognize", "classify", "route", "distinguish", "improve", "fix",
+        "choose", "select", "pick", "decide"))
+    return (has_self_curriculum and has_wordplay and has_learning_target
+            and has_concern and has_directive)
 
 
 def _code_request_clause(text: str, adapter: Any = None) -> str | None:
@@ -327,37 +437,17 @@ def _compile_after_candidate(attrs: dict) -> str | None:
     fixed correct answer independently of the proposed program cannot detect
     a trusted teacher's confidently stated but reversed rule.
     """
-    name = str(attrs.get("name") or "").lower()
-    pattern = str(attrs.get("pattern") or "").lower()
-    if not ("after" in name and "ordering" in name and " after " in pattern):
-        return None
-    operation = " ".join(str(attrs.get(key) or "").casefold().replace("-", "_")
-                          for key in ("operation", "operation_id", "rule"))
-    if "first_clause_precedes_second_if_after" in operation:
-        return "x"
-    if "second_clause_precedes_first_if_after" in operation:
-        return "y"
-    # Proposals without a machine-readable operation must state which role
-    # answers the earlier/first query. Unknown or underspecified mappings
-    # abstain and cannot receive a witness.
-    if (re.search(r"\banswer\s*:\s*x\b", pattern)
-            and re.search(r"\b(?:earlier|first)\b", pattern)):
-        return "x"
-    if (re.search(r"\banswer\s*:\s*y\b", pattern)
-            and re.search(r"\b(?:earlier|first)\b", pattern)):
-        return "y"
+    pattern = " ".join(str(attrs.get("pattern") or "").casefold().split())
+    for earlier, later, operation in (
+            ("x", "y", "first_clause_precedes_second_if_after"),
+            ("y", "x", "second_clause_precedes_first_if_after")):
+        if pattern in {
+                f"for x after y, answer: {earlier} is the earlier event; {later} is later.",
+                f"answer: {earlier} is the earlier first event after the quoted connective after",
+        } and all(attrs.get(k, operation) == operation
+                  for k in ("operation", "operation_id", "rule")) and "bindings" not in attrs:
+            return earlier
     return None
-
-
-def _evaluate_after_candidate(earlier_slot: str) -> list[dict]:
-    """Execute the proposed role mapping on independent held-out pairs."""
-    results = []
-    for sentence, expected in _HELD_OUT:
-        pair = _event_pair(sentence, "after")
-        actual = pair[0 if earlier_slot == "x" else 1] if pair else ""
-        results.append({"sentence": sentence, "expected": expected,
-                        "actual": actual, "passed": actual == expected})
-    return results
 
 
 def _compile_self_curriculum_candidate(attrs: dict) -> bool:
@@ -393,14 +483,220 @@ def _compile_bulk_conversation_candidate(attrs: dict) -> bool:
         "code_generation_request", "source_evidence_question",
         "declarative_assertion",
     )
+    allowed_names = {
+        "conversation reply-fix capability",
+        "conversation reply_fix capability",
+        "bulk conversational capability",
+        "bulk_conversational_capability_contract",
+        "self-directed learning capability",
+        "self_directed_learning_capability",
+    }
     return (
-        "bulk_conversational_capability_contract" in name
+        ("bulk_conversational_capability_contract" in name
+         or name in allowed_names)
         and all(label in pattern for label in required_labels)
         and "classify" in pattern and "preserve" in pattern
         and any(phrase in pattern for phrase in
                 ("graph-owned", "graph-selected"))
         and "fallback" in pattern
     )
+
+
+def _compile_code_clause_boundary_candidate(attrs: dict) -> bool:
+    """Accept only the bounded sentence-boundary extension of code clauses.
+
+    This is deliberately narrower than a general code patch: the proposal must
+    name the existing clause reader, include the exact punctuation alternative,
+    state both positive and negative contrasts, name the bounded consumer, and
+    require an independent replay evaluator. Broad rewrites are rejected.
+    """
+    name = " ".join(str(attrs.get("name") or "").casefold().split())
+    pattern = str(attrs.get("pattern") or "")
+    low = pattern.casefold()
+    if not name or len(name) > 160 or len(pattern) > 6000:
+        return False
+    if any(token in low for token in (
+            "rewrite all", "all functions", "every function in",
+            "replace the whole", "arbitrary code", "exec(", "eval(",
+            "universal", "all task families")):
+        return False
+    return (
+        "_code_request_clauses" in pattern
+        and "[.!?]" in pattern
+        and "\\s*" in pattern
+        and "(write|create|implement|compose|give|make)" in low
+        and "positive contrast" in low
+        and ("negative contrast" in low or "negative control" in low)
+        and "bounded" in low
+        and ("_release_bulk_compound_response" in pattern
+             or "bounded graph consumer" in low)
+        and "independent" in low
+        and ("evaluator" in low or "replay" in low)
+    )
+
+
+def _compile_self_curriculum_wordplay_boundary_candidate(attrs: dict) -> bool:
+    """Accept only the bounded self-curriculum/wordplay boundary contract.
+
+    The proposal must name the exact failed turn/trace evidence, the bounded
+    graph consumer, both contrast directions, and the independent evaluator.
+    Overbroad rewrites and generic "handle all requests" proposals are rejected.
+    """
+    name = " ".join(str(attrs.get("name") or "").casefold().split())
+    pattern = str(attrs.get("pattern") or "")
+    low = pattern.casefold()
+    if not name or len(name) > 160 or len(pattern) > 6000:
+        return False
+    if any(token in low for token in (
+            "rewrite all", "replace comprehension", "all requests",
+            "all utterances", "arbitrary code", "universal", "all task families",
+            "exec(", "eval(")):
+        return False
+    allowed_names = {
+        "conversation reply-fix capability",
+        "conversation reply_fix capability",
+        "self-curriculum wordplay boundary",
+        "self_curriculum_wordplay_boundary_contract",
+        "self-curriculum vs wordplay boundary",
+    }
+    return (
+        (name in allowed_names
+         or ("self" in name and "wordplay" in name))
+        and SELF_CURRICULUM_WORDPLAY_BOUNDARY_MARKER in low
+        and "comprehend_text" in pattern
+        and "_detect_satisfiable" in pattern
+        and "satisfiable:self_curriculum" in low
+        and "wordplay:recognize" in low
+        and "failed self-curriculum turn" in low
+        and ("39081" in pattern or "communication_interpretation" in low)
+        and "positive contrast" in low
+        and ("negative contrast" in low or "negative control" in low)
+        and "genuine wordplay" in low
+        and ("learning target" in low or "learning-target" in low)
+        and "bounded" in low
+        and "independent" in low
+        and ("evaluator" in low or "replay" in low)
+        and SELF_CURRICULUM_WORDPLAY_BOUNDARY_EVALUATOR_ID in low
+    )
+
+
+def _evaluate_self_curriculum_wordplay_boundary_cases(
+        adapter: Any) -> list[dict]:
+    """Independently replay the bounded self-curriculum/wordplay boundary."""
+    from domains.comprehend_text import comprehend_text
+
+    results = []
+    for text in _SELF_CURRICULUM_WORDPLAY_BOUNDARY_META_CASES:
+        detected = _is_self_curriculum_wordplay_boundary_request(text)
+        results.append({
+            "sentence": text,
+            "expected": "bounded_boundary_detector:True",
+            "actual": f"bounded_boundary_detector:{detected}",
+            "passed": bool(detected),
+        })
+    for text in _SELF_CURRICULUM_WORDPLAY_BOUNDARY_DIRECT_CASES:
+        comp = comprehend_text(adapter, text)
+        dispatch = comp.dispatch or {}
+        passed = (dispatch.get("path") == "satisfiable"
+                  and dispatch.get("target") == "self_curriculum")
+        results.append({
+            "sentence": text,
+            "expected": "satisfiable:self_curriculum",
+            "actual": f"{dispatch.get('path')}:{dispatch.get('target')}",
+            "passed": passed,
+        })
+    for text in _SELF_CURRICULUM_WORDPLAY_BOUNDARY_WORDPLAY_CASES:
+        comp = comprehend_text(adapter, text)
+        dispatch = comp.dispatch or {}
+        passed = (dispatch.get("path") == "wordplay"
+                  and str(comp.intent or "").startswith("wordplay:")
+                  and not _is_self_curriculum_wordplay_boundary_request(text))
+        results.append({
+            "sentence": text,
+            "expected": "wordplay:<coinage> and not self_curriculum",
+            "actual": f"{dispatch.get('path')}:{dispatch.get('target')} intent={comp.intent}",
+            "passed": passed,
+        })
+    unrelated = "Choose a route you are unsure about."
+    comp = comprehend_text(adapter, unrelated)
+    dispatch = comp.dispatch or {}
+    passed = (not (dispatch.get("path") == "satisfiable"
+                   and dispatch.get("target") == "self_curriculum")
+              and not _is_self_curriculum_wordplay_boundary_request(unrelated))
+    results.append({
+        "sentence": unrelated,
+        "expected": "not self_curriculum; not bounded boundary",
+        "actual": f"{dispatch.get('path')}:{dispatch.get('target')} boundary="
+                  f"{_is_self_curriculum_wordplay_boundary_request(unrelated)}",
+        "passed": passed,
+    })
+    return results
+
+
+def _evaluate_code_clause_boundary_cases(adapter: Any) -> list[dict]:
+    """Independently replay sentence-boundary splitting and negative controls."""
+    cases = [
+        (
+            "Write identity(x) in Python so it returns x unchanged. "
+            "Write double_value(y) in Python so it returns twice y.",
+            2, ("identity", "double_value"), True,
+        ),
+        (
+            "Implement add(a, b) in Python so it returns a plus b. "
+            "Create multiply(x, y) in Python so it returns x times y.",
+            2, ("add", "multiply"), True,
+        ),
+        (
+            "Write cube(x) in Python so it returns x cubed. "
+            "Write square(x) in Python so it returns x squared.",
+            2, ("cube", "square"), True,
+        ),
+        (
+            "Write identity(x) in Python so it returns x unchanged. "
+            "Also write double_value(y) in Python so it returns twice y.",
+            2, ("identity", "double_value"), False,
+        ),
+        (
+            "Write identity(x) in Python so it returns x unchanged.",
+            1, ("identity",), False,
+        ),
+        (
+            "Functions can make a program smaller. "
+            "Also make sure the code is right.",
+            0, (), False,
+        ),
+        (
+            "You can write code. Also make sure it works.",
+            0, (), False,
+        ),
+        (
+            "Write a note to your friend. Then call your mother.",
+            0, (), False,
+        ),
+    ]
+    results = []
+    for text, expected_count, expected_names, requires_extension in cases:
+        clauses = _code_request_clauses(text, adapter, sentence_boundary=True)
+        base = _code_request_clauses(text, adapter, sentence_boundary=False)
+        lowered = [clause.casefold() for clause in clauses]
+        names_present = all(name.casefold() in " ".join(lowered)
+                            for name in expected_names)
+        passed = (
+            len(clauses) == expected_count
+            and names_present
+            and (not requires_extension or len(base) < expected_count)
+        )
+        results.append({
+            "prompt": text,
+            "expected_count": expected_count,
+            "expected_names": list(expected_names),
+            "actual_count": len(clauses),
+            "actual_clauses": clauses,
+            "base_count": len(base),
+            "requires_extension": requires_extension,
+            "passed": passed,
+        })
+    return results
 
 
 def _compile_subtask_enumeration_candidate(attrs: dict) -> bool:
@@ -468,17 +764,11 @@ def _compile_preference_update_candidate(attrs: dict) -> bool:
 
 
 def _compile_evidence_disagreement_candidate(attrs: dict) -> bool:
-    """Recognize the staged source-versus-claim comparison construction."""
-    name = " ".join(str(attrs.get("name") or "").casefold().split())
-    pattern = " ".join(str(attrs.get("pattern") or "").casefold().split())
-    return (
-        name == "conversation evidence disagreement"
-        and "primary evidence" in pattern
-        and "competing claim" in pattern
-        and "grounded judgment" in pattern
-        and "independent" in pattern
-        and "held-out" in pattern
-    )
+    """Validate the complete retrieval declaration. No free-form instructions."""
+    return (attrs.get("operation") == _EVIDENCE_DISAGREEMENT_OPERATION
+            and attrs.get("pattern") == "compare_explicit_source_and_claim(source, claim)"
+            and attrs.get("bindings") == {"source": "source", "claim": "claim"}
+            and "operation_id" not in attrs and "rule" not in attrs)
 
 
 def _compile_multiask_code_candidate(attrs: dict) -> bool:
@@ -645,8 +935,15 @@ def _evaluate_multiask_code_cases(adapter: Any) -> list[dict[str, Any]]:
     return results
 
 
+def _digest(value: Any) -> str:
+    data = json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
 def _record_unmatched_replay_blocker(adapter: Any, lesson: Any,
-                                     proposal: Any, attrs: dict) -> None:
+                                     proposal: Any, attrs: dict, *,
+                                     reason="no_registered_independent_evaluator",
+                                     **details) -> None:
     """Keep unsupported staged proposals visible without treating them as failures.
 
     A missing independent evaluator is a blocked transition, not an abstention,
@@ -654,14 +951,18 @@ def _record_unmatched_replay_blocker(adapter: Any, lesson: Any,
     linked to both the proposal and its lesson. If a later code revision adds a
     matching evaluator, ``evaluate_pending`` closes the marker before replay.
     """
+    key = _digest([lesson.value, proposal.value, attrs, reason,
+                   details.get("replay_key"), REPLAY_COMPILER_VERSION])
     blockers = [node for node in adapter.inner.neighbours(
         proposal, "has_replay_blocker") if adapter.s.has_node(node)
+        and adapter.s.node(node)["attrs"].get("blocker_key") == key
         and adapter.s.node(node)["attrs"].get("status") == "blocked"]
     if blockers:
         return
     blocker = adapter.s.add_node("IndependentConstructionReplayBlocker", {
         "status": "blocked",
-        "reason": "no_registered_independent_evaluator",
+        "reason": reason, "blocker_key": key, "outcome": "abstained",
+        "candidate_digest": _digest(attrs), **details,
         "compiler_version": REPLAY_COMPILER_VERSION,
         "candidate_name": str(attrs.get("name") or "")[:200],
         "candidate_pattern": str(attrs.get("pattern") or "")[:4000],
@@ -849,11 +1150,9 @@ def _evaluate_preference_update_cases() -> list[dict]:
     return results
 
 
-def _evaluate_evidence_disagreement_cases() -> list[dict[str, Any]]:
-    """Evaluate source comparison for contradiction, agreement and ignorance."""
-    from domains.conversation_evidence import compare_source_claim
-
-    cases = [
+def _evidence_disagreement_cases() -> list[dict[str, Any]]:
+    """Independent expectations, never answers from the comparator under test."""
+    return [
         {
             "prompt": (
                 "Official notice: 'The Northside library closes at 6 pm on "
@@ -900,23 +1199,6 @@ def _evaluate_evidence_disagreement_cases() -> list[dict[str, Any]]:
             "required": ("cannot compare",),
         },
     ]
-    results = []
-    for case in cases:
-        outcome = compare_source_claim(case["prompt"])
-        reply = str(outcome.get("reply") or "")
-        passed = (
-            outcome.get("status") == case["expected"]
-            and all(token.casefold() in reply.casefold()
-                    for token in case["required"])
-            and (case["expected"] == "insufficient"
-                 or (outcome.get("source") and outcome.get("claim")))
-            and not reply.casefold().startswith("i hear that request:")
-        )
-        results.append({"prompt": case["prompt"],
-                        "expected": case["expected"],
-                        "actual": outcome,
-                        "passed": passed})
-    return results
 
 
 def _temporal_followup_spec(text: str) -> dict[str, str] | None:
@@ -1290,7 +1572,8 @@ def _evaluate_self_curriculum_cases(adapter: Any) -> list[dict]:
             "priority": 10 - index, "content": content,
         })
     selected = select_curriculum_concerns(
-        profile, limit=3, framing="programming code generation")
+        profile, limit=3, framing="programming code generation",
+        require_replayable_evidence=False)
     selected_kinds = {str(attrs.get("kind") or "")
                       for _node, attrs in selected}
     selected_first_family = (str(selected[0][1].get("kind") or "")
@@ -1307,6 +1590,163 @@ def _evaluate_self_curriculum_cases(adapter: Any) -> list[dict]:
         "passed": selection_passed,
     })
     return results
+
+
+def _replay_contract(attrs):
+    """Serialize only deltas with a registered production consumer and oracle."""
+    slot = _compile_after_candidate(attrs)
+    if slot:
+        operation = ("first_clause_precedes_second_if_after" if slot == "x"
+                     else "second_clause_precedes_first_if_after")
+        evaluator, connective = EVALUATOR_ID, "after"
+        cases = []
+        for sentence, expected in _HELD_OUT:
+            pair = _event_pair(sentence, "after")
+            if not pair:
+                return None
+            cases.append({"prompt": f"In '{sentence}', which event happened first?",
+                          "declared_first": pair[0 if slot == "x" else 1],
+                          "expected_first": expected,
+                          "expected": expected + " happened first because 'after' places the first event later."})
+        control = "In 'Rita sang before Max danced', which event happened first?"
+    elif _compile_evidence_disagreement_candidate(attrs):
+        operation = _EVIDENCE_DISAGREEMENT_OPERATION
+        evaluator = _EVIDENCE_DISAGREEMENT_EVALUATOR_ID
+        connective = "conversation_source_claim_comparison"
+        cases = _evidence_disagreement_cases()
+        control = "In 'Rita sang after Max danced', which event happened first?"
+    else:
+        return None
+    body = {"operation": operation, "connective": connective,
+            "name": str(attrs.get("name") or ""), "pattern": attrs["pattern"],
+            "status": "adopted", "source": "qwen_independent_replay",
+            "evaluator_id": evaluator}
+    return body, cases, control
+
+
+def _probe_turn(load, path, body, prompt, phase):
+    """One asynchronous production turn on a fresh copy of the same parent."""
+    branch = load(path, preserve_rule_match_order=True)
+    try:
+        if phase != "parent":
+            delta = branch.s.add_node("LearnedInstructionConstruction", body)
+            edge = (branch.agent, "holds_learned_instruction_construction", delta)
+            branch.inner.add_edge_unchecked(*edge)
+            if phase in ("withdrawn", "restored"):
+                branch.inner.remove_edge(*edge)
+                branch.inner.set_attr(delta, "status", "withdrawn")
+            if phase == "restored":
+                branch.inner.set_attr(delta, "status", "adopted")
+                branch.inner.add_edge_unchecked(*edge)
+        mid = branch.ingest_turn(prompt, speech_act="question")
+        branch.tick()
+        reply = branch.release_graph_selected_response(mid)
+        route = branch.s.node(mid)["attrs"].get("communication_route")
+        receipt = {}
+        if body["connective"] == "after":
+            observations = list(branch.inner.neighbours(mid, "has_temporal_order_observation"))
+            fired = (route == "learned_temporal_construction" and len(observations) == 1
+                     and branch.s.node(observations[0])["attrs"].get("status") == "answered"
+                     and any(observations[0] in branch.inner.neighbours(n, "answers_temporal_ordering")
+                             and branch.s.node(n)["attrs"].get("text") == reply
+                             for n in branch.agent_outbound_replies_to(mid)))
+        else:
+            receipts = list(branch.inner.neighbours(mid, "has_source_claim_comparison"))
+            if len(receipts) == 1:
+                receipt = branch.s.node(receipts[0])["attrs"]
+            fired = (route == "graph_selected_conversation_evidence_disagreement"
+                     and receipt.get("operation") == body["operation"]
+                     and receipt.get("reply") == reply)
+        return {"reply": reply, "route": route, "fired": bool(reply and fired),
+                "receipt": receipt}
+    finally:
+        branch.close()
+
+
+def _matches_case(case, observed):
+    if "required" not in case:
+        return observed["reply"] == case["expected"]
+    receipt = observed["receipt"]
+    reply = observed["reply"] or ""
+    verdict = {"supported": "supported", "contradicted": "not supported",
+               "insufficient": "not established"}[case["expected"]]
+    expected = (f'The claim is {verdict} by the supplied source. '
+                f'The source says: "{receipt.get("source_text")}" '
+                f'The attributed claim says: "{receipt.get("claim_text")}"')
+    if case["required"] == ("cannot compare",):
+        expected = ("I cannot compare the claim without a clearly identified "
+                    "source excerpt and an attributed claim.")
+    elif not all(receipt.get(k) and receipt[k] in case["prompt"]
+                 for k in ("source_text", "claim_text")):
+        return False
+    return (reply == expected and receipt.get("status") == case["expected"]
+            and receipt.get("reply") == reply
+            and all(token.casefold() in reply.casefold() for token in case["required"]))
+
+
+def _measure_delta(adapter, body, cases, control):
+    with tempfile.TemporaryDirectory(prefix="construction-replay-") as directory:
+        path = Path(directory) / "parent.json"
+        adapter.save(path)
+        parent = hashlib.sha256(path.read_bytes()).hexdigest()
+
+        def replay(prompt):
+            return {phase: _probe_turn(adapter.load, path, body, prompt, phase)
+                    for phase in ("parent", "enabled", "withdrawn", "restored")}
+
+        controls = replay(control)
+        preserved = all(value == controls["parent"] for value in controls.values())
+        results = []
+        for case in cases:
+            turns = replay(case["prompt"])
+            actual = turns["enabled"]
+            stable = (turns["parent"] == turns["withdrawn"] and actual == turns["restored"])
+            improved = (actual["fired"] and not turns["parent"]["fired"]
+                        and not _matches_case(case, turns["parent"])
+                        and actual["reply"] != turns["parent"]["reply"])
+            contradicted = ("declared_first" in case
+                            and case["declared_first"] != case["expected_first"])
+            results.append({**case, "actual": actual, "turns": turns,
+                            "declaration_contradicted": contradicted,
+                            "improved": improved, "stable": stable,
+                            "passed": bool(not contradicted and preserved and stable and improved
+                                           and _matches_case(case, actual))})
+        return results, {"parent_digest": parent, "control_prompt": control,
+                         "control_turns": controls, "controls_preserved": preserved}
+
+
+def _contract_record(proposal_attrs, witness_attrs):
+    """Snapshot the compiler inputs and adoption evidence, excluding telemetry.
+
+    These are the fields read by the two independent construction rules in
+    instruction_understanding. A graph tick can occur after a reload or an
+    edit, without another call to evaluate_pending.
+    """
+    return {
+        "candidate": {key: proposal_attrs.get(key) for key in (
+            "name", "pattern", "operation", "operation_id", "rule", "bindings")},
+        "result": {key: witness_attrs.get(key) for key in (
+            "compiler_version", "evaluator_id", "proposal_id", "lesson_id", "evidence_id",
+            "candidate_digest", "compiled_body_digest", "cases_digest", "parent_digest",
+            "contract_key", "replay_key", "compiled_body", "operation", "connective",
+            "outcome", "passed_cases", "total_cases", "controls_preserved", "candidate_name",
+            "candidate_pattern", "verification_policy", "replay_kind", "acquired_behavior")},
+    }
+
+
+def _bound_replay(adapter, lesson, evidence, proposal, witness, expected):
+    contracts = list(adapter.inner.neighbours(witness, "has_replay_contract"))
+    if len(contracts) != 1:
+        return False
+    contract, = contracts
+    record = adapter.s.node(contract)
+    return (record["type"] == "ConstructionReplayContract"
+            and record["attrs"] == expected
+            and list(adapter.inner.in_neighbours(contract, "has_replay_contract")) == [witness]
+            and all(list(adapter.inner.neighbours(contract, edge)) == [owner]
+                    for edge, owner in (("replayed_lesson", lesson),
+                                        ("replayed_evidence", evidence),
+                                        ("replayed_proposal", proposal))))
 
 
 def evaluate_pending(adapter: Any) -> int:
@@ -1336,112 +1776,81 @@ def evaluate_pending(adapter: Any) -> int:
             pa = adapter.s.node(proposal)["attrs"]
             if pa.get("status") != "proposed":
                 continue
-            after_slot = _compile_after_candidate(pa)
-            if after_slot is not None:
-                evaluator_id = EVALUATOR_ID
-                evaluator = lambda: _evaluate_after_candidate(after_slot)
-                connective = "after"
-                operation = ("first_clause_precedes_second_if_after" if after_slot == "x"
-                             else "second_clause_precedes_first_if_after")
-            elif _compile_self_curriculum_candidate(pa):
-                evaluator_id = SELF_CURRICULUM_EVALUATOR_ID
-                evaluator = lambda: _evaluate_self_curriculum_cases(adapter)
-                connective = "self_curriculum"
-                operation = SELF_CURRICULUM_OPERATION
-            elif _compile_bulk_conversation_candidate(pa):
-                evaluator_id = _BULK_CONVERSATION_EVALUATOR_ID
-                evaluator = lambda: _evaluate_bulk_conversation_cases(adapter)
-                connective = "bulk_conversation"
-                operation = BULK_CONVERSATION_OPERATION
-                if any(
-                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
-                    and adapter.s.node(n)["attrs"].get("operation") == operation
-                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
-                    if adapter.s.has_node(n)
-                ):
+            # A lesson-level adoption rule joins proposals to witnesses through
+            # the lesson. Never publish a witness into a cross-product.
+            linked = list(adapter.inner.neighbours(lesson, "tests_construction_proposal"))
+            if (len(proposals) != 1 or (linked and linked != [proposal])
+                    or list(adapter.inner.in_neighbours(proposal, "proposes_construction")) != [evidence]
+                    or list(adapter.inner.in_neighbours(evidence, "grounded_in_evidence")) != [lesson]):
+                _record_unmatched_replay_blocker(
+                    adapter, lesson, proposal, pa, reason="ambiguous_construction_lineage")
+                continue
+            programs = list(adapter.inner.neighbours(proposal, "realizes_as_program"))
+            if programs:
+                # Executable programs have their own independent replay contract.
+                if (len(programs) == 1 and adapter.s.has_node(programs[0])
+                        and adapter.s.node(programs[0])["attrs"].get(
+                            "teacher_source") == "arcangel:qwen4-35b-a3b"):
                     continue
-            elif _compile_subtask_enumeration_candidate(pa):
-                evaluator_id = _SUBTASK_ENUMERATION_EVALUATOR_ID
-                evaluator = _evaluate_subtask_enumeration_cases
-                connective = "ordered_mixed_subtask_enumeration"
-                operation = "enumerate_and_route_conversation_subtasks"
-            elif _compile_multiask_code_candidate(pa):
-                evaluator_id = _MULTIASK_CODE_EVALUATOR_ID
-                evaluator = lambda: _evaluate_multiask_code_cases(adapter)
-                connective = "multi_ask_code_generation"
-                operation = "enumerate_and_replay_all_code_subtasks"
-            elif _compile_temporal_followup_candidate(pa):
-                evaluator_id = _TEMPORAL_FOLLOWUP_EVALUATOR_ID
-                evaluator = _evaluate_temporal_followup_cases
-                connective = "temporal_event_pair_followup"
-                operation = "resolve_after_event_pair_followup"
-                if any(
-                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
-                    and adapter.s.node(n)["attrs"].get("operation") == operation
-                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
-                    if adapter.s.has_node(n)
-                ):
-                    continue
-            elif _compile_preference_update_candidate(pa):
-                evaluator_id = _PREFERENCE_UPDATE_EVALUATOR_ID
-                evaluator = _evaluate_preference_update_cases
-                connective = "conversation_preference_update"
-                operation = _PREFERENCE_UPDATE_OPERATION
-                if any(
-                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
-                    and adapter.s.node(n)["attrs"].get("operation") == operation
-                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
-                    if adapter.s.has_node(n)
-                ):
-                    continue
-            elif _compile_context_fact_lookup_candidate(pa):
-                evaluator_id = _CONTEXT_FACT_LOOKUP_EVALUATOR_ID
-                evaluator = _evaluate_context_fact_lookup_cases
-                connective = "prior_turn_notice_fact_lookup"
-                operation = _CONTEXT_FACT_LOOKUP_OPERATION
-                if any(
-                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
-                    and adapter.s.node(n)["attrs"].get("operation") == operation
-                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
-                    if adapter.s.has_node(n)
-                ):
-                    continue
-            elif _compile_evidence_disagreement_candidate(pa):
-                evaluator_id = _EVIDENCE_DISAGREEMENT_EVALUATOR_ID
-                evaluator = _evaluate_evidence_disagreement_cases
-                connective = "conversation_source_claim_comparison"
-                operation = _EVIDENCE_DISAGREEMENT_OPERATION
-                if any(
-                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
-                    and adapter.s.node(n)["attrs"].get("operation") == operation
-                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
-                    if adapter.s.has_node(n)
-                ):
-                    continue
-            elif _compile_grounded_dialogue_context_candidate(pa):
-                evaluator_id = _GROUNDED_DIALOGUE_CONTEXT_EVALUATOR_ID
-                evaluator = _evaluate_grounded_dialogue_context_cases
-                connective = "multi_turn_grounded_context"
-                operation = _GROUNDED_DIALOGUE_CONTEXT_OPERATION
-                if any(
-                    adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
-                    and adapter.s.node(n)["attrs"].get("operation") == operation
-                    for n in adapter.s.nodes("IndependentConstructionReplayWitness")
-                    if adapter.s.has_node(n)
-                ):
-                    continue
-            else:
                 _record_unmatched_replay_blocker(adapter, lesson, proposal, pa)
                 continue
-            _resolve_replay_blockers(adapter, proposal, evaluator_id)
-            if any(adapter.s.has_node(n)
-                   and adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id
-                   for n in adapter.inner.neighbours(proposal, "has_independent_witness")):
+            contract = _replay_contract(pa)
+            key = None
+            if contract is not None:
+                body, cases, control = contract
+                evaluator_id = body["evaluator_id"]
+                operation = body["operation"]
+                identity = {
+                    "compiler_version": REPLAY_COMPILER_VERSION,
+                    "evaluator_id": evaluator_id, "proposal_id": proposal.value,
+                    "lesson_id": lesson.value, "evidence_id": evidence.value,
+                    "candidate_digest": _digest(pa), "compiled_body_digest": _digest(body),
+                    "cases_digest": _digest([cases, control]),
+                }
+                key = _digest(identity)
+            # A changed body must not leave its old adoption edge live. Keep
+            # the detached evidence on the proposal for historical inspection.
+            previous = list(adapter.inner.neighbours(lesson, "has_construction_witness"))
+            local = list(adapter.inner.neighbours(proposal, "has_independent_witness"))
+            for old in previous:
+                record = adapter.s.node(old)
+                old_attrs = record["attrs"]
+                if (record["type"] == "IndependentConstructionReplayWitness"
+                        and (old not in local or contract is None or len(previous) != 1
+                             or old_attrs.get("contract_key") != key
+                             or not old_attrs.get("parent_digest")
+                             or old_attrs.get("replay_key") != _digest([key, old_attrs["parent_digest"]])
+                             or any(old_attrs.get(k) != v for k, v in identity.items())
+                             or _digest(old_attrs.get("compiled_body")) != identity["compiled_body_digest"]
+                             or not _bound_replay(adapter, lesson, evidence, proposal, old,
+                                                  _contract_record(pa, old_attrs)))):
+                    adapter.inner.remove_edge(lesson, "has_construction_witness", old)
+                    for validation in list(adapter.inner.neighbours(lesson, "validated_by")):
+                        record = adapter.s.node(validation)["attrs"]
+                        if (record.get("validation_kind") == "independent_teacher_construction"
+                                or old in adapter.inner.neighbours(validation, "verified_witness")):
+                            adapter.inner.remove_edge(lesson, "validated_by", validation)
+            if contract is None:
+                # Legacy recognizers locate existing faculties by topic. None
+                # of their standalone diagnostics executes the proposed body.
+                _record_unmatched_replay_blocker(adapter, lesson, proposal, pa)
+                continue
+            previous = list(adapter.inner.neighbours(lesson, "has_construction_witness"))
+            if previous:
+                if (len(previous) == 1 and previous[0] in local
+                        and adapter.s.node(previous[0])["attrs"].get("contract_key") == key):
+                    continue
+                _record_unmatched_replay_blocker(
+                    adapter, lesson, proposal, pa, reason="conflicting_construction_witness")
+                continue
+            if any(adapter.s.node(n)["attrs"].get("contract_key") == key
+                   and adapter.s.node(n)["attrs"].get("status") == "blocked"
+                   for n in adapter.inner.neighbours(proposal, "has_replay_blocker")):
                 continue
             now = time.time()
             failures = [n for n in adapter.inner.neighbours(
                 proposal, "has_replay_failure") if adapter.s.has_node(n)
-                and adapter.s.node(n)["attrs"].get("evaluator_id") == evaluator_id]
+                and adapter.s.node(n)["attrs"].get("replay_key") == key]
             failure = failures[-1] if failures else None
             failure_attrs = (adapter.s.node(failure)["attrs"] if failure is not None else {})
             if (failure_attrs.get("status") == "retry_wait"
@@ -1450,11 +1859,11 @@ def evaluate_pending(adapter: Any) -> int:
             # Expected answers are fixed independently of Qwen and the cases
             # are never included in the teacher request.
             try:
-                results = evaluator()
+                results, measurements = _measure_delta(adapter, body, cases, control)
             except Exception as exc:  # evaluator faults are retryable, not learner failures
                 attempt = int(failure_attrs.get("attempt_count") or 0) + 1
                 values = {
-                    "evaluator_id": evaluator_id,
+                    **identity, "replay_key": key,
                     "status": "retry_wait",
                     "failure_kind": type(exc).__name__[:80],
                     "attempt_count": attempt,
@@ -1475,13 +1884,32 @@ def evaluate_pending(adapter: Any) -> int:
             if failure is not None:
                 adapter.inner.set_attr(failure, "status", "recovered")
                 adapter.inner.set_attr(failure, "recovered_at", now)
+            if not cases or len(results) != len(cases):
+                _record_unmatched_replay_blocker(
+                    adapter, lesson, proposal, pa, reason="incomplete_replay")
+                continue
             passed = sum(1 for item in results if item["passed"])
+            # Failure to invoke a production consumer (including preemption)
+            # is not a semantic counterexample. A reversed temporal mapping
+            # directly contradicts the independently labelled clause pairs.
+            contradicted = all(item["declaration_contradicted"] for item in results)
+            details = {**identity, **measurements, "contract_key": key,
+                       "replay_key": _digest([key, measurements["parent_digest"]]),
+                       "compiled_body": body, "operation": operation,
+                       "replay_kind": "existing_operation_retrieval",
+                       "acquired_behavior": False, "cases": results}
+            if (not contradicted and any(not item["improved"] or not item["stable"]
+                                         for item in results)):
+                _record_unmatched_replay_blocker(
+                    adapter, lesson, proposal, pa, reason="unverified_production_effect",
+                    **details)
+                continue
+            _resolve_replay_blockers(adapter, proposal, evaluator_id)
             outcome = "passed" if passed == len(results) else "failed"
-            witness = adapter.s.add_node("IndependentConstructionReplayWitness", {
-                "evaluator_id": evaluator_id,
+            witness_attrs = {
+                **details,
                 "verification_policy": "independent_witness",
-                "connective": connective,
-                "operation": operation,
+                "connective": body["connective"],
                 "candidate_name": str(pa.get("name") or ""),
                 "candidate_pattern": str(pa.get("pattern") or ""),
                 "outcome": outcome,
@@ -1492,10 +1920,17 @@ def evaluate_pending(adapter: Any) -> int:
                 "failure_reason": (None if outcome == "passed"
                                    else "candidate_semantics_failed_heldout_replay"),
                 "counterexamples": [item for item in results if not item["passed"]],
-                "cases": results,
-            })
+            }
+            witness = adapter.s.add_node("IndependentConstructionReplayWitness", witness_attrs)
+            binding = adapter.s.add_node("ConstructionReplayContract",
+                                         _contract_record(pa, witness_attrs))
+            for edge, owner in (("replayed_lesson", lesson), ("replayed_evidence", evidence),
+                                ("replayed_proposal", proposal)):
+                adapter.inner.add_edge_unchecked(binding, edge, owner)
+            adapter.inner.add_edge_unchecked(witness, "has_replay_contract", binding)
             adapter.inner.add_edge_unchecked(proposal, "has_independent_witness", witness)
-            adapter.inner.add_edge_unchecked(lesson, "tests_construction_proposal", proposal)
+            if not linked:
+                adapter.inner.add_edge_unchecked(lesson, "tests_construction_proposal", proposal)
             adapter.inner.add_edge_unchecked(lesson, "has_construction_witness", witness)
             created += 1
     return created

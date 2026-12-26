@@ -1,0 +1,88 @@
+{
+  "schema": "qwen_productive_grammar_dialogue.v1",
+  "status": "incomplete",
+  "started_at": "2026-12-16T09:57:00.954864+00:00",
+  "driver_sha256": "98b01681de735364a7f782b0c9f5bf8e4325a41ca324444c6e95c6a7983e0e8d",
+  "post_reload_probe_sha256": "cf2c759a001fbfed898c370a4174287af3a3d725d12580766c085579bf34fa5a",
+  "source_learner": "evaluation/reports/qwen_productive_grammar_trained_v3_20261216.save",
+  "source_learner_sha256": "ff66b9c60059afc46582eb4b4aebb69af3bff964d3c44c3e3206f0f861c4f7fa",
+  "dialogue_checkpoint": "evaluation/reports/qwen_productive_grammar_dialogue_v1_20261216.save",
+  "dialogue_checkpoint_sha256": "f003b5f477ea11c5549d700655216adbfa3eccdd47e27d77847f55a9aa4b12d1",
+  "generation_budget": 10,
+  "actual_generations": 1,
+  "dialogue": [
+    {
+      "exchange": 1,
+      "generation_error": "RuntimeError: Incomplete partner turn: length"
+    }
+  ],
+  "reply_kind_counts": {},
+  "qwen_cost": {
+    "prompt_tokens": 280,
+    "completion_tokens": 160,
+    "inference_seconds": 2.672,
+    "attempts": 1,
+    "failed": 0
+  },
+  "qwen_free_post_reload_transfer": {
+    "input": "Apparently, Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk.",
+    "parser_stance": "reported_speech",
+    "parser_frames": [
+      {
+        "kind": "learned_discourse_modifier",
+        "commitment": "none",
+        "source": "speaker",
+        "surface": "Apparently",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "evidential",
+          "operator": "apparent",
+          "outer_commitment": "reported_speech"
+        }
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "BELIEF_ATTITUDE",
+        "commitment": "belief",
+        "source": "Sel",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {}
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "DOUBT_CEASED",
+        "commitment": "cessation",
+        "source": "Orin",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "temporal_epistemic",
+          "operator": "past_doubt",
+          "replacement_attitude": "unspecified",
+          "temporal": "cessation"
+        }
+      },
+      {
+        "kind": "assertion",
+        "commitment": "assertion",
+        "source": "speaker",
+        "surface": "the stone arch leaned eastward at dusk"
+      }
+    ],
+    "released_reply": "Apparently, Sel believes that Orin's earlier doubt that the stone arch leaned eastward at dusk has ceased; Orin's replacement attitude is unspecified. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+    "released_route": "proposition_commitment_clarification",
+    "heldout_pass": true,
+    "qwen_calls": 0
+  },
+  "wall_seconds": 3.636,
+  "manual_dialogue_rubric": {
+    "initial_interpretation": "review transcript: first unfamiliar nested claim and released reply",
+    "specific_clarification": "review any question for explicit unresolved role/reference",
+    "next_turn_recovery": "review whether the next partner turn answers Jabberwock's question and whether it resumes the topic",
+    "final_answer": "review turn 10 for a direct answer to the end-of-dialogue question"
+  },
+  "journal": "evaluation/reports/qwen_productive_grammar_dialogue_v1_20261216-calls/conversation.jsonl"
+}

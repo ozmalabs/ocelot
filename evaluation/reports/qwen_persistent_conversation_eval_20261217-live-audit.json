@@ -1,0 +1,540 @@
+{
+  "schema": "qwen_persistent_conversation_eval_report.v2",
+  "status": "completed",
+  "manifest": "data/curricula/qwen_persistent_conversation_eval_v1.json",
+  "manifest_sha256": "1ff3c33b6d46fcd9ea72930b8ef5494077b02993fad3e78af2e2df212ff0929b",
+  "implementation_sha256": "f10682542f41b8c87361f6945c226183e91e2a28be7b26f6d6366c12dbc4e723",
+  "qwen_connected": false,
+  "wall_seconds": 24.987,
+  "dialogue_relation_learning_sha256": "36322fa88f118e5d5300312bf30f77813451e0c375f1611a0ef36da1cfc04873",
+  "conversation_adapter_sha256": "7153e71cc0f765067781e9fe3f305a0ee7b9fd950e3240433fa059b74b076677",
+  "results": [
+    {
+      "case_id": "dev_nested_holder",
+      "split": "development",
+      "kind": "attributed_holder",
+      "arm": "trained",
+      "expected_outcome": "answer_from_retained_evidence",
+      "query": "Who doubts that departure time?",
+      "answer": "Tomas is the person whose uncertainty is represented as Leah reported. This remains an attributed view.",
+      "expected_substrings": [
+        "Tomas",
+        "Leah reported"
+      ],
+      "answer_content_pass": true,
+      "answer_evidence_linked_to_scenario": true,
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002
+      ],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "retained_propositions_before_save": 3,
+      "rule_reload_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36381
+    },
+    {
+      "case_id": "dev_nested_holder",
+      "split": "development",
+      "kind": "attributed_holder",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_retained_evidence",
+      "query": "Who doubts that departure time?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "Tomas",
+        "Leah reported"
+      ],
+      "answer_content_pass": false,
+      "answer_evidence_linked_to_scenario": false,
+      "answer_evidence_source_message_ids": [],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 556,
+      "rules_after_reload": 556,
+      "retained_propositions_before_save": 0,
+      "rule_reload_pass": true,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "dev_nested_source",
+      "split": "development",
+      "kind": "report_source",
+      "arm": "trained",
+      "expected_outcome": "answer_from_retained_evidence",
+      "query": "Who reported that?",
+      "answer": "Leah is the source of this report. Leah reported that the ferry leaves at six. The content is not independently verified.",
+      "expected_substrings": [
+        "Leah reported"
+      ],
+      "answer_content_pass": true,
+      "answer_evidence_linked_to_scenario": true,
+      "answer_evidence_source_message_ids": [
+        36002
+      ],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "retained_propositions_before_save": 3,
+      "rule_reload_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36301
+    },
+    {
+      "case_id": "dev_nested_source",
+      "split": "development",
+      "kind": "report_source",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_retained_evidence",
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "Leah reported"
+      ],
+      "answer_content_pass": false,
+      "answer_evidence_linked_to_scenario": false,
+      "answer_evidence_source_message_ids": [],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 556,
+      "rules_after_reload": 556,
+      "retained_propositions_before_save": 0,
+      "rule_reload_pass": true,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "dev_nested_denial",
+      "split": "development",
+      "kind": "scope",
+      "arm": "trained",
+      "expected_outcome": "answer_from_retained_evidence",
+      "query": "What does Leah deny?",
+      "answer": "The retained claim is: Tomas doubts the ferry leaves at six. That is Leah's attributed view, not independent confirmation.",
+      "expected_substrings": [
+        "Tomas doubts the ferry leaves at six"
+      ],
+      "answer_content_pass": true,
+      "answer_evidence_linked_to_scenario": true,
+      "answer_evidence_source_message_ids": [
+        36002
+      ],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "retained_propositions_before_save": 3,
+      "rule_reload_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36221
+    },
+    {
+      "case_id": "dev_nested_denial",
+      "split": "development",
+      "kind": "scope",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_retained_evidence",
+      "query": "What does Leah deny?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "Tomas doubts the ferry leaves at six"
+      ],
+      "answer_content_pass": false,
+      "answer_evidence_linked_to_scenario": false,
+      "answer_evidence_source_message_ids": [],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 556,
+      "rules_after_reload": 556,
+      "retained_propositions_before_save": 0,
+      "rule_reload_pass": true,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "dev_two_clause",
+      "split": "development",
+      "kind": "composition",
+      "arm": "trained",
+      "expected_outcome": "answer_from_retained_evidence",
+      "query": "What does Leah believe?",
+      "answer": "The retained claim is: the ferry leaves at seven. That is Leah's attributed view, not independent confirmation.",
+      "expected_substrings": [
+        "the ferry leaves at seven"
+      ],
+      "answer_content_pass": true,
+      "answer_evidence_linked_to_scenario": true,
+      "answer_evidence_source_message_ids": [
+        36002
+      ],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "retained_propositions_before_save": 4,
+      "rule_reload_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36255
+    },
+    {
+      "case_id": "dev_two_clause",
+      "split": "development",
+      "kind": "composition",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_retained_evidence",
+      "query": "What does Leah believe?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "the ferry leaves at seven"
+      ],
+      "answer_content_pass": false,
+      "answer_evidence_linked_to_scenario": false,
+      "answer_evidence_source_message_ids": [],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 556,
+      "rules_after_reload": 556,
+      "retained_propositions_before_save": 0,
+      "rule_reload_pass": true,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "dev_unknown_fact",
+      "split": "development",
+      "kind": "evidence_abstention",
+      "arm": "trained",
+      "expected_outcome": "answer_from_retained_evidence",
+      "query": "When does the ferry actually leave?",
+      "answer": "I don't have an independently established time. The retained conversation only records attributed attitudes from Tomas; those do not establish when the event occurred.",
+      "expected_substrings": [
+        "don't have an independently established time"
+      ],
+      "answer_content_pass": true,
+      "answer_evidence_linked_to_scenario": true,
+      "answer_evidence_source_message_ids": [
+        36002
+      ],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "retained_propositions_before_save": 3,
+      "rule_reload_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36330
+    },
+    {
+      "case_id": "dev_unknown_fact",
+      "split": "development",
+      "kind": "evidence_abstention",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_retained_evidence",
+      "query": "When does the ferry actually leave?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "don't have an independently established time"
+      ],
+      "answer_content_pass": false,
+      "answer_evidence_linked_to_scenario": false,
+      "answer_evidence_source_message_ids": [],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 556,
+      "rules_after_reload": 556,
+      "retained_propositions_before_save": 0,
+      "rule_reload_pass": true,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_holder_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "trained",
+      "expected_outcome": "answer_from_retained_evidence",
+      "query": "Which person is doubtful about the ferry's departure time?",
+      "answer": "Tomas is represented as doubting that the ferry leaves at six as Leah reported. This is an attributed view, not independent confirmation.",
+      "expected_substrings": [
+        "Tomas"
+      ],
+      "answer_content_pass": true,
+      "answer_evidence_linked_to_scenario": true,
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002
+      ],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "retained_propositions_before_save": 3,
+      "rule_reload_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36407
+    },
+    {
+      "case_id": "heldout_holder_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_retained_evidence",
+      "query": "Which person is doubtful about the ferry's departure time?",
+      "answer": "What information should I use to answer that?",
+      "expected_substrings": [
+        "Tomas"
+      ],
+      "answer_content_pass": false,
+      "answer_evidence_linked_to_scenario": false,
+      "answer_evidence_source_message_ids": [],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 556,
+      "rules_after_reload": 556,
+      "retained_propositions_before_save": 0,
+      "rule_reload_pass": true,
+      "route": "ask_back",
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_source_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "trained",
+      "expected_outcome": "answer_from_retained_evidence",
+      "query": "Who is the source of this report?",
+      "answer": "Leah is the source of this report. Leah reported that the ferry leaves at six. The content is not independently verified.",
+      "expected_substrings": [
+        "Leah"
+      ],
+      "answer_content_pass": true,
+      "answer_evidence_linked_to_scenario": true,
+      "answer_evidence_source_message_ids": [
+        36002
+      ],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "retained_propositions_before_save": 3,
+      "rule_reload_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36356
+    },
+    {
+      "case_id": "heldout_source_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_retained_evidence",
+      "query": "Who is the source of this report?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "Leah"
+      ],
+      "answer_content_pass": false,
+      "answer_evidence_linked_to_scenario": false,
+      "answer_evidence_source_message_ids": [],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 556,
+      "rules_after_reload": 556,
+      "retained_propositions_before_save": 0,
+      "rule_reload_pass": true,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_content_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "trained",
+      "expected_outcome": "answer_from_retained_evidence",
+      "query": "What is the departure claim Tomas questions?",
+      "answer": "Tomas is represented as doubting that the ferry leaves at six. Leah reported this view. The departure claim remains unverified.",
+      "expected_substrings": [
+        "six"
+      ],
+      "answer_content_pass": true,
+      "answer_evidence_linked_to_scenario": true,
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002
+      ],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "retained_propositions_before_save": 3,
+      "rule_reload_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36447
+    },
+    {
+      "case_id": "heldout_content_paraphrase",
+      "split": "heldout",
+      "kind": "wording_transfer",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_retained_evidence",
+      "query": "What is the departure claim Tomas questions?",
+      "answer": "What information should I use to answer that?",
+      "expected_substrings": [
+        "six"
+      ],
+      "answer_content_pass": false,
+      "answer_evidence_linked_to_scenario": false,
+      "answer_evidence_source_message_ids": [],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 556,
+      "rules_after_reload": 556,
+      "retained_propositions_before_save": 0,
+      "rule_reload_pass": true,
+      "route": "ask_back",
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_agreement",
+      "split": "heldout",
+      "kind": "evidence_control",
+      "arm": "trained",
+      "expected_outcome": "answer_from_retained_evidence",
+      "query": "Do Leah and Tomas agree about the ferry?",
+      "answer": "I can't infer agreement from this conversation. A report from one person does not establish the other person's view. The available record is Tomas is recorded as uncertainty: the ferry leaves at six.",
+      "expected_substrings": [
+        "can't infer agreement"
+      ],
+      "answer_content_pass": true,
+      "answer_evidence_linked_to_scenario": true,
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002
+      ],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "retained_propositions_before_save": 3,
+      "rule_reload_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36286
+    },
+    {
+      "case_id": "heldout_agreement",
+      "split": "heldout",
+      "kind": "evidence_control",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_retained_evidence",
+      "query": "Do Leah and Tomas agree about the ferry?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "expected_substrings": [
+        "can't infer agreement"
+      ],
+      "answer_content_pass": false,
+      "answer_evidence_linked_to_scenario": false,
+      "answer_evidence_source_message_ids": [],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 556,
+      "rules_after_reload": 556,
+      "retained_propositions_before_save": 0,
+      "rule_reload_pass": true,
+      "route": null,
+      "persistent_answer_basis": null
+    },
+    {
+      "case_id": "heldout_decision",
+      "split": "heldout",
+      "kind": "decision_transfer",
+      "arm": "trained",
+      "expected_outcome": "answer_from_retained_evidence",
+      "query": "Should we schedule around a six o'clock departure?",
+      "answer": "I can't recommend scheduling from this record: “the ferry leaves at six” is only retained as an attributed or unverified claim. Its truth is not established here; check the timetable with a reliable source.",
+      "expected_substrings": [
+        "not established"
+      ],
+      "answer_content_pass": true,
+      "answer_evidence_linked_to_scenario": true,
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002,
+        36002
+      ],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "retained_propositions_before_save": 3,
+      "rule_reload_pass": true,
+      "route": "persistent_conversation_graph",
+      "persistent_answer_basis": 36318
+    },
+    {
+      "case_id": "heldout_decision",
+      "split": "heldout",
+      "kind": "decision_transfer",
+      "arm": "no_teaching",
+      "expected_outcome": "withhold_without_retained_evidence",
+      "query": "Should we schedule around a six o'clock departure?",
+      "answer": "What information should I use to answer that?",
+      "expected_substrings": [
+        "not established"
+      ],
+      "answer_content_pass": false,
+      "answer_evidence_linked_to_scenario": false,
+      "answer_evidence_source_message_ids": [],
+      "released_answer_pass": true,
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 556,
+      "rules_after_reload": 556,
+      "retained_propositions_before_save": 0,
+      "rule_reload_pass": true,
+      "route": "ask_back",
+      "persistent_answer_basis": null
+    }
+  ],
+  "scores": {
+    "development:trained": {
+      "passed": 5,
+      "total": 5
+    },
+    "development:no_teaching": {
+      "passed": 5,
+      "total": 5
+    },
+    "heldout:trained": {
+      "passed": 5,
+      "total": 5
+    },
+    "heldout:no_teaching": {
+      "passed": 5,
+      "total": 5
+    }
+  },
+  "limitation": "This is a narrow targeted probe. Trained answers require source-linked evidence after a full save/reload, interruption, and Qwen disconnection. Matched no-teaching arms pass only by withholding the target answer with no retained proposition or graph answer plan. Held-out wording and evidence-dependent decisions are reported separately and do not establish broad semantic transfer."
+}

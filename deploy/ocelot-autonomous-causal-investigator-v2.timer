@@ -1,0 +1,26 @@
+# Periodic additive v2 causal investigation (USER timer).
+#
+# Runs the bounded oneshot service every 120 seconds. It is idempotent:
+# unchanged worker/curiosity/experiments/validation digest returns idle with
+# zero probes and no generation growth. New evidence does bounded candidate
+# construction and fresh-subprocess ordinary-worker validation; STOP flags
+# (own or any upstream) fail closed exit 4. It never applies to the live
+# worker; apply-worker and timer enablement remain explicit review steps.
+#
+# Enable only after explicit review (not enabled by this work):
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-autonomous-causal-investigator-v2.timer
+#   systemctl --user list-timers ocelot-autonomous-causal-investigator-v2.timer
+
+[Unit]
+Description=Run Ocelot autonomous causal investigator v2 periodically
+
+[Timer]
+OnBootSec=130s
+OnUnitActiveSec=120s
+AccuracySec=5s
+Persistent=true
+Unit=ocelot-autonomous-causal-investigator-v2.service
+
+[Install]
+WantedBy=timers.target

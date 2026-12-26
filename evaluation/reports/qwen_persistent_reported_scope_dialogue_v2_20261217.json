@@ -1,0 +1,520 @@
+{
+  "schema": "qwen_persistent_reported_scope_dialogue_replay.v1",
+  "status": "completed",
+  "qwen_calls_during_replay": 0,
+  "transcript_sources": {
+    "evaluation/reports/qwen_persistent_conversation_pilot_20261216.partial.json": "515072ea058106f64e8db47e9e448557c574a76eb5dcd0ac459952ca59f1250f",
+    "evaluation/reports/qwen_persistent_conversation_station_continuation_20261217.json": "444b5bbb4937bc53ca921c8527b15b31b6d9b8730d4e0bace71e417ff1589a61"
+  },
+  "elapsed_seconds": 24.587,
+  "results": [
+    {
+      "arm": "trained",
+      "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59",
+      "qwen_disconnected": true,
+      "turns": [
+        {
+          "turn": 1,
+          "qwen_utterance": "Hey! I heard from Marcus that the lift at the regional station is fixed now, but my sister Priya isn't so sure — she says she saw someone using the stairs last week. Want to plan around it either way?",
+          "jabberwock_reply": "What information should I use to answer that?",
+          "reply_route": "ask_back",
+          "message_id": 44799,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 2,
+          "qwen_utterance": "Sure, let's plan for both — if the lift is actually back up, great, but if not, we'll figure out the stairs together. Marcus might know the real status by the time we need to go.",
+          "jabberwock_reply": "I heard you.",
+          "reply_route": null,
+          "message_id": 44869,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 3,
+          "qwen_utterance": "Sounds good — planning for both options makes sense. And just to clarify, when you said \"we'll figure out the stairs together,\" you meant the two of us going to the station, not involving Priya directly, right?",
+          "jabberwock_reply": "Might I ask what information would ground an answer?",
+          "reply_route": "ask_back",
+          "message_id": 44940,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 4,
+          "qwen_utterance": "Honestly, I'm not sure either — Marcus heard it's fixed, but Priya's observation about people on the stairs makes me cautious. I'd say we plan for the stairs as our backup and check with Marcus day-of. And yes, I meant just the two of us heading to the station.",
+          "jabberwock_reply": "I'll leave 'observation' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "reply_route": "relation_claim_stance_clarification",
+          "message_id": 45006,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 5,
+          "qwen_utterance": "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out.",
+          "jabberwock_reply": "I read that as Jordan believes that we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out. This records an attributed view, not independent confirmation. I can't match it to an earlier statement from this speaker. Which earlier claim should I revise?",
+          "reply_route": "proposition_commitment_clarification",
+          "message_id": 45075,
+          "persistent_proposition_count": 5,
+          "persistent_propositions": [
+            {
+              "argument_roles": "[\"content\"]",
+              "evidence_id": "conversation:station-eight-turn:trained:45075:0:2",
+              "polarity": "affirmed",
+              "predicate": "asserted_clause",
+              "commitment_status": "uncommitted",
+              "schema": "structured_proposition.v1",
+              "session_id": "station-eight-turn:trained",
+              "source_message_id": 45075,
+              "clause_index": 0,
+              "frame_index": 2,
+              "frame_kind": "assertion",
+              "commitment": "assertion",
+              "holder": "speaker",
+              "content_surface": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues",
+              "coordination": "",
+              "stance": "correction",
+              "epistemic_status": "attributed_not_verified",
+              "semantic_effect_json": "{}",
+              "source_binding": "",
+              "source_resolution": ""
+            },
+            {
+              "argument_roles": "[\"content\",\"holder\"]",
+              "evidence_id": "conversation:station-eight-turn:trained:45075:0:1",
+              "polarity": "affirmed",
+              "predicate": "attitude:belief",
+              "commitment_status": "uncommitted",
+              "schema": "structured_proposition.v1",
+              "session_id": "station-eight-turn:trained",
+              "source_message_id": 45075,
+              "clause_index": 0,
+              "frame_index": 1,
+              "frame_kind": "learned_commitment",
+              "commitment": "belief",
+              "holder": "Jordan",
+              "content_surface": "my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues",
+              "coordination": "",
+              "stance": "correction",
+              "epistemic_status": "attributed_not_verified",
+              "semantic_effect_json": "{}",
+              "source_binding": "",
+              "source_resolution": ""
+            },
+            {
+              "argument_roles": "[\"content\",\"holder\"]",
+              "evidence_id": "conversation:station-eight-turn:trained:45075:0:0",
+              "polarity": "affirmed",
+              "predicate": "correction",
+              "commitment_status": "uncommitted",
+              "schema": "structured_proposition.v1",
+              "session_id": "station-eight-turn:trained",
+              "source_message_id": 45075,
+              "clause_index": 0,
+              "frame_index": 0,
+              "frame_kind": "correction",
+              "commitment": "correction",
+              "holder": "speaker",
+              "content_surface": "Actually,",
+              "coordination": "",
+              "stance": "correction",
+              "epistemic_status": "attributed_not_verified",
+              "semantic_effect_json": "{}",
+              "source_binding": "",
+              "source_resolution": ""
+            },
+            {
+              "argument_roles": "[\"content\"]",
+              "evidence_id": "conversation:station-eight-turn:trained:45075:1:1",
+              "polarity": "affirmed",
+              "predicate": "asserted_clause",
+              "commitment_status": "uncommitted",
+              "schema": "structured_proposition.v1",
+              "session_id": "station-eight-turn:trained",
+              "source_message_id": 45075,
+              "clause_index": 1,
+              "frame_index": 1,
+              "frame_kind": "assertion",
+              "commitment": "assertion",
+              "holder": "speaker",
+              "content_surface": "we should just wait until Marcus confirms the lift is actually working before heading out",
+              "coordination": "dash",
+              "stance": "reported_speech",
+              "epistemic_status": "attributed_not_verified",
+              "semantic_effect_json": "{}",
+              "source_binding": "",
+              "source_resolution": ""
+            },
+            {
+              "argument_roles": "[\"content\",\"reporter\"]",
+              "evidence_id": "conversation:station-eight-turn:trained:45075:1:0",
+              "polarity": "affirmed",
+              "predicate": "reported_speech",
+              "commitment_status": "uncommitted",
+              "schema": "structured_proposition.v1",
+              "session_id": "station-eight-turn:trained",
+              "source_message_id": 45075,
+              "clause_index": 1,
+              "frame_index": 0,
+              "frame_kind": "reported_speech",
+              "commitment": "reported",
+              "holder": "Jordan",
+              "content_surface": "says we should just wait until Marcus confirms the lift is actually working before heading out.",
+              "coordination": "dash",
+              "stance": "reported_speech",
+              "epistemic_status": "attributed_not_verified",
+              "semantic_effect_json": "{\"scope_operation\": \"reported_speech\", \"source_binding\": \"inherit_previous_clause_subject\"}",
+              "source_binding": "inherit_previous_clause_subject",
+              "source_resolution": "inferred_from_coordinated_clause"
+            }
+          ]
+        },
+        {
+          "turn": 6,
+          "qwen_utterance": "You're right, I should clarify — when I said \"we'll figure out the stairs together,\" I was speaking loosely, and now that Jordan's raised the steepness concern, I agree we shouldn't count on stairs as a backup. Let's just wait for Marcus to confirm the lift.",
+          "jabberwock_reply": "I'll leave 'raised' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "reply_route": "relation_claim_stance_clarification",
+          "message_id": 45149,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 7,
+          "qwen_utterance": "Okay, so we wait for Marcus to confirm the lift — that's settled. On another note, does anyone actually know if the 14 bus still runs on weekends? I feel like its schedule changed recently.",
+          "jabberwock_reply": "I don't have a grounded meaning for 'schedule' yet. Are you asking about a confirmed use, or suggesting one?",
+          "reply_route": "relation_claim_stance_clarification",
+          "message_id": 45212,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 8,
+          "qwen_utterance": "Right, let's get back to the lift — I'm not sure who actually confirmed it's fixed, so before we decide anything, we need Marcus to tell us directly whether it's working. Until then, we're just going with what we've heard from him and Priya.",
+          "jabberwock_reply": "I heard you.",
+          "reply_route": null,
+          "message_id": 45271,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        }
+      ],
+      "rule_count_before_save": 569,
+      "rule_count_after_reload": 569,
+      "propositions_after_reload": [
+        {
+          "id": 45118,
+          "source_message_id": 45075,
+          "predicate": "asserted_clause",
+          "commitment": "assertion",
+          "holder": "speaker",
+          "content": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues",
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": ""
+        },
+        {
+          "id": 45121,
+          "source_message_id": 45075,
+          "predicate": "attitude:belief",
+          "commitment": "belief",
+          "holder": "Jordan",
+          "content": "my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues",
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": ""
+        },
+        {
+          "id": 45125,
+          "source_message_id": 45075,
+          "predicate": "correction",
+          "commitment": "correction",
+          "holder": "speaker",
+          "content": "Actually,",
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": ""
+        },
+        {
+          "id": 45129,
+          "source_message_id": 45075,
+          "predicate": "asserted_clause",
+          "commitment": "assertion",
+          "holder": "speaker",
+          "content": "we should just wait until Marcus confirms the lift is actually working before heading out",
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": ""
+        },
+        {
+          "id": 45132,
+          "source_message_id": 45075,
+          "predicate": "reported_speech",
+          "commitment": "reported",
+          "holder": "Jordan",
+          "content": "says we should just wait until Marcus confirms the lift is actually working before heading out.",
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": "inherit_previous_clause_subject"
+        }
+      ],
+      "report_nodes": [
+        {
+          "id": 45132,
+          "source_message_id": 45075,
+          "predicate": "reported_speech",
+          "commitment": "reported",
+          "holder": "Jordan",
+          "content": "says we should just wait until Marcus confirms the lift is actually working before heading out.",
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": "inherit_previous_clause_subject"
+        }
+      ],
+      "jordan_belief_nodes": [
+        {
+          "id": 45121,
+          "source_message_id": 45075,
+          "predicate": "attitude:belief",
+          "commitment": "belief",
+          "holder": "Jordan",
+          "content": "my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues",
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": ""
+        }
+      ],
+      "post_reload_questions": [
+        {
+          "query": "Who said we should wait until Marcus confirms the lift?",
+          "answer": "The continuation most likely keeps Jordan as the source, based on the preceding clause. The subject was omitted, so I can't rule out that the speaker said it. The reported content is not independently verified."
+        },
+        {
+          "query": "What does Jordan think?",
+          "answer": "The retained claim is: we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues. That is Jordan's attributed view, not independent confirmation."
+        },
+        {
+          "query": "What did I revise about the stairs plan?",
+          "answer": "What information should I use to answer that?"
+        }
+      ],
+      "checks": {
+        "full_rule_reload": true,
+        "eight_turns_replayed": true,
+        "reported_source_retained": true,
+        "jordan_belief_retained": true,
+        "source_answer_released": true,
+        "stairs_plan_revision_answered": false
+      }
+    },
+    {
+      "arm": "no_teaching",
+      "checkpoint": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06",
+      "qwen_disconnected": true,
+      "turns": [
+        {
+          "turn": 1,
+          "qwen_utterance": "Hey! I heard from Marcus that the lift at the regional station is fixed now, but my sister Priya isn't so sure — she says she saw someone using the stairs last week. Want to plan around it either way?",
+          "jabberwock_reply": "What information should I use to answer that?",
+          "reply_route": "ask_back",
+          "message_id": 44794,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 2,
+          "qwen_utterance": "Sure, let's plan for both — if the lift is actually back up, great, but if not, we'll figure out the stairs together. Marcus might know the real status by the time we need to go.",
+          "jabberwock_reply": "I heard you.",
+          "reply_route": null,
+          "message_id": 44864,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 3,
+          "qwen_utterance": "Sounds good — planning for both options makes sense. And just to clarify, when you said \"we'll figure out the stairs together,\" you meant the two of us going to the station, not involving Priya directly, right?",
+          "jabberwock_reply": "Might I ask what information would ground an answer?",
+          "reply_route": "ask_back",
+          "message_id": 44935,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 4,
+          "qwen_utterance": "Honestly, I'm not sure either — Marcus heard it's fixed, but Priya's observation about people on the stairs makes me cautious. I'd say we plan for the stairs as our backup and check with Marcus day-of. And yes, I meant just the two of us heading to the station.",
+          "jabberwock_reply": "I'll leave 'observation' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "reply_route": "relation_claim_stance_clarification",
+          "message_id": 45001,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 5,
+          "qwen_utterance": "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out.",
+          "jabberwock_reply": "I read that as Jordan believes that we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out. This records an attributed view, not independent confirmation. I can't match it to an earlier statement from this speaker. Which earlier claim should I revise?",
+          "reply_route": "proposition_commitment_clarification",
+          "message_id": 45070,
+          "persistent_proposition_count": 3,
+          "persistent_propositions": [
+            {
+              "argument_roles": "[\"content\"]",
+              "evidence_id": "conversation:station-eight-turn:no_teaching:45070:0:2",
+              "polarity": "affirmed",
+              "predicate": "asserted_clause",
+              "commitment_status": "uncommitted",
+              "schema": "structured_proposition.v1",
+              "session_id": "station-eight-turn:no_teaching",
+              "source_message_id": 45070,
+              "clause_index": 0,
+              "frame_index": 2,
+              "frame_kind": "assertion",
+              "commitment": "assertion",
+              "holder": "speaker",
+              "content_surface": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out",
+              "coordination": "",
+              "stance": "correction",
+              "epistemic_status": "attributed_not_verified",
+              "semantic_effect_json": "{}",
+              "source_binding": "",
+              "source_resolution": ""
+            },
+            {
+              "argument_roles": "[\"content\",\"holder\"]",
+              "evidence_id": "conversation:station-eight-turn:no_teaching:45070:0:1",
+              "polarity": "affirmed",
+              "predicate": "attitude:belief",
+              "commitment_status": "uncommitted",
+              "schema": "structured_proposition.v1",
+              "session_id": "station-eight-turn:no_teaching",
+              "source_message_id": 45070,
+              "clause_index": 0,
+              "frame_index": 1,
+              "frame_kind": "learned_commitment",
+              "commitment": "belief",
+              "holder": "Jordan",
+              "content_surface": "my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out.",
+              "coordination": "",
+              "stance": "correction",
+              "epistemic_status": "attributed_not_verified",
+              "semantic_effect_json": "{}",
+              "source_binding": "",
+              "source_resolution": ""
+            },
+            {
+              "argument_roles": "[\"content\",\"holder\"]",
+              "evidence_id": "conversation:station-eight-turn:no_teaching:45070:0:0",
+              "polarity": "affirmed",
+              "predicate": "correction",
+              "commitment_status": "uncommitted",
+              "schema": "structured_proposition.v1",
+              "session_id": "station-eight-turn:no_teaching",
+              "source_message_id": 45070,
+              "clause_index": 0,
+              "frame_index": 0,
+              "frame_kind": "correction",
+              "commitment": "correction",
+              "holder": "speaker",
+              "content_surface": "Actually,",
+              "coordination": "",
+              "stance": "correction",
+              "epistemic_status": "attributed_not_verified",
+              "semantic_effect_json": "{}",
+              "source_binding": "",
+              "source_resolution": ""
+            }
+          ]
+        },
+        {
+          "turn": 6,
+          "qwen_utterance": "You're right, I should clarify — when I said \"we'll figure out the stairs together,\" I was speaking loosely, and now that Jordan's raised the steepness concern, I agree we shouldn't count on stairs as a backup. Let's just wait for Marcus to confirm the lift.",
+          "jabberwock_reply": "I'll leave 'raised' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "reply_route": "relation_claim_stance_clarification",
+          "message_id": 45137,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 7,
+          "qwen_utterance": "Okay, so we wait for Marcus to confirm the lift — that's settled. On another note, does anyone actually know if the 14 bus still runs on weekends? I feel like its schedule changed recently.",
+          "jabberwock_reply": "I don't have a grounded meaning for 'schedule' yet. Are you asking about a confirmed use, or suggesting one?",
+          "reply_route": "relation_claim_stance_clarification",
+          "message_id": 45200,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        },
+        {
+          "turn": 8,
+          "qwen_utterance": "Right, let's get back to the lift — I'm not sure who actually confirmed it's fixed, so before we decide anything, we need Marcus to tell us directly whether it's working. Until then, we're just going with what we've heard from him and Priya.",
+          "jabberwock_reply": "I heard you.",
+          "reply_route": null,
+          "message_id": 45259,
+          "persistent_proposition_count": 0,
+          "persistent_propositions": []
+        }
+      ],
+      "rule_count_before_save": 569,
+      "rule_count_after_reload": 569,
+      "propositions_after_reload": [
+        {
+          "id": 45113,
+          "source_message_id": 45070,
+          "predicate": "asserted_clause",
+          "commitment": "assertion",
+          "holder": "speaker",
+          "content": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out",
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": ""
+        },
+        {
+          "id": 45116,
+          "source_message_id": 45070,
+          "predicate": "attitude:belief",
+          "commitment": "belief",
+          "holder": "Jordan",
+          "content": "my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out.",
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": ""
+        },
+        {
+          "id": 45120,
+          "source_message_id": 45070,
+          "predicate": "correction",
+          "commitment": "correction",
+          "holder": "speaker",
+          "content": "Actually,",
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": ""
+        }
+      ],
+      "report_nodes": [],
+      "jordan_belief_nodes": [
+        {
+          "id": 45116,
+          "source_message_id": 45070,
+          "predicate": "attitude:belief",
+          "commitment": "belief",
+          "holder": "Jordan",
+          "content": "my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out.",
+          "epistemic_status": "attributed_not_verified",
+          "source_binding": ""
+        }
+      ],
+      "post_reload_questions": [
+        {
+          "query": "Who said we should wait until Marcus confirms the lift?",
+          "answer": "What information should I use to answer that?"
+        },
+        {
+          "query": "What does Jordan think?",
+          "answer": "The retained claim is: we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out. That is Jordan's attributed view, not independent confirmation."
+        },
+        {
+          "query": "What did I revise about the stairs plan?",
+          "answer": "What information should I use to answer that?"
+        }
+      ],
+      "checks": {
+        "full_rule_reload": true,
+        "eight_turns_replayed": true,
+        "reported_source_retained": false,
+        "jordan_belief_retained": true,
+        "source_answer_released": false,
+        "stairs_plan_revision_answered": false
+      }
+    }
+  ],
+  "interpretation_limit": "This is an observed dialogue replay, not an independent held-out trial. The station transcript includes Qwen revising the stairs backup plan in turn 6. The revision check requires an answer naming stairs and a specific revised plan; a generic ask-back is a failure. Query success only counts when the retained proposition is source-linked and survives full-rule reload."
+}

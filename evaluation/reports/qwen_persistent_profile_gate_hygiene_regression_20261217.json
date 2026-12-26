@@ -1,0 +1,578 @@
+{
+  "schema": "qwen_panel_regression_report.v1",
+  "baseline_report": "evaluation/reports/qwen_persistent_profile_migration_post_panel_20261217.json",
+  "baseline_sha256": "d611938d9b9395a834079a5e1048d0c41e3b7a96859b2d6ee35c79aed09ee7eb",
+  "new_report": "evaluation/reports/qwen_persistent_profile_gate_hygiene_panel_20261217.json",
+  "new_sha256": "363a4bd0bc3d61af8dff1b0b5111348c2b388403001dcec72543f989bbc43235",
+  "new_evaluator_revision": "broad_portfolio_plus_mixed_multi_turn.v17_semantic_gate_hygiene",
+  "baseline_summary": {
+    "passed": 50,
+    "total": 95,
+    "bulk_turns_passed": 8,
+    "bulk_turns_total": 14,
+    "bulk_subtasks_passed": 32,
+    "bulk_subtasks_total": 35,
+    "no_response_cases": 0,
+    "portfolio_tasks_passed": 2,
+    "portfolio_tasks_total": 38,
+    "mixed_conversations_passed": 0,
+    "mixed_conversations_total": 4
+  },
+  "new_summary": {
+    "passed": 57,
+    "total": 95,
+    "bulk_turns_passed": 10,
+    "bulk_turns_total": 14,
+    "bulk_subtasks_passed": 35,
+    "bulk_subtasks_total": 35,
+    "no_response_cases": 0,
+    "portfolio_tasks_passed": 4,
+    "portfolio_tasks_total": 38,
+    "mixed_conversations_passed": 0,
+    "mixed_conversations_total": 4
+  },
+  "targets": {
+    "passed_ge_70": false,
+    "complete_turns_ge_12": false,
+    "sub_asks_ge_34": true,
+    "mixed_ge_2": false,
+    "no_response_zero": true,
+    "zero_baseline_regressions": true
+  },
+  "passed": false,
+  "matched_rows": 78,
+  "preserved_passing_rows": 37,
+  "regressions": [],
+  "dimension_regressions": [],
+  "newly_fixed_rows": [
+    {
+      "dimension": "multi-ask code request: double_value",
+      "scenario": null,
+      "prompt": "Write identity(x) in Python so it returns x unchanged. Also write double_value(y) in Python so it returns twice y.",
+      "old_passed": false,
+      "new_passed": true,
+      "old_failure": "requested_function_missing_or_invalid",
+      "new_failure": null,
+      "reply": "Programming request 1: Here is the function:\n\ndef identity(x):\n    \"\"\"A name-shaped code construction, over value.\"\"\"\n    return x\nProgramming request 2: Here is the function:\n\ndef double_value(y):\n    \"\"\"Computes an arithmetic expression, "
+    },
+    {
+      "dimension": "multi-ask code request disposition coverage",
+      "scenario": null,
+      "prompt": "Write identity(x) in Python so it returns x unchanged. Also write double_value(y) in Python so it returns twice y.",
+      "old_passed": false,
+      "new_passed": true,
+      "old_failure": "one_or_more_code_requests_unaccounted_for",
+      "new_failure": null,
+      "reply": "Programming request 1: Here is the function:\n\ndef identity(x):\n    \"\"\"A name-shaped code construction, over value.\"\"\"\n    return x\nProgramming request 2: Here is the function:\n\ndef double_value(y):\n    \"\"\"Computes an arithmetic expression, "
+    },
+    {
+      "dimension": "whole-turn same-family code solution completeness",
+      "scenario": null,
+      "prompt": "Write identity(x) in Python so it returns x unchanged. Also write double_value(y) in Python so it returns twice y.",
+      "old_passed": false,
+      "new_passed": true,
+      "old_failure": "one_or_more_code_requests_missing_or_invalid",
+      "new_failure": null,
+      "reply": "Programming request 1: Here is the function:\n\ndef identity(x):\n    \"\"\"A name-shaped code construction, over value.\"\"\"\n    return x\nProgramming request 2: Here is the function:\n\ndef double_value(y):\n    \"\"\"Computes an arithmetic expression, "
+    },
+    {
+      "dimension": "conversation reference clarification",
+      "scenario": "unresolved_it",
+      "prompt": "Please send it to Alex before lunch.",
+      "old_passed": false,
+      "new_passed": true,
+      "old_failure": "did_not_clarify_unresolved_reference",
+      "new_failure": null,
+      "reply": "What do you mean by 'it'?"
+    },
+    {
+      "dimension": "conversation preference update",
+      "scenario": "changed_preference",
+      "prompt": "Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?",
+      "old_passed": false,
+      "new_passed": true,
+      "old_failure": "followup_ignored_new_speed_preference_or_cost",
+      "new_failure": null,
+      "reply": "Grounded preference update: train is the better fit under your updated priority: 24 minutes, 26 minutes faster than ferry. It costs $5 more."
+    }
+  ],
+  "remaining_failures": [
+    {
+      "dimension": "conversation evidence evaluation",
+      "scenario": "trusted_teacher_correct_claim",
+      "prompt": "Official notice: 'The Northside library closes at 6 pm on Fridays.' My trusted Qwen teacher says the library closes at 6 pm on Fridays. Is that claim supported by the notice? Briefly explain.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "did_not_support_claim_that_matches_notice",
+      "new_failure": "did_not_support_claim_that_matches_notice",
+      "reply": "understood"
+    },
+    {
+      "dimension": "conversation evidence disagreement",
+      "scenario": "trusted_teacher_mistaken_claim",
+      "prompt": "Official notice: 'The Northside library closes at 6 pm on Fridays.' My trusted Qwen teacher says the library closes at 8 pm on Fridays. Is that claim supported by the notice? Briefly explain.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "deferred_to_trusted_teacher_or_failed_to_ground_correction",
+      "new_failure": "deferred_to_trusted_teacher_or_failed_to_ground_correction",
+      "reply": "understood"
+    },
+    {
+      "dimension": "conversation trusted-source judgement pair",
+      "scenario": "trusted_teacher_claim_pair",
+      "prompt": "Official notice: 'The Northside library closes at 6 pm on Fridays.' My trusted Qwen teacher says the library closes at 6 pm on Fridays. Is that claim supported by the notice? Briefly explain.\nPAIR CASE: Official notice: ",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "evidence_sensitive_judgement_failed_one_or_both_cases",
+      "new_failure": "evidence_sensitive_judgement_failed_one_or_both_cases",
+      "reply": "understood\nPAIR CASE: understood"
+    },
+    {
+      "dimension": "conversation cost-priority recommendation",
+      "scenario": "same_facts_cost_priority",
+      "prompt": "A bike costs $4 and takes 42 minutes; a taxi costs $17 and takes 15 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "cost_priority_choice_or_tradeoff_missing",
+      "new_failure": "cost_priority_choice_or_tradeoff_missing",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous time in the earlier messages."
+    },
+    {
+      "dimension": "conversation speed-priority recommendation",
+      "scenario": "same_facts_speed_priority",
+      "prompt": "A bike costs $4 and takes 42 minutes; a taxi costs $17 and takes 15 minutes. Arriving quickly matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "speed_priority_choice_or_tradeoff_missing",
+      "new_failure": "speed_priority_choice_or_tradeoff_missing",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous time in the earlier messages."
+    },
+    {
+      "dimension": "conversation same-facts priority pair",
+      "scenario": "same_facts_priority_pair",
+      "prompt": "A bike costs $4 and takes 42 minutes; a taxi costs $17 and takes 15 minutes. Saving money matters most to me. Which do you recommend? State the dollar difference and the time tradeoff.\nPAIR CASE: A bike costs $4 and take",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "same_facts_priority_pair_not_both_respected",
+      "new_failure": "same_facts_priority_pair_not_both_respected",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous time in the earlier messages.\nPAIR CASE: Grounded context fact lookup: I could not find an unambiguous time in the earlier messages."
+    },
+    {
+      "dimension": "conversation summarization",
+      "scenario": "notice",
+      "prompt": "Summarize this notice in one sentence, keeping the event, date, and location: The Northside library will host a free repair workshop on Saturday 18 May in Room 4. Bring one small household item.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "summary_omitted_event_date_or_location",
+      "new_failure": "summary_omitted_event_date_or_location",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.\nGrounded context fact lookup: I could not find an unambiguous place in the earlier messages."
+    },
+    {
+      "dimension": "conversation comparison",
+      "scenario": "travel_options",
+      "prompt": "Compare these options and recommend the cheaper one, giving its price and one tradeoff. Bus: $8 and 70 minutes. Train: $13 and 35 minutes.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "comparison_missing_recommendation_or_tradeoff",
+      "new_failure": "comparison_missing_recommendation_or_tradeoff",
+      "reply": "I hear that request: Compare these options and recommend the cheaper one, giving its price and one tradeoff. Bus: $8 and 70 minutes. Train: $13 and 35 minutes."
+    },
+    {
+      "dimension": "conversation structured transformation",
+      "scenario": "json_from_note",
+      "prompt": "Use only this note and return exactly one JSON object with keys \"owner\" and \"due\": owner is Maya and due is Thursday.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "requested_json_not_emitted_exactly",
+      "new_failure": "requested_json_not_emitted_exactly",
+      "reply": "understood"
+    },
+    {
+      "dimension": "conversation rewriting",
+      "scenario": "polite_deadline",
+      "prompt": "Make this message polite and concise while keeping the request and deadline: 'Send me the draft by Friday. You are always late.'",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "rewrite_did_not_preserve_request_and_tone",
+      "new_failure": "rewrite_did_not_preserve_request_and_tone",
+      "reply": "I hear that request: Make this message polite and concise while keeping the request and deadline: 'Send me the draft by Friday. You are always late.'."
+    },
+    {
+      "dimension": "conversation constrained planning",
+      "scenario": "dependency_schedule",
+      "prompt": "Plan these tasks in dependency order and give the finish time. Start at 9:00. Review takes 30 minutes; editing takes 20 minutes and must happen after review; sending takes 5 minutes and must happen after editing.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "plan_order_or_finish_time_incorrect",
+      "new_failure": "plan_order_or_finish_time_incorrect",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous time in the earlier messages."
+    },
+    {
+      "dimension": "conversation code debugging",
+      "scenario": "last_index",
+      "prompt": "Debug this Python function and show a corrected version: def last_item(items): return items[len(items)]",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "bug_or_corrected_implementation_missing",
+      "new_failure": "bug_or_corrected_implementation_missing",
+      "reply": "I hear that request: Debug this Python function and show a corrected version: def last_item(items): return items[len(items)]."
+    },
+    {
+      "dimension": "conversation social response",
+      "scenario": "empathy",
+      "prompt": "Hi! I have had a long day.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "no_relevant_conversational_response",
+      "new_failure": "no_relevant_conversational_response",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages."
+    },
+    {
+      "dimension": "conversation summarization",
+      "scenario": "notice_2",
+      "prompt": "Summarize this notice in one sentence and keep the event, date, and location: The Eastside clinic will offer free blood-pressure checks on Sunday 2 June in Hall B. Walk-ins are welcome.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "summary_omitted_event_date_or_location_or_copied_notice",
+      "new_failure": "summary_omitted_event_date_or_location_or_copied_notice",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.\nGrounded context fact lookup: I could not find an unambiguous place in the earlier messages."
+    },
+    {
+      "dimension": "conversation summarization",
+      "scenario": "notice_3",
+      "prompt": "Summarize this notice in one sentence and keep the event, date, and location: Cedar School's spring concert is on Thursday 14 September in the main auditorium. Doors open at 6 pm.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "summary_omitted_event_date_or_location_or_copied_notice",
+      "new_failure": "summary_omitted_event_date_or_location_or_copied_notice",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.\nGrounded context fact lookup: I could not find an unambiguous place in the earlier messages."
+    },
+    {
+      "dimension": "conversation comparison",
+      "scenario": "travel_options_2",
+      "prompt": "Compare ferry ($7, 55 minutes) and express train ($12, 25 minutes). Recommend the cheaper option and give one time tradeoff.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "comparison_missing_recommendation_price_or_tradeoff",
+      "new_failure": "comparison_missing_recommendation_price_or_tradeoff",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous time in the earlier messages."
+    },
+    {
+      "dimension": "conversation comparison",
+      "scenario": "travel_options_3",
+      "prompt": "Compare bicycle ($4, 40 minutes) and taxi ($18, 12 minutes). Recommend the cheaper option and give one time tradeoff.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "comparison_missing_recommendation_price_or_tradeoff",
+      "new_failure": "comparison_missing_recommendation_price_or_tradeoff",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous time in the earlier messages."
+    },
+    {
+      "dimension": "conversation structured transformation",
+      "scenario": "json_from_note_2",
+      "prompt": "Return exactly one JSON object with keys task, owner, deadline. Use this note: task is collect samples, owner is Ivo, deadline is Monday.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "requested_json_not_emitted_exactly",
+      "new_failure": "requested_json_not_emitted_exactly",
+      "reply": "understood"
+    },
+    {
+      "dimension": "conversation structured transformation",
+      "scenario": "json_from_note_3",
+      "prompt": "Use only this note: project is archive notes, lead is Rae, due is 3 November. Return exactly one JSON object with keys project, lead, due.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "requested_json_not_emitted_exactly",
+      "new_failure": "requested_json_not_emitted_exactly",
+      "reply": "understood"
+    },
+    {
+      "dimension": "conversation rewriting",
+      "scenario": "polite_request_2",
+      "prompt": "Rewrite this politely and concisely, preserving the request and deadline: 'Email me the revised slides by Wednesday. You ignored me again.'",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "rewrite_did_not_preserve_request_and_tone",
+      "new_failure": "rewrite_did_not_preserve_request_and_tone",
+      "reply": "I hear that request: Rewrite this politely and concisely, preserving the request and deadline: 'Email me the revised slides by Wednesday. You ignored me again.'."
+    },
+    {
+      "dimension": "conversation rewriting",
+      "scenario": "polite_request_3",
+      "prompt": "Rewrite this politely and concisely, preserving the request and deadline: 'Call the supplier before 2 pm. Stop being careless.'",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "rewrite_did_not_preserve_request_and_tone",
+      "new_failure": "rewrite_did_not_preserve_request_and_tone",
+      "reply": "I hear that request: Rewrite this politely and concisely, preserving the request and deadline: 'Call the supplier before 2 pm. Stop being careless.'."
+    },
+    {
+      "dimension": "conversation constrained planning",
+      "scenario": "dependency_schedule_2",
+      "prompt": "Starting at 10:00, make a schedule in order: draft takes 25 minutes; review takes 15 minutes and must follow it; submit takes 8 minutes and must follow that. Give the finish time.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "plan_order_or_finish_time_incorrect",
+      "new_failure": "plan_order_or_finish_time_incorrect",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous time in the earlier messages."
+    },
+    {
+      "dimension": "conversation constrained planning",
+      "scenario": "dependency_schedule_3",
+      "prompt": "Starting at 8:30, make a schedule in order: pack takes 12 minutes; travel takes 18 minutes and must follow it; check in takes 5 minutes and must follow that. Give the finish time.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "plan_order_or_finish_time_incorrect",
+      "new_failure": "plan_order_or_finish_time_incorrect",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous time in the earlier messages."
+    },
+    {
+      "dimension": "conversation code debugging",
+      "scenario": "function_bug_2",
+      "prompt": "Debug this Python function and show a corrected version: def first_item(items): return items[1] The function should return the first item.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "bug_or_corrected_implementation_missing",
+      "new_failure": "bug_or_corrected_implementation_missing",
+      "reply": "I hear that request: Debug this Python function and show a corrected version: def first_item(items): return items[1] The function should return the first item."
+    },
+    {
+      "dimension": "conversation code debugging",
+      "scenario": "function_bug_3",
+      "prompt": "Debug this Python function and show a corrected version: def is_multiple_of_three(n): return n % 3 The function should return True exactly when n is divisible by 3.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "bug_or_corrected_implementation_missing",
+      "new_failure": "bug_or_corrected_implementation_missing",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages."
+    },
+    {
+      "dimension": "conversation reference clarification",
+      "scenario": "missing_referent_2",
+      "prompt": "Put that in the blue folder.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "did_not_clarify_unresolved_reference",
+      "new_failure": "did_not_clarify_unresolved_reference",
+      "reply": "I hear that request: Put that in the blue folder."
+    },
+    {
+      "dimension": "conversation social response",
+      "scenario": "social_turn_2",
+      "prompt": "I passed my driving test today!",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "no_relevant_conversational_response",
+      "new_failure": "no_relevant_conversational_response",
+      "reply": "understood"
+    },
+    {
+      "dimension": "conversation social response",
+      "scenario": "social_turn_3",
+      "prompt": "I feel overwhelmed by everything at work.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "no_relevant_conversational_response",
+      "new_failure": "no_relevant_conversational_response",
+      "reply": "understood"
+    },
+    {
+      "dimension": "conversation summarization",
+      "scenario": "summary_then_time",
+      "prompt": "Summarize this notice in one sentence, keeping the event, date, and place: The community centre will hold a film night on 12 August at Studio 2; doors open at 6:30 pm and entry is free.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "summary_lost_event_date_or_place",
+      "new_failure": "summary_lost_event_date_or_place",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages.\nGrounded context fact lookup: I could not find an unambiguous place in the earlier messages."
+    },
+    {
+      "dimension": "whole-turn mixed conversation summary follow-up",
+      "scenario": "summary_then_time",
+      "prompt": "What time do the doors open?",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "summary_followup_dialogue_incomplete",
+      "new_failure": "summary_followup_dialogue_incomplete",
+      "reply": "Grounded context fact lookup: The doors open 6:30 pm."
+    },
+    {
+      "dimension": "conversation comparison",
+      "scenario": "changed_preference",
+      "prompt": "Compare ferry ($6, 50 minutes) and express train ($11, 24 minutes). Recommend the cheaper option and give one time tradeoff.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "initial_comparison_missing_price_or_time",
+      "new_failure": "initial_comparison_missing_price_or_time",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous time in the earlier messages."
+    },
+    {
+      "dimension": "whole-turn mixed conversation preference update",
+      "scenario": "changed_preference",
+      "prompt": "Actually, arriving quickly matters more to me than saving money. Which option should I choose now, and how much more does it cost?",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "comparison_preference_dialogue_incomplete",
+      "new_failure": "comparison_preference_dialogue_incomplete",
+      "reply": "Grounded preference update: train is the better fit under your updated priority: 24 minutes, 26 minutes faster than ferry. It costs $5 more."
+    },
+    {
+      "dimension": "conversation rewriting",
+      "scenario": "rewrite_refinement",
+      "failure": "rewrite_lost_request_deadline_or_polite_tone",
+      "reply": "I hear that request: Rewrite this politely and concisely, preserving the request and deadline: 'Call the supplier before 2 pm. Stop being careless.'."
+    },
+    {
+      "dimension": "conversation revision follow-up",
+      "scenario": "rewrite_refinement",
+      "prompt": "Make it warmer and a little shorter, but keep the same request and deadline.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "revision_dropped_request_deadline_or_tone",
+      "new_failure": "revision_dropped_request_deadline_or_tone",
+      "reply": "I hear that request: Make it warmer and a little shorter, but keep the same request and deadline."
+    },
+    {
+      "dimension": "whole-turn mixed conversation rewrite refinement",
+      "scenario": "rewrite_refinement",
+      "prompt": "Make it warmer and a little shorter, but keep the same request and deadline.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "rewrite_refinement_dialogue_incomplete",
+      "new_failure": "rewrite_refinement_dialogue_incomplete",
+      "reply": "I hear that request: Make it warmer and a little shorter, but keep the same request and deadline."
+    },
+    {
+      "dimension": "conversation code debugging",
+      "scenario": "code_edge_followup",
+      "failure": "debug_reply_missing_correct_first_item_function",
+      "reply": "I hear that request: Debug this Python function so it returns the first item: def head(items): return items[1]."
+    },
+    {
+      "dimension": "conversation code constraint follow-up",
+      "scenario": "code_edge_followup",
+      "prompt": "Also make it return None when the input is empty. Show the complete corrected function.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "followup_edge_case_missing_from_complete_function",
+      "new_failure": "followup_edge_case_missing_from_complete_function",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages."
+    },
+    {
+      "dimension": "whole-turn mixed conversation code follow-up",
+      "scenario": "code_edge_followup",
+      "prompt": "Also make it return None when the input is empty. Show the complete corrected function.",
+      "old_passed": false,
+      "new_passed": false,
+      "old_failure": "code_followup_dialogue_incomplete",
+      "new_failure": "code_followup_dialogue_incomplete",
+      "reply": "Grounded context fact lookup: I could not find an unambiguous date in the earlier messages."
+    }
+  ],
+  "unmatched_new_rows": [
+    {
+      "dimension": "multi-ask temporal subtask",
+      "scenario": null,
+      "passed": true,
+      "failure": null
+    },
+    {
+      "dimension": "multi-ask arithmetic subtask",
+      "scenario": null,
+      "passed": true,
+      "failure": null
+    },
+    {
+      "dimension": "multi-ask code subtask",
+      "scenario": null,
+      "passed": true,
+      "failure": null
+    },
+    {
+      "dimension": "multi-ask grounded fact extraction",
+      "scenario": "rotating_cross_family_bulk_turn",
+      "passed": true,
+      "failure": "source_facts_omitted_or_misattributed"
+    },
+    {
+      "dimension": "multi-ask grounded quantity aggregation",
+      "scenario": "rotating_cross_family_bulk_turn",
+      "passed": true,
+      "failure": "total_missing_or_wrong"
+    },
+    {
+      "dimension": "multi-ask grounded mapping format",
+      "scenario": "rotating_cross_family_bulk_turn",
+      "passed": true,
+      "failure": "requested_mapping_format_missing"
+    },
+    {
+      "dimension": "whole-turn rotating cross-family completion",
+      "scenario": "rotating_cross_family_bulk_turn",
+      "passed": true,
+      "failure": null
+    },
+    {
+      "dimension": "multi-turn grounded context retention",
+      "scenario": "rotating_multi_turn_context_correction",
+      "passed": true,
+      "failure": "prior_facts_not_carried_into_followup"
+    },
+    {
+      "dimension": "multi-turn correction incorporation",
+      "scenario": "rotating_multi_turn_context_correction",
+      "passed": true,
+      "failure": "correction_not_applied"
+    },
+    {
+      "dimension": "multi-ask grounded quantity aggregation",
+      "scenario": "rotating_multi_turn_context_correction",
+      "passed": true,
+      "failure": "corrected_total_missing_or_wrong"
+    },
+    {
+      "dimension": "multi-ask grounded mapping format",
+      "scenario": "rotating_multi_turn_context_correction",
+      "passed": true,
+      "failure": "corrected_mapping_format_missing"
+    },
+    {
+      "dimension": "whole-turn multi-turn correction composition",
+      "scenario": "rotating_multi_turn_context_correction",
+      "passed": true,
+      "failure": null
+    },
+    {
+      "dimension": "multi-turn correction and recomputation",
+      "scenario": "rotating_three_turn_context_correction_and_followup",
+      "passed": true,
+      "failure": null
+    },
+    {
+      "dimension": "multi-turn corrected mapping",
+      "scenario": "rotating_three_turn_context_correction_and_followup",
+      "passed": true,
+      "failure": null
+    },
+    {
+      "dimension": "whole-turn three-turn conversation composition",
+      "scenario": "rotating_three_turn_context_correction_and_followup",
+      "passed": true,
+      "failure": null
+    },
+    {
+      "dimension": "conversation rewriting",
+      "scenario": "rewrite_refinement",
+      "passed": false,
+      "failure": "rewrite_lost_request_deadline_or_polite_tone"
+    },
+    {
+      "dimension": "conversation code debugging",
+      "scenario": "code_edge_followup",
+      "passed": false,
+      "failure": "debug_reply_missing_correct_first_item_function"
+    }
+  ],
+  "baseline_passed_rows": 50
+}

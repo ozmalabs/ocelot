@@ -1,0 +1,307 @@
+{
+  "schema": "qwen_productive_grammar_eval.v5",
+  "frozen_before_run": true,
+  "supersedes": "qwen_productive_grammar_eval.v4.json",
+  "reason": "Fresh held-out participants and propositions after fixing contraction false-positive entity grounding and same-speaker elliptical correction; no v1-v4 participant or proposition is reused.",
+  "groups": [
+    {
+      "id": "participant_roles",
+      "cases": [
+        {
+          "id": "v5_1_1",
+          "text": "Arlo doubts that the north gate stuck in summer heat.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Arlo",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reply_contains": [
+            "Arlo doubting",
+            "doesn't establish the opposite claim"
+          ]
+        },
+        {
+          "id": "v5_1_2",
+          "text": "We believe that the fountain spray froze at sunrise.",
+          "expected_stance": "belief",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "We",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "group believing",
+            "not independent confirmation"
+          ]
+        },
+        {
+          "id": "v5_1_3",
+          "text": "Nyx said that Tari denies that the garden bell chimed after lunch.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Nyx",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Tari",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Nyx said that Tari denies"
+          ]
+        },
+        {
+          "id": "v5_1_4",
+          "text": "Jun denies that the red parcel split under table.",
+          "expected_stance": "denial",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Jun",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Jun denying",
+            "What evidence supports that denial"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "modifier_composition",
+      "cases": [
+        {
+          "id": "v5_2_1",
+          "text": "Bea seriously doubts that the basement door rattled before dawn.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Bea",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Bea seriously doubting"
+          ]
+        },
+        {
+          "id": "v5_2_2",
+          "text": "Bea slightly doubts that the basement door rattled before dawn.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Bea",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "low"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Bea slightly doubting"
+          ]
+        },
+        {
+          "id": "v5_2_3",
+          "text": "Amal sometimes doubts that the fountain spray froze at sunrise.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Amal",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "frequency": "sometimes"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Amal sometimes doubting"
+          ]
+        },
+        {
+          "id": "v5_2_4",
+          "text": "Quin cannot yet confirm that the basement door rattled before dawn.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Quin",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "temporal": "not_yet"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Quin cannot yet confirm",
+            "truth remains open"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nested_scope",
+      "cases": [
+        {
+          "id": "v5_3_1",
+          "text": "Apparently, Nyx believes Tari no longer doubts that the wooden sign tipped in heavy rain.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "operator": "apparent"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Nyx",
+              "commitment": "belief"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Tari",
+              "commitment": "cessation",
+              "semantic_effect": {
+                "temporal": "cessation",
+                "replacement_attitude": "unspecified"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Apparently, Nyx believes that Tari's earlier doubt",
+            "replacement attitude is unspecified"
+          ]
+        },
+        {
+          "id": "v5_3_2",
+          "text": "Nyx said that Jun denies that the riverside path washed away overnight.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Nyx",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Jun",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Nyx said that Jun denies"
+          ]
+        },
+        {
+          "id": "v5_3_3",
+          "text": "Amal reportedly believes that the metal spinner turned beside the fountain.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reportative",
+              "commitment": "reported_speech"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Amal",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "Reportedly, Amal believes"
+          ]
+        },
+        {
+          "id": "v5_3_4",
+          "text": "Frankly, Arlo seriously doubts that the painted shutter covered the alcove.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "content_effect": "none"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Arlo",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Arlo seriously doubting"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_repair",
+      "episodes": [
+        {
+          "id": "v5_4_1",
+          "speaker": "AuthorA",
+          "initial": "Arlo doubts that the fountain spray froze at sunrise.",
+          "other_speaker": "SideA",
+          "other_claim": "Jun denies that the fountain spray froze at sunrise.",
+          "correction": "Correction: Jun believes that the fountain spray froze at sunrise.",
+          "expected_old_holder": "Arlo",
+          "expected_new_holder": "Jun",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v5_4_2",
+          "speaker": "AuthorB",
+          "initial": "Tari denies that the north gate stuck in summer heat.",
+          "other_speaker": "SideB",
+          "other_claim": "Amal doubts that the north gate stuck in summer heat.",
+          "correction": "Correction: Tari believes that the north gate stuck in summer heat.",
+          "expected_old_holder": "Tari",
+          "expected_new_holder": "Tari",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v5_4_3",
+          "speaker": "AuthorC",
+          "initial": "Nyx said that Quin doubts the garden bell chimed after lunch.",
+          "other_speaker": "SideC",
+          "other_claim": "Bea believes that the garden bell chimed after lunch.",
+          "correction": "Correction: Nyx said that Quin denies the garden bell chimed after lunch.",
+          "expected_old_holder": "Quin",
+          "expected_new_holder": "Quin",
+          "expected_new_commitment": "denial"
+        },
+        {
+          "id": "v5_4_4",
+          "speaker": "AuthorD",
+          "initial": "Jun believes that the painted shutter covered the alcove.",
+          "other_speaker": "SideD",
+          "other_claim": "Tari denies that the painted shutter covered the alcove.",
+          "correction": "Actually, Arlo denies that the painted shutter covered the alcove.",
+          "expected_old_holder": "Jun",
+          "expected_new_holder": "Arlo",
+          "expected_new_commitment": "denial"
+        }
+      ]
+    }
+  ]
+}

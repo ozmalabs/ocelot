@@ -1,0 +1,161 @@
+{
+  "schema": "qwen_persistent_corrected_decision.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+  "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59",
+  "implementation_sha256": "e9d0284c6a8cefe9aae6c9324bf142f05b251d48faa2f50c4499653e29db4080",
+  "adapter_sha256": "7153e71cc0f765067781e9fe3f305a0ee7b9fd950e3240433fa059b74b076677",
+  "wall_seconds": 8.441,
+  "results": [
+    {
+      "case_id": "corrected_six_verified",
+      "turns": [
+        {
+          "speaker": "ScenarioSource",
+          "text": "Nora thinks the ferry is running, but says the ferry leaves at five.",
+          "reply": "I read this as Nora believing that the ferry is running, but says the ferry leaves at five; that records the holder's view, not independent confirmation. Is that right?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "The paintbrushes are stored in the shed.",
+          "reply": "understood"
+        },
+        {
+          "speaker": "ScenarioSource",
+          "text": "Actually, when I said \"the ferry leaves at five\", I meant \"the ferry leaves at six\".",
+          "reply": "I linked your correction to the earlier statement “the ferry leaves at five” and recorded the revised claim “\"the ferry leaves at six\"”. The earlier statement remains in the conversation; I have not verified either version independently."
+        }
+      ],
+      "query": "Should we schedule around a six o'clock ferry departure?",
+      "answer": "Independent verification from Harbor Board live departure sensor records The ferry leaves at six.. Planning around this departure is supported by that observation; the earlier speaker's statement remains an attributed report.",
+      "expected_basis": "persistent_decision_from_independent_verification",
+      "basis": "persistent_decision_from_independent_verification",
+      "expected_answer_terms": [
+        "independent verification",
+        "six",
+        "supported"
+      ],
+      "answer_content_pass": true,
+      "route": "persistent_conversation_graph",
+      "current_report_id": 45274,
+      "historical_report_id": 45094,
+      "evidence": [
+        {
+          "id": 45274,
+          "content": "the ferry leaves at six",
+          "revision_status": "current",
+          "source_message_ids": [
+            45204
+          ],
+          "receipt_ids": [
+            45304
+          ]
+        }
+      ],
+      "verification_receipt_id": 45304,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rule_count_before_reload": 569,
+      "rule_count_after_reload": 569,
+      "passed": true
+    },
+    {
+      "case_id": "corrected_seven_verified",
+      "turns": [
+        {
+          "speaker": "ScenarioSource",
+          "text": "Nora thinks the ferry is running, but says the ferry leaves at six.",
+          "reply": "I read this as Nora believing that the ferry is running, but says the ferry leaves at six; that records the holder's view, not independent confirmation. Is that right?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "The paintbrushes are stored in the shed.",
+          "reply": "understood"
+        },
+        {
+          "speaker": "ScenarioSource",
+          "text": "Actually, when I said \"the ferry leaves at six\", I meant \"the ferry leaves at seven\".",
+          "reply": "I linked your correction to the earlier statement “the ferry leaves at six” and recorded the revised claim “\"the ferry leaves at seven\"”. The earlier statement remains in the conversation; I have not verified either version independently."
+        }
+      ],
+      "query": "Should we schedule around a six o'clock ferry departure?",
+      "answer": "Independent verification from Harbor Board live departure sensor records seven, not six; scheduling around six is not supported.",
+      "expected_basis": "persistent_decision_rejects_independently_verified_mismatch",
+      "basis": "persistent_decision_rejects_independently_verified_mismatch",
+      "expected_answer_terms": [
+        "seven",
+        "not six",
+        "not supported"
+      ],
+      "answer_content_pass": true,
+      "route": "persistent_conversation_graph",
+      "current_report_id": 45251,
+      "historical_report_id": 45086,
+      "evidence": [
+        {
+          "id": 45251,
+          "content": "the ferry leaves at seven",
+          "revision_status": "current",
+          "source_message_ids": [
+            45196
+          ],
+          "receipt_ids": [
+            45281
+          ]
+        }
+      ],
+      "verification_receipt_id": 45281,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rule_count_before_reload": 569,
+      "rule_count_after_reload": 569,
+      "passed": true
+    },
+    {
+      "case_id": "corrected_seven_unverified",
+      "turns": [
+        {
+          "speaker": "ScenarioSource",
+          "text": "Nora thinks the ferry is running, but says the ferry leaves at six.",
+          "reply": "I read this as Nora believing that the ferry is running, but says the ferry leaves at six; that records the holder's view, not independent confirmation. Is that right?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "The paintbrushes are stored in the shed.",
+          "reply": "understood"
+        },
+        {
+          "speaker": "ScenarioSource",
+          "text": "Actually, when I said \"the ferry leaves at six\", I meant \"the ferry leaves at seven\".",
+          "reply": "I linked your correction to the earlier statement “the ferry leaves at six” and recorded the revised claim “\"the ferry leaves at seven\"”. The earlier statement remains in the conversation; I have not verified either version independently."
+        }
+      ],
+      "query": "Should we schedule around a six o'clock ferry departure?",
+      "answer": "Might I ask what information would ground an answer?",
+      "expected_basis": "persistent_decision_withheld_unverified_evidence",
+      "basis": null,
+      "expected_answer_terms": [
+        "not established",
+        "seven"
+      ],
+      "answer_content_pass": false,
+      "route": "ask_back",
+      "current_report_id": 45251,
+      "historical_report_id": 45086,
+      "evidence": [],
+      "verification_receipt_id": null,
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rule_count_before_reload": 569,
+      "rule_count_after_reload": 569,
+      "passed": false
+    }
+  ],
+  "score": {
+    "passed": 2,
+    "total": 3
+  },
+  "interpretation": "The same corrected report construction is used in all cases. The independent evidence supports six in one case, rejects six when the current correction is seven in another, and the unverified current report is withheld in the third. The selected answer uses the current report and excludes its superseded history. This is a bounded decision-transfer test, not a broad reasoning benchmark.",
+  "rerun": "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_corrected_decision_eval.py --output /tmp/qwen-corrected-decision.json"
+}

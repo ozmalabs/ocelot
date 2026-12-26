@@ -1,0 +1,335 @@
+{
+  "schema": "qwen_persistent_profile_migration_final.v1",
+  "status": "passed",
+  "checks": {
+    "spec_frozen_and_hashed": true,
+    "dry_run_planned_107_nodes_180_edges": true,
+    "migration_preserved_107_nodes_180_edges": true,
+    "idempotency_zero_additions_and_bytes_equal": true,
+    "isolated_gates_passed": true,
+    "baseline_5_5_trained_and_controls": true,
+    "orchard_8_8_observed_7_7_fresh": true,
+    "generalization_9_9_six_arms": true,
+    "dialogue_7_7_6_6_control": true,
+    "qwen_free_all_eval_reports": true,
+    "pre_panel_gate": true,
+    "promotion_migration_from_current_live": true,
+    "install_atomic_backup_and_stop_gate": true,
+    "installed_hash_matches_promotion_and_pinned": true,
+    "post_panel_pinned_checkpoint_hash": true,
+    "post_panel_gate": true,
+    "post_panel_same_revision_as_baseline": true,
+    "live_promoted_state_preserved": true,
+    "live_daemon_active": true,
+    "worker_stopped_by_STOP": true,
+    "no_new_teacher_journals_after_install": true
+  },
+  "failed_checks": [],
+  "promotion_decision": "promoted",
+  "live_service_state": {
+    "daemon": "active",
+    "continuous_worker": "inactive",
+    "stop_marker": "/home/matt/.local/state/ocelot-qwen-continuous/STOP",
+    "stop_marker_present": true,
+    "worker_resume_decision": "left stopped; separate decision after evidence"
+  },
+  "baseline_panel": {
+    "passed": 50,
+    "total": 95,
+    "bulk_turns_passed": 8,
+    "bulk_turns_total": 14,
+    "bulk_subtasks_passed": 32,
+    "bulk_subtasks_total": 35,
+    "no_response_cases": 0,
+    "portfolio_tasks_passed": 2,
+    "portfolio_tasks_total": 38,
+    "mixed_conversations_passed": 0,
+    "mixed_conversations_total": 4
+  },
+  "isolated_pre_panel": {
+    "passed": 51,
+    "total": 95,
+    "bulk_turns_passed": 8,
+    "bulk_turns_total": 14,
+    "bulk_subtasks_passed": 32,
+    "bulk_subtasks_total": 35,
+    "no_response_cases": 0,
+    "portfolio_tasks_passed": 3,
+    "portfolio_tasks_total": 38,
+    "mixed_conversations_passed": 0,
+    "mixed_conversations_total": 4
+  },
+  "post_promotion_panel": {
+    "passed": 50,
+    "total": 95,
+    "bulk_turns_passed": 8,
+    "bulk_turns_total": 14,
+    "bulk_subtasks_passed": 32,
+    "bulk_subtasks_total": 35,
+    "no_response_cases": 0,
+    "portfolio_tasks_passed": 2,
+    "portfolio_tasks_total": 38,
+    "mixed_conversations_passed": 0,
+    "mixed_conversations_total": 4
+  },
+  "post_promotion_panel_passes_threshold": true,
+  "pre_panel_gate": {
+    "checks": {
+      "passed_ge_50": true,
+      "complete_turns_ge_8": true,
+      "sub_asks_ge_32": true,
+      "mixed_no_regression": true,
+      "mixed_total_4": true,
+      "no_new_no_response": true
+    },
+    "passed": true
+  },
+  "post_panel_gate": {
+    "checks": {
+      "passed_ge_50": true,
+      "complete_turns_ge_8": true,
+      "sub_asks_ge_32": true,
+      "mixed_no_regression": true,
+      "mixed_total_4": true,
+      "no_new_no_response": true
+    },
+    "passed": true
+  },
+  "promoted_live_state": {
+    "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_profile_promoted_live_20261217.save",
+    "sha256": "fda473daa562d42b8bf5f521a0858e5cb038c8f366336500929210552c9c9f9e",
+    "rules_total": 1149,
+    "rules_active": 1077,
+    "node_count": 213415,
+    "profile_loaded_seed_count": 138,
+    "learned_instruction_constructions": 7,
+    "self_concerns": 915,
+    "standing_concerns": 708,
+    "proposition_constructions": 28,
+    "quoted_repair_constructions": 1,
+    "quoted_repair_demonstrations": 2,
+    "proposition_construction_demonstrations": 60,
+    "learned_discourse_modifiers": 3,
+    "dialogue_relation_learning_policy": 1,
+    "pending_teacher_requests": [],
+    "teacher_request_statuses": {
+      "cancelled": 38,
+      "completed": 2091,
+      "unavailable": 103
+    },
+    "key_operations": {
+      "POSSESSIVE_CERTAINTY": {
+        "id": 213428,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "PRONOUN_INHERITED_REPORT": {
+        "id": 213432,
+        "type": "LearnedPropositionCommitmentConstruction",
+        "status": "retained"
+      },
+      "QUOTED_SAME_SPEAKER_REPAIR": {
+        "id": 213436,
+        "type": "LearnedQuotedRepairConstruction",
+        "status": "retained"
+      }
+    },
+    "persistent_conversation_sessions": 0
+  },
+  "isolated_validation": {
+    "status": "passed",
+    "baseline": {
+      "development:trained": {
+        "passed": 5,
+        "total": 5
+      },
+      "development:no_teaching": {
+        "passed": 5,
+        "total": 5
+      },
+      "heldout:trained": {
+        "passed": 5,
+        "total": 5
+      },
+      "heldout:no_teaching": {
+        "passed": 5,
+        "total": 5
+      }
+    },
+    "orchard_observed": {
+      "trained": {
+        "passed": 1,
+        "total": 1
+      },
+      "no_teaching": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn": {
+        "passed": 1,
+        "total": 1
+      },
+      "restored": {
+        "passed": 1,
+        "total": 1
+      },
+      "transcript_only": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn_possessive": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn_pronoun": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn_quoted_repair": {
+        "passed": 1,
+        "total": 1
+      }
+    },
+    "orchard_fresh": {
+      "trained": {
+        "passed": 7,
+        "total": 7
+      },
+      "no_teaching": {
+        "passed": 7,
+        "total": 7
+      },
+      "withdrawn": {
+        "passed": 7,
+        "total": 7
+      },
+      "restored": {
+        "passed": 7,
+        "total": 7
+      },
+      "transcript_only": {
+        "passed": 7,
+        "total": 7
+      }
+    },
+    "generalization": {
+      "trained": {
+        "passed": 9,
+        "total": 9
+      },
+      "restored": {
+        "passed": 9,
+        "total": 9
+      },
+      "no_teaching": {
+        "passed": 9,
+        "total": 9
+      },
+      "consolidation_disabled": {
+        "passed": 9,
+        "total": 9
+      },
+      "withdrawn": {
+        "passed": 9,
+        "total": 9
+      },
+      "transcript_only": {
+        "passed": 9,
+        "total": 9
+      }
+    },
+    "dialogue": {
+      "retrieval": {
+        "passed": 7,
+        "total": 7
+      },
+      "transfer": {
+        "passed": 6,
+        "total": 6
+      },
+      "withdrawn_control": {
+        "retrieval": {
+          "passed": 6,
+          "total": 6
+        },
+        "transfer": {
+          "passed": 5,
+          "total": 5
+        },
+        "passed": true
+      }
+    }
+  },
+  "migration_summary": {
+    "frozen_spec": "/home/matt/ozma/ocelot/data/curricula/qwen_persistent_profile_migration_spec_20261217.json",
+    "frozen_hashes": {
+      "live_pre_promotion_backup": "5d9ecf52a274b9853eeb66402af1fef2d9e18830a01116ffb939fbe7e3cf5a5c",
+      "trained_569": "8f73e373b4eb1a8b98f916d13366e7d87180662b1c1c3d805df0959a070f994e",
+      "strict_booted_614": "11253c64cb29efa6ad1944ec63749df13f9a1fcb20a8b0a79710f64e3afe8b5b",
+      "live_rules_sha256": "cc36064e1b6a731dd4202e51e41674a67f944613b84939cb4cb16ed4cc9b58c3",
+      "trained_rules_sha256": "95362a67837797fb2826aab1e1e3f64fab4d28a32505aa228fef130bdbc3fe19",
+      "strict_booted_rules_sha256": "9ff5b92e7af59d1ceb28f53fd8c5eb536698b396f694e3f41f149b994a255faf",
+      "live_profile_sha256": "3f590348be0dd390a40b3e3a60c9f42108c1569c78bf879be2350e8f0a64490d",
+      "trained_profile_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "dry_run_nodes_edges": [
+      107,
+      180
+    ],
+    "applied_nodes_edges": [
+      107,
+      180
+    ],
+    "dropped_external_edges": {
+      "grounded_in_ordinary_dialogue_message": 74,
+      "corrected_by_teacher_message": 1,
+      "responds_to_dialogue_failure_message": 2
+    },
+    "idempotent_second_run": [
+      0,
+      0
+    ],
+    "live_rules_sha256": "cc36064e1b6a731dd4202e51e41674a67f944613b84939cb4cb16ed4cc9b58c3",
+    "live_profile_sha256": "3f590348be0dd390a40b3e3a60c9f42108c1569c78bf879be2350e8f0a64490d"
+  },
+  "artifact_hashes": {
+    "baseline": "77607e9b2e67c7e7ff8b6e0fdb4ca7a34535fb60a9db6f430cbe5ee0065ff18e",
+    "baseline_panel": "551dcb6c729261997e42b7440ac0a352550c1376a2b225313fcf50602ab7e12a",
+    "dialogue": "c497a5cc12a763e60b10f06c629862cbb0b79897506baba0605aad7fd0235e82",
+    "dry_run": "3f4f66c147a987a0101d80b8fc4008e434e5b2e81f31fe189b3ecf26917f4c7a",
+    "generalization": "49b158d578084a489fa55b86ac4a56f623782005ff1ca091f2fb2725717dce27",
+    "idempotency": "7ee582e4b93182484c1cf56792abb705e4299a9dab1e11dbc2ad3f6717d34ab1",
+    "install": "6990cb57976e8fbee46f29830e028589584c58d105ba4ba95ace65a1ab0aa960",
+    "isolated_validation": "e02325585a018ce61c00b168feec1bef766a9b4f39f2ee08ea1ac6f7e316da53",
+    "migration": "313579a92f91bb2f59051b67fddfed806dfda9788bc83ad1981b3b2294b702f8",
+    "orchard": "1f03202b88186fa11a193ae73a7fbe8eae4b4ae3d6fcd4fda1a958a24c38edbb",
+    "pinned_promoted_live": "fda473daa562d42b8bf5f521a0858e5cb038c8f366336500929210552c9c9f9e",
+    "post_panel": "d611938d9b9395a834079a5e1048d0c41e3b7a96859b2d6ee35c79aed09ee7eb",
+    "pre_panel": "197ab9bb9c379c3f172861e619e0c381adcbd8f4a57185c93acdd992cc65dc2f",
+    "promotion_migration": "70c6166a14a24f567ad85fc65d13a76620d8647433a5b4d737da4cf81e969657",
+    "spec": "1ed25da8b922c50aadf505b4729ed5ad5fd8e5c9b2e2aae602338a51e53f790b"
+  },
+  "teacher_journals_after_install": [],
+  "cost": {
+    "manual_or_isolated_qwen_calls_this_continuation": 0,
+    "remaining_isolated_cycle_call_unused": 1,
+    "prior_cycle_calls": "29/30 used before this goal; 1 unused",
+    "autonomous_live_teacher_traffic_this_continuation": 0,
+    "stop_gate_maintained": true,
+    "no_new_teacher_journal_files_after_install": true,
+    "latest_teacher_journal_files": [
+      "teacher-213304-8bb64ec5391111de.jsonl"
+    ]
+  },
+  "reproduce": [
+    "python scripts/qwen_persistent_profile_migration.py characterize",
+    "python scripts/qwen_persistent_profile_migration.py migrate --live <live> --trained evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-trained.save --output <candidate> --report <report> --dry-run",
+    "python scripts/qwen_persistent_profile_migration.py migrate ... --idempotency-output <second>",
+    "python scripts/qwen_persistent_conversation_eval.py --trained-checkpoint <booted> --output <baseline-report>",
+    "python scripts/qwen_persistent_orchard_paraphrase_eval.py --trained <booted> --output <orchard-report> --workers 2",
+    "python scripts/qwen_persistent_paraphrase_generalization_eval.py --checkpoint <booted> --output <generalization-report> --workers 2",
+    "python scripts/qwen_persistent_live_dialogue_cycle.py --checkpoint <booted> --output <dialogue-report>",
+    "OCELOT_PANEL_WORKERS=2 python scripts/qwen_bulk_conversation_panel.py <pinned-checkpoint> --output <panel-report>",
+    "python scripts/qwen_persistent_profile_migration.py install-live --migrated <candidate> --checkpoints-dir <ckpt-dir> --backup-dir <backup-dir> --stop-marker <STOP>"
+  ]
+}

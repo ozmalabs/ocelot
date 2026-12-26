@@ -1,0 +1,227 @@
+{
+  "schema": "qwen_persistent_orchard_paraphrase.v1",
+  "frozen_at": "2026-12-17",
+  "purpose": "Frozen Qwen-free replay and fresh-domain checks for the natural orchard paraphrase acquisition. Observed orchard dialogue is development; fresh greenhouse, observatory and grain-barn cases are held out and were not shown to the teacher.",
+  "observed_dialogue": {
+    "split": "development",
+    "transcript": "evaluation/reports/qwen_persistent_cross_dialogue_20261217.json",
+    "transcript_sha256": "3d6ce0fa63bb8e13858877293a27121c67c8657a84991f4489a0e954d2ca7214",
+    "turn1_attitude": {
+      "holder": "Tessa",
+      "commitment": "belief",
+      "content_contains": "north store is safe"
+    },
+    "turn1_report": {
+      "holder": "Tessa",
+      "content_contains": "hold off until Hugo gets a chance to check the cooling unit",
+      "source_binding": "pronoun_inherits_previous_clause_subject"
+    },
+    "turn6_correction": {
+      "alignment": "unique_same_speaker_quoted_antecedent",
+      "target_turn": 4,
+      "source_turn": 6,
+      "prior_contains": "Hugo checking it too",
+      "revised_contains": "Maren should check it, not Hugo"
+    },
+    "queries": [
+      {
+        "id": "tessa_attitude",
+        "text": "What does Tessa think?",
+        "contains": ["Tessa", "north store is safe", "not independent confirmation"]
+      },
+      {
+        "id": "tessa_report",
+        "text": "Who reported that we should hold off until Hugo gets a chance to check the cooling unit?",
+        "contains": ["Tessa", "not independently verified"]
+      },
+      {
+        "id": "quoted_revision",
+        "text": "What did I revise about the cooling unit check?",
+        "contains": ["Maren should check it", "Hugo", "history"]
+      },
+      {
+        "id": "quoted_history",
+        "text": "What did I say before?",
+        "contains": ["Hugo checking it too", "history"]
+      }
+    ]
+  },
+  "fresh_cases": [
+    {
+      "id": "fresh_greenhouse_possessive_pronoun",
+      "split": "heldout",
+      "domain": "greenhouse",
+      "turns": [
+        "Bram's pretty sure the greenhouse vent is open, but he says we should close the shutters before the frost."
+      ],
+      "expected_attitudes": [
+        {
+          "holder": "Bram",
+          "commitment": "belief",
+          "content_contains": "greenhouse vent is open"
+        }
+      ],
+      "expected_reports": [
+        {
+          "holder": "Bram",
+          "content_contains": "close the shutters before the frost",
+          "source_binding": "pronoun_inherits_previous_clause_subject"
+        }
+      ],
+      "queries": [
+        {
+          "id": "attitude",
+          "text": "What does Bram think?",
+          "contains": ["Bram", "greenhouse vent is open", "not independent confirmation"]
+        },
+        {
+          "id": "report",
+          "text": "Who reported that we should close the shutters before the frost?",
+          "contains": ["Bram", "not independently verified"]
+        }
+      ]
+    },
+    {
+      "id": "fresh_observatory_possessive_pronoun",
+      "split": "heldout",
+      "domain": "observatory",
+      "turns": [
+        "Ines's pretty sure the observatory dome is locked, but she says we should ask the technician before opening the shutter."
+      ],
+      "expected_attitudes": [
+        {
+          "holder": "Ines",
+          "commitment": "belief",
+          "content_contains": "observatory dome is locked"
+        }
+      ],
+      "expected_reports": [
+        {
+          "holder": "Ines",
+          "content_contains": "ask the technician before opening the shutter",
+          "source_binding": "pronoun_inherits_previous_clause_subject"
+        }
+      ],
+      "queries": [
+        {
+          "id": "attitude",
+          "text": "What does Ines think?",
+          "contains": ["Ines", "observatory dome is locked", "not independent confirmation"]
+        },
+        {
+          "id": "report",
+          "text": "Who reported that we should ask the technician before opening the shutter?",
+          "contains": ["Ines", "not independently verified"]
+        }
+      ]
+    },
+    {
+      "id": "fresh_quoted_repair_unique",
+      "split": "heldout",
+      "domain": "grain_barn",
+      "turns": [
+        {
+          "speaker": "Sena",
+          "text": "I think we should store the grain in the river barn."
+        },
+        {
+          "speaker": "Sena",
+          "text": "The lanterns are by the door."
+        },
+        {
+          "speaker": "Sena",
+          "text": "I said earlier \"I think we should store the grain in the river barn\" — actually I meant we should store the grain in the hill barn."
+        }
+      ],
+      "expected_correction": {
+        "alignment": "unique_same_speaker_quoted_antecedent",
+        "target_turn": 1,
+        "source_turn": 3,
+        "prior_contains": "store the grain in the river barn",
+        "revised_contains": "store the grain in the hill barn"
+      },
+      "queries": [
+        {
+          "id": "revision",
+          "text": "What did I revise?",
+          "contains": ["store the grain in the hill barn", "history"]
+        },
+        {
+          "id": "historical",
+          "text": "What did I say before?",
+          "contains": ["store the grain in the river barn", "history"]
+        }
+      ]
+    },
+    {
+      "id": "fresh_quoted_repair_repeated_quote_abstains",
+      "split": "heldout",
+      "domain": "grain_barn",
+      "turns": [
+        {
+          "speaker": "Tarek",
+          "text": "I think we should store the grain in the river barn."
+        },
+        {
+          "speaker": "Tarek",
+          "text": "I think we should store the grain in the river barn."
+        },
+        {
+          "speaker": "Tarek",
+          "text": "I said earlier \"I think we should store the grain in the river barn\" — actually I meant we should store the grain in the hill barn."
+        }
+      ],
+      "expected_correction": null,
+      "expect_abstain_correction": true
+    },
+    {
+      "id": "fresh_quoted_repair_different_speaker_abstains",
+      "split": "heldout",
+      "domain": "grain_barn",
+      "turns": [
+        {
+          "speaker": "Priya",
+          "text": "I think we should store the grain in the river barn."
+        },
+        {
+          "speaker": "Oskar",
+          "text": "I said earlier \"I think we should store the grain in the river barn\" — actually I meant we should store the grain in the hill barn."
+        }
+      ],
+      "expected_correction": null,
+      "expect_abstain_correction": true
+    },
+    {
+      "id": "fresh_explicit_old_operation_control",
+      "split": "heldout",
+      "domain": "boathouse",
+      "turns": [
+        "Priya thinks the boathouse roof is sound, but says we should clear the snow before noon."
+      ],
+      "expected_reports": [
+        {
+          "holder": "Priya",
+          "content_contains": "clear the snow before noon",
+          "source_binding": "inherit_previous_clause_subject"
+        }
+      ],
+      "queries": [
+        {
+          "id": "report",
+          "text": "Who reported that we should clear the snow before noon?",
+          "contains": ["Priya"]
+        }
+      ]
+    },
+    {
+      "id": "fresh_plain_assertion_control",
+      "split": "heldout",
+      "domain": "boathouse",
+      "turns": [
+        "The boathouse roof is sound."
+      ],
+      "expect_no_attitudes": true,
+      "expect_no_reports": true
+    }
+  ]
+}

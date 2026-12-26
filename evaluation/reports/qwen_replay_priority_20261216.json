@@ -1,0 +1,195 @@
+{
+  "idle_epochs_per_arm": 64,
+  "training": [
+    "The blue tent sleeps four people.",
+    "The green shelter sleeps three hikers.",
+    "The orange pod sleeps two campers."
+  ],
+  "held_out": "A silver cabin sleeps three. Five hikers need beds. What should we consider?",
+  "seeds": [
+    "affective_state_core",
+    "dual_process_core",
+    "default_mode_core",
+    "episodic_working_memory_core",
+    "consolidation_scheduler"
+  ],
+  "arms": [
+    {
+      "zero_fill": [],
+      "attributes_added": {},
+      "conflicting_claim": false,
+      "selection_counts": {
+        "legacy_message_episode": 16
+      },
+      "support_after_reload": [],
+      "held_out_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "zero_fill": [
+        "surprise"
+      ],
+      "attributes_added": {
+        "surprise": 3
+      },
+      "conflicting_claim": false,
+      "selection_counts": {
+        "episodic_working_memory_v1": 13,
+        "legacy_message_episode": 3
+      },
+      "support_after_reload": [
+        {
+          "schemas": [
+            "attributed_conversation_utterance.v1"
+          ],
+          "support_count": 13.0,
+          "distinct_episodes": 3
+        }
+      ],
+      "held_out_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "zero_fill": [
+        "value"
+      ],
+      "attributes_added": {
+        "value": 3
+      },
+      "conflicting_claim": false,
+      "selection_counts": {
+        "legacy_message_episode": 16
+      },
+      "support_after_reload": [],
+      "held_out_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "zero_fill": [
+        "replay_count"
+      ],
+      "attributes_added": {
+        "replay_count": 3
+      },
+      "conflicting_claim": false,
+      "selection_counts": {
+        "legacy_message_episode": 16
+      },
+      "support_after_reload": [],
+      "held_out_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "zero_fill": [
+        "surprise",
+        "value"
+      ],
+      "attributes_added": {
+        "surprise": 3,
+        "value": 3
+      },
+      "conflicting_claim": false,
+      "selection_counts": {
+        "episodic_working_memory_v1": 13,
+        "legacy_message_episode": 3
+      },
+      "support_after_reload": [
+        {
+          "schemas": [
+            "attributed_conversation_utterance.v1"
+          ],
+          "support_count": 13.0,
+          "distinct_episodes": 3
+        }
+      ],
+      "held_out_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "zero_fill": [
+        "surprise",
+        "replay_count"
+      ],
+      "attributes_added": {
+        "surprise": 3,
+        "replay_count": 3
+      },
+      "conflicting_claim": false,
+      "selection_counts": {
+        "episodic_working_memory_v1": 13,
+        "legacy_message_episode": 3
+      },
+      "support_after_reload": [
+        {
+          "schemas": [
+            "attributed_conversation_utterance.v1"
+          ],
+          "support_count": 13.0,
+          "distinct_episodes": 3
+        }
+      ],
+      "held_out_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "zero_fill": [
+        "value",
+        "replay_count"
+      ],
+      "attributes_added": {
+        "value": 3,
+        "replay_count": 3
+      },
+      "conflicting_claim": false,
+      "selection_counts": {
+        "legacy_message_episode": 16
+      },
+      "support_after_reload": [],
+      "held_out_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "zero_fill": [
+        "surprise",
+        "value",
+        "replay_count"
+      ],
+      "attributes_added": {
+        "surprise": 3,
+        "value": 3,
+        "replay_count": 3
+      },
+      "conflicting_claim": false,
+      "selection_counts": {
+        "episodic_working_memory_v1": 13,
+        "legacy_message_episode": 3
+      },
+      "support_after_reload": [
+        {
+          "schemas": [
+            "attributed_conversation_utterance.v1"
+          ],
+          "support_count": 13.0,
+          "distinct_episodes": 3
+        }
+      ],
+      "held_out_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "zero_fill": [
+        "surprise"
+      ],
+      "attributes_added": {
+        "surprise": 4
+      },
+      "conflicting_claim": true,
+      "selection_counts": {
+        "episodic_working_memory_v1": 12,
+        "legacy_message_episode": 4
+      },
+      "support_after_reload": [
+        {
+          "schemas": [
+            "attributed_conversation_utterance.v1"
+          ],
+          "support_count": 12.0,
+          "distinct_episodes": 4
+        }
+      ],
+      "held_out_reply": "ERROR: no communicative response could be generated."
+    }
+  ]
+}

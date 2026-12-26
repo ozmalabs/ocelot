@@ -86,6 +86,11 @@ def _is_grounded_ordinary_derivative(low: str, substrate=None) -> bool:
     """Reject a productive-affix reading when a grounded base explains it."""
     if _grounded_vocabulary_entry(low, substrate):
         return True
+    # The bundled sense table also covers ordinary nouns missing from the
+    # compact conversational vocabulary and the optional Wiktionary slab.
+    from domains import wordnet_table
+    if wordnet_table.available() and wordnet_table.synsets(low):
+        return True
     candidates = []
     # English -ability/-ibility commonly derives from a held adjective whose
     # spelling is not recoverable by simply stripping -ity (capable ->

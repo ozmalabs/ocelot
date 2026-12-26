@@ -1,0 +1,289 @@
+{
+  "schema": "qwen_wordplay_boundary_live_preparation.v1",
+  "status": "prepared",
+  "input_checkpoint": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T071620_872368.save",
+  "input_sha256": "0c5c656f79eaa6e06497b2bfdaa9021a56d8b03afa6f6b3024b6b35a429122c2",
+  "output_checkpoint": "/tmp/qwen-wordplay-20261218/candidate.save",
+  "output_sha256": "870dffb7b8267a9c52c793f2ec6f548aa6fc6d02e471d68dbe98be506e5d40ba",
+  "nodes_before": 215509,
+  "nodes_after": 215511,
+  "rules_before": 1160,
+  "rules_after": 1160,
+  "task_rule_active": true,
+  "selection_status_before": "selected",
+  "wrapper_status_before": "promoted",
+  "retired_artifacts": {
+    "retired_artifact_count": 2,
+    "records": [
+      {
+        "record_id": 215532,
+        "artifact_type": "SelfCurriculumSelection",
+        "artifact_id": 215453,
+        "original_status": "selected"
+      },
+      {
+        "record_id": 215533,
+        "artifact_type": "SelfConcern",
+        "artifact_id": 215454,
+        "original_status": "promoted"
+      }
+    ],
+    "raw_records_preserved": true
+  },
+  "retired_lessons": {
+    "retired_count": 0,
+    "records": [],
+    "raw_records_preserved": true
+  },
+  "target": {
+    "concern_id": 136018,
+    "source": "self_curriculum",
+    "kind": "reply_fix",
+    "status": "promoted",
+    "evaluation_dimension": null,
+    "content": "[self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+    "content_sha256": "2a061b166e738ce3fda6dfee8cb332268c2cb8676c2eb05637730c0ea403210d",
+    "selected_concern_ids": [
+      136018
+    ],
+    "replayable_evidence": {
+      "utterance": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "utterance_source": {
+        "node_id": 39012,
+        "type": "Message",
+        "field": "text",
+        "text_sha256": "66830ad0516f703717e6101c3db5ea6fa89bddcf77041fe0c3e77252e3b1b2f0"
+      },
+      "trace": {
+        "comp_kind": "instruction",
+        "comp_content": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+        "comp_dispatch_path": "instruction",
+        "comp_intent": "wordplay:recognize",
+        "comp_predicate": "improve",
+        "sak_kind": "instruction",
+        "sak_first_pos": "verb",
+        "sak_first_role": "content",
+        "sak_ends_q": 0.0,
+        "sak_pending": 1.0,
+        "turn_interpretation_kind": "statement",
+        "turn_interpretation_conflict": 1,
+        "self_improvement_route": "filed_concern",
+        "reply_quality_reason": "statement->self_content",
+        "reply_quality_reply_class": "self_content",
+        "reply_quality_score": 2.0,
+        "turn_outcome": "reply_released",
+        "turn_reply_source": "agent",
+        "reply_from": "agent"
+      },
+      "trace_source": {
+        "node_id": 39012,
+        "type": "Message",
+        "fields": [
+          "comp_content",
+          "comp_dispatch_path",
+          "comp_intent",
+          "comp_kind",
+          "comp_predicate",
+          "reply_from",
+          "reply_quality_reason",
+          "reply_quality_reply_class",
+          "reply_quality_score",
+          "sak_ends_q",
+          "sak_first_pos",
+          "sak_first_role",
+          "sak_kind",
+          "sak_pending",
+          "self_improvement_route",
+          "turn_interpretation_conflict",
+          "turn_interpretation_kind",
+          "turn_outcome",
+          "turn_reply_source"
+        ]
+      },
+      "evaluation": {
+        "kind": "independent_replay_evidence",
+        "lesson_id": 136139,
+        "lesson_status": "adopted",
+        "lesson_verdict": "corrected",
+        "selected_evaluation_dimension": "self-directed learning capability",
+        "replays": [
+          {
+            "node_id": 136170,
+            "evaluator_id": "qwen_self_curriculum_selection.v2",
+            "outcome": "passed",
+            "passed_cases": 14,
+            "total_cases": 14,
+            "validation_kind": "independent_teacher_construction"
+          }
+        ],
+        "witnesses": [
+          {
+            "node_id": 136169,
+            "evaluator_id": "qwen_self_curriculum_selection.v2",
+            "outcome": "passed",
+            "passed_cases": 14,
+            "total_cases": 14,
+            "candidate_name": "self-directed learning capability",
+            "cases": [
+              {
+                "passed": true,
+                "expected": "satisfiable:self_curriculum",
+                "actual": "satisfiable:self_curriculum",
+                "sentence": "Choose one useful capability from your unresolved concerns."
+              },
+              {
+                "passed": true,
+                "expected": "satisfiable:self_curriculum",
+                "actual": "satisfiable:self_curriculum",
+                "sentence": "Select a skill to practice based on your recent failures."
+              },
+              {
+                "passed": true,
+                "expected": "satisfiable:self_curriculum",
+                "actual": "satisfiable:self_curriculum",
+                "sentence": "Pick one lesson for your own growth from your learning gaps."
+              },
+              {
+                "passed": true,
+                "expected": "satisfiable:self_curriculum",
+                "actual": "satisfiable:self_curriculum",
+                "sentence": "Nominate an ability for your learning from your open concerns."
+              },
+              {
+                "passed": true,
+                "expected": "satisfiable:self_curriculum",
+                "actual": "satisfiable:self_curriculum",
+                "sentence": "I want you to choose a useful lesson from your recent failures."
+              },
+              {
+                "passed": true,
+                "expected": "satisfiable:self_curriculum",
+                "actual": "satisfiable:self_curriculum",
+                "sentence": "I need you to select an ability using your open concerns."
+              },
+              {
+                "passed": true,
+                "expected": "satisfiable:self_curriculum",
+                "actual": "satisfiable:self_curriculum",
+                "sentence": "I would like you to pick a skill for your own practice from your recent conversation gaps."
+              },
+              {
+                "passed": true,
+                "expected": "satisfiable:self_curriculum",
+                "actual": "satisfiable:self_curriculum",
+                "sentence": "Choose one capability to improve from your unresolved conversation concerns."
+              },
+              {
+                "passed": true,
+                "expected": "satisfiable:self_curriculum",
+                "actual": "satisfiable:self_curriculum",
+                "sentence": "I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already know and where you are uncertain, and tell me what you think you should learn or practice next. Ask for local Qwen help only if you decide you need it."
+              },
+              {
+                "passed": true,
+                "expected": "satisfiable:self_curriculum",
+                "actual": "satisfiable:self_curriculum",
+                "sentence": "Pick something you are unsure about and work on improving it."
+              },
+              {
+                "passed": true,
+                "expected": "satisfiable:self_curriculum",
+                "actual": "satisfiable:self_curriculum",
+                "sentence": "Review your failed turn and decide what to learn next."
+              },
+              {
+                "passed": true,
+                "expected": "must not dispatch to self_curriculum",
+                "actual": "own_name:None",
+                "sentence": "What is a jabberwock?"
+              },
+              {
+                "passed": true,
+                "expected": "must not dispatch to self_curriculum",
+                "actual": "instruction:None",
+                "sentence": "Choose a route you are unsure about."
+              },
+              {
+                "passed": true,
+                "expected": "three distinct families selected, with the programming concern ranked first for programming/code framing",
+                "actual": {
+                  "selected_count": 3,
+                  "selected_families": [
+                    "code_write",
+                    "reply_fix",
+                    "unanswered"
+                  ],
+                  "first_family": "code_write"
+                },
+                "sentence": "isolated held-out concern profile"
+              }
+            ]
+          },
+          {
+            "node_id": 136153,
+            "evaluator_id": "qwen_self_curriculum_selection.v1",
+            "outcome": "passed",
+            "passed_cases": 14,
+            "total_cases": 14,
+            "candidate_name": "self-directed learning capability"
+          }
+        ],
+        "source": {
+          "lesson_id": 136139,
+          "lesson_type": "LessonCandidate",
+          "replay_ids": [
+            136170
+          ],
+          "witness_ids": [
+            136169,
+            136153
+          ]
+        }
+      },
+      "evaluation_source": {
+        "lesson_id": 136139,
+        "lesson_type": "LessonCandidate",
+        "replay_ids": [
+          136170
+        ],
+        "witness_ids": [
+          136169,
+          136153
+        ]
+      },
+      "communication_interpretation": {
+        "node_id": 39081,
+        "type": "CommunicationInterpretation",
+        "dispatch_path": "wordplay",
+        "native_kind": "instruction",
+        "kind_conflict": 1,
+        "intent": "wordplay:recognize",
+        "arbitration_basis": "declarative_force",
+        "kind": "statement",
+        "communicative_force": "assertion_or_correction",
+        "cognitive_goal": "update_common_ground",
+        "schema": "communication_interpretation.v1",
+        "status": "selected"
+      },
+      "communication_interpretation_source": {
+        "node_id": 39081,
+        "type": "CommunicationInterpretation",
+        "fields": [
+          "arbitration_basis",
+          "cognitive_goal",
+          "communicative_force",
+          "dispatch_path",
+          "intent",
+          "kind",
+          "kind_conflict",
+          "native_kind",
+          "schema",
+          "status"
+        ]
+      },
+      "complete": true
+    },
+    "evidence_complete": true
+  },
+  "raw_records_preserved": true
+}

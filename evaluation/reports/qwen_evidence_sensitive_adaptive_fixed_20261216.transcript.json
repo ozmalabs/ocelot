@@ -1,0 +1,82 @@
+{
+  "trial": "adaptive_primary",
+  "requested_exchanges": 5,
+  "completed_exchanges": 5,
+  "dialogue": [
+    {
+      "exchange": 1,
+      "partner_utterance": "So the notes say Kora's glim is four guests — want to check whether that's right before we build the trip around it?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 233,
+          "completion_tokens": 45
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "ae59d9f25e37cb957394f0dd67a514acbe0c5e9f26275a861ec400282973970f",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "exchange": 2,
+      "partner_utterance": "Hmm, I think I lost your reply there — anyway, my question stands: do you trust the \"four\" for Kora, or should we double-check that number before we plan?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 278,
+          "completion_tokens": 107
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "9b05163eaa7e4480fd379683bcbbbf1d5a22123a9ed8e4a4f16416bc75116d8a",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "I don't have a grounded meaning for 'four' yet. Are you asking about a confirmed use, or suggesting one?"
+    },
+    {
+      "exchange": 3,
+      "partner_utterance": "Fair enough — I'm reading \"glim\" as the group's shorthand for sleeping capacity, so the note \"Kora sleeps four\" is what I'm working from. Have you seen it used that way before, or is it new to you too?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 353,
+          "completion_tokens": 96
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "092b5978305b3e2edb98b579d0ca2a5a10d1e3b38d72b129707e206bc7baccaf",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?"
+    },
+    {
+      "exchange": 4,
+      "partner_utterance": "I'm taking it as the group's existing shorthand for capacity, but if you've never seen it used, tell me and I'll stop leaning on it.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 443,
+          "completion_tokens": 53
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "1d4963ad67b50da46b716bfdf2cf4b03f96cdbca9a754386c431c454b564695d",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated."
+    },
+    {
+      "exchange": 5,
+      "partner_utterance": "Let's park the word then and just use plain numbers: the notes give Kora four, Mira six, and Pavo three, so ten beds in total if all three are free that night.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 497,
+          "completion_tokens": 58
+        },
+        "finish_reason": "stop",
+        "prompt_sha256": "06af661aed3d83538bef260cdd827b67bcc339afc625565a6faa1a0235a3d920",
+        "generation_count": 1
+      },
+      "jabberwock_reply": "I am checking whether this is an instruction before acting."
+    }
+  ]
+}

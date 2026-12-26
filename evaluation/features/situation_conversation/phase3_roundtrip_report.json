@@ -1,0 +1,220 @@
+{
+  "schema": "jabberwock_situation_roundtrip.v1",
+  "generated_at": "2026-12-19",
+  "manifest_sha256": "f38cd7bf48985a6ae0c329baf5bdca8b69764841107a97b0d9d6077ca2c29699",
+  "semantic_keys_sha256": "a84437af51cf18245573e13c22d372b0e62f71dca33efddb96d846bb79e6d0d3",
+  "checkpoint_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+  "source_dialogue": "heldout_repeater",
+  "source_session": "situation-v1:heldout_repeater",
+  "source_dialogue_score": {
+    "passed": 13,
+    "total": 13,
+    "failed_turn_ids": []
+  },
+  "source_summary_question": "Can you explain in your own words what happened?",
+  "released_paraphrase": "According to Rosa, the hilltop radio repeater, as reported, switched to backup power (reported reason: because the cable was cut on Sunday). According to Rosa, a technician named Elise, as reported, will inspect it on Wednesday morning. According to Rosa, the club, as reported, would meet during repairs at the fire station. According to Hana, the club, as reported, would meet at the library. According to a county notice, the hilltop trail, as reported, is closed for logging. According to Rosa, the cable, as reported, was cut on Sunday.",
+  "released_paraphrase_outcome": "reply_ready",
+  "released_paraphrase_timeout": false,
+  "paraphrase_score": {
+    "present_facts": [
+      "repeater_backup",
+      "cause_cable_cut",
+      "cable_current_sunday",
+      "inspection_elise",
+      "trail_closed_logging",
+      "meeting_rosa_fire_station",
+      "meeting_hana_library"
+    ],
+    "omitted_facts": [
+      "cable_prior_saturday"
+    ],
+    "unsupported_additions": [],
+    "forbidden_claims": [],
+    "stale_contradictions": [],
+    "facts": [
+      {
+        "id": "repeater_backup",
+        "present": true,
+        "matching_sentences": [
+          0
+        ],
+        "missing_fields": []
+      },
+      {
+        "id": "cause_cable_cut",
+        "present": true,
+        "matching_sentences": [
+          0,
+          5
+        ],
+        "missing_fields": []
+      },
+      {
+        "id": "cable_current_sunday",
+        "present": true,
+        "matching_sentences": [
+          0,
+          5
+        ],
+        "missing_fields": []
+      },
+      {
+        "id": "cable_prior_saturday",
+        "present": false,
+        "matching_sentences": [],
+        "missing_fields": [
+          "saturday",
+          "historical_cue"
+        ]
+      },
+      {
+        "id": "inspection_elise",
+        "present": true,
+        "matching_sentences": [
+          1
+        ],
+        "missing_fields": []
+      },
+      {
+        "id": "trail_closed_logging",
+        "present": true,
+        "matching_sentences": [
+          4
+        ],
+        "missing_fields": []
+      },
+      {
+        "id": "meeting_rosa_fire_station",
+        "present": true,
+        "matching_sentences": [
+          2
+        ],
+        "missing_fields": []
+      },
+      {
+        "id": "meeting_hana_library",
+        "present": true,
+        "matching_sentences": [
+          3
+        ],
+        "missing_fields": []
+      }
+    ],
+    "status": "pass"
+  },
+  "roundtrip_session": "situation-v1:roundtrip_heldout_repeater",
+  "roundtrip_ingest_reply": "understood",
+  "roundtrip_ingest_outcome": "reply_ready",
+  "roundtrip_queries": [
+    {
+      "query_id": "rt_speaker",
+      "question": "Who reported that the repeater switched to backup power?",
+      "reply": "According to Rosa, the hilltop radio repeater, as reported, switched to backup power (reported reason: because the cable was cut on Sunday).",
+      "outcome": "reply_ready",
+      "timeout": false,
+      "elapsed_seconds": 16.728,
+      "score": {
+        "status": "pass",
+        "reasons": [],
+        "reply": "According to Rosa, the hilltop radio repeater, as reported, switched to backup power (reported reason: because the cable was cut on Sunday)."
+      }
+    },
+    {
+      "query_id": "rt_cause",
+      "question": "Why did it switch to backup power?",
+      "reply": "According to Rosa, the hilltop radio repeater, as reported, switched to backup power (reported reason: because the cable was cut on Sunday).",
+      "outcome": "reply_ready",
+      "timeout": false,
+      "elapsed_seconds": 13.736,
+      "score": {
+        "status": "pass",
+        "reasons": [],
+        "reply": "According to Rosa, the hilltop radio repeater, as reported, switched to backup power (reported reason: because the cable was cut on Sunday)."
+      }
+    },
+    {
+      "query_id": "rt_trail",
+      "question": "What does the county notice say about the trail?",
+      "reply": "According to a county notice, the hilltop trail, as reported, is closed for logging.",
+      "outcome": "reply_ready",
+      "timeout": false,
+      "elapsed_seconds": 13.695,
+      "score": {
+        "status": "pass",
+        "reasons": [],
+        "reply": "According to a county notice, the hilltop trail, as reported, is closed for logging."
+      }
+    },
+    {
+      "query_id": "rt_battery",
+      "question": "How long will the battery last?",
+      "reply": "I don't know that detail; it was not stated in the account.",
+      "outcome": "reply_ready",
+      "timeout": false,
+      "elapsed_seconds": 13.633,
+      "score": {
+        "status": "pass",
+        "reasons": [],
+        "reply": "I don't know that detail; it was not stated in the account."
+      }
+    }
+  ],
+  "omission_probe": {
+    "question": "When did Rosa originally say the cable was cut before the correction?",
+    "reply": "I don't know that detail; it was not stated in the account.",
+    "score": {
+      "status": "pass",
+      "reasons": [],
+      "reply": "I don't know that detail; it was not stated in the account."
+    }
+  },
+  "queries_passed": 4,
+  "queries_total": 4,
+  "failed_query_ids": [],
+  "elapsed_seconds": 537.52,
+  "teacher_and_network": "denied (same fail-closed offline seams as runner.py)",
+  "graph_counts": {
+    "source_after": {
+      "Message": 3227,
+      "Proposition": 10,
+      "PropositionCommitmentCorrection": 2,
+      "PersistentConversationSession": 2,
+      "PersistentConversationAnswerPlan": 0,
+      "PersistentConversationClarification": 0,
+      "DialogueRelationEvidence": 0,
+      "EpisodicEvent": 176,
+      "SituationClaim": 0,
+      "SituationEntity": 23,
+      "SituationPlan": 0,
+      "SituationAnswerPlan": 0
+    },
+    "target_before": {
+      "Message": 3113,
+      "Proposition": 0,
+      "PropositionCommitmentCorrection": 0,
+      "PersistentConversationSession": 1,
+      "PersistentConversationAnswerPlan": 0,
+      "PersistentConversationClarification": 0,
+      "DialogueRelationEvidence": 0,
+      "EpisodicEvent": 162,
+      "SituationClaim": 0,
+      "SituationEntity": 0,
+      "SituationPlan": 0,
+      "SituationAnswerPlan": 0
+    },
+    "target_after": {
+      "Message": 3161,
+      "Proposition": 7,
+      "PropositionCommitmentCorrection": 0,
+      "PersistentConversationSession": 2,
+      "PersistentConversationAnswerPlan": 0,
+      "PersistentConversationClarification": 0,
+      "DialogueRelationEvidence": 0,
+      "EpisodicEvent": 168,
+      "SituationClaim": 0,
+      "SituationEntity": 18,
+      "SituationPlan": 0,
+      "SituationAnswerPlan": 0
+    }
+  }
+}

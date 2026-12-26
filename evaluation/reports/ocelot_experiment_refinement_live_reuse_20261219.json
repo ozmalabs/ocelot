@@ -1,0 +1,1470 @@
+{
+  "all_checks_pass": true,
+  "checks": [
+    {
+      "detail": {
+        "first": {
+          "after_rule_count": 62,
+          "before_rule_count": 53,
+          "checkpoint_sha256": "03697b9cc79dd3ce84fb4a4fc2be6c02d7d4d47acf949a7765fba726e5cd270f",
+          "committed": true,
+          "expected_rules": 9,
+          "generation": 3,
+          "previous_generation": 2,
+          "rules_active": 9,
+          "seed_sha256": "af9f9212066b479e66ab9c3cc340a4d7b1efc102ada0e27358d0557193aa4d74",
+          "status": "migrated"
+        },
+        "lease_guard_code": 2,
+        "remigrate": {
+          "committed": true,
+          "generation": 5,
+          "rules_active": 9,
+          "status": "migrated"
+        },
+        "rollback": {
+          "code": 0,
+          "rolled_back_adopted_methods": 1,
+          "rolled_back_rules": 53,
+          "status": "rolled_back",
+          "to_generation": 2,
+          "verified_rules": 62
+        },
+        "second_idempotent": {
+          "already_installed": true,
+          "checkpoint_sha256": "03697b9cc79dd3ce84fb4a4fc2be6c02d7d4d47acf949a7765fba726e5cd270f",
+          "committed": false,
+          "generation": 3,
+          "rules_active": 9,
+          "status": "idle"
+        },
+        "stop_guard_code": 4
+      },
+      "name": "migration_additive_idempotent_and_rollback",
+      "ok": true
+    },
+    {
+      "detail": {
+        "lease_code": 2,
+        "stop_code": 4
+      },
+      "name": "migration_stop_and_lease_guards",
+      "ok": true
+    },
+    {
+      "detail": {
+        "gamma": {
+          "admissible": 24,
+          "bad": 0,
+          "checked": 24
+        },
+        "methods": 2,
+        "rules": 62
+      },
+      "name": "migrated_live_copy_state_loads_with_62_rules",
+      "ok": true
+    },
+    {
+      "detail": {
+        "checkpoint_sha_unchanged": true,
+        "code": 0,
+        "command_meta": {
+          "cwd_is_repo": true,
+          "env_ozma_seed_persist_disabled": true,
+          "env_pythonpath_set": true,
+          "flags": [
+            "--state",
+            "--worker-state",
+            "--curiosity-state",
+            "--experiments-state",
+            "--source-root",
+            "--max-forks-per-run",
+            "--once"
+          ],
+          "heldout_key_arg_present": false,
+          "service_source": "deploy/ocelot-autonomous-experiment-refinement.service.d/live.conf",
+          "service_source_sha256": "a4c30d36cac1f039b7bf2c9b035bf4f872aa1db132c94a93727520e0ea944091"
+        },
+        "forks": 0,
+        "generation": 3,
+        "generation_unchanged": true,
+        "heldout": [],
+        "heldout_key": "",
+        "idle": true,
+        "status": "idle"
+      },
+      "name": "exact_production_no_heldout_key_and_live_copy_idle_zero_forks",
+      "ok": true
+    },
+    {
+      "detail": {
+        "decision": {
+          "calibration_cost_probes": 10,
+          "decision_key": "live_reuse:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form:method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+          "design_candidates_total": 6,
+          "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+          "design_observations_at_selection": 0,
+          "disjoint_evidence": 1.0,
+          "evidence_first": "design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form",
+          "evidence_second": "design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+          "guard_cost_probes": 5,
+          "matched_candidates": 4,
+          "method_fixed_count": 13,
+          "method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+          "method_status": "adopted",
+          "operation_key": "op:plain_later_form",
+          "phase": "pre_measurement",
+          "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "provenance": "graph_method_guided_real_reuse",
+          "response_free_pre_measurement": 1.0,
+          "scoring_cost_probes": 1,
+          "selection_basis": "covers_calibrated_signature_only",
+          "status": "chosen",
+          "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f"
+        },
+        "problem": {
+          "family_key": "temporal_multiturn_short",
+          "guards_complete": 1.0,
+          "guards_ok": 1.0,
+          "live_reuse_gain": 1.0,
+          "live_reuse_method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+          "live_reuse_outcome_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+          "live_reuse_status": "completed",
+          "plan_key": "plan:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "probe_kind": "trace_temporal",
+          "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "scope": "real",
+          "scoring_observed": 1.0,
+          "scoring_token_false_positive": 1.0,
+          "selected_design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+          "selection_status": "selected_by_method_measured",
+          "status": "ready",
+          "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+          "trace_verified": 1.0,
+          "worker_generation": 4.0,
+          "worker_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139"
+        },
+        "run": {
+          "code": 0,
+          "command_meta": {
+            "cwd_is_repo": true,
+            "env_ozma_seed_persist_disabled": true,
+            "env_pythonpath_set": true,
+            "flags": [
+              "--state",
+              "--worker-state",
+              "--curiosity-state",
+              "--experiments-state",
+              "--source-root",
+              "--max-forks-per-run",
+              "--once"
+            ],
+            "heldout_key_arg_present": false,
+            "service_source": "deploy/ocelot-autonomous-experiment-refinement.service.d/live.conf",
+            "service_source_sha256": "a4c30d36cac1f039b7bf2c9b035bf4f872aa1db132c94a93727520e0ea944091"
+          },
+          "committed": true,
+          "forks": 17,
+          "generation": 5,
+          "heldout": [],
+          "heldout_key": "",
+          "status": "committed"
+        },
+        "selected_design_method_key_matches_adopted": true,
+        "target": {
+          "disjoint_from_evidence": true,
+          "evidence_problem_keys": [
+            "problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1",
+            "problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648"
+          ],
+          "evidence_subjects": [
+            "subj:13afab7793141117c026bf7851a5ac44",
+            "subj:4f937660117978cf3ebd23cb3fd54f55"
+          ],
+          "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "removed_nodes": {
+            "CalibrationProbe": 10,
+            "GuardProbe": 5,
+            "ProbeDesign": 6,
+            "ProbeObservation": 22,
+            "RefinementProblem": 1,
+            "ScoringProbe": 1
+          },
+          "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+          "target_problem_in_evidence": false,
+          "target_subject_in_evidence": false
+        }
+      },
+      "name": "fresh_real_mode_leave_one_out_uses_retained_method_without_heldout",
+      "ok": true
+    },
+    {
+      "detail": {
+        "decision": {
+          "calibration_cost_probes": 10,
+          "decision_key": "live_reuse:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form:method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+          "design_candidates_total": 6,
+          "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+          "design_observations_at_selection": 0,
+          "disjoint_evidence": 1.0,
+          "evidence_first": "design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form",
+          "evidence_second": "design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+          "guard_cost_probes": 5,
+          "matched_candidates": 4,
+          "method_fixed_count": 13,
+          "method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+          "method_status": "adopted",
+          "operation_key": "op:plain_later_form",
+          "phase": "pre_measurement",
+          "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "provenance": "graph_method_guided_real_reuse",
+          "response_free_pre_measurement": 1.0,
+          "scoring_cost_probes": 1,
+          "selection_basis": "covers_calibrated_signature_only",
+          "status": "chosen",
+          "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f"
+        },
+        "observations_by_kind": {
+          "calibration": 10,
+          "design": 1,
+          "guard": 5,
+          "scoring": 1
+        },
+        "unselected": [
+          "deferred_unselected_by_method",
+          "deferred_unselected_by_method",
+          "deferred_unselected_by_method",
+          "deferred_unselected_by_method",
+          "deferred_unselected_by_method"
+        ]
+      },
+      "name": "first_method_guided_choice_before_any_candidate_response",
+      "ok": true
+    },
+    {
+      "detail": {
+        "disjoint_from_evidence": true,
+        "evidence_problem_keys": [
+          "problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1",
+          "problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648"
+        ],
+        "evidence_subjects": [
+          "subj:13afab7793141117c026bf7851a5ac44",
+          "subj:4f937660117978cf3ebd23cb3fd54f55"
+        ],
+        "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+        "removed_nodes": {
+          "CalibrationProbe": 10,
+          "GuardProbe": 5,
+          "ProbeDesign": 6,
+          "ProbeObservation": 22,
+          "RefinementProblem": 1,
+          "ScoringProbe": 1
+        },
+        "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+        "target_problem_in_evidence": false,
+        "target_subject_in_evidence": false
+      },
+      "name": "strict_disjoint_evidence_no_circularity_or_same_problem_reuse",
+      "ok": true
+    },
+    {
+      "detail": {
+        "decision_costs": {
+          "calibration_cost_probes": 10,
+          "design_observations_at_selection": 0,
+          "guard_cost_probes": 5,
+          "scoring_cost_probes": 1
+        },
+        "forks": 17,
+        "observations_by_kind": {
+          "calibration": 10,
+          "design": 1,
+          "guard": 5,
+          "scoring": 1
+        }
+      },
+      "name": "calibration_and_guard_scoring_cost_paid_before_design_choice",
+      "ok": true
+    },
+    {
+      "detail": {
+        "scoring_token_false_positive": 1.0,
+        "selected_design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+        "selected_scoring": {
+          "discriminating": 1.0,
+          "exact_pass": 1.0,
+          "false_positive": 0.0,
+          "scoring_mode": "exact",
+          "scoring_specific": 1.0
+        }
+      },
+      "name": "independent_non_leaking_scoring_and_guards",
+      "ok": true
+    },
+    {
+      "detail": {
+        "feedback_eligible_diagnoses": 0,
+        "handoffs": 0,
+        "outbox_records": 0,
+        "prior_outcomes": {
+          "outcomes_after": 24,
+          "outcomes_before": 24,
+          "quarantined_after": 12,
+          "quarantined_before": 12,
+          "unchanged_prior_outcomes": true
+        }
+      },
+      "name": "prior_quarantines_preserved_and_no_speculative_handoff",
+      "ok": true
+    },
+    {
+      "detail": {
+        "checkpoint_sha_same": true,
+        "code": 0,
+        "decision_preserved": true,
+        "forks": 0,
+        "generation": 5,
+        "generation_same_as_after_run": true,
+        "idle": true,
+        "methods_preserved": true,
+        "observations_count_preserved": true,
+        "outbox_ledger_preserved": true,
+        "problem_preserved": true,
+        "status": "idle"
+      },
+      "name": "restart_ledger_preservation_and_zero_fork_repeat",
+      "ok": true
+    },
+    {
+      "detail": {
+        "control_code": 0,
+        "decisions": 0,
+        "designs_untouched": true,
+        "observations_by_kind": {
+          "calibration": 10,
+          "guard": 5,
+          "scoring": 1
+        },
+        "problem": {
+          "family_key": "temporal_multiturn_short",
+          "guards_complete": 1.0,
+          "guards_ok": 1.0,
+          "live_reuse_gain": null,
+          "live_reuse_method_key": null,
+          "live_reuse_outcome_key": null,
+          "live_reuse_status": "deferred_no_method",
+          "plan_key": "plan:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "probe_kind": "trace_temporal",
+          "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "scope": "real",
+          "scoring_observed": 1.0,
+          "scoring_token_false_positive": 1.0,
+          "selected_design_key": null,
+          "selection_status": "deferred_no_adopted_method",
+          "status": "ready",
+          "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+          "trace_verified": 1.0,
+          "worker_generation": 4.0,
+          "worker_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139"
+        },
+        "repeat": {
+          "code": 0,
+          "forks_this_cycle": 0,
+          "generation": 6,
+          "idle": true,
+          "status": "idle"
+        },
+        "run": {
+          "code": 0,
+          "committed": true,
+          "forks_this_cycle": 16,
+          "generation": 6,
+          "status": "committed"
+        }
+      },
+      "name": "no_method_deferred_without_measuring_any_design",
+      "ok": true
+    },
+    {
+      "detail": {
+        "control_code": 0,
+        "decision": {
+          "calibration_cost_probes": 10,
+          "decision_key": "live_reuse:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:order_swap_quoted_later:method:derived_competing_failure:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:order_swap_quoted_later:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:order_swap_quoted_later",
+          "design_candidates_total": 6,
+          "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:order_swap_quoted_later",
+          "design_observations_at_selection": 0,
+          "disjoint_evidence": 1.0,
+          "evidence_first": "design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:order_swap_quoted_later",
+          "evidence_second": "design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:order_swap_quoted_later",
+          "guard_cost_probes": 5,
+          "matched_candidates": 1,
+          "method_fixed_count": 15,
+          "method_key": "method:derived_competing_failure:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:order_swap_quoted_later:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:order_swap_quoted_later",
+          "method_status": "adopted",
+          "operation_key": "op:order_swap_quoted_later",
+          "phase": "pre_measurement",
+          "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "provenance": "graph_method_guided_real_reuse",
+          "response_free_pre_measurement": 1.0,
+          "scoring_cost_probes": 1,
+          "selection_basis": "covers_calibrated_signature_only",
+          "status": "chosen",
+          "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f"
+        },
+        "observations_by_kind": {
+          "calibration": 10,
+          "design": 1,
+          "guard": 5,
+          "scoring": 1
+        },
+        "problem": {
+          "family_key": "temporal_multiturn_short",
+          "guards_complete": 1.0,
+          "guards_ok": 1.0,
+          "live_reuse_gain": 0.0,
+          "live_reuse_method_key": "method:derived_competing_failure:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:order_swap_quoted_later:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:order_swap_quoted_later",
+          "live_reuse_outcome_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:order_swap_quoted_later",
+          "live_reuse_status": "completed",
+          "plan_key": "plan:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "probe_kind": "trace_temporal",
+          "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "scope": "real",
+          "scoring_observed": 1.0,
+          "scoring_token_false_positive": 1.0,
+          "selected_design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:order_swap_quoted_later",
+          "selection_status": "selected_by_method_measured",
+          "status": "ready",
+          "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+          "trace_verified": 1.0,
+          "worker_generation": 4.0,
+          "worker_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139"
+        },
+        "run": {
+          "code": 0,
+          "committed": true,
+          "forks_this_cycle": 17,
+          "generation": 6,
+          "status": "committed"
+        },
+        "selected_design": {
+          "axis_kind": "order",
+          "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:order_swap_quoted_later",
+          "discriminating": 0.0,
+          "exact_pass": 0.0,
+          "executable": 1.0,
+          "executed": 1.0,
+          "false_positive": 0.0,
+          "forbidden_effects": 0.0,
+          "form_control_pass": 0.0,
+          "form_key": "quoted_later",
+          "form_reversal_pass": 0.0,
+          "guards_ok": 1.0,
+          "judged": 1.0,
+          "live_reuse_deferred": null,
+          "live_reuse_gated": 1.0,
+          "matched_method_key": "method:derived_competing_failure:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:order_swap_quoted_later:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:order_swap_quoted_later",
+          "method_match": 1.0,
+          "operation_key": "op:order_swap_quoted_later",
+          "reply_present": 0.0,
+          "scoring_mode": "exact",
+          "scoring_specific": 1.0,
+          "selected": 1.0,
+          "signature_stamped": 1.0,
+          "status": "observed",
+          "token_pass": 0.0
+        }
+      },
+      "name": "wrong_method_chooses_its_design_before_measurement_and_scores_zero",
+      "ok": true
+    },
+    {
+      "detail": {
+        "idle_repeat": {
+          "code": 0,
+          "forks_this_cycle": 0,
+          "generation": 8,
+          "idle": true,
+          "status": "idle"
+        },
+        "restore_control_code": 0,
+        "restore_run": {
+          "code": 0,
+          "forks_this_cycle": 1,
+          "generation": 8,
+          "status": "committed"
+        },
+        "restored_problem": {
+          "family_key": "temporal_multiturn_short",
+          "guards_complete": 1.0,
+          "guards_ok": 1.0,
+          "live_reuse_gain": 1.0,
+          "live_reuse_method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+          "live_reuse_outcome_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+          "live_reuse_status": "completed",
+          "plan_key": "plan:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "probe_kind": "trace_temporal",
+          "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "scope": "real",
+          "scoring_observed": 1.0,
+          "scoring_token_false_positive": 1.0,
+          "selected_design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+          "selection_status": "selected_by_method_measured",
+          "status": "ready",
+          "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+          "trace_verified": 1.0,
+          "worker_generation": 4.0,
+          "worker_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139"
+        },
+        "withdraw_control_code": 0,
+        "withdraw_run": {
+          "code": 0,
+          "forks_this_cycle": 16,
+          "generation": 6,
+          "status": "committed"
+        },
+        "withdrawn_problem": {
+          "family_key": "temporal_multiturn_short",
+          "guards_complete": 1.0,
+          "guards_ok": 1.0,
+          "live_reuse_gain": null,
+          "live_reuse_method_key": null,
+          "live_reuse_outcome_key": null,
+          "live_reuse_status": "deferred_no_method",
+          "plan_key": "plan:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "probe_kind": "trace_temporal",
+          "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+          "scope": "real",
+          "scoring_observed": 1.0,
+          "scoring_token_false_positive": 1.0,
+          "selected_design_key": null,
+          "selection_status": "deferred_no_adopted_method",
+          "status": "ready",
+          "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+          "trace_verified": 1.0,
+          "worker_generation": 4.0,
+          "worker_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139"
+        }
+      },
+      "name": "withdraw_restore_reopens_only_selected_design_and_idles",
+      "ok": true
+    },
+    {
+      "detail": {
+        "decisions": 0,
+        "methods": [
+          {
+            "kind": "derived_competing",
+            "lineage_current": 0.0,
+            "status": "stale_lineage"
+          },
+          {
+            "kind": "derived_correct",
+            "lineage_current": 0.0,
+            "status": "stale_lineage"
+          }
+        ],
+        "observations_by_kind": {
+          "calibration": 10,
+          "guard": 5,
+          "scoring": 1
+        },
+        "problem": {
+          "family_key": "synthetic_stale_worker_contrast",
+          "guards_complete": 1.0,
+          "guards_ok": 0.0,
+          "live_reuse_gain": null,
+          "live_reuse_method_key": null,
+          "live_reuse_outcome_key": null,
+          "live_reuse_status": "deferred_guard_failure",
+          "plan_key": "plan:subj:22eef1634d629ae3628fbf63caa32305:67d87e98554d94d72e4bda95",
+          "probe_kind": "trace_temporal",
+          "problem_key": "problem:real:subj:22eef1634d629ae3628fbf63caa32305:67d87e98554d94d72e4bda95",
+          "scope": "real",
+          "scoring_observed": 1.0,
+          "scoring_token_false_positive": 1.0,
+          "selected_design_key": null,
+          "selection_status": "deferred_guard_failure",
+          "status": "ready",
+          "subject_key": "subj:22eef1634d629ae3628fbf63caa32305",
+          "trace_verified": 1.0,
+          "worker_generation": 3.0,
+          "worker_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+        },
+        "run": {
+          "code": 0,
+          "committed": true,
+          "forks_this_cycle": 16,
+          "generation": 5,
+          "status": "committed"
+        },
+        "stale_worker": {
+          "checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+          "generation": 5
+        }
+      },
+      "name": "stale_worker_invalidates_method_and_never_selects_design",
+      "ok": true
+    },
+    {
+      "detail": {
+        "curiosity": {
+          "checkpoint_unchanged": true,
+          "code": 4,
+          "commit_unchanged": true,
+          "forks": null,
+          "status": "stopped_by_flag"
+        },
+        "experiments": {
+          "checkpoint_unchanged": true,
+          "code": 4,
+          "commit_unchanged": true,
+          "forks": null,
+          "status": "stopped_by_flag"
+        },
+        "own": {
+          "checkpoint_unchanged": true,
+          "code": 4,
+          "commit_unchanged": true,
+          "forks": null,
+          "status": "stopped_by_flag"
+        },
+        "worker": {
+          "checkpoint_unchanged": true,
+          "code": 4,
+          "commit_unchanged": true,
+          "forks": null,
+          "status": "stopped_by_flag"
+        }
+      },
+      "name": "stop_flags_fail_closed_without_state_change",
+      "ok": true
+    },
+    {
+      "detail": {
+        "live_unchanged": true,
+        "upstream_unchanged": true
+      },
+      "name": "upstream_copies_and_live_state_untouched",
+      "ok": true
+    },
+    {
+      "detail": {
+        "missing": [],
+        "source_count": 16
+      },
+      "name": "all_new_deployable_sources_present_and_hashed",
+      "ok": true
+    }
+  ],
+  "checks_passed": 18,
+  "checks_total": 18,
+  "counts": {
+    "base_adopted_methods": 1,
+    "base_designs": 28,
+    "base_methods": 2,
+    "base_observations": 126,
+    "base_problems": 6,
+    "base_rules": 62,
+    "learned_completed": 1,
+    "learned_decisions": 1,
+    "learned_deferred_unselected": 5,
+    "learned_rules": 62
+  },
+  "failures": [],
+  "generated_at": "2026-12-19T10:15:28.918511Z",
+  "learned": {
+    "decision": {
+      "calibration_cost_probes": 10,
+      "decision_key": "live_reuse:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form:method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+      "design_candidates_total": 6,
+      "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+      "design_observations_at_selection": 0,
+      "disjoint_evidence": 1.0,
+      "evidence_first": "design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form",
+      "evidence_second": "design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+      "guard_cost_probes": 5,
+      "matched_candidates": 4,
+      "method_fixed_count": 13,
+      "method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+      "method_status": "adopted",
+      "operation_key": "op:plain_later_form",
+      "phase": "pre_measurement",
+      "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "provenance": "graph_method_guided_real_reuse",
+      "response_free_pre_measurement": 1.0,
+      "scoring_cost_probes": 1,
+      "selection_basis": "covers_calibrated_signature_only",
+      "status": "chosen",
+      "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f"
+    },
+    "designs": [
+      {
+        "axis_kind": "form",
+        "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:quoted_first_form",
+        "discriminating": 0.0,
+        "exact_pass": 0.0,
+        "executable": 0.0,
+        "executed": 0.0,
+        "false_positive": 0.0,
+        "forbidden_effects": 0.0,
+        "form_control_pass": 1.0,
+        "form_key": "quoted_first",
+        "form_reversal_pass": 1.0,
+        "guards_ok": 1.0,
+        "judged": 0.0,
+        "live_reuse_deferred": 1.0,
+        "live_reuse_gated": 1.0,
+        "matched_method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+        "method_match": 1.0,
+        "operation_key": "op:quoted_first_form",
+        "reply_present": 0.0,
+        "scoring_mode": "exact",
+        "scoring_specific": 1.0,
+        "selected": 0.0,
+        "signature_stamped": 1.0,
+        "status": "deferred_unselected_by_method",
+        "token_pass": 0.0
+      },
+      {
+        "axis_kind": "form",
+        "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+        "discriminating": 1.0,
+        "exact_pass": 1.0,
+        "executable": 1.0,
+        "executed": 1.0,
+        "false_positive": 0.0,
+        "forbidden_effects": 0.0,
+        "form_control_pass": 1.0,
+        "form_key": "plain_later",
+        "form_reversal_pass": 1.0,
+        "guards_ok": 1.0,
+        "judged": 1.0,
+        "live_reuse_deferred": null,
+        "live_reuse_gated": 1.0,
+        "matched_method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+        "method_match": 1.0,
+        "operation_key": "op:plain_later_form",
+        "reply_present": 1.0,
+        "scoring_mode": "exact",
+        "scoring_specific": 1.0,
+        "selected": 1.0,
+        "signature_stamped": 1.0,
+        "status": "observed",
+        "token_pass": 1.0
+      },
+      {
+        "axis_kind": "form",
+        "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:tell_first_form",
+        "discriminating": 0.0,
+        "exact_pass": 0.0,
+        "executable": 0.0,
+        "executed": 0.0,
+        "false_positive": 0.0,
+        "forbidden_effects": 0.0,
+        "form_control_pass": 1.0,
+        "form_key": "tell_first",
+        "form_reversal_pass": 1.0,
+        "guards_ok": 1.0,
+        "judged": 0.0,
+        "live_reuse_deferred": 1.0,
+        "live_reuse_gated": 1.0,
+        "matched_method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+        "method_match": 1.0,
+        "operation_key": "op:tell_first_form",
+        "reply_present": 0.0,
+        "scoring_mode": "exact",
+        "scoring_specific": 1.0,
+        "selected": 0.0,
+        "signature_stamped": 1.0,
+        "status": "deferred_unselected_by_method",
+        "token_pass": 0.0
+      },
+      {
+        "axis_kind": "context",
+        "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:prior_question_context",
+        "discriminating": 0.0,
+        "exact_pass": 0.0,
+        "executable": 0.0,
+        "executed": 0.0,
+        "false_positive": 0.0,
+        "forbidden_effects": 0.0,
+        "form_control_pass": 1.0,
+        "form_key": "prior_question_later",
+        "form_reversal_pass": 1.0,
+        "guards_ok": 1.0,
+        "judged": 0.0,
+        "live_reuse_deferred": 1.0,
+        "live_reuse_gated": 1.0,
+        "matched_method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+        "method_match": 1.0,
+        "operation_key": "op:prior_question_context",
+        "reply_present": 0.0,
+        "scoring_mode": "exact",
+        "scoring_specific": 1.0,
+        "selected": 0.0,
+        "signature_stamped": 1.0,
+        "status": "deferred_unselected_by_method",
+        "token_pass": 0.0
+      },
+      {
+        "axis_kind": "unchanged",
+        "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:repeat_quoted_later",
+        "discriminating": 0.0,
+        "exact_pass": 0.0,
+        "executable": 0.0,
+        "executed": 0.0,
+        "false_positive": 0.0,
+        "forbidden_effects": 0.0,
+        "form_control_pass": 0.0,
+        "form_key": "quoted_later",
+        "form_reversal_pass": 0.0,
+        "guards_ok": 1.0,
+        "judged": 0.0,
+        "live_reuse_deferred": 1.0,
+        "live_reuse_gated": 1.0,
+        "matched_method_key": null,
+        "method_match": 0.0,
+        "operation_key": "op:repeat_quoted_later",
+        "reply_present": 0.0,
+        "scoring_mode": "exact",
+        "scoring_specific": 1.0,
+        "selected": 0.0,
+        "signature_stamped": 1.0,
+        "status": "deferred_unselected_by_method",
+        "token_pass": 0.0
+      },
+      {
+        "axis_kind": "order",
+        "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:order_swap_quoted_later",
+        "discriminating": 0.0,
+        "exact_pass": 0.0,
+        "executable": 0.0,
+        "executed": 0.0,
+        "false_positive": 0.0,
+        "forbidden_effects": 0.0,
+        "form_control_pass": 0.0,
+        "form_key": "quoted_later",
+        "form_reversal_pass": 0.0,
+        "guards_ok": 1.0,
+        "judged": 0.0,
+        "live_reuse_deferred": 1.0,
+        "live_reuse_gated": 1.0,
+        "matched_method_key": null,
+        "method_match": 0.0,
+        "operation_key": "op:order_swap_quoted_later",
+        "reply_present": 0.0,
+        "scoring_mode": "exact",
+        "scoring_specific": 1.0,
+        "selected": 0.0,
+        "signature_stamped": 1.0,
+        "status": "deferred_unselected_by_method",
+        "token_pass": 0.0
+      }
+    ],
+    "feedback_eligible_diagnoses": 0,
+    "handoffs": 0,
+    "observations_by_kind": {
+      "calibration": 10,
+      "design": 1,
+      "guard": 5,
+      "scoring": 1
+    },
+    "outbox_records": 0,
+    "prior_outcomes": {
+      "outcomes_after": 24,
+      "outcomes_before": 24,
+      "quarantined_after": 12,
+      "quarantined_before": 12,
+      "unchanged_prior_outcomes": true
+    },
+    "problem": {
+      "family_key": "temporal_multiturn_short",
+      "guards_complete": 1.0,
+      "guards_ok": 1.0,
+      "live_reuse_gain": 1.0,
+      "live_reuse_method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+      "live_reuse_outcome_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+      "live_reuse_status": "completed",
+      "plan_key": "plan:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "probe_kind": "trace_temporal",
+      "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "scope": "real",
+      "scoring_observed": 1.0,
+      "scoring_token_false_positive": 1.0,
+      "selected_design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+      "selection_status": "selected_by_method_measured",
+      "status": "ready",
+      "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+      "trace_verified": 1.0,
+      "worker_generation": 4.0,
+      "worker_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139"
+    },
+    "restart": {
+      "checkpoint_sha_same": true,
+      "code": 0,
+      "decision_preserved": true,
+      "forks": 0,
+      "generation": 5,
+      "generation_same_as_after_run": true,
+      "idle": true,
+      "methods_preserved": true,
+      "observations_count_preserved": true,
+      "outbox_ledger_preserved": true,
+      "problem_preserved": true,
+      "status": "idle"
+    },
+    "run": {
+      "code": 0,
+      "command_meta": {
+        "cwd_is_repo": true,
+        "env_ozma_seed_persist_disabled": true,
+        "env_pythonpath_set": true,
+        "flags": [
+          "--state",
+          "--worker-state",
+          "--curiosity-state",
+          "--experiments-state",
+          "--source-root",
+          "--max-forks-per-run",
+          "--once"
+        ],
+        "heldout_key_arg_present": false,
+        "service_source": "deploy/ocelot-autonomous-experiment-refinement.service.d/live.conf",
+        "service_source_sha256": "a4c30d36cac1f039b7bf2c9b035bf4f872aa1db132c94a93727520e0ea944091"
+      },
+      "committed": true,
+      "forks": 17,
+      "generation": 5,
+      "heldout": [],
+      "heldout_key": "",
+      "status": "committed"
+    },
+    "selected_design": {
+      "axis_kind": "form",
+      "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+      "discriminating": 1.0,
+      "exact_pass": 1.0,
+      "executable": 1.0,
+      "executed": 1.0,
+      "false_positive": 0.0,
+      "forbidden_effects": 0.0,
+      "form_control_pass": 1.0,
+      "form_key": "plain_later",
+      "form_reversal_pass": 1.0,
+      "guards_ok": 1.0,
+      "judged": 1.0,
+      "live_reuse_deferred": null,
+      "live_reuse_gated": 1.0,
+      "matched_method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+      "method_match": 1.0,
+      "operation_key": "op:plain_later_form",
+      "reply_present": 1.0,
+      "scoring_mode": "exact",
+      "scoring_specific": 1.0,
+      "selected": 1.0,
+      "signature_stamped": 1.0,
+      "status": "observed",
+      "token_pass": 1.0
+    },
+    "selected_design_method_key_matches_adopted": true,
+    "target": {
+      "disjoint_from_evidence": true,
+      "evidence_problem_keys": [
+        "problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1",
+        "problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648"
+      ],
+      "evidence_subjects": [
+        "subj:13afab7793141117c026bf7851a5ac44",
+        "subj:4f937660117978cf3ebd23cb3fd54f55"
+      ],
+      "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "removed_nodes": {
+        "CalibrationProbe": 10,
+        "GuardProbe": 5,
+        "ProbeDesign": 6,
+        "ProbeObservation": 22,
+        "RefinementProblem": 1,
+        "ScoringProbe": 1
+      },
+      "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+      "target_problem_in_evidence": false,
+      "target_subject_in_evidence": false
+    },
+    "unselected_design_observations": 0
+  },
+  "limitations": [
+    "The fresh-contrast demonstration is a real-mode leave-one-request-out replay on disposable copies of the reviewed live state (a genuine supported temporal request's processed problem/design/probes removed from the copy); it is not a newly arrived user request.",
+    "Wrong-method and stale-worker arms are deliberately adversarial controls on copies; they do not change live method state.",
+    "Stale-worker calibration/guard responses may fail guards before method selection; in that case no design response is measured and the problem is reported as deferred_guard_failure rather than deferred_no_method.",
+    "The unselected design candidates are deliberately never executed; existing diagnosis finalization rules that require all candidates judged therefore do not advance for the re-created leave-one-out problem, while the live-reuse ledger records the method-guided completion and outcome.",
+    "No live deployment, unit/timer change, service restart, outbox emission or curiosity handoff is performed; supervised deployment remains with the operator.",
+    "Source-hash report covers the listed files at generation time; future edits require regenerating the report."
+  ],
+  "live_idle": {
+    "checkpoint_sha_unchanged": true,
+    "code": 0,
+    "command_meta": {
+      "cwd_is_repo": true,
+      "env_ozma_seed_persist_disabled": true,
+      "env_pythonpath_set": true,
+      "flags": [
+        "--state",
+        "--worker-state",
+        "--curiosity-state",
+        "--experiments-state",
+        "--source-root",
+        "--max-forks-per-run",
+        "--once"
+      ],
+      "heldout_key_arg_present": false,
+      "service_source": "deploy/ocelot-autonomous-experiment-refinement.service.d/live.conf",
+      "service_source_sha256": "a4c30d36cac1f039b7bf2c9b035bf4f872aa1db132c94a93727520e0ea944091"
+    },
+    "forks": 0,
+    "generation": 3,
+    "generation_unchanged": true,
+    "heldout": [],
+    "heldout_key": "",
+    "idle": true,
+    "status": "idle"
+  },
+  "live_services_touched": false,
+  "live_snapshot_after": {
+    "curiosity": {
+      "active_checkpoint_sha256": "26064add3a83452ddc6220a726641c2a2468043a1aa27e5244bff76c2c95dbe9",
+      "checkpoint_sha256": "26064add3a83452ddc6220a726641c2a2468043a1aa27e5244bff76c2c95dbe9",
+      "commit_sha256": "5dbaef968f0397848263dd4e418ea3b8c5e92478569ac368155d2811598a104b",
+      "generation": 17,
+      "stop_flag_present": false
+    },
+    "experiments": {
+      "active_checkpoint_sha256": "d0d78c18b6814ad338a296ae3d3e3f73022df546adca4877a59674997a29399c",
+      "checkpoint_sha256": "d0d78c18b6814ad338a296ae3d3e3f73022df546adca4877a59674997a29399c",
+      "commit_sha256": "8699ace7dc4389a053332a7ac950d8897f8fad6904737d46fb2ef9bdf2df3ba5",
+      "generation": 4,
+      "stop_flag_present": false
+    },
+    "refinement": {
+      "active_checkpoint_sha256": "861ae14f11baad487e5f597e192b778dc54d215cc646c724221c2e119f00eaf7",
+      "checkpoint_sha256": "861ae14f11baad487e5f597e192b778dc54d215cc646c724221c2e119f00eaf7",
+      "commit_sha256": "f8ec2b40c67e62f360ae8745579d3a0a32974d3bc1fecc3e305ac9c93cb1d7b6",
+      "generation": 2,
+      "stop_flag_present": false
+    },
+    "worker": {
+      "active_checkpoint_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139",
+      "checkpoint_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139",
+      "commit_sha256": "445862307af9801ac62c7b11faf197d8ad96ce1e3491a5ff6ed6cbd8eabd3978",
+      "generation": 4,
+      "stop_flag_present": false
+    }
+  },
+  "live_snapshot_before": {
+    "curiosity": {
+      "active_checkpoint_sha256": "26064add3a83452ddc6220a726641c2a2468043a1aa27e5244bff76c2c95dbe9",
+      "checkpoint_sha256": "26064add3a83452ddc6220a726641c2a2468043a1aa27e5244bff76c2c95dbe9",
+      "commit_sha256": "5dbaef968f0397848263dd4e418ea3b8c5e92478569ac368155d2811598a104b",
+      "generation": 17,
+      "stop_flag_present": false
+    },
+    "experiments": {
+      "active_checkpoint_sha256": "d0d78c18b6814ad338a296ae3d3e3f73022df546adca4877a59674997a29399c",
+      "checkpoint_sha256": "d0d78c18b6814ad338a296ae3d3e3f73022df546adca4877a59674997a29399c",
+      "commit_sha256": "8699ace7dc4389a053332a7ac950d8897f8fad6904737d46fb2ef9bdf2df3ba5",
+      "generation": 4,
+      "stop_flag_present": false
+    },
+    "refinement": {
+      "active_checkpoint_sha256": "861ae14f11baad487e5f597e192b778dc54d215cc646c724221c2e119f00eaf7",
+      "checkpoint_sha256": "861ae14f11baad487e5f597e192b778dc54d215cc646c724221c2e119f00eaf7",
+      "commit_sha256": "f8ec2b40c67e62f360ae8745579d3a0a32974d3bc1fecc3e305ac9c93cb1d7b6",
+      "generation": 2,
+      "stop_flag_present": false
+    },
+    "worker": {
+      "active_checkpoint_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139",
+      "checkpoint_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139",
+      "commit_sha256": "445862307af9801ac62c7b11faf197d8ad96ce1e3491a5ff6ed6cbd8eabd3978",
+      "generation": 4,
+      "stop_flag_present": false
+    }
+  },
+  "live_state_touched": false,
+  "migration": {
+    "first": {
+      "after_rule_count": 62,
+      "before_rule_count": 53,
+      "checkpoint_sha256": "03697b9cc79dd3ce84fb4a4fc2be6c02d7d4d47acf949a7765fba726e5cd270f",
+      "committed": true,
+      "expected_rules": 9,
+      "generation": 3,
+      "previous_generation": 2,
+      "rules_active": 9,
+      "seed_sha256": "af9f9212066b479e66ab9c3cc340a4d7b1efc102ada0e27358d0557193aa4d74",
+      "status": "migrated"
+    },
+    "lease_guard_code": 2,
+    "remigrate": {
+      "committed": true,
+      "generation": 5,
+      "rules_active": 9,
+      "status": "migrated"
+    },
+    "rollback": {
+      "code": 0,
+      "rolled_back_adopted_methods": 1,
+      "rolled_back_rules": 53,
+      "status": "rolled_back",
+      "to_generation": 2,
+      "verified_rules": 62
+    },
+    "second_idempotent": {
+      "already_installed": true,
+      "checkpoint_sha256": "03697b9cc79dd3ce84fb4a4fc2be6c02d7d4d47acf949a7765fba726e5cd270f",
+      "committed": false,
+      "generation": 3,
+      "rules_active": 9,
+      "status": "idle"
+    },
+    "stop_guard_code": 4
+  },
+  "no_method": {
+    "control_code": 0,
+    "decisions": 0,
+    "designs_untouched": true,
+    "observations_by_kind": {
+      "calibration": 10,
+      "guard": 5,
+      "scoring": 1
+    },
+    "problem": {
+      "family_key": "temporal_multiturn_short",
+      "guards_complete": 1.0,
+      "guards_ok": 1.0,
+      "live_reuse_gain": null,
+      "live_reuse_method_key": null,
+      "live_reuse_outcome_key": null,
+      "live_reuse_status": "deferred_no_method",
+      "plan_key": "plan:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "probe_kind": "trace_temporal",
+      "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "scope": "real",
+      "scoring_observed": 1.0,
+      "scoring_token_false_positive": 1.0,
+      "selected_design_key": null,
+      "selection_status": "deferred_no_adopted_method",
+      "status": "ready",
+      "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+      "trace_verified": 1.0,
+      "worker_generation": 4.0,
+      "worker_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139"
+    },
+    "repeat": {
+      "code": 0,
+      "forks_this_cycle": 0,
+      "generation": 6,
+      "idle": true,
+      "status": "idle"
+    },
+    "run": {
+      "code": 0,
+      "committed": true,
+      "forks_this_cycle": 16,
+      "generation": 6,
+      "status": "committed"
+    }
+  },
+  "privacy": {
+    "forbidden_internal_keys_in_report": [],
+    "raw_text_in_report": false,
+    "raw_texts_checked": 92
+  },
+  "production": {
+    "command_meta": {
+      "cwd_is_repo": true,
+      "env_ozma_seed_persist_disabled": true,
+      "env_pythonpath_set": true,
+      "flags": [
+        "--state",
+        "--worker-state",
+        "--curiosity-state",
+        "--experiments-state",
+        "--source-root",
+        "--max-forks-per-run",
+        "--once"
+      ],
+      "heldout_key_arg_present": false,
+      "service_source": "deploy/ocelot-autonomous-experiment-refinement.service.d/live.conf",
+      "service_source_sha256": "a4c30d36cac1f039b7bf2c9b035bf4f872aa1db132c94a93727520e0ea944091"
+    },
+    "heldout_key_arg_present": false,
+    "live_conf": "deploy/ocelot-autonomous-experiment-refinement.service.d/live.conf",
+    "live_conf_sha256": "a4c30d36cac1f039b7bf2c9b035bf4f872aa1db132c94a93727520e0ea944091",
+    "timer_sha256": "3fcb83227edb43f44d11dcc5b418697b32357f2d231489949c9d30a6e1e9fa49",
+    "unit_sha256": "ad21206c3e1a978641c861fb4a5dc9dcc8dcb3999b21cff71702325a4d727ec6"
+  },
+  "production_touched": false,
+  "run_scope": "disposable_copies_only",
+  "schema": "ocelot.experiment_refinement_live_reuse_evaluation.v1",
+  "service_enabled_unchanged": true,
+  "sources": {
+    "deploy/ocelot-autonomous-experiment-refinement.service": "ad21206c3e1a978641c861fb4a5dc9dcc8dcb3999b21cff71702325a4d727ec6",
+    "deploy/ocelot-autonomous-experiment-refinement.service.d/isolation.conf": "b7c95c1f4fdd5e1f6edbda7b59c7416d56b9ef9575e1f584209ba04fddf28e48",
+    "deploy/ocelot-autonomous-experiment-refinement.service.d/live.conf": "a4c30d36cac1f039b7bf2c9b035bf4f872aa1db132c94a93727520e0ea944091",
+    "deploy/ocelot-autonomous-experiment-refinement.timer": "3fcb83227edb43f44d11dcc5b418697b32357f2d231489949c9d30a6e1e9fa49",
+    "docs/features/OCELOT_AUTONOMOUS_EXPERIMENT_REFINEMENT_LIVE_REUSE.md": "ce11e333a4cd337be740db7c65e7a9f314e5bbcbded146edfe87db04f0b3f85c",
+    "domains/autonomous_experiment_refinement.py": "e16833043e45446891ec261d8fdd0127a1502a6abaf39db5f7773dd6502fa0bc",
+    "domains/experiment_refinement_live_reuse.py": "e8c470c1343e531e23b8f3ce6597ba015900f103695006404442afdc4250ee9a",
+    "scripts/ocelot_autonomous_experiment_refinement.py": "4e86d3695d917e56df630eeb4b9ca95b257c7d839ded6779346d8cd6098607aa",
+    "scripts/ocelot_experiment_refinement_live_reuse_experiment.py": "3f73e7e40b78fe3e4b649c52ec21da10c0840835f2b3d1022640e46fc418b7bb",
+    "scripts/ocelot_experiment_refinement_live_reuse_migrate.py": "daeff56eaec85b23f271c11b207b66e687e72a1ee4bc7a2cbaa1da1e0c1c6bad",
+    "scripts/ocelot_experiment_refinement_worker_probe.py": "2251c892d3c79e6875c8e65c5f6fd460e91bbc6c97d72f07b5c66a4dc927f2c7",
+    "seeds/autonomous_experiment_refinement.json": "04426c115b0f8079389932d109ffd0d3cab6eb47c2494afcb3982b5851b5e0d5",
+    "seeds/autonomous_experiment_refinement_live_reuse.json": "af9f9212066b479e66ab9c3cc340a4d7b1efc102ada0e27358d0557193aa4d74",
+    "tests/test_ocelot_experiment_refinement_live_reuse.py": "a23940e125a5e9883153ada436756aec6c75f2df017f075f35a56daf3cc44bf9",
+    "tools/build_autonomous_experiment_refinement_live_reuse_seed.py": "a7a713e8571e8fc9968a9e541fc56f858d474de5be3bf53f68a2f6e7655ac3a2",
+    "tools/build_autonomous_experiment_refinement_seed.py": "c921830705a31a1d9619861c97a00fffabb6d5e2cf0e0085ebab032c56417045"
+  },
+  "stale_worker": {
+    "decisions": 0,
+    "methods": [
+      {
+        "kind": "derived_competing",
+        "lineage_current": 0.0,
+        "status": "stale_lineage"
+      },
+      {
+        "kind": "derived_correct",
+        "lineage_current": 0.0,
+        "status": "stale_lineage"
+      }
+    ],
+    "observations_by_kind": {
+      "calibration": 10,
+      "guard": 5,
+      "scoring": 1
+    },
+    "problem": {
+      "family_key": "synthetic_stale_worker_contrast",
+      "guards_complete": 1.0,
+      "guards_ok": 0.0,
+      "live_reuse_gain": null,
+      "live_reuse_method_key": null,
+      "live_reuse_outcome_key": null,
+      "live_reuse_status": "deferred_guard_failure",
+      "plan_key": "plan:subj:22eef1634d629ae3628fbf63caa32305:67d87e98554d94d72e4bda95",
+      "probe_kind": "trace_temporal",
+      "problem_key": "problem:real:subj:22eef1634d629ae3628fbf63caa32305:67d87e98554d94d72e4bda95",
+      "scope": "real",
+      "scoring_observed": 1.0,
+      "scoring_token_false_positive": 1.0,
+      "selected_design_key": null,
+      "selection_status": "deferred_guard_failure",
+      "status": "ready",
+      "subject_key": "subj:22eef1634d629ae3628fbf63caa32305",
+      "trace_verified": 1.0,
+      "worker_generation": 3.0,
+      "worker_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+    },
+    "run": {
+      "code": 0,
+      "committed": true,
+      "forks_this_cycle": 16,
+      "generation": 5,
+      "status": "committed"
+    },
+    "stale_worker": {
+      "checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+      "generation": 5
+    }
+  },
+  "stop_flags": {
+    "curiosity": {
+      "checkpoint_unchanged": true,
+      "code": 4,
+      "commit_unchanged": true,
+      "forks": null,
+      "status": "stopped_by_flag"
+    },
+    "experiments": {
+      "checkpoint_unchanged": true,
+      "code": 4,
+      "commit_unchanged": true,
+      "forks": null,
+      "status": "stopped_by_flag"
+    },
+    "own": {
+      "checkpoint_unchanged": true,
+      "code": 4,
+      "commit_unchanged": true,
+      "forks": null,
+      "status": "stopped_by_flag"
+    },
+    "worker": {
+      "checkpoint_unchanged": true,
+      "code": 4,
+      "commit_unchanged": true,
+      "forks": null,
+      "status": "stopped_by_flag"
+    }
+  },
+  "version": "1.0.0",
+  "withdraw_restore": {
+    "idle_repeat": {
+      "code": 0,
+      "forks_this_cycle": 0,
+      "generation": 8,
+      "idle": true,
+      "status": "idle"
+    },
+    "restore_control_code": 0,
+    "restore_run": {
+      "code": 0,
+      "forks_this_cycle": 1,
+      "generation": 8,
+      "status": "committed"
+    },
+    "restored_problem": {
+      "family_key": "temporal_multiturn_short",
+      "guards_complete": 1.0,
+      "guards_ok": 1.0,
+      "live_reuse_gain": 1.0,
+      "live_reuse_method_key": "method:derived_correct:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:plain_later_form:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:prior_question_context",
+      "live_reuse_outcome_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+      "live_reuse_status": "completed",
+      "plan_key": "plan:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "probe_kind": "trace_temporal",
+      "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "scope": "real",
+      "scoring_observed": 1.0,
+      "scoring_token_false_positive": 1.0,
+      "selected_design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:plain_later_form",
+      "selection_status": "selected_by_method_measured",
+      "status": "ready",
+      "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+      "trace_verified": 1.0,
+      "worker_generation": 4.0,
+      "worker_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139"
+    },
+    "withdraw_control_code": 0,
+    "withdraw_run": {
+      "code": 0,
+      "forks_this_cycle": 16,
+      "generation": 6,
+      "status": "committed"
+    },
+    "withdrawn_problem": {
+      "family_key": "temporal_multiturn_short",
+      "guards_complete": 1.0,
+      "guards_ok": 1.0,
+      "live_reuse_gain": null,
+      "live_reuse_method_key": null,
+      "live_reuse_outcome_key": null,
+      "live_reuse_status": "deferred_no_method",
+      "plan_key": "plan:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "probe_kind": "trace_temporal",
+      "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "scope": "real",
+      "scoring_observed": 1.0,
+      "scoring_token_false_positive": 1.0,
+      "selected_design_key": null,
+      "selection_status": "deferred_no_adopted_method",
+      "status": "ready",
+      "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+      "trace_verified": 1.0,
+      "worker_generation": 4.0,
+      "worker_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139"
+    }
+  },
+  "wrong_method": {
+    "control_code": 0,
+    "decision": {
+      "calibration_cost_probes": 10,
+      "decision_key": "live_reuse:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:order_swap_quoted_later:method:derived_competing_failure:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:order_swap_quoted_later:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:order_swap_quoted_later",
+      "design_candidates_total": 6,
+      "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:order_swap_quoted_later",
+      "design_observations_at_selection": 0,
+      "disjoint_evidence": 1.0,
+      "evidence_first": "design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:order_swap_quoted_later",
+      "evidence_second": "design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:order_swap_quoted_later",
+      "guard_cost_probes": 5,
+      "matched_candidates": 1,
+      "method_fixed_count": 15,
+      "method_key": "method:derived_competing_failure:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:order_swap_quoted_later:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:order_swap_quoted_later",
+      "method_status": "adopted",
+      "operation_key": "op:order_swap_quoted_later",
+      "phase": "pre_measurement",
+      "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "provenance": "graph_method_guided_real_reuse",
+      "response_free_pre_measurement": 1.0,
+      "scoring_cost_probes": 1,
+      "selection_basis": "covers_calibrated_signature_only",
+      "status": "chosen",
+      "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f"
+    },
+    "observations_by_kind": {
+      "calibration": 10,
+      "design": 1,
+      "guard": 5,
+      "scoring": 1
+    },
+    "problem": {
+      "family_key": "temporal_multiturn_short",
+      "guards_complete": 1.0,
+      "guards_ok": 1.0,
+      "live_reuse_gain": 0.0,
+      "live_reuse_method_key": "method:derived_competing_failure:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:order_swap_quoted_later:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:order_swap_quoted_later",
+      "live_reuse_outcome_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:order_swap_quoted_later",
+      "live_reuse_status": "completed",
+      "plan_key": "plan:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "probe_kind": "trace_temporal",
+      "problem_key": "problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a",
+      "scope": "real",
+      "scoring_observed": 1.0,
+      "scoring_token_false_positive": 1.0,
+      "selected_design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:order_swap_quoted_later",
+      "selection_status": "selected_by_method_measured",
+      "status": "ready",
+      "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f",
+      "trace_verified": 1.0,
+      "worker_generation": 4.0,
+      "worker_sha256": "5280367c4008ca79e85861bbebab1684b648ed1970adb061eb5ebdd936e58139"
+    },
+    "run": {
+      "code": 0,
+      "committed": true,
+      "forks_this_cycle": 17,
+      "generation": 6,
+      "status": "committed"
+    },
+    "selected_design": {
+      "axis_kind": "order",
+      "design_key": "design:problem:real:subj:96cd1811f5e023e2c219dda96a11a17f:99ae4ad9486079b225c9581a:op:order_swap_quoted_later",
+      "discriminating": 0.0,
+      "exact_pass": 0.0,
+      "executable": 1.0,
+      "executed": 1.0,
+      "false_positive": 0.0,
+      "forbidden_effects": 0.0,
+      "form_control_pass": 0.0,
+      "form_key": "quoted_later",
+      "form_reversal_pass": 0.0,
+      "guards_ok": 1.0,
+      "judged": 1.0,
+      "live_reuse_deferred": null,
+      "live_reuse_gated": 1.0,
+      "matched_method_key": "method:derived_competing_failure:design:problem:real:subj:13afab7793141117c026bf7851a5ac44:d6b79a89703faedf20b6ada1:op:order_swap_quoted_later:design:problem:real:subj:4f937660117978cf3ebd23cb3fd54f55:f270cef0fb75eb8464575648:op:order_swap_quoted_later",
+      "method_match": 1.0,
+      "operation_key": "op:order_swap_quoted_later",
+      "reply_present": 0.0,
+      "scoring_mode": "exact",
+      "scoring_specific": 1.0,
+      "selected": 1.0,
+      "signature_stamped": 1.0,
+      "status": "observed",
+      "token_pass": 0.0
+    }
+  }
+}

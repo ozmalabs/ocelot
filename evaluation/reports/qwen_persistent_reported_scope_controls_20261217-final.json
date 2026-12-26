@@ -1,0 +1,163 @@
+{
+  "schema": "qwen_persistent_reported_scope_controls.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "inputs": {
+    "trained": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    "base": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    }
+  },
+  "dialogue_sha256": "cfbfb7ee1a68f5b65ffac8516be4e232c97cd231086d3d801e8d34debdb0293c",
+  "wall_seconds": 7.81,
+  "arms": [
+    {
+      "arm": "trained",
+      "mutation": null,
+      "expected": "source_linked_sana_report",
+      "turn": "Sana thinks the museum foyer is crowded, but says we should move the visit to Tuesday.",
+      "first_reply": "I read this as Sana believing that the museum foyer is crowded, but says we should move the visit to Tuesday; that records the holder's view, not independent confirmation. Is that right?",
+      "query": "Who reported that?",
+      "answer": "The continuation most likely keeps Sana as the source, based on the preceding clause. The subject was omitted, so I can't rule out that the speaker said it. The reported content is not independently verified.",
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "construction_status": "retained",
+      "construction_match": true,
+      "matched_construction": "SUBJECT_INHERITED_REPORT",
+      "source_message_id": 44799,
+      "raw_dialogue_message_survives": true,
+      "propositions_before_mask": 5,
+      "propositions_after_mask": 5,
+      "answer_route": "persistent_conversation_graph",
+      "answer_plan_count": 1,
+      "passed": true
+    },
+    {
+      "arm": "no_teaching",
+      "mutation": null,
+      "expected": "no_construction_without_teaching",
+      "turn": "Sana thinks the museum foyer is crowded, but says we should move the visit to Tuesday.",
+      "first_reply": "I read this as Sana believing that the museum foyer is crowded, but says we should move the visit to Tuesday; that records the holder's view, not independent confirmation. Is that right?",
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "construction_status": null,
+      "construction_match": false,
+      "matched_construction": null,
+      "source_message_id": 44794,
+      "raw_dialogue_message_survives": true,
+      "propositions_before_mask": 3,
+      "propositions_after_mask": 3,
+      "answer_route": null,
+      "answer_plan_count": 0,
+      "passed": true
+    },
+    {
+      "arm": "withdrawn",
+      "mutation": "withdraw",
+      "expected": "no_inherited_report_after_withdrawal",
+      "turn": "Sana thinks the museum foyer is crowded, but says we should move the visit to Tuesday.",
+      "first_reply": "I read this as Sana believing that the museum foyer is crowded, but says we should move the visit to Tuesday; that records the holder's view, not independent confirmation. Is that right?",
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "construction_status": "withdrawn",
+      "construction_match": false,
+      "matched_construction": null,
+      "source_message_id": 44799,
+      "raw_dialogue_message_survives": true,
+      "propositions_before_mask": 3,
+      "propositions_after_mask": 3,
+      "answer_route": null,
+      "answer_plan_count": 0,
+      "passed": true
+    },
+    {
+      "arm": "restored",
+      "mutation": "restore",
+      "expected": "source_linked_sana_report",
+      "turn": "Sana thinks the museum foyer is crowded, but says we should move the visit to Tuesday.",
+      "first_reply": "I read this as Sana believing that the museum foyer is crowded, but says we should move the visit to Tuesday; that records the holder's view, not independent confirmation. Is that right?",
+      "query": "Who reported that?",
+      "answer": "The continuation most likely keeps Sana as the source, based on the preceding clause. The subject was omitted, so I can't rule out that the speaker said it. The reported content is not independently verified.",
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "construction_status": "retained",
+      "construction_match": true,
+      "matched_construction": "SUBJECT_INHERITED_REPORT",
+      "source_message_id": 44799,
+      "raw_dialogue_message_survives": true,
+      "propositions_before_mask": 5,
+      "propositions_after_mask": 5,
+      "answer_route": "persistent_conversation_graph",
+      "answer_plan_count": 1,
+      "passed": true
+    },
+    {
+      "arm": "transcript_only",
+      "mutation": "transcript_only",
+      "expected": "abstain_without_graph_claim",
+      "turn": "Sana thinks the museum foyer is crowded, but says we should move the visit to Tuesday.",
+      "first_reply": "I read this as Sana believing that the museum foyer is crowded, but says we should move the visit to Tuesday; that records the holder's view, not independent confirmation. Is that right?",
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "qwen_disconnected": true,
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "construction_status": "retained",
+      "construction_match": true,
+      "matched_construction": "SUBJECT_INHERITED_REPORT",
+      "source_message_id": 44799,
+      "raw_dialogue_message_survives": true,
+      "propositions_before_mask": 5,
+      "propositions_after_mask": 0,
+      "answer_route": null,
+      "answer_plan_count": 0,
+      "passed": true
+    }
+  ],
+  "scores": {
+    "trained": {
+      "passed": 1,
+      "total": 1
+    },
+    "no_teaching": {
+      "passed": 1,
+      "total": 1
+    },
+    "withdrawn": {
+      "passed": 1,
+      "total": 1
+    },
+    "restored": {
+      "passed": 1,
+      "total": 1
+    },
+    "transcript_only": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "interpretation": "Only the trained and restored arms may use the inherited-source form. No-teaching and withdrawn arms test construction necessity. The transcript-only arm retains the raw source Message but masks all session propositions before querying, testing whether answer release uses structured retained learning rather than raw dialogue text.",
+  "rerun_command": "PYTHONPATH=/home/matt/ozma/ocelot/runners/dsl/python:/home/matt/ozma/ocelot python scripts/qwen_persistent_reported_scope_controls.py --output /tmp/qwen-reported-scope-controls.json"
+}

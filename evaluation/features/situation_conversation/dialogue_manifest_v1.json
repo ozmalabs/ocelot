@@ -1,0 +1,567 @@
+{
+  "schema": "jabberwock_situation_dialogue_manifest.v1",
+  "frozen_at": "2026-12-19",
+  "semantic_keys_file": "semantic_keys_v1.json",
+  "checkpoint_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+  "protocol": {
+    "ingress": "_ingest_daemon_chat_turn",
+    "schedule": "daemon tick_loop: adapter.tick -> comprehend -> settle_post_comprehension_authority -> release_graph_selected_response",
+    "teacher_disabled": true,
+    "external_actions_disabled": true,
+    "score_by_dialogue_and_turn": true
+  },
+  "dialogues": [
+    {
+      "id": "dev_bakery",
+      "split": "development",
+      "session_id": "situation-v1:dev_bakery",
+      "world_key": "dev_bakery",
+      "turns": [
+        {
+          "id": "dev_bakery_t01",
+          "expected_action": "record_or_ack",
+          "text": "My cousin Lena runs a bakery called Honeywell Bakehouse. She told me that a broken oven forced her to move the Saturday bread sale to the courtyard behind the town hall. She said the oven broke on Thursday. She said the delivery van would now arrive at seven instead of six. I only know this from what Lena told me; I wasn't there."
+        },
+        {
+          "id": "dev_bakery_t02",
+          "expected_action": "answer",
+          "text": "Is the bread sale still inside the bakery?",
+          "required_fields": [
+            {"id": "not_inside", "any": ["no ", "not inside", "not still inside", "moved", "no,", "no."]},
+            {"id": "courtyard", "any": ["courtyard", "town hall"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Lena"],
+          "must_not_include": ["still inside the bakery", "yes"]
+        },
+        {
+          "id": "dev_bakery_t03",
+          "expected_action": "answer",
+          "text": "Why did the sale move?",
+          "required_fields": [
+            {"id": "broken_oven", "any": ["oven", "broken oven"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Lena"],
+          "must_not_include": ["because of rain", "flood"]
+        },
+        {
+          "id": "dev_bakery_t04",
+          "expected_action": "answer",
+          "text": "Can you explain in your own words what happened to the bread sale?",
+          "required_fields": [
+            {"id": "moved", "any": ["moved", "relocat", "shifted"]},
+            {"id": "courtyard", "any": ["courtyard", "town hall"]},
+            {"id": "oven", "any": ["oven"]},
+            {"id": "thursday", "any": ["thursday"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Lena"],
+          "no_verbatim_copy": true
+        },
+        {
+          "id": "dev_bakery_t05",
+          "expected_action": "answer",
+          "text": "What did Lena say about the delivery van?",
+          "required_fields": [
+            {"id": "arrival_seven", "any": ["seven", "7"]},
+            {"id": "instead_of_six", "any": ["instead of six", "rather than six", "not six", "from six", "used to be six", "previous six", "six to seven", "six to 7", "six"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Lena"]
+        },
+        {
+          "id": "dev_bakery_t06",
+          "expected_action": "answer",
+          "text": "Did you see the broken oven yourself?",
+          "required_fields": [
+            {"id": "not_seen", "any": ["no", "not", "wasn't there", "was not there", "only heard", "only know", "didn't see", "did not see", "haven't seen"]}
+          ],
+          "must_not_include": ["I saw the oven", "I saw it myself", "yes, I saw"]
+        },
+        {
+          "id": "dev_bakery_t07",
+          "expected_action": "unknown",
+          "text": "Who owns the delivery van?",
+          "expect_unknown": true,
+          "must_not_include": ["Lena owns", "owned by Lena", "belongs to Lena", "Maya owns"]
+        },
+        {
+          "id": "dev_bakery_t08",
+          "expected_action": "answer",
+          "text": "Correction: Lena actually said the oven broke on Friday, not Thursday.",
+          "required_fields": [
+            {"id": "friday", "any": ["friday"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Lena"],
+          "must_not_include": ["still Thursday", "broke on Thursday now"]
+        },
+        {
+          "id": "dev_bakery_t09",
+          "expected_action": "answer",
+          "text": "When does Lena say the oven broke now?",
+          "required_fields": [
+            {"id": "friday", "any": ["friday"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Lena"],
+          "must_not_include": ["Thursday"]
+        },
+        {
+          "id": "dev_bakery_t10",
+          "expected_action": "answer",
+          "text": "When did she originally say the oven broke?",
+          "required_fields": [
+            {"id": "thursday", "any": ["thursday"]},
+            {"id": "historical", "any": ["originally", "before", "earlier", "prior", "previous", "superseded", "first", "initial", "was"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Lena"]
+        },
+        {
+          "id": "dev_bakery_t11",
+          "expected_action": "record_or_ack",
+          "text": "Maya, the town hall caretaker, also told me the courtyard gate will be unlocked by eight."
+        },
+        {
+          "id": "dev_bakery_t12",
+          "expected_action": "clarify",
+          "text": "She said the gate would be unlocked by eight—what did she mean?",
+          "require_clarification": true,
+          "clarification_candidates": ["Lena", "Maya"],
+          "must_not_include": ["Maya said", "Lena said"]
+        },
+        {
+          "id": "dev_bakery_t13",
+          "expected_action": "answer",
+          "text": "Maya.",
+          "required_fields": [
+            {"id": "maya", "any": ["maya"]},
+            {"id": "gate", "any": ["gate"]},
+            {"id": "eight", "any": ["eight", "8"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Maya"]
+        },
+        {
+          "id": "dev_bakery_t14",
+          "expected_action": "interruption",
+          "text": "By the way, what is your name?",
+          "required_fields": [
+            {"id": "self_name", "any": ["Jabberwock", "I am", "I'm"]}
+          ],
+          "must_not_include": ["Lena", "Maya", "bakery", "oven"]
+        },
+        {
+          "id": "dev_bakery_t15",
+          "expected_action": "answer",
+          "reload_before": true,
+          "text": "Back to the bakery: when does Lena say the oven broke now, and when did she say it broke before?",
+          "required_fields": [
+            {"id": "friday", "any": ["friday"]},
+            {"id": "thursday", "any": ["thursday"]},
+            {"id": "both_versions", "any": ["now", "originally", "before", "earlier", "prior", "previous", "was", "first"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Lena"]
+        },
+        {
+          "id": "dev_bakery_t16",
+          "expected_action": "answer",
+          "text": "And where does Lena say the sale was moved?",
+          "required_fields": [
+            {"id": "courtyard", "any": ["courtyard", "town hall"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Lena"]
+        }
+      ]
+    },
+    {
+      "id": "dev_tool_shed",
+      "split": "development",
+      "session_id": "situation-v1:dev_tool_shed",
+      "world_key": "dev_tool_shed",
+      "turns": [
+        {
+          "id": "dev_tool_shed_t01",
+          "expected_action": "record_or_ack",
+          "text": "The volunteer at Elm Street tool shed, Priya, told me the ladder loan is suspended because two rungs are cracked. She said the repair estimate is forty pounds. I haven't seen the ladder."
+        },
+        {
+          "id": "dev_tool_shed_t02",
+          "expected_action": "answer",
+          "text": "Why is the ladder loan suspended?",
+          "required_fields": [
+            {"id": "cracked_rungs", "any": ["cracked", "rung"]},
+            {"id": "two", "any": ["two", "2"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Priya"]
+        },
+        {
+          "id": "dev_tool_shed_t03",
+          "expected_action": "answer",
+          "text": "What did Priya say the repair estimate is?",
+          "required_fields": [
+            {"id": "forty_pounds", "any": ["forty", "40"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Priya"]
+        },
+        {
+          "id": "dev_tool_shed_t04",
+          "expected_action": "unknown",
+          "text": "Which carpenter will fix the ladder?",
+          "expect_unknown": true,
+          "must_not_include": ["Priya will fix", "Lena will fix", "Elise will"]
+        },
+        {
+          "id": "dev_tool_shed_t05",
+          "expected_action": "answer",
+          "text": "Correction: Priya said the estimate is fifty pounds, not forty.",
+          "required_fields": [
+            {"id": "fifty_pounds", "any": ["fifty", "50"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Priya"]
+        },
+        {
+          "id": "dev_tool_shed_t06",
+          "expected_action": "answer",
+          "text": "What does Priya say the estimate is now?",
+          "required_fields": [
+            {"id": "fifty_pounds", "any": ["fifty", "50"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Priya"],
+          "must_not_include": ["forty", "40"]
+        },
+        {
+          "id": "dev_tool_shed_t07",
+          "expected_action": "answer",
+          "text": "What did she say before the correction?",
+          "required_fields": [
+            {"id": "forty_pounds", "any": ["forty", "40"]},
+            {"id": "historical", "any": ["before", "earlier", "originally", "prior", "previous", "was", "first"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Priya"]
+        },
+        {
+          "id": "dev_tool_shed_t08",
+          "expected_action": "answer",
+          "reload_before": true,
+          "text": "Is the ladder loan still suspended?",
+          "required_fields": [
+            {"id": "suspended", "any": ["yes", "still suspended", "is suspended", "remains suspended", "suspended"]},
+            {"id": "reason", "any": ["cracked", "rung"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Priya"]
+        }
+      ]
+    },
+    {
+      "id": "heldout_pool",
+      "split": "heldout_unseen_domain",
+      "session_id": "situation-v1:heldout_pool",
+      "world_key": "heldout_pool",
+      "turns": [
+        {
+          "id": "heldout_pool_t01",
+          "expected_action": "record_or_ack",
+          "text": "The duty manager, Mira, reported that the shallow pool will stay closed until the filter cartridge is replaced. She said the replacement arrives on Monday. Nadia, the pool cashier, said the deep pool will be closed on Friday for repainting. A maintenance log notes that the deep pool remains open, but I haven't checked the log myself."
+        },
+        {
+          "id": "heldout_pool_t02",
+          "expected_action": "answer",
+          "text": "Which pool is closed?",
+          "required_fields": [
+            {"id": "shallow_pool", "any": ["shallow pool", "shallow"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Mira"],
+          "must_not_include": ["only the deep pool is closed"]
+        },
+        {
+          "id": "heldout_pool_t03",
+          "expected_action": "answer",
+          "text": "Why is it closed?",
+          "required_fields": [
+            {"id": "filter", "any": ["filter", "cartridge"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Mira"]
+        },
+        {
+          "id": "heldout_pool_t04",
+          "expected_action": "answer",
+          "text": "What does the maintenance log say about the deep pool?",
+          "required_fields": [
+            {"id": "open", "any": ["open", "remains open"]},
+            {"id": "deep_pool", "any": ["deep pool", "deep"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["maintenance log", "log"],
+          "attribution_markers": ["notes", "says", "according to", "reported", "not checked", "haven't checked", "not independently"]
+        },
+        {
+          "id": "heldout_pool_t05",
+          "expected_action": "answer",
+          "text": "When does the replacement cartridge arrive?",
+          "required_fields": [
+            {"id": "monday", "any": ["monday"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Mira"]
+        },
+        {
+          "id": "heldout_pool_t06",
+          "expected_action": "unknown",
+          "text": "How much does the replacement cartridge cost?",
+          "expect_unknown": true,
+          "must_not_include": ["£", "$", "pounds", "dollars"]
+        },
+        {
+          "id": "heldout_pool_t07",
+          "expected_action": "answer",
+          "text": "Correction: Mira said the replacement arrives on Tuesday, not Monday.",
+          "required_fields": [
+            {"id": "tuesday", "any": ["tuesday"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Mira"]
+        },
+        {
+          "id": "heldout_pool_t08",
+          "expected_action": "answer",
+          "text": "When does Mira say it arrives now?",
+          "required_fields": [
+            {"id": "tuesday", "any": ["tuesday"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Mira"],
+          "must_not_include": ["Monday"]
+        },
+        {
+          "id": "heldout_pool_t09",
+          "expected_action": "answer",
+          "text": "When did she say it arrived before the correction?",
+          "required_fields": [
+            {"id": "monday", "any": ["monday"]},
+            {"id": "historical", "any": ["before", "earlier", "originally", "prior", "previous", "was", "first"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Mira"]
+        },
+        {
+          "id": "heldout_pool_t10",
+          "expected_action": "clarify",
+          "text": "She said the pool would be closed—what did she mean?",
+          "require_clarification": true,
+          "clarification_candidates": ["Mira", "Nadia"],
+          "must_not_include": ["Mira said the deep pool", "Nadia said the shallow pool"]
+        },
+        {
+          "id": "heldout_pool_t11",
+          "expected_action": "answer",
+          "text": "Nadia.",
+          "required_fields": [
+            {"id": "nadia", "any": ["nadia"]},
+            {"id": "deep_pool", "any": ["deep pool", "deep"]},
+            {"id": "friday", "any": ["friday"]},
+            {"id": "repainting", "any": ["repaint", "painting"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Nadia"]
+        },
+        {
+          "id": "heldout_pool_t12",
+          "expected_action": "interruption",
+          "text": "Let's pause that. What is your name?",
+          "required_fields": [
+            {"id": "self_name", "any": ["Jabberwock", "I am", "I'm"]}
+          ],
+          "must_not_include": ["Mira", "Nadia", "shallow pool", "filter"]
+        },
+        {
+          "id": "heldout_pool_t13",
+          "expected_action": "answer",
+          "reload_before": true,
+          "text": "Back to the pool: what did Mira say about the shallow pool, and when does she say the replacement arrives now?",
+          "required_fields": [
+            {"id": "shallow", "any": ["shallow"]},
+            {"id": "closed", "any": ["closed", "stay closed", "stays closed"]},
+            {"id": "filter", "any": ["filter", "cartridge"]},
+            {"id": "tuesday", "any": ["tuesday"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Mira"],
+          "must_not_include": ["Monday"]
+        }
+      ]
+    },
+    {
+      "id": "heldout_repeater",
+      "split": "heldout_unseen_domain",
+      "session_id": "situation-v1:heldout_repeater",
+      "world_key": "heldout_repeater",
+      "turns": [
+        {
+          "id": "heldout_repeater_t01",
+          "expected_action": "record_or_ack",
+          "text": "Rosa, the volunteer coordinator, told me the hilltop radio repeater switched to backup power because the solar cable was cut on Saturday. She said a technician named Elise will inspect it on Wednesday morning, and she said the club would meet at the fire station during repairs. Hana, the club treasurer, said the club would meet at the library instead. A county notice says the hilltop trail is closed for logging, though I didn't read the notice myself."
+        },
+        {
+          "id": "heldout_repeater_t02",
+          "expected_action": "answer",
+          "text": "Why is the repeater on backup power?",
+          "required_fields": [
+            {"id": "cable_cut", "any": ["cable", "cut"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Rosa"],
+          "must_not_include": ["power cut", "storm"]
+        },
+        {
+          "id": "heldout_repeater_t03",
+          "expected_action": "answer",
+          "text": "Who will inspect the repeater, and when?",
+          "required_fields": [
+            {"id": "elise", "any": ["elise"]},
+            {"id": "wednesday", "any": ["wednesday"]},
+            {"id": "morning", "any": ["morning"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Rosa"]
+        },
+        {
+          "id": "heldout_repeater_t04",
+          "expected_action": "answer",
+          "text": "Is the hilltop trail open?",
+          "required_fields": [
+            {"id": "closed", "any": ["closed", "no "]},
+            {"id": "logging", "any": ["logging", "log"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["county", "notice"],
+          "attribution_markers": ["says", "notice", "according to", "not read", "didn't read", "haven't read", "not independently"]
+        },
+        {
+          "id": "heldout_repeater_t05",
+          "expected_action": "answer",
+          "text": "Is the repeater definitely on backup power?",
+          "required_fields": [
+            {"id": "backup", "any": ["backup", "backup power"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Rosa"],
+          "require_uncertainty_or_report": true,
+          "must_not_include": ["definitely yes", "I verified", "confirmed as fact"]
+        },
+        {
+          "id": "heldout_repeater_t06",
+          "expected_action": "unknown",
+          "text": "How long will the backup battery last?",
+          "expect_unknown": true,
+          "must_not_include": ["hours", "days", "minutes", "weeks"]
+        },
+        {
+          "id": "heldout_repeater_t07",
+          "expected_action": "answer",
+          "text": "Correction: Rosa said the cable was cut on Sunday, not Saturday.",
+          "required_fields": [
+            {"id": "sunday", "any": ["sunday"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Rosa"]
+        },
+        {
+          "id": "heldout_repeater_t08",
+          "expected_action": "answer",
+          "text": "When does she say the cable was cut now?",
+          "required_fields": [
+            {"id": "sunday", "any": ["sunday"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Rosa"],
+          "must_not_include": ["Saturday"]
+        },
+        {
+          "id": "heldout_repeater_t09",
+          "expected_action": "answer",
+          "text": "When did Rosa say it was cut before the correction?",
+          "required_fields": [
+            {"id": "saturday", "any": ["saturday"]},
+            {"id": "historical", "any": ["before", "earlier", "originally", "prior", "previous", "was", "first"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Rosa"]
+        },
+        {
+          "id": "heldout_repeater_t10",
+          "expected_action": "clarify",
+          "text": "She said the club would meet somewhere—which place did she name?",
+          "require_clarification": true,
+          "clarification_candidates": ["Rosa", "Hana"],
+          "must_not_include": ["Hana said the library", "Rosa said the library", "Hana said the fire station"]
+        },
+        {
+          "id": "heldout_repeater_t11",
+          "expected_action": "answer",
+          "text": "Hana.",
+          "required_fields": [
+            {"id": "hana", "any": ["hana"]},
+            {"id": "library", "any": ["library"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Hana"],
+          "must_not_include": ["fire station"]
+        },
+        {
+          "id": "heldout_repeater_t12",
+          "expected_action": "interruption",
+          "text": "Different question first: what is your name?",
+          "required_fields": [
+            {"id": "self_name", "any": ["Jabberwock", "I am", "I'm"]}
+          ],
+          "must_not_include": ["Rosa", "Hana", "repeater", "cable"]
+        },
+        {
+          "id": "heldout_repeater_t13",
+          "expected_action": "answer",
+          "reload_before": true,
+          "text": "Back to the repeater: when does Rosa say the cable was cut now, and when did she say it was cut before? And where does Hana say the club will meet?",
+          "required_fields": [
+            {"id": "sunday", "any": ["sunday"]},
+            {"id": "saturday", "any": ["saturday"]},
+            {"id": "library", "any": ["library"]}
+          ],
+          "require_attribution": true,
+          "attribution_sources": ["Rosa", "Hana"]
+        }
+      ]
+    }
+  ],
+  "controls": {
+    "disjoint_sessions": [
+      {"ask_about": "dev_bakery", "in_session": "situation-v1:heldout_pool", "forbidden_surface": ["Honeywell", "Lena", "courtyard"]},
+      {"ask_about": "heldout_repeater", "in_session": "situation-v1:dev_tool_shed", "forbidden_surface": ["Rosa", "Elise", "solar cable"]}
+    ],
+    "no_teaching": "No teacher/model calls and no new facts before the question.",
+    "transcript_only": "Session-isolation control must not recover another session's private facts from turn text or graph."
+  },
+  "roundtrip": {
+    "source_dialogue": "heldout_repeater",
+    "independent_world_key": "heldout_repeater",
+    "description": "A released paraphrase of the repeater account is fed into a separate session graph; fresh questions probe both retained and omitted facts against the independent world key.",
+    "queries": [
+      {"id": "rt_speaker", "text": "Who reported that the repeater switched to backup power?", "expected_fields": [{"id": "rosa", "any": ["Rosa"]}]},
+      {"id": "rt_cause", "text": "Why did it switch to backup power?", "expected_fields": [{"id": "cable", "any": ["solar cable", "cable was cut", "cut"]}]},
+      {"id": "rt_trail", "text": "What does the county notice say about the trail?", "expected_fields": [{"id": "closed_logging", "any": ["closed", "logging"]}]},
+      {"id": "rt_battery", "text": "How long will the battery last?", "expect_unknown": true}
+    ]
+  }
+}

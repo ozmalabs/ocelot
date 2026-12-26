@@ -1,0 +1,276 @@
+{
+  "schema": "qwen_productive_grammar_dialogue.v1",
+  "status": "completed",
+  "started_at": "2026-12-16T10:02:11.283415+00:00",
+  "driver_sha256": "6114a5fba76e1b91c69a958fd0b3a06cbf6c5aa11dbc04e26e95125bf2e1b7a5",
+  "post_reload_probe_sha256": "cf2c759a001fbfed898c370a4174287af3a3d725d12580766c085579bf34fa5a",
+  "source_learner": "evaluation/reports/qwen_productive_grammar_trained_v3_20261216.save",
+  "source_learner_sha256": "ff66b9c60059afc46582eb4b4aebb69af3bff964d3c44c3e3206f0f861c4f7fa",
+  "dialogue_checkpoint": "evaluation/reports/qwen_productive_grammar_dialogue_v4_20261216.save",
+  "dialogue_checkpoint_sha256": "b790823112598f51aab1b32059182d1f19fbc693c1ec15e3281691d4965a2a7f",
+  "generation_budget": 7,
+  "completed_exchanges": 7,
+  "actual_generations": 7,
+  "dialogue": [
+    {
+      "exchange": 1,
+      "speaker": "Neri",
+      "partner_utterance": "I've been thinking about that faded mural on the east wall of the old library — I know you'd agree it's still there underneath the paint, even after the storm washed over it, and honestly Imani seems to have stopped questioning whether the original artwork survived the damage too.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 160,
+          "completion_tokens": 57
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 281
+        },
+        "prompt_sha256": "a499cb716fc42a9fc225ac2723cd6db628d1c0f26e5138e0a3a5512e8fe80951",
+        "elapsed_seconds": 1.502
+      },
+      "jabberwock_reply": "I'll leave 'still' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "released_route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "message_id": 34786
+    },
+    {
+      "exchange": 2,
+      "speaker": "Imani",
+      "partner_utterance": "Well, the city archivist, Marta Voss, has the 1934 photographic survey — she can confirm what's underneath. I called her last week, and she said she'd pull the files once she finishes cataloging the flood-damaged collections, though she mentioned she's been struggling with the backlog since the roof leaked.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 248,
+          "completion_tokens": 72
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 315
+        },
+        "prompt_sha256": "f61c5fe3709542cc1e53f91225203df88c9eda2feb5e7f7cd1ff9904dc1a849e",
+        "elapsed_seconds": 1.713
+      },
+      "jabberwock_reply": "That is reported speech about 'underneath'. Who was the source, and can we get a direct or checked example?",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "released_route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "message_id": 35540
+    },
+    {
+      "exchange": 3,
+      "speaker": "Neri",
+      "partner_utterance": "The source is the city archivist, Marta Voss, and I could go with you to her office next week to pull those 1934 photographs ourselves — we'd see exactly what's beneath the paint rather than relying on anyone's account of it.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 352,
+          "completion_tokens": 57
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 231
+        },
+        "prompt_sha256": "a561540318c58d69499195ba7bd788f8413fed2d947f90ae9045ca85b66d24fd",
+        "elapsed_seconds": 1.458
+      },
+      "jabberwock_reply": "I'll leave 'beneath' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "released_route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "message_id": 36435
+    },
+    {
+      "exchange": 4,
+      "speaker": "Neri",
+      "partner_utterance": "I actually believe the mural panels were moved on Monday — the conservation team came in, and I saw the crates stacked in the loading bay, so the original artwork should be intact in storage now.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 440,
+          "completion_tokens": 43
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 201
+        },
+        "prompt_sha256": "520300dc206e65826f8751c9b87a05fe58b5668a2f852a2e70fc55b12d2c8fa1",
+        "elapsed_seconds": 1.303
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated.",
+      "reply_kind": "error",
+      "released_route": null,
+      "reply_source": "agent",
+      "message_id": 36943
+    },
+    {
+      "exchange": 5,
+      "speaker": "Imani",
+      "partner_utterance": "I'm pretty sure the panels were moved on Thursday, not Monday — I walked past the library Wednesday night and they were still on the wall, so Monday doesn't add up for me.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 509,
+          "completion_tokens": 42
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 178
+        },
+        "prompt_sha256": "4797f5be95c827010182f4f69c5ff80856d3dc690b14ce107541a3ec0dff7a25",
+        "elapsed_seconds": 1.331
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated.",
+      "reply_kind": "error",
+      "released_route": null,
+      "reply_source": "agent",
+      "message_id": 37593
+    },
+    {
+      "exchange": 6,
+      "speaker": "Neri",
+      "partner_utterance": "Correction — I checked my notes and it was actually Tuesday, not Monday; the loading bay door was open and I saw the timestamp on a delivery slip dated that morning.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 579,
+          "completion_tokens": 38
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 171
+        },
+        "prompt_sha256": "1f5d9df243d681f07ecb3022ba134e520dc1f7fd1ec3f02acdecb83a061e2520",
+        "elapsed_seconds": 1.265
+      },
+      "jabberwock_reply": "I'm not familiar with 'Correction'; might I ask what it means?",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "released_route": "ask_back",
+      "reply_source": "agent",
+      "message_id": 37771
+    },
+    {
+      "exchange": 7,
+      "speaker": "Imani",
+      "partner_utterance": "\"Correction\" just means fixing a mistake in what you said before — no worries. But going back to Marta, she mentioned she'd been struggling with the backlog since the roof leaked; do you know if the archive roof has actually been repaired yet?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 640,
+          "completion_tokens": 54
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 250
+        },
+        "prompt_sha256": "e60ff5f4859b1195e91f9c579702e7ae57156f44295529fb2bf7cb5c40f5d19b",
+        "elapsed_seconds": 1.433
+      },
+      "jabberwock_reply": "Said can refer to:\n  - Speech, or the act of speaking\n  - Saʽid, an Arabic male forename and surname\n  - Said (honorific), a honorific in Islamic culture\n  - Said, Iran (disambiguation), multiple places in Iran\n  - Port Said, a city in Egypt\n  - Saïd Business School of the University of Oxford",
+      "reply_kind": "substantive_or_other",
+      "released_route": null,
+      "reply_source": "adapter",
+      "message_id": 38357
+    }
+  ],
+  "dialogue_learning_delta": {
+    "new_construction_count": 0,
+    "new_constructions": [],
+    "new_modifier_count": 0,
+    "new_modifiers": [],
+    "new_correction_count": 0,
+    "new_corrections": [],
+    "attributed_conversation_event_count": 76,
+    "consolidation_cycles": 0,
+    "consolidated_replays": 0,
+    "consolidation_receipts": []
+  },
+  "reply_kind_counts": {
+    "error": 2,
+    "potentially_specific_clarification_or_question": 4,
+    "substantive_or_other": 1
+  },
+  "qwen_cost": {
+    "prompt_tokens": 2928,
+    "completion_tokens": 363,
+    "inference_seconds": 9.968,
+    "attempts": 7,
+    "failed": 0
+  },
+  "qwen_free_post_reload_transfer": {
+    "input": "Apparently, Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk.",
+    "parser_stance": "reported_speech",
+    "parser_frames": [
+      {
+        "kind": "learned_discourse_modifier",
+        "commitment": "none",
+        "source": "speaker",
+        "surface": "Apparently",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "evidential",
+          "operator": "apparent",
+          "outer_commitment": "reported_speech"
+        }
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "BELIEF_ATTITUDE",
+        "commitment": "belief",
+        "source": "Sel",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {}
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "DOUBT_CEASED",
+        "commitment": "cessation",
+        "source": "Orin",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "temporal_epistemic",
+          "operator": "past_doubt",
+          "replacement_attitude": "unspecified",
+          "temporal": "cessation"
+        }
+      },
+      {
+        "kind": "assertion",
+        "commitment": "assertion",
+        "source": "speaker",
+        "surface": "the stone arch leaned eastward at dusk"
+      }
+    ],
+    "released_reply": "Apparently, Sel believes that Orin's earlier doubt that the stone arch leaned eastward at dusk has ceased; Orin's replacement attitude is unspecified. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+    "released_route": "proposition_commitment_clarification",
+    "heldout_pass": true,
+    "qwen_calls": 0
+  },
+  "wall_seconds": 13.827,
+  "manual_dialogue_rubric": {
+    "initial_interpretation": "review transcript: first unfamiliar nested claim and released reply",
+    "specific_clarification": "review any question for explicit unresolved role/reference",
+    "next_turn_recovery": "review whether the next partner turn answers Jabberwock's question and whether it resumes the topic",
+    "final_answer": "review turn 10 for a direct answer to the end-of-dialogue question"
+  },
+  "journal": "evaluation/reports/qwen_productive_grammar_dialogue_v4_20261216-calls/conversation.jsonl"
+}

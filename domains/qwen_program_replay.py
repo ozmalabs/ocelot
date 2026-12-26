@@ -44,8 +44,7 @@ def _evaluator_directory() -> Path:
 
 
 def _load_evaluator(evaluator_id: str = DEFAULT_EVALUATOR_ID) -> dict[str, Any]:
-    if (not isinstance(evaluator_id, str) or not evaluator_id
-            or len(evaluator_id) > 80):
+    if not isinstance(evaluator_id, str) or evaluator_id not in _SUPPORTED_PROGRAM_SHAPES:
         raise ValueError("invalid registered evaluator id")
     directory = _evaluator_directory()
     paths = sorted(directory.glob("*.json"))
@@ -60,8 +59,9 @@ def _load_evaluator(evaluator_id: str = DEFAULT_EVALUATOR_ID) -> dict[str, Any]:
         except (OSError, ValueError):
             continue
         if isinstance(candidate, dict) and candidate.get("evaluator_id") == evaluator_id:
+            if value is not None:
+                raise ValueError("ambiguous registered evaluator id")
             value = candidate
-            break
     if (not isinstance(value, dict) or value.get("evaluator_id") != evaluator_id
             or value.get("program_shape") != _SUPPORTED_PROGRAM_SHAPES.get(evaluator_id)
             or not isinstance(value.get("function_name"), str)
@@ -82,7 +82,7 @@ def _load_evaluator(evaluator_id: str = DEFAULT_EVALUATOR_ID) -> dict[str, Any]:
             if set(case["inputs"]) != {"items"} or not isinstance(case.get("expected"), list):
                 raise ValueError("tie-aware evaluator case is malformed")
             rows = case["inputs"]["items"]
-            if len(rows) > 64 or any(not isinstance(row, list) or len(row) != 2
+            if not isinstance(rows, list) or len(rows) > 64 or any(not isinstance(row, list) or len(row) != 2
                                      or not isinstance(row[0], str)
                                      or type(row[1]) not in (int, float) for row in rows):
                 raise ValueError("registered evaluator input is outside its contract")
@@ -105,6 +105,8 @@ def _load_evaluator(evaluator_id: str = DEFAULT_EVALUATOR_ID) -> dict[str, Any]:
                     or type(case["expected"]) is not type(expected)
                     or case["expected"] != expected):
                 raise ValueError("scalar multiplier case must independently check 2 * value")
+    if len({case["id"] for case in cases}) != len(cases):
+        raise ValueError("duplicate registered evaluator case id")
     if evaluator_id == SCALAR_MULTIPLICATION_EVALUATOR_ID:
         if (value.get("function_name") != "double_value"
                 or value.get("multiplier") != 2):
@@ -295,6 +297,21 @@ def _cases_for_arguments(evaluator: dict[str, Any], argument_names: list[str]) -
             for case in evaluator["cases"]]
 
 
+def _replay_contract(request, evidence, proposal, lesson, program, request_attrs,
+                     source_sha256, evaluator, cases):
+    """Bind the replay to its original graph endpoints and actual writer inputs."""
+    payload = {
+        "lineage": [int(node.value) for node in (request, evidence, proposal, lesson, program)],
+        "request_revision": request_attrs.get("request_revision", 1),
+        "request_text": request_attrs.get("program_task_content") or request_attrs.get("question_content"),
+        "source_sha256": source_sha256,
+        "evaluator": evaluator,
+        "cases": cases,
+    }
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
 def _request_evaluator_id(adapter: Any, request: Any,
                          attrs: dict[str, Any]) -> str | None:
     evaluator_id = attrs.get("evaluator_id")
@@ -345,7 +362,8 @@ def _run_candidate(source: str, evaluator: dict[str, Any],
     if (not isinstance(results, list)
             or len(results) != len(cases)
             or any(not isinstance(row, dict) or set(row) != {"id", "passed"}
-                   for row in results)):
+                   or row["id"] != case["id"] or type(row["passed"]) is not bool
+                   for row, case in zip(results, cases))):
         raise RuntimeError("bounded program sandbox returned an invalid result set")
     return results, str(receipt.get("output_sha256") or "")
 
@@ -438,9 +456,117 @@ def _reopen_stale_shape_rejections(adapter: Any) -> int:
     return reopened
 
 
+def _resolve_program_construction_blockers(adapter: Any, proposal: Any,
+                                           evaluator_id: str,
+                                           witness: Any = None) -> None:
+    """Replace the broad-matcher blocker with the specific program gate."""
+    for blocker in adapter.inner.neighbours(proposal, "has_replay_blocker"):
+        if not adapter.s.has_node(blocker):
+            continue
+        attrs = adapter.s.node(blocker)["attrs"]
+        if attrs.get("reason") != "no_registered_independent_evaluator":
+            continue
+        if attrs.get("status") == "blocked":
+            adapter.inner.set_attr(blocker, "status", "resolved")
+            adapter.inner.set_attr(
+                blocker, "resolution", "registered_independent_program_evaluator")
+            adapter.inner.set_attr(blocker, "evaluator_id", evaluator_id)
+            adapter.inner.set_attr(blocker, "resolved_at", time.time())
+        if witness is not None:
+            adapter.inner.set_attr(
+                blocker, "resolved_by_program_witness_id", int(witness.value))
+
+
+def _materialize_program_candidates_from_code_constructions(adapter: Any) -> int:
+    """Bind executable code-shaped construction proposals to program replay.
+
+    Some curriculum replies arrive as a ``TeacherConstructionCandidate`` whose
+    pattern is the actual requested function, rather than under the special
+    candidate name ``code-write construction`` that teacher dispatch used to
+    materialize as a ``TeacherProgramCandidate``.  Preserve that evidence and
+    create the program artifact only when the request names a registered
+    evaluator and the source already passes its bounded shape gate.  The
+    independent program replay remains the authority on execution and native
+    learner compatibility.
+    """
+    created = 0
+    for lesson in list(adapter.s.nodes("LessonCandidate")):
+        if not adapter.s.has_node(lesson):
+            continue
+        la = adapter.s.node(lesson)["attrs"]
+        if la.get("status") != "staged" or la.get("alignment_status") != "aligned":
+            continue
+        evidences = list(adapter.inner.neighbours(lesson, "grounded_in_evidence"))
+        proposals = list(adapter.inner.neighbours(lesson, "tests_construction_proposal"))
+        if len(evidences) != 1 or len(proposals) != 1:
+            continue
+        evidence = evidences[0]
+        ea = adapter.s.node(evidence)["attrs"]
+        if ea.get("verification_policy") != "independent_witness":
+            continue
+        requests = [node for node in adapter.inner.in_neighbours(evidence, "has_evidence")
+                    if adapter.s.has_node(node)
+                    and adapter.s.node(node)["type"] == "TeacherRequest"]
+        if len(requests) != 1:
+            continue
+        request = requests[0]
+        ra = adapter.s.node(request)["attrs"]
+        evaluator_id = ra.get("evaluator_id")
+        if (ra.get("question_kind") != "generalize_code_write_capability"
+                or not isinstance(evaluator_id, str)
+                or ea.get("teacher_source") != "arcangel:qwen4-35b-a3b"):
+            continue
+        proposal = proposals[0]
+        if proposal not in adapter.inner.neighbours(evidence, "proposes_construction"):
+            continue
+        pa = adapter.s.node(proposal)["attrs"]
+        if pa.get("status") != "proposed":
+            continue
+        if adapter.inner.neighbours(proposal, "realizes_as_program"):
+            continue
+        source = pa.get("pattern")
+        if not isinstance(source, str):
+            continue
+        source = source.strip()
+        try:
+            evaluator = _load_evaluator(evaluator_id)
+        except (OSError, TypeError, ValueError):
+            continue
+        function_name = _requested_function_name(str(
+            ra.get("program_task_content") or ra.get("question_content") or ""))
+        signature = _candidate_arguments(source)
+        if (function_name is None or evaluator.get("function_name") != function_name
+                or signature is None or signature[0] != function_name
+                or not _safe_candidate(source, function_name,
+                                       str(evaluator.get("program_shape") or ""))):
+            continue
+        encoded = source.encode("utf-8")
+        try:
+            revision = max(1, min(int(ra.get("request_revision") or 1), 1_000_000))
+        except (TypeError, ValueError):
+            revision = 1
+        program = adapter.s.add_node("TeacherProgramCandidate", {
+            "status": "proposed",
+            "language": "python",
+            "source": source,
+            "source_sha256": hashlib.sha256(encoded).hexdigest(),
+            "source_bytes": len(encoded),
+            "request_revision": revision,
+            "teacher_source": ea.get("teacher_source"),
+            "evaluator_id": evaluator_id,
+            "materialized_from_construction_candidate_id": int(proposal.value),
+        })
+        adapter.inner.add_edge_unchecked(evidence, "proposes_program", program)
+        adapter.inner.add_edge_unchecked(proposal, "realizes_as_program", program)
+        _resolve_program_construction_blockers(adapter, proposal, evaluator_id)
+        created += 1
+    return created
+
+
 def evaluate_pending(adapter: Any) -> int:
     """Record independent execution and native read/write evidence for lessons."""
     _reopen_stale_shape_rejections(adapter)
+    _materialize_program_candidates_from_code_constructions(adapter)
     created = 0
     for lesson in list(adapter.s.nodes("LessonCandidate")):
         if not adapter.s.has_node(lesson):
@@ -528,6 +654,8 @@ def evaluate_pending(adapter: Any) -> int:
             continue
         try:
             cases = _cases_for_arguments(evaluator, candidate_args[1])
+            contract = _replay_contract(requests[0], evidence, proposal, lesson, program,
+                                        request_attrs, digest, evaluator, cases)
             run_evaluator = {**evaluator, "cases": cases,
                              "function_name": function_name}
             results, output_digest = _run_candidate(source, run_evaluator, cases)
@@ -561,6 +689,7 @@ def evaluate_pending(adapter: Any) -> int:
                 "evaluator_id": evaluator_id,
                 "evaluator_version": evaluator["evaluator_version"],
                 "source_sha256": digest,
+                "replay_contract_sha256": contract,
                 "sandbox_output_sha256": output_digest,
                 "outcome": witness_outcome,
                 "passed_cases": passed,
@@ -571,6 +700,11 @@ def evaluate_pending(adapter: Any) -> int:
             })
             adapter.inner.add_edge_unchecked(program, "has_independent_program_witness", witness)
             adapter.inner.add_edge_unchecked(lesson, "has_program_witness", witness)
+            for proposal in adapter.inner.in_neighbours(program, "realizes_as_program"):
+                if not adapter.s.has_node(proposal):
+                    continue
+                _resolve_program_construction_blockers(
+                    adapter, proposal, evaluator_id, witness)
             if failure is not None:
                 adapter.inner.set_attr(failure, "status", "recovered")
                 adapter.inner.set_attr(failure, "recovered_at", time.time())
@@ -579,6 +713,133 @@ def evaluate_pending(adapter: Any) -> int:
             _failure(adapter, program, lesson, evaluator_id, type(exc).__name__,
                      detail=str(exc), evaluator_version=evaluator["evaluator_version"])
     return created
+
+
+class _ReplayMismatch(ValueError):
+    pass
+
+
+def _verified_replay(adapter: Any, program: Any, proposal: Any = None, *,
+                     installing: bool = False) -> tuple[str, str, str, list[dict]]:
+    """Read one shared witness and return the exact inputs checked for installation."""
+    graph, edges = adapter.s, adapter.inner
+
+    def only(nodes, kind, error):
+        nodes = list(nodes)
+        if (len(nodes) != 1 or not graph.has_node(nodes[0])
+                or graph.node(nodes[0])["type"] != kind):
+            raise _ReplayMismatch(error)
+        return nodes[0]
+
+    only([program], "TeacherProgramCandidate", "missing_program_candidate")
+    witness = only(edges.neighbours(program, "has_independent_program_witness"),
+                   "IndependentProgramReplayWitness", "missing_passed_independent_program_replay")
+    wa = graph.node(witness)["attrs"]
+    if wa.get("outcome") != "passed":
+        raise _ReplayMismatch("missing_passed_independent_program_replay")
+    parent = only(edges.in_neighbours(program, "realizes_as_program"),
+                  "TeacherConstructionCandidate", "invalid_program_proposal")
+    if proposal is not None and proposal != parent:
+        raise _ReplayMismatch("invalid_program_proposal")
+    lesson = only(edges.in_neighbours(parent, "tests_construction_proposal"),
+                  "LessonCandidate", "invalid_lesson_candidate")
+    if (list(edges.neighbours(lesson, "has_program_witness")) != [witness]
+            or list(edges.in_neighbours(witness, "has_program_witness")) != [lesson]
+            or list(edges.in_neighbours(witness, "has_independent_program_witness")) != [program]):
+        raise _ReplayMismatch("missing_passed_lesson_replay")
+    evidence = only(edges.in_neighbours(parent, "proposes_construction"),
+                    "TeacherEvidence", "invalid_program_evidence")
+    request = only(edges.in_neighbours(evidence, "has_evidence"),
+                   "TeacherRequest", "invalid_program_request")
+    la = graph.node(lesson)["attrs"]
+    ea = graph.node(evidence)["attrs"]
+    attrs = graph.node(program)["attrs"]
+    ra = graph.node(request)["attrs"]
+    if (list(edges.neighbours(parent, "realizes_as_program")) != [program]
+            or list(edges.neighbours(lesson, "tests_construction_proposal")) != [parent]
+            or list(edges.neighbours(lesson, "grounded_in_evidence")) != [evidence]
+            or list(edges.in_neighbours(program, "proposes_program")) != [evidence]
+            or ea.get("verification_policy") != "independent_witness"
+            or ea.get("teacher_source") != "arcangel:qwen4-35b-a3b"
+            or attrs.get("teacher_source") != ea["teacher_source"]
+            or la.get("alignment_status") != "aligned"
+            or (installing and la.get("status") != "adopted")):
+        raise _ReplayMismatch("invalid_program_lineage")
+
+    source = attrs.get("source")
+    pattern = graph.node(parent)["attrs"].get("pattern")
+    if (not isinstance(source, str) or not isinstance(pattern, str)
+            or pattern.strip() != source.strip() or attrs.get("language") != "python"
+            or attrs.get("source_bytes") != len(source.encode("utf-8"))
+            or hashlib.sha256(source.encode("utf-8")).hexdigest() != attrs.get("source_sha256")):
+        raise _ReplayMismatch("artifact_digest_mismatch")
+    digest = attrs["source_sha256"]
+    if wa.get("source_sha256") != digest:
+        raise _ReplayMismatch("independent_program_replay_digest_mismatch")
+    evaluator_id = ra.get("evaluator_id")
+    if (not isinstance(evaluator_id, str) or evaluator_id not in _SUPPORTED_PROGRAM_SHAPES
+            or attrs.get("evaluator_id", evaluator_id) != evaluator_id
+            or wa.get("evaluator_id") != evaluator_id):
+        raise _ReplayMismatch("program_evaluator_mismatch")
+    try:
+        evaluator = _load_evaluator(evaluator_id)
+    except (OSError, TypeError, ValueError) as exc:
+        raise _ReplayMismatch("evaluator_unavailable") from exc
+    request_text = str(ra.get("program_task_content") or ra.get("question_content") or "")
+    function_name = _requested_function_name(request_text)
+    signature = _candidate_arguments(source)
+    if (function_name is None or signature is None or signature[0] != function_name
+            or not _safe_candidate(source, function_name, evaluator["program_shape"])):
+        raise _ReplayMismatch("program_signature_mismatch")
+    cases = _cases_for_arguments(evaluator, signature[1])
+    try:
+        contract = _replay_contract(request, evidence, parent, lesson, program, ra,
+                                    digest, evaluator, cases)
+    except (TypeError, ValueError) as exc:
+        raise _ReplayMismatch("program_replay_contract_mismatch") from exc
+    if (wa.get("teacher_source") != "independent_local_evaluator"
+            or wa.get("validation_kind") != "bounded_execution_and_native_code_write_roundtrip"
+            or type(wa.get("evaluator_version")) is not int
+            or wa["evaluator_version"] != evaluator["evaluator_version"]
+            or wa.get("replay_contract_sha256") != contract
+            or any(type(wa.get(key)) is not int or wa[key] != len(cases)
+                   for key in ("passed_cases", "total_cases"))):
+        raise _ReplayMismatch("program_replay_contract_mismatch")
+
+    # The graph may also have projected this witness into lesson/adoption
+    # records. They cannot substitute for the shared witness or contradict it.
+    for edge, kind in (("validated_by", "LessonReplay"),
+                       ("has_adoption_decision", "ProgramLessonAdoptionDecision")):
+        records = list(edges.neighbours(lesson, edge))
+        if not records:
+            continue
+        record = only(records, kind, "invalid_lesson_replay_record")
+        data = graph.node(record)["attrs"]
+        if (list(edges.in_neighbours(record, edge)) != [lesson]
+                or any(data.get(key) != wa[key] for key in (
+                    "source_sha256", "evaluator_id", "passed_cases", "total_cases"))
+                or any(key in data and data[key] != wa[key] for key in (
+                    "evaluator_version", "replay_contract_sha256"))):
+            raise _ReplayMismatch("invalid_lesson_replay_record")
+        if kind == "LessonReplay":
+            if (data.get("outcome") != "passed"
+                    or data.get("validation_kind") != "independent_program_execution"):
+                raise _ReplayMismatch("invalid_lesson_replay_record")
+        elif (data.get("status") != "adopted"
+              or list(edges.neighbours(record, "adopts_program")) != [program]
+              or list(edges.neighbours(record, "supported_by_program_witness")) != [witness]):
+            raise _ReplayMismatch("invalid_program_adoption_record")
+    return source, request_text, function_name, cases
+
+
+def program_replay_closure_error(adapter: Any, program: Any,
+                                 proposal: Any = None) -> str | None:
+    """Check replay integrity without installing or changing graph state."""
+    try:
+        _verified_replay(adapter, program, proposal)
+    except _ReplayMismatch as exc:
+        return str(exc)
+    return None
 
 
 def apply_adoptions_pending(adapter: Any) -> int:
@@ -593,34 +854,9 @@ def apply_adoptions_pending(adapter: Any) -> int:
         attrs = adapter.s.node(program)["attrs"]
         if attrs.get("status") != "adoption_requested":
             continue
-        source = attrs.get("source")
-        digest = hashlib.sha256(source.encode("utf-8")).hexdigest() if isinstance(source, str) else ""
-        if digest != attrs.get("source_sha256"):
-            adapter.inner.set_attr(program, "status", "installation_failed")
-            adapter.inner.set_attr(program, "installation_failure", "artifact_digest_mismatch")
-            continue
-        proposal = next((n for n in adapter.inner.in_neighbours(program, "realizes_as_program")
-                         if adapter.s.has_node(n)), None)
-        evidence = next((n for n in adapter.inner.in_neighbours(proposal, "proposes_construction")
-                         if adapter.s.has_node(n)), None) if proposal is not None else None
-        request = next((n for n in adapter.inner.in_neighbours(evidence, "has_evidence")
-                        if adapter.s.has_node(n) and adapter.s.node(n)["type"] == "TeacherRequest"), None) if evidence is not None else None
-        request_text = (str(adapter.s.node(request)["attrs"].get(
-                            "program_task_content")
-                        or adapter.s.node(request)["attrs"].get("question_content")
-                        or "") if request is not None else "")
         try:
-            evaluator_id = (_request_evaluator_id(
-                adapter, request, adapter.s.node(request)["attrs"])
-                if request is not None else DEFAULT_EVALUATOR_ID)
-            evaluator_id = evaluator_id or DEFAULT_EVALUATOR_ID
-            evaluator = _load_evaluator(evaluator_id)
-            function_name = _requested_function_name(request_text)
-            candidate_args = _candidate_arguments(source)
-            if (function_name is None or candidate_args is None
-                    or candidate_args[0] != function_name):
-                raise ValueError("requested function does not match adopted source")
-            cases = _cases_for_arguments(evaluator, candidate_args[1])
+            source, request_text, function_name, cases = _verified_replay(
+                adapter, program, installing=True)
             from domains.code_write_growth import teach_write_shape_from_example
             result = teach_write_shape_from_example(
                 adapter, source, request_text=request_text,
@@ -642,7 +878,8 @@ def apply_adoptions_pending(adapter: Any) -> int:
             installed += 1
         except Exception as exc:  # installation is a recoverable host action
             adapter.inner.set_attr(program, "status", "installation_failed")
-            adapter.inner.set_attr(program, "installation_failure", type(exc).__name__)
+            adapter.inner.set_attr(program, "installation_failure",
+                                   str(exc) if isinstance(exc, _ReplayMismatch) else type(exc).__name__)
     return installed
 
 

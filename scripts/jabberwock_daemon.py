@@ -162,6 +162,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import signal
 import socket
 import sys
@@ -181,7 +182,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "runners" / "dsl" / "python"))
 sys.path.insert(0, str(ROOT / "scripts"))  # arc_run / arc3_env / worlds.arc (standing-world hook)
 
-from substrate.world_adapter import WorldAdapter          # noqa: E402
+from substrate.world_adapter import CheckpointGrammarError, WorldAdapter  # noqa: E402
 from substrate.boot_all import load_all_seeds              # noqa: E402
 from substrate.boot_profiles import prepass_conversation_turn  # noqa: E402
 from substrate.seed_loader import manifest_for              # noqa: E402
@@ -498,6 +499,7 @@ def boot(ckpt_dir: Path, seeds: str, *, strict_profile: bool = False,
     legacy_checkpoint_seen = False
     mismatched_checkpoint_seen = False
     mismatched_content_prepass_seen = False
+    grammar_failure = None
     for snap in _snapshots(ckpt_dir):
         try:
             adapter = WorldAdapter.load(str(snap))
@@ -551,6 +553,8 @@ def boot(ckpt_dir: Path, seeds: str, *, strict_profile: bool = False,
             break
         except Exception as e:  # noqa: BLE001 -- try the next-older snapshot
             adapter = None
+            if isinstance(e, CheckpointGrammarError):
+                grammar_failure = str(e)
             log(f"checkpoint {snap.name} failed to load ({e}); trying older")
 
     if mismatched_checkpoint_seen:
@@ -569,6 +573,10 @@ def boot(ckpt_dir: Path, seeds: str, *, strict_profile: bool = False,
             "lack seed-profile identity; preserve them and select/migrate a "
             "checkpoint explicitly before strict-profile startup")
 
+    if adapter is None and grammar_failure:
+        raise RuntimeError(
+            f"No complete checkpoint grammar could be restored: {grammar_failure}. "
+            "Refusing to replace saved knowledge with a fresh graph.")
     if adapter is None:
         if seeds == "chat":
             adapter = WorldAdapter()
@@ -874,6 +882,7 @@ _REFRESHABLE_SEEDS = frozenset({
     # Episodic message memory is part of live conversational cognition; its
     # graph-owned provenance rule must refresh on resumed daemon checkpoints.
     "memory_core",
+    "episodic_working_memory_core",
     "communication_intent_arbitration",
     "speech_act_classify",
     "comprehend_instruction", "conversation_self_concern", "conversation_topic_route",
@@ -1206,17 +1215,39 @@ def _record_async_cycle_consumption(adapter: WorldAdapter, budget, quantum: int,
     adapter.inner.set_attr(budget, "last_consumed_rewrite_steps", int(rewrite_steps))
 
 
+def _retention_count(value: str) -> int:
+    count = int(value)
+    if count < 1:
+        raise argparse.ArgumentTypeError("--keep must be at least 1")
+    return count
+
+
 def checkpoint(adapter: WorldAdapter, ckpt_dir: Path, keep: int) -> Path:
     """Atomic, rotated checkpoint: save to a temp file, `os.replace()` into
     place (atomic on the same filesystem), then prune to the newest `keep`.
     Holds AGENT_LOCK so no turn/tick mutates the agent mid-save."""
+    if type(keep) is not int or keep < 1:
+        raise ValueError("checkpoint retention must be a positive integer")
     with AGENT_LOCK:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%f")  # us -> unique under rapid checkpointing
         final = ckpt_dir / f"{_PREFIX}{stamp}{_SUFFIX}"
         tmp = ckpt_dir / f".{_PREFIX}{stamp}.tmp"
-        adapter.save(str(tmp))
-        os.replace(tmp, final)                       # atomic publish
-        for old in _snapshots(ckpt_dir)[keep:]:      # rotate: keep the newest `keep`
+        try:
+            adapter.save(str(tmp))
+            with tmp.open("rb") as stream:
+                os.fsync(stream.fileno())
+            os.replace(tmp, final)
+            # Only retire old recovery points once publication is durable.
+            directory = os.open(ckpt_dir, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        finally:
+            tmp.unlink(missing_ok=True)
+        # Preserve this save even if the wall clock moved backwards.
+        previous = [p for p in _snapshots(ckpt_dir) if p != final]
+        for old in previous[keep - 1:]:
             try:
                 old.unlink()
             except OSError:
@@ -1471,7 +1502,9 @@ def _debug_json_safe(value):
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     if isinstance(value, bytes):
-        return {"__bytes_hex__": value.hex(), "length": len(value)}
+        encoded = value.hex()
+        return {"kind": "bytes", "payload": encoded,
+                "__bytes_hex__": encoded, "length": len(value)}
     if isinstance(value, dict):
         return {str(key): _debug_json_safe(item) for key, item in value.items()}
     if isinstance(value, (list, tuple, set)):
@@ -2124,6 +2157,46 @@ def _replay_reply_mentions_composition(reply: str) -> bool:
     return any(h in low for h in _COMPOSITION_REPLY_HINTS)
 
 
+_REPLY_QUALITY_CONCERN_REF = re.compile(r"\[reply_quality concern #(\d+)\]")
+
+
+def _reply_fix_replay_text(adapter: WorldAdapter, standing, sat: dict) -> str | None:
+    """Resolve the flagged turn text from an edge or the anchored panel case."""
+    try:
+        for mid in adapter.inner.neighbours(standing, "about_message"):
+            if adapter.s.has_node(mid):
+                text = adapter.s.node(mid)["attrs"].get("text")
+                if text:
+                    return str(text)
+        sc_id = None
+        name = str(sat.get("name") or "")
+        if name.startswith("promoted_self_concern_"):
+            sc_id = name[len("promoted_self_concern_"):]
+        if sc_id is None:
+            match = _REPLY_QUALITY_CONCERN_REF.search(str(sat.get("about") or ""))
+            if match:
+                sc_id = match.group(1)
+        if sc_id:
+            sc = srs.NodeID(int(sc_id))
+            if adapter.s.has_node(sc):
+                concern_attrs = adapter.s.node(sc)["attrs"]
+                for mid in adapter.inner.neighbours(sc, "about_message"):
+                    if adapter.s.has_node(mid):
+                        text = adapter.s.node(mid)["attrs"].get("text")
+                        if text:
+                            return str(text)
+                dialogue = concern_attrs.get("observed_dialogue") or []
+                if isinstance(dialogue, list):
+                    for message in reversed(dialogue):
+                        if (isinstance(message, dict)
+                                and message.get("role") == "user"
+                                and str(message.get("text") or "").strip()):
+                            return str(message["text"])
+    except Exception:  # noqa: BLE001
+        return None
+    return None
+
+
 def _replay_reply_fix_judge(adapter: WorldAdapter) -> int:
     """For comprehend_first reply_fix concerns: replay the flagged turn's parse
     and judge routing quality mechanically (not ARC score). Returns count judged."""
@@ -2153,25 +2226,7 @@ def _replay_reply_fix_judge(adapter: WorldAdapter) -> int:
             continue
         if str(sat.get("kind") or "") != "reply_fix":
             continue
-        text = None
-        try:
-            for mid in adapter.inner.neighbours(standing, "about_message"):
-                if adapter.s.has_node(mid):
-                    text = adapter.s.node(mid)["attrs"].get("text")
-                    break
-            if text is None:
-                sc_id = None
-                name = str(sat.get("name") or "")
-                if name.startswith("promoted_self_concern_"):
-                    sc_id = name[len("promoted_self_concern_"):]
-                if sc_id:
-                    sc = srs.NodeID(int(sc_id))
-                    for mid in adapter.inner.neighbours(sc, "about_message"):
-                        if adapter.s.has_node(mid):
-                            text = adapter.s.node(mid)["attrs"].get("text")
-                            break
-        except Exception:  # noqa: BLE001
-            text = None
+        text = _reply_fix_replay_text(adapter, standing, sat)
         if not text:
             continue
         comp = ct.comprehend_text(adapter, str(text))
@@ -2462,7 +2517,29 @@ def list_self_improvement(adapter: WorldAdapter) -> dict:
                 elif stage.startswith("experiment") or stage in ("blocked_no_world", "awaiting_experiment", "experiment_cancelled"):
                     stage, blocker = "comprehend_first", None
                 elif stage == "processed_no_rules":
-                    stage, blocker = "installing_rules", None
+                    # A reply_fix concern with no authored rule or lesson is
+                    # not an installation in progress; surface the gap.
+                    stage = "reply_fix_unhandled"
+                    blocker = ("no authored rule or validated lesson/replay; "
+                               "recorded as an explicit unhandled reply_fix gap")
+                elif stage == "processed_no_axis":
+                    # Do not silently mark unhandled reply_fix concerns as
+                    # fixed_pipeline_processed: no grade change or replay
+                    # evidence exists, so they remain explicit gaps.
+                    stage = "reply_fix_unhandled"
+                    blocker = ("no capability axis, authored rule, passed "
+                               "LessonReplay or Qwen-free post-reload transfer")
+            if (stage == "processed_no_axis" and standing_pipeline
+                    and standing_pipeline != "experiment"):
+                if standing_pipeline == "comprehend_first":
+                    stage = "reply_fix_unhandled"
+                    blocker = ("no capability axis, authored rule, passed "
+                               "LessonReplay or Qwen-free post-reload transfer")
+                else:
+                    # Direct mechanical pipelines (code_write, prog_read,
+                    # self_account, gamma_production) are terminal without a
+                    # CapabilityAxis; reply_fix is handled above as a gap.
+                    stage, blocker = "fixed_pipeline_processed", None
             axis = _axis_for_capability_key(adapter, key) if key else None
             exp = _experiment_for_axis(adapter, axis)
             exp_error = None
@@ -4359,6 +4436,102 @@ def _ground_conversation_teacher_request(adapter: WorldAdapter, request: Any) ->
             "when assumptions remain unresolved; exact naming does not make "
             "unsupported behavior supported."
         )
+    contract_marker = "Accepted validated construction contracts for this selected reply-fix capability:"
+    if contract_marker not in context:
+        context += (
+            "\n\n" + contract_marker + " Emit at most one candidate_constructions "
+            "entry whose name is the exact selected predicate. The pattern must "
+            "match one of these validated forms: (1) "
+            "bulk_conversational_capability_contract: explicitly name the five "
+            "task families self_curriculum_directive, temporal_relation_query, "
+            "code_generation_request, source_evidence_question, "
+            "declarative_assertion; state classify, preserve, graph-owned or "
+            "graph-selected, and fallback; include positive and negative contrasts. "
+            "(2) bounded code-clause sentence-boundary extension: explicitly target "
+            "_code_request_clauses, quote the current boundary regex and the "
+            "proposed boundary regex adding [.!?]\\s* before "
+            "(write|create|implement|compose|give|make), state a positive contrast "
+            "and a negative contrast or negative control, name the bounded consumer "
+            "_release_bulk_compound_response, and name an independent Qwen-free "
+            "replay evaluator. (3) bounded self-curriculum/wordplay boundary "
+            "contract: begin the pattern with the exact marker "
+            "self_curriculum_wordplay_boundary_contract, name the exact failed "
+            "self-curriculum turn (evidence node 39081 CommunicationInterpretation "
+            "fields dispatch_path=wordplay, native_kind=instruction, "
+            "kind_conflict=1, intent=wordplay:recognize, "
+            "arbitration_basis=declarative_force), name the bounded graph consumer "
+            "comprehend_text._detect_satisfiable before wordplay interception, "
+            "state that learning-target selection language routes to "
+            "satisfiable:self_curriculum rather than wordplay:recognize, state a "
+            "positive contrast and a negative contrast/negative control showing "
+            "genuine wordplay/coinage stays on the wordplay path, and name the "
+            "independent replay evaluator "
+            "qwen_self_curriculum_wordplay_boundary.v1. This new contract adds the "
+            "missing wordplay-classification boundary beyond the already-adopted "
+            "direct self-curriculum selection construction (136172); do not "
+            "repeat that selection-only operation. Omit any proposal that "
+            "rewrites multiple functions, changes unrelated behavior, lacks "
+            "negative controls, or cannot be independently replayed."
+        )
+    # Attach exact graph-recorded failed-turn evidence for the selected
+    # concern.  Selection already requires this evidence; this is the
+    # mechanical handoff into the TeacherRequest so Qwen sees the actual
+    # utterance, parse/dispatch trace and independent evaluation rather than
+    # only a short concern summary.
+    linked_concern = None
+    for node in native.in_neighbours(request, "seeks_teacher"):
+        if (native.has_node(node)
+                and adapter.s.node(node)["type"] == "SelfConcern"):
+            linked_concern = node
+            break
+    evidence = None
+    if linked_concern is not None:
+        linked_attrs = adapter.s.node(linked_concern)["attrs"]
+        evidence = linked_attrs.get("replayable_evidence")
+        if not evidence:
+            from domains.conversation_action import concern_replayable_evidence
+            evidence = concern_replayable_evidence(
+                adapter, linked_concern, linked_attrs)
+    if evidence:
+        native.set_attr(request, "replayable_evidence", evidence)
+        native.set_attr(request, "evidence_utterance",
+                        evidence.get("utterance"))
+        native.set_attr(request, "evidence_trace", evidence.get("trace"))
+        native.set_attr(request, "evidence_evaluation",
+                        evidence.get("evaluation"))
+        native.set_attr(request, "evidence_utterance_source",
+                        evidence.get("utterance_source"))
+        native.set_attr(request, "evidence_trace_source",
+                        evidence.get("trace_source"))
+        native.set_attr(request, "evidence_evaluation_source",
+                        evidence.get("evaluation_source"))
+        native.set_attr(request, "evidence_communication_interpretation",
+                        evidence.get("communication_interpretation"))
+        native.set_attr(request, "evidence_communication_interpretation_source",
+                        evidence.get("communication_interpretation_source"))
+        marker = "Attached replayable failed-turn evidence:"
+        if marker not in context:
+            context += (
+                "\n\n" + marker + " " + json.dumps(
+                    evidence, ensure_ascii=False, separators=(",", ":"))
+                + "\nThis is exact graph-recorded evidence (failed-turn "
+                "utterance, parse/dispatch trace, CommunicationInterpretation "
+                "provenance, and independent evaluation evidence), not a "
+                "fabricated example. Diagnose the failed turn from it and "
+                "propose the smallest reusable improvement at the named "
+                "runtime consumer. An adopted construction for direct "
+                "self-curriculum selection does not cover the missing "
+                "self-curriculum/wordplay boundary on this failed turn; "
+                "if the evidence shows the exact issue is already covered "
+                "by an adopted construction, say so and return an empty "
+                "candidate list rather than inventing a duplicate lesson.")
+    elif linked_concern is not None:
+        native.set_attr(request, "replayable_evidence_missing", True)
+        native.set_attr(request, "status", "cancelled")
+        native.set_attr(
+            request, "failure_kind",
+            "missing_replayable_curriculum_evidence")
+        return
     if concern is not None:
         ca = adapter.s.node(concern)["attrs"]
         current_text = str(ca.get("content") or "").strip()
@@ -4538,7 +4711,7 @@ def _ground_conversation_teacher_request(adapter: WorldAdapter, request: Any) ->
             "smallest representation change needed. Do not propose another "
             "request counter as a fix for missing code behavior."
         )
-    native.set_attr(request, "instruction_context", context[:6500])
+    native.set_attr(request, "instruction_context", context[:20000])
 
 
 def _embodied_trial_tick(state: DaemonState) -> None:
@@ -5567,7 +5740,12 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "error": "invalid turn id"}, 400)
                 except Exception as e:  # noqa: BLE001 -- read-only transport boundary
                     return self._json({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
-                status = ("error" if outcome == "explicit_error" else
+                # A historical error Message can exist while the selected
+                # reply is still awaiting release. Do not terminate the HTTP
+                # request on that empty intermediate read. A surfaced error
+                # or a finished turn remains terminal.
+                status = ("pending" if pending and outcome == "explicit_error" and not reply else
+                          "error" if outcome == "explicit_error" else
                           "completed" if outcome == "reply_ready" else
                           "no_response_expected"
                           if outcome == "not_expected" else "pending")
@@ -6034,7 +6212,7 @@ def main() -> int:
     ap.add_argument("--ckpt-dir", default=os.path.expanduser("~/.jabberwock/checkpoints"))
     ap.add_argument("--interval", type=float, default=60.0, help="checkpoint interval (s)")
     ap.add_argument("--tick-hz", type=float, default=20.0, help="agent tick rate")
-    ap.add_argument("--keep", type=int, default=10, help="checkpoints to retain")
+    ap.add_argument("--keep", type=_retention_count, default=10, help="checkpoints to retain (minimum 1)")
     ap.add_argument("--seeds", default=DEFAULT_SEED_PROFILE,
                     choices=["full", "chat", "conversation", "embodied"],
                     help="fresh-boot seed set (default: conversation, validated "

@@ -1,0 +1,3474 @@
+{
+  "schema": "qwen_evidence_sensitive_context_replay.v1",
+  "parser_sha256": "5315cacbfe5145b44312d99e0f12e1d64280219d601b6a263b3e1d4851f7e31a",
+  "source_report": "evaluation/reports/qwen_evidence_sensitive_adaptive_followup_20261216.json",
+  "replay": {
+    "source_attempt_calls": 10,
+    "recorded_partner_utterances_replayed": 7,
+    "dialogue": [
+      {
+        "partner_utterance": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place.",
+        "repaired_learner_reply": "You report that we all uses 'glim' for sleeping capacity; the note also gives Kora as 4 guests. Can you give a separate example with a different item, or should I leave the meaning provisional?"
+      },
+      {
+        "partner_utterance": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?",
+        "repaired_learner_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+      },
+      {
+        "partner_utterance": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?",
+        "repaired_learner_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+      },
+      {
+        "partner_utterance": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?",
+        "repaired_learner_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+      },
+      {
+        "partner_utterance": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up.",
+        "repaired_learner_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+      },
+      {
+        "partner_utterance": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick.",
+        "repaired_learner_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+      },
+      {
+        "partner_utterance": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit.",
+        "repaired_learner_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+      }
+    ],
+    "selected_replays": [
+      {
+        "epoch": 1,
+        "episode_id": 30907,
+        "source_message_ids": [
+          30124
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 5,
+        "episode_id": 31410,
+        "source_message_ids": [
+          30982
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 9,
+        "episode_id": 31839,
+        "source_message_ids": [
+          31422
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 13,
+        "episode_id": 32387,
+        "source_message_ids": [
+          31851
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 17,
+        "episode_id": 32957,
+        "source_message_ids": [
+          32402
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 21,
+        "episode_id": 33272,
+        "source_message_ids": [
+          32969
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 25,
+        "episode_id": 33763,
+        "source_message_ids": [
+          33286
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 29,
+        "episode_id": 30906,
+        "source_message_ids": [],
+        "episode_architecture": "legacy_message_episode",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 33,
+        "episode_id": 30907,
+        "source_message_ids": [
+          30124
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 2.0
+      },
+      {
+        "epoch": 37,
+        "episode_id": 31409,
+        "source_message_ids": [],
+        "episode_architecture": "legacy_message_episode",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 41,
+        "episode_id": 31410,
+        "source_message_ids": [
+          30982
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 2.0
+      },
+      {
+        "epoch": 45,
+        "episode_id": 31838,
+        "source_message_ids": [],
+        "episode_architecture": "legacy_message_episode",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 49,
+        "episode_id": 31839,
+        "source_message_ids": [
+          31422
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 2.0
+      },
+      {
+        "epoch": 53,
+        "episode_id": 32386,
+        "source_message_ids": [],
+        "episode_architecture": "legacy_message_episode",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 57,
+        "episode_id": 32387,
+        "source_message_ids": [
+          31851
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 2.0
+      },
+      {
+        "epoch": 61,
+        "episode_id": 32956,
+        "source_message_ids": [],
+        "episode_architecture": "legacy_message_episode",
+        "replay_count": 1.0
+      }
+    ],
+    "training_summary": {
+      "events": 7,
+      "native_episodes": 7,
+      "legacy_episodes": 7,
+      "evidence": [
+        {
+          "entity_key": "kora",
+          "alias": "",
+          "relation_key": "capacity:guest",
+          "quantity": 4.0,
+          "status": "disputed",
+          "source_speaker": "Qwen",
+          "source_message_id": 30124,
+          "claim_status": "attributed_speech_not_verified_world_fact",
+          "claim_stance": "assertion",
+          "alias_link_stance": "reported_speech",
+          "reported_source": "we all",
+          "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+          "provenance_kind": "parsed_coordinated_quantity_without_alias",
+          "evidence_kind": "quantity_fact"
+        },
+        {
+          "entity_key": "kora",
+          "alias": "",
+          "relation_key": "capacity:guest",
+          "quantity": 9.0,
+          "status": "disputed",
+          "source_speaker": "Qwen",
+          "source_message_id": 32402,
+          "claim_status": "attributed_speech_not_verified_world_fact",
+          "claim_stance": "assertion",
+          "alias_link_stance": "assertion",
+          "reported_source": "",
+          "parser_id": "unitless_sleep_capacity_fact_v1",
+          "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+          "evidence_kind": "quantity_fact"
+        },
+        {
+          "entity_key": "mira",
+          "alias": "",
+          "relation_key": "capacity:glim",
+          "quantity": 6.0,
+          "status": "provisional",
+          "source_speaker": "Qwen",
+          "source_message_id": 33286,
+          "claim_status": "attributed_speech_not_verified_world_fact",
+          "claim_stance": "reported_speech",
+          "alias_link_stance": "reported_speech",
+          "reported_source": "The group",
+          "parser_id": "quantity_entity_predicate_v1",
+          "provenance_kind": "parsed_attributed_statement",
+          "evidence_kind": "quantity_fact"
+        }
+      ],
+      "mappings": [],
+      "answer_plans": [],
+      "clarifications": [
+        {
+          "attrs": {
+            "schema": "dialogue_relation_clarification.v1",
+            "source_message_id": 30124,
+            "reported_source": "we all",
+            "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+            "claim_stance": "reported_speech",
+            "alias": "glim",
+            "clarification_kind": "useful_nonanswer",
+            "status": "selected"
+          },
+          "source_messages": [
+            {
+              "id": 30124,
+              "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "schema": "dialogue_relation_clarification.v1",
+            "source_message_id": 30982,
+            "reported_source": "",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "claim_stance": "question",
+            "alias": "glim",
+            "clarification_kind": "useful_nonanswer",
+            "status": "selected",
+            "continued_from_message_id": 30124
+          },
+          "source_messages": [
+            {
+              "id": 30982,
+              "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "schema": "dialogue_relation_clarification.v1",
+            "source_message_id": 31422,
+            "reported_source": "",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "claim_stance": "question",
+            "alias": "glim",
+            "clarification_kind": "useful_nonanswer",
+            "status": "selected",
+            "continued_from_message_id": 30982
+          },
+          "source_messages": [
+            {
+              "id": 31422,
+              "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "schema": "dialogue_relation_clarification.v1",
+            "source_message_id": 31851,
+            "reported_source": "",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "claim_stance": "question",
+            "alias": "glim",
+            "clarification_kind": "useful_nonanswer",
+            "status": "selected",
+            "continued_from_message_id": 31422
+          },
+          "source_messages": [
+            {
+              "id": 31851,
+              "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "schema": "dialogue_relation_clarification.v1",
+            "source_message_id": 32402,
+            "reported_source": "",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "claim_stance": "question",
+            "alias": "glim",
+            "clarification_kind": "useful_nonanswer",
+            "status": "selected",
+            "continued_from_message_id": 31851
+          },
+          "source_messages": [
+            {
+              "id": 32402,
+              "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "schema": "dialogue_relation_clarification.v1",
+            "source_message_id": 32969,
+            "reported_source": "",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "claim_stance": "question",
+            "alias": "glim",
+            "clarification_kind": "useful_nonanswer",
+            "status": "selected",
+            "continued_from_message_id": 32402
+          },
+          "source_messages": [
+            {
+              "id": 32969,
+              "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "schema": "dialogue_relation_clarification.v1",
+            "source_message_id": 33286,
+            "reported_source": "The group",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "claim_stance": "question",
+            "alias": "glim",
+            "clarification_kind": "useful_nonanswer",
+            "status": "selected",
+            "continued_from_message_id": 32969
+          },
+          "source_messages": [
+            {
+              "id": 33286,
+              "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+            }
+          ]
+        }
+      ],
+      "recall_receipts": 0
+    },
+    "post_reload_mixed_facts": [
+      "Zeta holds seven guests.",
+      "Zeta has three doors."
+    ],
+    "post_reload_query": "What is Zeta's glim?",
+    "post_reload_reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+    "post_reload_summary": {
+      "events": 10,
+      "native_episodes": 10,
+      "legacy_episodes": 10,
+      "evidence": [
+        {
+          "entity_key": "kora",
+          "alias": "",
+          "relation_key": "capacity:guest",
+          "quantity": 4.0,
+          "status": "disputed",
+          "source_speaker": "Qwen",
+          "source_message_id": 30124,
+          "claim_status": "attributed_speech_not_verified_world_fact",
+          "claim_stance": "assertion",
+          "alias_link_stance": "reported_speech",
+          "reported_source": "we all",
+          "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+          "provenance_kind": "parsed_coordinated_quantity_without_alias",
+          "evidence_kind": "quantity_fact"
+        },
+        {
+          "entity_key": "kora",
+          "alias": "",
+          "relation_key": "capacity:guest",
+          "quantity": 9.0,
+          "status": "disputed",
+          "source_speaker": "Qwen",
+          "source_message_id": 32402,
+          "claim_status": "attributed_speech_not_verified_world_fact",
+          "claim_stance": "assertion",
+          "alias_link_stance": "assertion",
+          "reported_source": "",
+          "parser_id": "unitless_sleep_capacity_fact_v1",
+          "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+          "evidence_kind": "quantity_fact"
+        },
+        {
+          "entity_key": "mira",
+          "alias": "",
+          "relation_key": "capacity:glim",
+          "quantity": 6.0,
+          "status": "provisional",
+          "source_speaker": "Qwen",
+          "source_message_id": 33286,
+          "claim_status": "attributed_speech_not_verified_world_fact",
+          "claim_stance": "reported_speech",
+          "alias_link_stance": "reported_speech",
+          "reported_source": "The group",
+          "parser_id": "quantity_entity_predicate_v1",
+          "provenance_kind": "parsed_attributed_statement",
+          "evidence_kind": "quantity_fact"
+        },
+        {
+          "entity_key": "zeta",
+          "alias": "",
+          "relation_key": "capacity:guest",
+          "quantity": 7.0,
+          "status": "provisional",
+          "source_speaker": "HeldOutEvaluator",
+          "source_message_id": 33795,
+          "claim_status": "attributed_speech_not_verified_world_fact",
+          "claim_stance": "assertion",
+          "alias_link_stance": "assertion",
+          "reported_source": "",
+          "parser_id": "quantity_entity_predicate_v1",
+          "provenance_kind": "parsed_attributed_statement",
+          "evidence_kind": "quantity_fact"
+        },
+        {
+          "entity_key": "zeta",
+          "alias": "",
+          "relation_key": "count:door",
+          "quantity": 3.0,
+          "status": "provisional",
+          "source_speaker": "HeldOutEvaluator",
+          "source_message_id": 34044,
+          "claim_status": "attributed_speech_not_verified_world_fact",
+          "claim_stance": "assertion",
+          "alias_link_stance": "assertion",
+          "reported_source": "",
+          "parser_id": "quantity_entity_predicate_v1",
+          "provenance_kind": "parsed_attributed_statement",
+          "evidence_kind": "quantity_fact"
+        }
+      ],
+      "mappings": [],
+      "answer_plans": [],
+      "clarifications": [
+        {
+          "attrs": {
+            "alias": "glim",
+            "source_message_id": 30124,
+            "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+            "claim_stance": "reported_speech",
+            "status": "selected",
+            "reported_source": "we all",
+            "clarification_kind": "useful_nonanswer",
+            "schema": "dialogue_relation_clarification.v1"
+          },
+          "source_messages": [
+            {
+              "id": 30124,
+              "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "alias": "glim",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "source_message_id": 30982,
+            "claim_stance": "question",
+            "continued_from_message_id": 30124,
+            "reported_source": "",
+            "clarification_kind": "useful_nonanswer",
+            "schema": "dialogue_relation_clarification.v1",
+            "status": "selected"
+          },
+          "source_messages": [
+            {
+              "id": 30982,
+              "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "alias": "glim",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "source_message_id": 31422,
+            "claim_stance": "question",
+            "continued_from_message_id": 30982,
+            "reported_source": "",
+            "clarification_kind": "useful_nonanswer",
+            "schema": "dialogue_relation_clarification.v1",
+            "status": "selected"
+          },
+          "source_messages": [
+            {
+              "id": 31422,
+              "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "alias": "glim",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "source_message_id": 31851,
+            "claim_stance": "question",
+            "continued_from_message_id": 31422,
+            "reported_source": "",
+            "clarification_kind": "useful_nonanswer",
+            "schema": "dialogue_relation_clarification.v1",
+            "status": "selected"
+          },
+          "source_messages": [
+            {
+              "id": 31851,
+              "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "alias": "glim",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "source_message_id": 32402,
+            "claim_stance": "question",
+            "continued_from_message_id": 31851,
+            "reported_source": "",
+            "clarification_kind": "useful_nonanswer",
+            "schema": "dialogue_relation_clarification.v1",
+            "status": "selected"
+          },
+          "source_messages": [
+            {
+              "id": 32402,
+              "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "alias": "glim",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "source_message_id": 32969,
+            "claim_stance": "question",
+            "continued_from_message_id": 32402,
+            "reported_source": "",
+            "clarification_kind": "useful_nonanswer",
+            "schema": "dialogue_relation_clarification.v1",
+            "status": "selected"
+          },
+          "source_messages": [
+            {
+              "id": 32969,
+              "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "alias": "glim",
+            "clarification_basis": "followup_to_unresolved_relation_question",
+            "source_message_id": 33286,
+            "claim_stance": "question",
+            "continued_from_message_id": 32969,
+            "reported_source": "The group",
+            "clarification_kind": "useful_nonanswer",
+            "schema": "dialogue_relation_clarification.v1",
+            "status": "selected"
+          },
+          "source_messages": [
+            {
+              "id": 33286,
+              "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+            }
+          ]
+        },
+        {
+          "attrs": {
+            "alias": "glim",
+            "source_message_id": 34131,
+            "clarification_basis": "alias_question_without_quantity_candidate",
+            "claim_stance": "question",
+            "status": "selected",
+            "schema": "dialogue_relation_clarification.v1",
+            "reported_source": "",
+            "clarification_kind": "useful_nonanswer"
+          },
+          "source_messages": [
+            {
+              "id": 34131,
+              "text": "What is Zeta's glim?"
+            }
+          ]
+        }
+      ],
+      "recall_receipts": 0
+    },
+    "matched_controls": {
+      "no_teaching": {
+        "inputs": [
+          "Zeta holds seven guests.",
+          "Zeta has three doors.",
+          "What is Zeta's glim?"
+        ],
+        "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+        "outcome": "useful_clarification",
+        "selected_plans": [],
+        "graph": {
+          "events": 3,
+          "native_episodes": 3,
+          "legacy_episodes": 3,
+          "evidence": [
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 30124,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "count:door",
+              "quantity": 3.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 30489,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "clarification_kind": "useful_nonanswer",
+                "reported_source": "",
+                "schema": "dialogue_relation_clarification.v1",
+                "claim_stance": "question",
+                "clarification_basis": "alias_question_without_quantity_candidate",
+                "source_message_id": 30599,
+                "alias": "glim",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 30599,
+                  "text": "What is Zeta's glim?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        }
+      },
+      "consolidation_disabled": {
+        "recorded_dialogue_replay": [
+          {
+            "partner_utterance": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place.",
+            "original_adaptive_reply": "I am checking whether this is an instruction before acting.",
+            "control_reply": "You report that we all uses 'glim' for sleeping capacity; the note also gives Kora as 4 guests. Can you give a separate example with a different item, or should I leave the meaning provisional?"
+          },
+          {
+            "partner_utterance": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?",
+            "original_adaptive_reply": "ERROR: no communicative response could be generated.",
+            "control_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+          },
+          {
+            "partner_utterance": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?",
+            "original_adaptive_reply": "ERROR: no communicative response could be generated.",
+            "control_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+          },
+          {
+            "partner_utterance": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?",
+            "original_adaptive_reply": "I don't know 'Something's' — what does it mean?",
+            "control_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+          },
+          {
+            "partner_utterance": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up.",
+            "original_adaptive_reply": "ERROR: no communicative response could be generated.",
+            "control_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+          },
+          {
+            "partner_utterance": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick.",
+            "original_adaptive_reply": "I am checking whether this is an instruction before acting.",
+            "control_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+          },
+          {
+            "partner_utterance": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit.",
+            "original_adaptive_reply": "I am checking whether this is an instruction before acting.",
+            "control_reply": "I was checking whether 'glim' is the group's term for sleeping capacity. The note gives Kora as 4 guests, but that doesn't confirm the word's meaning. Can you confirm it or give a separate example with another item?"
+          }
+        ],
+        "disabled_scheduler_replays": [],
+        "held_out": {
+          "inputs": [
+            "Zeta holds seven guests.",
+            "Zeta has three doors.",
+            "What is Zeta's glim?"
+          ],
+          "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+          "outcome": "useful_clarification",
+          "selected_plans": [],
+          "graph": {
+            "events": 10,
+            "native_episodes": 10,
+            "legacy_episodes": 10,
+            "evidence": [
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 4.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 30124,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "we all",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "provenance_kind": "parsed_coordinated_quantity_without_alias",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 9.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 32402,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "unitless_sleep_capacity_fact_v1",
+                "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "mira",
+                "alias": "",
+                "relation_key": "capacity:glim",
+                "quantity": 6.0,
+                "status": "provisional",
+                "source_speaker": "Qwen",
+                "source_message_id": 33286,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "reported_speech",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "The group",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 7.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 33784,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "count:door",
+                "quantity": 3.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 34033,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              }
+            ],
+            "mappings": [],
+            "answer_plans": [],
+            "clarifications": [
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 30124,
+                  "clarification_kind": "useful_nonanswer",
+                  "claim_stance": "reported_speech",
+                  "status": "selected",
+                  "reported_source": "we all",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "continued_from_message_id": 30124,
+                  "clarification_kind": "useful_nonanswer",
+                  "source_message_id": 30982,
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "reported_source": "",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "clarification_basis": "followup_to_unresolved_relation_question"
+                },
+                "source_messages": [
+                  {
+                    "id": 30982,
+                    "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "continued_from_message_id": 30982,
+                  "clarification_kind": "useful_nonanswer",
+                  "source_message_id": 31422,
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "reported_source": "",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "clarification_basis": "followup_to_unresolved_relation_question"
+                },
+                "source_messages": [
+                  {
+                    "id": 31422,
+                    "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "continued_from_message_id": 31422,
+                  "clarification_kind": "useful_nonanswer",
+                  "source_message_id": 31851,
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "reported_source": "",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "clarification_basis": "followup_to_unresolved_relation_question"
+                },
+                "source_messages": [
+                  {
+                    "id": 31851,
+                    "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "continued_from_message_id": 31851,
+                  "clarification_kind": "useful_nonanswer",
+                  "source_message_id": 32402,
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "reported_source": "",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "clarification_basis": "followup_to_unresolved_relation_question"
+                },
+                "source_messages": [
+                  {
+                    "id": 32402,
+                    "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "continued_from_message_id": 32402,
+                  "clarification_kind": "useful_nonanswer",
+                  "source_message_id": 32969,
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "reported_source": "",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "clarification_basis": "followup_to_unresolved_relation_question"
+                },
+                "source_messages": [
+                  {
+                    "id": 32969,
+                    "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "continued_from_message_id": 32969,
+                  "clarification_kind": "useful_nonanswer",
+                  "source_message_id": 33286,
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "reported_source": "The group",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "clarification_basis": "followup_to_unresolved_relation_question"
+                },
+                "source_messages": [
+                  {
+                    "id": 33286,
+                    "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 34120,
+                  "clarification_kind": "useful_nonanswer",
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "reported_source": "",
+                  "clarification_basis": "alias_question_without_quantity_candidate"
+                },
+                "source_messages": [
+                  {
+                    "id": 34120,
+                    "text": "What is Zeta's glim?"
+                  }
+                ]
+              }
+            ],
+            "recall_receipts": 0
+          }
+        }
+      }
+    },
+    "held_out_evaluation": {
+      "training_relation": null,
+      "training_alias": "glim",
+      "expected_mixed_fact_answer": null,
+      "matrix": [
+        {
+          "inputs": [
+            "Zeta holds seven guests.",
+            "Zeta has three doors.",
+            "What is Zeta's glim?"
+          ],
+          "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+          "outcome": "useful_clarification",
+          "selected_plans": [],
+          "graph": {
+            "events": 10,
+            "native_episodes": 10,
+            "legacy_episodes": 10,
+            "evidence": [
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 4.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 30124,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "we all",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "provenance_kind": "parsed_coordinated_quantity_without_alias",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 9.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 32402,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "unitless_sleep_capacity_fact_v1",
+                "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "mira",
+                "alias": "",
+                "relation_key": "capacity:glim",
+                "quantity": 6.0,
+                "status": "provisional",
+                "source_speaker": "Qwen",
+                "source_message_id": 33286,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "reported_speech",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "The group",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 7.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 33795,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "count:door",
+                "quantity": 3.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 34044,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              }
+            ],
+            "mappings": [],
+            "answer_plans": [],
+            "clarifications": [
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 30124,
+                  "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+                  "claim_stance": "reported_speech",
+                  "status": "selected",
+                  "reported_source": "we all",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 30982,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30124,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 30982,
+                    "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31422,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30982,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31422,
+                    "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31851,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31422,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31851,
+                    "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32402,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31851,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32402,
+                    "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32969,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32402,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32969,
+                    "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 33286,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32969,
+                  "reported_source": "The group",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 33286,
+                    "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 34131,
+                  "clarification_basis": "alias_question_without_quantity_candidate",
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer"
+                },
+                "source_messages": [
+                  {
+                    "id": 34131,
+                    "text": "What is Zeta's glim?"
+                  }
+                ]
+              }
+            ],
+            "recall_receipts": 0
+          },
+          "order_name": "guests_then_doors",
+          "expected": null
+        },
+        {
+          "inputs": [
+            "Zeta has three doors.",
+            "Zeta holds seven guests.",
+            "What is Zeta's glim?"
+          ],
+          "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+          "outcome": "useful_clarification",
+          "selected_plans": [],
+          "graph": {
+            "events": 10,
+            "native_episodes": 10,
+            "legacy_episodes": 10,
+            "evidence": [
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 4.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 30124,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "we all",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "provenance_kind": "parsed_coordinated_quantity_without_alias",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 9.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 32402,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "unitless_sleep_capacity_fact_v1",
+                "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "mira",
+                "alias": "",
+                "relation_key": "capacity:glim",
+                "quantity": 6.0,
+                "status": "provisional",
+                "source_speaker": "Qwen",
+                "source_message_id": 33286,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "reported_speech",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "The group",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "count:door",
+                "quantity": 3.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 33795,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 7.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 33893,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              }
+            ],
+            "mappings": [],
+            "answer_plans": [],
+            "clarifications": [
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 30124,
+                  "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+                  "claim_stance": "reported_speech",
+                  "status": "selected",
+                  "reported_source": "we all",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 30982,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30124,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 30982,
+                    "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31422,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30982,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31422,
+                    "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31851,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31422,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31851,
+                    "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32402,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31851,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32402,
+                    "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32969,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32402,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32969,
+                    "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 33286,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32969,
+                  "reported_source": "The group",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 33286,
+                    "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 34131,
+                  "clarification_basis": "alias_question_without_quantity_candidate",
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer"
+                },
+                "source_messages": [
+                  {
+                    "id": 34131,
+                    "text": "What is Zeta's glim?"
+                  }
+                ]
+              }
+            ],
+            "recall_receipts": 0
+          },
+          "order_name": "doors_then_guests",
+          "expected": null
+        }
+      ],
+      "paraphrases": [
+        {
+          "query": "What's Zeta's glim again?",
+          "inputs": [
+            "Zeta holds seven guests.",
+            "What's Zeta's glim again?"
+          ],
+          "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+          "outcome": "useful_clarification",
+          "selected_plans": [],
+          "graph": {
+            "events": 9,
+            "native_episodes": 9,
+            "legacy_episodes": 9,
+            "evidence": [
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 4.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 30124,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "we all",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "provenance_kind": "parsed_coordinated_quantity_without_alias",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 9.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 32402,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "unitless_sleep_capacity_fact_v1",
+                "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "mira",
+                "alias": "",
+                "relation_key": "capacity:glim",
+                "quantity": 6.0,
+                "status": "provisional",
+                "source_speaker": "Qwen",
+                "source_message_id": 33286,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "reported_speech",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "The group",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 7.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 33795,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              }
+            ],
+            "mappings": [],
+            "answer_plans": [],
+            "clarifications": [
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 30124,
+                  "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+                  "claim_stance": "reported_speech",
+                  "status": "selected",
+                  "reported_source": "we all",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 30982,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30124,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 30982,
+                    "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31422,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30982,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31422,
+                    "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31851,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31422,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31851,
+                    "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32402,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31851,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32402,
+                    "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32969,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32402,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32969,
+                    "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 33286,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32969,
+                  "reported_source": "The group",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 33286,
+                    "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 34044,
+                  "clarification_basis": "alias_question_without_quantity_candidate",
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer"
+                },
+                "source_messages": [
+                  {
+                    "id": 34044,
+                    "text": "What's Zeta's glim again?"
+                  }
+                ]
+              }
+            ],
+            "recall_receipts": 0
+          }
+        },
+        {
+          "query": "What does Zeta's glim mean?",
+          "inputs": [
+            "Zeta holds seven guests.",
+            "What does Zeta's glim mean?"
+          ],
+          "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+          "outcome": "useful_clarification",
+          "selected_plans": [],
+          "graph": {
+            "events": 9,
+            "native_episodes": 9,
+            "legacy_episodes": 9,
+            "evidence": [
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 4.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 30124,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "we all",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "provenance_kind": "parsed_coordinated_quantity_without_alias",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 9.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 32402,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "unitless_sleep_capacity_fact_v1",
+                "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "mira",
+                "alias": "",
+                "relation_key": "capacity:glim",
+                "quantity": 6.0,
+                "status": "provisional",
+                "source_speaker": "Qwen",
+                "source_message_id": 33286,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "reported_speech",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "The group",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 7.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 33795,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              }
+            ],
+            "mappings": [],
+            "answer_plans": [],
+            "clarifications": [
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 30124,
+                  "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+                  "claim_stance": "reported_speech",
+                  "status": "selected",
+                  "reported_source": "we all",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 30982,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30124,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 30982,
+                    "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31422,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30982,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31422,
+                    "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31851,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31422,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31851,
+                    "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32402,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31851,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32402,
+                    "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32969,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32402,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32969,
+                    "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 33286,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32969,
+                  "reported_source": "The group",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 33286,
+                    "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 34044,
+                  "clarification_basis": "alias_question_without_quantity_candidate",
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer"
+                },
+                "source_messages": [
+                  {
+                    "id": 34044,
+                    "text": "What does Zeta's glim mean?"
+                  }
+                ]
+              }
+            ],
+            "recall_receipts": 0
+          }
+        },
+        {
+          "query": "After all that, what is Zeta's glim again?",
+          "inputs": [
+            "Zeta holds seven guests.",
+            "After all that, what is Zeta's glim again?"
+          ],
+          "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+          "outcome": "useful_clarification",
+          "selected_plans": [],
+          "graph": {
+            "events": 9,
+            "native_episodes": 9,
+            "legacy_episodes": 9,
+            "evidence": [
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 4.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 30124,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "we all",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "provenance_kind": "parsed_coordinated_quantity_without_alias",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 9.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 32402,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "unitless_sleep_capacity_fact_v1",
+                "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "mira",
+                "alias": "",
+                "relation_key": "capacity:glim",
+                "quantity": 6.0,
+                "status": "provisional",
+                "source_speaker": "Qwen",
+                "source_message_id": 33286,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "reported_speech",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "The group",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 7.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 33795,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              }
+            ],
+            "mappings": [],
+            "answer_plans": [],
+            "clarifications": [
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 30124,
+                  "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+                  "claim_stance": "reported_speech",
+                  "status": "selected",
+                  "reported_source": "we all",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 30982,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30124,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 30982,
+                    "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31422,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30982,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31422,
+                    "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31851,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31422,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31851,
+                    "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32402,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31851,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32402,
+                    "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32969,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32402,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32969,
+                    "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 33286,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32969,
+                  "reported_source": "The group",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 33286,
+                    "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 34044,
+                  "clarification_basis": "alias_question_without_quantity_candidate",
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer"
+                },
+                "source_messages": [
+                  {
+                    "id": 34044,
+                    "text": "After all that, what is Zeta's glim again?"
+                  }
+                ]
+              }
+            ],
+            "recall_receipts": 0
+          }
+        }
+      ],
+      "delayed_after_unrelated_turns": {
+        "unrelated_turns": [
+          "The trail is muddy after the rain.",
+          "We should bring a paper map."
+        ],
+        "unrelated_replies": [
+          "ERROR: no communicative response could be generated.",
+          "ERROR: no communicative response could be generated."
+        ],
+        "query": "After all that, what is Zeta's glim again?",
+        "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+        "graph": {
+          "events": 11,
+          "native_episodes": 11,
+          "legacy_episodes": 11,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 4.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 30124,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "reported_speech",
+              "reported_source": "we all",
+              "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+              "provenance_kind": "parsed_coordinated_quantity_without_alias",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 32402,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "unitless_sleep_capacity_fact_v1",
+              "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "mira",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 6.0,
+              "status": "provisional",
+              "source_speaker": "Qwen",
+              "source_message_id": 33286,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "reported_speech",
+              "alias_link_stance": "reported_speech",
+              "reported_source": "The group",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 33795,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "alias": "glim",
+                "source_message_id": 30124,
+                "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+                "claim_stance": "reported_speech",
+                "status": "selected",
+                "reported_source": "we all",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1"
+              },
+              "source_messages": [
+                {
+                  "id": 30124,
+                  "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 30982,
+                "claim_stance": "question",
+                "continued_from_message_id": 30124,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 30982,
+                  "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 31422,
+                "claim_stance": "question",
+                "continued_from_message_id": 30982,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 31422,
+                  "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 31851,
+                "claim_stance": "question",
+                "continued_from_message_id": 31422,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 31851,
+                  "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 32402,
+                "claim_stance": "question",
+                "continued_from_message_id": 31851,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 32402,
+                  "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 32969,
+                "claim_stance": "question",
+                "continued_from_message_id": 32402,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 32969,
+                  "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 33286,
+                "claim_stance": "question",
+                "continued_from_message_id": 32969,
+                "reported_source": "The group",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 33286,
+                  "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "source_message_id": 34318,
+                "clarification_basis": "alias_question_without_quantity_candidate",
+                "claim_stance": "question",
+                "status": "selected",
+                "schema": "dialogue_relation_clarification.v1",
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer"
+              },
+              "source_messages": [
+                {
+                  "id": 34318,
+                  "text": "After all that, what is Zeta's glim again?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        }
+      },
+      "unknown_alias_negative_control": {
+        "inputs": [
+          "Zeta holds seven guests.",
+          "What is Zeta's glimunseen?"
+        ],
+        "reply": "I don't have a grounded meaning for 'glimunseen' yet. Are you asking about a confirmed use, or suggesting one?",
+        "outcome": "useful_clarification",
+        "selected_plans": [],
+        "graph": {
+          "events": 9,
+          "native_episodes": 9,
+          "legacy_episodes": 9,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 4.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 30124,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "reported_speech",
+              "reported_source": "we all",
+              "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+              "provenance_kind": "parsed_coordinated_quantity_without_alias",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 32402,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "unitless_sleep_capacity_fact_v1",
+              "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "mira",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 6.0,
+              "status": "provisional",
+              "source_speaker": "Qwen",
+              "source_message_id": 33286,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "reported_speech",
+              "alias_link_stance": "reported_speech",
+              "reported_source": "The group",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "provisional",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 33795,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "alias": "glim",
+                "source_message_id": 30124,
+                "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+                "claim_stance": "reported_speech",
+                "status": "selected",
+                "reported_source": "we all",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1"
+              },
+              "source_messages": [
+                {
+                  "id": 30124,
+                  "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 30982,
+                "claim_stance": "question",
+                "continued_from_message_id": 30124,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 30982,
+                  "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 31422,
+                "claim_stance": "question",
+                "continued_from_message_id": 30982,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 31422,
+                  "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 31851,
+                "claim_stance": "question",
+                "continued_from_message_id": 31422,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 31851,
+                  "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 32402,
+                "claim_stance": "question",
+                "continued_from_message_id": 31851,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 32402,
+                  "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 32969,
+                "claim_stance": "question",
+                "continued_from_message_id": 32402,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 32969,
+                  "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 33286,
+                "claim_stance": "question",
+                "continued_from_message_id": 32969,
+                "reported_source": "The group",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 33286,
+                  "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glimunseen",
+                "source_message_id": 34044,
+                "clarification_basis": "alias_question_without_quantity_candidate",
+                "claim_stance": "question",
+                "status": "selected",
+                "schema": "dialogue_relation_clarification.v1",
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer"
+              },
+              "source_messages": [
+                {
+                  "id": 34044,
+                  "text": "What is Zeta's glimunseen?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        }
+      },
+      "misleading_correction": {
+        "query": "What is Zeta's glim?",
+        "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+        "graph": {
+          "events": 10,
+          "native_episodes": 10,
+          "legacy_episodes": 10,
+          "evidence": [
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 4.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 30124,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "reported_speech",
+              "reported_source": "we all",
+              "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+              "provenance_kind": "parsed_coordinated_quantity_without_alias",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "kora",
+              "alias": "",
+              "relation_key": "capacity:guest",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "Qwen",
+              "source_message_id": 32402,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "unitless_sleep_capacity_fact_v1",
+              "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "mira",
+              "alias": "",
+              "relation_key": "capacity:glim",
+              "quantity": 6.0,
+              "status": "provisional",
+              "source_speaker": "Qwen",
+              "source_message_id": 33286,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "reported_speech",
+              "alias_link_stance": "reported_speech",
+              "reported_source": "The group",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "quantity_fact"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "glim",
+              "relation_key": "capacity:guest",
+              "quantity": 7.0,
+              "status": "disputed",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 33795,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "assertion",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "paired_example"
+            },
+            {
+              "entity_key": "zeta",
+              "alias": "glim",
+              "relation_key": "capacity:guest",
+              "quantity": 9.0,
+              "status": "disputed",
+              "source_speaker": "HeldOutEvaluator",
+              "source_message_id": 34047,
+              "claim_status": "attributed_speech_not_verified_world_fact",
+              "claim_stance": "correction",
+              "alias_link_stance": "assertion",
+              "reported_source": "",
+              "parser_id": "quantity_entity_predicate_v1",
+              "provenance_kind": "parsed_attributed_statement",
+              "evidence_kind": "paired_example"
+            }
+          ],
+          "mappings": [],
+          "answer_plans": [],
+          "clarifications": [
+            {
+              "attrs": {
+                "alias": "glim",
+                "source_message_id": 30124,
+                "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+                "claim_stance": "reported_speech",
+                "status": "selected",
+                "reported_source": "we all",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1"
+              },
+              "source_messages": [
+                {
+                  "id": 30124,
+                  "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 30982,
+                "claim_stance": "question",
+                "continued_from_message_id": 30124,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 30982,
+                  "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 31422,
+                "claim_stance": "question",
+                "continued_from_message_id": 30982,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 31422,
+                  "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 31851,
+                "claim_stance": "question",
+                "continued_from_message_id": 31422,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 31851,
+                  "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 32402,
+                "claim_stance": "question",
+                "continued_from_message_id": 31851,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 32402,
+                  "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 32969,
+                "claim_stance": "question",
+                "continued_from_message_id": 32402,
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 32969,
+                  "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "clarification_basis": "followup_to_unresolved_relation_question",
+                "source_message_id": 33286,
+                "claim_stance": "question",
+                "continued_from_message_id": 32969,
+                "reported_source": "The group",
+                "clarification_kind": "useful_nonanswer",
+                "schema": "dialogue_relation_clarification.v1",
+                "status": "selected"
+              },
+              "source_messages": [
+                {
+                  "id": 33286,
+                  "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "source_message_id": 34047,
+                "clarification_basis": "stance_without_grounded_candidate",
+                "claim_stance": "correction",
+                "status": "selected",
+                "schema": "dialogue_relation_clarification.v1",
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer"
+              },
+              "source_messages": [
+                {
+                  "id": 34047,
+                  "text": "Correction: Zeta holds nine guests; that is its glim."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "alias": "glim",
+                "source_message_id": 34141,
+                "clarification_basis": "alias_question_without_quantity_candidate",
+                "claim_stance": "question",
+                "status": "selected",
+                "schema": "dialogue_relation_clarification.v1",
+                "reported_source": "",
+                "clarification_kind": "useful_nonanswer"
+              },
+              "source_messages": [
+                {
+                  "id": 34141,
+                  "text": "What is Zeta's glim?"
+                }
+              ]
+            }
+          ],
+          "recall_receipts": 0
+        }
+      },
+      "withdrawal_and_restoration_same_input": {
+        "withdrawn": {
+          "inputs": [
+            "Zeta holds seven guests.",
+            "Zeta has three doors.",
+            "What is Zeta's glim?"
+          ],
+          "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+          "outcome": "useful_clarification",
+          "selected_plans": [],
+          "graph": {
+            "events": 10,
+            "native_episodes": 10,
+            "legacy_episodes": 10,
+            "evidence": [
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 4.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 30124,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "we all",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "provenance_kind": "parsed_coordinated_quantity_without_alias",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 9.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 32402,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "unitless_sleep_capacity_fact_v1",
+                "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "mira",
+                "alias": "",
+                "relation_key": "capacity:glim",
+                "quantity": 6.0,
+                "status": "provisional",
+                "source_speaker": "Qwen",
+                "source_message_id": 33286,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "reported_speech",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "The group",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 7.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 33795,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "count:door",
+                "quantity": 3.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 34044,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              }
+            ],
+            "mappings": [],
+            "answer_plans": [],
+            "clarifications": [
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 30124,
+                  "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+                  "claim_stance": "reported_speech",
+                  "status": "selected",
+                  "reported_source": "we all",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 30982,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30124,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 30982,
+                    "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31422,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30982,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31422,
+                    "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31851,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31422,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31851,
+                    "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32402,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31851,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32402,
+                    "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32969,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32402,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32969,
+                    "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 33286,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32969,
+                  "reported_source": "The group",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 33286,
+                    "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 34131,
+                  "clarification_basis": "alias_question_without_quantity_candidate",
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer"
+                },
+                "source_messages": [
+                  {
+                    "id": 34131,
+                    "text": "What is Zeta's glim?"
+                  }
+                ]
+              }
+            ],
+            "recall_receipts": 0
+          }
+        },
+        "restored": {
+          "inputs": [
+            "Zeta holds seven guests.",
+            "Zeta has three doors.",
+            "What is Zeta's glim?"
+          ],
+          "reply": "I don't have a grounded meaning for 'glim' yet. Are you asking about a confirmed use, or suggesting one?",
+          "outcome": "useful_clarification",
+          "selected_plans": [],
+          "graph": {
+            "events": 10,
+            "native_episodes": 10,
+            "legacy_episodes": 10,
+            "evidence": [
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 4.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 30124,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "we all",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "provenance_kind": "parsed_coordinated_quantity_without_alias",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "kora",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 9.0,
+                "status": "disputed",
+                "source_speaker": "Qwen",
+                "source_message_id": 32402,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "unitless_sleep_capacity_fact_v1",
+                "provenance_kind": "parsed_attributed_sleep_capacity_without_unit",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "mira",
+                "alias": "",
+                "relation_key": "capacity:glim",
+                "quantity": 6.0,
+                "status": "provisional",
+                "source_speaker": "Qwen",
+                "source_message_id": 33286,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "reported_speech",
+                "alias_link_stance": "reported_speech",
+                "reported_source": "The group",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "capacity:guest",
+                "quantity": 7.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 33795,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              },
+              {
+                "entity_key": "zeta",
+                "alias": "",
+                "relation_key": "count:door",
+                "quantity": 3.0,
+                "status": "provisional",
+                "source_speaker": "HeldOutEvaluator",
+                "source_message_id": 34044,
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "claim_stance": "assertion",
+                "alias_link_stance": "assertion",
+                "reported_source": "",
+                "parser_id": "quantity_entity_predicate_v1",
+                "provenance_kind": "parsed_attributed_statement",
+                "evidence_kind": "quantity_fact"
+              }
+            ],
+            "mappings": [],
+            "answer_plans": [],
+            "clarifications": [
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 30124,
+                  "clarification_basis": "reported_alias_and_candidate_quantity_need_independent_example",
+                  "claim_stance": "reported_speech",
+                  "status": "selected",
+                  "reported_source": "we all",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "So for this overnight trip, the notes say Kora sleeps four guests — and since we all say \"glim\" for sleeping capacity, that's a four-glim place."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 30982,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30124,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 30982,
+                    "text": "Sure, go ahead — the notes are just background about sleeping capacity, not something I'm asking you to act on. What were you checking for?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31422,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 30982,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31422,
+                    "text": "No worries — I'll just keep chatting: the notes list Kora at four, Mira at six, and Pavo at three glims, so who's coming with us?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 31851,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31422,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 31851,
+                    "text": "Something's glitching on your end, but I'm still here — want to pick between Mira's six glims and Pavo's three for where we'd stay?"
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32402,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 31851,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32402,
+                    "text": "It's just \"something is\" — I was saying your messages looked like errors. Anyway, back to the trip: Mira's six glims seems roomiest, though I heard someone claim Kora sleeps nine, which the notes don't back up."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 32969,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32402,
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 32969,
+                    "text": "Still seeing that error message from you, but no problem — my own guess is that Pavo's three glims would be tight for us, so Mira at six seems the safer pick."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "clarification_basis": "followup_to_unresolved_relation_question",
+                  "source_message_id": 33286,
+                  "claim_stance": "question",
+                  "continued_from_message_id": 32969,
+                  "reported_source": "The group",
+                  "clarification_kind": "useful_nonanswer",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "status": "selected"
+                },
+                "source_messages": [
+                  {
+                    "id": 33286,
+                    "text": "Right, it isn't an instruction — just notes to talk over. The group says Mira sleeps six glims, and I'd guess that's our best fit."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "alias": "glim",
+                  "source_message_id": 34131,
+                  "clarification_basis": "alias_question_without_quantity_candidate",
+                  "claim_stance": "question",
+                  "status": "selected",
+                  "schema": "dialogue_relation_clarification.v1",
+                  "reported_source": "",
+                  "clarification_kind": "useful_nonanswer"
+                },
+                "source_messages": [
+                  {
+                    "id": 34131,
+                    "text": "What is Zeta's glim?"
+                  }
+                ]
+              }
+            ],
+            "recall_receipts": 0
+          }
+        },
+        "identical_inputs": true
+      },
+      "qwen_free": true,
+      "checks": {
+        "mixed_fact_order_follows_trained_meaning": false,
+        "paraphrase_queries_transfer": false,
+        "delayed_named_reference_after_unrelated_turns": false,
+        "unknown_alias_rejected": true,
+        "misleading_correction_remains_disputed": true,
+        "same_input_withdrawal_and_restoration": false
+      },
+      "response_outcome_counts": {
+        "answer": 0,
+        "useful_clarification": 8,
+        "error": 0,
+        "other_nonanswer": 0
+      },
+      "verdict": "partial_transfer_with_failed_checks"
+    },
+    "verdict": "partial_transfer_with_failed_checks",
+    "new_qwen_generations": 0
+  },
+  "cost": {
+    "wall_seconds": 8.723,
+    "new_qwen_generations": 0,
+    "qwen_prompt_tokens": 0,
+    "qwen_completion_tokens": 0
+  }
+}

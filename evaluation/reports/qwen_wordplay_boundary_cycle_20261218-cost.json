@@ -1,0 +1,194 @@
+{
+  "schema": "qwen_wordplay_boundary_cycle_cost.v1",
+  "status": "no_go",
+  "go_no_go": "NO-GO",
+  "failed_step": "step3_live_cycle_no_adoption",
+  "target": {
+    "concern_id": 136018,
+    "selected_concern_ids": [
+      136018
+    ],
+    "evidence_complete": true,
+    "communication_interpretation": {
+      "node_id": 39081,
+      "type": "CommunicationInterpretation",
+      "dispatch_path": "wordplay",
+      "native_kind": "instruction",
+      "kind_conflict": 1,
+      "intent": "wordplay:recognize",
+      "arbitration_basis": "declarative_force",
+      "kind": "statement",
+      "communicative_force": "assertion_or_correction",
+      "cognitive_goal": "update_common_ground",
+      "schema": "communication_interpretation.v1",
+      "status": "selected"
+    },
+    "communication_interpretation_source": {
+      "node_id": 39081,
+      "type": "CommunicationInterpretation",
+      "fields": [
+        "arbitration_basis",
+        "cognitive_goal",
+        "communicative_force",
+        "dispatch_path",
+        "intent",
+        "kind",
+        "kind_conflict",
+        "native_kind",
+        "schema",
+        "status"
+      ]
+    }
+  },
+  "preparation": {
+    "report": "evaluation/reports/qwen_wordplay_boundary_live_preparation_20261218.json",
+    "report_sha256": "16956c350cd41144cf79110f69d9c3cf184434f46e00a2f3869bba6470ff24a3",
+    "retired_artifacts": {
+      "retired_artifact_count": 2,
+      "records": [
+        {
+          "record_id": 215532,
+          "artifact_type": "SelfCurriculumSelection",
+          "artifact_id": 215453,
+          "original_status": "selected"
+        },
+        {
+          "record_id": 215533,
+          "artifact_type": "SelfConcern",
+          "artifact_id": 215454,
+          "original_status": "promoted"
+        }
+      ],
+      "raw_records_preserved": true
+    },
+    "retired_lessons": {
+      "retired_count": 0,
+      "records": [],
+      "raw_records_preserved": true
+    },
+    "rules_before": 1160,
+    "rules_after": 1160,
+    "task_rule_active": true
+  },
+  "live_cycle": {
+    "manifest": "evaluation/reports/qwen_live_cycle_manifest_20261218-wordplay.json",
+    "manifest_sha256": "37e491a2f14805b3402db2da12783b332a22617ef399c2349feaf1c962b2c81f",
+    "report": "evaluation/reports/qwen_live_cycle_20261218-wordplay.json",
+    "report_sha256": "790a22800b17239993b1f274b5720b3583c8c7259fc80b3f6763700ff62e784c",
+    "status": "completed",
+    "stop_reason": "lesson_terminal_without_adoption",
+    "wall_seconds": 278.479,
+    "stop_restored": true,
+    "teacher_requests": 2,
+    "teacher_request_origins": {
+      "jabberwock_selected_conversation_curriculum": 2
+    },
+    "teacher_request_predicates": {
+      "conversation reply-fix capability": 2
+    },
+    "requests_carry_communication_interpretation": false,
+    "teacher_calls": {
+      "dispatched": 10,
+      "received": 10,
+      "prompt_tokens": 103734,
+      "completion_tokens": 4313,
+      "inference_seconds": 66.818
+    },
+    "teacher_evidence_verdicts": {
+      "supported": 2
+    },
+    "candidate_constructions_count": 2,
+    "lesson_candidates": 1,
+    "lesson_replays": 0,
+    "adopted_constructions": 0,
+    "blockers": [],
+    "checks": {
+      "target_concern_selected": true,
+      "single_concern_selection": true,
+      "requests_single_target": true,
+      "requests_carry_replayable_evidence": true,
+      "manifest_caps_respected": true,
+      "stop_restored": true,
+      "continuous_worker_inactive": true,
+      "no_bulk_runs": true,
+      "stale_learner_graph_unused": true
+    }
+  },
+  "transfer": {
+    "manifest": "data/curricula/qwen_live_transfer_wordplay_boundary_20261218.json",
+    "manifest_sha256": "ca0346775f1004f46357e4511cf7c68f278029772e752bbaa55e0a0f8e4797a9",
+    "run": false,
+    "reason": "no_adoption_no_learned_operation_to_transfer"
+  },
+  "live_state_after": {
+    "daemon_active": true,
+    "continuous_worker_inactive": true,
+    "stop_marker_present": true,
+    "latest_checkpoint": "evaluation/reports/qwen_persistent_post_wordplay_cycle_20261218.save",
+    "latest_checkpoint_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+    "nodes": 215718,
+    "edges": 801172,
+    "rules_total": 1161,
+    "active_rules": 1081,
+    "task_rule_active": true,
+    "pending_host_actions": 0,
+    "self_curriculum_selection_215453_status": "superseded",
+    "wrapper_215454_status": "superseded",
+    "staged_lesson_215738_status": "staged",
+    "rollback_backups": [
+      "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-wordplay-boundary-cycle-20261218.save",
+      "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-wordplay-cycle-20261218.save"
+    ]
+  },
+  "storage": {
+    "latest_checkpoint": "evaluation/reports/qwen_persistent_post_wordplay_cycle_20261218.save",
+    "latest_checkpoint_bytes": 162202039,
+    "latest_checkpoint_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+    "cycle_journal_bytes": 6413,
+    "cycle_journal_files": [
+      "teacher-215695-0d76f1109de7e4f4.jsonl",
+      "teacher-215718-91e101bfa2825015.jsonl"
+    ],
+    "free_bytes": 108227764224
+  },
+  "qwen_budget": {
+    "isolated_new_qwen_calls": 0,
+    "isolated_calls_remaining": 1,
+    "note": "Live teacher traffic (2 TeacherRequests / 10 model calls) is accounted separately from the isolated call budget."
+  },
+  "blocker": {
+    "summary": "Qwen produced 2 candidate constructions after receiving the exact failed-turn utterance, trace, CommunicationInterpretation 39081 provenance and the new strict contract. Candidate 215703 omitted the exact failed-turn phrase; candidate 215721 included it and all required fields but used \"What is a jabberwock? -> own_name:None\" as its negative contrast instead of genuine wordplay/coinage staying on the wordplay path. The strict compiler rejected both, so evaluate_pending recorded IndependentConstructionReplayBlocker 215740 (no_registered_independent_evaluator) and no LessonReplay/adoption occurred.",
+    "exact_failing_step": "live cycle TeacherEvidence 215721 proposal rejected by _compile_self_curriculum_wordplay_boundary_candidate because pattern lacks \"genuine wordplay\" negative contrast",
+    "smallest_reproducible_fix": "Instruct Qwen explicitly to state the negative contrast as \"genuine wordplay/coinage stays wordplay\" (e.g. \"What is frobulation? -> wordplay:frobulation\"), and require the exact failed-turn phrase in every candidate; then rerun one bounded cycle. Do not loosen the strict contract to accept own_name.",
+    "regression_tests": [
+      "tests/test_qwen_wordplay_boundary_cycle.py",
+      "tests/test_qwen_single_concern_bulk_compiler.py",
+      "tests/test_qwen_curriculum_task_dialogue.py",
+      "tests/test_qwen_program_replay_migrated.py"
+    ],
+    "focused_suite_result": "61 passed in 59.94s"
+  },
+  "docs_updated": [
+    "docs/features/QWEN_PERSISTENT_CONVERSATION.md",
+    "docs/features/QWEN_DEVELOPMENTAL_CONVERSATION.md"
+  ],
+  "artifact_sha256": {
+    "evaluation/reports/qwen_live_cycle_manifest_20261218-wordplay.json": "37e491a2f14805b3402db2da12783b332a22617ef399c2349feaf1c962b2c81f",
+    "evaluation/reports/qwen_live_cycle_20261218-wordplay.json": "790a22800b17239993b1f274b5720b3583c8c7259fc80b3f6763700ff62e784c",
+    "evaluation/reports/qwen_wordplay_boundary_live_preparation_20261218.json": "16956c350cd41144cf79110f69d9c3cf184434f46e00a2f3869bba6470ff24a3",
+    "data/curricula/qwen_live_transfer_wordplay_boundary_20261218.json": "ca0346775f1004f46357e4511cf7c68f278029772e752bbaa55e0a0f8e4797a9",
+    "scripts/qwen_prepare_wordplay_boundary_live.py": "132e7f88a200972bb8bbdc17f84f0abe0648ee10daa717bcc5339d49b1b2d7ed",
+    "domains/conversation_action.py": "bc2e6b5cab806bcaf55b4dab78d40ddaa3a41c74a0956b34ff52e560ec3f6aaf",
+    "domains/teacher_construction_replay.py": "7f868792554b2e3dcfc88b2956f94b70e079f350485d5d299f0094fc3201c158",
+    "domains/comprehend_text.py": "ecca96115b28912d80a74525e7aad3e439ed3c7478fc03e697e6968bdb4571c9",
+    "scripts/jabberwock_daemon.py": "5840aa8433e1a5da33b94914377b772362b216315646258b20f46799d15d6770",
+    "seeds/instruction_understanding.json": "9235a56e61c84b72c376e12bf7fdc711403676bfc7524c3d74eb5e271d5cd803",
+    "tests/test_qwen_wordplay_boundary_cycle.py": "6bd80317ea13bfb29f2a731aa5183a7fca7443ce19eeee458eca2db8c49c25bf",
+    "tests/test_qwen_single_concern_bulk_compiler.py": "946284d02c1084ade6c7af8dc1eafebfecc222f37f6b990af8931c6a77a3ba36",
+    "tests/test_qwen_curriculum_task_dialogue.py": "e8045ec8c723dfcf1cee895268ccbd3f20d1288afbc201af8d2abc1a5e56aca2",
+    "tests/test_qwen_program_replay_migrated.py": "d6fd4a6480db8f50549f56b5c04992e791ee749526b9d144721521841741b327",
+    "docs/features/QWEN_PERSISTENT_CONVERSATION.md": "7206feedab148bea554a86ce201b42b986a227039b933f95ee8c0f7379e73782",
+    "docs/features/QWEN_DEVELOPMENTAL_CONVERSATION.md": "280108bb899a64c79d648ec4882d10255029fa501807c67b630d4106c1d99979",
+    "evaluation/reports/qwen_persistent_post_wordplay_cycle_20261218.save": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd"
+  }
+}

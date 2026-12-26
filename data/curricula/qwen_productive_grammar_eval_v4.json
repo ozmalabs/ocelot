@@ -1,0 +1,307 @@
+{
+  "schema": "qwen_productive_grammar_eval.v4",
+  "frozen_before_run": true,
+  "supersedes": "qwen_productive_grammar_eval_v3.json",
+  "reason": "Fresh held-out participants and propositions after adding explicit dash-prefixed and elliptical old-value correction recovery; no v1-v3 names or propositions are reused.",
+  "groups": [
+    {
+      "id": "participant_roles",
+      "cases": [
+        {
+          "id": "v4_1_1",
+          "text": "Faye doubts that the pantry window jammed in frost.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Faye",
+              "commitment": "uncertainty"
+            }
+          ],
+          "reply_contains": [
+            "Faye doubting",
+            "doesn't establish the opposite claim"
+          ]
+        },
+        {
+          "id": "v4_1_2",
+          "text": "We believe that the harbor buoy flashed after sunset.",
+          "expected_stance": "belief",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "We",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "group believing",
+            "not independent confirmation"
+          ]
+        },
+        {
+          "id": "v4_1_3",
+          "text": "Cato said that Luz denies that the library clock rang at noon.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Cato",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Luz",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Cato said that Luz denies"
+          ]
+        },
+        {
+          "id": "v4_1_4",
+          "text": "Bryn denies that the green poster curled by heater.",
+          "expected_stance": "denial",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Bryn",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Bryn denying",
+            "What evidence supports that denial"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "modifier_composition",
+      "cases": [
+        {
+          "id": "v4_2_1",
+          "text": "Olin seriously doubts that the attic vent whistled overnight.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Olin",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Olin seriously doubting"
+          ]
+        },
+        {
+          "id": "v4_2_2",
+          "text": "Olin slightly doubts that the attic vent whistled overnight.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Olin",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "low"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Olin slightly doubting"
+          ]
+        },
+        {
+          "id": "v4_2_3",
+          "text": "Esme sometimes doubts that the harbor buoy flashed after sunset.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Esme",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "frequency": "sometimes"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Esme sometimes doubting"
+          ]
+        },
+        {
+          "id": "v4_2_4",
+          "text": "Pax cannot yet confirm that the attic vent whistled overnight.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_commitment",
+              "source": "Pax",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "temporal": "not_yet"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Pax cannot yet confirm",
+            "truth remains open"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nested_scope",
+      "cases": [
+        {
+          "id": "v4_3_1",
+          "text": "Apparently, Cato believes Luz no longer doubts that the mosaic tile cracked in spring.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "operator": "apparent"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Cato",
+              "commitment": "belief"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Luz",
+              "commitment": "cessation",
+              "semantic_effect": {
+                "temporal": "cessation",
+                "replacement_attitude": "unspecified"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Apparently, Cato believes that Luz's earlier doubt",
+            "replacement attitude is unspecified"
+          ]
+        },
+        {
+          "id": "v4_3_2",
+          "text": "Cato said that Bryn denies that the orchard fence sagged under snow.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reported_speech",
+              "source": "Cato",
+              "commitment": "reported"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Bryn",
+              "commitment": "denial"
+            }
+          ],
+          "reply_contains": [
+            "Cato said that Bryn denies"
+          ]
+        },
+        {
+          "id": "v4_3_3",
+          "text": "Esme reportedly believes that the paper kite drifted over the courtyard.",
+          "expected_stance": "reported_speech",
+          "expected_frames": [
+            {
+              "kind": "reportative",
+              "commitment": "reported_speech"
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Esme",
+              "commitment": "belief"
+            }
+          ],
+          "reply_contains": [
+            "Reportedly, Esme believes"
+          ]
+        },
+        {
+          "id": "v4_3_4",
+          "text": "Frankly, Faye seriously doubts that the wool banner blocked the doorway.",
+          "expected_stance": "uncertainty",
+          "expected_frames": [
+            {
+              "kind": "learned_discourse_modifier",
+              "semantic_effect": {
+                "content_effect": "none"
+              }
+            },
+            {
+              "kind": "learned_commitment",
+              "source": "Faye",
+              "commitment": "uncertainty",
+              "semantic_effect": {
+                "strength": "high"
+              }
+            }
+          ],
+          "reply_contains": [
+            "Faye seriously doubting"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_repair",
+      "episodes": [
+        {
+          "id": "v4_4_1",
+          "speaker": "AuthorA",
+          "initial": "Faye doubts that the harbor buoy flashed after sunset.",
+          "other_speaker": "SideA",
+          "other_claim": "Bryn denies that the harbor buoy flashed after sunset.",
+          "correction": "Correction: Bryn believes that the harbor buoy flashed after sunset.",
+          "expected_old_holder": "Faye",
+          "expected_new_holder": "Bryn",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v4_4_2",
+          "speaker": "AuthorB",
+          "initial": "Luz denies that the pantry window jammed in frost.",
+          "other_speaker": "SideB",
+          "other_claim": "Esme doubts that the pantry window jammed in frost.",
+          "correction": "Correction: Luz believes that the pantry window jammed in frost.",
+          "expected_old_holder": "Luz",
+          "expected_new_holder": "Luz",
+          "expected_new_commitment": "belief"
+        },
+        {
+          "id": "v4_4_3",
+          "speaker": "AuthorC",
+          "initial": "Cato said that Pax doubts the library clock rang at noon.",
+          "other_speaker": "SideC",
+          "other_claim": "Olin believes that the library clock rang at noon.",
+          "correction": "Correction: Cato said that Pax denies the library clock rang at noon.",
+          "expected_old_holder": "Pax",
+          "expected_new_holder": "Pax",
+          "expected_new_commitment": "denial"
+        },
+        {
+          "id": "v4_4_4",
+          "speaker": "AuthorD",
+          "initial": "Bryn believes that the wool banner blocked the doorway.",
+          "other_speaker": "SideD",
+          "other_claim": "Luz denies that the wool banner blocked the doorway.",
+          "correction": "Actually, Faye denies that the wool banner blocked the doorway.",
+          "expected_old_holder": "Bryn",
+          "expected_new_holder": "Faye",
+          "expected_new_commitment": "denial"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "schema": "jabberwock_situation_withdrawal_control.v1",
+  "generated_at": "2026-12-19",
+  "checkpoint_sha256": "0fa4482098494d7572bf872d32ac2f554ad4450bf228eb2afa95e1c18d8fd2cd",
+  "session_id": "situation-v1:withdrawal_control",
+  "withdrawn": {
+    "removed": 43,
+    "names": [
+      "sc_query_mark_prior",
+      "sc_query_mark_current",
+      "sc_query_mark_correction_cue",
+      "sc_query_mark_summary",
+      "sc_query_mark_self_reference",
+      "sc_query_mark_observation",
+      "sc_draft_mark_correction",
+      "sc_draft_mark_implicit_revision"
+    ]
+  },
+  "restored_rule_count": 43,
+  "account_turn": {
+    "prompt": "The volunteer at Elm Street tool shed, Priya, told me the ladder loan is suspended because two rungs are cracked. She said the repair estimate is forty pounds. I haven't seen the ladder.",
+    "reply": "understood",
+    "timeout": false
+  },
+  "withdrawn_question": {
+    "prompt": "What did Priya say the repair estimate is?",
+    "reply": "Your previous message said: “The volunteer at Elm Street tool shed, Priya, told me the ladder loan is suspended because two rungs are cracked. She said the repair estimate is forty pounds. I haven't seen the ladder.”",
+    "outcome": "reply_ready",
+    "timeout": false,
+    "answers_forty": true,
+    "attributed_priya": true,
+    "semantic_score": {
+      "turn_id": "withdrawal_control_question",
+      "expected_action": "answer",
+      "status": "fail",
+      "reasons": [
+        "quoted_prior_turn_not_answer"
+      ],
+      "flags": {
+        "silent": false,
+        "longest_copied_run": 33,
+        "missing_fields": [],
+        "attribution_ok": true,
+        "unsupported_additions": []
+      },
+      "reply": "Your previous message said: “The volunteer at Elm Street tool shed, Priya, told me the ladder loan is suspended because two rungs are cracked. She said the repair estimate is forty pounds. I haven't seen the ladder.”"
+    }
+  },
+  "restored_question": {
+    "prompt": "What did Priya say the repair estimate is?",
+    "reply": "According to Priya, the repair estimate, as reported, is forty pounds.",
+    "outcome": "reply_ready",
+    "timeout": false,
+    "answers_forty": true,
+    "attributed_priya": true,
+    "semantic_score": {
+      "turn_id": "withdrawal_control_question",
+      "expected_action": "answer",
+      "status": "pass",
+      "reasons": [],
+      "flags": {
+        "silent": false,
+        "longest_copied_run": 3,
+        "missing_fields": [],
+        "attribution_ok": true,
+        "unsupported_additions": []
+      },
+      "reply": "According to Priya, the repair estimate, as reported, is forty pounds."
+    }
+  },
+  "passed": true,
+  "elapsed_seconds": 61.76,
+  "teacher_and_network": "denied (runner fail-closed seams)"
+}

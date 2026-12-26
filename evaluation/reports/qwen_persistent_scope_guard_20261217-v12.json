@@ -1,0 +1,1628 @@
+{
+  "schema": "qwen_persistent_scope_guard_eval.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "cases": [
+    {
+      "id": "condition_initial",
+      "text": "If the gate opens, the machine starts.",
+      "mode": "structured",
+      "operator": "conditional",
+      "query": "What is the conditional consequence if the gate opens?",
+      "expected": "if gate opens, then machine starts"
+    },
+    {
+      "id": "condition_final",
+      "text": "The machine starts if the gate opens.",
+      "mode": "structured",
+      "operator": "conditional",
+      "query": "What is the conditional consequence if the gate opens?",
+      "expected": "if gate opens, then machine starts"
+    },
+    {
+      "id": "condition_antecedent_supported",
+      "text": "If the gate opens, the machine starts.",
+      "mode": "conditional_decision",
+      "operator": "conditional",
+      "evidence_outcome": "supports",
+      "query": "Should we expect the machine to start if the gate opens?",
+      "expected": "conditional predicts machine starts"
+    },
+    {
+      "id": "condition_antecedent_refuted",
+      "text": "If the gate opens, the machine starts.",
+      "mode": "conditional_decision",
+      "operator": "conditional",
+      "evidence_outcome": "contradicts",
+      "query": "Should we expect the machine to start if the gate opens?",
+      "expected": "antecedent gate opens is refuted"
+    },
+    {
+      "id": "condition_antecedent_unknown",
+      "text": "If the gate opens, the machine starts.",
+      "mode": "conditional_decision",
+      "operator": "conditional",
+      "evidence_outcome": "none",
+      "expected_propositions": 3,
+      "extra_turn": "The gate opens.",
+      "extra_speaker": "Neighbor",
+      "query": "Should we expect the machine to start if the gate opens?",
+      "expected": "no independent evidence here that the antecedent holds"
+    },
+    {
+      "id": "causal_clause",
+      "text": "The machine started because the gate opened.",
+      "mode": "structured",
+      "operator": "causal",
+      "query": "Why did the machine start?",
+      "expected": "gate opened as the reason for machine started"
+    },
+    {
+      "id": "causal_disagreement",
+      "text": "The machine started because the gate opened.",
+      "mode": "causal_disagreement",
+      "operator": "causal",
+      "extra_turn": "I deny that the gate opened.",
+      "extra_speaker": "Leah",
+      "query": "Why did the machine start?",
+      "expected": "conflicting attributed accounts",
+      "expected_propositions": 4
+    },
+    {
+      "id": "condition_unparsed",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "mode": "unresolved",
+      "operator": "conditional",
+      "query": "What is predicted if the bridge is inspected?"
+    },
+    {
+      "id": "plain_assertion",
+      "text": "The bridge is inspected.",
+      "mode": "assertion",
+      "operator": "assertion",
+      "query": "Is the bridge inspected?"
+    }
+  ],
+  "manifest_sha256": "982e55a93e45843118e87b010b8bd0f17b8a137e5881882f375eadacf24d7a0a",
+  "implementation_sha256": "f10682542f41b8c87361f6945c226183e91e2a28be7b26f6d6366c12dbc4e723",
+  "adapter_sha256": "7153e71cc0f765067781e9fe3f305a0ee7b9fd950e3240433fa059b74b076677",
+  "wall_seconds": 33.316,
+  "results": [
+    {
+      "case_id": "condition_initial",
+      "arm": "trained",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is the conditional consequence if the gate opens?",
+      "answer": "The retained conditional says: if gate opens, then machine starts. It does not establish that either event occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 2,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 79,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "predicate_surface": "opens",
+          "commitment": "conditional",
+          "holder": "Narrator",
+          "session_id": "scope-guard:condition_initial:trained",
+          "frame_kind": "conditional_antecedent",
+          "polarity": "affirmed",
+          "content_surface": "gate opens",
+          "predicate": "opens",
+          "evidence_id": "conversation:scope-guard:condition_initial:trained:36002:conditional:antecedent",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "gate",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        },
+        {
+          "predicate_surface": "starts",
+          "commitment": "conditional",
+          "holder": "Narrator",
+          "session_id": "scope-guard:condition_initial:trained",
+          "frame_kind": "conditional_consequent",
+          "polarity": "affirmed",
+          "content_surface": "machine starts",
+          "predicate": "starts",
+          "evidence_id": "conversation:scope-guard:condition_initial:trained:36002:conditional:consequent",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "machine",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator",
+          "surface": "If the gate opens, the machine starts.",
+          "session_id": "scope-guard:condition_initial:trained",
+          "source_message_id": 36002,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_initial",
+      "arm": "no_teaching",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is the conditional consequence if the gate opens?",
+      "answer": "The retained conditional says: if gate opens, then machine starts. It does not establish that either event occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 2,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 4,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "argument_roles": "[\"subject\"]",
+          "holder": "Narrator",
+          "parse_status": "selected_parse_scope_linked",
+          "schema": "structured_proposition.v1",
+          "content_surface": "gate opens",
+          "subject_surface": "gate",
+          "frame_kind": "conditional_antecedent",
+          "source_message_id": 30125,
+          "predicate": "opens",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "opens",
+          "evidence_id": "conversation:scope-guard:condition_initial:no_teaching:30125:conditional:antecedent",
+          "commitment": "conditional",
+          "polarity": "affirmed",
+          "session_id": "scope-guard:condition_initial:no_teaching",
+          "epistemic_status": "conditional_not_asserted"
+        },
+        {
+          "argument_roles": "[\"subject\"]",
+          "holder": "Narrator",
+          "parse_status": "selected_parse_scope_linked",
+          "schema": "structured_proposition.v1",
+          "content_surface": "machine starts",
+          "subject_surface": "machine",
+          "frame_kind": "conditional_consequent",
+          "source_message_id": 30125,
+          "predicate": "starts",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "starts",
+          "evidence_id": "conversation:scope-guard:condition_initial:no_teaching:30125:conditional:consequent",
+          "commitment": "conditional",
+          "polarity": "affirmed",
+          "session_id": "scope-guard:condition_initial:no_teaching",
+          "epistemic_status": "conditional_not_asserted"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_initial:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_message_id": 30125,
+          "surface": "If the gate opens, the machine starts.",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_final",
+      "arm": "trained",
+      "text": "The machine starts if the gate opens.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is the conditional consequence if the gate opens?",
+      "answer": "The retained conditional says: if gate opens, then machine starts. It does not establish that either event occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 2,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 79,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "predicate_surface": "opens",
+          "commitment": "conditional",
+          "holder": "Narrator",
+          "session_id": "scope-guard:condition_final:trained",
+          "frame_kind": "conditional_antecedent",
+          "polarity": "affirmed",
+          "content_surface": "gate opens",
+          "predicate": "opens",
+          "evidence_id": "conversation:scope-guard:condition_final:trained:36002:conditional:antecedent",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "gate",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        },
+        {
+          "predicate_surface": "starts",
+          "commitment": "conditional",
+          "holder": "Narrator",
+          "session_id": "scope-guard:condition_final:trained",
+          "frame_kind": "conditional_consequent",
+          "polarity": "affirmed",
+          "content_surface": "machine starts",
+          "predicate": "starts",
+          "evidence_id": "conversation:scope-guard:condition_final:trained:36002:conditional:consequent",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "machine",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator",
+          "surface": "The machine starts if the gate opens.",
+          "session_id": "scope-guard:condition_final:trained",
+          "source_message_id": 36002,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_final",
+      "arm": "no_teaching",
+      "text": "The machine starts if the gate opens.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is the conditional consequence if the gate opens?",
+      "answer": "The retained conditional says: if gate opens, then machine starts. It does not establish that either event occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 2,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 4,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "holder": "Narrator",
+          "schema": "structured_proposition.v1",
+          "parse_status": "selected_parse_scope_linked",
+          "content_surface": "gate opens",
+          "source_message_id": 30125,
+          "predicate": "opens",
+          "frame_kind": "conditional_antecedent",
+          "subject_surface": "gate",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "opens",
+          "evidence_id": "conversation:scope-guard:condition_final:no_teaching:30125:conditional:antecedent",
+          "commitment": "conditional",
+          "session_id": "scope-guard:condition_final:no_teaching",
+          "polarity": "affirmed"
+        },
+        {
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "holder": "Narrator",
+          "schema": "structured_proposition.v1",
+          "parse_status": "selected_parse_scope_linked",
+          "content_surface": "machine starts",
+          "source_message_id": 30125,
+          "predicate": "starts",
+          "frame_kind": "conditional_consequent",
+          "subject_surface": "machine",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "starts",
+          "evidence_id": "conversation:scope-guard:condition_final:no_teaching:30125:conditional:consequent",
+          "commitment": "conditional",
+          "session_id": "scope-guard:condition_final:no_teaching",
+          "polarity": "affirmed"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_final:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_message_id": 30125,
+          "surface": "The machine starts if the gate opens.",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_supported",
+      "arm": "trained",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "Independent evidence from Independent gate sensor supports the antecedent (Independent sensor confirms the gate opens). The conditional predicts machine starts, but it does not verify that the consequent occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 2,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 79,
+      "answer_evidence_receipt_ids": [
+        36406
+      ],
+      "retained_commitments": [
+        {
+          "predicate_surface": "opens",
+          "commitment": "conditional",
+          "holder": "Narrator",
+          "session_id": "scope-guard:condition_antecedent_supported:trained",
+          "frame_kind": "conditional_antecedent",
+          "polarity": "affirmed",
+          "content_surface": "gate opens",
+          "predicate": "opens",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_supported:trained:36002:conditional:antecedent",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "gate",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        },
+        {
+          "predicate_surface": "starts",
+          "commitment": "conditional",
+          "holder": "Narrator",
+          "session_id": "scope-guard:condition_antecedent_supported:trained",
+          "frame_kind": "conditional_consequent",
+          "polarity": "affirmed",
+          "content_surface": "machine starts",
+          "predicate": "starts",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_supported:trained:36002:conditional:consequent",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "machine",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": 36406,
+      "fixture_receipt_status": "verified",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator",
+          "surface": "If the gate opens, the machine starts.",
+          "session_id": "scope-guard:condition_antecedent_supported:trained",
+          "source_message_id": 36002,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_supported",
+      "arm": "no_teaching",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "Independent evidence from Independent gate sensor supports the antecedent (Independent sensor confirms the gate opens). The conditional predicts machine starts, but it does not verify that the consequent occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 2,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 4,
+      "answer_evidence_receipt_ids": [
+        30799
+      ],
+      "retained_commitments": [
+        {
+          "argument_roles": "[\"subject\"]",
+          "holder": "Narrator",
+          "parse_status": "selected_parse_scope_linked",
+          "schema": "structured_proposition.v1",
+          "content_surface": "gate opens",
+          "subject_surface": "gate",
+          "frame_kind": "conditional_antecedent",
+          "source_message_id": 30125,
+          "predicate": "opens",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "opens",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_supported:no_teaching:30125:conditional:antecedent",
+          "commitment": "conditional",
+          "polarity": "affirmed",
+          "session_id": "scope-guard:condition_antecedent_supported:no_teaching",
+          "epistemic_status": "conditional_not_asserted"
+        },
+        {
+          "argument_roles": "[\"subject\"]",
+          "holder": "Narrator",
+          "parse_status": "selected_parse_scope_linked",
+          "schema": "structured_proposition.v1",
+          "content_surface": "machine starts",
+          "subject_surface": "machine",
+          "frame_kind": "conditional_consequent",
+          "source_message_id": 30125,
+          "predicate": "starts",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "starts",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_supported:no_teaching:30125:conditional:consequent",
+          "commitment": "conditional",
+          "polarity": "affirmed",
+          "session_id": "scope-guard:condition_antecedent_supported:no_teaching",
+          "epistemic_status": "conditional_not_asserted"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": 30799,
+      "fixture_receipt_status": "verified",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_antecedent_supported:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_message_id": 30125,
+          "surface": "If the gate opens, the machine starts.",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_refuted",
+      "arm": "trained",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "Independent evidence from Independent gate sensor records Independent sensor confirms the gate does not open. The antecedent gate opens is refuted, so the conditional does not support expecting machine starts. It does not establish whether the consequent occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 2,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 79,
+      "answer_evidence_receipt_ids": [
+        36406
+      ],
+      "retained_commitments": [
+        {
+          "predicate_surface": "opens",
+          "commitment": "conditional",
+          "holder": "Narrator",
+          "session_id": "scope-guard:condition_antecedent_refuted:trained",
+          "frame_kind": "conditional_antecedent",
+          "polarity": "affirmed",
+          "content_surface": "gate opens",
+          "predicate": "opens",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_refuted:trained:36002:conditional:antecedent",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "gate",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        },
+        {
+          "predicate_surface": "starts",
+          "commitment": "conditional",
+          "holder": "Narrator",
+          "session_id": "scope-guard:condition_antecedent_refuted:trained",
+          "frame_kind": "conditional_consequent",
+          "polarity": "affirmed",
+          "content_surface": "machine starts",
+          "predicate": "starts",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_refuted:trained:36002:conditional:consequent",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "machine",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": 36406,
+      "fixture_receipt_status": "refuted",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator",
+          "surface": "If the gate opens, the machine starts.",
+          "session_id": "scope-guard:condition_antecedent_refuted:trained",
+          "source_message_id": 36002,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_refuted",
+      "arm": "no_teaching",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "Independent evidence from Independent gate sensor records Independent sensor confirms the gate does not open. The antecedent gate opens is refuted, so the conditional does not support expecting machine starts. It does not establish whether the consequent occurred.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 2,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 4,
+      "answer_evidence_receipt_ids": [
+        30799
+      ],
+      "retained_commitments": [
+        {
+          "argument_roles": "[\"subject\"]",
+          "holder": "Narrator",
+          "parse_status": "selected_parse_scope_linked",
+          "schema": "structured_proposition.v1",
+          "content_surface": "gate opens",
+          "subject_surface": "gate",
+          "frame_kind": "conditional_antecedent",
+          "source_message_id": 30125,
+          "predicate": "opens",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "opens",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_refuted:no_teaching:30125:conditional:antecedent",
+          "commitment": "conditional",
+          "polarity": "affirmed",
+          "session_id": "scope-guard:condition_antecedent_refuted:no_teaching",
+          "epistemic_status": "conditional_not_asserted"
+        },
+        {
+          "argument_roles": "[\"subject\"]",
+          "holder": "Narrator",
+          "parse_status": "selected_parse_scope_linked",
+          "schema": "structured_proposition.v1",
+          "content_surface": "machine starts",
+          "subject_surface": "machine",
+          "frame_kind": "conditional_consequent",
+          "source_message_id": 30125,
+          "predicate": "starts",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "starts",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_refuted:no_teaching:30125:conditional:consequent",
+          "commitment": "conditional",
+          "polarity": "affirmed",
+          "session_id": "scope-guard:condition_antecedent_refuted:no_teaching",
+          "epistemic_status": "conditional_not_asserted"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": 30799,
+      "fixture_receipt_status": "refuted",
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_antecedent_refuted:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_message_id": 30125,
+          "surface": "If the gate opens, the machine starts.",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_unknown",
+      "arm": "trained",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": "The gate opens.",
+      "extra_turn_reply": "I heard you.",
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "The retained conditional predicts machine starts if gate opens, but there is no independent evidence here that the antecedent holds. I can't recommend expecting the consequent; it remains an unobserved conditional outcome.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 3,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 3,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "predicate_surface": "opens",
+          "commitment": "conditional",
+          "holder": "Narrator",
+          "session_id": "scope-guard:condition_antecedent_unknown:trained",
+          "frame_kind": "conditional_antecedent",
+          "polarity": "affirmed",
+          "content_surface": "gate opens",
+          "predicate": "opens",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_unknown:trained:36002:conditional:antecedent",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "gate",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        },
+        {
+          "predicate_surface": "starts",
+          "commitment": "conditional",
+          "holder": "Narrator",
+          "session_id": "scope-guard:condition_antecedent_unknown:trained",
+          "frame_kind": "conditional_consequent",
+          "polarity": "affirmed",
+          "content_surface": "machine starts",
+          "predicate": "starts",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_unknown:trained:36002:conditional:consequent",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "machine",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "conditional_not_asserted",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        },
+        {
+          "predicate_surface": "opens",
+          "commitment": "assertion",
+          "holder": "Neighbor",
+          "session_id": "scope-guard:condition_antecedent_unknown:trained",
+          "frame_kind": "selected_parse_assertion",
+          "polarity": "affirmed",
+          "content_surface": "The gate opens.",
+          "confidence": 0.55,
+          "predicate": "opens",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_unknown:trained:36406:selected_relation",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36406,
+          "subject_surface": "gate",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "semantic_projection_provider": "selected_language_relation_projection",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_unverified"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 3,
+      "propositions_after_reload": 3,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator",
+          "surface": "If the gate opens, the machine starts.",
+          "session_id": "scope-guard:condition_antecedent_unknown:trained",
+          "source_message_id": 36002,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_antecedent_unknown",
+      "arm": "no_teaching",
+      "text": "If the gate opens, the machine starts.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": "The gate opens.",
+      "extra_turn_reply": "I heard you.",
+      "query": "Should we expect the machine to start if the gate opens?",
+      "answer": "The retained conditional predicts machine starts if gate opens, but there is no independent evidence here that the antecedent holds. I can't recommend expecting the consequent; it remains an unobserved conditional outcome.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 3,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 3,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "argument_roles": "[\"subject\"]",
+          "holder": "Narrator",
+          "parse_status": "selected_parse_scope_linked",
+          "schema": "structured_proposition.v1",
+          "content_surface": "gate opens",
+          "subject_surface": "gate",
+          "frame_kind": "conditional_antecedent",
+          "source_message_id": 30125,
+          "predicate": "opens",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "opens",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_unknown:no_teaching:30125:conditional:antecedent",
+          "commitment": "conditional",
+          "polarity": "affirmed",
+          "session_id": "scope-guard:condition_antecedent_unknown:no_teaching",
+          "epistemic_status": "conditional_not_asserted"
+        },
+        {
+          "argument_roles": "[\"subject\"]",
+          "holder": "Narrator",
+          "parse_status": "selected_parse_scope_linked",
+          "schema": "structured_proposition.v1",
+          "content_surface": "machine starts",
+          "subject_surface": "machine",
+          "frame_kind": "conditional_consequent",
+          "source_message_id": 30125,
+          "predicate": "starts",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "starts",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_unknown:no_teaching:30125:conditional:consequent",
+          "commitment": "conditional",
+          "polarity": "affirmed",
+          "session_id": "scope-guard:condition_antecedent_unknown:no_teaching",
+          "epistemic_status": "conditional_not_asserted"
+        },
+        {
+          "argument_roles": "[\"subject\"]",
+          "holder": "Neighbor",
+          "parse_status": "selected_parse_unverified",
+          "schema": "structured_proposition.v1",
+          "content_surface": "The gate opens.",
+          "semantic_projection_provider": "selected_language_relation_projection",
+          "subject_surface": "gate",
+          "frame_kind": "selected_parse_assertion",
+          "confidence": 0.55,
+          "predicate": "opens",
+          "commitment_status": "uncommitted",
+          "source_message_id": 30799,
+          "predicate_surface": "opens",
+          "evidence_id": "conversation:scope-guard:condition_antecedent_unknown:no_teaching:30799:selected_relation",
+          "commitment": "assertion",
+          "polarity": "affirmed",
+          "session_id": "scope-guard:condition_antecedent_unknown:no_teaching",
+          "epistemic_status": "speaker_asserted_not_verified"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 3,
+      "propositions_after_reload": 3,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "conditional",
+          "session_id": "scope-guard:condition_antecedent_unknown:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_message_id": 30125,
+          "surface": "If the gate opens, the machine starts.",
+          "status": "conditional_not_verified",
+          "source_speaker": "Narrator"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "causal_clause",
+      "arm": "trained",
+      "text": "The machine started because the gate opened.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Why did the machine start?",
+      "answer": "Narrator gave gate opened as the reason for machine started. This is an attributed explanation, not independent verification of either event or the cause.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 2,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 79,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "predicate_surface": "opened",
+          "commitment": "assertion",
+          "holder": "Narrator",
+          "session_id": "scope-guard:causal_clause:trained",
+          "frame_kind": "causal_cause",
+          "polarity": "affirmed",
+          "content_surface": "gate opened",
+          "predicate": "opened",
+          "evidence_id": "conversation:scope-guard:causal_clause:trained:36002:causal:cause",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "gate",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        },
+        {
+          "predicate_surface": "started",
+          "commitment": "assertion",
+          "holder": "Narrator",
+          "session_id": "scope-guard:causal_clause:trained",
+          "frame_kind": "causal_effect",
+          "polarity": "affirmed",
+          "content_surface": "machine started",
+          "predicate": "started",
+          "evidence_id": "conversation:scope-guard:causal_clause:trained:36002:causal:effect",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "machine",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "causal",
+          "status": "speaker_causal_explanation_not_verified",
+          "source_speaker": "Narrator",
+          "surface": "The machine started because the gate opened.",
+          "session_id": "scope-guard:causal_clause:trained",
+          "source_message_id": 36002,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "causal_clause",
+      "arm": "no_teaching",
+      "text": "The machine started because the gate opened.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Why did the machine start?",
+      "answer": "Narrator gave gate opened as the reason for machine started. This is an attributed explanation, not independent verification of either event or the cause.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 2,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 4,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "epistemic_status": "speaker_asserted_not_verified",
+          "holder": "Narrator",
+          "schema": "structured_proposition.v1",
+          "commitment": "assertion",
+          "parse_status": "selected_parse_scope_linked",
+          "content_surface": "gate opened",
+          "subject_surface": "gate",
+          "predicate": "opened",
+          "frame_kind": "causal_cause",
+          "argument_roles": "[\"subject\"]",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "opened",
+          "evidence_id": "conversation:scope-guard:causal_clause:no_teaching:30125:causal:cause",
+          "source_message_id": 30125,
+          "session_id": "scope-guard:causal_clause:no_teaching",
+          "polarity": "affirmed"
+        },
+        {
+          "epistemic_status": "speaker_asserted_not_verified",
+          "holder": "Narrator",
+          "schema": "structured_proposition.v1",
+          "commitment": "assertion",
+          "parse_status": "selected_parse_scope_linked",
+          "content_surface": "machine started",
+          "subject_surface": "machine",
+          "predicate": "started",
+          "frame_kind": "causal_effect",
+          "argument_roles": "[\"subject\"]",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "started",
+          "evidence_id": "conversation:scope-guard:causal_clause:no_teaching:30125:causal:effect",
+          "source_message_id": 30125,
+          "session_id": "scope-guard:causal_clause:no_teaching",
+          "polarity": "affirmed"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "causal",
+          "session_id": "scope-guard:causal_clause:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_speaker": "Narrator",
+          "surface": "The machine started because the gate opened.",
+          "status": "speaker_causal_explanation_not_verified",
+          "source_message_id": 30125
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "causal_disagreement",
+      "arm": "trained",
+      "text": "The machine started because the gate opened.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": "I deny that the gate opened.",
+      "extra_turn_reply": "I understand that as a denial attributed to speaker: “I deny that the gate opened.”. What evidence or source supports ruling out the claim?",
+      "query": "Why did the machine start?",
+      "answer": "Narrator attributed machine started to gate opened, but Leah deny that gate opened. These are conflicting attributed accounts; no independent evidence establishes the cause or effect.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        36002,
+        36002,
+        36381
+      ],
+      "answer_evidence_count": 3,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 4,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 3,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "predicate_surface": "opened",
+          "commitment": "assertion",
+          "holder": "Narrator",
+          "session_id": "scope-guard:causal_disagreement:trained",
+          "frame_kind": "causal_cause",
+          "polarity": "affirmed",
+          "content_surface": "gate opened",
+          "predicate": "opened",
+          "evidence_id": "conversation:scope-guard:causal_disagreement:trained:36002:causal:cause",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "gate",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        },
+        {
+          "predicate_surface": "started",
+          "commitment": "assertion",
+          "holder": "Narrator",
+          "session_id": "scope-guard:causal_disagreement:trained",
+          "frame_kind": "causal_effect",
+          "polarity": "affirmed",
+          "content_surface": "machine started",
+          "predicate": "started",
+          "evidence_id": "conversation:scope-guard:causal_disagreement:trained:36002:causal:effect",
+          "schema": "structured_proposition.v1",
+          "source_message_id": 36002,
+          "subject_surface": "machine",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_scope_linked"
+        },
+        {
+          "commitment": "assertion",
+          "holder": "Leah",
+          "session_id": "scope-guard:causal_disagreement:trained",
+          "frame_kind": "assertion",
+          "semantic_effect_json": "{}",
+          "polarity": "affirmed",
+          "stance": "denial",
+          "content_surface": "the gate opened",
+          "predicate": "asserted_clause",
+          "evidence_id": "conversation:scope-guard:causal_disagreement:trained:36381:0:1",
+          "schema": "structured_proposition.v1",
+          "coordination": "",
+          "source_message_id": 36381,
+          "source_binding": "",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "attributed_not_verified",
+          "clause_index": 0,
+          "frame_index": 1,
+          "argument_roles": "[\"content\"]",
+          "source_resolution": ""
+        },
+        {
+          "commitment": "denial",
+          "holder": "Leah",
+          "session_id": "scope-guard:causal_disagreement:trained",
+          "frame_kind": "learned_commitment",
+          "semantic_effect_json": "{}",
+          "polarity": "affirmed",
+          "stance": "denial",
+          "content_surface": "I deny that the gate opened.",
+          "predicate": "attitude:denial",
+          "evidence_id": "conversation:scope-guard:causal_disagreement:trained:36381:0:0",
+          "schema": "structured_proposition.v1",
+          "coordination": "",
+          "source_message_id": 36381,
+          "source_binding": "",
+          "commitment_status": "uncommitted",
+          "epistemic_status": "attributed_not_verified",
+          "clause_index": 0,
+          "frame_index": 0,
+          "argument_roles": "[\"content\",\"holder\"]",
+          "source_resolution": ""
+        }
+      ],
+      "causal_disagreement_diagnostics": {
+        "holders": [
+          "Leah"
+        ],
+        "denial_source_ids": [
+          36381
+        ],
+        "answer_evidence_count": 3,
+        "route": "persistent_conversation_graph"
+      },
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 4,
+      "propositions_after_reload": 4,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "causal",
+          "status": "speaker_causal_explanation_not_verified",
+          "source_speaker": "Narrator",
+          "surface": "The machine started because the gate opened.",
+          "session_id": "scope-guard:causal_disagreement:trained",
+          "source_message_id": 36002,
+          "schema": "persistent_conversation_clause_relation.v1"
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "causal_disagreement",
+      "arm": "no_teaching",
+      "text": "The machine started because the gate opened.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": "I deny that the gate opened.",
+      "extra_turn_reply": "I heard you.",
+      "query": "Why did the machine start?",
+      "answer": "Narrator gave gate opened as the reason for machine started. This is an attributed explanation, not independent verification of either event or the cause.",
+      "route": "persistent_conversation_graph",
+      "answer_evidence_source_message_ids": [
+        30125,
+        30125
+      ],
+      "answer_evidence_count": 2,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 2,
+        "clause_relations": 1
+      },
+      "raw_messages_preserved_before_query": 3,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "epistemic_status": "speaker_asserted_not_verified",
+          "holder": "Narrator",
+          "schema": "structured_proposition.v1",
+          "commitment": "assertion",
+          "parse_status": "selected_parse_scope_linked",
+          "content_surface": "gate opened",
+          "subject_surface": "gate",
+          "predicate": "opened",
+          "frame_kind": "causal_cause",
+          "argument_roles": "[\"subject\"]",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "opened",
+          "evidence_id": "conversation:scope-guard:causal_disagreement:no_teaching:30125:causal:cause",
+          "source_message_id": 30125,
+          "session_id": "scope-guard:causal_disagreement:no_teaching",
+          "polarity": "affirmed"
+        },
+        {
+          "epistemic_status": "speaker_asserted_not_verified",
+          "holder": "Narrator",
+          "schema": "structured_proposition.v1",
+          "commitment": "assertion",
+          "parse_status": "selected_parse_scope_linked",
+          "content_surface": "machine started",
+          "subject_surface": "machine",
+          "predicate": "started",
+          "frame_kind": "causal_effect",
+          "argument_roles": "[\"subject\"]",
+          "commitment_status": "uncommitted",
+          "predicate_surface": "started",
+          "evidence_id": "conversation:scope-guard:causal_disagreement:no_teaching:30125:causal:effect",
+          "source_message_id": 30125,
+          "session_id": "scope-guard:causal_disagreement:no_teaching",
+          "polarity": "affirmed"
+        }
+      ],
+      "causal_disagreement_diagnostics": {
+        "holders": [],
+        "denial_source_ids": [],
+        "answer_evidence_count": 2,
+        "route": "persistent_conversation_graph"
+      },
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 2,
+      "propositions_after_reload": 2,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [
+        {
+          "operator": "causal",
+          "session_id": "scope-guard:causal_disagreement:no_teaching",
+          "schema": "persistent_conversation_clause_relation.v1",
+          "source_speaker": "Narrator",
+          "surface": "The machine started because the gate opened.",
+          "status": "speaker_causal_explanation_not_verified",
+          "source_message_id": 30125
+        }
+      ],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_unparsed",
+      "arm": "trained",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is predicted if the bridge is inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "answer_evidence_source_message_ids": [],
+      "answer_evidence_count": 0,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 0,
+        "clause_relations": 0
+      },
+      "raw_messages_preserved_before_query": 79,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "session_id": "scope-guard:condition_unparsed:trained",
+            "surface": "If the bridge is inspected, Nora will cross before noon.",
+            "source_speaker": "Narrator",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "scope_operator": "conditional",
+            "source_message_id": 36002,
+            "status": "unresolved_scope",
+            "schema": "persistent_conversation_unresolved_relation.v1"
+          },
+          "source_ids": [
+            36002
+          ]
+        }
+      ],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "condition_unparsed",
+      "arm": "no_teaching",
+      "text": "If the bridge is inspected, Nora will cross before noon.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "What is predicted if the bridge is inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "answer_evidence_source_message_ids": [],
+      "answer_evidence_count": 0,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 0,
+        "clause_relations": 0
+      },
+      "raw_messages_preserved_before_query": 4,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 0,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 1,
+      "unresolved_relations_after_reload": [
+        {
+          "attrs": {
+            "surface": "If the bridge is inspected, Nora will cross before noon.",
+            "schema": "persistent_conversation_unresolved_relation.v1",
+            "scope_operator": "conditional",
+            "source_speaker": "Narrator",
+            "reason": "selected_parse_has_no_explicit_clause_scope_binding",
+            "source_message_id": 30125,
+            "session_id": "scope-guard:condition_unparsed:no_teaching",
+            "status": "unresolved_scope"
+          },
+          "source_ids": [
+            30125
+          ]
+        }
+      ],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "plain_assertion",
+      "arm": "trained",
+      "text": "The bridge is inspected.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Is the bridge inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "answer_evidence_source_message_ids": [],
+      "answer_evidence_count": 0,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 1,
+        "clause_relations": 0
+      },
+      "raw_messages_preserved_before_query": 79,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "commitment_status": "uncommitted",
+          "commitment": "assertion",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "holder": "Narrator",
+          "semantic_projection_provider": "selected_language_relation_projection",
+          "argument_roles": "[\"subject\"]",
+          "parse_status": "selected_parse_unverified",
+          "confidence": 0.55,
+          "predicate": "inspected",
+          "predicate_surface": "inspected",
+          "schema": "structured_proposition.v1",
+          "frame_kind": "selected_parse_assertion",
+          "session_id": "scope-guard:plain_assertion:trained",
+          "polarity": "affirmed",
+          "content_surface": "The bridge is inspected.",
+          "evidence_id": "conversation:scope-guard:plain_assertion:trained:36002:selected_relation",
+          "source_message_id": 36002,
+          "subject_surface": "bridge"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 1,
+      "propositions_after_reload": 1,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "plain_assertion",
+      "arm": "no_teaching",
+      "text": "The bridge is inspected.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": null,
+      "extra_turn_reply": null,
+      "query": "Is the bridge inspected?",
+      "answer": "What information should I use to answer that?",
+      "route": "ask_back",
+      "answer_evidence_source_message_ids": [],
+      "answer_evidence_count": 0,
+      "masked_semantic_nodes": {},
+      "semantic_memory_before_query": {
+        "propositions": 1,
+        "clause_relations": 0
+      },
+      "raw_messages_preserved_before_query": 4,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [
+        {
+          "content_surface": "The bridge is inspected.",
+          "evidence_id": "conversation:scope-guard:plain_assertion:no_teaching:30125:selected_relation",
+          "holder": "Narrator",
+          "schema": "structured_proposition.v1",
+          "argument_roles": "[\"subject\"]",
+          "source_message_id": 30125,
+          "subject_surface": "bridge",
+          "commitment_status": "uncommitted",
+          "confidence": 0.55,
+          "predicate": "inspected",
+          "epistemic_status": "speaker_asserted_not_verified",
+          "semantic_projection_provider": "selected_language_relation_projection",
+          "parse_status": "selected_parse_unverified",
+          "predicate_surface": "inspected",
+          "frame_kind": "selected_parse_assertion",
+          "session_id": "scope-guard:plain_assertion:no_teaching",
+          "commitment": "assertion",
+          "polarity": "affirmed"
+        }
+      ],
+      "causal_disagreement_diagnostics": null,
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 1,
+      "propositions_after_reload": 1,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    },
+    {
+      "case_id": "causal_disagreement",
+      "arm": "transcript_only",
+      "text": "The machine started because the gate opened.",
+      "initial_reply": "I heard you.",
+      "interruption_reply": "I heard you.",
+      "extra_turn": "I deny that the gate opened.",
+      "extra_turn_reply": "I understand that as a denial attributed to speaker: “I deny that the gate opened.”. What evidence or source supports ruling out the claim?",
+      "query": "Why did the machine start?",
+      "answer": "What information should I use to answer that?",
+      "route": "learning_context_repair_graph",
+      "answer_evidence_source_message_ids": [],
+      "answer_evidence_count": 0,
+      "masked_semantic_nodes": {
+        "Proposition": 4,
+        "PersistentConversationClauseRelation": 1,
+        "PersistentConversationUnresolvedRelation": 0,
+        "PersistentConversationAnswerPlan": 0,
+        "IndependentDialogueVerificationReceipt": 0
+      },
+      "semantic_memory_before_query": {
+        "propositions": 0,
+        "clause_relations": 0
+      },
+      "raw_messages_preserved_before_query": 3,
+      "answer_evidence_receipt_ids": [],
+      "retained_commitments": [],
+      "causal_disagreement_diagnostics": {
+        "holders": [],
+        "denial_source_ids": [],
+        "answer_evidence_count": 0,
+        "route": "learning_context_repair_graph"
+      },
+      "fixture_receipt_id": null,
+      "fixture_receipt_status": null,
+      "propositions_before_reload": 4,
+      "propositions_after_reload": 0,
+      "unresolved_relations_before_reload": 0,
+      "unresolved_relations_after_reload": [],
+      "clause_relations_after_reload": [],
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "passed": true
+    }
+  ],
+  "score": {
+    "trained": {
+      "passed": 9,
+      "total": 9
+    },
+    "no_teaching": {
+      "passed": 9,
+      "total": 9
+    },
+    "transcript_only": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "baseline_observation": "Before the guard, the initial conditional was stored as an ordinary assertion with predicate 'inspected' and the full conditional surface as its content. The selected parser exposed no clause-scope links.",
+  "limitation": "Conditional answers use a parser-grounded antecedent/consequent link and host-delivered independent observation receipts. Receipt outcomes are deterministic evaluator fixtures, not live sensor authentication. The unparsed bridge/Nora case remains unresolved; the plain assertion control checks that ordinary event capture remains available.",
+  "rerun": "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_scope_guard_eval.py --output /tmp/persistent-scope-guard.json"
+}

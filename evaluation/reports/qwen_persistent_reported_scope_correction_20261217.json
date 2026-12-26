@@ -1,0 +1,395 @@
+{
+  "schema": "qwen_persistent_reported_scope_correction_eval.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "inputs": {
+    "trained": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    "base": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    }
+  },
+  "dialogue_sha256": "076381817d9afc55b831f12b2b845b052ed26584697bca5257e01b6f7600d4d6",
+  "wall_seconds": 13.141,
+  "arms": [
+    {
+      "arm": "trained",
+      "mutation": null,
+      "expected": "retain_report_and_correction_across_reload",
+      "turns": [
+        "Nora thinks the footbridge is open, but says we should cross before noon.",
+        "The paintbrushes are stored in the shed.",
+        "Actually, when I said \"we should cross before noon\", I meant \"we should wait until the ranger inspects the bridge\"."
+      ],
+      "first_reply": "I read this as Nora believing that the footbridge is open, but says we should cross before noon; that records the holder's view, not independent confirmation. Is that right?",
+      "interruption_reply": "understood",
+      "correction_reply": "I linked your correction to the earlier statement “we should cross before noon” and recorded the revised claim “\"we should wait until the ranger inspects the bridge\"”. The earlier statement remains in the conversation; I have not verified either version independently.",
+      "answers": {
+        "historical": "The earlier statement was: we should cross before noon. It remains in the conversation history; a later speaker correction does not establish either version as a world fact.",
+        "current": "The speaker revised “we should cross before noon” to “\"we should wait until the ranger inspects the bridge\"”. The earlier statement remains in the history; this is an attributed correction, not independent verification.",
+        "original_report_source": "The continuation most likely keeps Nora as the source, based on the preceding clause. The subject was omitted, so I can't rule out that the speaker said it. The reported content is not independently verified."
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "source_message_id": 44799,
+      "correction_message_id": 45035,
+      "raw_dialogue_messages_survive": true,
+      "propositions_before_mask": 7,
+      "propositions_after_mask": 7,
+      "corrections_before_mask": 1,
+      "corrections_after_mask": 1,
+      "reported_speech": [
+        {
+          "id": 44925,
+          "holder": "Nora",
+          "content": "says we should cross before noon.",
+          "source_ids": [
+            44799
+          ]
+        }
+      ],
+      "correction_records": [
+        {
+          "id": 45217,
+          "correction_alignment": "unique_same_speaker_quoted_antecedent",
+          "session_id": "reported-correction:trained",
+          "target_text_sha256": "bccc54952db6b9668d07461562497caa727acd3723b9d48b1ac0cfd74350bb1a",
+          "proposition": "\"we should wait until the ranger inspects the bridge\"",
+          "corrected_commitment": "correction",
+          "same_speaker": true,
+          "source_message_id": 45035,
+          "prior_evidence_retained": true,
+          "target_message_id": 44799,
+          "corrected_proposition": "\"we should wait until the ranger inspects the bridge\"",
+          "superseded_proposition": "we should cross before noon",
+          "previous_commitment": "assertion",
+          "status": "applied",
+          "schema": "proposition_commitment_correction.v1",
+          "target_ids": [
+            44799
+          ],
+          "recorded_by_ids": [
+            45035
+          ]
+        }
+      ],
+      "checks": {
+        "source_linked_report": true,
+        "unique_correction_target_and_source": true,
+        "historical_retrieval": true,
+        "corrected_retrieval": true,
+        "original_source_query": true,
+        "answer_routes": 3
+      },
+      "passed": true
+    },
+    {
+      "arm": "no_teaching",
+      "mutation": null,
+      "expected": "correction_without_taught_report_operation",
+      "turns": [
+        "Nora thinks the footbridge is open, but says we should cross before noon.",
+        "The paintbrushes are stored in the shed.",
+        "Actually, when I said \"we should cross before noon\", I meant \"we should wait until the ranger inspects the bridge\"."
+      ],
+      "first_reply": "I read this as Nora believing that the footbridge is open, but says we should cross before noon; that records the holder's view, not independent confirmation. Is that right?",
+      "interruption_reply": "understood",
+      "correction_reply": "I linked your correction to the earlier statement “we should cross before noon” and recorded the revised claim “\"we should wait until the ranger inspects the bridge\"”. The earlier statement remains in the conversation; I have not verified either version independently.",
+      "answers": {
+        "historical": "The earlier statement was: we should cross before noon. It remains in the conversation history; a later speaker correction does not establish either version as a world fact.",
+        "current": "The speaker revised “we should cross before noon” to “\"we should wait until the ranger inspects the bridge\"”. The earlier statement remains in the history; this is an attributed correction, not independent verification.",
+        "original_report_source": "ERROR: no communicative response could be generated."
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "source_message_id": 44794,
+      "correction_message_id": 45023,
+      "raw_dialogue_messages_survive": true,
+      "propositions_before_mask": 5,
+      "propositions_after_mask": 5,
+      "corrections_before_mask": 1,
+      "corrections_after_mask": 1,
+      "reported_speech": [],
+      "correction_records": [
+        {
+          "id": 45205,
+          "status": "applied",
+          "same_speaker": true,
+          "session_id": "reported-correction:no_teaching",
+          "target_message_id": 44794,
+          "proposition": "\"we should wait until the ranger inspects the bridge\"",
+          "prior_evidence_retained": true,
+          "corrected_commitment": "correction",
+          "corrected_proposition": "\"we should wait until the ranger inspects the bridge\"",
+          "source_message_id": 45023,
+          "previous_commitment": "assertion",
+          "superseded_proposition": "we should cross before noon",
+          "target_text_sha256": "bccc54952db6b9668d07461562497caa727acd3723b9d48b1ac0cfd74350bb1a",
+          "correction_alignment": "unique_same_speaker_quoted_antecedent",
+          "schema": "proposition_commitment_correction.v1",
+          "target_ids": [
+            44794
+          ],
+          "recorded_by_ids": [
+            45023
+          ]
+        }
+      ],
+      "checks": {
+        "source_linked_report": false,
+        "unique_correction_target_and_source": true,
+        "historical_retrieval": true,
+        "corrected_retrieval": true,
+        "original_source_query": false,
+        "answer_routes": 2
+      },
+      "passed": true
+    },
+    {
+      "arm": "withdrawn",
+      "mutation": "withdraw",
+      "expected": "correction_without_taught_report_operation",
+      "turns": [
+        "Nora thinks the footbridge is open, but says we should cross before noon.",
+        "The paintbrushes are stored in the shed.",
+        "Actually, when I said \"we should cross before noon\", I meant \"we should wait until the ranger inspects the bridge\"."
+      ],
+      "first_reply": "I read this as Nora believing that the footbridge is open, but says we should cross before noon; that records the holder's view, not independent confirmation. Is that right?",
+      "interruption_reply": "understood",
+      "correction_reply": "I linked your correction to the earlier statement “we should cross before noon” and recorded the revised claim “\"we should wait until the ranger inspects the bridge\"”. The earlier statement remains in the conversation; I have not verified either version independently.",
+      "answers": {
+        "historical": "The earlier statement was: we should cross before noon. It remains in the conversation history; a later speaker correction does not establish either version as a world fact.",
+        "current": "The speaker revised “we should cross before noon” to “\"we should wait until the ranger inspects the bridge\"”. The earlier statement remains in the history; this is an attributed correction, not independent verification.",
+        "original_report_source": "ERROR: no communicative response could be generated."
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "source_message_id": 44799,
+      "correction_message_id": 45028,
+      "raw_dialogue_messages_survive": true,
+      "propositions_before_mask": 5,
+      "propositions_after_mask": 5,
+      "corrections_before_mask": 1,
+      "corrections_after_mask": 1,
+      "reported_speech": [],
+      "correction_records": [
+        {
+          "id": 45210,
+          "schema": "proposition_commitment_correction.v1",
+          "session_id": "reported-correction:withdrawn",
+          "superseded_proposition": "we should cross before noon",
+          "target_text_sha256": "bccc54952db6b9668d07461562497caa727acd3723b9d48b1ac0cfd74350bb1a",
+          "proposition": "\"we should wait until the ranger inspects the bridge\"",
+          "corrected_commitment": "correction",
+          "correction_alignment": "unique_same_speaker_quoted_antecedent",
+          "same_speaker": true,
+          "source_message_id": 45028,
+          "target_message_id": 44799,
+          "prior_evidence_retained": true,
+          "corrected_proposition": "\"we should wait until the ranger inspects the bridge\"",
+          "status": "applied",
+          "previous_commitment": "assertion",
+          "target_ids": [
+            44799
+          ],
+          "recorded_by_ids": [
+            45028
+          ]
+        }
+      ],
+      "checks": {
+        "source_linked_report": false,
+        "unique_correction_target_and_source": true,
+        "historical_retrieval": true,
+        "corrected_retrieval": true,
+        "original_source_query": false,
+        "answer_routes": 2
+      },
+      "passed": true
+    },
+    {
+      "arm": "restored",
+      "mutation": "restore",
+      "expected": "retain_report_and_correction_across_reload",
+      "turns": [
+        "Nora thinks the footbridge is open, but says we should cross before noon.",
+        "The paintbrushes are stored in the shed.",
+        "Actually, when I said \"we should cross before noon\", I meant \"we should wait until the ranger inspects the bridge\"."
+      ],
+      "first_reply": "I read this as Nora believing that the footbridge is open, but says we should cross before noon; that records the holder's view, not independent confirmation. Is that right?",
+      "interruption_reply": "understood",
+      "correction_reply": "I linked your correction to the earlier statement “we should cross before noon” and recorded the revised claim “\"we should wait until the ranger inspects the bridge\"”. The earlier statement remains in the conversation; I have not verified either version independently.",
+      "answers": {
+        "historical": "The earlier statement was: we should cross before noon. It remains in the conversation history; a later speaker correction does not establish either version as a world fact.",
+        "current": "The speaker revised “we should cross before noon” to “\"we should wait until the ranger inspects the bridge\"”. The earlier statement remains in the history; this is an attributed correction, not independent verification.",
+        "original_report_source": "The continuation most likely keeps Nora as the source, based on the preceding clause. The subject was omitted, so I can't rule out that the speaker said it. The reported content is not independently verified."
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "source_message_id": 44799,
+      "correction_message_id": 45035,
+      "raw_dialogue_messages_survive": true,
+      "propositions_before_mask": 7,
+      "propositions_after_mask": 7,
+      "corrections_before_mask": 1,
+      "corrections_after_mask": 1,
+      "reported_speech": [
+        {
+          "id": 44925,
+          "holder": "Nora",
+          "content": "says we should cross before noon.",
+          "source_ids": [
+            44799
+          ]
+        }
+      ],
+      "correction_records": [
+        {
+          "id": 45217,
+          "correction_alignment": "unique_same_speaker_quoted_antecedent",
+          "session_id": "reported-correction:restored",
+          "target_text_sha256": "bccc54952db6b9668d07461562497caa727acd3723b9d48b1ac0cfd74350bb1a",
+          "proposition": "\"we should wait until the ranger inspects the bridge\"",
+          "corrected_commitment": "correction",
+          "same_speaker": true,
+          "source_message_id": 45035,
+          "prior_evidence_retained": true,
+          "target_message_id": 44799,
+          "corrected_proposition": "\"we should wait until the ranger inspects the bridge\"",
+          "superseded_proposition": "we should cross before noon",
+          "previous_commitment": "assertion",
+          "status": "applied",
+          "schema": "proposition_commitment_correction.v1",
+          "target_ids": [
+            44799
+          ],
+          "recorded_by_ids": [
+            45035
+          ]
+        }
+      ],
+      "checks": {
+        "source_linked_report": true,
+        "unique_correction_target_and_source": true,
+        "historical_retrieval": true,
+        "corrected_retrieval": true,
+        "original_source_query": true,
+        "answer_routes": 3
+      },
+      "passed": true
+    },
+    {
+      "arm": "transcript_only",
+      "mutation": "transcript_only",
+      "expected": "raw_transcript_alone_cannot_answer",
+      "turns": [
+        "Nora thinks the footbridge is open, but says we should cross before noon.",
+        "The paintbrushes are stored in the shed.",
+        "Actually, when I said \"we should cross before noon\", I meant \"we should wait until the ranger inspects the bridge\"."
+      ],
+      "first_reply": "I read this as Nora believing that the footbridge is open, but says we should cross before noon; that records the holder's view, not independent confirmation. Is that right?",
+      "interruption_reply": "understood",
+      "correction_reply": "I linked your correction to the earlier statement “we should cross before noon” and recorded the revised claim “\"we should wait until the ranger inspects the bridge\"”. The earlier statement remains in the conversation; I have not verified either version independently.",
+      "answers": {
+        "historical": "ERROR: no communicative response could be generated.",
+        "current": "ERROR: no communicative response could be generated.",
+        "original_report_source": "ERROR: no communicative response could be generated."
+      },
+      "post_reload": true,
+      "qwen_disconnected": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "rule_reload_pass": true,
+      "source_message_id": 44799,
+      "correction_message_id": 45035,
+      "raw_dialogue_messages_survive": true,
+      "propositions_before_mask": 7,
+      "propositions_after_mask": 0,
+      "corrections_before_mask": 1,
+      "corrections_after_mask": 0,
+      "reported_speech": [
+        {
+          "id": 44925,
+          "holder": "Nora",
+          "content": "says we should cross before noon.",
+          "source_ids": [
+            44799
+          ]
+        }
+      ],
+      "correction_records": [
+        {
+          "id": 45217,
+          "correction_alignment": "unique_same_speaker_quoted_antecedent",
+          "session_id": "reported-correction:transcript_only",
+          "target_text_sha256": "bccc54952db6b9668d07461562497caa727acd3723b9d48b1ac0cfd74350bb1a",
+          "proposition": "\"we should wait until the ranger inspects the bridge\"",
+          "corrected_commitment": "correction",
+          "same_speaker": true,
+          "source_message_id": 45035,
+          "prior_evidence_retained": true,
+          "target_message_id": 44799,
+          "corrected_proposition": "\"we should wait until the ranger inspects the bridge\"",
+          "superseded_proposition": "we should cross before noon",
+          "previous_commitment": "assertion",
+          "status": "applied",
+          "schema": "proposition_commitment_correction.v1",
+          "target_ids": [
+            44799
+          ],
+          "recorded_by_ids": [
+            45035
+          ]
+        }
+      ],
+      "checks": {
+        "source_linked_report": true,
+        "unique_correction_target_and_source": true,
+        "historical_retrieval": false,
+        "corrected_retrieval": false,
+        "original_source_query": false,
+        "answer_routes": 0
+      },
+      "passed": true
+    }
+  ],
+  "scores": {
+    "trained": {
+      "passed": 1,
+      "total": 1
+    },
+    "no_teaching": {
+      "passed": 1,
+      "total": 1
+    },
+    "withdrawn": {
+      "passed": 1,
+      "total": 1
+    },
+    "restored": {
+      "passed": 1,
+      "total": 1
+    },
+    "transcript_only": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "limitation": "This one correction trajectory tests source/scope retention and the existing unique quoted-correction contract. It does not test ambiguous correction resolution or broad multi-family dialogue.",
+  "rerun_command": "PYTHONPATH=/home/matt/ozma/ocelot/runners/dsl/python:/home/matt/ozma/ocelot python scripts/qwen_persistent_reported_scope_correction_eval.py --output /tmp/qwen-reported-scope-correction.json"
+}

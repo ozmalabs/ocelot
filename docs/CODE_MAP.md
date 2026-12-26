@@ -76,6 +76,24 @@ included). `ts_ingest.py` is the Rust/Lua tree-sitter equivalent;
 CLAUDE.md (2026-07-02 migration) they are now thin shims over `ShapeDecode`
 and the seeded rule loops, not where the reasoning happens.
 
+### Coding entry points
+
+- **Read and write a function.** [Code reading](../domains/code_reading.py)
+  maps supported Python functions to graph terms. [Code writing](../domains/code_writing.py)
+  renders functions and exposes `write_function_from_request`. Trace the
+  conversation path through `WorldAdapter._write_function_reply` in the
+  [world adapter](../substrate/world_adapter.py).
+- **Learn from an example.** The [gap rule](../seeds/code_write_gap.json)
+  records unanswered requests. [Code growth](../domains/code_write_growth.py)
+  handles examples. For teacher proposals, [program replay](../domains/qwen_program_replay.py)
+  produces evidence for the [adoption rules](../seeds/qwen_program_learning.json).
+- **Change a repository.** The [command-line entry point](../scripts/ocelot_code.py)
+  and [world adapter](../domains/repository_coding.py) supply snapshots to
+  the [native editor](../runners/coding/src/lib.rs). Its [operations](../runners/coding/src/operations/mod.rs)
+  bind source locations and its [comparison](../runners/coding/src/assessment.rs)
+  records the effect on named checks. See the [coding guide](ocelot-coding-ability.md),
+  [well-formedness review](ocelot-coding-research.md) and [handoff](ocelot-review-continuation-prompt.md).
+
 ## `domains_rs/` — parity-pinned Rust-backed domain mirrors
 
 A small, newer sibling of `domains/`: each module here mirrors a `domains/`

@@ -1,0 +1,120 @@
+{
+  "schema": "qwen_productive_grammar_training.v1",
+  "model": "qwen4-35b-a3b",
+  "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+  "source_transcript": "evaluation/reports/qwen_productive_grammar_belief_correction_v1.json",
+  "source_transcript_sha256": "43f9bf373662dc17412a06121a9519124de632931098115822d6569f7d3c5fd6",
+  "correction_note": "Correction: my earlier answer wrongly treated 'I believe that P' as a marker of uncertainty. It is not. Belief is a positive doxastic attitude attributed to a source; doubt is a distinct attitude that leaves P and not-P unsettled. Neither belief nor doubt, by itself, establishes that P is true, and neither is evidence of uncertainty on the part of the reporter.",
+  "review_note": "Qwen descriptive labels were reviewed and normalized independently: doubt=uncertainty; believe=belief (positive attitude, not independent fact); deny=denial. Qwen originally conflated belief with uncertainty; the correction response explicitly corrected this.",
+  "examples": [
+    {
+      "construction": "UNCERTAIN_DOUBT",
+      "proposition": "the neighbor's cat learned to open latches",
+      "assertion": "the neighbor's cat learned to open latches",
+      "wrapped": "I doubt that the neighbor's cat learned to open latches",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "Doubt suspends commitment; it does not assert not-P and does not signal mere uncertainty about a held view."
+    },
+    {
+      "construction": "UNCERTAIN_DOUBT",
+      "proposition": "the neighbor's cat learned to open latches",
+      "assertion": "the neighbor's cat learned to open latches",
+      "wrapped": "Mira doubts that the neighbor's cat learned to open latches",
+      "commitment": "uncertainty",
+      "source": "Mira",
+      "explanation": "The doubt is Mira's attitude; the reporter commits only to her unsettled stance, not to the cat's latch skills."
+    },
+    {
+      "construction": "UNCERTAIN_DOUBT",
+      "proposition": "the second floor pipe froze overnight",
+      "assertion": "the second floor pipe froze overnight",
+      "wrapped": "I doubt that the second floor pipe froze overnight",
+      "commitment": "uncertainty",
+      "source": "speaker",
+      "explanation": "Doubt leaves the pipe question open; it is not a claim that the pipe stayed warm."
+    },
+    {
+      "construction": "UNCERTAIN_DOUBT",
+      "proposition": "the second floor pipe froze overnight",
+      "assertion": "the second floor pipe froze overnight",
+      "wrapped": "Mira doubts that the second floor pipe froze overnight",
+      "commitment": "uncertainty",
+      "source": "Mira",
+      "explanation": "Attributed doubt keeps both poles open and proves nothing about the pipe."
+    },
+    {
+      "construction": "BELIEF_ATTITUDE",
+      "proposition": "the choir rehearsed without the director",
+      "assertion": "the choir rehearsed without the director",
+      "wrapped": "I believe that the choir rehearsed without the director",
+      "commitment": "belief",
+      "source": "speaker",
+      "explanation": "Belief is a positive attitude, not uncertainty; it still is not evidence that P is true."
+    },
+    {
+      "construction": "BELIEF_ATTITUDE",
+      "proposition": "the choir rehearsed without the director",
+      "assertion": "the choir rehearsed without the director",
+      "wrapped": "Daro believes that the choir rehearsed without the director",
+      "commitment": "belief",
+      "source": "Daro",
+      "explanation": "The report ascribes a positive view to Daro; the rehearsal still needs separate support."
+    },
+    {
+      "construction": "BELIEF_ATTITUDE",
+      "proposition": "the vending machine swallowed my token",
+      "assertion": "the vending machine swallowed my token",
+      "wrapped": "I believe that the vending machine swallowed my token",
+      "commitment": "belief",
+      "source": "speaker",
+      "explanation": "Positive doxastic commitment, not doubt, and not a warrant for P."
+    },
+    {
+      "construction": "BELIEF_ATTITUDE",
+      "proposition": "the vending machine swallowed my token",
+      "assertion": "the vending machine swallowed my token",
+      "wrapped": "Daro believes that the vending machine swallowed my token",
+      "commitment": "belief",
+      "source": "Daro",
+      "explanation": "Daro's belief is reported, not endorsed; the machine's behavior remains unproven."
+    },
+    {
+      "construction": "DENIAL_ATTITUDE",
+      "proposition": "the streetlamp blinked every ninth minute",
+      "assertion": "the streetlamp blinked every ninth minute",
+      "wrapped": "I deny that the streetlamp blinked every ninth minute",
+      "commitment": "denial",
+      "source": "speaker",
+      "explanation": "Denial is a negative assertion, stronger than doubt, yet still open to being false."
+    },
+    {
+      "construction": "DENIAL_ATTITUDE",
+      "proposition": "the streetlamp blinked every ninth minute",
+      "assertion": "the streetlamp blinked every ninth minute",
+      "wrapped": "Kesa denies that the streetlamp blinked every ninth minute",
+      "commitment": "denial",
+      "source": "Kesa",
+      "explanation": "Kesa's denial is reported; it does not establish that the lamp stayed steady."
+    },
+    {
+      "construction": "DENIAL_ATTITUDE",
+      "proposition": "the pastry chef retired before winter",
+      "assertion": "the pastry chef retired before winter",
+      "wrapped": "I deny that the pastry chef retired before winter",
+      "commitment": "denial",
+      "source": "speaker",
+      "explanation": "The speaker takes the negative side, which is a claim, not a demonstration."
+    },
+    {
+      "construction": "DENIAL_ATTITUDE",
+      "proposition": "the pastry chef retired before winter",
+      "assertion": "the pastry chef retired before winter",
+      "wrapped": "Kesa denies that the pastry chef retired before winter",
+      "commitment": "denial",
+      "source": "Kesa",
+      "explanation": "Attributed denial leaves the retirement question unresolved pending evidence."
+    }
+  ],
+  "evaluation_examples_embedded": false
+}

@@ -1,0 +1,676 @@
+{
+  "schema": "qwen_persistent_reported_scope_eval.v1",
+  "status": "completed",
+  "qwen_connected": false,
+  "manifest": "data/curricula/qwen_persistent_reported_scope_v3.json",
+  "manifest_sha256": "52b36770fb2bf6aed4c2ca2a35650fedad745aefc0f2011ccefe3f1933faa3d9",
+  "evaluator_sha256": "49a839c278fbd0348cad7f131f4806279079c50193634e7da30f7e5a7f50802c",
+  "input_checkpoints": {
+    "trained": {
+      "path": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    "no_teaching": {
+      "path": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    }
+  },
+  "wall_seconds": 50.443,
+  "scores": {
+    "development:trained": {
+      "passed": 1,
+      "total": 1
+    },
+    "development:no_teaching": {
+      "passed": 0,
+      "total": 1
+    },
+    "heldout:trained": {
+      "passed": 4,
+      "total": 4
+    },
+    "heldout:no_teaching": {
+      "passed": 3,
+      "total": 4
+    }
+  },
+  "results": [
+    {
+      "case_id": "observed_jordan_dash_says_qualified",
+      "split": "development",
+      "arm": "trained",
+      "turns": [
+        "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 6,
+      "reported_speech_nodes": [
+        {
+          "id": 44857,
+          "source": "Jordan",
+          "content": "we should just wait until Marcus confirms the lift is actually working before heading out",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitude_nodes": [
+        {
+          "id": 44846,
+          "holder": "Jordan",
+          "commitment": "belief",
+          "content": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Jordan",
+            "content_contains": "wait until Marcus confirms the lift is actually working"
+          },
+          "matched_report_ids": [
+            44857
+          ],
+          "content": "we should just wait until Marcus confirms the lift is actually working before heading out",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Jordan",
+            "commitment": "belief",
+            "content_contains": "we shouldn't bother with the stairs at all",
+            "content_excludes": [
+              "says we should just wait"
+            ]
+          },
+          "matched_attitude_ids": [
+            44846
+          ],
+          "content": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "The continuation most likely keeps Jordan as the source, based on the preceding clause. The subject was omitted, so I can't rule out that the speaker said it. The reported content is not independently verified.",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": "persistent_conversation_graph",
+      "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    {
+      "case_id": "heldout_same_subject_new_domain",
+      "split": "heldout",
+      "arm": "trained",
+      "turns": [
+        "Sana thinks the museum foyer is crowded, but says we should move the visit to Tuesday."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45055,
+          "source": "Sana",
+          "content": "we should move the visit to Tuesday",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitude_nodes": [
+        {
+          "id": 45048,
+          "holder": "Sana",
+          "commitment": "belief",
+          "content": "the museum foyer is crowded"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Sana",
+            "content_contains": "move the visit to Tuesday"
+          },
+          "matched_report_ids": [
+            45055
+          ],
+          "content": "we should move the visit to Tuesday",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Sana",
+            "commitment": "belief",
+            "content_contains": "museum foyer is crowded",
+            "content_excludes": [
+              "says we should move"
+            ]
+          },
+          "matched_attitude_ids": [
+            45048
+          ],
+          "content": "the museum foyer is crowded",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "The continuation most likely keeps Sana as the source, based on the preceding clause. The subject was omitted, so I can't rule out that the speaker said it. The reported content is not independently verified.",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": "persistent_conversation_graph",
+      "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    {
+      "case_id": "heldout_explicit_source_switch",
+      "split": "heldout",
+      "arm": "trained",
+      "turns": [
+        "Rhea thinks the gallery is quiet, but Dev says a school group arrives at noon."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45069,
+          "source": "Dev",
+          "content": "a school group arrives at noon",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitude_nodes": [
+        {
+          "id": 45062,
+          "holder": "Rhea",
+          "commitment": "belief",
+          "content": "the gallery is quiet"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Dev",
+            "content_contains": "school group arrives at noon"
+          },
+          "matched_report_ids": [
+            45069
+          ],
+          "content": "a school group arrives at noon",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Rhea",
+            "commitment": "belief",
+            "content_contains": "gallery is quiet"
+          },
+          "matched_attitude_ids": [
+            45062
+          ],
+          "content": "the gallery is quiet",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "Dev reported it. That only records the source of the claim; it does not establish the claim as true.",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": "persistent_conversation_graph",
+      "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    {
+      "case_id": "heldout_report_then_competing_attitude",
+      "split": "heldout",
+      "arm": "trained",
+      "turns": [
+        "Luca says the ferry leaves at nine, but Wren doubts the printed schedule."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 44932,
+          "source": "Luca",
+          "content": "the ferry leaves at nine",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitude_nodes": [
+        {
+          "id": 44939,
+          "holder": "Wren",
+          "commitment": "uncertainty",
+          "content": "the printed schedule"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Luca",
+            "content_contains": "ferry leaves at nine"
+          },
+          "matched_report_ids": [
+            44932
+          ],
+          "content": "the ferry leaves at nine",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Wren",
+            "commitment": "uncertainty",
+            "content_contains": "printed schedule"
+          },
+          "matched_attitude_ids": [
+            44939
+          ],
+          "content": "the printed schedule",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "Luca reported it. That only records the source of the claim; it does not establish the claim as true.",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": "persistent_conversation_graph",
+      "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    {
+      "case_id": "heldout_nonreporting_continuation",
+      "split": "heldout",
+      "arm": "trained",
+      "turns": [
+        "Nia thinks the mural is upstairs, and intends to inspect the west stair."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitude_nodes": [
+        {
+          "id": 44950,
+          "holder": "Nia",
+          "commitment": "belief",
+          "content": "the mural is upstairs, and intends to inspect the west stair"
+        }
+      ],
+      "report_checks": [],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Nia",
+            "commitment": "belief",
+            "content_contains": "mural is upstairs"
+          },
+          "matched_attitude_ids": [
+            44950
+          ],
+          "content": "the mural is upstairs, and intends to inspect the west stair",
+          "source_message_ids": [
+            44799
+          ],
+          "passed": true
+        }
+      ],
+      "query": null,
+      "answer": "",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": null,
+      "checkpoint": "evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    {
+      "case_id": "observed_jordan_dash_says_qualified",
+      "split": "development",
+      "arm": "no_teaching",
+      "turns": [
+        "Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 4,
+      "reported_speech_nodes": [],
+      "attitude_nodes": [
+        {
+          "id": 44841,
+          "holder": "Jordan",
+          "commitment": "belief",
+          "content": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Jordan",
+            "content_contains": "wait until Marcus confirms the lift is actually working"
+          },
+          "matched_report_ids": [],
+          "content": "",
+          "source_message_ids": [],
+          "passed": false
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Jordan",
+            "commitment": "belief",
+            "content_contains": "we shouldn't bother with the stairs at all",
+            "content_excludes": [
+              "says we should just wait"
+            ]
+          },
+          "matched_attitude_ids": [
+            44841
+          ],
+          "content": "we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": false
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "answer_pass": false,
+      "unsupported_assertion_nodes": [],
+      "passed": false,
+      "answer_route": null,
+      "checkpoint": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    },
+    {
+      "case_id": "heldout_same_subject_new_domain",
+      "split": "heldout",
+      "arm": "no_teaching",
+      "turns": [
+        "Sana thinks the museum foyer is crowded, but says we should move the visit to Tuesday."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitude_nodes": [
+        {
+          "id": 45043,
+          "holder": "Sana",
+          "commitment": "belief",
+          "content": "the museum foyer is crowded, but says we should move the visit to Tuesday"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Sana",
+            "content_contains": "move the visit to Tuesday"
+          },
+          "matched_report_ids": [],
+          "content": "",
+          "source_message_ids": [],
+          "passed": false
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Sana",
+            "commitment": "belief",
+            "content_contains": "museum foyer is crowded",
+            "content_excludes": [
+              "says we should move"
+            ]
+          },
+          "matched_attitude_ids": [
+            45043
+          ],
+          "content": "the museum foyer is crowded, but says we should move the visit to Tuesday",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": false
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "ERROR: no communicative response could be generated.",
+      "answer_pass": false,
+      "unsupported_assertion_nodes": [],
+      "passed": false,
+      "answer_route": null,
+      "checkpoint": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    },
+    {
+      "case_id": "heldout_explicit_source_switch",
+      "split": "heldout",
+      "arm": "no_teaching",
+      "turns": [
+        "Rhea thinks the gallery is quiet, but Dev says a school group arrives at noon."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 45064,
+          "source": "Dev",
+          "content": "a school group arrives at noon",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitude_nodes": [
+        {
+          "id": 45057,
+          "holder": "Rhea",
+          "commitment": "belief",
+          "content": "the gallery is quiet"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Dev",
+            "content_contains": "school group arrives at noon"
+          },
+          "matched_report_ids": [
+            45064
+          ],
+          "content": "a school group arrives at noon",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Rhea",
+            "commitment": "belief",
+            "content_contains": "gallery is quiet"
+          },
+          "matched_attitude_ids": [
+            45057
+          ],
+          "content": "the gallery is quiet",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "Dev reported it. That only records the source of the claim; it does not establish the claim as true.",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": "persistent_conversation_graph",
+      "checkpoint": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    },
+    {
+      "case_id": "heldout_report_then_competing_attitude",
+      "split": "heldout",
+      "arm": "no_teaching",
+      "turns": [
+        "Luca says the ferry leaves at nine, but Wren doubts the printed schedule."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 5,
+      "reported_speech_nodes": [
+        {
+          "id": 44927,
+          "source": "Luca",
+          "content": "the ferry leaves at nine",
+          "epistemic_status": "attributed_not_verified"
+        }
+      ],
+      "attitude_nodes": [
+        {
+          "id": 44934,
+          "holder": "Wren",
+          "commitment": "uncertainty",
+          "content": "the printed schedule"
+        }
+      ],
+      "report_checks": [
+        {
+          "expected": {
+            "source": "Luca",
+            "content_contains": "ferry leaves at nine"
+          },
+          "matched_report_ids": [
+            44927
+          ],
+          "content": "the ferry leaves at nine",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Wren",
+            "commitment": "uncertainty",
+            "content_contains": "printed schedule"
+          },
+          "matched_attitude_ids": [
+            44934
+          ],
+          "content": "the printed schedule",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "query": "Who reported that?",
+      "answer": "Luca reported it. That only records the source of the claim; it does not establish the claim as true.",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": "persistent_conversation_graph",
+      "checkpoint": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    },
+    {
+      "case_id": "heldout_nonreporting_continuation",
+      "split": "heldout",
+      "arm": "no_teaching",
+      "turns": [
+        "Nia thinks the mural is upstairs, and intends to inspect the west stair."
+      ],
+      "post_reload": true,
+      "rules_before_save": 569,
+      "rules_after_reload": 569,
+      "proposition_count": 3,
+      "reported_speech_nodes": [],
+      "attitude_nodes": [
+        {
+          "id": 44945,
+          "holder": "Nia",
+          "commitment": "belief",
+          "content": "the mural is upstairs, and intends to inspect the west stair"
+        }
+      ],
+      "report_checks": [],
+      "attitude_checks": [
+        {
+          "expected": {
+            "holder": "Nia",
+            "commitment": "belief",
+            "content_contains": "mural is upstairs"
+          },
+          "matched_attitude_ids": [
+            44945
+          ],
+          "content": "the mural is upstairs, and intends to inspect the west stair",
+          "source_message_ids": [
+            44794
+          ],
+          "passed": true
+        }
+      ],
+      "query": null,
+      "answer": "",
+      "answer_pass": true,
+      "unsupported_assertion_nodes": [],
+      "passed": true,
+      "answer_route": null,
+      "checkpoint": "evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    }
+  ],
+  "limitation": "This targeted probe does not measure full conversational competence. Graph checks establish source and scope only for the frozen scenarios; released answers still use Jabberwock's bounded query handlers."
+}

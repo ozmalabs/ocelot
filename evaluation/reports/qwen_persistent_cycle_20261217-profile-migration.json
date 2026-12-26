@@ -1,0 +1,191 @@
+{
+  "schema": "qwen_persistent_cycle_report.v2.profile_migration",
+  "status": "passed",
+  "cycle": "persistent_conversation_lossless_profile_migration_20261217",
+  "qwen_calls": 0,
+  "remaining_isolated_qwen_budget": 1,
+  "live_teacher_drain_accounting_from_previous_turn": {
+    "requests": 12,
+    "dispatched_calls": 62,
+    "received_calls": 59,
+    "prompt_tokens": 531102,
+    "completion_tokens": 21370,
+    "recorded_inference_seconds": 1283.32
+  },
+  "production_changes": {
+    "migration_installed": true,
+    "backup_path": "/home/matt/.local/state/jabberwock-local-qwen/backups/orchard-promotion-20261217/snapshot-20261217T082116_040442.pre-install-20261217T082225922677.save",
+    "backup_sha256": "d1f07ca05db2cfac583d3527cc253fe62e388120baab72b97b73282c7cc85d09",
+    "installed_snapshot": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261217T082226140222_migrated.save",
+    "installed_sha256": "fda473daa562d42b8bf5f521a0858e5cb038c8f366336500929210552c9c9f9e",
+    "live_restarts": 1,
+    "rollback_invoked": false,
+    "daemon_active": true,
+    "worker_active": "inactive",
+    "stop_marker_present": true
+  },
+  "promotion_evidence": {
+    "isolated_panel": {
+      "passed": 51,
+      "total": 95,
+      "bulk_turns_passed": 8,
+      "bulk_turns_total": 14,
+      "bulk_subtasks_passed": 32,
+      "bulk_subtasks_total": 35,
+      "no_response_cases": 0,
+      "portfolio_tasks_passed": 3,
+      "portfolio_tasks_total": 38,
+      "mixed_conversations_passed": 0,
+      "mixed_conversations_total": 4
+    },
+    "post_promotion_panel": {
+      "passed": 50,
+      "total": 95,
+      "bulk_turns_passed": 8,
+      "bulk_turns_total": 14,
+      "bulk_subtasks_passed": 32,
+      "bulk_subtasks_total": 35,
+      "no_response_cases": 0,
+      "portfolio_tasks_passed": 2,
+      "portfolio_tasks_total": 38,
+      "mixed_conversations_passed": 0,
+      "mixed_conversations_total": 4
+    },
+    "baseline_panel": {
+      "passed": 50,
+      "total": 95,
+      "bulk_turns_passed": 8,
+      "bulk_turns_total": 14,
+      "bulk_subtasks_passed": 32,
+      "bulk_subtasks_total": 35,
+      "no_response_cases": 0,
+      "portfolio_tasks_passed": 2,
+      "portfolio_tasks_total": 38,
+      "mixed_conversations_passed": 0,
+      "mixed_conversations_total": 4
+    },
+    "baseline_scores": {
+      "development:trained": {
+        "passed": 5,
+        "total": 5
+      },
+      "development:no_teaching": {
+        "passed": 5,
+        "total": 5
+      },
+      "heldout:trained": {
+        "passed": 5,
+        "total": 5
+      },
+      "heldout:no_teaching": {
+        "passed": 5,
+        "total": 5
+      }
+    },
+    "orchard_observed": {
+      "trained": {
+        "passed": 1,
+        "total": 1
+      },
+      "no_teaching": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn": {
+        "passed": 1,
+        "total": 1
+      },
+      "restored": {
+        "passed": 1,
+        "total": 1
+      },
+      "transcript_only": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn_possessive": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn_pronoun": {
+        "passed": 1,
+        "total": 1
+      },
+      "withdrawn_quoted_repair": {
+        "passed": 1,
+        "total": 1
+      }
+    },
+    "orchard_fresh": {
+      "trained": {
+        "passed": 7,
+        "total": 7
+      },
+      "no_teaching": {
+        "passed": 7,
+        "total": 7
+      },
+      "withdrawn": {
+        "passed": 7,
+        "total": 7
+      },
+      "restored": {
+        "passed": 7,
+        "total": 7
+      },
+      "transcript_only": {
+        "passed": 7,
+        "total": 7
+      }
+    },
+    "generalization": {
+      "trained": {
+        "passed": 9,
+        "total": 9
+      },
+      "restored": {
+        "passed": 9,
+        "total": 9
+      },
+      "no_teaching": {
+        "passed": 9,
+        "total": 9
+      },
+      "consolidation_disabled": {
+        "passed": 9,
+        "total": 9
+      },
+      "withdrawn": {
+        "passed": 9,
+        "total": 9
+      },
+      "transcript_only": {
+        "passed": 9,
+        "total": 9
+      }
+    },
+    "dialogue": {
+      "retrieval": {
+        "passed": 7,
+        "total": 7
+      },
+      "transfer": {
+        "passed": 6,
+        "total": 6
+      },
+      "withdrawn_control": {
+        "retrieval": {
+          "passed": 6,
+          "total": 6
+        },
+        "transfer": {
+          "passed": 5,
+          "total": 5
+        },
+        "passed": true
+      }
+    }
+  },
+  "final_report": "evaluation/reports/qwen_persistent_profile_migration_final_20261217.json",
+  "final_report_sha256": "ca5a20e7de7e600d33fcfa0f050f518d73238b0bf6ddbab7ce93da2f3b85db74"
+}

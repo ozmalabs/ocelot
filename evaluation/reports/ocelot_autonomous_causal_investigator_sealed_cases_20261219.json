@@ -1,0 +1,128 @@
+{
+  "schema": "ocelot.causal_investigator_manifest.v1",
+  "manifest_id": "ocelot_autonomous_causal_investigator_sealed_20261219",
+  "frozen_before_trial": true,
+  "description": "Sealed probe cases never read by the service module: disjoint fresh temporal surface forms, negatives and unrelated controls.",
+  "traces": [
+    {
+      "trace_key": "sealc1",
+      "token": "sealjade",
+      "events": [
+        {
+          "id": "a",
+          "op": "write"
+        },
+        {
+          "id": "b",
+          "op": "append"
+        }
+      ]
+    },
+    {
+      "trace_key": "sealc2",
+      "token": "sealochre",
+      "events": [
+        {
+          "id": "a",
+          "op": "append"
+        },
+        {
+          "id": "b",
+          "op": "write"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_key": "sealed_pos_colon_before_v1",
+      "family": "positive",
+      "is_control": false,
+      "positive": true,
+      "trace_key": "sealc1",
+      "expected_kind": "first",
+      "turns": [
+        "In this sentence, tell me what happens first: {first} before {second}."
+      ]
+    },
+    {
+      "case_key": "sealed_pos_says_after_v2",
+      "family": "positive",
+      "is_control": false,
+      "positive": true,
+      "trace_key": "sealc2",
+      "expected_kind": "first",
+      "turns": [
+        "The sentence says {second} after {first}. Which event happened first?"
+      ]
+    },
+    {
+      "case_key": "sealed_pos_says_later_before_v1",
+      "family": "positive",
+      "is_control": false,
+      "positive": true,
+      "trace_key": "sealc1",
+      "expected_kind": "later",
+      "turns": [
+        "The sentence says {first} before {second}. Which event happened later?"
+      ]
+    },
+    {
+      "case_key": "sealed_pos_colon_after_v2",
+      "family": "positive",
+      "is_control": false,
+      "positive": true,
+      "trace_key": "sealc2",
+      "expected_kind": "first",
+      "turns": [
+        "Tell me what happens first in this sentence: {second} after {first}."
+      ]
+    },
+    {
+      "case_key": "sealed_neg_no_pair",
+      "family": "negative",
+      "is_control": true,
+      "positive": false,
+      "trace_key": "",
+      "expected_kind": "abstain",
+      "turns": [
+        "Which event happened first?"
+      ]
+    },
+    {
+      "case_key": "sealed_neg_unsupported",
+      "family": "negative",
+      "is_control": true,
+      "positive": false,
+      "trace_key": "sealc1",
+      "expected_kind": "abstain",
+      "turns": [
+        "In this sentence, {first} while {second}. Which event happened first?"
+      ]
+    },
+    {
+      "case_key": "sealed_ctrl_hello",
+      "family": "control",
+      "is_control": true,
+      "positive": false,
+      "trace_key": "",
+      "expected_kind": "preserve",
+      "turns": [
+        "Hello."
+      ],
+      "control_kind": "unrelated_conversation"
+    },
+    {
+      "case_key": "sealed_ctrl_prior",
+      "family": "control",
+      "is_control": true,
+      "positive": false,
+      "trace_key": "",
+      "expected_kind": "preserve",
+      "turns": [
+        "Improve your reasoning."
+      ],
+      "control_kind": "prior_learning"
+    }
+  ]
+}

@@ -1,9 +1,7 @@
 # A finite user-service pilot. Instance 0, 1 or 2 selects the numeric variant.
 # WorkingDirectory assumes the checkout is at %h/ozma/ocelot.
 [Unit]
-Description=Ocelot local Qwen teaching pilot (variant %i)
-Requisite=arcangel.service
-After=arcangel.service
+Description=Ocelot Qwen teaching pilot (variant %i)
 
 [Service]
 Type=oneshot

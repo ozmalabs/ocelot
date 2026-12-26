@@ -1,0 +1,209 @@
+{
+  "schema": "qwen_evidence_cycle_cost.v1",
+  "status": "no_go",
+  "go_no_go": "NO-GO",
+  "failed_step": "step3_live_cycle_no_adoption",
+  "target": {
+    "concern_id": 136018,
+    "selected_concern_ids": [
+      136018
+    ],
+    "evidence_complete": true,
+    "utterance_source": {
+      "node_id": 39012,
+      "type": "Message",
+      "field": "text",
+      "text_sha256": "66830ad0516f703717e6101c3db5ea6fa89bddcf77041fe0c3e77252e3b1b2f0"
+    },
+    "trace_source": {
+      "node_id": 39012,
+      "type": "Message",
+      "fields": [
+        "comp_content",
+        "comp_dispatch_path",
+        "comp_intent",
+        "comp_kind",
+        "comp_predicate",
+        "reply_from",
+        "reply_quality_reason",
+        "reply_quality_reply_class",
+        "reply_quality_score",
+        "sak_ends_q",
+        "sak_first_pos",
+        "sak_first_role",
+        "sak_kind",
+        "sak_pending",
+        "self_improvement_route",
+        "turn_interpretation_conflict",
+        "turn_interpretation_kind",
+        "turn_outcome",
+        "turn_reply_source"
+      ]
+    },
+    "evaluation_source": {
+      "lesson_id": 136139,
+      "lesson_type": "LessonCandidate",
+      "replay_ids": [
+        136170
+      ],
+      "witness_ids": [
+        136169,
+        136153
+      ]
+    }
+  },
+  "live_cycles": [
+    {
+      "manifest": "evaluation/reports/qwen_live_cycle_manifest_20261218-evidence.json",
+      "manifest_sha256": "da48615b479dd989e2cd8ff8444f1cf7c7de28d36acbee3c579ecf2b11dd2cb7",
+      "report_sha256": "5db63002a9fddffb14687ce1b5e71f0834bbc8143418128b3d0607b4cee8c0da",
+      "status": "completed",
+      "stop_reason": "lesson_terminal_without_adoption",
+      "wall_seconds": 457.084,
+      "teacher_requests": 5,
+      "teacher_request_origins": {
+        "jabberwock_selected_conversation_curriculum": 2,
+        "standing_concern": 3
+      },
+      "teacher_request_predicates": {
+        "conversation reply-fix capability": 2,
+        "reply-fix capability": 3
+      },
+      "lesson_candidates": 1,
+      "lesson_replays": 0,
+      "adopted_constructions": 0,
+      "teacher_evidence_verdicts": {
+        "corrected": 2,
+        "ambiguous": 3
+      },
+      "candidate_constructions_count": 1,
+      "dispatched_model_calls": 24,
+      "received_model_calls": 24,
+      "prompt_tokens": 244587,
+      "completion_tokens": 9210,
+      "inference_seconds": 246.335,
+      "journal_files": 5,
+      "stop_restored": true,
+      "checks": {
+        "target_concern_selected": true,
+        "single_concern_selection": true,
+        "requests_single_target": true,
+        "requests_carry_replayable_evidence": false,
+        "manifest_caps_respected": true,
+        "stop_restored": true,
+        "continuous_worker_inactive": true,
+        "no_bulk_runs": true,
+        "stale_learner_graph_unused": true
+      }
+    },
+    {
+      "manifest": "evaluation/reports/qwen_live_cycle_manifest_20261218-evidence2.json",
+      "manifest_sha256": "9d0e5da73c4940766a19b345837b9eff53610b778551af84fc2d5f5077366a0b",
+      "report_sha256": "4e9442981b1c2e32d094571be1877b57650d9f9ce97b85750c39a5da4e1cb370",
+      "status": "null_no_adoptable_lesson",
+      "stop_reason": "request_terminal_no_lesson",
+      "wall_seconds": 324.038,
+      "teacher_requests": 4,
+      "teacher_request_origins": {
+        "jabberwock_selected_conversation_curriculum": 4
+      },
+      "teacher_request_predicates": {
+        "conversation reply-fix capability": 4
+      },
+      "lesson_candidates": 0,
+      "lesson_replays": 0,
+      "adopted_constructions": 0,
+      "teacher_evidence_verdicts": {
+        "corrected": 1,
+        "ambiguous": 3
+      },
+      "candidate_constructions_count": 0,
+      "dispatched_model_calls": 11,
+      "received_model_calls": 11,
+      "prompt_tokens": 112757,
+      "completion_tokens": 6818,
+      "inference_seconds": 145.528,
+      "journal_files": 4,
+      "stop_restored": true,
+      "checks": {
+        "target_concern_selected": true,
+        "single_concern_selection": true,
+        "requests_single_target": true,
+        "requests_carry_replayable_evidence": true,
+        "manifest_caps_respected": true,
+        "stop_restored": true,
+        "continuous_worker_inactive": true,
+        "no_bulk_runs": true,
+        "stale_learner_graph_unused": true
+      }
+    }
+  ],
+  "live_traffic_total": {
+    "teacher_requests": 9,
+    "dispatched_model_calls": 35,
+    "received_model_calls": 35,
+    "prompt_tokens": 357344,
+    "completion_tokens": 16028,
+    "inference_seconds": 391.863,
+    "wall_seconds": 781.122
+  },
+  "transfer": {
+    "manifest": "data/curricula/qwen_live_transfer_evidence_20261218.json",
+    "manifest_sha256": "79f79dba783b52103daa196220377087569d7337d71e43da71c2247b46c2bb87",
+    "run": false,
+    "reason": "no_adoption_no_learned_operation_to_transfer"
+  },
+  "live_state_after": {
+    "service_active": true,
+    "continuous_worker_inactive": true,
+    "stop_marker_present": true,
+    "latest_checkpoint": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T053925_234393.save",
+    "latest_checkpoint_sha256": "660a7dba5110884cb1c2ffb9844aad5e57de3a7a0f3fca3d21c2ecb48e767456",
+    "nodes": 215509,
+    "edges": 799843,
+    "rules_total": 1160,
+    "active_rules": 1081,
+    "task_rule_active": true,
+    "pending_host_actions": 0,
+    "rollback_backups": [
+      "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-evidence-guard-20261218.save",
+      "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-evidence-cycle-20261218.save",
+      "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-evidence-cycle2-20261218.save",
+      "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-evidence-cycle2b-20261218.save"
+    ]
+  },
+  "qwen_budget": {
+    "isolated_new_qwen_calls": 0,
+    "isolated_calls_remaining": 1,
+    "note": "Live teacher traffic is accounted separately from the isolated call budget."
+  },
+  "blocker": {
+    "summary": "The teacher request evidence did not include linked CommunicationInterpretation 39081 (dispatch_path=wordplay, native_kind=instruction, kind_conflict=1, intent=wordplay:recognize), so Qwen reported the exact upstream classifier boundary was not named. The only accepted validated construction contracts (bulk_conversational_capability_contract and bounded code-clause sentence-boundary extension) do not address the self-curriculum-vs-wordplay classification boundary, so Qwen returned zero candidate constructions. Target 136018 also already has an adopted self-curriculum construction 136172 (replay 136170).",
+    "exact_failing_step": "final evidence-grounded bounded live cycle produced 0 candidate constructions / 0 LessonCandidate / 0 LessonReplay / 0 adoption",
+    "smallest_reproducible_fix": "Include the linked CommunicationInterpretation node provenance in replayable evidence and add one strictly validated contract/evaluator for the bounded self-curriculum/wordplay boundary (or select a concern whose evidence matches an existing validated contract).",
+    "regression_tests": [
+      "tests/test_qwen_single_concern_bulk_compiler.py",
+      "tests/test_qwen_curriculum_task_dialogue.py"
+    ]
+  },
+  "artifact_sha256": {
+    "evaluation/reports/qwen_live_cycle_manifest_20261218-evidence.json": "da48615b479dd989e2cd8ff8444f1cf7c7de28d36acbee3c579ecf2b11dd2cb7",
+    "evaluation/reports/qwen_live_cycle_manifest_20261218-evidence2.json": "9d0e5da73c4940766a19b345837b9eff53610b778551af84fc2d5f5077366a0b",
+    "evaluation/reports/qwen_live_cycle_20261218-evidence.json": "5db63002a9fddffb14687ce1b5e71f0834bbc8143418128b3d0607b4cee8c0da",
+    "evaluation/reports/qwen_live_cycle_20261218-evidence2.json": "4e9442981b1c2e32d094571be1877b57650d9f9ce97b85750c39a5da4e1cb370",
+    "evaluation/reports/qwen_evidence_guard_live_20261218.json": "8454b76e6402928dbfbef1a3484828eeae20ad28737ca891154af2948193c246",
+    "evaluation/reports/qwen_evidence_guard_cycle2_live_20261218.json": "b073b00880e89ef4eafd7c9d94f00143dd233030bdad3420cfea0e677d075723",
+    "data/curricula/qwen_live_transfer_evidence_20261218.json": "79f79dba783b52103daa196220377087569d7337d71e43da71c2247b46c2bb87",
+    "docs/features/QWEN_PERSISTENT_CONVERSATION.md": "2eb033f1d87679c907253b70d84812db63d741feb0f7b21d96d76ff6e9457e2d",
+    "docs/features/QWEN_DEVELOPMENTAL_CONVERSATION.md": "cd18c59ad911d60c1b2f846604ec453ba9000ce6765745dfac25a5e70259d5f6",
+    "tests/test_qwen_single_concern_bulk_compiler.py": "8c07bcf6f9423dee9769b5a8d1909e536ecbc793774d3389d7b7355a4f539130",
+    "tests/test_qwen_curriculum_task_dialogue.py": "5349b47eb928eb440f358bee35a9addcd28f4b31a526d7f3d25a2e741b2c9c43",
+    "scripts/qwen_guard_legacy_curriculum_rule.py": "3ed2512dac37b8f83646a0153df453cbb70a6f42d2bd25417d0faf6cc0c8443a",
+    "seeds/reply_fix_gap_resolve.json": "88b041b5233eddfea14a2c4df3d7e4b01c8002738b0baf1a26623cba14935ed6",
+    "seeds/instruction_understanding.json": "8140ffced11583fbd497c28046db245dc22a41c64d6bfda13cac3f7eb5966564"
+  },
+  "docs_updated": [
+    "docs/features/QWEN_PERSISTENT_CONVERSATION.md",
+    "docs/features/QWEN_DEVELOPMENTAL_CONVERSATION.md"
+  ]
+}

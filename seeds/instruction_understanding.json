@@ -1,6 +1,6 @@
 {
   "id": "instruction_understanding",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "depends_on": [
     "intent"
   ],
@@ -1129,6 +1129,30 @@
       "where": {
         "type": "And",
         "items": [
+          {
+            "type": "Not",
+            "arg": {
+              "type": "In",
+              "member": {
+                "type": "Attr",
+                "node": {"type": "Var", "name": "message"},
+                "key": "comp_action_target_pos"
+              },
+              "container": {"type": "Lit", "value": ["noun", "name"]}
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "In",
+              "member": {
+                "type": "Attr",
+                "node": {"type": "Var", "name": "message"},
+                "key": "comp_referent_status"
+              },
+              "container": {"type": "Lit", "value": ["unresolved", "ambiguous"]}
+            }
+          },
           {
             "type": "Eq",
             "a": {
@@ -5241,6 +5265,42 @@
         "type": "And",
         "items": [
           {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "replay"
+                },
+                "key": "validation_kind"
+              },
+              "b": {
+                "type": "Lit",
+                "value": "independent_teacher_construction"
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "replay"
+                },
+                "edge_type": "verified_witness"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
             "type": "Eq",
             "a": {
               "type": "Attr",
@@ -6774,6 +6834,41 @@
       "latency_class": "soft_realtime",
       "match": [
         [
+          "witness",
+          "has_replay_contract",
+          "contract"
+        ],
+        [
+          "contract",
+          "replayed_lesson",
+          "lesson"
+        ],
+        [
+          "contract",
+          "replayed_evidence",
+          "evidence"
+        ],
+        [
+          "contract",
+          "replayed_proposal",
+          "proposal"
+        ],
+        [
+          "lesson",
+          "tests_construction_proposal",
+          "proposal"
+        ],
+        [
+          "evidence",
+          "proposes_construction",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "has_independent_witness",
+          "witness"
+        ],
+        [
           "lesson",
           "grounded_in_evidence",
           "evidence"
@@ -6795,16 +6890,47 @@
           {
             "type": "Eq",
             "a": {
-              "type": "Attr",
+              "type": "TypeOf",
               "node": {
                 "type": "Var",
-                "name": "evidence"
-              },
-              "key": "verification_policy"
+                "name": "witness"
+              }
             },
             "b": {
               "type": "Lit",
-              "value": "independent_witness"
+              "value": "IndependentConstructionReplayWitness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "TypeOf",
+              "node": {
+                "type": "Var",
+                "name": "contract"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": "ConstructionReplayContract"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "edge_type": "realizes_as_program"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
             }
           },
           {
@@ -6813,13 +6939,13 @@
               "type": "Attr",
               "node": {
                 "type": "Var",
-                "name": "lesson"
+                "name": "proposal"
               },
               "key": "status"
             },
             "b": {
               "type": "Lit",
-              "value": "staged"
+              "value": "proposed"
             }
           },
           {
@@ -6828,38 +6954,28 @@
               "type": "Attr",
               "node": {
                 "type": "Var",
-                "name": "lesson"
+                "name": "witness"
               },
-              "key": "alignment_status"
+              "key": "compiler_version"
             },
             "b": {
               "type": "Lit",
-              "value": "aligned"
+              "value": "teacher_construction_replay.v3"
             }
           },
           {
-            "type": "In",
-            "member": {
+            "type": "Eq",
+            "a": {
               "type": "Attr",
               "node": {
                 "type": "Var",
                 "name": "witness"
               },
-              "key": "evaluator_id"
+              "key": "controls_preserved"
             },
-            "container": {
+            "b": {
               "type": "Lit",
-              "value": [
-                "qwen_temporal_construction.v2",
-                "qwen_self_curriculum_selection.v2",
-                "qwen_self_curriculum_construction.v1",
-                "qwen_bulk_conversation.v1",
-                "qwen_bulk_conversation.v2",
-                "qwen_temporal_event_followup.v1",
-                "qwen_conversation_subtask_enumeration.v1",
-                "qwen_grounded_dialogue_context.v1",
-                "qwen_conversation_preference_update.v1"
-              ]
+              "value": true
             }
           },
           {
@@ -6897,6 +7013,464 @@
             }
           },
           {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "total_cases"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verification_policy"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_witness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "alignment_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "aligned"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "edge_type": "has_construction_witness"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "edge_type": "grounded_in_evidence"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "edge_type": "tests_construction_proposal"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "edge_type": "proposes_construction"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "InNeighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "edge_type": "grounded_in_evidence"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "InNeighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "edge_type": "proposes_construction"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "edge_type": "has_replay_contract"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "InNeighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "contract"
+                },
+                "edge_type": "has_replay_contract"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "contract"
+                },
+                "edge_type": "replayed_lesson"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "contract"
+                },
+                "edge_type": "replayed_evidence"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "contract"
+                },
+                "edge_type": "replayed_proposal"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Lit",
+                "value": [
+                  "name",
+                  "pattern",
+                  "operation",
+                  "operation_id",
+                  "rule",
+                  "bindings"
+                ]
+              },
+              "var_name": "field",
+              "predicate": {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "AttrByName",
+                    "node": {
+                      "type": "Var",
+                      "name": "proposal"
+                    },
+                    "name": {
+                      "type": "Var",
+                      "name": "field"
+                    }
+                  },
+                  "b": {
+                    "type": "DictGet",
+                    "dict": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "contract"
+                      },
+                      "key": "candidate"
+                    },
+                    "key": {
+                      "type": "Var",
+                      "name": "field"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Lit",
+                "value": [
+                  "compiler_version",
+                  "evaluator_id",
+                  "proposal_id",
+                  "lesson_id",
+                  "evidence_id",
+                  "candidate_digest",
+                  "compiled_body_digest",
+                  "cases_digest",
+                  "parent_digest",
+                  "contract_key",
+                  "replay_key",
+                  "compiled_body",
+                  "operation",
+                  "connective",
+                  "outcome",
+                  "passed_cases",
+                  "total_cases",
+                  "controls_preserved",
+                  "candidate_name",
+                  "candidate_pattern",
+                  "verification_policy",
+                  "replay_kind",
+                  "acquired_behavior"
+                ]
+              },
+              "var_name": "field",
+              "predicate": {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "AttrByName",
+                    "node": {
+                      "type": "Var",
+                      "name": "witness"
+                    },
+                    "name": {
+                      "type": "Var",
+                      "name": "field"
+                    }
+                  },
+                  "b": {
+                    "type": "DictGet",
+                    "dict": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "contract"
+                      },
+                      "key": "result"
+                    },
+                    "key": {
+                      "type": "Var",
+                      "name": "field"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "replay_key"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "candidate_pattern"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "pattern"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "candidate_name"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "name"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          },
+          {
+            "type": "In",
+            "member": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "evaluator_id"
+            },
+            "container": {
+              "type": "Lit",
+              "value": [
+                "qwen_temporal_construction.v2",
+                "qwen_self_curriculum_selection.v2",
+                "qwen_self_curriculum_wordplay_boundary.v1",
+                "qwen_self_curriculum_construction.v1",
+                "qwen_bulk_conversation.v1",
+                "qwen_bulk_conversation.v2",
+                "qwen_bulk_conversation.v3",
+                "qwen_temporal_event_followup.v1",
+                "qwen_conversation_subtask_enumeration.v1",
+                "qwen_grounded_dialogue_context.v1",
+                "qwen_conversation_preference_update.v1"
+              ]
+            }
+          },
+          {
             "type": "Not",
             "arg": {
               "type": "Exists",
@@ -6925,6 +7499,16 @@
           {
             "outcome": "passed",
             "validation_kind": "independent_teacher_construction",
+            "replay_key": {
+              "__term__": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "replay_key"
+              }
+            },
             "evaluator_id": {
               "__term__": {
                 "type": "Attr",
@@ -6959,6 +7543,12 @@
         ],
         [
           "add_edge",
+          "replay",
+          "verified_witness",
+          "witness"
+        ],
+        [
+          "add_edge",
           "lesson",
           "validated_by",
           "replay"
@@ -6977,6 +7567,51 @@
       "order": 12,
       "latency_class": "soft_realtime",
       "match": [
+        [
+          "witness",
+          "has_replay_contract",
+          "contract"
+        ],
+        [
+          "contract",
+          "replayed_lesson",
+          "lesson"
+        ],
+        [
+          "contract",
+          "replayed_evidence",
+          "evidence"
+        ],
+        [
+          "contract",
+          "replayed_proposal",
+          "proposal"
+        ],
+        [
+          "replay",
+          "verified_witness",
+          "witness"
+        ],
+        [
+          "lesson",
+          "teaches_interpretation",
+          "interpretation"
+        ],
+        [
+          "interpretation",
+          "has_understanding_check",
+          "check"
+        ],
+        [
+          "evidence",
+          "proposes_construction",
+          "proposal"
+        ],
+        [
+          "proposal",
+          "has_independent_witness",
+          "witness"
+        ],
         [
           "agent",
           "has_teacher_weaning_metrics",
@@ -7009,16 +7644,47 @@
           {
             "type": "Eq",
             "a": {
-              "type": "Attr",
+              "type": "TypeOf",
               "node": {
                 "type": "Var",
-                "name": "lesson"
-              },
-              "key": "status"
+                "name": "witness"
+              }
             },
             "b": {
               "type": "Lit",
-              "value": "adopted"
+              "value": "IndependentConstructionReplayWitness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "TypeOf",
+              "node": {
+                "type": "Var",
+                "name": "contract"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": "ConstructionReplayContract"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "edge_type": "realizes_as_program"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
             }
           },
           {
@@ -7044,11 +7710,561 @@
                 "type": "Var",
                 "name": "witness"
               },
+              "key": "compiler_version"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "teacher_construction_replay.v3"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "controls_preserved"
+            },
+            "b": {
+              "type": "Lit",
+              "value": true
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
               "key": "outcome"
             },
             "b": {
               "type": "Lit",
               "value": "passed"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "passed_cases"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "total_cases"
+            }
+          },
+          {
+            "type": "Gt",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "total_cases"
+            },
+            "b": {
+              "type": "Lit",
+              "value": 0
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "evidence"
+              },
+              "key": "verification_policy"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_witness"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "alignment_status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "aligned"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "edge_type": "has_construction_witness"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "edge_type": "grounded_in_evidence"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "edge_type": "tests_construction_proposal"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "edge_type": "proposes_construction"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "InNeighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "evidence"
+                },
+                "edge_type": "grounded_in_evidence"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "InNeighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "proposal"
+                },
+                "edge_type": "proposes_construction"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "edge_type": "has_replay_contract"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "InNeighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "contract"
+                },
+                "edge_type": "has_replay_contract"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "contract"
+                },
+                "edge_type": "replayed_lesson"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "contract"
+                },
+                "edge_type": "replayed_evidence"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "contract"
+                },
+                "edge_type": "replayed_proposal"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Lit",
+                "value": [
+                  "name",
+                  "pattern",
+                  "operation",
+                  "operation_id",
+                  "rule",
+                  "bindings"
+                ]
+              },
+              "var_name": "field",
+              "predicate": {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "AttrByName",
+                    "node": {
+                      "type": "Var",
+                      "name": "proposal"
+                    },
+                    "name": {
+                      "type": "Var",
+                      "name": "field"
+                    }
+                  },
+                  "b": {
+                    "type": "DictGet",
+                    "dict": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "contract"
+                      },
+                      "key": "candidate"
+                    },
+                    "key": {
+                      "type": "Var",
+                      "name": "field"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Lit",
+                "value": [
+                  "compiler_version",
+                  "evaluator_id",
+                  "proposal_id",
+                  "lesson_id",
+                  "evidence_id",
+                  "candidate_digest",
+                  "compiled_body_digest",
+                  "cases_digest",
+                  "parent_digest",
+                  "contract_key",
+                  "replay_key",
+                  "compiled_body",
+                  "operation",
+                  "connective",
+                  "outcome",
+                  "passed_cases",
+                  "total_cases",
+                  "controls_preserved",
+                  "candidate_name",
+                  "candidate_pattern",
+                  "verification_policy",
+                  "replay_kind",
+                  "acquired_behavior"
+                ]
+              },
+              "var_name": "field",
+              "predicate": {
+                "type": "Not",
+                "arg": {
+                  "type": "Eq",
+                  "a": {
+                    "type": "AttrByName",
+                    "node": {
+                      "type": "Var",
+                      "name": "witness"
+                    },
+                    "name": {
+                      "type": "Var",
+                      "name": "field"
+                    }
+                  },
+                  "b": {
+                    "type": "DictGet",
+                    "dict": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "contract"
+                      },
+                      "key": "result"
+                    },
+                    "key": {
+                      "type": "Var",
+                      "name": "field"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "witness"
+                },
+                "key": "replay_key"
+              },
+              "b": {
+                "type": "Lit",
+                "value": null
+              }
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "replay_key"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "replay_key"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "candidate_pattern"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "pattern"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "candidate_name"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "proposal"
+              },
+              "key": "name"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "lesson"
+              },
+              "key": "status"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "staged"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "validation_kind"
+            },
+            "b": {
+              "type": "Lit",
+              "value": "independent_teacher_construction"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "lesson"
+                },
+                "edge_type": "validated_by"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Count",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "replay"
+                },
+                "edge_type": "verified_witness"
+              }
+            },
+            "b": {
+              "type": "Lit",
+              "value": 1
             }
           },
           {
@@ -7138,10 +8354,102 @@
               },
               "key": "evaluator_id"
             }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "passed_cases"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "passed_cases"
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "replay"
+              },
+              "key": "total_cases"
+            },
+            "b": {
+              "type": "Attr",
+              "node": {
+                "type": "Var",
+                "name": "witness"
+              },
+              "key": "total_cases"
+            }
           }
         ]
       },
       "effects": [
+        [
+          "set_attr",
+          "lesson",
+          "status",
+          "adopted"
+        ],
+        [
+          "set_attr",
+          "interpretation",
+          "status",
+          "verified"
+        ],
+        [
+          "set_attr",
+          "interpretation",
+          "residual",
+          0
+        ],
+        [
+          "set_attr",
+          "check",
+          "status",
+          "verified"
+        ],
+        [
+          "set_attr",
+          "check",
+          "confidence",
+          1
+        ],
+        [
+          "set_attr_if_different",
+          "metrics",
+          "independent_replays",
+          {
+            "__term__": {
+              "type": "Plus",
+              "items": [
+                {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "metrics"
+                  },
+                  "key": "independent_replays"
+                },
+                {
+                  "type": "Lit",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ],
         [
           "add_node",
           "construction",

@@ -153,6 +153,23 @@ def test_output_contract_stable(agent):
     assert c.dispatch.get("path") == "honest_self"
 
 
+def test_final_question_clause_not_misrouted_by_earlier_reported_self_reference(agent):
+    text = (
+        '"Correction" just means fixing a mistake in what you said before — '
+        "no worries. But going back to Marta, she mentioned the backlog since "
+        "the roof leaked; do you know if the archive roof has actually been "
+        "repaired yet?")
+    comp = ct.comprehend_text(agent, text, kind="question")
+    assert comp.raw == text
+    assert comp.dispatch["path"] == "honest_capability"
+    assert comp.dispatch["verb"] == "know"
+    assert "final semicolon-delimited question clause" in comp.note
+
+    external = ct.comprehend_text(agent, "What did Marta say about the roof?")
+    assert external.dispatch["path"] == "know"
+    assert external.dispatch["concept"] == "roof"
+
+
 def test_politeness_strip_is_recognition_based(agent):
     # the leading marker is peeled by the FIRST RECOGNISED WORD, not a regex.
     assert ct._strip_politeness(agent, "Pray, tell me the time") == "tell me the time"

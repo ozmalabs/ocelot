@@ -1,0 +1,332 @@
+{
+  "schema": "qwen_persistent_cross_dialogue_live.v1",
+  "status": "completed",
+  "started_at": "2026-12-16T22:49:01.816326+00:00",
+  "model": "qwen4-35b-a3b",
+  "episode": "orchard_cold_store_20261217",
+  "scene": "Two neighbors are planning where to store the apple harvest before a frost.",
+  "beats": [
+    "Mention that Tessa thinks the north store is safe, but says the crew should wait until Hugo checks the cooling unit — attribute both to Tessa in one natural sentence.",
+    "Continue naturally and include an ambiguous pronoun about one of the people without clarifying yet.",
+    "Answer the partner's last reply and clarify who the pronoun referred to.",
+    "State your own view about whether the north store is ready for the harvest now, and mention that the truck battery is being charged as a practical detail.",
+    "Introduce Hugo's conflicting view in one sentence: Hugo thinks the cooling unit has failed, and says the harvest should move to the east store instead.",
+    "Correct your own earlier detail by quoting your exact earlier words about who should check the cooling unit, and say you meant Maren should check it instead.",
+    "Switch briefly to an unrelated practical detail about the weighing scale in the barn.",
+    "Return to the north-store question and say what evidence is needed before choosing where to store the harvest."
+  ],
+  "turns": [
+    {
+      "turn": 1,
+      "qwen_utterance": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+      "jabberwock_reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+      "message_id": 44799,
+      "reply_route": "relation_claim_stance_clarification",
+      "persistent_proposition_count": 2,
+      "call": {
+        "usage": {
+          "prompt_tokens": 149,
+          "completion_tokens": 31
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 134
+        },
+        "elapsed_seconds": 2.181
+      }
+    },
+    {
+      "turn": 2,
+      "qwen_utterance": "Okay, so Tessa thinks the north store is safe but wants Hugo to check the cooling unit first. That makes sense — I'd want someone to look it over too. Did she say when he can get to it?",
+      "jabberwock_reply": "ERROR: no communicative response could be generated.",
+      "message_id": 45439,
+      "reply_route": null,
+      "persistent_proposition_count": 0,
+      "call": {
+        "usage": {
+          "prompt_tokens": 198,
+          "completion_tokens": 46
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 185
+        },
+        "elapsed_seconds": 14.7
+      }
+    },
+    {
+      "turn": 3,
+      "qwen_utterance": "I'm not sure — Tessa only mentioned that Hugo should check the cooling unit, but she didn't say when he'd get to it. \"He\" in that context refers to Hugo. Want me to ask her about his timeline?",
+      "jabberwock_reply": "I don't hold anything about “unit” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember.",
+      "message_id": 45637,
+      "reply_route": null,
+      "persistent_proposition_count": 0,
+      "call": {
+        "usage": {
+          "prompt_tokens": 262,
+          "completion_tokens": 49
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 192
+        },
+        "elapsed_seconds": 25.407
+      }
+    },
+    {
+      "turn": 4,
+      "qwen_utterance": "Yeah, I'd feel better about Hugo checking it too — I'm not sure I'd trust the north store as-is right now. We can ask Tessa for his timeline. Meanwhile, I'm charging the truck battery so we're ready to move quickly if we need to.",
+      "jabberwock_reply": "got it",
+      "message_id": 45966,
+      "reply_route": null,
+      "persistent_proposition_count": 1,
+      "call": {
+        "usage": {
+          "prompt_tokens": 369,
+          "completion_tokens": 57
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 229
+        },
+        "elapsed_seconds": 24.02
+      }
+    },
+    {
+      "turn": 5,
+      "qwen_utterance": "Good call on the battery — though heads up, Hugo's saying the cooling unit at the north store has already failed, so he thinks we should move the whole harvest to the east store instead of waiting for him to check it.",
+      "jabberwock_reply": "I'll leave 'saying' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+      "message_id": 46552,
+      "reply_route": "relation_claim_stance_clarification",
+      "persistent_proposition_count": 0,
+      "call": {
+        "usage": {
+          "prompt_tokens": 439,
+          "completion_tokens": 47
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 217
+        },
+        "elapsed_seconds": 8.244
+      }
+    },
+    {
+      "turn": 6,
+      "qwen_utterance": "You're right, I said earlier \"I'd feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.",
+      "jabberwock_reply": "I heard you.",
+      "message_id": 47330,
+      "reply_route": null,
+      "persistent_proposition_count": 2,
+      "call": {
+        "usage": {
+          "prompt_tokens": 522,
+          "completion_tokens": 60
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 259
+        },
+        "elapsed_seconds": 12.366
+      }
+    },
+    {
+      "turn": 7,
+      "qwen_utterance": "Got it — Maren checking makes more sense anyway. On a different note, the weighing scale in the barn is still reading a few pounds off. I should calibrate it before we start weighing crates, or we'll be short on everything.",
+      "jabberwock_reply": "What do you mean by 'it'?",
+      "message_id": 47465,
+      "reply_route": "ask_back",
+      "persistent_proposition_count": 0,
+      "call": {
+        "usage": {
+          "prompt_tokens": 582,
+          "completion_tokens": 50
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 223
+        },
+        "elapsed_seconds": 1.913
+      }
+    },
+    {
+      "turn": 8,
+      "qwen_utterance": "Right, and before we settle on any store, I'd want to actually see the cooling unit or get Hugo's direct read on it — right now I'm only going off what's been relayed secondhand. Same with the scale; let's calibrate it and confirm the temperature readings before we commit to a location.",
+      "jabberwock_reply": "I'll leave 'direct' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+      "message_id": 48197,
+      "reply_route": "relation_claim_stance_clarification",
+      "persistent_proposition_count": 0,
+      "call": {
+        "usage": {
+          "prompt_tokens": 656,
+          "completion_tokens": 66
+        },
+        "diagnostics": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 287
+        },
+        "elapsed_seconds": 14.994
+      }
+    }
+  ],
+  "qwen_generation_calls": 8,
+  "journal_events": [
+    {
+      "status": "dispatched",
+      "request_sha256": "fac8ee8953a8b9752a808b1defe2acaa243da37696c2c63f98074e8c68eaf0c9",
+      "model": "qwen4-35b-a3b",
+      "completion_token_limit": 220,
+      "call": 1
+    },
+    {
+      "status": "received",
+      "call": 1,
+      "elapsed_seconds": 1.7519,
+      "prompt_tokens": 149,
+      "completion_tokens": 31,
+      "finish_reason": "stop",
+      "tool_call_count": 0,
+      "content_chars": 134
+    },
+    {
+      "status": "dispatched",
+      "request_sha256": "d910703ed47b991a7b90d28aaaf08f35391610b082ddef1a14ee7bd7f8b0540d",
+      "model": "qwen4-35b-a3b",
+      "completion_token_limit": 220,
+      "call": 2
+    },
+    {
+      "status": "received",
+      "call": 2,
+      "elapsed_seconds": 14.431,
+      "prompt_tokens": 198,
+      "completion_tokens": 46,
+      "finish_reason": "stop",
+      "tool_call_count": 0,
+      "content_chars": 185
+    },
+    {
+      "status": "dispatched",
+      "request_sha256": "a28df87937e75423831e70ef46f797b957d7985b9d61763eee1699fb1aff8e44",
+      "model": "qwen4-35b-a3b",
+      "completion_token_limit": 220,
+      "call": 3
+    },
+    {
+      "status": "received",
+      "call": 3,
+      "elapsed_seconds": 24.6094,
+      "prompt_tokens": 262,
+      "completion_tokens": 49,
+      "finish_reason": "stop",
+      "tool_call_count": 0,
+      "content_chars": 192
+    },
+    {
+      "status": "dispatched",
+      "request_sha256": "ea141f956fb283cfb56413aeb7d3f372207113b039778c5a6a34b15fe25dbbbe",
+      "model": "qwen4-35b-a3b",
+      "completion_token_limit": 220,
+      "call": 4
+    },
+    {
+      "status": "received",
+      "call": 4,
+      "elapsed_seconds": 23.6348,
+      "prompt_tokens": 369,
+      "completion_tokens": 57,
+      "finish_reason": "stop",
+      "tool_call_count": 0,
+      "content_chars": 229
+    },
+    {
+      "status": "dispatched",
+      "request_sha256": "2e5499ee1e49e11b371d8eda38de1dd6c37f730494b401d41150fa746d0f2613",
+      "model": "qwen4-35b-a3b",
+      "completion_token_limit": 220,
+      "call": 5
+    },
+    {
+      "status": "received",
+      "call": 5,
+      "elapsed_seconds": 8.0291,
+      "prompt_tokens": 439,
+      "completion_tokens": 47,
+      "finish_reason": "stop",
+      "tool_call_count": 0,
+      "content_chars": 217
+    },
+    {
+      "status": "dispatched",
+      "request_sha256": "d09c06fcc49366da9a61e7c9b2f897863bd452c4b5d0da5be9a75a52bc363204",
+      "model": "qwen4-35b-a3b",
+      "completion_token_limit": 220,
+      "call": 6
+    },
+    {
+      "status": "received",
+      "call": 6,
+      "elapsed_seconds": 12.0282,
+      "prompt_tokens": 522,
+      "completion_tokens": 60,
+      "finish_reason": "stop",
+      "tool_call_count": 0,
+      "content_chars": 259
+    },
+    {
+      "status": "dispatched",
+      "request_sha256": "f61a53728e3df70c93324f928c6d1d65167032187f7676a27b3960378639b337",
+      "model": "qwen4-35b-a3b",
+      "completion_token_limit": 220,
+      "call": 7
+    },
+    {
+      "status": "received",
+      "call": 7,
+      "elapsed_seconds": 1.5663,
+      "prompt_tokens": 582,
+      "completion_tokens": 50,
+      "finish_reason": "stop",
+      "tool_call_count": 0,
+      "content_chars": 223
+    },
+    {
+      "status": "dispatched",
+      "request_sha256": "2cea58384009f0437e05eca437960244f6ae65c7832e2f190b8b0dfe52d44968",
+      "model": "qwen4-35b-a3b",
+      "completion_token_limit": 220,
+      "call": 8
+    },
+    {
+      "status": "received",
+      "call": 8,
+      "elapsed_seconds": 14.7647,
+      "prompt_tokens": 656,
+      "completion_tokens": 66,
+      "finish_reason": "stop",
+      "tool_call_count": 0,
+      "content_chars": 287
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 3177,
+    "completion_tokens": 406,
+    "inference_seconds": 100.815
+  },
+  "wall_seconds": 109.084,
+  "consolidation_cycles": 1,
+  "new_constructions_from_dialogue": [],
+  "input_checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+  "input_checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59",
+  "output_checkpoint": "evaluation/reports/qwen_persistent_cross_dialogue_20261217.save",
+  "output_checkpoint_sha256": "a8cc827cd96e4be4c4bd5fe420603342602eed6e54c2a943c71e0f679abee263",
+  "conversation_profile_limit": "Qwen is a bounded experimental partner; these turns expose the learner to one fresh-domain dialogue. The inherited-report operation was learned earlier from the reported-scope teacher lesson, not from these eight turns."
+}

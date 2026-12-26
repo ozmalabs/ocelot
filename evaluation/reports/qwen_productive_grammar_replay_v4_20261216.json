@@ -1,0 +1,323 @@
+{
+  "schema": "qwen_productive_grammar_qwen_free_replay.v1",
+  "source_dialogue": "evaluation/reports/qwen_productive_grammar_dialogue_v4_20261216.json",
+  "source_dialogue_sha256": "54e69ade3a19d4412c3a4b3877f166f081e71a4aa6f6df7f6b1c09f7e6827150",
+  "learner": "evaluation/reports/qwen_productive_grammar_trained_v4_20261216.save",
+  "learner_sha256": "816624042b336baffc3ccde21bbc7afe61129ce569038f1b8c857153c1579c93",
+  "checkpoint": "evaluation/reports/qwen_productive_grammar_replay_v4_20261216.save",
+  "checkpoint_sha256": "e68dbe8b1e3f8a9f765bcc14644787aaca07ed09291ff9c2f323ac81af03dd05",
+  "qwen_connected": false,
+  "new_qwen_calls": 0,
+  "replayed_turn_count": 7,
+  "idle_epochs": 64,
+  "turns": [
+    {
+      "exchange": 1,
+      "speaker": "Neri",
+      "input": "I've been thinking about that faded mural on the east wall of the old library — I know you'd agree it's still there underneath the paint, even after the storm washed over it, and honestly Imani seems to have stopped questioning whether the original artwork survived the damage too.",
+      "reply": "I'll leave 'still' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "message_id": 34786
+    },
+    {
+      "exchange": 2,
+      "speaker": "Imani",
+      "input": "Well, the city archivist, Marta Voss, has the 1934 photographic survey — she can confirm what's underneath. I called her last week, and she said she'd pull the files once she finishes cataloging the flood-damaged collections, though she mentioned she's been struggling with the backlog since the roof leaked.",
+      "reply": "That is reported speech about 'underneath'. Who was the source, and can we get a direct or checked example?",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "message_id": 35540
+    },
+    {
+      "exchange": 3,
+      "speaker": "Neri",
+      "input": "The source is the city archivist, Marta Voss, and I could go with you to her office next week to pull those 1934 photographs ourselves — we'd see exactly what's beneath the paint rather than relying on anyone's account of it.",
+      "reply": "I'll leave 'beneath' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "message_id": 36435
+    },
+    {
+      "exchange": 4,
+      "speaker": "Neri",
+      "input": "I actually believe the mural panels were moved on Monday — the conservation team came in, and I saw the crates stacked in the loading bay, so the original artwork should be intact in storage now.",
+      "reply": "I understand that you believe: “I actually believe the mural panels were moved on Monday — the conservation team came in, and I saw the crates stacked in the loading bay, so the original artwork should be intact in storage now.”. I will keep that as your view rather than independent confirmation. Is that right?",
+      "reply_kind": "error",
+      "route": "proposition_commitment_clarification",
+      "reply_source": "agent",
+      "message_id": 36943
+    },
+    {
+      "exchange": 5,
+      "speaker": "Imani",
+      "input": "I'm pretty sure the panels were moved on Thursday, not Monday — I walked past the library Wednesday night and they were still on the wall, so Monday doesn't add up for me.",
+      "reply": "ERROR: no communicative response could be generated.",
+      "reply_kind": "error",
+      "route": null,
+      "reply_source": "agent",
+      "message_id": 37598
+    },
+    {
+      "exchange": 6,
+      "speaker": "Neri",
+      "input": "Correction — I checked my notes and it was actually Tuesday, not Monday; the loading bay door was open and I saw the timestamp on a delivery slip dated that morning.",
+      "reply": "Correction recorded: the same speaker revised their earlier belief to “the mural panels were moved on Tuesday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now”. The earlier statement remains in the history; I have not independently verified the revision.",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": "proposition_commitment_clarification",
+      "reply_source": "agent",
+      "message_id": 37776
+    },
+    {
+      "exchange": 7,
+      "speaker": "Imani",
+      "input": "\"Correction\" just means fixing a mistake in what you said before — no worries. But going back to Marta, she mentioned she'd been struggling with the backlog since the roof leaked; do you know if the archive roof has actually been repaired yet?",
+      "reply": "Said can refer to:\n  - Speech, or the act of speaking\n  - Saʽid, an Arabic male forename and surname\n  - Said (honorific), a honorific in Islamic culture\n  - Said, Iran (disambiguation), multiple places in Iran\n  - Port Said, a city in Egypt\n  - Saïd Business School of the University of Oxford",
+      "reply_kind": "substantive_or_other",
+      "route": null,
+      "reply_source": "adapter",
+      "message_id": 38351
+    }
+  ],
+  "learning_delta": {
+    "new_construction_count": 0,
+    "new_constructions": [],
+    "new_ordinary_correction_count": 1,
+    "new_ordinary_corrections": [
+      {
+        "prior_evidence_retained": true,
+        "corrected_commitment": "belief",
+        "replacement_value": "Tuesday",
+        "corrected_holder": "I",
+        "schema": "proposition_commitment_correction.v1",
+        "corrected_proposition": "the mural panels were moved on Tuesday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now",
+        "proposition": "the mural panels were moved on Tuesday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now",
+        "same_speaker": true,
+        "rejected_value": "Monday",
+        "superseded_proposition": "the mural panels were moved on monday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now",
+        "previous_commitment": "belief",
+        "source_message_id": 37776,
+        "correction_alignment": "explicit_old_value_replacement",
+        "status": "applied",
+        "previous_holder": "I",
+        "target_message_id": 36943
+      }
+    ],
+    "new_teacher_correction_count": 0,
+    "new_teacher_corrections": [],
+    "consolidation_cycles": 1,
+    "completed_cycles": 1,
+    "selected_replay_count": 16,
+    "selected_replays": [
+      {
+        "epoch": 1,
+        "episode_id": 30439,
+        "source_message_ids": [
+          30152
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 5,
+        "episode_id": 30588,
+        "source_message_ids": [
+          30512
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 9,
+        "episode_id": 30612,
+        "source_message_ids": [
+          30600
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 13,
+        "episode_id": 30665,
+        "source_message_ids": [
+          30624
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 17,
+        "episode_id": 30965,
+        "source_message_ids": [
+          30676
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 21,
+        "episode_id": 30986,
+        "source_message_ids": [
+          30972
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 25,
+        "episode_id": 31009,
+        "source_message_ids": [
+          30998
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 29,
+        "episode_id": 31030,
+        "source_message_ids": [
+          31016
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 33,
+        "episode_id": 31158,
+        "source_message_ids": [
+          31041
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 37,
+        "episode_id": 31225,
+        "source_message_ids": [
+          31165
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 41,
+        "episode_id": 31243,
+        "source_message_ids": [
+          31232
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 45,
+        "episode_id": 31301,
+        "source_message_ids": [
+          31250
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 49,
+        "episode_id": 31498,
+        "source_message_ids": [
+          31325
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 53,
+        "episode_id": 31519,
+        "source_message_ids": [
+          31505
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 57,
+        "episode_id": 31537,
+        "source_message_ids": [
+          31526
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 61,
+        "episode_id": 31558,
+        "source_message_ids": [
+          31544
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      }
+    ],
+    "dialogue_message_ids": [
+      34786,
+      35540,
+      36435,
+      36943,
+      37598,
+      37776,
+      38351
+    ],
+    "replay_of_dialogue_message_count": 0,
+    "replays_of_dialogue_messages": []
+  },
+  "post_reload_transfer": {
+    "input": "Apparently, Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk.",
+    "stance": "reported_speech",
+    "frames": [
+      {
+        "kind": "learned_discourse_modifier",
+        "commitment": "none",
+        "source": "speaker",
+        "surface": "Apparently",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "evidential",
+          "operator": "apparent",
+          "outer_commitment": "reported_speech"
+        }
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "BELIEF_ATTITUDE",
+        "commitment": "belief",
+        "source": "Sel",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {}
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "DOUBT_CEASED",
+        "commitment": "cessation",
+        "source": "Orin",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "temporal_epistemic",
+          "operator": "past_doubt",
+          "replacement_attitude": "unspecified",
+          "temporal": "cessation"
+        }
+      },
+      {
+        "kind": "assertion",
+        "commitment": "assertion",
+        "source": "speaker",
+        "surface": "the stone arch leaned eastward at dusk"
+      }
+    ],
+    "reply": "Apparently, Sel believes that Orin's earlier doubt that the stone arch leaned eastward at dusk has ceased; Orin's replacement attitude is unspecified. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+    "passed": true
+  }
+}

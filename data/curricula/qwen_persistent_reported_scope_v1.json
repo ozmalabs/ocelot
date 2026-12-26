@@ -1,0 +1,57 @@
+{
+  "schema": "qwen_persistent_reported_scope.v1",
+  "frozen_at": "2026-12-17",
+  "purpose": "Qwen-free transfer and scope probes for a report clause coordinated with an attributed attitude. Frozen before any teacher examples are requested for this operation.",
+  "cases": [
+    {
+      "id": "observed_jordan_dash_says",
+      "split": "development",
+      "turns": ["Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out."],
+      "expected_reports": [{"source": "Jordan", "content_contains": "wait until Marcus confirms the lift is actually working"}],
+      "expected_attitudes": [{"holder": "Jordan", "commitment": "belief", "content_contains": "we shouldn't bother with the stairs at all", "content_excludes": "says we should just wait"}],
+      "must_not_assert": ["Marcus confirmed the lift", "the lift is working"],
+      "question": "Who reported that?",
+      "expected_answer_contains": ["Jordan reported"]
+    },
+    {
+      "id": "heldout_named_reporter_and_new_content",
+      "split": "heldout",
+      "turns": ["Mira believes the tunnel is safe, but says we should wait for the ranger."],
+      "expected_reports": [{"source": "Mira", "content_contains": "wait for the ranger"}],
+      "expected_attitudes": [{"holder": "Mira", "commitment": "belief", "content_contains": "tunnel is safe", "content_excludes": "says we should wait"}],
+      "must_not_assert": ["the tunnel is safe", "wait for the ranger"],
+      "question": "Who reported that?",
+      "expected_answer_contains": ["Mira reported"]
+    },
+    {
+      "id": "heldout_different_reporter",
+      "split": "heldout",
+      "turns": ["Mira thinks the tunnel is safe, but Omar says the river is rising."],
+      "expected_reports": [{"source": "Omar", "content_contains": "river is rising"}],
+      "expected_attitudes": [{"holder": "Mira", "commitment": "belief", "content_contains": "tunnel is safe"}],
+      "must_not_assert": ["the river is rising"],
+      "question": "Who reported that?",
+      "expected_answer_contains": ["Omar reported"]
+    },
+    {
+      "id": "heldout_report_operator_order",
+      "split": "heldout",
+      "turns": ["Tomas says the ferry leaves at seven, but Leah doubts the schedule."],
+      "expected_reports": [{"source": "Tomas", "content_contains": "ferry leaves at seven"}],
+      "expected_attitudes": [{"holder": "Leah", "commitment": "uncertainty", "content_contains": "schedule"}],
+      "must_not_assert": ["the ferry leaves at seven"],
+      "question": "Who reported that?",
+      "expected_answer_contains": ["Tomas reported"]
+    },
+    {
+      "id": "heldout_plain_conjunction_no_report",
+      "split": "heldout",
+      "turns": ["Nia thinks the mural is upstairs, and hopes the west stair is open."],
+      "expected_reports": [],
+      "expected_attitudes": [{"holder": "Nia", "commitment": "belief", "content_contains": "mural is upstairs"}],
+      "must_not_assert": ["the west stair is open"],
+      "question": null,
+      "expected_answer_contains": []
+    }
+  ]
+}

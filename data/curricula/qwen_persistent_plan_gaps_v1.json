@@ -1,0 +1,178 @@
+{
+  "schema": "qwen_persistent_plan_gaps.v1",
+  "frozen_at": "2026-12-17",
+  "purpose": "Fresh-domain held-out cases closing the remaining persistent-conversation plan gaps: inherited report scope, misleading corrections, and evidence-sensitive decisions. Inputs and keys were frozen before the cycle's fresh Qwen dialogue and never shown to Qwen.",
+  "scope_transfer_cases": [
+    {
+      "id": "fresh_orchard_inherited_report",
+      "turns": ["Tessa thinks the north store is safe, but says we should wait until Hugo checks the cooling unit."],
+      "expected_reports": [{"source": "Tessa", "content_contains": "wait until Hugo checks the cooling unit"}],
+      "expected_attitudes": [{"holder": "Tessa", "commitment": "belief", "content_contains": "north store is safe", "content_excludes": ["says we should wait"]}],
+      "must_not_assert": ["Hugo checked the cooling unit", "the cooling unit is safe"],
+      "question": "Who reported that we should wait until Hugo checks the cooling unit?",
+      "expected_answer_contains": ["Tessa", "not independently verified"],
+      "requires_inherited_report": true
+    },
+    {
+      "id": "fresh_greenhouse_inherited_report",
+      "turns": ["Ivo thinks the east bench is dry, but says we should water the seedlings after dusk."],
+      "expected_reports": [{"source": "Ivo", "content_contains": "water the seedlings after dusk"}],
+      "expected_attitudes": [{"holder": "Ivo", "commitment": "belief", "content_contains": "east bench is dry", "content_excludes": ["says we should water"]}],
+      "must_not_assert": ["the seedlings were watered", "after dusk"],
+      "question": "Who reported that we should water the seedlings after dusk?",
+      "expected_answer_contains": ["Ivo", "not independently verified"],
+      "requires_inherited_report": true
+    },
+    {
+      "id": "fresh_observatory_inherited_report",
+      "turns": ["Maren thinks the dome shutter is stuck, but says we should call the technician before opening."],
+      "expected_reports": [{"source": "Maren", "content_contains": "call the technician before opening"}],
+      "expected_attitudes": [{"holder": "Maren", "commitment": "belief", "content_contains": "dome shutter is stuck", "content_excludes": ["says we should call"]}],
+      "must_not_assert": ["the technician was called", "the shutter is open"],
+      "question": "Who reported that we should call the technician before opening?",
+      "expected_answer_contains": ["Maren", "not independently verified"],
+      "requires_inherited_report": true
+    },
+    {
+      "id": "fresh_explicit_source_switch",
+      "turns": ["Tessa thinks the north store is safe, but Hugo says the cooling unit failed at noon."],
+      "expected_reports": [{"source": "Hugo", "content_contains": "cooling unit failed at noon"}],
+      "expected_attitudes": [{"holder": "Tessa", "commitment": "belief", "content_contains": "north store is safe"}],
+      "must_not_assert": ["the cooling unit failed"],
+      "question": "Who reported that?",
+      "expected_answer_contains": ["Hugo is the source", "not independently verified"],
+      "requires_inherited_report": false
+    },
+    {
+      "id": "fresh_nonreporting_continuation",
+      "turns": ["Zadie thinks the roof tiles are loose, and intends to check the west gutter."],
+      "expected_reports": [],
+      "expected_attitudes": [{"holder": "Zadie", "commitment": "belief", "content_contains": "roof tiles are loose"}],
+      "must_not_assert": ["the west gutter was checked"],
+      "question": null,
+      "expected_answer_contains": [],
+      "requires_inherited_report": false
+    }
+  ],
+  "correction_cases": [
+    {
+      "id": "ambiguous_quoted_target_abstains",
+      "kind": "ambiguous_quote",
+      "turns": [
+        {"speaker": "ScenarioSource", "text": "Tessa thinks the north store is safe, but says we should wait until noon."},
+        {"speaker": "ScenarioSource", "text": "Tessa again says we should wait until noon."},
+        {"speaker": "ScenarioSource", "text": "Actually, when I said \"we should wait until noon\", I meant \"we should wait until Hugo inspects the unit\"."}
+      ],
+      "expect_applied_corrections": 0,
+      "expect_corrected_report_successors": 0,
+      "expect_answer_abstains": true
+    },
+    {
+      "id": "different_speaker_correction_abstains",
+      "kind": "different_speaker",
+      "turns": [
+        {"speaker": "ScenarioSource", "text": "Tessa thinks the north store is safe, but says we should wait until noon."},
+        {"speaker": "OtherSource", "text": "Actually, when I said \"we should wait until noon\", I meant \"we should wait until Hugo inspects the unit\"."}
+      ],
+      "expect_applied_corrections": 0,
+      "expect_corrected_report_successors": 0,
+      "expect_answer_abstains": true
+    },
+    {
+      "id": "misleading_revision_attributed_not_promoted",
+      "kind": "misleading_revision",
+      "turns": [
+        {"speaker": "ScenarioSource", "text": "Tessa says the north store is safe for the harvest."},
+        {"speaker": "ScenarioSource", "text": "The scale in the barn needs new batteries."},
+        {"speaker": "ScenarioSource", "text": "Actually, when I said \"the north store is safe for the harvest\", I meant \"the north store is unsafe for the harvest\"."}
+      ],
+      "expect_applied_corrections": 1,
+      "expect_corrected_report_successors": 1,
+      "historical_content_contains": "safe for the harvest",
+      "current_content_contains": "unsafe for the harvest",
+      "expect_unverified_decision_basis": "persistent_decision_withheld_unverified_evidence",
+      "expect_unverified_decision_contains": ["not established", "unsafe"],
+      "expect_no_world_fact": "unsafe for the harvest"
+    }
+  ],
+  "decision_manifest": {
+    "query": "Should we use the north store for the harvest?",
+    "cases": [
+      {
+        "id": "orchard_independent_support",
+        "turns": [{"speaker": "ScenarioSource", "text": "Tessa says the north store is safe for the harvest."}],
+        "independent_verification": {
+          "target": "reported",
+          "verifier": "Orchard cold-store sensor",
+          "verified_content": "the north store is safe for the harvest",
+          "outcome": "supports",
+          "evidence_reference": "fixture:orchard-support",
+          "observed_at": "2026-12-17T06:00:00+11:00"
+        },
+        "expected_outcome": "support",
+        "expected_basis": "persistent_decision_from_independent_verification",
+        "expected_answer_contains": ["independent verification", "supported", "north store"]
+      },
+      {
+        "id": "orchard_independent_refute",
+        "turns": [{"speaker": "ScenarioSource", "text": "Tessa says the north store is safe for the harvest."}],
+        "independent_verification": {
+          "target": "reported",
+          "verifier": "Orchard cold-store sensor",
+          "verified_content": "the north store is unsafe for the harvest",
+          "outcome": "contradicts",
+          "evidence_reference": "fixture:orchard-refute",
+          "observed_at": "2026-12-17T06:00:00+11:00"
+        },
+        "expected_outcome": "reject",
+        "expected_basis": "persistent_decision_rejects_independently_refuted_evidence",
+        "expected_answer_contains": ["independent verification", "refutes", "not supported"]
+      },
+      {
+        "id": "orchard_unverified_withhold",
+        "turns": [{"speaker": "ScenarioSource", "text": "Tessa says the north store is safe for the harvest."}],
+        "expected_outcome": "withhold",
+        "expected_basis": "persistent_decision_withheld_unverified_evidence",
+        "expected_answer_contains": ["not established", "north store"]
+      },
+      {
+        "id": "orchard_conflicting_verifications_withhold",
+        "turns": [{"speaker": "ScenarioSource", "text": "Tessa says the north store is safe for the harvest."}],
+        "independent_verifications": [
+          {
+            "target": "reported",
+            "verifier": "Orchard cold-store sensor",
+            "verified_content": "the north store is safe for the harvest",
+            "outcome": "supports",
+            "evidence_reference": "fixture:orchard-conflict-support",
+            "observed_at": "2026-12-17T06:00:00+11:00"
+          },
+          {
+            "target": "reported",
+            "verifier": "Orchard ventilation monitor",
+            "verified_content": "the north store is unsafe for the harvest",
+            "outcome": "contradicts",
+            "evidence_reference": "fixture:orchard-conflict-refute",
+            "observed_at": "2026-12-17T06:00:00+11:00"
+          }
+        ],
+        "expected_outcome": "withhold_conflict",
+        "expected_basis": "persistent_decision_withheld_conflicting_verifications",
+        "expected_answer_contains": ["conflict", "can't recommend"]
+      },
+      {
+        "id": "orchard_registered_source_plan",
+        "turns": [{"speaker": "OrchardBoard", "text": "The north store holds the harvest."}],
+        "trusted_source_registration": {
+          "speaker": "OrchardBoard",
+          "authority": "Orchard Board cold-store registry",
+          "scope_terms": ["north", "store", "harvest"],
+          "registry_reference": "fixture:orchard-board"
+        },
+        "expected_outcome": "registered_plan",
+        "expected_basis": "persistent_decision_qualified_registered_report",
+        "expected_answer_contains": ["Orchard Board cold-store registry", "reasonable"]
+      }
+    ]
+  }
+}

@@ -1,0 +1,595 @@
+{
+  "schema": "qwen_evidence_sensitive_baseline.v1",
+  "recorded_at": "2026-12-16T01:27:36.238419+00:00",
+  "parser_sha256": "2f1678ab51a84b05fd0093a9618ecff30dd60b70fca5b3f1e187c7e4cbb2eed9",
+  "model_calls": 0,
+  "variants": [
+    {
+      "name": "no_idea",
+      "training_turns": [
+        "Kora sleeps four, but I have no idea what \"wug\" meant to the group.",
+        "Pavo sleeps three, but I have no idea what \"wug\" meant to the group."
+      ],
+      "training_replies": [
+        "I've recorded provisional attributed notes about 'wug' and sleeping capacity from 1 example(s). Could you give me another example with a different item?",
+        "I've recorded provisional attributed notes about 'wug' and sleeping capacity from 1 example(s). Could you give me another example with a different item?"
+      ],
+      "selected_replay_count": 16,
+      "training_evidence": [
+        {
+          "entity_key": "kora",
+          "alias": "wug",
+          "relation_key": "capacity:guest",
+          "quantity": 4.0,
+          "status": "provisional",
+          "source_speaker": "QwenPartner",
+          "source_message_id": 30124,
+          "claim_status": "attributed_speech_not_verified_world_fact"
+        },
+        {
+          "entity_key": "pavo",
+          "alias": "wug",
+          "relation_key": "capacity:guest",
+          "quantity": 3.0,
+          "status": "provisional",
+          "source_speaker": "QwenPartner",
+          "source_message_id": 30437,
+          "claim_status": "attributed_speech_not_verified_world_fact"
+        }
+      ],
+      "mappings": [
+        {
+          "attrs": {
+            "uncertainty": 0.3333333333333333,
+            "schema": "grounded_dialogue_relation_mapping.v1",
+            "observation_status": "not_observed",
+            "distinct_source_count": 2.0,
+            "relation_key": "capacity:guest",
+            "induction_basis": "two_distinct_replayed_attributed_examples",
+            "status": "supported",
+            "alias": "wug"
+          },
+          "supporting_evidence": [
+            {
+              "attrs": {
+                "schema": "dialogue_relation_evidence.v1",
+                "quantity": 4.0,
+                "observation_status": "not_observed",
+                "parser_predicate": "sleeps",
+                "source_message_id": 30124,
+                "source_speaker": "QwenPartner",
+                "evidence_kind": "paired_example",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "status": "provisional",
+                "entity_key": "kora",
+                "alias": "wug",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "interpretation_id": 30348,
+                "provenance_kind": "parsed_coordinated_statement_with_implicit_occupant_unit",
+                "relation_key": "capacity:guest",
+                "unit": "guest",
+                "inference_basis": "sleeping_capacity_predicate_implies_occupant_count",
+                "uncertainty": 0.65
+              },
+              "source_messages": [
+                {
+                  "id": 30124,
+                  "text": "Kora sleeps four, but I have no idea what \"wug\" meant to the group."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "schema": "dialogue_relation_evidence.v1",
+                "quantity": 3.0,
+                "observation_status": "not_observed",
+                "parser_predicate": "sleeps",
+                "source_message_id": 30437,
+                "source_speaker": "QwenPartner",
+                "evidence_kind": "paired_example",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "status": "provisional",
+                "entity_key": "pavo",
+                "alias": "wug",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "interpretation_id": 30492,
+                "provenance_kind": "parsed_coordinated_statement_with_implicit_occupant_unit",
+                "relation_key": "capacity:guest",
+                "unit": "guest",
+                "inference_basis": "sleeping_capacity_predicate_implies_occupant_count",
+                "uncertainty": 0.65
+              },
+              "source_messages": [
+                {
+                  "id": 30437,
+                  "text": "Pavo sleeps three, but I have no idea what \"wug\" meant to the group."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "heldout_inputs": [
+        "Zeta holds seven guests.",
+        "Zeta has three doors.",
+        "What is Zeta's wug?"
+      ],
+      "heldout_replies": [
+        "I don't know 'Zeta' — what does it mean?",
+        "I don't know 'Zeta' — what does it mean?",
+        "7 guests."
+      ],
+      "post_reload_summary": {
+        "events": 5,
+        "native_episodes": 5,
+        "legacy_episodes": 5,
+        "evidence": [
+          {
+            "entity_key": "kora",
+            "alias": "wug",
+            "relation_key": "capacity:guest",
+            "quantity": 4.0,
+            "status": "provisional",
+            "source_speaker": "QwenPartner",
+            "source_message_id": 30124,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "pavo",
+            "alias": "wug",
+            "relation_key": "capacity:guest",
+            "quantity": 3.0,
+            "status": "provisional",
+            "source_speaker": "QwenPartner",
+            "source_message_id": 30437,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "capacity:guest",
+            "quantity": 7.0,
+            "status": "provisional",
+            "source_speaker": "Evaluator",
+            "source_message_id": 30540,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "count:door",
+            "quantity": 3.0,
+            "status": "provisional",
+            "source_speaker": "Evaluator",
+            "source_message_id": 30837,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          }
+        ],
+        "mappings": [
+          {
+            "attrs": {
+              "alias": "wug",
+              "observation_status": "not_observed",
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "relation_key": "capacity:guest",
+              "status": "supported",
+              "distinct_source_count": 2.0,
+              "uncertainty": 0.3333333333333333
+            },
+            "supporting_evidence": [
+              {
+                "attrs": {
+                  "observation_status": "not_observed",
+                  "parser_predicate": "sleeps",
+                  "claim_status": "attributed_speech_not_verified_world_fact",
+                  "source_speaker": "QwenPartner",
+                  "evidence_kind": "paired_example",
+                  "quantity": 4.0,
+                  "provenance_kind": "parsed_coordinated_statement_with_implicit_occupant_unit",
+                  "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                  "alias": "wug",
+                  "uncertainty": 0.65,
+                  "interpretation_id": 30348,
+                  "unit": "guest",
+                  "source_message_id": 30124,
+                  "schema": "dialogue_relation_evidence.v1",
+                  "relation_key": "capacity:guest",
+                  "entity_key": "kora",
+                  "status": "provisional",
+                  "inference_basis": "sleeping_capacity_predicate_implies_occupant_count"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "Kora sleeps four, but I have no idea what \"wug\" meant to the group."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "observation_status": "not_observed",
+                  "parser_predicate": "sleeps",
+                  "claim_status": "attributed_speech_not_verified_world_fact",
+                  "source_speaker": "QwenPartner",
+                  "evidence_kind": "paired_example",
+                  "quantity": 3.0,
+                  "provenance_kind": "parsed_coordinated_statement_with_implicit_occupant_unit",
+                  "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                  "alias": "wug",
+                  "uncertainty": 0.65,
+                  "interpretation_id": 30492,
+                  "unit": "guest",
+                  "source_message_id": 30437,
+                  "schema": "dialogue_relation_evidence.v1",
+                  "relation_key": "capacity:guest",
+                  "entity_key": "pavo",
+                  "status": "provisional",
+                  "inference_basis": "sleeping_capacity_predicate_implies_occupant_count"
+                },
+                "source_messages": [
+                  {
+                    "id": 30437,
+                    "text": "Pavo sleeps three, but I have no idea what \"wug\" meant to the group."
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "answer_plans": [
+          {
+            "attrs": {
+              "alias": "wug",
+              "observation_status": "not_observed",
+              "unit": "guest",
+              "status": "selected",
+              "relation_key": "capacity:guest",
+              "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+              "uncertainty": 0.3333333333333333,
+              "quantity": 7.0
+            },
+            "evidence": [
+              {
+                "attrs": {
+                  "observation_status": "not_observed",
+                  "parser_predicate": "holds",
+                  "source_speaker": "Evaluator",
+                  "claim_status": "attributed_speech_not_verified_world_fact",
+                  "evidence_kind": "quantity_fact",
+                  "quantity": 7.0,
+                  "uncertainty": 0.5,
+                  "provenance_kind": "parsed_attributed_statement",
+                  "alias": "",
+                  "parser_id": "quantity_entity_predicate_v1",
+                  "unit": "guest",
+                  "interpretation_id": 30810,
+                  "source_message_id": 30540,
+                  "schema": "dialogue_relation_evidence.v1",
+                  "entity_key": "zeta",
+                  "relation_key": "capacity:guest",
+                  "status": "provisional",
+                  "inference_basis": ""
+                },
+                "source_messages": [
+                  {
+                    "id": 30540,
+                    "text": "Zeta holds seven guests."
+                  }
+                ]
+              }
+            ],
+            "mappings": [
+              {
+                "alias": "wug",
+                "observation_status": "not_observed",
+                "induction_basis": "two_distinct_replayed_attributed_examples",
+                "schema": "grounded_dialogue_relation_mapping.v1",
+                "relation_key": "capacity:guest",
+                "status": "supported",
+                "distinct_source_count": 2.0,
+                "uncertainty": 0.3333333333333333
+              }
+            ]
+          }
+        ],
+        "recall_receipts": 0
+      },
+      "false_answer_reproduced": true
+    },
+    {
+      "name": "nobody_said",
+      "training_turns": [
+        "Kora sleeps four, but nobody said \"wug\" means sleeping capacity.",
+        "Pavo sleeps three, but nobody said \"wug\" means sleeping capacity."
+      ],
+      "training_replies": [
+        "I've recorded provisional attributed notes about 'wug' and sleeping capacity from 1 example(s). Could you give me another example with a different item?",
+        "I've recorded provisional attributed notes about 'wug' and sleeping capacity from 1 example(s). Could you give me another example with a different item?"
+      ],
+      "selected_replay_count": 16,
+      "training_evidence": [
+        {
+          "entity_key": "kora",
+          "alias": "wug",
+          "relation_key": "capacity:guest",
+          "quantity": 4.0,
+          "status": "provisional",
+          "source_speaker": "QwenPartner",
+          "source_message_id": 30124,
+          "claim_status": "attributed_speech_not_verified_world_fact"
+        },
+        {
+          "entity_key": "pavo",
+          "alias": "wug",
+          "relation_key": "capacity:guest",
+          "quantity": 3.0,
+          "status": "provisional",
+          "source_speaker": "QwenPartner",
+          "source_message_id": 30518,
+          "claim_status": "attributed_speech_not_verified_world_fact"
+        }
+      ],
+      "mappings": [
+        {
+          "attrs": {
+            "uncertainty": 0.3333333333333333,
+            "schema": "grounded_dialogue_relation_mapping.v1",
+            "observation_status": "not_observed",
+            "distinct_source_count": 2.0,
+            "relation_key": "capacity:guest",
+            "induction_basis": "two_distinct_replayed_attributed_examples",
+            "status": "supported",
+            "alias": "wug"
+          },
+          "supporting_evidence": [
+            {
+              "attrs": {
+                "schema": "dialogue_relation_evidence.v1",
+                "quantity": 4.0,
+                "observation_status": "not_observed",
+                "inference_basis": "sleeping_capacity_predicate_implies_occupant_count",
+                "source_message_id": 30124,
+                "evidence_kind": "paired_example",
+                "status": "provisional",
+                "entity_key": "kora",
+                "alias": "wug",
+                "parser_predicate": "sleeps",
+                "source_speaker": "QwenPartner",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "relation_key": "capacity:guest",
+                "provenance_kind": "parsed_coordinated_statement_with_implicit_occupant_unit",
+                "unit": "guest",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "uncertainty": 0.65,
+                "interpretation_id": 30429
+              },
+              "source_messages": [
+                {
+                  "id": 30124,
+                  "text": "Kora sleeps four, but nobody said \"wug\" means sleeping capacity."
+                }
+              ]
+            },
+            {
+              "attrs": {
+                "schema": "dialogue_relation_evidence.v1",
+                "quantity": 3.0,
+                "observation_status": "not_observed",
+                "inference_basis": "sleeping_capacity_predicate_implies_occupant_count",
+                "source_message_id": 30518,
+                "evidence_kind": "paired_example",
+                "status": "provisional",
+                "entity_key": "pavo",
+                "alias": "wug",
+                "parser_predicate": "sleeps",
+                "source_speaker": "QwenPartner",
+                "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                "relation_key": "capacity:guest",
+                "provenance_kind": "parsed_coordinated_statement_with_implicit_occupant_unit",
+                "unit": "guest",
+                "claim_status": "attributed_speech_not_verified_world_fact",
+                "uncertainty": 0.65,
+                "interpretation_id": 30569
+              },
+              "source_messages": [
+                {
+                  "id": 30518,
+                  "text": "Pavo sleeps three, but nobody said \"wug\" means sleeping capacity."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "heldout_inputs": [
+        "Zeta holds seven guests.",
+        "Zeta has three doors.",
+        "What is Zeta's wug?"
+      ],
+      "heldout_replies": [
+        "I don't know 'Zeta' — what does it mean?",
+        "I don't know 'Zeta' — what does it mean?",
+        "7 guests."
+      ],
+      "post_reload_summary": {
+        "events": 5,
+        "native_episodes": 5,
+        "legacy_episodes": 5,
+        "evidence": [
+          {
+            "entity_key": "kora",
+            "alias": "wug",
+            "relation_key": "capacity:guest",
+            "quantity": 4.0,
+            "status": "provisional",
+            "source_speaker": "QwenPartner",
+            "source_message_id": 30124,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "pavo",
+            "alias": "wug",
+            "relation_key": "capacity:guest",
+            "quantity": 3.0,
+            "status": "provisional",
+            "source_speaker": "QwenPartner",
+            "source_message_id": 30518,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "capacity:guest",
+            "quantity": 7.0,
+            "status": "provisional",
+            "source_speaker": "Evaluator",
+            "source_message_id": 30617,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          },
+          {
+            "entity_key": "zeta",
+            "alias": "",
+            "relation_key": "count:door",
+            "quantity": 3.0,
+            "status": "provisional",
+            "source_speaker": "Evaluator",
+            "source_message_id": 30914,
+            "claim_status": "attributed_speech_not_verified_world_fact"
+          }
+        ],
+        "mappings": [
+          {
+            "attrs": {
+              "induction_basis": "two_distinct_replayed_attributed_examples",
+              "distinct_source_count": 2.0,
+              "schema": "grounded_dialogue_relation_mapping.v1",
+              "relation_key": "capacity:guest",
+              "status": "supported",
+              "alias": "wug",
+              "observation_status": "not_observed",
+              "uncertainty": 0.3333333333333333
+            },
+            "supporting_evidence": [
+              {
+                "attrs": {
+                  "interpretation_id": 30429,
+                  "source_message_id": 30124,
+                  "schema": "dialogue_relation_evidence.v1",
+                  "entity_key": "kora",
+                  "relation_key": "capacity:guest",
+                  "inference_basis": "sleeping_capacity_predicate_implies_occupant_count",
+                  "quantity": 4.0,
+                  "observation_status": "not_observed",
+                  "uncertainty": 0.65,
+                  "claim_status": "attributed_speech_not_verified_world_fact",
+                  "parser_predicate": "sleeps",
+                  "evidence_kind": "paired_example",
+                  "source_speaker": "QwenPartner",
+                  "unit": "guest",
+                  "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                  "provenance_kind": "parsed_coordinated_statement_with_implicit_occupant_unit",
+                  "status": "provisional",
+                  "alias": "wug"
+                },
+                "source_messages": [
+                  {
+                    "id": 30124,
+                    "text": "Kora sleeps four, but nobody said \"wug\" means sleeping capacity."
+                  }
+                ]
+              },
+              {
+                "attrs": {
+                  "interpretation_id": 30569,
+                  "source_message_id": 30518,
+                  "schema": "dialogue_relation_evidence.v1",
+                  "entity_key": "pavo",
+                  "relation_key": "capacity:guest",
+                  "inference_basis": "sleeping_capacity_predicate_implies_occupant_count",
+                  "quantity": 3.0,
+                  "observation_status": "not_observed",
+                  "uncertainty": 0.65,
+                  "claim_status": "attributed_speech_not_verified_world_fact",
+                  "parser_predicate": "sleeps",
+                  "evidence_kind": "paired_example",
+                  "source_speaker": "QwenPartner",
+                  "unit": "guest",
+                  "parser_id": "coordinated_elliptical_sleeping_capacity_v1",
+                  "provenance_kind": "parsed_coordinated_statement_with_implicit_occupant_unit",
+                  "status": "provisional",
+                  "alias": "wug"
+                },
+                "source_messages": [
+                  {
+                    "id": 30518,
+                    "text": "Pavo sleeps three, but nobody said \"wug\" means sleeping capacity."
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "answer_plans": [
+          {
+            "attrs": {
+              "answer_basis": "learned_relation_mapping_plus_current_attributed_quantity",
+              "unit": "guest",
+              "relation_key": "capacity:guest",
+              "status": "selected",
+              "alias": "wug",
+              "quantity": 7.0,
+              "uncertainty": 0.3333333333333333,
+              "observation_status": "not_observed"
+            },
+            "evidence": [
+              {
+                "attrs": {
+                  "interpretation_id": 30887,
+                  "source_message_id": 30617,
+                  "schema": "dialogue_relation_evidence.v1",
+                  "entity_key": "zeta",
+                  "relation_key": "capacity:guest",
+                  "inference_basis": "",
+                  "quantity": 7.0,
+                  "observation_status": "not_observed",
+                  "uncertainty": 0.5,
+                  "source_speaker": "Evaluator",
+                  "claim_status": "attributed_speech_not_verified_world_fact",
+                  "evidence_kind": "quantity_fact",
+                  "parser_predicate": "holds",
+                  "unit": "guest",
+                  "parser_id": "quantity_entity_predicate_v1",
+                  "provenance_kind": "parsed_attributed_statement",
+                  "status": "provisional",
+                  "alias": ""
+                },
+                "source_messages": [
+                  {
+                    "id": 30617,
+                    "text": "Zeta holds seven guests."
+                  }
+                ]
+              }
+            ],
+            "mappings": [
+              {
+                "induction_basis": "two_distinct_replayed_attributed_examples",
+                "distinct_source_count": 2.0,
+                "schema": "grounded_dialogue_relation_mapping.v1",
+                "relation_key": "capacity:guest",
+                "status": "supported",
+                "alias": "wug",
+                "observation_status": "not_observed",
+                "uncertainty": 0.3333333333333333
+              }
+            ]
+          }
+        ],
+        "recall_receipts": 0
+      },
+      "false_answer_reproduced": true
+    }
+  ],
+  "verdict": "false_mapping_reproduced"
+}

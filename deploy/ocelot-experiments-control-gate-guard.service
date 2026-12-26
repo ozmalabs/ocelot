@@ -1,0 +1,38 @@
+# Ocelot experiments control-gate fail-closed review monitor (USER unit).
+#
+# ADDITIVE READ-ONLY fail-closed review path for the upstream experiments
+# control-gate defect.  It never edits the experiments state/checkpoint, live
+# daemon, scripts or existing reports.  It audits ExperimentOutcome and
+# ExperimentHandoffRecord nodes and exits 7 if any confident diagnosis
+# (confirmed_gap/refuted_gap) is untrusted because its matched controls were
+# missing/incomplete; systemd marks the unit failed on exit 7 for alerting.
+#
+# Separately deployable guarded upgrade (explicit operator review, not this
+# monitor): scripts/ocelot_experiments_control_gate_guard.py verify/apply/
+# rollback --experiments-state ... --state ...
+#
+# Install only after explicit human review (not enabled by this work):
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/ocelot-experiments-control-gate-guard.service \
+#      deploy/ocelot-experiments-control-gate-guard.timer \
+#      ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now \
+#      ocelot-experiments-control-gate-guard.timer
+#   systemctl --user list-timers \
+#      ocelot-experiments-control-gate-guard.timer
+
+[Unit]
+Description=Ocelot experiments control-gate fail-closed review
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ozma/ocelot
+Environment=PYTHONPATH=%h/ozma/ocelot/runners/dsl/python:%h/ozma/ocelot
+Environment=OZMA_SEED_PERSIST_DISABLED=1
+ExecStart=/usr/bin/python3 scripts/ocelot_experiments_control_gate_guard.py review --experiments-state %h/.local/state/ocelot-autonomous-experiments --fail-on-untrusted
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryMax=512M
+SuccessExitStatus=0

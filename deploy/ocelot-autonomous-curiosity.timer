@@ -1,0 +1,24 @@
+# Periodic autonomous curiosity investigation (USER timer).
+#
+# While conversation is idle, checks the read-only daemon concern backlog and
+# the independent worker's verified checkpoints in disposable forks.  Selects
+# at most one supported gap per bounded run; idle/repeat runs do not commit or
+# grow the graph.  Respects its own STOP and the worker STOP.
+#
+# Enable after explicit review:
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-autonomous-curiosity.timer
+#   systemctl --user list-timers ocelot-autonomous-curiosity.timer
+
+[Unit]
+Description=Run Ocelot autonomous curiosity investigator periodically
+
+[Timer]
+OnBootSec=35s
+OnUnitActiveSec=20s
+AccuracySec=2s
+Persistent=true
+Unit=ocelot-autonomous-curiosity.service
+
+[Install]
+WantedBy=timers.target

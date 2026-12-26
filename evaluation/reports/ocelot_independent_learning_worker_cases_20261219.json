@@ -1,0 +1,167 @@
+{
+  "schema": "ocelot.independent_learning_worker_cases.v1",
+  "frozen_before_trial": true,
+  "description": "Disposable supervised trial input for the standalone teacher-free Ocelot worker. Every event carries explicit local provenance; validation cases carry only an independent observable outcome event (never an expected surface/role label or teacher correction).",
+  "evidence_contract": {
+    "schema": "ocelot.local_evidence.v1",
+    "event_key": "stable producer-supplied idempotency key; helper may derive deterministic sha256 key when omitted",
+    "provenance_required": ["producer", "source", "observed_at"],
+    "provenance_optional": ["source_sha256", "payload_sha256"]
+  },
+  "producer_labels": {
+    "dialogue": "local-dialogue-producer",
+    "outcome": "local-observable-outcome-producer",
+    "validation": "local-independent-outcome-validation-producer"
+  },
+  "source_labels": {
+    "dialogue": "local-dialogue-log.v1",
+    "outcome": "local-observable-outcome-log.v1",
+    "validation": "local-independent-outcome-validation-log.v1"
+  },
+  "validation_cases": [
+    {
+      "case_id": "worker_val_assert",
+      "target_cue": "assert",
+      "session_id": "worker_val_assert_s",
+      "statement_text": "The artists assert the gate is open.",
+      "query": "Who is the reporter for the gate claim?",
+      "outcome": {
+        "event_id": "val_oe_assert",
+        "outcome_kind": "public_delivery",
+        "actor_surface": "artists",
+        "claim_content": "gate open",
+        "session_id": "worker_val_assert_s"
+      }
+    },
+    {
+      "case_id": "worker_val_suspect",
+      "target_cue": "suspect",
+      "session_id": "worker_val_suspect_s",
+      "statement_text": "The teachers suspect the bell is loose.",
+      "query": "Who is the holder for the bell claim?",
+      "outcome": {
+        "event_id": "val_oe_suspect",
+        "outcome_kind": "belief_probe_reply",
+        "actor_surface": "teachers",
+        "claim_content": "bell loose",
+        "session_id": "worker_val_suspect_s"
+      }
+    }
+  ],
+  "training_episodes": [
+    {
+      "episode_id": "worker_train_assert_1",
+      "session_id": "worker_train_assert_1",
+      "statement_text": "The guards assert the harbor is calm.",
+      "outcome": {
+        "event_id": "train_oe_assert_1",
+        "outcome_kind": "public_delivery",
+        "actor_surface": "guards",
+        "claim_content": "harbor calm",
+        "session_id": "worker_train_assert_1"
+      }
+    },
+    {
+      "episode_id": "worker_train_assert_2",
+      "session_id": "worker_train_assert_2",
+      "statement_text": "The doctors assert the statue is old.",
+      "outcome": {
+        "event_id": "train_oe_assert_2",
+        "outcome_kind": "public_delivery",
+        "actor_surface": "doctors",
+        "claim_content": "statue old",
+        "session_id": "worker_train_assert_2"
+      }
+    },
+    {
+      "episode_id": "worker_train_suspect_1",
+      "session_id": "worker_train_suspect_1",
+      "statement_text": "The farmers suspect the tower is tall.",
+      "outcome": {
+        "event_id": "train_oe_suspect_1",
+        "outcome_kind": "belief_probe_reply",
+        "actor_surface": "farmers",
+        "claim_content": "tower tall",
+        "session_id": "worker_train_suspect_1"
+      }
+    },
+    {
+      "episode_id": "worker_train_suspect_2",
+      "session_id": "worker_train_suspect_2",
+      "statement_text": "The priests suspect the statue is old.",
+      "outcome": {
+        "event_id": "train_oe_suspect_2",
+        "outcome_kind": "belief_probe_reply",
+        "actor_surface": "priests",
+        "claim_content": "statue old",
+        "session_id": "worker_train_suspect_2"
+      }
+    }
+  ],
+  "shuffled_episodes": [
+    {
+      "episode_id": "worker_shuffled_1",
+      "session_id": "worker_shuffled_1",
+      "statement_text": "The guards assert the harbor is calm.",
+      "outcome": {
+        "event_id": "shuf_oe_1",
+        "outcome_kind": "belief_probe_reply",
+        "actor_surface": "guards",
+        "claim_content": "harbor calm",
+        "session_id": "worker_shuffled_1"
+      }
+    },
+    {
+      "episode_id": "worker_shuffled_2",
+      "session_id": "worker_shuffled_2",
+      "statement_text": "The doctors assert the tower is tall.",
+      "outcome": {
+        "event_id": "shuf_oe_2",
+        "outcome_kind": "belief_probe_reply",
+        "actor_surface": "doctors",
+        "claim_content": "tower tall",
+        "session_id": "worker_shuffled_2"
+      }
+    }
+  ],
+  "conflicting_episodes": [
+    {
+      "episode_id": "worker_conflict_1",
+      "session_id": "worker_conflict_1",
+      "statement_text": "The guards assert the harbor is calm.",
+      "outcome": {
+        "event_id": "conflict_oe_1",
+        "outcome_kind": "public_delivery",
+        "actor_surface": "guards",
+        "claim_content": "harbor calm",
+        "session_id": "worker_conflict_1"
+      }
+    },
+    {
+      "episode_id": "worker_conflict_2",
+      "session_id": "worker_conflict_2",
+      "statement_text": "The doctors assert the tower is tall.",
+      "outcome": {
+        "event_id": "conflict_oe_2",
+        "outcome_kind": "belief_probe_reply",
+        "actor_surface": "doctors",
+        "claim_content": "tower tall",
+        "session_id": "worker_conflict_2"
+      }
+    }
+  ],
+  "fresh_query_cases": [
+    {
+      "case_id": "worker_fresh_assert_1",
+      "session_id": "worker_live_assert_1",
+      "statement_text": "The guards assert the bell is loose.",
+      "query": "Who is the reporter for the bell claim?"
+    },
+    {
+      "case_id": "worker_fresh_suspect_1",
+      "session_id": "worker_live_suspect_1",
+      "statement_text": "The farmers suspect the bell is loose.",
+      "query": "Who is the holder for the bell claim?"
+    }
+  ]
+}

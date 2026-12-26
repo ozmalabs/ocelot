@@ -1,0 +1,12 @@
+{
+  "schema": "qwen_persistent_thinks_transfer.v1",
+  "frozen_at": "2026-12-17",
+  "purpose": "Independent Qwen-free transfer/control checks for a participant-scoped think construction induced only after the dialogue pilot.",
+  "cases": [
+    {"id":"heldout_new_holder_new_content","text":"Mira thinks that the library branch opens in spring.","expected_commitment":"belief","expected_holder":"Mira","expected_content_contains":"library branch opens in spring","control":"positive_transfer"},
+    {"id":"negative_plain_assertion","text":"The library branch opens in spring.","expected_commitment":"assertion","expected_holder":"speaker","control":"no_operator"},
+    {"id":"negative_doubt_operator","text":"Mira doubts that the library branch opens in spring.","expected_commitment":"uncertainty","expected_holder":"Mira","control":"different_operator"},
+    {"id":"negative_denied_thought","text":"Mira does not think that the library branch opens in spring.","expected_commitment":"denial","expected_holder":"speaker","control":"negated_operator_scope"},
+    {"id":"positive_second_transfer","text":"Tomas thinks the community workshop starts at noon.","expected_commitment":"belief","expected_holder":"Tomas","expected_content_contains":"community workshop starts at noon","control":"new_holder_new_content"}
+  ]
+}

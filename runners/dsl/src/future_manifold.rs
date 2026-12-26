@@ -16,17 +16,23 @@
 //! * `episode.future_manifold_bounds` — non-negative per-cell tolerance,
 //!   matching the observed prefix.  Missing bounds are unsupported rather
 //!   than guessed.
-//! * `source.future_manifold_widths` — optional additional predictive width,
-//!   same shape; this is the source's own tube, not a host-side margin.
+//! * `source.future_manifold_widths` — optional predictive half-widths of the
+//!   same shape. Absent means point predictions. The whole interval must fit
+//!   on each constrained side. A symmetric tie reports the upper escape.
 //! * `episode.future_manifold_ideal_effort` and
 //!   `source.future_manifold_effort` — optional dimensionless learned
 //!   normal-case and projected effort ratios. Domain adapters obtain the ratio
 //!   by dividing expenditure by a situated characteristic effort scale.
+//!   A matrix prediction may instead supply a flat vector of contributions
+//!   to the ratio, one per predicted row. The complete sum is compared.
 //!   Effort above the ideal is admissible only when
 //!   the candidate compresses represented time, width, or information loss.
 //!   The corresponding ideal/projected time and ideal width/information
 //!   fields are optional; absent effort evidence leaves this gate unsupported
-//!   rather than treating zero action as ideal.
+//!   rather than treating zero action as ideal. Generic policies do not require
+//!   the ratio; zero ideal means unlearned and permits a positive policy prior.
+//!   Path segments always require widths and unit-matched intervention vectors,
+//!   independent of this optional ratio. Malformed evidence invalidates support.
 //! * `policy.future_manifold_projection_budget` — maximum audited slices.
 //! * `policy.future_manifold_physical_horizon` — optional required final time.
 //! * `residual_N` reports signed excess in dimension N at the earliest
@@ -85,7 +91,11 @@ fn matrix(
     node: NodeID,
     key: &str,
 ) -> Option<Vec<Vec<f64>>> {
-    let rows = sequence(attr(graph, interner, node, key)?)?;
+    parse_matrix(attr(graph, interner, node, key)?)
+}
+
+fn parse_matrix(value: &Value) -> Option<Vec<Vec<f64>>> {
+    let rows = sequence(value)?;
     let mut out = Vec::with_capacity(rows.len());
     for row in rows {
         let cells = sequence(row)?;
@@ -96,6 +106,32 @@ fn matrix(
         out.push(parsed);
     }
     Some(out)
+}
+
+// Outer None is invalid; only Some(None) may receive a default.
+fn optional<T>(
+    value: Option<&Value>,
+    parse: impl FnOnce(&Value) -> Option<T>,
+) -> Option<Option<T>> {
+    match value {
+        None => Some(None),
+        Some(value) => parse(value).map(Some),
+    }
+}
+
+fn nonnegative(value: &Value) -> Option<f64> {
+    number(value).filter(|n| *n >= 0.0)
+}
+
+fn effort_sum(value: &Value, required_len: Option<usize>) -> Option<f64> {
+    let values = sequence(value)?;
+    if values.is_empty() || required_len.is_some_and(|len| len != values.len()) {
+        return None;
+    }
+    let total = values
+        .into_iter()
+        .try_fold(0.0, |total, amount| Some(total + nonnegative(amount)?))?;
+    total.is_finite().then_some(total)
 }
 
 fn scalar(graph: &TypedGraph, interner: &Interner, node: NodeID, key: &str) -> Option<f64> {
@@ -175,7 +211,7 @@ fn composed_plan_path(
     let effort_attr = interner.lookup("future_manifold_effort")?;
     let unit_attr = interner.lookup("intervention_unit")?;
     let expected_unit = match graph.node(candidate).attrs.get(&unit_attr)? {
-        Value::Str(unit) => *unit,
+        Value::Str(unit) if !interner.resolve(*unit).trim().is_empty() => *unit,
         _ => return None,
     };
 
@@ -230,20 +266,9 @@ fn composed_plan_path(
             return None;
         }
         crate::access_trace::note(2, transition.0, effort_attr.0, crate::access_trace::NO_ID);
-        let effort_values = sequence(graph.node(transition).attrs.get(&effort_attr)?)?;
-        let mut effort = 0.0;
-        let mut effort_valid = true;
-        for value in &effort_values {
-            let amount = number(value)?;
-            if amount < 0.0 || !amount.is_finite() {
-                effort_valid = false;
-                break;
-            }
-            effort += amount;
-        }
-        if !effort_valid || effort_values.is_empty() || !effort.is_finite() {
-            return None;
-        }
+        // A segment's physical intervention vector can describe several
+        // actuators and does not need one entry per time slice.
+        let effort = effort_sum(graph.node(transition).attrs.get(&effort_attr)?, None)?;
         segments.push((values, widths, duration, effort));
         cursor = parents[0];
     }
@@ -285,6 +310,19 @@ fn composed_plan_path(
     })
 }
 
+// Explicitly unsupported: returning None here could trigger a domain fallback.
+fn unsupported(name: &str) -> Value {
+    match name {
+        "snapshot" | "shape_snapshot" => {
+            let len = if name == "snapshot" { 6 } else { 21 };
+            Value::Tuple(std::sync::Arc::new(vec![Value::Float(0.0); len].into()))
+        }
+        "termination_code" => Value::Float(4.0),
+        "ambiguous_interval_count" => Value::Float(1.0),
+        _ => Value::Float(0.0),
+    }
+}
+
 /// Return a graph-native future-manifold field when the generic contract is
 /// present.  `None` means the caller should use its legacy/domain adapter.
 pub fn projection_field(
@@ -308,53 +346,91 @@ pub fn projection_field(
     };
     let name = interner.resolve(field);
     if has_path && composed.is_none() {
-        return Some(if name == "path_intervention" {
-            Value::Float(0.0)
-        } else if name == "shape_snapshot" {
-            Value::Tuple(std::sync::Arc::new(
-                (0..21)
-                    .map(|_| Value::Float(0.0))
-                    .collect::<Vec<_>>()
-                    .into(),
-            ))
-        } else {
-            Value::Float(match name {
-                "termination_code" => 4.0,
-                "ambiguous_interval_count" => 1.0,
-                _ => 0.0,
-            })
-        });
+        return Some(unsupported(name));
     }
-    let predicted = if let Some(path) = &composed {
-        path.values.clone()
-    } else {
-        matrix(graph, interner, candidate, "future_manifold_values")?
+    let input = |node, key| attr(graph, interner, node, key);
+    let values = input(candidate, "future_manifold_values");
+    let target = input(episode, "future_manifold_target");
+    let bounds = input(episode, "future_manifold_bounds");
+    if !has_path && values.is_none() && target.is_none() && bounds.is_none() {
+        return None;
+    }
+    // Once the generic contract is declared, a missing or malformed required
+    // matrix must not hand the same candidate to an unrelated domain model.
+    let (Some(predicted), Some(target), Some(bounds)) = (
+        match &composed {
+            Some(path) => Some(path.values.clone()),
+            None => values.and_then(parse_matrix),
+        },
+        target.and_then(parse_matrix),
+        bounds.and_then(parse_matrix),
+    ) else {
+        return Some(unsupported(name));
     };
-    let target = matrix(graph, interner, episode, "future_manifold_target")?;
-    let bounds = matrix(graph, interner, episode, "future_manifold_bounds")?;
     // Optional orientation of each manifold dimension.  Zero preserves the
     // original symmetric tube; +1 means that larger values preserve at least
     // as much future capacity, and -1 means that smaller values do.  This lets
     // a graph express a partial order (height/support versus load/time) without
     // inventing a scalar score or an arbitrary finite opposite bound.
-    let directions = matrix(graph, interner, episode, "future_manifold_directions");
+    let Some(directions) = optional(input(episode, "future_manifold_directions"), parse_matrix)
+    else {
+        return Some(unsupported(name));
+    };
     let widths = if let Some(path) = &composed {
         path.widths.clone()
     } else {
-        matrix(graph, interner, candidate, "future_manifold_widths").unwrap_or_else(|| {
-            vec![vec![0.0; predicted.first().map_or(0, Vec::len)]; predicted.len()]
-        })
+        match optional(input(candidate, "future_manifold_widths"), parse_matrix) {
+            Some(Some(widths)) => widths,
+            Some(None) => predicted.iter().map(|row| vec![0.0; row.len()]).collect(),
+            None => return Some(unsupported(name)),
+        }
     };
     let times = if let Some(path) = &composed {
         path.times.clone()
     } else {
-        time_coordinates(graph, interner, candidate, predicted.len())?
+        let Some(times) = time_coordinates(graph, interner, candidate, predicted.len()) else {
+            return Some(unsupported(name));
+        };
+        times
     };
+    let read = |node, key| optional(input(node, key), nonnegative);
+    let (
+        Some(physical),
+        Some(projected_effort),
+        Some(ideal),
+        Some(prior),
+        Some(ideal_time),
+        Some(completion_time),
+        Some(ideal_width),
+        Some(ideal_loss),
+        Some(explicit_compression),
+    ) = (
+        read(policy, "future_manifold_physical_horizon"),
+        optional(
+            input(candidate, "future_manifold_effort"),
+            |value| match value {
+                Value::List(_) | Value::Tuple(_) if !has_path => {
+                    effort_sum(value, Some(predicted.len()))
+                }
+                _ => nonnegative(value),
+            },
+        ),
+        read(episode, "future_manifold_ideal_effort"),
+        read(policy, "future_manifold_ideal_effort_prior"),
+        read(episode, "future_manifold_ideal_completion_time"),
+        read(candidate, "future_manifold_completion_time"),
+        read(episode, "future_manifold_ideal_width"),
+        read(episode, "future_manifold_ideal_information_loss"),
+        read(candidate, "future_manifold_information_compression"),
+    )
+    else {
+        return Some(unsupported(name));
+    };
+    let ideal_effort = ideal.filter(|v| *v > 0.0).or(prior.filter(|v| *v > 0.0));
     let budget_raw =
         scalar(graph, interner, policy, "future_manifold_projection_budget").unwrap_or(0.0);
     let budget = budget_raw.round() as usize;
-    let physical_raw =
-        scalar(graph, interner, policy, "future_manifold_physical_horizon").unwrap_or(0.0);
+    let physical_raw = physical.unwrap_or(0.0);
     let requested_horizon = if physical_raw > 0.0 {
         physical_raw.round() as usize
     } else {
@@ -374,7 +450,7 @@ pub fn projection_field(
         && target.len() >= requested_horizon
         && times.last().copied().unwrap_or(0) >= requested_horizon
         && bounds.len() >= requested_horizon
-        && widths.len() >= requested_horizon
+        && widths.len() == predicted.len()
         && flat_shape(&predicted).is_some()
         && flat_shape(&target).is_some()
         && flat_shape(&bounds).is_some()
@@ -409,8 +485,7 @@ pub fn projection_field(
         let dims = predicted[0].len();
         // APERTURE, at the manifold. `policy.future_manifold_resolved_dims` is a
         // per-dimension 0/1 mask of what this observer can actually resolve;
-        // absent, or the wrong length, means all dimensions resolve and the
-        // audit is byte-identical to before.
+        // only absence means all dimensions resolve.
         //
         // An unresolved dimension is not one that fails — it is one that cannot
         // be ASSESSED, which is precisely `information_loss`'s question. So the
@@ -418,11 +493,17 @@ pub fn projection_field(
         // one constant) and the manifold-level audit are the same limitation
         // expressed at two grains, and a narrow observer is measurably STUPID
         // here rather than merely coarse somewhere else.
-        let resolves = matrix(graph, interner, policy, "future_manifold_resolved_dims")
-            .and_then(|m| m.into_iter().next())
-            .filter(|row| row.len() == dims)
-            .map(|row| row.iter().map(|v| *v != 0.0).collect::<Vec<bool>>())
-            .unwrap_or_else(|| vec![true; dims]);
+        let resolves = match optional(input(policy, "future_manifold_resolved_dims"), parse_matrix)
+        {
+            Some(None) => vec![true; dims],
+            Some(Some(mask))
+                if flat_shape(&mask) == Some((1, dims))
+                    && mask[0].iter().all(|v| *v == 0.0 || *v == 1.0) =>
+            {
+                mask[0].iter().map(|v| *v == 1.0).collect()
+            }
+            _ => return Some(unsupported(name)),
+        };
         let mut assessed_cells = 0usize;
         retained_by_dim = resolves.clone();
         residual_shape = vec![vec![0.0; dims]; predicted.len()];
@@ -435,17 +516,22 @@ pub fn projection_field(
                 }
                 assessed_cells += 1;
                 let delta = predicted[t][d] - target[t][d];
-                let allowed = bounds[t][d] + widths[t][d];
                 let direction = directions.as_ref().map_or(0.0, |values| values[t][d]);
-                let excess = if direction > 0.0 {
-                    -delta - allowed
-                } else if direction < 0.0 {
-                    delta - allowed
+                // +1 constrains only the lower endpoint; -1 only the upper.
+                // In a symmetric cell use the farther endpoint (upper on ties).
+                let lower = direction > 0.0 || (direction == 0.0 && delta < 0.0);
+                let offset = if lower { -delta } else { delta };
+                // Subtract the bound from the larger addend first so even a
+                // tiny width at the limit (or offset at full width) survives.
+                let radius = widths[t][d];
+                let bound = bounds[t][d];
+                let excess = if offset >= radius {
+                    (offset - bound) + radius
                 } else {
-                    delta.abs() - allowed
+                    (radius - bound) + offset
                 };
                 if excess > 0.0 {
-                    residual_shape[t][d] = delta.signum() * excess;
+                    residual_shape[t][d] = if lower { -excess } else { excess };
                     retained_by_dim[d] = false;
                     loss += 1.0;
                     if earliest_decisive_tick == 0.0 {
@@ -516,69 +602,18 @@ pub fn projection_field(
     let budget = budget as f64;
     let anchor_count = audited as f64;
     let maximum_enclosure_width = widths.iter().flatten().copied().fold(0.0, f64::max);
-    let projected_effort = scalar(graph, interner, candidate, "future_manifold_effort");
-    let ideal_effort = scalar(graph, interner, episode, "future_manifold_ideal_effort")
-        .filter(|ideal| ideal.is_finite() && *ideal > 0.0)
-        .or_else(|| {
-            scalar(
-                graph,
-                interner,
-                policy,
-                "future_manifold_ideal_effort_prior",
-            )
-            .filter(|ideal| ideal.is_finite() && *ideal > 0.0)
-        });
-    let effort_supported = matches!(
-        (projected_effort, ideal_effort),
-        (Some(projected), Some(ideal))
-            if projected.is_finite() && ideal.is_finite()
-                && projected >= 0.0 && ideal > 0.0
-    );
-    let effort_residual = if effort_supported {
-        (projected_effort.unwrap_or(0.0) - ideal_effort.unwrap_or(0.0)).max(0.0)
-    } else {
-        0.0
-    };
-    let time_compression = match (
-        scalar(
-            graph,
-            interner,
-            episode,
-            "future_manifold_ideal_completion_time",
-        ),
-        scalar(
-            graph,
-            interner,
-            candidate,
-            "future_manifold_completion_time",
-        ),
-    ) {
-        (Some(ideal), Some(projected))
-            if ideal.is_finite() && projected.is_finite() && ideal >= 0.0 && projected >= 0.0 =>
-        {
-            (ideal - projected).max(0.0)
-        }
-        _ => 0.0,
-    };
-    let width_compression = scalar(graph, interner, episode, "future_manifold_ideal_width")
-        .filter(|ideal| ideal.is_finite() && *ideal >= 0.0)
-        .map_or(0.0, |ideal| (ideal - maximum_enclosure_width).max(0.0));
-    let inferred_information_compression = scalar(
-        graph,
-        interner,
-        episode,
-        "future_manifold_ideal_information_loss",
-    )
-    .filter(|ideal| ideal.is_finite() && *ideal >= 0.0)
-    .map_or(0.0, |ideal| (ideal - information_loss).max(0.0));
-    let explicit_information_compression = scalar(
-        graph,
-        interner,
-        candidate,
-        "future_manifold_information_compression",
-    )
-    .filter(|compression| compression.is_finite() && *compression >= 0.0)
-    .unwrap_or(0.0);
+    let effort_supported = projected_effort.is_some() && ideal_effort.is_some();
+    let effort_residual = projected_effort
+        .zip(ideal_effort)
+        .map_or(0.0, |(projected, ideal)| (projected - ideal).max(0.0));
+    let time_compression = ideal_time
+        .zip(completion_time)
+        .map_or(0.0, |(ideal, projected)| (ideal - projected).max(0.0));
+    let width_compression =
+        ideal_width.map_or(0.0, |ideal| (ideal - maximum_enclosure_width).max(0.0));
+    let inferred_information_compression =
+        ideal_loss.map_or(0.0, |ideal| (ideal - information_loss).max(0.0));
+    let explicit_information_compression = explicit_compression.unwrap_or(0.0);
     let information_compression =
         inferred_information_compression.max(explicit_information_compression);
     // These are unlike dimensions.  Preserve the triangle instead of
@@ -622,7 +657,7 @@ pub fn projection_field(
                 decisive_row
                     .and_then(|row| Some((bounds.get(row)?, widths.get(row)?)))
                     .and_then(|(bound_row, width_row)| {
-                        Some(*bound_row.get(dimension)? + *width_row.get(dimension)?)
+                        Some(*bound_row.get(dimension)? - *width_row.get(dimension)?)
                     })
                     .unwrap_or(0.0),
             );
@@ -1117,17 +1152,16 @@ where
         .map(|candidate| {
             let snapshot = snapshot(*candidate)?;
             let fields = sequence(&snapshot)?;
-            let support = number(fields.first()?)? != 0.0;
-            let resolved = number(fields.get(1)?)? != 0.0;
-            let loss = number(fields.get(2)?)?;
-            let effort_supported = fields
-                .get(4)
-                .and_then(|value| number(value))
-                .is_some_and(|value| value != 0.0);
-            let effort_authorized = fields
-                .get(5)
-                .and_then(|value| number(value))
-                .is_some_and(|value| value != 0.0);
+            let flag = |v: &Value| match number(v)? {
+                0.0 => Some(false),
+                1.0 => Some(true),
+                _ => None,
+            };
+            let support = flag(fields.first()?)?;
+            let resolved = flag(fields.get(1)?)?;
+            let loss = nonnegative(fields.get(2)?)?;
+            let effort_supported = optional(fields.get(4).copied(), flag)?.unwrap_or(false);
+            let effort_authorized = optional(fields.get(5).copied(), flag)?.unwrap_or(false);
             if !support {
                 return None;
             }
@@ -1136,10 +1170,12 @@ where
                 candidate: *candidate,
                 established,
                 feasible: established && loss == 0.0 && (!effort_supported || effort_authorized),
-                intervention: scalar(graph, interner, *candidate, "intervention"),
-                goal_rank: scalar(graph, interner, *candidate, "goal_rank"),
-                withheld: scalar(graph, interner, *candidate, "withheld")
-                    .map(|v| v != 0.0)
+                intervention: optional(
+                    attr(graph, interner, *candidate, "intervention"),
+                    nonnegative,
+                )?,
+                goal_rank: optional(attr(graph, interner, *candidate, "goal_rank"), number)?,
+                withheld: optional(attr(graph, interner, *candidate, "withheld"), flag)?
                     .unwrap_or(false),
             })
         })
@@ -1569,6 +1605,201 @@ mod feasible_selection_tests {
                 .unwrap();
         }
         (graph, interner, episode, policy, candidate)
+    }
+
+    // Return the owner of the final prediction as well as the candidate. A path
+    // audits two preceding ticks, while the direct matrix audits just one.
+    fn containment_fixture(path: bool) -> (TypedGraph, Interner, NodeID, NodeID, NodeID, NodeID) {
+        let (mut g, mut i, ep, pol, candidate, owner) = if path {
+            let (g, i, ep, pol, c) = path_projection_fixture(&[1.0, 2.0]);
+            let last = g.neighbours(c, i.lookup("has_terminal_path_arrival"))[0];
+            let segment = g.neighbours(last, i.lookup("via_transition"))[0];
+            (g, i, ep, pol, c, segment)
+        } else {
+            let (mut g, mut i, ep, pol, c, _) = bench();
+            set(&mut g, &mut i, pol, "future_manifold_physical_horizon", 1.0);
+            set(
+                &mut g,
+                &mut i,
+                pol,
+                "future_manifold_projection_budget",
+                1.0,
+            );
+            g.set_node_attr(
+                c,
+                i.intern("future_manifold_values"),
+                matrix_value(&[&[0.0]]),
+            );
+            (g, i, ep, pol, c, c)
+        };
+        set(&mut g, &mut i, candidate, "intervention", 1.0);
+        (g, i, ep, pol, candidate, owner)
+    }
+
+    #[test]
+    fn widening_cannot_restore_containment_on_either_side_or_across_segments() {
+        for path in [false, true] {
+            let (mut g, mut i, ep, pol, c, owner) = containment_fixture(path);
+            let tick = if path { 3 } else { 1 };
+            let residual = i.intern(&format!("shape_residual_{tick}_0"));
+            let decisive = i.intern("earliest_decisive_tick");
+            for direction in [-1, 0, 1] {
+                let row = [direction as f64];
+                g.set_node_attr(
+                    ep,
+                    i.intern("future_manifold_directions"),
+                    matrix_value(&vec![&row[..]; tick]),
+                );
+                for center in [-2.0, -0.5, 0.0, 0.5, 2.0] {
+                    g.set_node_attr(
+                        owner,
+                        i.intern("future_manifold_values"),
+                        matrix_value(&[&[center]]),
+                    );
+                    let mut escaped = false;
+                    for radius in [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0] {
+                        g.set_node_attr(
+                            owner,
+                            i.intern("future_manifold_widths"),
+                            matrix_value(&[&[radius]]),
+                        );
+                        // Independent oracle: clip the two endpoints separately.
+                        let below = if direction < 0 {
+                            0.0
+                        } else {
+                            (-1.0 - (center - radius)).max(0.0)
+                        };
+                        let above = if direction > 0 {
+                            0.0
+                        } else {
+                            (center + radius - 1.0).max(0.0)
+                        };
+                        let expected = if below > above { -below } else { above };
+                        let selected = feasible_selection(&g, &mut i, ep, pol, &[c])
+                            .unwrap()
+                            .selected;
+                        assert!(!escaped || selected.is_empty());
+                        assert_eq!(selected.is_empty(), expected != 0.0);
+                        escaped = selected.is_empty();
+                        let field = |key| projection_field(&g, &i, ep, pol, c, None, key).unwrap();
+                        assert_eq!(field(residual), Value::Float(expected));
+                        assert_eq!(
+                            field(decisive),
+                            Value::Float(if escaped { tick as f64 } else { 0.0 })
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn unequal_lower_and_upper_limits_preserve_the_escaping_side() {
+        let (mut g, mut i, ep, pol, c, _) = containment_fixture(false);
+        // Two one-sided cells encode [-1, 2] for the same prediction.
+        for (node, key, row) in [
+            (ep, "future_manifold_target", [0.0, 0.0]),
+            (ep, "future_manifold_bounds", [1.0, 2.0]),
+            (ep, "future_manifold_directions", [1.0, -1.0]),
+            (c, "future_manifold_values", [0.0, 0.0]),
+            (c, "future_manifold_widths", [3.0, 3.0]),
+        ] {
+            g.set_node_attr(node, i.intern(key), matrix_value(&[&row]));
+        }
+        let key = i.intern("shape_snapshot");
+        let report = projection_field(&g, &i, ep, pol, c, None, key).unwrap();
+        let fields = sequence(&report).unwrap();
+        assert_eq!(fields[2], &Value::Float(2.0));
+        assert_eq!(fields[7], &Value::Float(-2.0));
+        assert_eq!(fields[8], &Value::Float(1.0));
+        assert_eq!(fields[14], &Value::Float(-2.0));
+        assert_eq!(fields[15], &Value::Float(-1.0));
+    }
+
+    #[test]
+    fn malformed_evidence_never_gets_absence_defaults_on_matrix_or_path() {
+        for path in [false, true] {
+            for malformed in [
+                Value::Float(-1.0),
+                Value::Float(f64::NAN),
+                Value::Float(f64::INFINITY),
+                Value::None,
+            ] {
+                let (mut g, mut i, ep, pol, c, owner) = containment_fixture(path);
+                let bad = if matches!(malformed, Value::None) {
+                    Value::Str(i.intern("unknown"))
+                } else {
+                    malformed
+                };
+                set(&mut g, &mut i, ep, "future_manifold_ideal_effort", 1.0);
+                assert_eq!(
+                    feasible_selection(&g, &mut i, ep, pol, &[c])
+                        .unwrap()
+                        .selected,
+                    vec![c]
+                );
+                set(&mut g, &mut i, c, "future_manifold_effort", 2.0);
+                assert!(feasible_selection(&g, &mut i, ep, pol, &[c])
+                    .unwrap()
+                    .selected
+                    .is_empty());
+                set(&mut g, &mut i, c, "future_manifold_effort", 1.0);
+                let tuple = |v| Value::Tuple(std::sync::Arc::new(smallvec::smallvec![v]));
+                let mut cases = vec![
+                    (owner, "future_manifold_widths", tuple(tuple(bad.clone()))),
+                    (owner, "future_manifold_widths", value_list(&[2.0])),
+                    (c, "future_manifold_effort", bad.clone()),
+                    (ep, "future_manifold_ideal_effort", bad.clone()),
+                    (pol, "future_manifold_ideal_effort_prior", bad.clone()),
+                    (pol, "future_manifold_physical_horizon", bad.clone()),
+                    (ep, "future_manifold_directions", bad.clone()),
+                    (
+                        pol,
+                        "future_manifold_resolved_dims",
+                        tuple(tuple(bad.clone())),
+                    ),
+                    (c, "future_manifold_completion_time", bad.clone()),
+                    (c, "future_manifold_information_compression", bad.clone()),
+                    (ep, "future_manifold_ideal_width", bad.clone()),
+                    (ep, "future_manifold_ideal_completion_time", bad.clone()),
+                    (ep, "future_manifold_ideal_information_loss", bad.clone()),
+                ];
+                if path {
+                    cases.push((owner, "future_manifold_effort", tuple(bad)));
+                }
+                let snapshot = i.intern("snapshot");
+                for (node, key, value) in cases {
+                    let mut invalid = g.clone();
+                    invalid.set_node_attr(node, i.intern(key), value);
+                    let report =
+                        projection_field(&invalid, &i, ep, pol, c, None, snapshot).unwrap();
+                    assert_eq!(sequence(&report).unwrap()[0], &Value::Float(0.0), "{key}");
+                    assert!(
+                        feasible_selection(&invalid, &mut i, ep, pol, &[c]).is_none(),
+                        "{key}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn generic_effort_does_not_treat_bad_rows_as_an_absent_ratio() {
+        let (mut g, mut i, ep, pol, candidate, _) = containment_fixture(false);
+        set(&mut g, &mut i, ep, "future_manifold_ideal_effort", 1.0);
+        let key = i.intern("future_manifold_effort");
+        let snapshot = i.intern("snapshot");
+        for effort in [&[][..], &[0.0, 0.0], &[f64::INFINITY], &[f64::NAN], &[-0.5]] {
+            g.set_node_attr(candidate, key, value_list(effort));
+            let report = projection_field(&g, &i, ep, pol, candidate, None, snapshot).unwrap();
+            assert_eq!(sequence(&report).unwrap()[0], &Value::Float(0.0));
+            assert!(feasible_selection(&g, &mut i, ep, pol, &[candidate]).is_none());
+        }
+        for (effort, admitted) in [(0.25, true), (1.0, true), (1.25, false)] {
+            g.set_node_attr(candidate, key, value_list(&[effort]));
+            let selection = feasible_selection(&g, &mut i, ep, pol, &[candidate]).unwrap();
+            assert_eq!(!selection.selected.is_empty(), admitted);
+        }
     }
 
     #[test]
@@ -2020,22 +2251,16 @@ mod feasible_selection_tests {
     }
 
     #[test]
-    fn a_wrong_length_mask_is_ignored_rather_than_half_applied() {
-        // Fail SAFE, not closed, and deliberately: a malformed mask must not
-        // silently blind one dimension. Length is the only thing that can be
-        // checked here, so it is.
+    fn a_wrong_length_mask_cannot_claim_full_resolution() {
         let (mut g, mut i, ep, pol, held, esc) = bench();
-        let before = reachable_deformation_set(&g, &mut i, ep, pol, &[held, esc]);
+        set(&mut g, &mut i, held, "intervention", 1.0);
         let mask = i.intern("future_manifold_resolved_dims");
         let row: smallvec::SmallVec<[Value; 4]> =
             smallvec::smallvec![Value::Float(0.0), Value::Float(0.0)];
         let outer: smallvec::SmallVec<[Value; 4]> =
             smallvec::smallvec![Value::Tuple(std::sync::Arc::new(row))];
         g.set_node_attr(pol, mask, Value::Tuple(std::sync::Arc::new(outer)));
-        assert_eq!(
-            before,
-            reachable_deformation_set(&g, &mut i, ep, pol, &[held, esc])
-        );
+        assert!(feasible_selection(&g, &mut i, ep, pol, &[held, esc]).is_none());
     }
 
     #[test]

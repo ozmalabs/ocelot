@@ -1,6 +1,6 @@
 {
   "id": "conversation_reply",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "depends_on": ["intent"],
   "description": "Turn-taking reply faculty as graph data: when an inbound Message's Intent expects a response (an adjacency pair, e.g. greeting->greeting, question->answer) and the Message hasn't been responded to yet, construct the agent's outbound second-pair-part Message carrying that speech act and a responds_to edge. The DECISION to reply is this RewriteRule; surface realization (rendering the reply's content) is separate.",
   "nodes": [],
@@ -44,6 +44,87 @@
         ["add_edge", "agent", "sent", "reply"],
         ["set_attr", "m", "adjacency_replied_act", {"__term__": {"type": "Attr", "node": {"type": "Var", "name": "r"}, "key": "name"}}]
       ]
+    },
+    {
+      "name": "graph_native_conversation_task_outcome",
+      "area": "executive",
+      "order": 0,
+      "latency_class": "soft_realtime",
+      "match": [["agent", "received", "message"]],
+      "where": {
+        "type": "And",
+        "items": [
+          {
+            "type": "Eq",
+            "a": {"type": "Attr", "node": {"type": "Var", "name": "message"}, "key": "from"},
+            "b": {"type": "Lit", "value": "interlocutor"}
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Eq",
+              "a": {"type": "Attr", "node": {"type": "Var", "name": "message"}, "key": "conversation_task_plan_minted"},
+              "b": {"type": "Lit", "value": true}
+            }
+          },
+          {
+            "type": "Eq",
+            "a": {
+              "type": "UseTool",
+              "tool": "conversation_task_match",
+              "args": [
+                {"type": "Attr", "node": {"type": "Var", "name": "message"}, "key": "text"},
+                {"type": "Attr", "node": {"type": "Pick", "source": {"type": "Neighbours", "node": {"type": "Var", "name": "message"}, "edge_type": "follows_turn"}}, "key": "text"}
+              ]
+            },
+            "b": {"type": "Lit", "value": true}
+          }
+        ]
+      },
+      "effects": [
+        ["set_attr", "message", "conversation_task_plan_minted", true],
+        [
+          "add_node",
+          "plan",
+          "ConversationTaskOperationPlan",
+          {
+            "operation": "graph_native_bounded_conversation_tasks",
+            "plan_json": {"__term__": {"type": "UseTool", "tool": "conversation_task_plan", "args": [
+              {"type": "Attr", "node": {"type": "Var", "name": "message"}, "key": "text"},
+              {"type": "Attr", "node": {"type": "Pick", "source": {"type": "Neighbours", "node": {"type": "Var", "name": "message"}, "edge_type": "follows_turn"}}, "key": "text"}
+            ]}},
+            "provenance": "current_turn_and_linked_follows_turn"
+          }
+        ],
+        ["set_attr", "plan", "reply", {"__term__": {
+          "type": "DictGet",
+          "dict": {"type": "FromJsonString", "text": {"type": "Attr", "node": {"type": "Var", "name": "plan"}, "key": "plan_json"}},
+          "key": {"type": "Lit", "value": "reply"}
+        }}],
+        ["set_attr", "plan", "status", {"__term__": {
+          "type": "DictGet",
+          "dict": {"type": "FromJsonString", "text": {"type": "Attr", "node": {"type": "Var", "name": "plan"}, "key": "plan_json"}},
+          "key": {"type": "Lit", "value": "status"}
+        }}],
+        ["set_attr", "plan", "reply_force", {"__term__": {
+          "type": "DictGet",
+          "dict": {"type": "FromJsonString", "text": {"type": "Attr", "node": {"type": "Var", "name": "plan"}, "key": "plan_json"}},
+          "key": {"type": "Lit", "value": "reply_force"}
+        }}],
+        ["add_edge", "message", "has_conversation_task_plan", "plan"]
+      ]
+    },
+    {
+      "name": "defer_conversation_task_to_selected_repair",
+      "comment": "Interpretation may settle after a task was recognized. Keep its observation for audit but give the turn's existing repair selection priority.",
+      "area": "executive",
+      "latency_class": "soft_realtime",
+      "match": [["i", "interprets", "message"], ["message", "has_conversation_task_plan", "plan"]],
+      "where": {"type": "And", "items": [
+        {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "i"}, "key": "cognitive_disposition"}, "b": {"type": "Lit", "value": "repair"}},
+        {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "plan"}, "key": "status"}, "b": {"type": "Lit", "value": "deferred_to_repair"}}}
+      ]},
+      "effects": [["set_attr", "plan", "status", "deferred_to_repair"]]
     }
   ]
 }

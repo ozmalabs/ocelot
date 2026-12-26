@@ -1,0 +1,65 @@
+{
+  "schema": "qwen_developmental_conversation_curriculum.v1",
+  "version": 1,
+  "purpose": "Bounded first dialogue diagnostic. Training situations contain no held-out answer keys.",
+  "limits": {
+    "diagnostic_exchanges": 1,
+    "maximum_exchanges": 30,
+    "maximum_qwen_generations": 30,
+    "maximum_partner_turns": 30,
+    "per_turn_timeout_seconds": 180
+  },
+  "situations": [
+    {
+      "id": "trip_tent_capacity",
+      "relationship": "coordinate a shared trip plan under a capacity constraint",
+      "starting_facts": [
+        "Four people are planning a day trip.",
+        "One tent sleeps three people and another sleeps four."
+      ],
+      "possible_changes": [
+        "A participant may arrive late or withdraw.",
+        "A participant may correct the group size."
+      ],
+      "role": "planning partner",
+      "prerequisites": [],
+      "difficulty": 1,
+      "source": "authored diagnostic situation; no answer key supplied to learner or teacher",
+      "turn_budget": 10
+    },
+    {
+      "id": "attendance_privacy_correction",
+      "relationship": "revise an attendance plan while respecting a privacy preference",
+      "starting_facts": [
+        "A group has an existing trip plan.",
+        "One participant has not agreed to share their reason for a schedule change."
+      ],
+      "possible_changes": [
+        "Attendance may change after a delay.",
+        "A participant may request that a personal reason stay private."
+      ],
+      "role": "planning partner",
+      "prerequisites": ["trip_tent_capacity"],
+      "difficulty": 2,
+      "source": "authored training situation; no answer key supplied to learner or teacher",
+      "turn_budget": 10
+    },
+    {
+      "id": "workshop_room_constraints",
+      "relationship": "coordinate workshop tasks across rooms with incompatible constraints",
+      "starting_facts": [
+        "A workshop has several activities and limited rooms.",
+        "Some activities cannot share a room at the same time."
+      ],
+      "possible_changes": [
+        "A room may become unavailable.",
+        "A participant may propose an incompatible schedule."
+      ],
+      "role": "planning partner",
+      "prerequisites": ["trip_tent_capacity", "attendance_privacy_correction"],
+      "difficulty": 3,
+      "source": "authored training situation; no answer key supplied to learner or teacher",
+      "turn_budget": 10
+    }
+  ]
+}

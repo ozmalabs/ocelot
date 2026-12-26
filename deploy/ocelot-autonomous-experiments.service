@@ -1,0 +1,64 @@
+# Ocelot autonomous safe-experiment builder (USER unit, oneshot).
+#
+# ISOLATED MODULE — review the source-hashed trial report before enabling.
+# Owns only its own protected state directory (%S/ocelot-autonomous-experiments,
+# mode 0700).  Reads READ-ONLY:
+#   * %h/.local/state/ocelot-autonomous-curiosity (commit/checkpoint verified,
+#     pending observation requests projected; STOP respected)
+#   * %h/.local/state/ocelot-independent-worker (commit/checkpoint verified
+#     and copied to disposable forks inside this module's own state; STOP
+#     respected)
+#   * allowlisted source files in %h/ozma/ocelot for read-only source oracles
+# and emits provenance-bound handoff records only into its own state's outbox
+# (outbox/curiosity_observations.jsonl).  It never writes curiosity state,
+# worker state, daemon/Qwen state, checkpoints or STOP flags, uses no network,
+# teacher/model, host action or user-code execution.
+#
+# Install only after explicit human review (see docs/features/
+# OCELOT_AUTONOMOUS_EXPERIMENTS.md and
+# evaluation/reports/ocelot_autonomous_experiments_20261219.json):
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/ocelot-autonomous-experiments.service \
+#      deploy/ocelot-autonomous-experiments.timer ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-autonomous-experiments.timer
+#   systemctl --user list-timers ocelot-autonomous-experiments.timer
+#   journalctl --user -u ocelot-autonomous-experiments.service -n 50
+#
+# Privacy-safe status / health readback (counts/hashes/structural keys only):
+#   python3 scripts/ocelot_autonomous_experiments.py status \
+#     --state ~/.local/state/ocelot-autonomous-experiments --verify-load
+#
+# Fail-closed operator STOP (own state; also stops on worker or curiosity STOP):
+#   touch ~/.local/state/ocelot-autonomous-experiments/STOP
+#   rm -f ~/.local/state/ocelot-autonomous-experiments/STOP
+#
+# Verified rollback to a retained snapshot generation:
+#   python3 scripts/ocelot_autonomous_experiments.py rollback \
+#     --state ~/.local/state/ocelot-autonomous-experiments \
+#     --to-generation <N> --reason "operator rollback"
+#
+# Additive guarded handoff migration is an EXPLICIT reviewed operator step on
+# a COPY of curiosity state (never run by this timer, never on live state):
+#   python3 scripts/ocelot_curiosity_verified_handoff_migrate.py migrate \
+#     --curiosity-state <copy-of-curiosity-state> \
+#     --observations ~/.local/state/ocelot-autonomous-experiments/outbox/curiosity_observations.jsonl \
+#     --worker-state <copy-or-read-only-worker-state>
+
+[Unit]
+Description=Ocelot autonomous safe sandbox experiments (own protected state)
+After=ocelot-autonomous-curiosity.service ocelot-independent-worker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ozma/ocelot
+Environment=PYTHONPATH=%h/ozma/ocelot/runners/dsl/python:%h/ozma/ocelot
+Environment=OZMA_SEED_PERSIST_DISABLED=1
+StateDirectory=ocelot-autonomous-experiments
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 scripts/ocelot_autonomous_experiments.py run --state %S/ocelot-autonomous-experiments --curiosity-state %h/.local/state/ocelot-autonomous-curiosity --worker-state %h/.local/state/ocelot-independent-worker --source-root %h/ozma/ocelot --once
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryMax=1G
+SuccessExitStatus=4

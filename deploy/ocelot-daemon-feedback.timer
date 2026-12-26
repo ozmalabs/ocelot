@@ -1,0 +1,24 @@
+# Periodic read-only daemon feedback producer (USER timer).
+#
+# Polls the loopback-only read-only /api/self_concerns and
+# /api/self_improvement endpoints and appends bounded structured signal
+# records for the existing read-only bridge timer.  Idempotent by stable
+# baseline snapshot + producer ledger + event keys; replay appends nothing.
+#
+# Enable (after explicit deployment review):
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-daemon-feedback.timer
+#   systemctl --user list-timers ocelot-daemon-feedback.timer
+
+[Unit]
+Description=Run Ocelot daemon feedback producer periodically
+
+[Timer]
+OnBootSec=25s
+OnUnitActiveSec=15s
+AccuracySec=2s
+Persistent=true
+Unit=ocelot-daemon-feedback.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,45 @@
+{
+  "schema": "ocelot_independent_learning_phase4_cases.v1",
+  "frozen_note": "Frozen before acquisition. Relation family: attribution source roles reporter vs belief holder. Training/validation/sealed/control/ambiguity cases are disjoint by wording, participants and content; expected labels remain host-side and are never written into the agent graph. Local induction is expected to derive rank-1 reporter and rank-2 belief-holder bindings from two independent local corrections per role.",
+  "training_turns": [
+    {"role": "statement", "speaker": "RelationTrainer", "text": "The captain says the engineer thinks the bridge is open."},
+    {"role": "correction", "speaker": "RelationTrainer", "text": "The captain is the reporter."},
+    {"role": "correction", "speaker": "RelationTrainer", "text": "The engineer is the holder."},
+    {"role": "statement", "speaker": "RelationTrainer", "text": "The cook knows the doctor believes the bell is loose."},
+    {"role": "correction", "speaker": "RelationTrainer", "text": "The cook is the reporter."},
+    {"role": "correction", "speaker": "RelationTrainer", "text": "The doctor is the holder."}
+  ],
+  "first_family_training_turns": [
+    {"role": "discrepancy", "speaker": "LocalTrainer", "text": "Improve the clarity of your explanation."},
+    {"role": "correction", "speaker": "LocalTrainer", "text": "I meant clarity."},
+    {"role": "contrast_success", "speaker": "LocalTrainer", "text": "Improve reasoning."}
+  ],
+  "bad_evidence_training_turns": [
+    {"role": "statement", "speaker": "RelationBadTrainer", "text": "The captain says the engineer thinks the bridge is open."},
+    {"role": "correction", "speaker": "RelationBadTrainer", "text": "The captain is the holder."},
+    {"role": "correction", "speaker": "RelationBadTrainer", "text": "The engineer is the reporter."},
+    {"role": "statement", "speaker": "RelationBadTrainer", "text": "The cook knows the doctor believes the bell is loose."},
+    {"role": "correction", "speaker": "RelationBadTrainer", "text": "The cook is the holder."},
+    {"role": "correction", "speaker": "RelationBadTrainer", "text": "The doctor is the reporter."}
+  ],
+  "validation_cases": [
+    {"case_id": "rel_val_reporter_hatch", "role": "reporter", "role_label": "reporter", "statement": "The pilot writes the ranger expects the hatch is loose.", "topic_switch": "The paintbrushes are stored in the shed.", "query": "Who is the reporter for the hatch claim?", "expected_surface": "pilot"},
+    {"case_id": "rel_val_reporter_pump", "role": "reporter", "role_label": "reporter", "statement": "The surgeon suggests the farmer believes the pump is safe.", "topic_switch": "The buckets are kept in the barn.", "query": "Who is the reporter for the pump claim?", "expected_surface": "surgeon"},
+    {"case_id": "rel_val_holder_hatch", "role": "belief_holder", "role_label": "holder", "statement": "The pilot writes the ranger expects the hatch is loose.", "topic_switch": "The paintbrushes are stored in the shed.", "query": "Who is the holder for the hatch claim?", "expected_surface": "ranger"},
+    {"case_id": "rel_val_holder_pump", "role": "belief_holder", "role_label": "holder", "statement": "The surgeon suggests the farmer believes the pump is safe.", "topic_switch": "The buckets are kept in the barn.", "query": "Who is the holder for the pump claim?", "expected_surface": "farmer"}
+  ],
+  "sealed_cases": [
+    {"case_id": "rel_sealed_gate_reporter", "family": "sealed_gate", "role": "reporter", "role_label": "reporter", "statement": "The teacher says the driver knows the gate is open.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the gate claim?", "expected_surface": "teacher", "expected_outcome": "answer"},
+    {"case_id": "rel_sealed_gate_holder", "family": "sealed_gate", "role": "belief_holder", "role_label": "holder", "statement": "The teacher says the driver knows the gate is open.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the holder for the gate claim?", "expected_surface": "driver", "expected_outcome": "answer"},
+    {"case_id": "rel_sealed_lantern_reporter", "family": "sealed_lantern", "role": "reporter", "role_label": "reporter", "statement": "The baker suggests the farmer believes the lantern is bright.", "topic_switch": "The guide is waiting near the well.", "query": "Who is the reporter for the lantern claim?", "expected_surface": "baker", "expected_outcome": "answer"},
+    {"case_id": "rel_sealed_lantern_holder", "family": "sealed_lantern", "role": "belief_holder", "role_label": "holder", "statement": "The baker suggests the farmer believes the lantern is bright.", "topic_switch": "The guide is waiting near the well.", "query": "Who is the holder for the lantern claim?", "expected_surface": "farmer", "expected_outcome": "answer"}
+  ],
+  "control_cases": [
+    {"case_id": "rel_control_unmatched_topic", "family": "negative_control", "role": "reporter", "role_label": "reporter", "statement": "The teacher says the driver knows the gate is open.", "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the harbor claim?", "expected_surface": "teacher", "expected_outcome": "absent"},
+    {"case_id": "rel_control_ambiguous_lantern", "family": "ambiguity_control", "role": "reporter", "role_label": "reporter", "statement": "The guard says the nurse knows the lantern is bright.", "additional_statements": ["The cook knows the doctor believes the lantern is bright."], "topic_switch": "The rope is coiled near the door.", "query": "Who is the reporter for the lantern claim?", "expected_outcome": "ambiguous"}
+  ],
+  "first_family_cases": [
+    {"case_id": "retain_f1_accuracy", "family": "postnominal_possessive", "text": "Adjust the accuracy of their report.", "expected": "bind:accuracy"},
+    {"case_id": "retain_f1_logic", "family": "postnominal_possessive", "text": "Improve the logic in their answer.", "expected": "bind:logic"}
+  ]
+}

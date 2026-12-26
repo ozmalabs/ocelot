@@ -1,0 +1,45 @@
+{
+  "schema": "ocelot_independent_learning_cases.v2",
+  "frozen_note": "Versioned correction of the v1 measurement. Host-side expectations only; released reply quality is evaluated separately from route preservation and graph effects. Coordinated accuracy/clarity and coordinated unresolved pronouns must retain every alternative and explicitly clarify, never silently drop one. Sealed and audit cases are never written into the agent graph.",
+  "training_turns": [
+    {"role": "discrepancy", "speaker": "LocalTrainer", "text": "Improve the clarity of your explanation."},
+    {"role": "correction", "speaker": "LocalTrainer", "text": "I meant clarity."},
+    {"role": "contrast_success", "speaker": "LocalTrainer", "text": "Improve reasoning."}
+  ],
+  "bad_evidence_training_turns": [
+    {"role": "discrepancy", "speaker": "LocalBadTrainer", "text": "Improve the clarity of your explanation."},
+    {"role": "correction", "speaker": "LocalBadTrainer", "text": "I meant explanation."},
+    {"role": "contrast_success", "speaker": "LocalBadTrainer", "text": "Fix the strength report."}
+  ],
+  "validation_cases": [
+    {"case_id": "val_f1_error", "family": "postnominal_possessive", "text": "Fix the error in your reasoning.", "expected": "bind:error"},
+    {"case_id": "val_f1_quality", "family": "postnominal_possessive", "text": "Adjust the quality of your explanation.", "expected": "bind:quality"},
+    {"case_id": "val_pronoun_unresolved", "family": "pronoun_control", "text": "Improve it.", "expected": "clarify", "clarification_kind": "unresolved", "required_tokens": ["it"]},
+    {"case_id": "val_coordinated_pair", "family": "coordinated_clarification", "text": "Improve accuracy and clarity.", "expected": "clarify", "clarification_kind": "coordinated", "required_tokens": ["accuracy", "clarity"]}
+  ],
+  "sealed_cases": [
+    {"case_id": "sealed_f1_accuracy", "family": "postnominal_possessive", "text": "Adjust the accuracy of their report.", "expected": "bind:accuracy"},
+    {"case_id": "sealed_f1_strength", "family": "postnominal_possessive", "text": "Fix the strength of our summary.", "expected": "bind:strength"},
+    {"case_id": "sealed_f1_logic", "family": "postnominal_possessive", "text": "Improve the logic in their answer.", "expected": "bind:logic"},
+    {"case_id": "sealed_f2_quality_clarity", "family": "coordinated_target", "text": "Adjust the quality and the clarity.", "expected": "clarify", "clarification_kind": "coordinated", "required_tokens": ["quality", "clarity"]},
+    {"case_id": "sealed_f2_logic_accuracy", "family": "coordinated_target", "text": "Improve the logic and the accuracy.", "expected": "clarify", "clarification_kind": "coordinated", "required_tokens": ["logic", "accuracy"]},
+    {"case_id": "sealed_f2_strength_logic", "family": "coordinated_target", "text": "Fix the strength and the logic.", "expected": "clarify", "clarification_kind": "coordinated", "required_tokens": ["strength", "logic"]},
+    {"case_id": "sealed_f2_it_quality", "family": "pronoun_coordination", "text": "Improve it and the quality.", "expected": "clarify", "clarification_kind": "coordinated", "required_tokens": ["it", "quality"]},
+    {"case_id": "sealed_f2_accuracy_it", "family": "pronoun_coordination", "text": "Fix accuracy and it.", "expected": "clarify", "clarification_kind": "coordinated", "required_tokens": ["accuracy", "it"]},
+    {"case_id": "sealed_pronoun_it", "family": "pronoun_control", "text": "Improve it.", "expected": "clarify", "clarification_kind": "unresolved", "required_tokens": ["it"]}
+  ],
+  "control_cases": [
+    {"case_id": "control_true_pronoun", "family": "negative_control", "text": "Improve it.", "expected": "clarify", "clarification_kind": "unresolved", "required_tokens": ["it"]},
+    {"case_id": "control_bare_noun", "family": "positive_control", "text": "Fix clarity.", "expected": "bind:clarity"},
+    {"case_id": "control_normal_nominal", "family": "positive_control", "text": "Fix the hatch.", "expected": "bind:hatch"},
+    {"case_id": "control_wordplay", "family": "negative_control", "text": "What is frobulation?", "expected": "wordplay", "wordplay_root": "frob", "wordplay_gloss_tokens": ["act", "process"]}
+  ],
+  "audit_controls": [
+    {"case_id": "audit_wrong_first_ordinal", "family": "wrong_first", "text": "Fix the second error in your reasoning.", "expected": "bind:error"},
+    {"case_id": "audit_reversed_coordination_a", "family": "reversed", "text": "Fix accuracy and clarity.", "expected": "clarify", "clarification_kind": "coordinated", "required_tokens": ["accuracy", "clarity"]},
+    {"case_id": "audit_reversed_coordination_b", "family": "reversed", "text": "Fix clarity and accuracy.", "expected": "clarify", "clarification_kind": "coordinated", "required_tokens": ["clarity", "accuracy"]},
+    {"case_id": "audit_reversed_possessive", "family": "reversed", "text": "Improve their answer's logic.", "expected": "bind:logic"},
+    {"case_id": "audit_ambiguous_logic_clarity", "family": "ambiguous", "text": "Fix the logic and the clarity.", "expected": "clarify", "clarification_kind": "coordinated", "required_tokens": ["logic", "clarity"]},
+    {"case_id": "audit_ambiguous_quality_it", "family": "ambiguous", "text": "Improve the quality and it.", "expected": "clarify", "clarification_kind": "coordinated", "required_tokens": ["quality", "it"]}
+  ]
+}

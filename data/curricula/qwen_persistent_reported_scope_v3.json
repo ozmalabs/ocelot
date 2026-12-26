@@ -1,0 +1,57 @@
+{
+  "schema": "qwen_persistent_reported_scope.v3",
+  "frozen_at": "2026-12-17",
+  "purpose": "Fresh held-out transfer cases for Qwen-taught subject-inherited reporting, frozen after fixing the finite-predicate split defect. Exact prompts were not shown to Qwen.",
+  "cases": [
+    {
+      "id": "observed_jordan_dash_says_qualified",
+      "split": "development",
+      "turns": ["Actually, my partner Jordan thinks we shouldn't bother with the stairs at all since they're too steep for anyone with mobility issues — says we should just wait until Marcus confirms the lift is actually working before heading out."],
+      "expected_reports": [{"source": "Jordan", "content_contains": "wait until Marcus confirms the lift is actually working"}],
+      "expected_attitudes": [{"holder": "Jordan", "commitment": "belief", "content_contains": "we shouldn't bother with the stairs at all", "content_excludes": ["says we should just wait"]}],
+      "must_not_assert": ["Marcus confirmed the lift", "the lift is working"],
+      "question": "Who reported that?",
+      "expected_answer_contains": ["most likely keeps Jordan", "can't rule out", "not independently verified"]
+    },
+    {
+      "id": "heldout_same_subject_new_domain",
+      "split": "heldout",
+      "turns": ["Sana thinks the museum foyer is crowded, but says we should move the visit to Tuesday."],
+      "expected_reports": [{"source": "Sana", "content_contains": "move the visit to Tuesday"}],
+      "expected_attitudes": [{"holder": "Sana", "commitment": "belief", "content_contains": "museum foyer is crowded", "content_excludes": ["says we should move"]}],
+      "must_not_assert": ["move the visit to Tuesday"],
+      "question": "Who reported that?",
+      "expected_answer_contains": ["most likely keeps Sana", "can't rule out", "not independently verified"]
+    },
+    {
+      "id": "heldout_explicit_source_switch",
+      "split": "heldout",
+      "turns": ["Rhea thinks the gallery is quiet, but Dev says a school group arrives at noon."],
+      "expected_reports": [{"source": "Dev", "content_contains": "school group arrives at noon"}],
+      "expected_attitudes": [{"holder": "Rhea", "commitment": "belief", "content_contains": "gallery is quiet"}],
+      "must_not_assert": ["school group arrives at noon"],
+      "question": "Who reported that?",
+      "expected_answer_contains": ["Dev reported"]
+    },
+    {
+      "id": "heldout_report_then_competing_attitude",
+      "split": "heldout",
+      "turns": ["Luca says the ferry leaves at nine, but Wren doubts the printed schedule."],
+      "expected_reports": [{"source": "Luca", "content_contains": "ferry leaves at nine"}],
+      "expected_attitudes": [{"holder": "Wren", "commitment": "uncertainty", "content_contains": "printed schedule"}],
+      "must_not_assert": ["the ferry leaves at nine"],
+      "question": "Who reported that?",
+      "expected_answer_contains": ["Luca reported"]
+    },
+    {
+      "id": "heldout_nonreporting_continuation",
+      "split": "heldout",
+      "turns": ["Nia thinks the mural is upstairs, and intends to inspect the west stair."],
+      "expected_reports": [],
+      "expected_attitudes": [{"holder": "Nia", "commitment": "belief", "content_contains": "mural is upstairs"}],
+      "must_not_assert": ["inspect the west stair"],
+      "question": null,
+      "expected_answer_contains": []
+    }
+  ]
+}

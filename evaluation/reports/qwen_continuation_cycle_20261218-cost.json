@@ -1,0 +1,227 @@
+{
+  "schema": "qwen_persistent_cycle_report.v3.continuation",
+  "generated_at": "2026-12-18T02:59:52.608502+00:00",
+  "cycle": "continuation_live_cycle_20261218",
+  "status": "no_go",
+  "go_no_go": "NO-GO",
+  "decision_reason": "Step 1 passed: the fresh post-cycle 95/95 panel was ingested live, resolving stale independent-evaluation concerns 212647 and 154416 with ConcernResolutionEvidence and preserving all 1154 rules and the task rule; the selector then chose genuine remaining gap 136018 (self_curriculum reply_fix) from the 178. Step 2 did not complete adoption: the one bounded live cycle selected target 136018, minted 7 TeacherRequests (7 completed), 7 TeacherEvidence, 2 staged LessonCandidates and 0 LessonReplay / 0 adopted constructions. The TeacherRequest content concatenated 8 selected concerns and Qwen focused on the multi-ask code concern; its construction proposals (name 'bulk conversational capability', a regex-patch pattern) did not match a registered replay compiler and ended in IndependentConstructionReplayBlocker nodes. Therefore no graph adoption or Qwen-free post-reload transfer was demonstrated; step 3 post-cycle gates and the 1-2h soak were not run. STOP was restored, the worker remains inactive, and the active daemon reloaded the verified post-cycle checkpoint (1155 rules including the graph-minted rule, task rule active, all requests terminal, no pending HostAction).",
+  "qwen_budget": {
+    "isolated_new_qwen_calls": 0,
+    "remaining_isolated_qwen_budget": 1,
+    "live_teacher_traffic_accounted_separately": true,
+    "live_cycle_requests": 7,
+    "live_cycle_request_cap": 12,
+    "live_cycle_model_call_dispatches": 29,
+    "live_cycle_model_call_received": 29,
+    "live_cycle_prompt_tokens": 275461,
+    "live_cycle_completion_tokens": 15868,
+    "live_cycle_inference_seconds": 332.314,
+    "live_cycle_wall_seconds": 555.694,
+    "live_cycle_wall_cap_seconds": 7200,
+    "live_cycle_teacher_journal_bytes": 18891
+  },
+  "step1_panel_resolution": {
+    "panel_report": "evaluation/reports/qwen_persistent_post_cycle_panel_20261218.json",
+    "panel_sha256": "7d62730120ccd5772a4f8f5b8fc9b67b03846398afaf0bde411b9c29520544ee",
+    "live_ingest_response": {
+      "ok": true,
+      "duplicate": false,
+      "batch_id": 214044,
+      "evaluation_key": "186e43aa7769c223d1d8be6d3b5938d3e4300657f1ddf21d6b87706bc9f89094",
+      "passed_cases": 95,
+      "total_cases": 95,
+      "concern_ids": []
+    },
+    "idempotent_duplicate_response": {
+      "ok": true,
+      "duplicate": true,
+      "batch_id": 214044,
+      "concern_ids": []
+    },
+    "resolved_concerns": [
+      {
+        "id": 212647,
+        "status": "resolved",
+        "evidence_id": 214155,
+        "dimension": "conversation preference update",
+        "raw_content_preserved": true
+      },
+      {
+        "id": 154416,
+        "status": "resolved",
+        "evidence_id": 214166,
+        "dimension": "cross-family actionable request routing",
+        "raw_content_preserved": true
+      }
+    ],
+    "rules_before_after": [
+      1154,
+      1154
+    ],
+    "task_rule_active": true,
+    "evidence_count": 404,
+    "selected_concern_ids": [
+      136018,
+      171063,
+      135741,
+      154946,
+      88801,
+      145397,
+      88412,
+      87165
+    ],
+    "selected_first_concern": {
+      "id": 136018,
+      "source": "self_curriculum",
+      "kind": "reply_fix",
+      "content_preview": "[self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target fr"
+    },
+    "all_selected_in_178_remaining": true,
+    "stale_selected": [],
+    "remaining_genuine_gaps": 178,
+    "remaining_by_kind": {
+      "lesson_adoption": 168,
+      "reply_fix": 10
+    }
+  },
+  "step2_live_cycle": {
+    "target_concern": {
+      "concern_id": 136018,
+      "source": "self_curriculum",
+      "kind": "reply_fix",
+      "status": "promoted",
+      "evaluation_dimension": null,
+      "content": "[self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "content_sha256": "2a061b166e738ce3fda6dfee8cb332268c2cb8676c2eb05637730c0ea403210d",
+      "selected_concern_ids": [
+        136018,
+        171063,
+        135741,
+        154946,
+        88801,
+        145397,
+        88412,
+        87165
+      ]
+    },
+    "caps": {
+      "max_teacher_requests": 12,
+      "max_qwen_call_dispatches": 240,
+      "max_wall_seconds_total": 7200,
+      "max_wall_seconds": 7200,
+      "hard_supervisor_stop": true,
+      "no_bulk_runs": true,
+      "restore_stop_after_cycle": true
+    },
+    "stop_condition": "Hard supervisor creates/restores STOP at 12 TeacherRequests, a runaway model-call guard, or 7200 s wall; normal cycle ends when the graph-owned request reaches a terminal state and the resulting lesson/replay/adoption state is terminal (or stalls without further graph progress). STOP is restored immediately at cycle end.",
+    "backup": {
+      "backup_path": "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-continuation-cycle-20261218.save",
+      "backup_sha256": "241e24d93f121bbf438a89a4f13fc8328a3d955934c110610c2b69b29c22d7b2",
+      "live_state_directory": "/home/matt/.local/state/jabberwock-local-qwen"
+    },
+    "status": "completed",
+    "stop_reason": "lesson_terminal_without_adoption",
+    "target_concern_selected": true,
+    "requests": 7,
+    "request_statuses": [
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+      "completed"
+    ],
+    "evidence_verdicts": [
+      "ambiguous",
+      "ambiguous",
+      "ambiguous",
+      "supported",
+      "ambiguous",
+      "supported",
+      "ambiguous"
+    ],
+    "lessons": [
+      {
+        "status": "staged",
+        "alignment_status": "aligned",
+        "lesson_key": "llm:bulk_conversational_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+        "unresolved_reason": null,
+        "teacher_free_transfer_passed": null,
+        "id": 214460
+      },
+      {
+        "status": "staged",
+        "alignment_status": "aligned",
+        "lesson_key": "llm:bulk_conversational_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+        "unresolved_reason": null,
+        "teacher_free_transfer_passed": null,
+        "id": 214513
+      }
+    ],
+    "replays": [],
+    "constructions": [],
+    "checks": {
+      "target_concern_selected": true,
+      "manifest_caps_respected": true,
+      "stop_restored": true,
+      "continuous_worker_inactive": true,
+      "no_bulk_runs": true,
+      "stale_learner_graph_unused": true
+    },
+    "save_reload": {
+      "reloaded": true,
+      "checkpoint_after_stop": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T025729_294763.save",
+      "checkpoint_after_stop_sha256": "2d24d572311c569f7a3841b0a2cde4422666a0ee2c2762929b15cfaf230768cd"
+    },
+    "new_node_counts": {
+      "TeacherRequest": 7,
+      "TeacherEvidence": 7,
+      "LessonCandidate": 2,
+      "LessonReplay": 0,
+      "LearnedInstructionConstruction": 0,
+      "SelfCurriculumSelection": 1,
+      "IndependentConstructionReplayWitness": 0
+    }
+  },
+  "step3_post_cycle_gates": {
+    "performed": false,
+    "reason": "step 2 did not produce LessonReplay pass/adoption; gates and soak not run per plan"
+  },
+  "storage": {
+    "post_cycle_checkpoint_bytes": 160967700,
+    "post_cycle_checkpoint_sha256": "2d24d572311c569f7a3841b0a2cde4422666a0ee2c2762929b15cfaf230768cd",
+    "live_checkpoints_directory_bytes": 482903098,
+    "live_state_directory_bytes": 5226181525
+  },
+  "final_live_state": {
+    "daemon_state": "active",
+    "continuous_worker_state": "inactive",
+    "stop_marker_present": true,
+    "backup_paths": [
+      "/home/matt/.local/state/jabberwock-local-qwen/backups/live-before-continuation-cycle-20261218.save"
+    ],
+    "rule_count_after_cycle": 1155,
+    "task_rule_active": true,
+    "pending_host_action": false
+  },
+  "blocker": {
+    "step": "step 2 live learning cycle adoption",
+    "kind": "teacher_proposal_does_not_match_replay_compiler_no_adoption",
+    "smallest_reproducible": "The live TeacherRequest for selected concern 136018 included the full selected concern bundle (8 concerns, including multi-ask code concern 171063). Qwen's supported evidence produced two staged LessonCandidates whose construction proposal was named 'bulk conversational capability' with a regex-patch pattern for _code_request_clauses; teacher_construction_replay's _compile_bulk_conversation_candidate requires 'bulk_conversational_capability_contract' with the five task family labels, so both proposals received IndependentConstructionReplayBlocker and no LessonReplay or adoption was created. Reproduce by inspecting the two staged lessons and blockers in the post-cycle checkpoint.",
+    "regression_tests": [
+      "tests/test_qwen_continuation_cycle.py"
+    ]
+  },
+  "artifact_hashes": {
+    "evaluation/reports/qwen_panel_ingest_live_20261218.json": "9613b985b3eed19d68e3263fa15d59c3529d8d17a542874039fb3b04672530b9",
+    "evaluation/reports/qwen_persistent_panel_ingested_20261218.save": "241e24d93f121bbf438a89a4f13fc8328a3d955934c110610c2b69b29c22d7b2",
+    "evaluation/reports/qwen_persistent_pre_panel_ingest_20261218.save": "05555b9e5fe81971b190d0fbd22d7e1337d14d8342caa0b5b39a87e23ce9a9c5",
+    "evaluation/reports/qwen_live_cycle_manifest_20261218-continuation.json": "3bcae145dd8804827e958cf2b4086bb45e7a7ca2d86792b20da76d68fc73fa64",
+    "evaluation/reports/qwen_live_cycle_20261218-continuation.json": "86f871d903d420bd8526d666f3d83dcce2760f8fe0a040d7d76f4a1533e0121b",
+    "evaluation/reports/qwen_concern_triage_20261218.json": "a393f1a73cf1df77f69a670d15502a555a65d53b43f2539a4c63f49b861c97ed",
+    "docs/features/QWEN_PERSISTENT_CONVERSATION.md": "6a95938474cecff3803ee1a04cf7db4832935e3842168d905fc2de92077b7660",
+    "docs/features/QWEN_DEVELOPMENTAL_CONVERSATION.md": "03d16c097128ba4c51b52bb0802fae35a4a292cd5471b8de231f08d78da2e330"
+  },
+  "no_bulk_runs": true
+}

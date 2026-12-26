@@ -1,0 +1,153 @@
+{
+  "schema": "qwen_persistent_cycle_report.v2.orchard_paraphrase",
+  "status": "completed",
+  "generated_at": "2026-12-17T11:12:00+11:00",
+  "cycle": "persistent_conversation_orchard_paraphrase_20261217",
+  "production_changes": false,
+  "service_restarts": false,
+  "service_monitoring": false,
+  "bulk_runs": false,
+  "summary": {
+    "natural_paraphrase_acquisition": "POSSESSIVE_CERTAINTY + PRONOUN_INHERITED_REPORT + gated QUOTED_SAME_SPEAKER_REPAIR adopted from one validated Qwen contrastive lesson on an isolated copy.",
+    "prediction_logged_before_feedback": true,
+    "teacher_calls_used": 1,
+    "total_cycle_calls_dispatched": 29,
+    "plan_limit_new_calls": 30,
+    "remaining_unused_calls": 1,
+    "qwen_free_post_reload_observed_arms_passed": "8/8",
+    "qwen_free_post_reload_fresh_arms_passed": "5 arms x 7/7 cases",
+    "baseline_preserved": {
+      "development:trained": "5/5",
+      "development:no_teaching": "5/5",
+      "heldout:trained": "5/5",
+      "heldout:no_teaching": "5/5",
+      "manifest_sha256": "1ff3c33b6d46fcd9ea72930b8ef5494077b02993fad3e78af2e2df212ff0929b"
+    }
+  },
+  "qwen_budget": {
+    "prior_cycle_report": {
+      "path": "evaluation/reports/qwen_persistent_cycle_20261217.json",
+      "sha256": "5dc028bcbb2cf70702d867a6ffc0a56ccb1e806b507f7660ee54ad5cf29037c2",
+      "dispatched": 28,
+      "received": 27,
+      "transport_error_attempts": 1,
+      "prompt_tokens": 10915,
+      "completion_tokens": 4467,
+      "inference_seconds": 277.435
+    },
+    "this_continuation": {
+      "stage": "orchard_paraphrase_teacher_20261217",
+      "journal": "evaluation/reports/qwen_persistent_orchard_paraphrase_teacher_20261217-calls.jsonl",
+      "journal_sha256": "777290d8f9f8b7389ddc8e2c659c8b5fc2856a17a6c490dd2db39ee11dea45ad",
+      "dispatched": 1,
+      "received": 1,
+      "other_events": [],
+      "prompt_tokens": 1385,
+      "completion_tokens": 2322,
+      "inference_seconds": 27.666,
+      "report_wall_seconds": 27.674,
+      "finish_reason": "stop",
+      "call_number": 29
+    },
+    "total": {
+      "dispatched": 29,
+      "received": 28,
+      "transport_error_attempts": 1,
+      "remaining_unused": 1,
+      "prompt_tokens": 12300,
+      "completion_tokens": 6789,
+      "inference_seconds": 305.101
+    },
+    "note": "Qwen-free prediction, adoption, replay, evaluation and control runs used zero Qwen calls. No production worker request was touched; no live service was monitored."
+  },
+  "artifacts": {
+    "scripts/qwen_persistent_orchard_paraphrase_predict.py": "faa759ca4702d1abdf17410c010f5fc6fbe1678ffa7a691a816ece9531f63491",
+    "scripts/qwen_persistent_orchard_paraphrase_teacher.py": "553c8790a68c5c3d0b2ed3af6b932e7f30ee4b96ce275497d88ab352de48845e",
+    "scripts/qwen_persistent_orchard_paraphrase_train.py": "155294efc2819841f43926ee8585dbf01362a010ea54f0170e3c0a454028b28d",
+    "scripts/qwen_persistent_orchard_paraphrase_eval.py": "0cb8f4cc439129af53ddc43d19b9292c79d8f4113368575d42efb4cf61901ded",
+    "data/curricula/qwen_persistent_orchard_paraphrase_v1.json": "0fd06e91738408a98fcb5bedb0ba14ba5f57119da5cea2500ab178a36668627e",
+    "domains/persistent_conversation.py": "169930ebddc2ccbfd9eebe27f4f95ed1cda259f6173fc03cb889d0b40f00f3e1",
+    "domains/dialogue_relation_learning.py": "0dfa4c589e811580263fced088aa863cfa0b0e1d2927a8ce461c011d0b3949bc",
+    "domains/proposition_commitment_constructions.py": "2882050f7cd51a049d78444f7a4805e8295a4d9d209a6504cd69a316f16b1e70",
+    "tests/test_qwen_persistent_orchard_paraphrase.py": "c953c6b5a8e581064ed6474b2d6281db8b78f50ad1f41ce81c5a6230dbf219b4",
+    "tests/test_qwen_persistent_orchard_paraphrase_eval.py": "b7c2d737110597a80d3f9d7e57f69778a37959dda5a1e889ff814bb0e07f853e",
+    "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-prediction.json": "b1c1c28c4413859faa7bfe1505fe3390a7a0e32f2af169eb16c0a659b474a90c",
+    "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-predicted.save": "184d7099e4c717fb0bf751213f9e85875dadd26ac064503cb811166b2c9ea187",
+    "evaluation/reports/qwen_persistent_orchard_paraphrase_teacher_20261217.json": "0a9a64dc7918b3ee7ea9379bb1c6e0d556619e8855f2479fa1a05d025e06f918",
+    "evaluation/reports/qwen_persistent_orchard_paraphrase_teacher_20261217-calls.jsonl": "777290d8f9f8b7389ddc8e2c659c8b5fc2856a17a6c490dd2db39ee11dea45ad",
+    "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-training.json": "cd67f8e6de4c5993d465da748da2fe5713aea0a4bbf304e7b85251d02cf84437",
+    "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-trained.save": "8f73e373b4eb1a8b98f916d13366e7d87180662b1c1c3d805df0959a070f994e",
+    "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-eval.json": "5575d40d6aeebf127dd88e86aaace62d68b58e42f3abba271f40d8a1b3f0dacb",
+    "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-eval-initial.json": "530926918afbd9d859fc96da5a8f61cde7060af6cb32daebe0d9723ad982ce7b",
+    "evaluation/reports/qwen_persistent_conversation_eval_20261217-post-orchard-paraphrase.json": "2bc357ed1cac6d564a14de60f2f15edab9ac56a9b1b53bab201c1b9516a050d4",
+    "docs/features/QWEN_PERSISTENT_CONVERSATION.md": "c8be82f610571007f967bc6c05b12448164efd8aa62d03f3c5483a66cf33c5c6",
+    "docs/features/QWEN_DEVELOPMENTAL_CONVERSATION.md": "a4dc16b2b2b79c2048a45ac4f0ba9d36870bf1d7dd2599fbbce1b09743b15732"
+  },
+  "verification": {
+    "prediction": {
+      "report": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-prediction.json",
+      "rules_preserved": "569 -> 569",
+      "turn1_reply_matches_frozen_failure": true,
+      "turn6_applied_corrections": 0,
+      "prediction_nodes": ["possessive_certainty", "pronoun_source_binding", "quoted_same_speaker_repair"]
+    },
+    "training": {
+      "report": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-training.json",
+      "full_rule_reload": "569 -> 569",
+      "adopted_constructions": [
+        {"construction_key": "POSSESSIVE_CERTAINTY", "status": "retained", "commitment": "belief", "anchor": "possessive_participant"},
+        {"construction_key": "PRONOUN_INHERITED_REPORT", "status": "retained", "commitment": "reported_speech", "anchor": "inherited_pronoun_participant"},
+        {"construction_key": "QUOTED_SAME_SPEAKER_REPAIR", "status": "retained", "supporting_example_count": 2}
+      ],
+      "predictions_corrected": ["possessive_certainty", "pronoun_source_binding", "quoted_same_speaker_repair"],
+      "prediction_probe_plans_removed": 1
+    },
+    "evaluation": {
+      "report": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-eval.json",
+      "qwen_connected": false,
+      "qwen_calls_during_eval": 0,
+      "wall_seconds": 115.005,
+      "observed_scores": {
+        "trained": "1/1", "no_teaching": "1/1", "withdrawn": "1/1",
+        "restored": "1/1", "transcript_only": "1/1",
+        "withdrawn_possessive": "1/1", "withdrawn_pronoun": "1/1",
+        "withdrawn_quoted_repair": "1/1"
+      },
+      "fresh_scores": {
+        "trained": "7/7", "no_teaching": "7/7", "withdrawn": "7/7",
+        "restored": "7/7", "transcript_only": "7/7"
+      },
+      "initial_failed_report_retained": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-eval-initial.json",
+      "initial_failure_cause": "Evaluator negative-control scoring required route != persistent_conversation_graph even for the pre-existing unresolved explicit 'she' report; fixed to require that the acquired target answer is not released through the persistent route (contains && persistent)."
+    },
+    "baseline": {
+      "report": "evaluation/reports/qwen_persistent_conversation_eval_20261217-post-orchard-paraphrase.json",
+      "scores": {
+        "development:trained": "5/5", "development:no_teaching": "5/5",
+        "heldout:trained": "5/5", "heldout:no_teaching": "5/5"
+      },
+      "wall_seconds": 24.614
+    },
+    "tests": {
+      "new_orchard_tests": {
+        "command": "PYTHONPATH=./runners/dsl/python:. pytest -q tests/test_qwen_persistent_orchard_paraphrase.py tests/test_qwen_persistent_orchard_paraphrase_eval.py",
+        "result": "3 passed in 116.41s"
+      },
+      "related_focused_tests": {
+        "command": "PYTHONPATH=./runners/dsl/python:. pytest -q tests/test_qwen_persistent_orchard_paraphrase.py tests/test_qwen_persistent_orchard_paraphrase_eval.py tests/test_qwen_persistent_pronoun_transfer.py tests/test_qwen_persistent_reported_scope_correction_eval.py tests/test_qwen_persistent_conversation_eval.py",
+        "result": "6 passed before the evaluator JSON-key harness fix; the fixed 3 new tests then passed 3/3 in 116.41s; the other 4 were unchanged"
+      },
+      "pre_existing_unrelated_failures_observed": [
+        "tests/test_qwen_persistent_conversation.py::test_nested_denial_returns_the_denied_attitude_not_world_truth (expects nested rendering without optional 'that'; current renderer emits 'doubts that')",
+        "tests/test_qwen_persistent_conversation.py::test_participant_thinks_construction_transfers_after_reload_and_is_withdrawable (expects negated 'does not think' to return no match; current negation support returns matched_polarity='negated')"
+      ]
+    }
+  },
+  "interpretation_limit": "This is a narrow targeted natural-paraphrase acquisition on one observed orchard dialogue plus seven frozen fresh cases. The possessive construction is surface-triggered on Name's pretty sure P; the pronoun binding on he/she/they/it + says after an attributed clause; natural quoted repair requires the learned graph construction and a unique exact same-speaker quote. It does not establish broad paraphrase breadth, multi-clause conversation, evidence-dependent planning beyond prior checks, or completion of the broader persistent-conversation goal.",
+  "rerun_commands": [
+    "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_orchard_paraphrase_predict.py --checkpoint-out /tmp/orchard-predicted.save --report-out /tmp/orchard-prediction.json",
+    "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_orchard_paraphrase_train.py --teacher-response evaluation/reports/qwen_persistent_orchard_paraphrase_teacher_20261217.json --checkpoint-in /tmp/orchard-predicted.save --checkpoint-out /tmp/orchard-trained.save --report-out /tmp/orchard-training.json",
+    "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_orchard_paraphrase_eval.py --output /tmp/orchard-eval.json",
+    "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_conversation_eval.py --output /tmp/baseline-eval.json"
+  ]
+}

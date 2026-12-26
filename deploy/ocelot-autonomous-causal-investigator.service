@@ -1,0 +1,59 @@
+# Ocelot autonomous causal localisation and bounded causal repair (USER unit, oneshot).
+#
+# ISOLATED ADDITIVE MODULE — review the source-hashed trial report before
+# enabling. Owns only its own protected state directory
+# (%S/ocelot-autonomous-causal-investigator, mode 0700). Reads READ-ONLY:
+#   * %h/.local/state/ocelot-autonomous-experiments (commit/checkpoint
+#     verified; prior findings and individual case controls audited)
+#   * %h/.local/state/ocelot-autonomous-curiosity (commit/checkpoint
+#     verified; confirmed findings cross-bound read-only)
+#   * %h/.local/state/ocelot-independent-worker (commit/checkpoint verified
+#     and copied to disposable forks inside this module's own state; STOP
+#     respected)
+#   * allowlisted repository source files for independent read-only source
+#     audit facts; no user history is published.
+# It never writes upstream state, checkpoints, STOP flags, daemon/Qwen state
+# or existing reports, and it never auto-applies a repair to the live worker.
+# Repair candidates stay in this module's own protected state pending review.
+# No network, teacher/model, host action or supplied code execution exists.
+#
+# Install only after explicit human review (see docs/features/
+# OCELOT_AUTONOMOUS_CAUSAL_INVESTIGATOR.md and
+# evaluation/reports/ocelot_autonomous_causal_investigator_20261219.json):
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/ocelot-autonomous-causal-investigator.service \
+#      deploy/ocelot-autonomous-causal-investigator.timer \
+#      ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now \
+#      ocelot-autonomous-causal-investigator.timer
+#   systemctl --user list-timers \
+#      ocelot-autonomous-causal-investigator.timer
+#   journalctl --user -u ocelot-autonomous-causal-investigator.service -n 50
+#
+# Privacy-safe status / health readback (counts/hashes/structural enums only):
+#   python3 scripts/ocelot_autonomous_causal_investigator.py status \
+#     --state ~/.local/state/ocelot-autonomous-causal-investigator \
+#     --verify-load
+#
+# Fail-closed operator STOP (own state; also stops on worker, curiosity or
+# experiments STOP): touch/rm-f
+#   ~/.local/state/ocelot-autonomous-causal-investigator/STOP
+
+[Unit]
+Description=Ocelot autonomous causal localisation and bounded repair (own protected state)
+After=ocelot-autonomous-experiments.service ocelot-autonomous-curiosity.service ocelot-independent-worker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ozma/ocelot
+Environment=PYTHONPATH=%h/ozma/ocelot/runners/dsl/python:%h/ozma/ocelot
+Environment=OZMA_SEED_PERSIST_DISABLED=1
+StateDirectory=ocelot-autonomous-causal-investigator
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 scripts/ocelot_autonomous_causal_investigator.py run --state %S/ocelot-autonomous-causal-investigator --worker-state %h/.local/state/ocelot-independent-worker --curiosity-state %h/.local/state/ocelot-autonomous-curiosity --experiments-state %h/.local/state/ocelot-autonomous-experiments --source-root %h/ozma/ocelot --once
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+MemoryMax=1G
+SuccessExitStatus=4

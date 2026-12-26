@@ -18,7 +18,9 @@ pyo3 = { version = "0.27.2", features = ["abi3-py39"], optional = true }
 smallvec = { version = "1.13", features = ["union"] }
 rustc-hash = "2.0"
 serde = { version = "1.0", features = ["derive"] }
-serde_json = { version = "1.0", features = ["unbounded_depth"] }
+# Graph identity includes f64 timestamps. Parsing a saved decimal must recover
+# the exact bits, even when an inbox batch contains only duplicate entries.
+serde_json = { version = "1.0", features = ["unbounded_depth", "float_roundtrip"] }
 ahash = "0.8"
 # Compressed bitmap sets — used for declared attr_indices and the
 # set-algebra Term operations. Compresses dense node-id sets by ~30×

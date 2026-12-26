@@ -515,6 +515,32 @@ def test_jabberwock_can_select_self_improvement_concern_for_qwen_curriculum():
         "predicate": "improve",
         "content": "Recognize requests to choose a learning target from unresolved concerns.",
     })
+    message = agent.s.add_node("Message", {
+        "text": "Choose a learning target from your unresolved concerns.",
+        "comp_kind": "instruction",
+        "comp_dispatch_path": "instruction",
+        "comp_intent": "choose:learning_target",
+    })
+    interpretation = agent.s.add_node("CommunicationInterpretation", {
+        "schema": "communication_interpretation.v1",
+        "dispatch_path": "instruction",
+        "native_kind": "instruction",
+        "kind_conflict": 0,
+        "intent": "choose:learning_target",
+        "arbitration_basis": "action_request",
+        "status": "selected",
+    })
+    agent.inner.add_edge_unchecked(message, "has_interpretation", interpretation)
+    agent.inner.add_edge_unchecked(concern, "about_message", message)
+    lesson = agent.s.add_node("LessonCandidate", {
+        "status": "adopted", "verdict": "corrected",
+    })
+    agent.inner.add_edge_unchecked(lesson, "reviewed_by", concern)
+    replay = agent.s.add_node("LessonReplay", {
+        "outcome": "passed", "evaluator_id": "qwen_self_curriculum_selection.v2",
+        "passed_cases": 14, "total_cases": 14,
+    })
+    agent.inner.add_edge_unchecked(lesson, "validated_by", replay)
 
     result = satisfiable_reply(
         agent, SimpleNamespace(dispatch={"target": "self_curriculum"}))
@@ -640,7 +666,9 @@ def test_qwen_multiplier_candidate_gets_independent_program_witness(
     (registry / "scalar_multiplication.v1.json").write_text(
         json.dumps(_scalar_evaluator()), encoding="utf-8")
     monkeypatch.setenv("OCELOT_QWEN_EVALUATOR_DIR", str(registry))
-    monkeypatch.setenv("OCELOT_QWEN_LEARNED_SEEDS_DIR", str(tmp_path / "learned"))
+    learned_dir = tmp_path / "learned"
+    learned_dir.mkdir()
+    monkeypatch.setenv("OCELOT_QWEN_LEARNED_SEEDS_DIR", str(learned_dir))
 
     agent = WorldAdapter(seeds=())
     report = load_all_seeds(agent)
@@ -685,3 +713,270 @@ def test_qwen_multiplier_candidate_gets_independent_program_witness(
     assert attrs["validation_kind"] == (
         "bounded_execution_and_native_code_write_roundtrip")
     assert agent.s.node(program)["attrs"]["status"] == "proposed"
+    assert replay.program_replay_closure_error(agent, program, proposal) is None
+
+
+def test_code_shaped_construction_is_bound_to_its_registered_program_evaluator(
+        tmp_path, monkeypatch):
+    registry = tmp_path / "evaluators"
+    registry.mkdir()
+    (registry / "scalar_multiplication.v1.json").write_text(
+        json.dumps(_scalar_evaluator()), encoding="utf-8")
+    monkeypatch.setenv("OCELOT_QWEN_EVALUATOR_DIR", str(registry))
+    learned_dir = tmp_path / "learned"
+    learned_dir.mkdir()
+    monkeypatch.setenv("OCELOT_QWEN_LEARNED_SEEDS_DIR", str(learned_dir))
+
+    agent = WorldAdapter(seeds=())
+    report = load_all_seeds(agent)
+    assert not report["failed"]
+    source = "def double_value(y):\n    return y * 2\n"
+    request = agent.s.add_node("TeacherRequest", {
+        "status": "completed",
+        "question_kind": "generalize_code_write_capability",
+        "origin": "jabberwock_selected_conversation_curriculum",
+        "evaluator_id": "scalar_multiplication.v1",
+        "program_task_content": (
+            "Write a Python function double_value(y) that returns twice y."),
+    })
+    evidence = agent.s.add_node("TeacherEvidence", {
+        "status": "received", "verdict": "supported",
+        "verification_policy": "independent_witness",
+        "teacher_source": "arcangel:qwen4-35b-a3b",
+    })
+    # This is the name and payload form that produced the live blocker: actual
+    # executable source inside a curriculum construction, not the dispatch
+    # special-case name "code-write construction".
+    proposal = agent.s.add_node("TeacherConstructionCandidate", {
+        "status": "proposed", "name": "multi-ask code request: double_value",
+        "pattern": source,
+    })
+    lesson = agent.s.add_node("LessonCandidate", {
+        "status": "staged", "alignment_status": "aligned",
+        "replay_required": 1,
+    })
+    selection = agent.s.add_node("SelfCurriculumSelection", {"status": "selected"})
+    task = agent.s.add_node("CognitiveTask", {
+        "status": "awaiting_replay", "kind": "teacher_lesson_replay",
+    })
+    for left, edge, right in (
+            (request, "has_evidence", evidence),
+            (evidence, "proposes_construction", proposal),
+            (lesson, "grounded_in_evidence", evidence),
+            (lesson, "tests_construction_proposal", proposal),
+            (lesson, "requires_replay", task),
+            (agent.agent, "has_self_curriculum_selection", selection),
+            (selection, "opened_lesson", lesson),
+            (selection, "seeks_teacher", request)):
+        agent.inner.add_edge_unchecked(left, edge, right)
+
+    # The old broad construction gate cannot classify this code artifact and
+    # records the same recoverable blocker seen in production.
+    assert evaluate_conversation_construction(agent) == 0
+    blockers = list(agent.inner.neighbours(proposal, "has_replay_blocker"))
+    assert len(blockers) == 1
+    assert agent.s.node(blockers[0])["attrs"]["status"] == "blocked"
+
+    assert replay.evaluate_pending(agent) == 1
+    programs = list(agent.inner.neighbours(proposal, "realizes_as_program"))
+    assert len(programs) == 1
+    program = programs[0]
+    assert agent.s.node(program)["attrs"]["evaluator_id"] == (
+        "scalar_multiplication.v1")
+    witnesses = list(agent.inner.neighbours(lesson, "has_program_witness"))
+    assert len(witnesses) == 1
+    witness = agent.s.node(witnesses[0])["attrs"]
+    assert witness["outcome"] == "passed", witness
+    assert witness["passed_cases"] == witness["total_cases"] == 4
+    assert witness["validation_kind"] == (
+        "bounded_execution_and_native_code_write_roundtrip")
+    blocker_attrs = agent.s.node(blockers[0])["attrs"]
+    assert blocker_attrs["status"] == "resolved"
+    assert blocker_attrs["resolution"] == (
+        "registered_independent_program_evaluator")
+
+    # The loaded graph policy must adopt only this Jabberwock-selected lesson
+    # after the passing, digest-bound program replay, then request installation.
+    for _ in range(8):
+        agent.comprehend()
+        if agent.s.node(lesson)["attrs"].get("status") == "adopted":
+            break
+    assert agent.s.node(lesson)["attrs"]["status"] == "adopted"
+    decisions = list(agent.inner.neighbours(lesson, "has_adoption_decision"))
+    assert len(decisions) == 1
+    assert agent.s.node(decisions[0])["attrs"]["adoption_basis"] == (
+        "jabberwock_selected_dialogue_with_independent_program_replay")
+    assert agent.s.node(program)["attrs"]["status"] == "adoption_requested"
+    assert replay.program_replay_closure_error(agent, program, proposal) is None
+
+    installed = replay.apply_adoptions_pending(agent)
+    assert installed == 1, agent.s.node(program)["attrs"]
+    assert agent.s.node(program)["attrs"]["status"] == "installation_succeeded"
+    reloaded = WorldAdapter(seeds=())
+    report = load_all_seeds(reloaded)
+    assert not report["failed"]
+    assert replay.load_saved_code_write_shapes(reloaded) == 1
+    generated = cw.write_function_from_request(
+        reloaded,
+        "Write a Python function double_value(count) returning two times count.")
+    assert generated["ok"], generated
+    namespace = {}
+    exec(generated["source"], namespace)  # noqa: S102 - isolated generated function
+    assert [namespace["double_value"](value) for value in (7, -3, 0, 1.25)] == [
+        14, -6, 0, 2.5]
+
+
+def test_adoption_install_requires_passed_program_and_lesson_replay(tmp_path):
+    agent = WorldAdapter(seeds=())
+    source = "def double_value(y):\n    return y * 2\n"
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    program = agent.s.add_node("TeacherProgramCandidate", {
+        "status": "adoption_requested", "source": source,
+        "source_sha256": digest, "evaluator_id": "scalar_multiplication.v1",
+    })
+    proposal = agent.s.add_node("TeacherConstructionCandidate", {
+        "status": "adoption_requested", "name": "double",
+    })
+    lesson = agent.s.add_node("LessonCandidate", {
+        "status": "adopted", "alignment_status": "aligned",
+    })
+    agent.inner.add_edge_unchecked(proposal, "realizes_as_program", program)
+    agent.inner.add_edge_unchecked(lesson, "tests_construction_proposal", proposal)
+    assert replay.program_replay_closure_error(agent, program) == (
+        "missing_passed_independent_program_replay")
+    witness = agent.s.add_node("IndependentProgramReplayWitness", {
+        "outcome": "passed", "source_sha256": digest,
+    })
+    agent.inner.add_edge_unchecked(
+        program, "has_independent_program_witness", witness)
+    assert replay.program_replay_closure_error(agent, program) == (
+        "missing_passed_lesson_replay")
+    replay_node = agent.s.add_node("LessonReplay", {"outcome": "passed"})
+    agent.inner.add_edge_unchecked(lesson, "validated_by", replay_node)
+    assert replay.program_replay_closure_error(agent, program) == (
+        "missing_passed_lesson_replay")
+    # A digest mismatch also blocks installation before any writer call.
+    bad = agent.s.add_node("TeacherProgramCandidate", {
+        "status": "adoption_requested", "source": source,
+        "source_sha256": "0" * 64,
+    })
+    assert replay.program_replay_closure_error(agent, bad) == (
+        "missing_passed_independent_program_replay")
+
+
+@pytest.mark.parametrize("change", [
+    "none", "swapped_witness", "extra_witness", "second_proposal", "second_lesson",
+    "second_evidence", "second_request", "replaced_lesson", "changed_request",
+    "changed_source", "evaluator_id", "version", "cases", "incomplete", "legacy",
+    "wrong_lesson_replay", "wrong_decision", "graph_adoption",
+])
+def test_install_uses_one_replayed_contract(change, tmp_path, monkeypatch):
+    registry = tmp_path / "evaluator.json"
+    evaluator = _scalar_evaluator()
+    registry.write_text(json.dumps(evaluator), encoding="utf-8")
+    monkeypatch.setenv("OCELOT_QWEN_EVALUATOR_DIR", str(tmp_path))
+    monkeypatch.setenv("OCELOT_QWEN_LEARNED_SEEDS_DIR", str(tmp_path))
+    agent = WorldAdapter(seeds=())
+    add = agent.s.add_node
+    link = agent.inner.add_edge_unchecked
+    set_attr = agent.inner.set_attr
+    source = "def double_value(y):\n    return y * 2"
+    teacher = "arcangel:qwen4-35b-a3b"
+    request = add("TeacherRequest", {
+        "status": "completed", "origin": "jabberwock_selected_conversation_curriculum",
+        "question_kind": "generalize_code_write_capability",
+        "evaluator_id": evaluator["evaluator_id"],
+        "program_task_content": "Write a Python function double_value(y).",
+    })
+    evidence = add("TeacherEvidence", {
+        "verification_policy": "independent_witness", "teacher_source": teacher,
+        "status": "received", "verdict": "supported"})
+    proposal = add("TeacherConstructionCandidate", {"status": "proposed", "pattern": source})
+    lesson = add("LessonCandidate", {"status": "staged", "alignment_status": "aligned"})
+    link(request, "has_evidence", evidence)
+    link(evidence, "proposes_construction", proposal)
+    link(lesson, "grounded_in_evidence", evidence)
+    link(lesson, "tests_construction_proposal", proposal)
+    writes = []
+
+    def writer(adapter, candidate, **kwargs):
+        if not kwargs.get("prepare_only"):
+            writes.append((candidate, kwargs["contract_examples"]))
+        return {"ok": True, "shape": "double"}
+
+    monkeypatch.setattr(cwg, "teach_write_shape_from_example", writer)
+    monkeypatch.setattr(replay, "_run_candidate", lambda source, ev, cases: (
+        [{"id": row["id"], "passed": True} for row in cases], "a" * 64))
+    assert replay.evaluate_pending(agent) == 1
+    program, = agent.inner.neighbours(proposal, "realizes_as_program")
+    witness, = agent.inner.neighbours(lesson, "has_program_witness")
+    if change in ("graph_adoption", "wrong_lesson_replay", "wrong_decision"):
+        report = load_all_seeds(agent, seed_ids=["qwen_program_learning"])
+        assert not report["failed"]
+        selection = add("SelfCurriculumSelection", {"status": "selected"})
+        task = add("CognitiveTask", {"status": "awaiting_replay", "kind": "teacher_lesson_replay"})
+        link(lesson, "requires_replay", task)
+        link(agent.agent, "has_self_curriculum_selection", selection)
+        link(selection, "opened_lesson", lesson)
+        link(selection, "seeks_teacher", request)
+        agent.tick()
+        assert agent.s.node(program)["attrs"]["status"] == "adoption_requested"
+    else:
+        set_attr(lesson, "status", "adopted")
+        set_attr(program, "status", "adoption_requested")
+    assert replay.program_replay_closure_error(agent, program) is None
+    if change in ("swapped_witness", "extra_witness"):
+        other = add("IndependentProgramReplayWitness", {
+            **agent.s.node(witness)["attrs"], "source_sha256": "b" * 64})
+        if change == "swapped_witness":
+            agent.inner.remove_edge(lesson, "has_program_witness", witness)
+        link(lesson, "has_program_witness", other)
+        link(lesson, "validated_by", add("LessonReplay", {"outcome": "passed"}))
+    elif change == "second_proposal":
+        link(add("TeacherConstructionCandidate", {}), "realizes_as_program", program)
+    elif change == "second_lesson":
+        link(add("LessonCandidate", {}), "tests_construction_proposal", proposal)
+    elif change == "second_evidence":
+        link(add("TeacherEvidence", {}), "proposes_construction", proposal)
+    elif change == "second_request":
+        link(add("TeacherRequest", {}), "has_evidence", evidence)
+    elif change == "replaced_lesson":
+        other = add("LessonCandidate", agent.s.node(lesson)["attrs"])
+        for edge, target in (("tests_construction_proposal", proposal),
+                             ("grounded_in_evidence", evidence), ("has_program_witness", witness)):
+            agent.inner.remove_edge(lesson, edge, target)
+            link(other, edge, target)
+    elif change == "changed_request":
+        set_attr(request, "program_task_content", "Write a function double_value(y) returning y.")
+    elif change == "changed_source":
+        set_attr(program, "source", source.replace("2", "3"))
+    elif change == "evaluator_id":
+        set_attr(witness, "evaluator_id", "obsolete.v1")
+    elif change in ("version", "cases"):
+        if change == "version":
+            evaluator["evaluator_version"] += 1
+        else:
+            evaluator["cases"][0].update(inputs={"value": 4}, expected=8)
+        registry.write_text(json.dumps(evaluator), encoding="utf-8")
+    elif change == "incomplete":
+        set_attr(witness, "passed_cases", 3)
+    elif change == "legacy":
+        set_attr(witness, "replay_contract_sha256", "")
+    elif change == "wrong_lesson_replay":
+        record, = agent.inner.neighbours(lesson, "validated_by")
+        set_attr(record, "source_sha256", "b" * 64)
+    elif change == "wrong_decision":
+        decision, = agent.inner.neighbours(lesson, "has_adoption_decision")
+        link(decision, "supported_by_program_witness", add("IndependentProgramReplayWitness", {}))
+
+    error = replay.program_replay_closure_error(agent, program, proposal)
+    if change in ("none", "graph_adoption"):
+        assert error is None
+        assert replay.apply_adoptions_pending(agent) == 1
+        assert writes == [(source, [{"inputs": {"y": case["inputs"]["value"]},
+                                    "expected": case["expected"]} for case in evaluator["cases"]])]
+    else:
+        assert error
+        assert replay.apply_adoptions_pending(agent) == 0
+        assert agent.s.node(program)["attrs"]["installation_failure"] == error
+        assert not writes

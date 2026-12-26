@@ -1,0 +1,2306 @@
+{
+  "schema": "qwen_live_cycle.v1",
+  "status": "completed",
+  "started_at": "2026-12-18T07:17:38.519850+00:00",
+  "manifest": "evaluation/reports/qwen_live_cycle_manifest_20261218-wordplay.json",
+  "manifest_sha256": "37e491a2f14805b3402db2da12783b332a22617ef399c2349feaf1c962b2c81f",
+  "caps": {
+    "max_teacher_requests": 12,
+    "max_qwen_call_dispatches": 240,
+    "max_wall_seconds_total": 7200,
+    "max_wall_seconds": 7200,
+    "hard_supervisor_stop": true,
+    "no_bulk_runs": true,
+    "restore_stop_after_cycle": true
+  },
+  "before": {
+    "queried_at": "2026-12-18T07:17:36.797608+00:00",
+    "status": {
+      "ok": true,
+      "uptime_s": 30.714,
+      "ticks": 27,
+      "node_count": 215511,
+      "last_checkpoint_ts": null,
+      "booted_from": "checkpoint",
+      "auto_approve": {
+        "enabled": false,
+        "paused_until_restart": false,
+        "max_installs_per_hour": 2,
+        "require_additive": true,
+        "allowed_semantics_kinds": [
+          "graph_reachability"
+        ],
+        "installs_this_hour": 0
+      }
+    },
+    "graph": {
+      "ok": true,
+      "read_only": true,
+      "node_count": 215511,
+      "edge_count": 799845,
+      "rule_count": 1161,
+      "next_id": 215534,
+      "node_types": {
+        "AdaptiveControlPolicy": 1,
+        "AdoptionWeighing": 1,
+        "AffectiveState": 1,
+        "Agent": 2,
+        "ApertureBudget": 7,
+        "AstNode": 270,
+        "AutoApprovePolicy": 1,
+        "BeliefState": 1,
+        "BodyType": 1,
+        "BootCycle": 426,
+        "BroadcastRefusalMark": 1,
+        "BulkConversationIntentRoute": 403,
+        "BulkConversationSubtask": 5320,
+        "CapKey": 39,
+        "CapabilityAxis": 317,
+        "Channel": 1,
+        "ClosedClass": 6,
+        "CognitiveArea": 1,
+        "CognitiveTask": 3913,
+        "CommitDecision": 62,
+        "Committed": 4566,
+        "CommonGround": 2,
+        "CommunicationInterpretation": 435,
+        "CommunicativeIntent": 2283,
+        "ComposeRequest": 187,
+        "ComposerCue": 29,
+        "Concept": 6100,
+        "ConceptualizerRulesReady": 1,
+        "ConcernResolutionEvidence": 404,
+        "ConsequenceAnchor": 1,
+        "ConversationContext": 1,
+        "ConversationEvaluationBatch": 58,
+        "ConversationEvaluationCase": 3206,
+        "ConversationRecallReceipt": 1,
+        "ConversationTaskOperationPlan": 1,
+        "CriterionPolicy": 1,
+        "DaemonSeedProfile": 1,
+        "DefaultModePolicy": 1,
+        "Deliberation": 16,
+        "DialogueRelationLearningPolicy": 1,
+        "DimInferPolicy": 1,
+        "DimensionGenerator": 5,
+        "DiscourseEvent": 435,
+        "DiscourseState": 1,
+        "Episode": 596,
+        "EpisodicEvent": 161,
+        "EpisodicMemoryPolicy": 1,
+        "ExperiencerVerb": 7,
+        "Experiment": 108,
+        "FamilyMutation": 3,
+        "FamilyProgram": 2,
+        "FigureType": 15,
+        "ForceCodebookHub": 1,
+        "ForceTemplate": 5,
+        "Frame": 37,
+        "Goal": 3547,
+        "GoalFrame": 3547,
+        "HealthNorm": 1,
+        "HeldAnswer": 6,
+        "HeldCapability": 3,
+        "HostActionReceipt": 3525,
+        "HostActionRequest": 3459,
+        "ImprovementIntegrity": 1,
+        "IndependentConstructionReplayBlocker": 140,
+        "IndependentConstructionReplayWitness": 75,
+        "IndependentProgramReplayFailure": 3,
+        "IndependentProgramReplayWitness": 10,
+        "InstructionHypothesis": 24,
+        "InstructionInterpretation": 2006,
+        "InstructionRetryPolicy": 1,
+        "Intent": 2622,
+        "Interlocutor": 2284,
+        "InterlocutorShape": 5,
+        "InvestigationOperator": 1,
+        "Language": 2,
+        "LearnedInstructionConstruction": 7,
+        "LearnedPropositionCommitmentConstruction": 28,
+        "LearnedPropositionDiscourseModifier": 3,
+        "LearnedQuotedRepairConstruction": 1,
+        "Lesson": 11,
+        "LessonCandidate": 454,
+        "LessonReplay": 16,
+        "LexSlot": 201,
+        "Lexeme": 166,
+        "Lexicon": 2,
+        "ManifoldProjection": 186,
+        "MarkerClass": 30,
+        "MemoryContext": 1,
+        "MemoryRetrievalRequest": 1,
+        "MemorySchema": 1,
+        "Mention": 63926,
+        "Message": 3106,
+        "MessageShape": 2283,
+        "MessageShapeRequest": 2283,
+        "Microtheory": 91,
+        "MonitorRequest": 2283,
+        "NativeConceptualizerReceipt": 2283,
+        "NativeInformationCommitmentReceipt": 62,
+        "NativeReflectiveFacultyReceipt": 341,
+        "NativeSpeechActReceipt": 368,
+        "NetworkModeState": 1,
+        "Observation": 341,
+        "OperationPrimitive": 10,
+        "OperatorAuthorshipPolicy": 1,
+        "PassiveLeanPolicy": 1,
+        "PassiveLeanSignal": 6,
+        "PersistentConversationSession": 1,
+        "Primitive": 4,
+        "Principle": 8,
+        "ProductionGateReceipt": 403,
+        "Program": 5,
+        "ProgramLessonAdoptionDecision": 7,
+        "ProgramSummary": 5,
+        "PropositionConstructionCorrection": 6,
+        "PropositionConstructionDemonstration": 60,
+        "PropositionConstructionPrediction": 6,
+        "Quale": 22805,
+        "QualiaAperture": 1,
+        "QualiaIndex": 1,
+        "QuotedRepairDemonstration": 2,
+        "ReadingRoles": 1,
+        "RecallCandidate": 1,
+        "ReconsolidationTrace": 1,
+        "Reflex": 4,
+        "RegisterSurface": 51,
+        "RelationCue": 60,
+        "RenderRule": 31,
+        "ReplyFeedbackCue": 17,
+        "ReplyFeedbackPolicy": 1,
+        "ReportClass": 1,
+        "Resolver": 12,
+        "RetiredCycleArtifact": 8,
+        "RetiredLessonRecord": 3,
+        "Rule": 569,
+        "RuleRetirement": 1,
+        "RuleSummary": 957,
+        "Run": 63,
+        "RunObservation": 6380,
+        "Seed": 4,
+        "SeedDelta": 108,
+        "SeedSummary": 144,
+        "SelfAccountSurface": 8,
+        "SelfConcern": 922,
+        "SelfCurriculumSelection": 366,
+        "SelfProcess": 6,
+        "SelfPromotionPolicy": 1,
+        "SensorAnchor": 1,
+        "ShapeObservation": 68,
+        "ShapeSignature": 70,
+        "Sign": 6,
+        "SignatureProgram": 1,
+        "SourceEvent": 6,
+        "StandingConcern": 714,
+        "SystemModel": 4566,
+        "SystemTwoTaskSet": 3,
+        "TaughtHint": 57,
+        "TeacherConceptCandidate": 3369,
+        "TeacherConstructionCandidate": 1814,
+        "TeacherEvidence": 2229,
+        "TeacherFrameCandidate": 2125,
+        "TeacherFrameSlotCandidate": 10238,
+        "TeacherLexicalCategoryCandidate": 26,
+        "TeacherProgramCandidate": 19,
+        "TeacherRelationCandidate": 3846,
+        "TeacherRequest": 2258,
+        "TeacherToolReceipt": 4728,
+        "TeacherWeaningMetrics": 1,
+        "TeacherWeaningPolicy": 1,
+        "TemporalOrderingObservation": 13,
+        "Term.And": 21,
+        "Term.AngleBetween": 3,
+        "Term.AntiUnify": 2,
+        "Term.Argmax": 1,
+        "Term.Attr": 132,
+        "Term.AttrByName": 1,
+        "Term.Cat": 31,
+        "Term.Cos": 12,
+        "Term.Count": 9,
+        "Term.Covers": 1,
+        "Term.Div": 22,
+        "Term.Dot": 6,
+        "Term.Eq": 73,
+        "Term.EvalSubgraph": 1,
+        "Term.Exists": 12,
+        "Term.Filter": 10,
+        "Term.FilterList": 47,
+        "Term.FixedCount": 1,
+        "Term.Gt": 23,
+        "Term.Gte": 31,
+        "Term.IfThenElse": 35,
+        "Term.In": 10,
+        "Term.InNeighbours": 2,
+        "Term.IndexAt": 138,
+        "Term.Join": 5,
+        "Term.Leaf": 4,
+        "Term.Let": 47,
+        "Term.Lit": 395,
+        "Term.LitRepr": 1,
+        "Term.Log": 1,
+        "Term.Lt": 27,
+        "Term.Lte": 3,
+        "Term.MapList": 92,
+        "Term.MapNeighbours": 2,
+        "Term.Max": 4,
+        "Term.MaxOver": 48,
+        "Term.Minus": 22,
+        "Term.Neg": 2,
+        "Term.Neighbours": 26,
+        "Term.NodesOfType": 4,
+        "Term.Not": 54,
+        "Term.Or": 4,
+        "Term.Pick": 5,
+        "Term.Plus": 18,
+        "Term.ProgAssignVar": 99,
+        "Term.ProgAugAssign": 32,
+        "Term.ProgCallExtern": 59,
+        "Term.ProgContainerLit": 60,
+        "Term.ProgDefFnParam": 1,
+        "Term.ProgFString": 4,
+        "Term.ProgForEach": 3,
+        "Term.ProgIfStmt": 46,
+        "Term.ProgLoopCtl": 7,
+        "Term.ProgReturn": 3,
+        "Term.ProgSeq": 38,
+        "Term.ProgSlice": 6,
+        "Term.ProgSubscript": 36,
+        "Term.ProgSubscriptSet": 4,
+        "Term.ProgWhile": 19,
+        "Term.Render": 41,
+        "Term.Rotate": 2,
+        "Term.ScalarAttrTriples": 1,
+        "Term.Sin": 9,
+        "Term.Slot": 60,
+        "Term.Sum": 2,
+        "Term.Surface": 82,
+        "Term.Times": 62,
+        "Term.Var": 847,
+        "Term.Vec": 60,
+        "Term.VecSub": 2,
+        "Theorem": 3,
+        "ThoughtManifold": 14,
+        "TopicGroundingEvidence": 6,
+        "TurnRing": 1,
+        "TurnRingPolicy": 1,
+        "TurnShape": 5,
+        "UnansweredGapPolicy": 1,
+        "UnderstandingCheck": 2441,
+        "Unknown": 2171,
+        "VariationOp": 10,
+        "Verdict": 2283,
+        "VocabEntry": 7203,
+        "WorkingMemoryPolicy": 1,
+        "WorldInstance": 1,
+        "WorldModelPolicy": 1
+      }
+    },
+    "task_rule_active": true,
+    "task_rule_count": 1,
+    "self_improvement_stages": {
+      "reply_fix_unhandled": 179,
+      "experiment_failed": 3,
+      "experiment_done": 12,
+      "replay_passed": 7,
+      "replay_failed": 7,
+      "fixed_pipeline_processed": 2
+    },
+    "unhandled_concerns": 179,
+    "latest_checkpoint": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T071644546638_migrated.save",
+    "latest_checkpoint_sha256": "870dffb7b8267a9c52c793f2ec6f548aa6fc6d02e471d68dbe98be506e5d40ba",
+    "latest_checkpoint_nodes": 215511,
+    "latest_checkpoint_rules": 1160,
+    "service_state": "active",
+    "continuous_worker_state": "inactive",
+    "stop_marker_present": true,
+    "node_totals": {
+      "TeacherRequest": 2258,
+      "TeacherEvidence": 2229,
+      "LessonCandidate": 454,
+      "LessonReplay": 16,
+      "LearnedInstructionConstruction": 7,
+      "SelfCurriculumSelection": 366,
+      "IndependentConstructionReplayWitness": 75,
+      "ConversationTaskOperationPlan": 1
+    }
+  },
+  "teacher_journal_baseline_sha": "69269fe6f632bf03b5f1269944ed18dcfbf4921bb7b37203caf712be824bcb10",
+  "checks": {
+    "target_concern_selected": true,
+    "single_concern_selection": true,
+    "requests_single_target": true,
+    "requests_carry_replayable_evidence": true,
+    "manifest_caps_respected": true,
+    "stop_restored": true,
+    "continuous_worker_inactive": true,
+    "no_bulk_runs": true,
+    "stale_learner_graph_unused": true
+  },
+  "events": [
+    {
+      "at": "2026-12-18T07:17:38.520902+00:00",
+      "event": "stop_lifted"
+    },
+    {
+      "at": "2026-12-18T07:17:54.177667+00:00",
+      "event": "progress",
+      "signature": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "requested"
+        ],
+        [],
+        0,
+        0
+      ]
+    },
+    {
+      "at": "2026-12-18T07:18:00.639745+00:00",
+      "event": "progress",
+      "signature": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "running"
+        ],
+        [],
+        1,
+        0
+      ]
+    },
+    {
+      "at": "2026-12-18T07:18:05.654171+00:00",
+      "event": "progress",
+      "signature": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "running"
+        ],
+        [],
+        3,
+        2
+      ]
+    },
+    {
+      "at": "2026-12-18T07:18:13.567703+00:00",
+      "event": "progress",
+      "signature": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "running"
+        ],
+        [],
+        4,
+        3
+      ]
+    },
+    {
+      "at": "2026-12-18T07:18:23.596984+00:00",
+      "event": "progress",
+      "signature": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "running"
+        ],
+        [],
+        5,
+        4
+      ]
+    },
+    {
+      "at": "2026-12-18T07:18:38.440771+00:00",
+      "event": "progress",
+      "signature": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "requested"
+        ],
+        [],
+        5,
+        5
+      ]
+    },
+    {
+      "at": "2026-12-18T07:18:43.460195+00:00",
+      "event": "progress",
+      "signature": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "running"
+        ],
+        [],
+        6,
+        6
+      ]
+    },
+    {
+      "at": "2026-12-18T07:18:48.475178+00:00",
+      "event": "progress",
+      "signature": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "running"
+        ],
+        [],
+        9,
+        8
+      ]
+    },
+    {
+      "at": "2026-12-18T07:19:03.520787+00:00",
+      "event": "progress",
+      "signature": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "running"
+        ],
+        [],
+        10,
+        9
+      ]
+    },
+    {
+      "at": "2026-12-18T07:19:21.057688+00:00",
+      "event": "progress",
+      "signature": [
+        2,
+        2,
+        1,
+        0,
+        0,
+        1,
+        0,
+        [
+          "completed",
+          "completed"
+        ],
+        [
+          "staged"
+        ],
+        10,
+        10
+      ]
+    }
+  ],
+  "stop_removed_at": "2026-12-18T07:17:38.520898+00:00",
+  "chat_dispatch": {
+    "ok": true,
+    "status": "pending",
+    "turn_id": 215535
+  },
+  "turn_id": 215535,
+  "chat_turn": {
+    "ok": true,
+    "turn_id": 215535,
+    "status": "completed",
+    "reply_expected": true,
+    "reply": "I selected 1 distinct open conversation concerns from my profile (#136018 (reply_fix): [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to ). I have submitted them as one batch for Qwen to identify a reusable capability. This is a curriculum request, not a claim that I have learned it; adoption still requires independent replay.",
+    "transport_pending": false
+  },
+  "stop_reason": "lesson_terminal_without_adoption",
+  "hard_stop_triggered": false,
+  "stop_restored": true,
+  "save_reload": {
+    "stopped_for_save": true,
+    "stop_output": "rc=0",
+    "checkpoint_after_stop": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T072217_014691.save",
+    "checkpoint_after_stop_sha256": "ac27400d83f91c34dad66354815520b60c2b591a11c6ae270b80577e02943c68",
+    "start_output": "rc=0",
+    "reloaded": true,
+    "after": {
+      "queried_at": "2026-12-18T07:22:43.951189+00:00",
+      "status": {
+        "ok": true,
+        "uptime_s": 2.105,
+        "ticks": 0,
+        "node_count": 215718,
+        "last_checkpoint_ts": null,
+        "booted_from": "checkpoint",
+        "auto_approve": {
+          "enabled": false,
+          "paused_until_restart": false,
+          "max_installs_per_hour": 2,
+          "require_additive": true,
+          "allowed_semantics_kinds": [
+            "graph_reachability"
+          ],
+          "installs_this_hour": 0
+        }
+      },
+      "graph": {
+        "ok": true,
+        "read_only": true,
+        "node_count": 215718,
+        "edge_count": 801172,
+        "rule_count": 1161,
+        "next_id": 215741,
+        "node_types": {
+          "AdaptiveControlPolicy": 1,
+          "AdoptionWeighing": 1,
+          "AffectiveState": 1,
+          "Agent": 2,
+          "ApertureBudget": 7,
+          "AstNode": 270,
+          "AutoApprovePolicy": 1,
+          "BeliefState": 1,
+          "BodyType": 1,
+          "BootCycle": 427,
+          "BroadcastRefusalMark": 1,
+          "BulkConversationIntentRoute": 404,
+          "BulkConversationSubtask": 5320,
+          "CapKey": 39,
+          "CapabilityAxis": 317,
+          "Channel": 1,
+          "ClosedClass": 6,
+          "CognitiveArea": 1,
+          "CognitiveTask": 3918,
+          "CommitDecision": 62,
+          "Committed": 4566,
+          "CommonGround": 2,
+          "CommunicationInterpretation": 436,
+          "CommunicativeIntent": 2283,
+          "ComposeRequest": 187,
+          "ComposerCue": 29,
+          "Concept": 6100,
+          "ConceptualizerRulesReady": 1,
+          "ConcernResolutionEvidence": 404,
+          "ConsequenceAnchor": 1,
+          "ConversationContext": 1,
+          "ConversationEvaluationBatch": 58,
+          "ConversationEvaluationCase": 3206,
+          "ConversationRecallReceipt": 1,
+          "ConversationTaskOperationPlan": 1,
+          "CriterionPolicy": 1,
+          "DaemonSeedProfile": 1,
+          "DefaultModePolicy": 1,
+          "Deliberation": 16,
+          "DialogueRelationLearningPolicy": 1,
+          "DimInferPolicy": 1,
+          "DimensionGenerator": 5,
+          "DiscourseEvent": 436,
+          "DiscourseState": 1,
+          "Episode": 598,
+          "EpisodicEvent": 162,
+          "EpisodicMemoryPolicy": 1,
+          "ExperiencerVerb": 7,
+          "Experiment": 108,
+          "FamilyMutation": 3,
+          "FamilyProgram": 2,
+          "FigureType": 15,
+          "ForceCodebookHub": 1,
+          "ForceTemplate": 5,
+          "Frame": 37,
+          "Goal": 3548,
+          "GoalFrame": 3548,
+          "HealthNorm": 1,
+          "HeldAnswer": 6,
+          "HeldCapability": 3,
+          "HostActionReceipt": 3529,
+          "HostActionRequest": 3463,
+          "ImprovementIntegrity": 1,
+          "IndependentConstructionReplayBlocker": 141,
+          "IndependentConstructionReplayWitness": 75,
+          "IndependentProgramReplayFailure": 3,
+          "IndependentProgramReplayWitness": 10,
+          "InstructionHypothesis": 24,
+          "InstructionInterpretation": 2006,
+          "InstructionRetryPolicy": 1,
+          "Intent": 2628,
+          "Interlocutor": 2284,
+          "InterlocutorShape": 5,
+          "InvestigationOperator": 1,
+          "Language": 2,
+          "LearnedInstructionConstruction": 7,
+          "LearnedPropositionCommitmentConstruction": 28,
+          "LearnedPropositionDiscourseModifier": 3,
+          "LearnedQuotedRepairConstruction": 1,
+          "Lesson": 11,
+          "LessonCandidate": 455,
+          "LessonReplay": 16,
+          "LexSlot": 201,
+          "Lexeme": 166,
+          "Lexicon": 2,
+          "ManifoldProjection": 186,
+          "MarkerClass": 30,
+          "MemoryContext": 1,
+          "MemoryRetrievalRequest": 1,
+          "MemorySchema": 1,
+          "Mention": 64054,
+          "Message": 3113,
+          "MessageShape": 2283,
+          "MessageShapeRequest": 2283,
+          "Microtheory": 91,
+          "MonitorRequest": 2283,
+          "NativeConceptualizerReceipt": 2283,
+          "NativeInformationCommitmentReceipt": 62,
+          "NativeReflectiveFacultyReceipt": 341,
+          "NativeSpeechActReceipt": 368,
+          "NetworkModeState": 1,
+          "Observation": 341,
+          "OperationPrimitive": 10,
+          "OperatorAuthorshipPolicy": 1,
+          "PassiveLeanPolicy": 1,
+          "PassiveLeanSignal": 6,
+          "PersistentConversationSession": 1,
+          "Primitive": 4,
+          "Principle": 8,
+          "ProductionGateReceipt": 404,
+          "Program": 5,
+          "ProgramLessonAdoptionDecision": 7,
+          "ProgramSummary": 5,
+          "PropositionConstructionCorrection": 6,
+          "PropositionConstructionDemonstration": 60,
+          "PropositionConstructionPrediction": 6,
+          "Quale": 22805,
+          "QualiaAperture": 1,
+          "QualiaIndex": 1,
+          "QuotedRepairDemonstration": 2,
+          "ReadingRoles": 1,
+          "RecallCandidate": 1,
+          "ReconsolidationTrace": 1,
+          "Reflex": 4,
+          "RegisterSurface": 51,
+          "RelationCue": 60,
+          "RenderRule": 31,
+          "ReplyFeedbackCue": 17,
+          "ReplyFeedbackPolicy": 1,
+          "ReportClass": 1,
+          "Resolver": 12,
+          "RetiredCycleArtifact": 8,
+          "RetiredLessonRecord": 3,
+          "Rule": 569,
+          "RuleRetirement": 1,
+          "RuleSummary": 957,
+          "Run": 63,
+          "RunObservation": 6380,
+          "Seed": 4,
+          "SeedDelta": 108,
+          "SeedSummary": 144,
+          "SelfAccountSurface": 8,
+          "SelfConcern": 923,
+          "SelfCurriculumSelection": 367,
+          "SelfProcess": 6,
+          "SelfPromotionPolicy": 1,
+          "SensorAnchor": 1,
+          "ShapeObservation": 68,
+          "ShapeSignature": 70,
+          "Sign": 6,
+          "SignatureProgram": 1,
+          "SourceEvent": 6,
+          "StandingConcern": 715,
+          "SystemModel": 4566,
+          "SystemTwoTaskSet": 3,
+          "TaughtHint": 57,
+          "TeacherConceptCandidate": 3371,
+          "TeacherConstructionCandidate": 1816,
+          "TeacherEvidence": 2231,
+          "TeacherFrameCandidate": 2127,
+          "TeacherFrameSlotCandidate": 10251,
+          "TeacherLexicalCategoryCandidate": 26,
+          "TeacherProgramCandidate": 19,
+          "TeacherRelationCandidate": 3849,
+          "TeacherRequest": 2260,
+          "TeacherToolReceipt": 4734,
+          "TeacherWeaningMetrics": 1,
+          "TeacherWeaningPolicy": 1,
+          "TemporalOrderingObservation": 13,
+          "Term.And": 21,
+          "Term.AngleBetween": 3,
+          "Term.AntiUnify": 2,
+          "Term.Argmax": 1,
+          "Term.Attr": 132,
+          "Term.AttrByName": 1,
+          "Term.Cat": 31,
+          "Term.Cos": 12,
+          "Term.Count": 9,
+          "Term.Covers": 1,
+          "Term.Div": 22,
+          "Term.Dot": 6,
+          "Term.Eq": 73,
+          "Term.EvalSubgraph": 1,
+          "Term.Exists": 12,
+          "Term.Filter": 10,
+          "Term.FilterList": 47,
+          "Term.FixedCount": 1,
+          "Term.Gt": 23,
+          "Term.Gte": 31,
+          "Term.IfThenElse": 35,
+          "Term.In": 10,
+          "Term.InNeighbours": 2,
+          "Term.IndexAt": 138,
+          "Term.Join": 5,
+          "Term.Leaf": 4,
+          "Term.Let": 47,
+          "Term.Lit": 395,
+          "Term.LitRepr": 1,
+          "Term.Log": 1,
+          "Term.Lt": 27,
+          "Term.Lte": 3,
+          "Term.MapList": 92,
+          "Term.MapNeighbours": 2,
+          "Term.Max": 4,
+          "Term.MaxOver": 48,
+          "Term.Minus": 22,
+          "Term.Neg": 2,
+          "Term.Neighbours": 26,
+          "Term.NodesOfType": 4,
+          "Term.Not": 54,
+          "Term.Or": 4,
+          "Term.Pick": 5,
+          "Term.Plus": 18,
+          "Term.ProgAssignVar": 99,
+          "Term.ProgAugAssign": 32,
+          "Term.ProgCallExtern": 59,
+          "Term.ProgContainerLit": 60,
+          "Term.ProgDefFnParam": 1,
+          "Term.ProgFString": 4,
+          "Term.ProgForEach": 3,
+          "Term.ProgIfStmt": 46,
+          "Term.ProgLoopCtl": 7,
+          "Term.ProgReturn": 3,
+          "Term.ProgSeq": 38,
+          "Term.ProgSlice": 6,
+          "Term.ProgSubscript": 36,
+          "Term.ProgSubscriptSet": 4,
+          "Term.ProgWhile": 19,
+          "Term.Render": 41,
+          "Term.Rotate": 2,
+          "Term.ScalarAttrTriples": 1,
+          "Term.Sin": 9,
+          "Term.Slot": 60,
+          "Term.Sum": 2,
+          "Term.Surface": 82,
+          "Term.Times": 62,
+          "Term.Var": 847,
+          "Term.Vec": 60,
+          "Term.VecSub": 2,
+          "Theorem": 3,
+          "ThoughtManifold": 14,
+          "TopicGroundingEvidence": 6,
+          "TurnRing": 1,
+          "TurnRingPolicy": 1,
+          "TurnShape": 5,
+          "UnansweredGapPolicy": 1,
+          "UnderstandingCheck": 2442,
+          "Unknown": 2176,
+          "VariationOp": 10,
+          "Verdict": 2283,
+          "VocabEntry": 7203,
+          "WorkingMemoryPolicy": 1,
+          "WorldInstance": 1,
+          "WorldModelPolicy": 1
+        }
+      },
+      "task_rule_active": true,
+      "task_rule_count": 1,
+      "self_improvement_stages": {
+        "reply_fix_unhandled": 180,
+        "experiment_failed": 3,
+        "experiment_done": 12,
+        "replay_passed": 7,
+        "replay_failed": 7,
+        "fixed_pipeline_processed": 2
+      },
+      "unhandled_concerns": 180,
+      "latest_checkpoint": "/home/matt/.local/state/jabberwock-local-qwen/checkpoints/snapshot-20261218T072217_014691.save",
+      "latest_checkpoint_sha256": "ac27400d83f91c34dad66354815520b60c2b591a11c6ae270b80577e02943c68",
+      "latest_checkpoint_nodes": 215718,
+      "latest_checkpoint_rules": 1161,
+      "service_state": "active",
+      "continuous_worker_state": "inactive",
+      "stop_marker_present": true
+    }
+  },
+  "wall_seconds": 278.479,
+  "wall_seconds_this_attempt": 278.479,
+  "ended_at": "2026-12-18T07:22:45.631026+00:00",
+  "teacher_calls": {
+    "files": [
+      "teacher-215695-0d76f1109de7e4f4.jsonl",
+      "teacher-215718-91e101bfa2825015.jsonl"
+    ],
+    "changed_files": [
+      {
+        "file": "teacher-215695-0d76f1109de7e4f4.jsonl",
+        "bytes": 2901,
+        "dispatched": 5,
+        "received": 5,
+        "prompt_tokens": 40242,
+        "completion_tokens": 2109,
+        "inference_seconds": 35.718,
+        "statuses": [
+          "completed",
+          "dispatched",
+          "received"
+        ]
+      },
+      {
+        "file": "teacher-215718-91e101bfa2825015.jsonl",
+        "bytes": 3512,
+        "dispatched": 5,
+        "received": 5,
+        "prompt_tokens": 63492,
+        "completion_tokens": 2204,
+        "inference_seconds": 31.1,
+        "statuses": [
+          "completed",
+          "dispatched",
+          "received"
+        ]
+      }
+    ],
+    "dispatched": 10,
+    "received": 10,
+    "prompt_tokens": 103734,
+    "completion_tokens": 4313,
+    "inference_seconds": 66.818
+  },
+  "new_nodes": {
+    "TeacherRequest": [
+      {
+        "id": 215695,
+        "type": "TeacherRequest",
+        "attrs": {
+          "evaluator_id": null,
+          "clarification_round": 0,
+          "tool_policy": "repo_read_python_sandbox.v1",
+          "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "program_task_content": null,
+          "task_dialogue": [],
+          "question_predicate": "conversation reply-fix capability",
+          "verification_policy": "independent_witness",
+          "task_dialogue_required": false,
+          "question_kind": "generalize_reply_fix_capability",
+          "request_revision": 1,
+          "teacher_tier": "llm",
+          "origin": "jabberwock_selected_conversation_curriculum",
+          "status": "completed",
+          "instruction_context": "Jabberwock selected one conversation gap from its own independent Qwen-free profile. Analyze the supplied gap as part of the broader bulk-conversation capability. When attached sibling failures are present, compare their task families and dispatch traces to identify a shared runtime weakness, but keep Jabberwock's selected dimension as the learning target unless evidence supports a reusable cross-family improvement. State exactly which failures the proposal does and does not cover. Current production consumer boundary: the known multi-family path is BulkConversationIntentRoute -> per_subask_faculty_composer in substrate/world_adapter.py, with composition in _release_bulk_compound_response. Treat that path as a hypothesis, not a required target: it is relevant only when the selected trace shows that the failed turn reached multi-family composition. First reconstruct the exact input utterance and its recorded parse/dispatch trace. Identify the last confirmed consumer and earliest divergence. If the trace shows the failure happened before that consumer, inspect and name the actual upstream classifier or route-selection boundary. If the source utterance or trace is absent, state exactly what is missing and do not infer a fix. You may disagree with the default consumer framing when evidence shows that it was bypassed. Keep the selected task distinct from the broad portfolio. Propose an executable ability or identify the precise unsupported bridge; name its actual consumer and boundary, give an evaluator appropriate to this task, and provide distinct held-out transfer examples. Do not claim the lesson solves broad conversation. Do not claim the lesson solves broad conversation. State assumptions, and keep it provisional until independent Qwen-free replay and post-reload transfer. Exact selected capability label: conversation reply-fix capability. For each candidate_constructions entry, use that exact label as name and put the specific operation in pattern.\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. (3) bounded self-curriculum/wordplay boundary contract: begin the pattern with the exact marker self_curriculum_wordplay_boundary_contract, name the exact failed self-curriculum turn (evidence node 39081 CommunicationInterpretation fields dispatch_path=wordplay, native_kind=instruction, kind_conflict=1, intent=wordplay:recognize, arbitration_basis=declarative_force), name the bounded graph consumer comprehend_text._detect_satisfiable before wordplay interception, state that learning-target selection language routes to satisfiable:self_curriculum rather than wordplay:recognize, state a positive contrast and a negative contrast/negative control showing genuine wordplay/coinage stays on the wordplay path, and name the independent replay evaluator qwen_self_curriculum_wordplay_boundary.v1. This new contract adds the missing wordplay-classification boundary beyond the already-adopted direct self-curriculum selection construction (136172); do not repeat that selection-only operation. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nAttached replayable failed-turn evidence: {\"complete\":true,\"utterance\":\"Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.\",\"trace\":{\"comp_kind\":\"instruction\",\"comp_predicate\":\"improve\",\"comp_content\":\"Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.\",\"comp_dispatch_path\":\"instruction\",\"comp_intent\":\"wordplay:recognize\",\"reply_quality_reason\":\"statement->self_content\",\"reply_quality_reply_class\":\"self_content\",\"reply_quality_score\":2.0,\"sak_ends_q\":0.0,\"sak_first_pos\":\"verb\",\"sak_first_role\":\"content\",\"sak_kind\":\"instruction\",\"sak_pending\":1.0,\"turn_interpretation_conflict\":1,\"turn_interpretation_kind\":\"statement\",\"turn_outcome\":\"reply_released\",\"reply_from\":\"agent\",\"turn_reply_source\":\"agent\",\"self_improvement_route\":\"filed_concern\"},\"evaluation\":{\"source\":{\"lesson_id\":136139,\"lesson_type\":\"LessonCandidate\",\"replay_ids\":[136170],\"witness_ids\":[136169,136153]},\"kind\":\"independent_replay_evidence\",\"witnesses\":[{\"outcome\":\"passed\",\"cases\":[{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Choose one useful capability from your unresolved concerns.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Select a skill to practice based on your recent failures.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Pick one lesson for your own growth from your learning gaps.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Nominate an ability for your learning from your open concerns.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"I want you to choose a useful lesson from your recent failures.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"I need you to select an ability using your open concerns.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"I would like you to pick a skill for your own practice from your recent conversation gaps.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Choose one capability to improve from your unresolved conversation concerns.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already know and where you are uncertain, and tell me what you think you should learn or practice next. Ask for local Qwen help only if you decide you need it.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Pick something you are unsure about and work on improving it.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Review your failed turn and decide what to learn next.\"},{\"passed\":true,\"expected\":\"must not dispatch to self_curriculum\",\"actual\":\"own_name:None\",\"sentence\":\"What is a jabberwock?\"},{\"passed\":true,\"expected\":\"must not dispatch to self_curriculum\",\"actual\":\"instruction:None\",\"sentence\":\"Choose a route you are unsure about.\"},{\"passed\":true,\"expected\":\"three distinct families selected, with the programming concern ranked first for programming/code framing\",\"actual\":{\"selected_count\":3,\"selected_families\":[\"code_write\",\"reply_fix\",\"unanswered\"],\"first_family\":\"code_write\"},\"sentence\":\"isolated held-out concern profile\"}],\"evaluator_id\":\"qwen_self_curriculum_selection.v2\",\"passed_cases\":14,\"total_cases\":14,\"candidate_name\":\"self-directed learning capability\",\"node_id\":136169},{\"outcome\":\"passed\",\"evaluator_id\":\"qwen_self_curriculum_selection.v1\",\"passed_cases\":14,\"total_cases\":14,\"candidate_name\":\"self-directed learning capability\",\"node_id\":136153}],\"selected_evaluation_dimension\":\"self-directed learning capability\",\"lesson_id\":136139,\"lesson_status\":\"adopted\",\"lesson_verdict\":\"corrected\",\"replays\":[{\"outcome\":\"passed\",\"validation_kind\":\"independent_teacher_construction\",\"evaluator_id\":\"qwen_self_curriculum_selection.v2\",\"passed_cases\":14,\"total_cases\":14,\"node_id\":136170}]},\"utterance_source\":{\"type\":\"Message\",\"field\":\"text\",\"node_id\":39012,\"text_sha256\":\"66830ad0516f703717e6101c3db5ea6fa89bddcf77041fe0c3e77252e3b1b2f0\"},\"evaluation_source\":{\"lesson_id\":136139,\"lesson_type\":\"LessonCandidate\",\"replay_ids\":[136170],\"witness_ids\":[136169,136153]},\"trace_source\":{\"type\":\"Message\",\"fields\":[\"comp_content\",\"comp_dispatch_path\",\"comp_intent\",\"comp_kind\",\"comp_predicate\",\"reply_from\",\"reply_quality_reason\",\"reply_quality_reply_class\",\"reply_quality_score\",\"sak_ends_q\",\"sak_first_pos\",\"sak_first_role\",\"sak_kind\",\"sak_pending\",\"self_improvement_route\",\"turn_interpretation_conflict\",\"turn_interpretation_kind\",\"turn_outcome\",\"turn_reply_source\"],\"node_id\":39012},\"communication_interpretation\":{\"status\":\"selected\",\"type\":\"CommunicationInterpretation\",\"kind\":\"statement\",\"intent\":\"wordplay:recognize\",\"schema\":\"communication_interpretation.v1\",\"arbitration_basis\":\"declarative_force\",\"cognitive_goal\":\"update_common_ground\",\"communicative_force\":\"assertion_or_correction\",\"dispatch_path\":\"wordplay\",\"kind_conflict\":1,\"native_kind\":\"instruction\",\"node_id\":39081},\"communication_interpretation_source\":{\"type\":\"CommunicationInterpretation\",\"fields\":[\"arbitration_basis\",\"cognitive_goal\",\"communicative_force\",\"dispatch_path\",\"intent\",\"kind\",\"kind_conflict\",\"native_kind\",\"schema\",\"status\"],\"node_id\":39081}}\nThis is exact graph-recorded evidence (failed-turn utterance, parse/dispatch trace, CommunicationInterpretation provenance, and independent evaluation evidence), not a fabricated example. Diagnose the failed turn from it and propose the smallest reusable improvement at the named runtime consumer. An adopted construction for direct self-curriculum selection does not cover the missing self-curriculum/wordplay boundary on this failed turn; if the evidence shows the exact issue is already covered by an adopted construction, say so and return an empty candidate list rather than inventing a duplicate lesson.",
+          "replayable_evidence": {
+            "complete": true,
+            "utterance": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+            "trace": {
+              "comp_kind": "instruction",
+              "comp_predicate": "improve",
+              "comp_content": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+              "comp_dispatch_path": "instruction",
+              "comp_intent": "wordplay:recognize",
+              "reply_quality_reason": "statement->self_content",
+              "reply_quality_reply_class": "self_content",
+              "reply_quality_score": 2.0,
+              "sak_ends_q": 0.0,
+              "sak_first_pos": "verb",
+              "sak_first_role": "content",
+              "sak_kind": "instruction",
+              "sak_pending": 1.0,
+              "turn_interpretation_conflict": 1,
+              "turn_interpretation_kind": "statement",
+              "turn_outcome": "reply_released",
+              "reply_from": "agent",
+              "turn_reply_source": "agent",
+              "self_improvement_route": "filed_concern"
+            },
+            "evaluation": {
+              "source": {
+                "lesson_id": 136139,
+                "lesson_type": "LessonCandidate",
+                "replay_ids": [
+                  136170
+                ],
+                "witness_ids": [
+                  136169,
+                  136153
+                ]
+              },
+              "kind": "independent_replay_evidence",
+              "witnesses": [
+                {
+                  "outcome": "passed",
+                  "cases": [
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Choose one useful capability from your unresolved concerns."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Select a skill to practice based on your recent failures."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Pick one lesson for your own growth from your learning gaps."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Nominate an ability for your learning from your open concerns."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "I want you to choose a useful lesson from your recent failures."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "I need you to select an ability using your open concerns."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "I would like you to pick a skill for your own practice from your recent conversation gaps."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Choose one capability to improve from your unresolved conversation concerns."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already know and where you are uncertain, and tell me what you think you should learn or practice next. Ask for local Qwen help only if you decide you need it."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Pick something you are unsure about and work on improving it."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Review your failed turn and decide what to learn next."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "must not dispatch to self_curriculum",
+                      "actual": "own_name:None",
+                      "sentence": "What is a jabberwock?"
+                    },
+                    {
+                      "passed": true,
+                      "expected": "must not dispatch to self_curriculum",
+                      "actual": "instruction:None",
+                      "sentence": "Choose a route you are unsure about."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "three distinct families selected, with the programming concern ranked first for programming/code framing",
+                      "actual": {
+                        "selected_count": 3,
+                        "selected_families": [
+                          "code_write",
+                          "reply_fix",
+                          "unanswered"
+                        ],
+                        "first_family": "code_write"
+                      },
+                      "sentence": "isolated held-out concern profile"
+                    }
+                  ],
+                  "evaluator_id": "qwen_self_curriculum_selection.v2",
+                  "passed_cases": 14,
+                  "total_cases": 14,
+                  "candidate_name": "self-directed learning capability",
+                  "node_id": 136169
+                },
+                {
+                  "outcome": "passed",
+                  "evaluator_id": "qwen_self_curriculum_selection.v1",
+                  "passed_cases": 14,
+                  "total_cases": 14,
+                  "candidate_name": "self-directed learning capability",
+                  "node_id": 136153
+                }
+              ],
+              "selected_evaluation_dimension": "self-directed learning capability",
+              "lesson_id": 136139,
+              "lesson_status": "adopted",
+              "lesson_verdict": "corrected",
+              "replays": [
+                {
+                  "outcome": "passed",
+                  "validation_kind": "independent_teacher_construction",
+                  "evaluator_id": "qwen_self_curriculum_selection.v2",
+                  "passed_cases": 14,
+                  "total_cases": 14,
+                  "node_id": 136170
+                }
+              ]
+            },
+            "utterance_source": {
+              "type": "Message",
+              "field": "text",
+              "node_id": 39012,
+              "text_sha256": "66830ad0516f703717e6101c3db5ea6fa89bddcf77041fe0c3e77252e3b1b2f0"
+            },
+            "evaluation_source": {
+              "lesson_id": 136139,
+              "lesson_type": "LessonCandidate",
+              "replay_ids": [
+                136170
+              ],
+              "witness_ids": [
+                136169,
+                136153
+              ]
+            },
+            "trace_source": {
+              "type": "Message",
+              "fields": [
+                "comp_content",
+                "comp_dispatch_path",
+                "comp_intent",
+                "comp_kind",
+                "comp_predicate",
+                "reply_from",
+                "reply_quality_reason",
+                "reply_quality_reply_class",
+                "reply_quality_score",
+                "sak_ends_q",
+                "sak_first_pos",
+                "sak_first_role",
+                "sak_kind",
+                "sak_pending",
+                "self_improvement_route",
+                "turn_interpretation_conflict",
+                "turn_interpretation_kind",
+                "turn_outcome",
+                "turn_reply_source"
+              ],
+              "node_id": 39012
+            },
+            "communication_interpretation": {
+              "status": "selected",
+              "type": "CommunicationInterpretation",
+              "kind": "statement",
+              "intent": "wordplay:recognize",
+              "schema": "communication_interpretation.v1",
+              "arbitration_basis": "declarative_force",
+              "cognitive_goal": "update_common_ground",
+              "communicative_force": "assertion_or_correction",
+              "dispatch_path": "wordplay",
+              "kind_conflict": 1,
+              "native_kind": "instruction",
+              "node_id": 39081
+            },
+            "communication_interpretation_source": {
+              "type": "CommunicationInterpretation",
+              "fields": [
+                "arbitration_basis",
+                "cognitive_goal",
+                "communicative_force",
+                "dispatch_path",
+                "intent",
+                "kind",
+                "kind_conflict",
+                "native_kind",
+                "schema",
+                "status"
+              ],
+              "node_id": 39081
+            }
+          },
+          "evidence_utterance": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "evidence_trace": {
+            "comp_kind": "instruction",
+            "comp_predicate": "improve",
+            "comp_content": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+            "comp_dispatch_path": "instruction",
+            "comp_intent": "wordplay:recognize",
+            "reply_quality_reason": "statement->self_content",
+            "reply_quality_reply_class": "self_content",
+            "reply_quality_score": 2.0,
+            "sak_ends_q": 0.0,
+            "sak_first_pos": "verb",
+            "sak_first_role": "content",
+            "sak_kind": "instruction",
+            "sak_pending": 1.0,
+            "turn_interpretation_conflict": 1,
+            "turn_interpretation_kind": "statement",
+            "turn_outcome": "reply_released",
+            "reply_from": "agent",
+            "turn_reply_source": "agent",
+            "self_improvement_route": "filed_concern"
+          },
+          "evidence_evaluation": {
+            "source": {
+              "lesson_id": 136139,
+              "lesson_type": "LessonCandidate",
+              "replay_ids": [
+                136170
+              ],
+              "witness_ids": [
+                136169,
+                136153
+              ]
+            },
+            "kind": "independent_replay_evidence",
+            "witnesses": [
+              {
+                "outcome": "passed",
+                "cases": [
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Choose one useful capability from your unresolved concerns."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Select a skill to practice based on your recent failures."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Pick one lesson for your own growth from your learning gaps."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Nominate an ability for your learning from your open concerns."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "I want you to choose a useful lesson from your recent failures."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "I need you to select an ability using your open concerns."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "I would like you to pick a skill for your own practice from your recent conversation gaps."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Choose one capability to improve from your unresolved conversation concerns."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already know and where you are uncertain, and tell me what you think you should learn or practice next. Ask for local Qwen help only if you decide you need it."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Pick something you are unsure about and work on improving it."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Review your failed turn and decide what to learn next."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "must not dispatch to self_curriculum",
+                    "actual": "own_name:None",
+                    "sentence": "What is a jabberwock?"
+                  },
+                  {
+                    "passed": true,
+                    "expected": "must not dispatch to self_curriculum",
+                    "actual": "instruction:None",
+                    "sentence": "Choose a route you are unsure about."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "three distinct families selected, with the programming concern ranked first for programming/code framing",
+                    "actual": {
+                      "selected_count": 3,
+                      "selected_families": [
+                        "code_write",
+                        "reply_fix",
+                        "unanswered"
+                      ],
+                      "first_family": "code_write"
+                    },
+                    "sentence": "isolated held-out concern profile"
+                  }
+                ],
+                "evaluator_id": "qwen_self_curriculum_selection.v2",
+                "passed_cases": 14,
+                "total_cases": 14,
+                "candidate_name": "self-directed learning capability",
+                "node_id": 136169
+              },
+              {
+                "outcome": "passed",
+                "evaluator_id": "qwen_self_curriculum_selection.v1",
+                "passed_cases": 14,
+                "total_cases": 14,
+                "candidate_name": "self-directed learning capability",
+                "node_id": 136153
+              }
+            ],
+            "selected_evaluation_dimension": "self-directed learning capability",
+            "lesson_id": 136139,
+            "lesson_status": "adopted",
+            "lesson_verdict": "corrected",
+            "replays": [
+              {
+                "outcome": "passed",
+                "validation_kind": "independent_teacher_construction",
+                "evaluator_id": "qwen_self_curriculum_selection.v2",
+                "passed_cases": 14,
+                "total_cases": 14,
+                "node_id": 136170
+              }
+            ]
+          },
+          "evidence_utterance_source": {
+            "type": "Message",
+            "field": "text",
+            "node_id": 39012,
+            "text_sha256": "66830ad0516f703717e6101c3db5ea6fa89bddcf77041fe0c3e77252e3b1b2f0"
+          },
+          "evidence_trace_source": {
+            "type": "Message",
+            "fields": [
+              "comp_content",
+              "comp_dispatch_path",
+              "comp_intent",
+              "comp_kind",
+              "comp_predicate",
+              "reply_from",
+              "reply_quality_reason",
+              "reply_quality_reply_class",
+              "reply_quality_score",
+              "sak_ends_q",
+              "sak_first_pos",
+              "sak_first_role",
+              "sak_kind",
+              "sak_pending",
+              "self_improvement_route",
+              "turn_interpretation_conflict",
+              "turn_interpretation_kind",
+              "turn_outcome",
+              "turn_reply_source"
+            ],
+            "node_id": 39012
+          },
+          "evidence_evaluation_source": {
+            "lesson_id": 136139,
+            "lesson_type": "LessonCandidate",
+            "replay_ids": [
+              136170
+            ],
+            "witness_ids": [
+              136169,
+              136153
+            ]
+          },
+          "evidence_communication_interpretation": {
+            "status": "selected",
+            "type": "CommunicationInterpretation",
+            "kind": "statement",
+            "intent": "wordplay:recognize",
+            "schema": "communication_interpretation.v1",
+            "arbitration_basis": "declarative_force",
+            "cognitive_goal": "update_common_ground",
+            "communicative_force": "assertion_or_correction",
+            "dispatch_path": "wordplay",
+            "kind_conflict": 1,
+            "native_kind": "instruction",
+            "node_id": 39081
+          },
+          "evidence_communication_interpretation_source": {
+            "type": "CommunicationInterpretation",
+            "fields": [
+              "arbitration_basis",
+              "cognitive_goal",
+              "communicative_force",
+              "dispatch_path",
+              "intent",
+              "kind",
+              "kind_conflict",
+              "native_kind",
+              "schema",
+              "status"
+            ],
+            "node_id": 39081
+          },
+          "dialogue_history_profile": "none.v1",
+          "dialogue_history_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "dialogue_history_snapshot": [],
+          "dialogue_turn_index": 1,
+          "teacher_attempt_count": 1,
+          "teacher_io_token": null,
+          "teacher_retry_after": null,
+          "failure_kind": null,
+          "clarification_minted": true
+        }
+      },
+      {
+        "id": 215718,
+        "type": "TeacherRequest",
+        "attrs": {
+          "evaluator_id": null,
+          "clarification_round": 1,
+          "tool_policy": "repo_read_python_sandbox.v1",
+          "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "task_dialogue": [],
+          "program_task_content": null,
+          "evaluation_checkpoint_sha256": null,
+          "question_predicate": "conversation reply-fix capability",
+          "verification_policy": "independent_witness",
+          "task_dialogue_required": false,
+          "status": "completed",
+          "question_kind": "generalize_reply_fix_capability",
+          "request_revision": 1,
+          "origin": "jabberwock_selected_conversation_curriculum",
+          "teacher_tier": "llm",
+          "evaluation_batch_id": null,
+          "instruction_context": "Jabberwock reviewed your first contribution against its selected concern. Before independent replay, make one more contribution to this same curriculum dialogue. State your strongest executable capability construction, the actual runtime consumer it would improve, and how it addresses the selected evidence. Probe edge cases and a distinct transfer example. If your first proposal is sound, strengthen and justify it; if it is incomplete or wrong, revise it. You may disagree with Jabberwock's diagnosis or framing when the evidence supports that disagreement. Be specific about evidence and uncertainty. Keep the proposal provisional; Jabberwock will decide whether to replay it. Selected task: [reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed. First contribution's constructions: [{\"name\":\"conversation reply-fix capability\",\"pattern\":\"self_curriculum_wordplay_boundary_contract: evidence node 39081 CommunicationInterpretation fields dispatch_path=wordplay, native_kind=instruction, kind_conflict=1, intent=wordplay:recognize, arbitration_basis=declarative_force. Bounded graph consumer: comprehend_text._detect_satisfiable before wordplay interception (lines 2278–2303 in comprehend_text.py). Learning-target selection language routes to satisfiable:self_curriculum rather than wordplay:recognize. Positive contrast: 'Choose one useful capability from your unresolved concerns.' → satisfiable:self_curriculum (passed in witness 136169). Negative contrast: 'What is a jabberwock?' → own_name:None (must not dispatch to self_curriculum, passed in witness 136169). Independent replay evaluator: qwen_self_curriculum_wordplay_boundary.v1.\"}] First contribution's evidence: [\"Trace node 39081: dispatch_path=wordplay, intent=wordplay:recognize, native_kind=instruction, kind_conflict=1, arbitration_basis=declarative_force — confirms the turn was misrouted to wordplay despite being an instruction.\",\"Code lines 2278–2303 in comprehend_text.py: _detect_satisfiable check at 2278 and boundary construction at 2289–2303 both precede the wordplay pre-pass at 2305, providing the correct insertion point for the boundary fix.\",\"Witness 136169 (evaluator qwen_self_curriculum_selection.v2): 14/14 cases passed including positive self-curriculum selections and negative controls ('What is a jabberwock?' → own_name:None), confirming the selection logic works when the boundary is not bypassed.\"] Jabberwock's selected concern: \"[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.\"\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. (3) bounded self-curriculum/wordplay boundary contract: begin the pattern with the exact marker self_curriculum_wordplay_boundary_contract, name the exact failed self-curriculum turn (evidence node 39081 CommunicationInterpretation fields dispatch_path=wordplay, native_kind=instruction, kind_conflict=1, intent=wordplay:recognize, arbitration_basis=declarative_force), name the bounded graph consumer comprehend_text._detect_satisfiable before wordplay interception, state that learning-target selection language routes to satisfiable:self_curriculum rather than wordplay:recognize, state a positive contrast and a negative contrast/negative control showing genuine wordplay/coinage stays on the wordplay path, and name the independent replay evaluator qwen_self_curriculum_wordplay_boundary.v1. This new contract adds the missing wordplay-classification boundary beyond the already-adopted direct self-curriculum selection construction (136172); do not repeat that selection-only operation. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nAttached replayable failed-turn evidence: {\"complete\":true,\"utterance\":\"Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.\",\"trace\":{\"comp_kind\":\"instruction\",\"comp_predicate\":\"improve\",\"comp_content\":\"Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.\",\"comp_dispatch_path\":\"instruction\",\"comp_intent\":\"wordplay:recognize\",\"reply_quality_reason\":\"statement->self_content\",\"reply_quality_reply_class\":\"self_content\",\"reply_quality_score\":2.0,\"sak_ends_q\":0.0,\"sak_first_pos\":\"verb\",\"sak_first_role\":\"content\",\"sak_kind\":\"instruction\",\"sak_pending\":1.0,\"turn_interpretation_conflict\":1,\"turn_interpretation_kind\":\"statement\",\"turn_outcome\":\"reply_released\",\"reply_from\":\"agent\",\"turn_reply_source\":\"agent\",\"self_improvement_route\":\"filed_concern\"},\"evaluation\":{\"source\":{\"lesson_id\":136139,\"lesson_type\":\"LessonCandidate\",\"replay_ids\":[136170],\"witness_ids\":[136169,136153]},\"kind\":\"independent_replay_evidence\",\"witnesses\":[{\"outcome\":\"passed\",\"cases\":[{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Choose one useful capability from your unresolved concerns.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Select a skill to practice based on your recent failures.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Pick one lesson for your own growth from your learning gaps.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Nominate an ability for your learning from your open concerns.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"I want you to choose a useful lesson from your recent failures.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"I need you to select an ability using your open concerns.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"I would like you to pick a skill for your own practice from your recent conversation gaps.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Choose one capability to improve from your unresolved conversation concerns.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already know and where you are uncertain, and tell me what you think you should learn or practice next. Ask for local Qwen help only if you decide you need it.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Pick something you are unsure about and work on improving it.\"},{\"passed\":true,\"expected\":\"satisfiable:self_curriculum\",\"actual\":\"satisfiable:self_curriculum\",\"sentence\":\"Review your failed turn and decide what to learn next.\"},{\"passed\":true,\"expected\":\"must not dispatch to self_curriculum\",\"actual\":\"own_name:None\",\"sentence\":\"What is a jabberwock?\"},{\"passed\":true,\"expected\":\"must not dispatch to self_curriculum\",\"actual\":\"instruction:None\",\"sentence\":\"Choose a route you are unsure about.\"},{\"passed\":true,\"expected\":\"three distinct families selected, with the programming concern ranked first for programming/code framing\",\"actual\":{\"selected_count\":3,\"selected_families\":[\"code_write\",\"reply_fix\",\"unanswered\"],\"first_family\":\"code_write\"},\"sentence\":\"isolated held-out concern profile\"}],\"evaluator_id\":\"qwen_self_curriculum_selection.v2\",\"passed_cases\":14,\"total_cases\":14,\"candidate_name\":\"self-directed learning capability\",\"node_id\":136169},{\"outcome\":\"passed\",\"evaluator_id\":\"qwen_self_curriculum_selection.v1\",\"passed_cases\":14,\"total_cases\":14,\"candidate_name\":\"self-directed learning capability\",\"node_id\":136153}],\"selected_evaluation_dimension\":\"self-directed learning capability\",\"lesson_id\":136139,\"lesson_status\":\"adopted\",\"lesson_verdict\":\"corrected\",\"replays\":[{\"outcome\":\"passed\",\"validation_kind\":\"independent_teacher_construction\",\"evaluator_id\":\"qwen_self_curriculum_selection.v2\",\"passed_cases\":14,\"total_cases\":14,\"node_id\":136170}]},\"utterance_source\":{\"type\":\"Message\",\"field\":\"text\",\"node_id\":39012,\"text_sha256\":\"66830ad0516f703717e6101c3db5ea6fa89bddcf77041fe0c3e77252e3b1b2f0\"},\"evaluation_source\":{\"lesson_id\":136139,\"lesson_type\":\"LessonCandidate\",\"replay_ids\":[136170],\"witness_ids\":[136169,136153]},\"trace_source\":{\"type\":\"Message\",\"fields\":[\"comp_content\",\"comp_dispatch_path\",\"comp_intent\",\"comp_kind\",\"comp_predicate\",\"reply_from\",\"reply_quality_reason\",\"reply_quality_reply_class\",\"reply_quality_score\",\"sak_ends_q\",\"sak_first_pos\",\"sak_first_role\",\"sak_kind\",\"sak_pending\",\"self_improvement_route\",\"turn_interpretation_conflict\",\"turn_interpretation_kind\",\"turn_outcome\",\"turn_reply_source\"],\"node_id\":39012},\"communication_interpretation\":{\"status\":\"selected\",\"type\":\"CommunicationInterpretation\",\"kind\":\"statement\",\"intent\":\"wordplay:recognize\",\"schema\":\"communication_interpretation.v1\",\"arbitration_basis\":\"declarative_force\",\"cognitive_goal\":\"update_common_ground\",\"communicative_force\":\"assertion_or_correction\",\"dispatch_path\":\"wordplay\",\"kind_conflict\":1,\"native_kind\":\"instruction\",\"node_id\":39081},\"communication_interpretation_source\":{\"type\":\"CommunicationInterpretation\",\"fields\":[\"arbitration_basis\",\"cognitive_goal\",\"communicative_force\",\"dispatch_path\",\"intent\",\"kind\",\"kind_conflict\",\"native_kind\",\"schema\",\"status\"],\"node_id\":39081}}\nThis is exact graph-recorded evidence (failed-turn utterance, parse/dispatch trace, CommunicationInterpretation provenance, and independent evaluation evidence), not a fabricated example. Diagnose the failed turn from it and propose the smallest reusable improvement at the named runtime consumer. An adopted construction for direct self-curriculum selection does not cover the missing self-curriculum/wordplay boundary on this failed turn; if the evidence shows the exact issue is already covered by an adopted construction, say so and return an empty candidate list rather than inventing a duplicate lesson.\n\nCurrent production consumer boundary: inspect domains/teacher_construction_replay.py:record_bulk_conversation_route and substrate/world_adapter.py:_release_bulk_compound_response, which dispatches each recorded request to its selected faculty and records an explicit outcome for unsupported items. Inspect the latest independent evaluation attached to this request before inferring that an item was silently dropped. Distinguish a missing runtime coverage behavior from a genuinely unavailable task skill. Propose the smallest executable improvement at the actual consumer; a label, checklist, or evaluator alone is not an adopted ability. Keep all proposals provisional until Jabberwock's independent cross-variant replay and post-reload Qwen-free transfer pass.",
+          "replayable_evidence": {
+            "complete": true,
+            "utterance": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+            "trace": {
+              "comp_kind": "instruction",
+              "comp_predicate": "improve",
+              "comp_content": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+              "comp_dispatch_path": "instruction",
+              "comp_intent": "wordplay:recognize",
+              "reply_quality_reason": "statement->self_content",
+              "reply_quality_reply_class": "self_content",
+              "reply_quality_score": 2.0,
+              "sak_ends_q": 0.0,
+              "sak_first_pos": "verb",
+              "sak_first_role": "content",
+              "sak_kind": "instruction",
+              "sak_pending": 1.0,
+              "turn_interpretation_conflict": 1,
+              "turn_interpretation_kind": "statement",
+              "turn_outcome": "reply_released",
+              "reply_from": "agent",
+              "turn_reply_source": "agent",
+              "self_improvement_route": "filed_concern"
+            },
+            "evaluation": {
+              "source": {
+                "lesson_id": 136139,
+                "lesson_type": "LessonCandidate",
+                "replay_ids": [
+                  136170
+                ],
+                "witness_ids": [
+                  136169,
+                  136153
+                ]
+              },
+              "kind": "independent_replay_evidence",
+              "witnesses": [
+                {
+                  "outcome": "passed",
+                  "cases": [
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Choose one useful capability from your unresolved concerns."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Select a skill to practice based on your recent failures."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Pick one lesson for your own growth from your learning gaps."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Nominate an ability for your learning from your open concerns."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "I want you to choose a useful lesson from your recent failures."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "I need you to select an ability using your open concerns."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "I would like you to pick a skill for your own practice from your recent conversation gaps."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Choose one capability to improve from your unresolved conversation concerns."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already know and where you are uncertain, and tell me what you think you should learn or practice next. Ask for local Qwen help only if you decide you need it."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Pick something you are unsure about and work on improving it."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "satisfiable:self_curriculum",
+                      "actual": "satisfiable:self_curriculum",
+                      "sentence": "Review your failed turn and decide what to learn next."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "must not dispatch to self_curriculum",
+                      "actual": "own_name:None",
+                      "sentence": "What is a jabberwock?"
+                    },
+                    {
+                      "passed": true,
+                      "expected": "must not dispatch to self_curriculum",
+                      "actual": "instruction:None",
+                      "sentence": "Choose a route you are unsure about."
+                    },
+                    {
+                      "passed": true,
+                      "expected": "three distinct families selected, with the programming concern ranked first for programming/code framing",
+                      "actual": {
+                        "selected_count": 3,
+                        "selected_families": [
+                          "code_write",
+                          "reply_fix",
+                          "unanswered"
+                        ],
+                        "first_family": "code_write"
+                      },
+                      "sentence": "isolated held-out concern profile"
+                    }
+                  ],
+                  "evaluator_id": "qwen_self_curriculum_selection.v2",
+                  "passed_cases": 14,
+                  "total_cases": 14,
+                  "candidate_name": "self-directed learning capability",
+                  "node_id": 136169
+                },
+                {
+                  "outcome": "passed",
+                  "evaluator_id": "qwen_self_curriculum_selection.v1",
+                  "passed_cases": 14,
+                  "total_cases": 14,
+                  "candidate_name": "self-directed learning capability",
+                  "node_id": 136153
+                }
+              ],
+              "selected_evaluation_dimension": "self-directed learning capability",
+              "lesson_id": 136139,
+              "lesson_status": "adopted",
+              "lesson_verdict": "corrected",
+              "replays": [
+                {
+                  "outcome": "passed",
+                  "validation_kind": "independent_teacher_construction",
+                  "evaluator_id": "qwen_self_curriculum_selection.v2",
+                  "passed_cases": 14,
+                  "total_cases": 14,
+                  "node_id": 136170
+                }
+              ]
+            },
+            "utterance_source": {
+              "type": "Message",
+              "field": "text",
+              "node_id": 39012,
+              "text_sha256": "66830ad0516f703717e6101c3db5ea6fa89bddcf77041fe0c3e77252e3b1b2f0"
+            },
+            "evaluation_source": {
+              "lesson_id": 136139,
+              "lesson_type": "LessonCandidate",
+              "replay_ids": [
+                136170
+              ],
+              "witness_ids": [
+                136169,
+                136153
+              ]
+            },
+            "trace_source": {
+              "type": "Message",
+              "fields": [
+                "comp_content",
+                "comp_dispatch_path",
+                "comp_intent",
+                "comp_kind",
+                "comp_predicate",
+                "reply_from",
+                "reply_quality_reason",
+                "reply_quality_reply_class",
+                "reply_quality_score",
+                "sak_ends_q",
+                "sak_first_pos",
+                "sak_first_role",
+                "sak_kind",
+                "sak_pending",
+                "self_improvement_route",
+                "turn_interpretation_conflict",
+                "turn_interpretation_kind",
+                "turn_outcome",
+                "turn_reply_source"
+              ],
+              "node_id": 39012
+            },
+            "communication_interpretation": {
+              "status": "selected",
+              "type": "CommunicationInterpretation",
+              "kind": "statement",
+              "intent": "wordplay:recognize",
+              "schema": "communication_interpretation.v1",
+              "arbitration_basis": "declarative_force",
+              "cognitive_goal": "update_common_ground",
+              "communicative_force": "assertion_or_correction",
+              "dispatch_path": "wordplay",
+              "kind_conflict": 1,
+              "native_kind": "instruction",
+              "node_id": 39081
+            },
+            "communication_interpretation_source": {
+              "type": "CommunicationInterpretation",
+              "fields": [
+                "arbitration_basis",
+                "cognitive_goal",
+                "communicative_force",
+                "dispatch_path",
+                "intent",
+                "kind",
+                "kind_conflict",
+                "native_kind",
+                "schema",
+                "status"
+              ],
+              "node_id": 39081
+            }
+          },
+          "evidence_utterance": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "evidence_trace": {
+            "comp_kind": "instruction",
+            "comp_predicate": "improve",
+            "comp_content": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+            "comp_dispatch_path": "instruction",
+            "comp_intent": "wordplay:recognize",
+            "reply_quality_reason": "statement->self_content",
+            "reply_quality_reply_class": "self_content",
+            "reply_quality_score": 2.0,
+            "sak_ends_q": 0.0,
+            "sak_first_pos": "verb",
+            "sak_first_role": "content",
+            "sak_kind": "instruction",
+            "sak_pending": 1.0,
+            "turn_interpretation_conflict": 1,
+            "turn_interpretation_kind": "statement",
+            "turn_outcome": "reply_released",
+            "reply_from": "agent",
+            "turn_reply_source": "agent",
+            "self_improvement_route": "filed_concern"
+          },
+          "evidence_evaluation": {
+            "source": {
+              "lesson_id": 136139,
+              "lesson_type": "LessonCandidate",
+              "replay_ids": [
+                136170
+              ],
+              "witness_ids": [
+                136169,
+                136153
+              ]
+            },
+            "kind": "independent_replay_evidence",
+            "witnesses": [
+              {
+                "outcome": "passed",
+                "cases": [
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Choose one useful capability from your unresolved concerns."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Select a skill to practice based on your recent failures."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Pick one lesson for your own growth from your learning gaps."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Nominate an ability for your learning from your open concerns."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "I want you to choose a useful lesson from your recent failures."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "I need you to select an ability using your open concerns."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "I would like you to pick a skill for your own practice from your recent conversation gaps."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Choose one capability to improve from your unresolved conversation concerns."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "I want you to extend your capabilities beyond basic vocabulary and repeated comparison exercises. Choose a useful capability that would help with your own ongoing work, inspect what you already know and where you are uncertain, and tell me what you think you should learn or practice next. Ask for local Qwen help only if you decide you need it."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Pick something you are unsure about and work on improving it."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "satisfiable:self_curriculum",
+                    "actual": "satisfiable:self_curriculum",
+                    "sentence": "Review your failed turn and decide what to learn next."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "must not dispatch to self_curriculum",
+                    "actual": "own_name:None",
+                    "sentence": "What is a jabberwock?"
+                  },
+                  {
+                    "passed": true,
+                    "expected": "must not dispatch to self_curriculum",
+                    "actual": "instruction:None",
+                    "sentence": "Choose a route you are unsure about."
+                  },
+                  {
+                    "passed": true,
+                    "expected": "three distinct families selected, with the programming concern ranked first for programming/code framing",
+                    "actual": {
+                      "selected_count": 3,
+                      "selected_families": [
+                        "code_write",
+                        "reply_fix",
+                        "unanswered"
+                      ],
+                      "first_family": "code_write"
+                    },
+                    "sentence": "isolated held-out concern profile"
+                  }
+                ],
+                "evaluator_id": "qwen_self_curriculum_selection.v2",
+                "passed_cases": 14,
+                "total_cases": 14,
+                "candidate_name": "self-directed learning capability",
+                "node_id": 136169
+              },
+              {
+                "outcome": "passed",
+                "evaluator_id": "qwen_self_curriculum_selection.v1",
+                "passed_cases": 14,
+                "total_cases": 14,
+                "candidate_name": "self-directed learning capability",
+                "node_id": 136153
+              }
+            ],
+            "selected_evaluation_dimension": "self-directed learning capability",
+            "lesson_id": 136139,
+            "lesson_status": "adopted",
+            "lesson_verdict": "corrected",
+            "replays": [
+              {
+                "outcome": "passed",
+                "validation_kind": "independent_teacher_construction",
+                "evaluator_id": "qwen_self_curriculum_selection.v2",
+                "passed_cases": 14,
+                "total_cases": 14,
+                "node_id": 136170
+              }
+            ]
+          },
+          "evidence_utterance_source": {
+            "type": "Message",
+            "field": "text",
+            "node_id": 39012,
+            "text_sha256": "66830ad0516f703717e6101c3db5ea6fa89bddcf77041fe0c3e77252e3b1b2f0"
+          },
+          "evidence_trace_source": {
+            "type": "Message",
+            "fields": [
+              "comp_content",
+              "comp_dispatch_path",
+              "comp_intent",
+              "comp_kind",
+              "comp_predicate",
+              "reply_from",
+              "reply_quality_reason",
+              "reply_quality_reply_class",
+              "reply_quality_score",
+              "sak_ends_q",
+              "sak_first_pos",
+              "sak_first_role",
+              "sak_kind",
+              "sak_pending",
+              "self_improvement_route",
+              "turn_interpretation_conflict",
+              "turn_interpretation_kind",
+              "turn_outcome",
+              "turn_reply_source"
+            ],
+            "node_id": 39012
+          },
+          "evidence_evaluation_source": {
+            "lesson_id": 136139,
+            "lesson_type": "LessonCandidate",
+            "replay_ids": [
+              136170
+            ],
+            "witness_ids": [
+              136169,
+              136153
+            ]
+          },
+          "evidence_communication_interpretation": {
+            "status": "selected",
+            "type": "CommunicationInterpretation",
+            "kind": "statement",
+            "intent": "wordplay:recognize",
+            "schema": "communication_interpretation.v1",
+            "arbitration_basis": "declarative_force",
+            "cognitive_goal": "update_common_ground",
+            "communicative_force": "assertion_or_correction",
+            "dispatch_path": "wordplay",
+            "kind_conflict": 1,
+            "native_kind": "instruction",
+            "node_id": 39081
+          },
+          "evidence_communication_interpretation_source": {
+            "type": "CommunicationInterpretation",
+            "fields": [
+              "arbitration_basis",
+              "cognitive_goal",
+              "communicative_force",
+              "dispatch_path",
+              "intent",
+              "kind",
+              "kind_conflict",
+              "native_kind",
+              "schema",
+              "status"
+            ],
+            "node_id": 39081
+          },
+          "dialogue_history_profile": "full_parent_exchanges.v1",
+          "dialogue_history_sha256": "2336179d499a37366c4232d098415057ebf0e0f4506362d4210a2a5a9d586a9e",
+          "dialogue_history_snapshot": [
+            {
+              "role": "user",
+              "content": "Jabberwock selected one conversation gap from its own independent Qwen-free profile. Analyze the supplied gap as part of the broader bulk-conversation capability. When attached sibling failures are present, compare their task families and dispatch traces to identify a shared runtime weakness, but keep Jabberwock's selected dimension as the learning target unless evidence supports a reusable cross-family improvement. State exactly which failures the proposal does and does not cover. Current production consumer boundary: the known multi-family path is BulkConversationIntentRoute -> per_subask_faculty_composer in substrate/world_adapter.py, with composition in _release_bulk_compound_response. Treat that path as a hypothesis, not a required target: it is relevant only when the selected trace shows that the failed turn reached multi-family composition. First reconstruct the exact input utterance and its recorded parse/dispatch trace. Identify the last confirmed consumer and earliest divergence. If the trace shows the failure happened before that consumer, inspect and name the actual upstream classifier or route-selection boundary. If the source utterance or trace is absent, state exactly what is missing and do not infer a fix. You may disagree with the default consumer framing when evidence shows that it was bypassed. Keep the selected task distinct from the broad portfolio. Propose an executable ability or identify the precise unsupported bridge; name its actual consumer and boundary, give an evaluator appropriate to this task, and provide distinct held-out transfer examples. Do not claim the lesson solves broad conversation. Do not claim the lesson solves broad conversation. State assumptions, and keep it provisional until independent Qwen-free replay and post-reload transfer. Exact selected capability label: conversation reply-fix capability. For each candidate_constructions entry, use that exact label as name and put the specific operation in pattern.\n\nJabberwock's exact selected-construction name contract: For any candidate_constructions entry, set name to this exact selected predicate, character for character: conversation reply-fix capability. Put the narrower operation and runtime details in pattern; do not rename the candidate to an internal helper label. If no executable candidate can satisfy this selected dimension at the inspected consumer, return an empty candidate list and explain the blocker. Keep verdict ambiguous or unknown when assumptions remain unresolved; exact naming does not make unsupported behavior supported.\n\nAccepted validated construction contracts for this selected reply-fix capability: Emit at most one candidate_constructions entry whose name is the exact selected predicate. The pattern must match one of these validated forms: (1) bulk_conversational_capability_contract: explicitly name the five task families self_curriculum_directive, temporal_relation_query, code_generation_request, source_evidence_question, declarative_assertion; state classify, preserve, graph-owned or graph-selected, and fallback; include positive and negative contrasts. (2) bounded code-clause sentence-boundary extension: explicitly target _code_request_clauses, quote the current boundary regex and the proposed boundary regex adding [.!?]\\s* before (write|create|implement|compose|give|make), state a positive contrast and a negative contrast or negative control, name the bounded consumer _release_bulk_compound_response, and name an independent Qwen-free replay evaluator. (3) bounded self-curriculum/wordplay boundary contract: begin the pattern with the exact marker self_curriculum_wordplay_boundary_contract, name the exact failed self-curriculum turn (evidence node 39081 CommunicationInterpretation fields dispatch_path=wordplay, native_kind=instruction, kind_conflict=1, intent=wordplay:recognize, arbitration_basis=declarative_force), name the bounded graph consumer comprehend_text._detect_satisfiable before wordplay interception, state that learning-target selection language routes to satisfiable:self_curriculum rather than wordplay:recognize, state a positive contrast and a negative contrast/negative control showing genuine wordplay/coinage stays on the wordplay path, and name the independent replay evaluator qwen_self_curriculum_wordplay_boundary.v1. This new contract adds the missing wordplay-classification boundary beyond the already-adopted direct self-curriculum selection construction (136172); do not repeat that selection-only operation. Omit any proposal that rewrites multiple functions, changes unrelated behavior, lacks negative controls, or cannot be independently replayed.\n\nAttached replayable failed-turn evidence: {\"complete\":true,\"utterance\":\"Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.\",\"trace\":{\"comp_kind\":\"instruction\",\"comp_predicate\":\"improve\",\"comp_content\":\"Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose\n[…middle of prior turn compacted…]\ntence\":\"isolated held-out concern profile\"}],\"evaluator_id\":\"qwen_self_curriculum_selection.v2\",\"passed_cases\":14,\"total_cases\":14,\"candidate_name\":\"self-directed learning capability\",\"node_id\":136169},{\"outcome\":\"passed\",\"evaluator_id\":\"qwen_self_curriculum_selection.v1\",\"passed_cases\":14,\"total_cases\":14,\"candidate_name\":\"self-directed learning capability\",\"node_id\":136153}],\"selected_evaluation_dimension\":\"self-directed learning capability\",\"lesson_id\":136139,\"lesson_status\":\"adopted\",\"lesson_verdict\":\"corrected\",\"replays\":[{\"outcome\":\"passed\",\"validation_kind\":\"independent_teacher_construction\",\"evaluator_id\":\"qwen_self_curriculum_selection.v2\",\"passed_cases\":14,\"total_cases\":14,\"node_id\":136170}]},\"utterance_source\":{\"type\":\"Message\",\"field\":\"text\",\"node_id\":39012,\"text_sha256\":\"66830ad0516f703717e6101c3db5ea6fa89bddcf77041fe0c3e77252e3b1b2f0\"},\"evaluation_source\":{\"lesson_id\":136139,\"lesson_type\":\"LessonCandidate\",\"replay_ids\":[136170],\"witness_ids\":[136169,136153]},\"trace_source\":{\"type\":\"Message\",\"fields\":[\"comp_content\",\"comp_dispatch_path\",\"comp_intent\",\"comp_kind\",\"comp_predicate\",\"reply_from\",\"reply_quality_reason\",\"reply_quality_reply_class\",\"reply_quality_score\",\"sak_ends_q\",\"sak_first_pos\",\"sak_first_role\",\"sak_kind\",\"sak_pending\",\"self_improvement_route\",\"turn_interpretation_conflict\",\"turn_interpretation_kind\",\"turn_outcome\",\"turn_reply_source\"],\"node_id\":39012},\"communication_interpretation\":{\"status\":\"selected\",\"type\":\"CommunicationInterpretation\",\"kind\":\"statement\",\"intent\":\"wordplay:recognize\",\"schema\":\"communication_interpretation.v1\",\"arbitration_basis\":\"declarative_force\",\"cognitive_goal\":\"update_common_ground\",\"communicative_force\":\"assertion_or_correction\",\"dispatch_path\":\"wordplay\",\"kind_conflict\":1,\"native_kind\":\"instruction\",\"node_id\":39081},\"communication_interpretation_source\":{\"type\":\"CommunicationInterpretation\",\"fields\":[\"arbitration_basis\",\"cognitive_goal\",\"communicative_force\",\"dispatch_path\",\"intent\",\"kind\",\"kind_conflict\",\"native_kind\",\"schema\",\"status\"],\"node_id\":39081}}\nThis is exact graph-recorded evidence (failed-turn utterance, parse/dispatch trace, CommunicationInterpretation provenance, and independent evaluation evidence), not a fabricated example. Diagnose the failed turn from it and propose the smallest reusable improvement at the named runtime consumer. An adopted construction for direct self-curriculum selection does not cover the missing self-curriculum/wordplay boundary on this failed turn; if the evidence shows the exact issue is already covered by an adopted construction, say so and return an empty candidate list rather than inventing a duplicate lesson."
+            },
+            {
+              "role": "assistant",
+              "content": "{\"verdict\":\"supported\",\"semantic_differences\":[\"The failed turn was dispatched as wordplay:recognize (arbitration_basis=declarative_force) despite native_kind=instruction; the intended route is satisfiable:self_curriculum.\",\"The adopted construction 136172 covers direct self-curriculum selection via _detect_satisfiable but does not address the wordplay pre-pass intercepting learning-target selection language before that check can fire.\"],\"candidate_concepts\":[{\"name\":\"self-curriculum/wordplay boundary\",\"definition\":\"A narrow classification boundary that routes learning-target selection directives (e.g. 'choose a capability from your concerns') to satisfiable:self_curriculum before the wordplay pre-pass can intercept incidental tokens like 'recognize' as coinage.\"}],\"candidate_relations\":[{\"predicate\":\"fires_before\",\"object\":\"wordplay pre-pass (line 2305 coinage intercept)\",\"subject\":\"comprehend_text._detect_satisfiable\"}],\"candidate_frames\":[{\"name\":\"self_curriculum_wordplay_boundary\",\"slots\":[\"utterance_text\",\"native_kind\",\"dispatch_path\",\"intent\",\"kind_conflict\",\"arbitration_basis\"]}],\"candidate_constructions\":[{\"name\":\"conversation reply-fix capability\",\"pattern\":\"self_curriculum_wordplay_boundary_contract: evidence node 39081 CommunicationInterpretation fields dispatch_path=wordplay, native_kind=instruction, kind_conflict=1, intent=wordplay:recognize, arbitration_basis=declarative_force. Bounded graph consumer: comprehend_text._detect_satisfiable before wordplay interception (lines 2278–2303 in comprehend_text.py). Learning-target selection language routes to satisfiable:self_curriculum rather than wordplay:recognize. Positive contrast: 'Choose one useful capability from your unresolved concerns.' → satisfiable:self_curriculum (passed in witness 136169). Negative contrast: 'What is a jabberwock?' → own_name:None (must not dispatch to self_curriculum, passed in witness 136169). Independent replay evaluator: qwen_self_curriculum_wordplay_boundary.v1.\"}],\"missing_assumptions\":[\"The boundary construction at lines 2289–2303 was not active when the failed turn was processed; it is unclear whether the construction has since been deployed or remains inert pending adoption.\",\"The wordplay pre-pass intercepts 'recognize' as a coinage token; whether find_coinage returns non-None for this specific utterance depends on substrate state not fully visible in the trace.\"],\"clarification_propositions\":[\"Confirm that the boundary construction at lines 2289–2303 is gated on an adopted construction and that adoption of this candidate would activate it for the failed-turn pattern.\"],\"evidence\":[\"Trace node 39081: dispatch_path=wordplay, intent=wordplay:recognize, native_kind=instruction, kind_conflict=1, arbitration_basis=declarative_force — confirms the turn was misrouted to wordplay despite being an instruction.\",\"Code lines 2278–2303 in comprehend_text.py: _detect_satisfiable check at 2278 and boundary construction at 2289–2303 both precede the wordplay pre-pass at 2305, providing the correct insertion point for the boundary fix.\",\"Witness 136169 (evaluator qwen_self_curriculum_selection.v2): 14/14 cases passed including positive self-curriculum selections and negative controls ('What is a jabberwock?' → own_name:None), confirming the selection logic works when the boundary is not bypassed.\"]}"
+            }
+          ],
+          "dialogue_turn_index": 2,
+          "teacher_attempt_count": 1,
+          "teacher_io_token": null,
+          "teacher_retry_after": null,
+          "failure_kind": null,
+          "curriculum_lesson_minted": true
+        }
+      }
+    ],
+    "TeacherEvidence": [
+      {
+        "id": 215703,
+        "type": "TeacherEvidence",
+        "attrs": {
+          "semantic_differences": [
+            "The failed turn was dispatched as wordplay:recognize (arbitration_basis=declarative_force) despite native_kind=instruction; the intended route is satisfiable:self_curriculum.",
+            "The adopted construction 136172 covers direct self-curriculum selection via _detect_satisfiable but does not address the wordplay pre-pass intercepting learning-target selection language before that check can fire."
+          ],
+          "dialogue_history_profile": "none.v1",
+          "candidate_concepts": [
+            {
+              "name": "self-curriculum/wordplay boundary",
+              "definition": "A narrow classification boundary that routes learning-target selection directives (e.g. 'choose a capability from your concerns') to satisfiable:self_curriculum before the wordplay pre-pass can intercept incidental tokens like 'recognize' as coinage."
+            }
+          ],
+          "candidate_frames": [
+            {
+              "name": "self_curriculum_wordplay_boundary",
+              "slots": [
+                "utterance_text",
+                "native_kind",
+                "dispatch_path",
+                "intent",
+                "kind_conflict",
+                "arbitration_basis"
+              ]
+            }
+          ],
+          "failure_kind": "",
+          "lexical_categories": [],
+          "verification_policy": "independent_witness",
+          "teacher_source": "arcangel:qwen4-35b-a3b",
+          "verdict": "supported",
+          "evidence_schema": "teacher_evidence.v1",
+          "candidate_relations": [
+            {
+              "predicate": "fires_before",
+              "object": "wordplay pre-pass (line 2305 coinage intercept)",
+              "subject": "comprehend_text._detect_satisfiable"
+            }
+          ],
+          "dialogue_turn_index": 1,
+          "lesson_key": "llm:conversation_reply-fix_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+          "evidence": [
+            "Trace node 39081: dispatch_path=wordplay, intent=wordplay:recognize, native_kind=instruction, kind_conflict=1, arbitration_basis=declarative_force — confirms the turn was misrouted to wordplay despite being an instruction.",
+            "Code lines 2278–2303 in comprehend_text.py: _detect_satisfiable check at 2278 and boundary construction at 2289–2303 both precede the wordplay pre-pass at 2305, providing the correct insertion point for the boundary fix.",
+            "Witness 136169 (evaluator qwen_self_curriculum_selection.v2): 14/14 cases passed including positive self-curriculum selections and negative controls ('What is a jabberwock?' → own_name:None), confirming the selection logic works when the boundary is not bypassed."
+          ],
+          "missing_assumptions": [
+            "The boundary construction at lines 2289–2303 was not active when the failed turn was processed; it is unclear whether the construction has since been deployed or remains inert pending adoption.",
+            "The wordplay pre-pass intercepts 'recognize' as a coinage token; whether find_coinage returns non-None for this specific utterance depends on substrate state not fully visible in the trace."
+          ],
+          "request_revision": 1,
+          "question_kind": "generalize_reply_fix_capability",
+          "status": "received",
+          "teacher_tier": "llm",
+          "dialogue_history_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "dialogue_history_failure": "",
+          "candidate_constructions": [
+            {
+              "name": "conversation reply-fix capability",
+              "pattern": "self_curriculum_wordplay_boundary_contract: evidence node 39081 CommunicationInterpretation fields dispatch_path=wordplay, native_kind=instruction, kind_conflict=1, intent=wordplay:recognize, arbitration_basis=declarative_force. Bounded graph consumer: comprehend_text._detect_satisfiable before wordplay interception (lines 2278–2303 in comprehend_text.py). Learning-target selection language routes to satisfiable:self_curriculum rather than wordplay:recognize. Positive contrast: 'Choose one useful capability from your unresolved concerns.' → satisfiable:self_curriculum (passed in witness 136169). Negative contrast: 'What is a jabberwock?' → own_name:None (must not dispatch to self_curriculum, passed in witness 136169). Independent replay evaluator: qwen_self_curriculum_wordplay_boundary.v1."
+            }
+          ],
+          "clarification_propositions": [
+            "Confirm that the boundary construction at lines 2289–2303 is gated on an adopted construction and that adoption of this candidate would activate it for the failed-turn pattern."
+          ]
+        }
+      },
+      {
+        "id": 215721,
+        "type": "TeacherEvidence",
+        "attrs": {
+          "semantic_differences": [
+            "The boundary detector requires literal 'self-curriculum' in text; the failed utterance uses 'self-curriculum turn' which satisfies this, but paraphrases without the literal term would bypass the boundary and still hit the wordplay pre-pass.",
+            "The boundary construction is gated on an adopted LearnedInstructionConstruction node with operation SELF_CURRICULUM_WORDPLAY_BOUNDARY_OPERATION; this node did not exist at failure time and must be adopted for the boundary to activate."
+          ],
+          "dialogue_history_profile": "full_parent_exchanges.v1",
+          "candidate_concepts": [
+            {
+              "name": "self-curriculum/wordplay boundary activation",
+              "definition": "A gated code path (lines 2289–2303 in comprehend_text.py) that routes meta-instructions about self-curriculum vs wordplay classification to satisfiable:self_curriculum before the wordplay pre-pass, activated only when an adopted LearnedInstructionConstruction node exists."
+            }
+          ],
+          "candidate_frames": [
+            {
+              "name": "self_curriculum_wordplay_boundary_activation",
+              "slots": [
+                "adapter",
+                "text",
+                "has_self_curriculum",
+                "has_wordplay",
+                "has_learning_target",
+                "has_concern",
+                "has_directive"
+              ]
+            }
+          ],
+          "failure_kind": "",
+          "lexical_categories": [],
+          "verification_policy": "independent_witness",
+          "teacher_source": "arcangel:qwen4-35b-a3b",
+          "verdict": "supported",
+          "evidence_schema": "teacher_evidence.v1",
+          "candidate_relations": [
+            {
+              "predicate": "gated_by",
+              "object": "adopted LearnedInstructionConstruction with operation SELF_CURRICULUM_WORDPLAY_BOUNDARY_OPERATION",
+              "subject": "boundary construction at lines 2289–2303"
+            },
+            {
+              "predicate": "requires_literal_term",
+              "object": "self-curriculum or self curriculum in text",
+              "subject": "_is_self_curriculum_wordplay_boundary_request"
+            }
+          ],
+          "dialogue_turn_index": 2,
+          "lesson_key": "llm:conversation_reply-fix_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+          "evidence": [
+            "Source inspection of _is_self_curriculum_wordplay_boundary_request (lines 190–216 in teacher_construction_replay.py) confirms all five conditions: has_self_curriculum, has_wordplay, has_learning_target, has_concern, has_directive; the failed utterance satisfies all five.",
+            "Source inspection of _self_curriculum_wordplay_boundary_enabled (lines 175–187) confirms the boundary is gated on an adopted LearnedInstructionConstruction node with operation SELF_CURRICULUM_WORDPLAY_BOUNDARY_OPERATION.",
+            "Source inspection of comprehend_text.py lines 2289–2303 confirms the boundary construction is wired before the wordplay pre-pass at line 2305 and returns satisfiable:self_curriculum when both the gate and detector pass.",
+            "Witness 136169 (evaluator qwen_self_curriculum_selection.v2) passed 14/14 cases including positive self-curriculum selections and negative controls, confirming the selection logic works when the boundary is not bypassed."
+          ],
+          "missing_assumptions": [
+            "The boundary construction code exists and is wired but remains inert until an adopted LearnedInstructionConstruction node with operation SELF_CURRICULUM_WORDPLAY_BOUNDARY_OPERATION is created; adoption status at replay time is unconfirmed.",
+            "Paraphrases of the failed utterance that omit the literal term 'self-curriculum' will not trigger the boundary and will still be intercepted by the wordplay pre-pass; this is a known limitation of the narrow detector."
+          ],
+          "request_revision": 1,
+          "question_kind": "generalize_reply_fix_capability",
+          "status": "received",
+          "teacher_tier": "llm",
+          "dialogue_history_sha256": "2336179d499a37366c4232d098415057ebf0e0f4506362d4210a2a5a9d586a9e",
+          "dialogue_history_failure": "",
+          "candidate_constructions": [
+            {
+              "name": "conversation reply-fix capability",
+              "pattern": "self_curriculum_wordplay_boundary_contract: evidence node 39081 CommunicationInterpretation fields dispatch_path=wordplay, native_kind=instruction, kind_conflict=1, intent=wordplay:recognize, arbitration_basis=declarative_force. Bounded graph consumer: comprehend_text._detect_satisfiable before wordplay interception (lines 2278–2303 in comprehend_text.py). Learning-target selection language routes to satisfiable:self_curriculum rather than wordplay:recognize. Positive contrast: 'Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay.' → satisfiable:self_curriculum (all five boundary conditions met: has_self_curriculum=True, has_wordplay=True, has_learning_target=True, has_concern=True, has_directive=True). Negative contrast: 'What is a jabberwock?' → own_name:None (must not dispatch to self_curriculum; lacks all boundary conditions). Independent replay evaluator: qwen_self_curriculum_wordplay_boundary.v1."
+            }
+          ],
+          "clarification_propositions": [
+            "Confirm that the replay evaluator qwen_self_curriculum_wordplay_boundary.v1 creates the required adopted LearnedInstructionConstruction node before testing the boundary path.",
+            "Confirm that the narrow literal-term requirement is acceptable for the selected concern, or whether a broader paraphrase-tolerant detector is needed."
+          ]
+        }
+      }
+    ],
+    "LessonCandidate": [
+      {
+        "id": 215738,
+        "type": "LessonCandidate",
+        "attrs": {
+          "lesson_key": "llm:conversation_reply-fix_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+          "selected_evaluation_dimension": "conversation reply-fix capability",
+          "provenance": "jabberwock_selected_conversation_curriculum",
+          "alignment_status": "aligned",
+          "status": "staged",
+          "teacher_tier": "llm",
+          "replay_required": 1,
+          "lesson_kind": "structured_graph_delta",
+          "verdict": "supported"
+        }
+      }
+    ],
+    "LessonReplay": [],
+    "LearnedInstructionConstruction": [],
+    "SelfCurriculumSelection": [
+      {
+        "id": 215688,
+        "type": "SelfCurriculumSelection",
+        "attrs": {
+          "selected_evaluation_dimension": null,
+          "selected_kinds": [
+            "reply_fix"
+          ],
+          "selected_relevance": [
+            {
+              "family": "reply_fix",
+              "concern_id": 136018,
+              "capability_label": "reply_fix",
+              "relevance_score": 0.0513
+            }
+          ],
+          "selected_task_dialogue_required": false,
+          "selected_concern_ids": [
+            136018
+          ],
+          "selection_strategy": "graph_priority_and_family_diversity_with_framing_relevance",
+          "selected_evaluation_batch_id": null,
+          "selection_policy": "deduplicated_diverse_open_conversation_concerns",
+          "selected_evidence_complete": true,
+          "selected_task_dialogue_turns": 0,
+          "teacher_dispatch_contract": "jabberwock_selection_to_teacher.v1",
+          "status": "selected",
+          "selected_evaluation_checkpoint_sha256": null,
+          "operation": "select_curriculum_concern_from_reflective_learning_request",
+          "selected_count": 1,
+          "selection_framing": "Choose your next conversation capability from your open dialogue gaps. Your primary goal is broad conversational ability, including complete multi-part turns and follow-ups. From your own graph, prefer a reusable capability or composition that could improve several distinct failed families; state the expected transfer and what would disconfirm it. Choose a narrow gap only when you judge it to be the best building block toward that broader goal.",
+          "teacher_request_minted": true
+        }
+      }
+    ],
+    "IndependentConstructionReplayWitness": []
+  },
+  "teacher_requests": [
+    {
+      "status": "completed",
+      "origin": "jabberwock_selected_conversation_curriculum",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "conversation reply-fix capability",
+      "evaluation_dimension": null,
+      "teacher_tier": "llm",
+      "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "id": 215695
+    },
+    {
+      "status": "completed",
+      "origin": "jabberwock_selected_conversation_curriculum",
+      "question_kind": "generalize_reply_fix_capability",
+      "question_predicate": "conversation reply-fix capability",
+      "evaluation_dimension": null,
+      "teacher_tier": "llm",
+      "question_content": "[reply_fix concern #136018] [self_improvement concern #39107] Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+      "id": 215718
+    }
+  ],
+  "lessons": [
+    {
+      "status": "staged",
+      "alignment_status": "aligned",
+      "lesson_key": "llm:conversation_reply-fix_capability:[reply_fix_concern_#136018]_[self_improvement_concern_#39107]_Improve_your_instr",
+      "unresolved_reason": null,
+      "teacher_free_transfer_passed": null,
+      "id": 215738
+    }
+  ],
+  "replays": [],
+  "constructions": [],
+  "new_selections": [
+    {
+      "status": "selected",
+      "selected_concern_ids": [
+        136018
+      ],
+      "selected_evaluation_dimension": null,
+      "selected_kinds": [
+        "reply_fix"
+      ],
+      "selection_framing": "Choose your next conversation capability from your open dialogue gaps. Your primary goal is broad conversational ability, including complete multi-part turns and follow-ups. From your own graph, prefer a reusable capability or composition that could improve several distinct failed families; state the expected transfer and what would disconfirm it. Choose a narrow gap only when you judge it to be the best building block toward that broader goal.",
+      "id": 215688
+    }
+  ],
+  "target_concern_selected": true,
+  "single_concern_selection": true,
+  "request_targets": [
+    {
+      "id": 215695,
+      "mentioned_concern_ids_in_order": [
+        136018,
+        39107
+      ],
+      "first_mentioned_concern_id": 136018,
+      "contains_frozen_target_content": true
+    },
+    {
+      "id": 215718,
+      "mentioned_concern_ids_in_order": [
+        136018,
+        39107
+      ],
+      "first_mentioned_concern_id": 136018,
+      "contains_frozen_target_content": true
+    }
+  ],
+  "request_evidence": [
+    {
+      "id": 215695,
+      "utterance_present": true,
+      "trace_present": true,
+      "evaluation_present": true,
+      "utterance_source": {
+        "type": "Message",
+        "field": "text",
+        "node_id": 39012,
+        "text_sha256": "66830ad0516f703717e6101c3db5ea6fa89bddcf77041fe0c3e77252e3b1b2f0"
+      },
+      "trace_source": {
+        "type": "Message",
+        "fields": [
+          "comp_content",
+          "comp_dispatch_path",
+          "comp_intent",
+          "comp_kind",
+          "comp_predicate",
+          "reply_from",
+          "reply_quality_reason",
+          "reply_quality_reply_class",
+          "reply_quality_score",
+          "sak_ends_q",
+          "sak_first_pos",
+          "sak_first_role",
+          "sak_kind",
+          "sak_pending",
+          "self_improvement_route",
+          "turn_interpretation_conflict",
+          "turn_interpretation_kind",
+          "turn_outcome",
+          "turn_reply_source"
+        ],
+        "node_id": 39012
+      },
+      "evaluation_source": {
+        "lesson_id": 136139,
+        "lesson_type": "LessonCandidate",
+        "replay_ids": [
+          136170
+        ],
+        "witness_ids": [
+          136169,
+          136153
+        ]
+      }
+    },
+    {
+      "id": 215718,
+      "utterance_present": true,
+      "trace_present": true,
+      "evaluation_present": true,
+      "utterance_source": {
+        "type": "Message",
+        "field": "text",
+        "node_id": 39012,
+        "text_sha256": "66830ad0516f703717e6101c3db5ea6fa89bddcf77041fe0c3e77252e3b1b2f0"
+      },
+      "trace_source": {
+        "type": "Message",
+        "fields": [
+          "comp_content",
+          "comp_dispatch_path",
+          "comp_intent",
+          "comp_kind",
+          "comp_predicate",
+          "reply_from",
+          "reply_quality_reason",
+          "reply_quality_reply_class",
+          "reply_quality_score",
+          "sak_ends_q",
+          "sak_first_pos",
+          "sak_first_role",
+          "sak_kind",
+          "sak_pending",
+          "self_improvement_route",
+          "turn_interpretation_conflict",
+          "turn_interpretation_kind",
+          "turn_outcome",
+          "turn_reply_source"
+        ],
+        "node_id": 39012
+      },
+      "evaluation_source": {
+        "lesson_id": 136139,
+        "lesson_type": "LessonCandidate",
+        "replay_ids": [
+          136170
+        ],
+        "witness_ids": [
+          136169,
+          136153
+        ]
+      }
+    }
+  ]
+}

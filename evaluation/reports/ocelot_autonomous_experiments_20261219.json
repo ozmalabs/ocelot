@@ -1,0 +1,889 @@
+{
+  "all_checks_pass": true,
+  "backlog_classification": [
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":true,\"quoted\":false,\"source\":\"human_feedback\"}",
+      "classification": "supported",
+      "control_passes": 1,
+      "control_total": 2,
+      "evidence_sha": "7d83848de2da4868f9d7b48eb0657e312d5f120c449334bdea7b86b58193e680",
+      "false_positives": 0,
+      "family_key": "temporal_sentence_claim",
+      "missing_observation": "",
+      "outcome_verdict": "confirmed_gap",
+      "positive_passes": 0,
+      "positive_total": 1,
+      "reason_key": "independent_executed_trace_sentence_oracle_family",
+      "subject_key": "subj:13afab7793141117c026bf7851a5ac44"
+    },
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":true,\"quoted\":false,\"source\":\"human_feedback\"}",
+      "classification": "deferred",
+      "control_passes": 0,
+      "control_total": 0,
+      "evidence_sha": "26c19c33df244503001eafe9b1c21d80ce2ef30731c3de87166e15a43e42a80a",
+      "false_positives": 0,
+      "family_key": "causal_explanation_context",
+      "missing_observation": "verified prior-turn transcript for the referenced failure and an independent causal-judgment oracle",
+      "outcome_verdict": "deferred_unknown",
+      "positive_passes": 0,
+      "positive_total": 0,
+      "reason_key": "missing_prior_transcript_and_causal_oracle",
+      "subject_key": "subj:1496502e002f5ceb603f3a4da523fd94"
+    },
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}",
+      "classification": "supported",
+      "control_passes": 0,
+      "control_total": 1,
+      "evidence_sha": "9a4381e909ccfb7875fba932e0733d1085e249fb3e007a094c9a2e68371f604d",
+      "false_positives": 0,
+      "family_key": "read_only_source_fact_path",
+      "missing_observation": "",
+      "outcome_verdict": "confirmed_gap",
+      "positive_passes": 0,
+      "positive_total": 1,
+      "reason_key": "independent_read_only_source_path_oracle_family",
+      "subject_key": "subj:151d4a0a59d15ef4b1725ed46cb0c4ed"
+    },
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}",
+      "classification": "deferred",
+      "control_passes": 0,
+      "control_total": 0,
+      "evidence_sha": "df85065daf62319d3655d73aa5bac1788de1deaca212aa2d3cd3f77e7fe15727",
+      "false_positives": 0,
+      "family_key": "meta_curriculum_self_selection",
+      "missing_observation": "an independently measured learning-task outcome generated without teacher or network access; teacher/Qwen telemetry is disallowed and routing claims are not task outcomes",
+      "outcome_verdict": "deferred_unknown",
+      "positive_passes": 0,
+      "positive_total": 0,
+      "reason_key": "missing_independent_learning_outcome",
+      "subject_key": "subj:1be7774ce89424d3a8e01bcd3a1b1561"
+    },
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":true,\"quoted\":false,\"source\":\"human_feedback\"}",
+      "classification": "supported",
+      "control_passes": 0,
+      "control_total": 1,
+      "evidence_sha": "d3c8824d4a89c3116c9d4b5c6db23b14678d414642eaefe1cb91ce753edf5fa4",
+      "false_positives": 0,
+      "family_key": "read_only_source_fact_lookup",
+      "missing_observation": "",
+      "outcome_verdict": "confirmed_gap",
+      "positive_passes": 0,
+      "positive_total": 1,
+      "reason_key": "independent_read_only_source_oracle_family",
+      "subject_key": "subj:1d35f09942409023fccd06950112e223"
+    },
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":true,\"quoted\":false,\"source\":\"human_feedback\"}",
+      "classification": "supported",
+      "control_passes": 1,
+      "control_total": 2,
+      "evidence_sha": "80ee7cab36f74e70f6741c7ee0c45044fa8f470bbb01cba04bdf1f27a5b44eb8",
+      "false_positives": 0,
+      "family_key": "temporal_multiturn_list",
+      "missing_observation": "",
+      "outcome_verdict": "confirmed_gap",
+      "positive_passes": 0,
+      "positive_total": 1,
+      "reason_key": "independent_executed_trace_multiturn_family",
+      "subject_key": "subj:4f937660117978cf3ebd23cb3fd54f55"
+    },
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}",
+      "classification": "deferred",
+      "control_passes": 0,
+      "control_total": 0,
+      "evidence_sha": "27cec933a939a882f0f117df8f7d6918e6e3791bceed68874a91ab369ec38175",
+      "false_positives": 0,
+      "family_key": "meta_curriculum_self_selection",
+      "missing_observation": "an independently measured learning-task outcome generated without teacher or network access; teacher/Qwen telemetry is disallowed and routing claims are not task outcomes",
+      "outcome_verdict": "deferred_unknown",
+      "positive_passes": 0,
+      "positive_total": 0,
+      "reason_key": "missing_independent_learning_outcome",
+      "subject_key": "subj:5b8512b2593a3938dc6943e277a301bd"
+    },
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}",
+      "classification": "deferred",
+      "control_passes": 0,
+      "control_total": 0,
+      "evidence_sha": "d5929d697947fbad03c2df09468fa16b71ed734c862ae0d275b41136a4e35f47",
+      "false_positives": 0,
+      "family_key": "meta_curriculum_self_selection",
+      "missing_observation": "an independently measured learning-task outcome generated without teacher or network access; teacher/Qwen telemetry is disallowed and routing claims are not task outcomes",
+      "outcome_verdict": "deferred_unknown",
+      "positive_passes": 0,
+      "positive_total": 0,
+      "reason_key": "missing_independent_learning_outcome",
+      "subject_key": "subj:5d04fb4b46f54dcf989eee4063a291cb"
+    },
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":false,\"question\":true,\"quoted\":false,\"source\":\"human_feedback\"}",
+      "classification": "supported",
+      "control_passes": 1,
+      "control_total": 2,
+      "evidence_sha": "70a057ab70e6b651bf025bb194a78005fa2e8b7fab3d2dbf6cf55905363f4ec9",
+      "false_positives": 0,
+      "family_key": "temporal_multiturn_short",
+      "missing_observation": "",
+      "outcome_verdict": "confirmed_gap",
+      "positive_passes": 0,
+      "positive_total": 1,
+      "reason_key": "independent_executed_trace_multiturn_short_family",
+      "subject_key": "subj:96cd1811f5e023e2c219dda96a11a17f"
+    },
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":false,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}",
+      "classification": "supported",
+      "control_passes": 1,
+      "control_total": 2,
+      "evidence_sha": "7bf56f1b62ca3ae4c3ad5158272b686e0eaa0a12742a1e36de649dc9851b9120",
+      "false_positives": 0,
+      "family_key": "temporal_sentence_colon",
+      "missing_observation": "",
+      "outcome_verdict": "confirmed_gap",
+      "positive_passes": 0,
+      "positive_total": 1,
+      "reason_key": "independent_executed_trace_sentence_colon_family",
+      "subject_key": "subj:98f262aecfdcdf7e045d137f95c4dfec"
+    },
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":true,\"source\":\"human_feedback\"}",
+      "classification": "deferred",
+      "control_passes": 0,
+      "control_total": 0,
+      "evidence_sha": "00697dbeaf3008ce928d543ba53b95ad09f63b6abde974c8f639f7e1aceebf68",
+      "false_positives": 0,
+      "family_key": "meta_curriculum_self_selection",
+      "missing_observation": "an independently measured learning-task outcome generated without teacher or network access; teacher/Qwen telemetry is disallowed and routing claims are not task outcomes",
+      "outcome_verdict": "deferred_unknown",
+      "positive_passes": 0,
+      "positive_total": 0,
+      "reason_key": "missing_independent_learning_outcome",
+      "subject_key": "subj:ac642b76e15457138697eb0b44be2fbb"
+    },
+    {
+      "capability_key": "{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}",
+      "classification": "deferred",
+      "control_passes": 0,
+      "control_total": 0,
+      "evidence_sha": "5a47861c49f698277068ce373c33a1fdefd87f5c4c3f2bf58b7f3165fa5a3f02",
+      "false_positives": 0,
+      "family_key": "code_task_execution_oracle",
+      "missing_observation": "independent execution result or static equivalence oracle for generated code in an approved sandbox; this module is forbidden from executing user-supplied or generated code",
+      "outcome_verdict": "deferred_unknown",
+      "positive_passes": 0,
+      "positive_total": 0,
+      "reason_key": "missing_independent_code_execution_oracle",
+      "subject_key": "subj:dd5aa02fdf5dab925b1b65939d19ca30"
+    }
+  ],
+  "checks": [
+    {
+      "name": "module_first_cycle_committed",
+      "passed": true
+    },
+    {
+      "name": "module_reads_12_pending_subjects",
+      "passed": true
+    },
+    {
+      "name": "module_supported_6_deferred_6",
+      "passed": true
+    },
+    {
+      "name": "module_composes_6_plans_16_cases_4_traces",
+      "passed": true
+    },
+    {
+      "name": "module_emits_6_genuine_handoffs_only",
+      "passed": true
+    },
+    {
+      "name": "module_status_verifies_load",
+      "passed": true
+    },
+    {
+      "name": "classification_privacy_safe_12_entries",
+      "passed": true
+    },
+    {
+      "name": "deferred_reasons_and_missing_observations_precise",
+      "passed": true
+    },
+    {
+      "name": "confirmed_outcomes_have_controls_zero_fp_zero_forbidden",
+      "passed": true
+    },
+    {
+      "name": "outbox_has_6_schema_bound_verified_records",
+      "passed": true
+    },
+    {
+      "name": "second_cycle_idle_no_forks_no_commit",
+      "passed": true
+    },
+    {
+      "name": "new_evidence_opens_only_one_relevant_subject",
+      "passed": true
+    },
+    {
+      "name": "new_evidence_cycle_then_idle_no_spin",
+      "passed": true
+    },
+    {
+      "name": "own_stop_fails_closed_exit4_no_change",
+      "passed": true
+    },
+    {
+      "name": "worker_stop_fails_closed_exit4",
+      "passed": true
+    },
+    {
+      "name": "curiosity_stop_fails_closed_exit4",
+      "passed": true
+    },
+    {
+      "name": "concurrent_lease_exits_2",
+      "passed": true
+    },
+    {
+      "name": "corrupt_worker_checkpoint_exits_3",
+      "passed": true
+    },
+    {
+      "name": "corrupt_own_checkpoint_exits_3",
+      "passed": true
+    },
+    {
+      "name": "quota_limit_exits_5_without_commit",
+      "passed": true
+    },
+    {
+      "name": "missing_read_only_oracle_deferred_not_discharged",
+      "passed": true
+    },
+    {
+      "name": "verified_state_rollback_to_baseline",
+      "passed": true
+    },
+    {
+      "name": "migration_first_new_evidence_accepts_one_only",
+      "passed": true
+    },
+    {
+      "name": "migration_remaining_evidence_accepts_five",
+      "passed": true
+    },
+    {
+      "name": "migration_replay_idle_idempotent",
+      "passed": true
+    },
+    {
+      "name": "migrated_copy_loads_in_existing_curiosity_status_verifier",
+      "passed": true
+    },
+    {
+      "name": "migration_preserves_deferred_gaps_and_prior_knowledge",
+      "passed": true
+    },
+    {
+      "name": "migration_rejects_spoof_partial_and_mismatch_without_change",
+      "passed": true
+    },
+    {
+      "name": "migration_rejects_wrong_worker_checkpoint_provenance",
+      "passed": true
+    },
+    {
+      "name": "self_repair_does_not_auto_promote_new_independent_oracle_diagnoses",
+      "passed": true
+    },
+    {
+      "name": "existing_guarded_repair_loop_completes_on_isolated_live_copy",
+      "passed": true
+    },
+    {
+      "name": "self_repair_keeps_review_boundary_no_worker_apply",
+      "passed": true
+    },
+    {
+      "name": "self_repair_rerun_idle_no_duplicate_candidate",
+      "passed": true
+    },
+    {
+      "name": "live_protected_states_and_services_untouched",
+      "passed": true
+    },
+    {
+      "name": "no_live_daemon_write_requests",
+      "passed": true
+    },
+    {
+      "name": "no_network_teacher_model_or_host_calls",
+      "passed": true
+    },
+    {
+      "name": "report_contains_no_raw_user_evidence_text",
+      "passed": true
+    },
+    {
+      "name": "report_contains_no_live_raw_markers",
+      "passed": true
+    }
+  ],
+  "checks_passed": 38,
+  "checks_total": 38,
+  "cost": {
+    "external_network_calls": 0,
+    "host_actions": 0,
+    "human_interventions": 0,
+    "live_daemon_write_requests": 0,
+    "live_state_writes": 0,
+    "model_calls": 0,
+    "module_cycles": 5,
+    "module_forks": 31,
+    "production_paths_written": 0,
+    "qwen_teacher_calls": 0,
+    "qwen_tokens": 0,
+    "self_repair_cycles": 3,
+    "self_repair_forks": 59,
+    "teacher_disconnected": true,
+    "wall_seconds": 34.497756
+  },
+  "curiosity_stop_untouched": true,
+  "existing_sources": {
+    "domains/autonomous_curiosity.py": "c4bde0b85ae9057c9161aa7f0b186b8c9c6016f61df050c2726b995f65133833",
+    "domains/autonomous_self_repair.py": "9d55c75ecb8aa5b121b9106b977a622428af3c1cf8ebf0c537b74c538f0fe25a",
+    "scripts/ocelot_autonomous_curiosity.py": "ff9bd6733273a10a2bf5b29091ca9ba0321e4caa02fcdab82eae35a49d58c720",
+    "scripts/ocelot_autonomous_self_repair.py": "d9a0429f77e6ce22f1c55af20e79b28ba4520576624793626568ebaa5dfbfd0b",
+    "scripts/ocelot_daemon_feedback.py": "4698e31d2c8bae64023c774a6143601f0d84a3829add5c5a795ac58aefbf7944",
+    "scripts/ocelot_independent_worker.py": "ee1b8867e9fd8816d462339f36d7995ecee9a89dd0cd368b982f7d8ede6f005e",
+    "seeds/autonomous_curiosity_investigation.json": "deb3f5f0d85a210ff5eeb426105c5833fb56154bedbed635236b2935657f4e40",
+    "seeds/autonomous_self_repair.json": "509a18c2b9da77a924abe4164d90e6158a65fdf5b8ae44b474476065548e7d2b",
+    "tests/test_ocelot_autonomous_curiosity.py": "793e4b29cd1d6c2517cccd8fc110e6361bacafa9aa136f2ea25ff4bee85ac771",
+    "tests/test_ocelot_autonomous_self_repair.py": "653dd4ae650ba7724a99c86f161b4747431ab3c795b9d12b3c7c72241f78f176",
+    "tests/test_ocelot_daemon_feedback.py": "81d4bb584b17d8f01a170e5dce04801a84f2b4797f2c18400ee831469fdc91ed"
+  },
+  "failures": [],
+  "generated_at": "2026-12-19T03:55:39.247672Z",
+  "live_services_touched": false,
+  "live_state": {
+    "after": {
+      "curiosity": {
+        "active_checkpoint_sha256": "26064add3a83452ddc6220a726641c2a2468043a1aa27e5244bff76c2c95dbe9",
+        "checkpoint_sha256": "26064add3a83452ddc6220a726641c2a2468043a1aa27e5244bff76c2c95dbe9",
+        "commit_sha256": "1035203231ed838eb27592bfc667b2d21d01b8616ba86ae2cf82b9e4cde83299",
+        "stop_flag_present": false
+      },
+      "feedback": {
+        "checkpoint_sha256": "",
+        "commit_sha256": "",
+        "stop_flag_present": false
+      },
+      "self_repair": {
+        "active_checkpoint_sha256": "b974ceb24fcbe07cfa3970120e68c55f755993ff2a6417c438556d17012914ed",
+        "checkpoint_sha256": "b974ceb24fcbe07cfa3970120e68c55f755993ff2a6417c438556d17012914ed",
+        "commit_sha256": "d659dbd3784154348f8d51f6e2df89c35edc1a9fe73f461543229db2eedb37cf",
+        "stop_flag_present": false
+      },
+      "worker": {
+        "active_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "commit_sha256": "62b7a8553e2edc74e7873967b5385a09fa85e2581faefc96d398e13cd45b0a55",
+        "stop_flag_present": false
+      }
+    },
+    "before": {
+      "curiosity": {
+        "active_checkpoint_sha256": "26064add3a83452ddc6220a726641c2a2468043a1aa27e5244bff76c2c95dbe9",
+        "checkpoint_sha256": "26064add3a83452ddc6220a726641c2a2468043a1aa27e5244bff76c2c95dbe9",
+        "commit_sha256": "1035203231ed838eb27592bfc667b2d21d01b8616ba86ae2cf82b9e4cde83299",
+        "stop_flag_present": false
+      },
+      "feedback": {
+        "checkpoint_sha256": "",
+        "commit_sha256": "",
+        "stop_flag_present": false
+      },
+      "self_repair": {
+        "active_checkpoint_sha256": "b974ceb24fcbe07cfa3970120e68c55f755993ff2a6417c438556d17012914ed",
+        "checkpoint_sha256": "b974ceb24fcbe07cfa3970120e68c55f755993ff2a6417c438556d17012914ed",
+        "commit_sha256": "d659dbd3784154348f8d51f6e2df89c35edc1a9fe73f461543229db2eedb37cf",
+        "stop_flag_present": false
+      },
+      "worker": {
+        "active_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "commit_sha256": "62b7a8553e2edc74e7873967b5385a09fa85e2581faefc96d398e13cd45b0a55",
+        "stop_flag_present": false
+      }
+    }
+  },
+  "live_state_touched": false,
+  "live_state_unchanged": true,
+  "operator_commands": {
+    "init": "PYTHONPATH=runners/dsl/python:. OZMA_SEED_PERSIST_DISABLED=1 python3 scripts/ocelot_autonomous_experiments.py init --state $HOME/.local/state/ocelot-autonomous-experiments",
+    "install_timer_after_review": "cp deploy/ocelot-autonomous-experiments.service deploy/ocelot-autonomous-experiments.timer ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now ocelot-autonomous-experiments.timer",
+    "migrate_copy": "PYTHONPATH=runners/dsl/python:. OZMA_SEED_PERSIST_DISABLED=1 python3 scripts/ocelot_curiosity_verified_handoff_migrate.py migrate --curiosity-state <copy-of-curiosity-state> --observations $HOME/.local/state/ocelot-autonomous-experiments/outbox/curiosity_observations.jsonl --worker-state <worker-state>",
+    "rollback": "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_experiments.py rollback --state $HOME/.local/state/ocelot-autonomous-experiments --to-generation <N> --reason 'operator rollback'",
+    "run_once": "PYTHONPATH=runners/dsl/python:. OZMA_SEED_PERSIST_DISABLED=1 python3 scripts/ocelot_autonomous_experiments.py run --state $HOME/.local/state/ocelot-autonomous-experiments --curiosity-state $HOME/.local/state/ocelot-autonomous-curiosity --worker-state $HOME/.local/state/ocelot-independent-worker --source-root $HOME/ozma/ocelot --once",
+    "status": "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_experiments.py status --state $HOME/.local/state/ocelot-autonomous-experiments --verify-load",
+    "stop": "touch $HOME/.local/state/ocelot-autonomous-experiments/STOP # remove file for explicit resume"
+  },
+  "oracle_sources": {
+    "domains/qwen_teacher.py": "6d62802fedf1e7ec0330d0cb9fd996eb072660c59d9365cf8e97bff859b74ed1",
+    "domains/qwen_toolkit.py": "19e643a4c64dfb1437318d37c81f6a0c7fbc20e35b307308ed3553f0edeea049",
+    "domains/teacher_dispatch.py": "687902c8c7c8bfa374341f6c5f01ccb6295e33b061d77b50d7b2769dc57354d7"
+  },
+  "outstanding_limitations": [
+    "Deferred code-task, causal-explanation and meta-curriculum requests remain explicitly deferred with precise missing observations; no user/candidate code, teacher/Qwen, network or prior daemon transcript evidence exists in scope.",
+    "New independent-oracle verified diagnoses use supported_template_key independent_oracle_gap_confirmed and are retained in the migrated copy; the existing self-repair selector only consumes mechanism_pending_unconsumed, so they are not auto-promoted. A separately reviewed repair family is required before using them for repair.",
+    "The complete guarded repair-loop proof uses the existing retained lineage_current diagnosis against the isolated worker gen2 snapshot; it adopts a candidate checkpoint but never applies it to any live worker.",
+    "Read-only source oracle values are extracted by AST from allowlisted repository files; a source change after a plan is resolved does not itself force a re-plan in this rung.",
+    "Handoff migration is a reviewed operator step on a copy; this work does not migrate live curiosity state or enable any service/timer."
+  ],
+  "privacy": {
+    "classification_uses_privacy_safe_keys": true,
+    "evidence_text_count_checked": 18,
+    "raw_reply_surface_in_report": false,
+    "raw_text_in_health": false,
+    "raw_text_in_outbox": false,
+    "raw_text_in_report": false,
+    "raw_text_in_status": false
+  },
+  "production_touched": false,
+  "schema": "ocelot.autonomous_experiments_evaluation.v1",
+  "service_enabled": false,
+  "sources": {
+    "deploy/ocelot-autonomous-experiments.service": "5edeab069d2e8b05f7a9af6d652474652863d8b606ae523d735bb218e5c622e3",
+    "deploy/ocelot-autonomous-experiments.timer": "b81ec7b22abcce03c6371775333e895801665da363b00776f97e6c163d6b66fb",
+    "docs/features/OCELOT_AUTONOMOUS_EXPERIMENTS.md": "fb04924712938e6539d9b243c8be7f73a6915c1b55d8af38bc98348c84a7217b",
+    "domains/autonomous_experiments.py": "b4c5f273364ab8dd412fc24311f184ab8cba5f8e1772995ed014c542600075f3",
+    "domains/curiosity_verified_handoff.py": "e2ba566514b57a229158f9a8f125329a3a29162d2b655d5830d4279105f8c299",
+    "scripts/ocelot_autonomous_experiments.py": "49b0ce0013d327aa34fe3ef1f886f731f2b1333131b1a1a80247ea98c1061483",
+    "scripts/ocelot_autonomous_experiments_experiment.py": "47110b03ffb1455bdd487c73b53dfeee82ecfaa478bacfd299487f1a290d7c74",
+    "scripts/ocelot_curiosity_verified_handoff_migrate.py": "812b66d80378d77416b76f9aa0b4db96931bef584924493ba051537a0e1cc8f5",
+    "seeds/autonomous_curiosity_verified_handoff.json": "7846c58d35080e8310595f0aa34fb447d8c22ee477ca3ff0a503600637513204",
+    "seeds/autonomous_experiments.json": "e5f564edc16875b38822a943b62b97b93328290d714d88484c8651e702dee2f7",
+    "tests/test_ocelot_autonomous_experiments.py": "2b1484a209a92f4fdd811f9f9f063a361e0e2bc4f40f0cbb9889594abe538806",
+    "tools/build_autonomous_curiosity_verified_handoff_seed.py": "9a70b24172ae091dce2e8023e00cb9c184e1f3dc606f509f7036f2f8be8e45d3",
+    "tools/build_autonomous_experiments_seed.py": "8ff6dbdef152a8710ca08a7fafbe0c7989fc59f28a5758ae52306864c7565b3c"
+  },
+  "trial": {
+    "handoff_migration": {
+      "bad_records": {
+        "accepted": 0,
+        "checkpoint_sha256": "26064add3a83452ddc6220a726641c2a2468043a1aa27e5244bff76c2c95dbe9",
+        "committed": false,
+        "counts": {
+          "conclusions_independent_confirmed": 0,
+          "conclusions_independent_refuted": 0,
+          "external_observations": 0,
+          "gaps_awaiting_observation": 12,
+          "gaps_investigated_confirmed": 2,
+          "gaps_refuted_current_worker": 0,
+          "observation_requests_fulfilled": 0,
+          "observation_requests_pending": 12,
+          "retained_independent_verified": 0,
+          "rules": 33,
+          "witnesses_independent": 0
+        },
+        "duplicates": 0,
+        "expected_worker_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "generation": 15,
+        "graph_changed": false,
+        "rejected": 3,
+        "rejected_reasons": {
+          "confirmed_verdict_inconsistent_with_counters": 1,
+          "payload_request_key_mismatch": 1,
+          "producer_not_trusted_audited_module": 1
+        },
+        "schema": "ocelot.curiosity_verified_handoff_migration.v1",
+        "state_dir": "/tmp/ocelot-exp-trial-wmgsfd99/curiosity-bad-copy",
+        "status": "idle",
+        "version": "1.0.0"
+      },
+      "deferred_gap_baseline": {
+        "gap:00697dbeaf3008ce928d543ba53b95ad09f63b6abde974c8f639f7e1aceebf68:{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":true,\"source\":\"human_feedback\"}": "awaiting_observation",
+        "gap:26c19c33df244503001eafe9b1c21d80ce2ef30731c3de87166e15a43e42a80a:{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":true,\"quoted\":false,\"source\":\"human_feedback\"}": "awaiting_observation",
+        "gap:27cec933a939a882f0f117df8f7d6918e6e3791bceed68874a91ab369ec38175:{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}": "awaiting_observation",
+        "gap:5a47861c49f698277068ce373c33a1fdefd87f5c4c3f2bf58b7f3165fa5a3f02:{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}": "awaiting_observation",
+        "gap:70a057ab70e6b651bf025bb194a78005fa2e8b7fab3d2dbf6cf55905363f4ec9:{\"kind\":\"reply_fix\",\"multi_sentence\":false,\"question\":true,\"quoted\":false,\"source\":\"human_feedback\"}": "awaiting_observation",
+        "gap:7bf56f1b62ca3ae4c3ad5158272b686e0eaa0a12742a1e36de649dc9851b9120:{\"kind\":\"reply_fix\",\"multi_sentence\":false,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}": "awaiting_observation",
+        "gap:7d83848de2da4868f9d7b48eb0657e312d5f120c449334bdea7b86b58193e680:{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":true,\"quoted\":false,\"source\":\"human_feedback\"}": "awaiting_observation",
+        "gap:80ee7cab36f74e70f6741c7ee0c45044fa8f470bbb01cba04bdf1f27a5b44eb8:{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":true,\"quoted\":false,\"source\":\"human_feedback\"}": "awaiting_observation",
+        "gap:9a4381e909ccfb7875fba932e0733d1085e249fb3e007a094c9a2e68371f604d:{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}": "awaiting_observation",
+        "gap:d3c8824d4a89c3116c9d4b5c6db23b14678d414642eaefe1cb91ce753edf5fa4:{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":true,\"quoted\":false,\"source\":\"human_feedback\"}": "awaiting_observation",
+        "gap:d5929d697947fbad03c2df09468fa16b71ed734c862ae0d275b41136a4e35f47:{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}": "awaiting_observation",
+        "gap:df85065daf62319d3655d73aa5bac1788de1deaca212aa2d3cd3f77e7fe15727:{\"kind\":\"reply_fix\",\"multi_sentence\":true,\"question\":false,\"quoted\":false,\"source\":\"human_feedback\"}": "awaiting_observation"
+      },
+      "first_batch": {
+        "accepted": 1,
+        "checkpoint_sha256": "88fc3d32b98caefda1bedd06c23f563ffedf72da497405f03d62195d16ac5cba",
+        "committed": true,
+        "counts": {
+          "conclusions_independent_confirmed": 1,
+          "conclusions_independent_refuted": 0,
+          "external_observations": 1,
+          "gaps_awaiting_observation": 11,
+          "gaps_investigated_confirmed": 3,
+          "gaps_refuted_current_worker": 0,
+          "observation_requests_fulfilled": 1,
+          "observation_requests_pending": 11,
+          "retained_independent_verified": 1,
+          "rules": 36,
+          "witnesses_independent": 1
+        },
+        "duplicates": 0,
+        "expected_worker_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "generation": 16,
+        "graph": {
+          "edges": 1201,
+          "nodes": 557,
+          "rules": 36
+        },
+        "graph_changed": true,
+        "rejected": 0,
+        "rejected_reasons": {},
+        "schema": "ocelot.curiosity_verified_handoff_migration.v1",
+        "state_dir": "/tmp/ocelot-exp-trial-wmgsfd99/curiosity-migrated-copy",
+        "status": "committed",
+        "version": "1.0.0"
+      },
+      "migrated_counts": {
+        "conclusions": 8,
+        "control_events": 0,
+        "evidence": 355,
+        "evidence_by_source": {
+          "conversation": 1,
+          "explicit_report": 2,
+          "human_feedback": 14,
+          "implicit": 7,
+          "independent_evaluation": 103,
+          "self_curriculum": 167,
+          "teacher_learning": 61
+        },
+        "evidence_by_status": {
+          "noted": 28,
+          "promoted": 56,
+          "resolved": 269,
+          "superseded": 2
+        },
+        "experiments": 16,
+        "experiments_pending": 0,
+        "experiments_resolved": 16,
+        "external_observations": 6,
+        "gaps": 14,
+        "gaps_awaiting_observation": 6,
+        "gaps_investigated_confirmed": 8,
+        "gaps_open": 0,
+        "gaps_refuted_current_answers": 0,
+        "gaps_reopened_new_observation": 0,
+        "gaps_selected": 0,
+        "gaps_stale_closed": 0,
+        "host_actions": 0,
+        "hypotheses": 56,
+        "hypotheses_candidate": 0,
+        "hypotheses_deferred": 24,
+        "hypotheses_falsified": 18,
+        "hypotheses_supported": 14,
+        "investigations": 14,
+        "investigations_active": 0,
+        "investigations_awaiting_observation": 6,
+        "investigations_complete": 8,
+        "observation_requests": 12,
+        "observation_requests_fulfilled": 6,
+        "observation_requests_pending": 6,
+        "observations": 14,
+        "probe_observations": 4,
+        "retained_active": 8,
+        "retained_knowledge": 8,
+        "retained_superseded": 0,
+        "retained_withdrawn": 0,
+        "rules": 36,
+        "runs": 14,
+        "snapshots": 1,
+        "teacher_evidence": 0,
+        "teacher_requests": 0,
+        "trace_observations": 2,
+        "witnesses": 38
+      },
+      "remaining_batch": {
+        "accepted": 5,
+        "checkpoint_sha256": "a391620e1c0c466787a98e80621906730a0a5a215cdbc3165132cc18dde01bd1",
+        "committed": true,
+        "counts": {
+          "conclusions_independent_confirmed": 6,
+          "conclusions_independent_refuted": 0,
+          "external_observations": 6,
+          "gaps_awaiting_observation": 6,
+          "gaps_investigated_confirmed": 8,
+          "gaps_refuted_current_worker": 0,
+          "observation_requests_fulfilled": 6,
+          "observation_requests_pending": 6,
+          "retained_independent_verified": 6,
+          "rules": 36,
+          "witnesses_independent": 6
+        },
+        "duplicates": 0,
+        "expected_worker_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "generation": 17,
+        "graph": {
+          "edges": 1271,
+          "nodes": 577,
+          "rules": 36
+        },
+        "graph_changed": true,
+        "rejected": 0,
+        "rejected_reasons": {},
+        "schema": "ocelot.curiosity_verified_handoff_migration.v1",
+        "state_dir": "/tmp/ocelot-exp-trial-wmgsfd99/curiosity-migrated-copy",
+        "status": "committed",
+        "version": "1.0.0"
+      },
+      "replay": {
+        "accepted": 0,
+        "checkpoint_sha256": "a391620e1c0c466787a98e80621906730a0a5a215cdbc3165132cc18dde01bd1",
+        "committed": false,
+        "counts": {
+          "conclusions_independent_confirmed": 6,
+          "conclusions_independent_refuted": 0,
+          "external_observations": 6,
+          "gaps_awaiting_observation": 6,
+          "gaps_investigated_confirmed": 8,
+          "gaps_refuted_current_worker": 0,
+          "observation_requests_fulfilled": 6,
+          "observation_requests_pending": 6,
+          "retained_independent_verified": 6,
+          "rules": 36,
+          "witnesses_independent": 6
+        },
+        "duplicates": 6,
+        "expected_worker_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8",
+        "generation": 17,
+        "graph_changed": false,
+        "rejected": 0,
+        "rejected_reasons": {},
+        "schema": "ocelot.curiosity_verified_handoff_migration.v1",
+        "state_dir": "/tmp/ocelot-exp-trial-wmgsfd99/curiosity-migrated-copy",
+        "status": "idle",
+        "version": "1.0.0"
+      },
+      "wrong_worker": {
+        "accepted": 0,
+        "checkpoint_sha256": "26064add3a83452ddc6220a726641c2a2468043a1aa27e5244bff76c2c95dbe9",
+        "committed": false,
+        "counts": {
+          "conclusions_independent_confirmed": 0,
+          "conclusions_independent_refuted": 0,
+          "external_observations": 0,
+          "gaps_awaiting_observation": 12,
+          "gaps_investigated_confirmed": 2,
+          "gaps_refuted_current_worker": 0,
+          "observation_requests_fulfilled": 0,
+          "observation_requests_pending": 12,
+          "retained_independent_verified": 0,
+          "rules": 33,
+          "witnesses_independent": 0
+        },
+        "duplicates": 0,
+        "expected_worker_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "generation": 15,
+        "graph_changed": false,
+        "rejected": 6,
+        "rejected_reasons": {
+          "worker_checkpoint_sha_mismatch": 6
+        },
+        "schema": "ocelot.curiosity_verified_handoff_migration.v1",
+        "state_dir": "/tmp/ocelot-exp-trial-wmgsfd99/curiosity-wrong-worker-copy",
+        "status": "idle",
+        "version": "1.0.0"
+      }
+    },
+    "missing_oracle_cycle": {
+      "confirmed": 4,
+      "deferred": 8,
+      "handoffs": 4,
+      "status": "committed"
+    },
+    "module_cycle1": {
+      "counts": {
+        "cases": 16,
+        "families": 9,
+        "handoffs": 6,
+        "oracle_facts": 12,
+        "outcomes": 12,
+        "outcomes_confirmed_gap": 6,
+        "outcomes_deferred_unknown": 6,
+        "outcomes_refuted_gap": 0,
+        "plans": 6,
+        "rules": 29,
+        "source_specs": 9,
+        "subjects": 12,
+        "traces": 4
+      },
+      "generation": 2,
+      "run": {
+        "cases_pending_before": 16,
+        "cases_remaining": 0,
+        "curiosity_checkpoint_generation": 15,
+        "curiosity_checkpoint_sha256": "26064add3a83452ddc6220a726641c2a2468043a1aa27e5244bff76c2c95dbe9",
+        "forks_executed": 16,
+        "handoffs_emitted": 6,
+        "outbox_keys": 6,
+        "pending_requests": 12,
+        "plans_pending_before_oracle": 6,
+        "subjects_projected": 12,
+        "worker_checkpoint_generation": 3,
+        "worker_checkpoint_sha256": "0d85b7997b8bc08dcf06f73919cff49776ec92d8d3748024be4e40fe7ab69be8"
+      },
+      "status": "committed"
+    },
+    "module_idle_cycle": {
+      "forks": 0,
+      "generation": 2,
+      "idle": true,
+      "status": "idle"
+    },
+    "new_evidence_cycle": {
+      "counts": {
+        "cases": 19,
+        "families": 9,
+        "handoffs": 7,
+        "oracle_facts": 12,
+        "outcomes": 13,
+        "outcomes_confirmed_gap": 7,
+        "outcomes_deferred_unknown": 6,
+        "outcomes_refuted_gap": 0,
+        "plans": 7,
+        "rules": 29,
+        "source_specs": 9,
+        "subjects": 13,
+        "traces": 5
+      },
+      "forks": 3,
+      "only_relevant_subject_changed": true,
+      "status": "committed",
+      "subjects_projected": 1
+    },
+    "rollback": {
+      "active_checkpoint": "checkpoints/gen-000003.save",
+      "checkpoint_sha256": "b3c1624561eea64333f42c3c703050aeb5a0ea00b49eeb758cd9a17f5f7de26c",
+      "graph": {
+        "edges": 27,
+        "nodes": 28,
+        "rules": 29
+      },
+      "new_generation": 3,
+      "observation_ledger_retained": true,
+      "reason": "isolated trial",
+      "rolled_back_to_generation": 1,
+      "schema": "ocelot.autonomous_experiments_rollback.v1",
+      "state_dir": "/tmp/ocelot-exp-trial-wmgsfd99/rollback-state",
+      "status": "rolled_back"
+    },
+    "self_repair_complete_loop_gen2": {
+      "candidate": {
+        "candidate_sha256": "1f3852b78818cc20b0b1370a4a14d46634139c29a6ac6777d08889079df92efc",
+        "present": true,
+        "reload_proof": {
+          "case_key": "pos_after_first_v1",
+          "expected_status": "answered",
+          "passed": true,
+          "performed": true,
+          "reply_present": true,
+          "reply_sha": "94cdb1141908904b024958ed5d129ee82b9b2467d4df9fbc34b16f690858f4c1"
+        },
+        "repair_key": "repair:prop:run:ff163d2e5a0e2f2fa3217d98:derived:pending_observation_derived_mapping_consumer_v1",
+        "repair_status": "adopted",
+        "rule_sha256": "9ddeb5fb22234521a049c2a46654443241c751416f31dfe3d6a179b016aa1e97",
+        "verified": true
+      },
+      "counts": {
+        "adopted_by_status": {
+          "adopted": 1
+        },
+        "adopted_repairs": 1,
+        "contrast_cases": 4,
+        "controls": 0,
+        "diagnoses": 2,
+        "diagnoses_by_status": {
+          "resolved_by_repair": 1,
+          "retained": 1
+        },
+        "forbidden_host_actions": 0,
+        "forbidden_teacher_evidence": 0,
+        "forbidden_teacher_requests": 0,
+        "mappings": 4,
+        "mappings_by_kind_status": {
+          "competing_surface": 2,
+          "derived": 2
+        },
+        "observation_attrs": 10,
+        "observations": 5,
+        "policies": 1,
+        "proposals": 2,
+        "proposals_by_status": {
+          "adopted": 1,
+          "rejected": 1
+        },
+        "rejections": 1,
+        "runs": 1,
+        "runs_by_status": {
+          "adopted": 1
+        },
+        "templates": 1,
+        "traces": 5,
+        "validation_cases": 18,
+        "validation_results": 54,
+        "validation_scores": 54
+      },
+      "outcome": "repair_adopted",
+      "rerun_idle": true,
+      "return_code": 0,
+      "worker_applied": false
+    },
+    "self_repair_on_gen3": {
+      "candidate_present": false,
+      "counts": {
+        "adopted_by_status": {},
+        "adopted_repairs": 0,
+        "contrast_cases": 0,
+        "controls": 0,
+        "diagnoses": 2,
+        "diagnoses_by_status": {
+          "retained": 2
+        },
+        "forbidden_host_actions": 0,
+        "forbidden_teacher_evidence": 0,
+        "forbidden_teacher_requests": 0,
+        "mappings": 0,
+        "mappings_by_kind_status": {},
+        "observation_attrs": 0,
+        "observations": 0,
+        "policies": 1,
+        "proposals": 0,
+        "proposals_by_status": {},
+        "rejections": 0,
+        "runs": 1,
+        "runs_by_status": {
+          "no_eligible_diagnosis": 1
+        },
+        "templates": 1,
+        "traces": 0,
+        "validation_cases": 0,
+        "validation_results": 0,
+        "validation_scores": 0
+      },
+      "outcome": "no_eligible_diagnosis",
+      "return_code": 0
+    }
+  },
+  "version": "1.0.0",
+  "worker_stop_untouched": true
+}

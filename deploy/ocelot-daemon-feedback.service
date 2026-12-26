@@ -1,0 +1,38 @@
+# Ocelot read-only daemon feedback producer (USER unit, oneshot).
+#
+# Reads ONLY loopback read-only GET endpoints:
+#   * http://127.0.0.1:8788/api/self_concerns
+#   * http://127.0.0.1:8788/api/self_improvement
+# plus the daemon's atomic chat_history.json (read-only) for exact stable
+# turn attribution of explicit human reply flags.  Appends bounded, fsynced
+# `ocelot.local_signal.v1` records to the bridge's local signal directory
+# after a durable first-success baseline; never issues write requests, follows
+# redirects, uses proxies, or writes daemon/worker state.  Respects
+# %S/ocelot-independent-worker/STOP and %S/ocelot-daemon-feedback/STOP.
+#
+# Install after explicit review (see docs/features/
+# OCELOT_INDEPENDENT_LEARNING.md and the daemon-feedback report):
+#   mkdir -p ~/.config/systemd/user
+#   cp deploy/ocelot-daemon-feedback.service \
+#      deploy/ocelot-daemon-feedback.timer ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-daemon-feedback.timer
+#   systemctl --user list-timers ocelot-daemon-feedback.timer
+#   journalctl --user -u ocelot-daemon-feedback.service -n 50
+
+[Unit]
+Description=Ocelot read-only daemon feedback producer to local signal files
+After=ocelot-independent-worker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ozma/ocelot
+Environment=PYTHONPATH=%h/ozma/ocelot/runners/dsl/python:%h/ozma/ocelot
+Environment=OZMA_SEED_PERSIST_DISABLED=1
+StateDirectory=ocelot-daemon-feedback
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 scripts/ocelot_daemon_feedback.py run --state-dir %S/ocelot-daemon-feedback --worker-state %S/ocelot-independent-worker --daemon-state %h/.local/state/jabberwock-local-qwen --signals-dir %h/.local/state/jabberwock-local-qwen/local-signals --daemon-url http://127.0.0.1:8788 --cutoff 1797627239
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+SuccessExitStatus=4

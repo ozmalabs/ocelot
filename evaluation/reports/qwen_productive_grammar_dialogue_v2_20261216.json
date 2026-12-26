@@ -1,0 +1,218 @@
+{
+  "schema": "qwen_productive_grammar_dialogue.v1",
+  "status": "incomplete",
+  "started_at": "2026-12-16T09:58:21.501006+00:00",
+  "driver_sha256": "8851e4e7429a5b8bfd66ee841b174fc8f68fb6d2c4009d555185411ad66639b4",
+  "post_reload_probe_sha256": "cf2c759a001fbfed898c370a4174287af3a3d725d12580766c085579bf34fa5a",
+  "source_learner": "evaluation/reports/qwen_productive_grammar_trained_v3_20261216.save",
+  "source_learner_sha256": "ff66b9c60059afc46582eb4b4aebb69af3bff964d3c44c3e3206f0f861c4f7fa",
+  "dialogue_checkpoint": "evaluation/reports/qwen_productive_grammar_dialogue_v2_20261216.save",
+  "dialogue_checkpoint_sha256": "0c23810408eb08d5db70fab38b77e259b814eedaf76db2be8df5bdc268d53ee7",
+  "generation_budget": 10,
+  "actual_generations": 6,
+  "dialogue": [
+    {
+      "exchange": 1,
+      "speaker": "Neri",
+      "partner_utterance": "Hey Jabberwock, Imani and I were thinking we could put together a community arts evening — I've been told the town hall is free on Fridays if we book early.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 207,
+          "completion_tokens": 38
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 156
+        },
+        "prompt_sha256": "17f757e9583854d9d58eaad3ffd28fc9c09c036122e07345d25ef844eed1f5aa",
+        "elapsed_seconds": 1.28
+      },
+      "jabberwock_reply": "My name is itself a reference — a coinage from Carroll's 'Jabberwocky' (Lewis Carroll, Through the Looking-Glass, 1871). I am named after Carroll's nonsense monster — a coinage from a nonsense poem.",
+      "reply_kind": "substantive_or_other",
+      "released_route": "reference",
+      "reply_source": "agent",
+      "message_id": 34786
+    },
+    {
+      "exchange": 2,
+      "speaker": "Imani",
+      "partner_utterance": "I knew it was from Carroll, but I didn't realize it was the monster specifically — I always thought it was just a cool-sounding word.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 295,
+          "completion_tokens": 31
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 133
+        },
+        "prompt_sha256": "e3afda090cc167cdd37719b7adf2bd0319767641de193d55aab404997e44d60e",
+        "elapsed_seconds": 1.181
+      },
+      "jabberwock_reply": "ERROR: no communicative response could be generated.",
+      "reply_kind": "error",
+      "released_route": null,
+      "reply_source": "agent",
+      "message_id": 35453
+    },
+    {
+      "exchange": 3,
+      "speaker": "Neri",
+      "partner_utterance": "Anyway, Imani mentioned she'd talked to Marcus about possibly running a poetry slam — he seems enthusiastic about it.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 347,
+          "completion_tokens": 24
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 117
+        },
+        "prompt_sha256": "ece4e23a9be873f6981ae370a22a052c1008b5e408eeb223e321565d2360fe4d",
+        "elapsed_seconds": 1.102
+      },
+      "jabberwock_reply": "I am checking whether this is an instruction before acting.",
+      "reply_kind": "instruction_check",
+      "released_route": null,
+      "reply_source": "agent",
+      "message_id": 35780
+    },
+    {
+      "exchange": 4,
+      "speaker": "Imani",
+      "partner_utterance": "Fair enough — I'm more of a prose person anyway. So Jabberwock, what kind of open mic format were you imagining?",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 393,
+          "completion_tokens": 29
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 112
+        },
+        "prompt_sha256": "69b5a9b4002f4bedd001e31c37ee8a0741411b0c36fb3060a182539fb58b38ec",
+        "elapsed_seconds": 1.175
+      },
+      "jabberwock_reply": "My name is itself a reference — a coinage from Carroll's 'Jabberwocky' (Lewis Carroll, Through the Looking-Glass, 1871). I am named after Carroll's nonsense monster — a coinage from a nonsense poem.",
+      "reply_kind": "substantive_or_other",
+      "released_route": "reference",
+      "reply_source": "agent",
+      "message_id": 36167
+    },
+    {
+      "exchange": 5,
+      "speaker": "Neri",
+      "partner_utterance": "Right, and Imani said she'd ask Priya about designing flyers — she mentioned she's been eager to work on something collaborative lately.",
+      "qwen_call": {
+        "model": "qwen4-35b-a3b",
+        "usage": {
+          "prompt_tokens": 486,
+          "completion_tokens": 29
+        },
+        "finish_reason": "stop",
+        "response_shape": {
+          "finish_reason": "stop",
+          "tool_call_count": 0,
+          "content_chars": 136
+        },
+        "prompt_sha256": "b2a374301bc12ce4a366a46d4b123746ff3dd9eecc72fe1eaae3ad0c8fada273",
+        "elapsed_seconds": 1.155
+      },
+      "jabberwock_reply": "That is reported speech about 'been'. Who was the source, and can we get a direct or checked example?",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "released_route": "relation_claim_stance_clarification",
+      "reply_source": "agent",
+      "message_id": 36386
+    },
+    {
+      "exchange": 6,
+      "generation_error": "RuntimeError: Partner utterance exceeded the bounded sentence length"
+    }
+  ],
+  "reply_kind_counts": {
+    "error": 1,
+    "instruction_check": 1,
+    "potentially_specific_clarification_or_question": 1,
+    "substantive_or_other": 2
+  },
+  "qwen_cost": {
+    "prompt_tokens": 2277,
+    "completion_tokens": 199,
+    "inference_seconds": 7.234,
+    "attempts": 6,
+    "failed": 0
+  },
+  "qwen_free_post_reload_transfer": {
+    "input": "Apparently, Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk.",
+    "parser_stance": "reported_speech",
+    "parser_frames": [
+      {
+        "kind": "learned_discourse_modifier",
+        "commitment": "none",
+        "source": "speaker",
+        "surface": "Apparently",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "evidential",
+          "operator": "apparent",
+          "outer_commitment": "reported_speech"
+        }
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "BELIEF_ATTITUDE",
+        "commitment": "belief",
+        "source": "Sel",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {}
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "DOUBT_CEASED",
+        "commitment": "cessation",
+        "source": "Orin",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "temporal_epistemic",
+          "operator": "past_doubt",
+          "replacement_attitude": "unspecified",
+          "temporal": "cessation"
+        }
+      },
+      {
+        "kind": "assertion",
+        "commitment": "assertion",
+        "source": "speaker",
+        "surface": "the stone arch leaned eastward at dusk"
+      }
+    ],
+    "released_reply": "Apparently, Sel believes that Orin's earlier doubt that the stone arch leaned eastward at dusk has ceased; Orin's replacement attitude is unspecified. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+    "released_route": "proposition_commitment_clarification",
+    "heldout_pass": true,
+    "qwen_calls": 0
+  },
+  "wall_seconds": 10.834,
+  "manual_dialogue_rubric": {
+    "initial_interpretation": "review transcript: first unfamiliar nested claim and released reply",
+    "specific_clarification": "review any question for explicit unresolved role/reference",
+    "next_turn_recovery": "review whether the next partner turn answers Jabberwock's question and whether it resumes the topic",
+    "final_answer": "review turn 10 for a direct answer to the end-of-dialogue question"
+  },
+  "journal": "evaluation/reports/qwen_productive_grammar_dialogue_v2_20261216-calls/conversation.jsonl"
+}

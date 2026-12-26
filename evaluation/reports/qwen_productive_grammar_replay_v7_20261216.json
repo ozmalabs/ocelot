@@ -1,0 +1,959 @@
+{
+  "schema": "qwen_productive_grammar_qwen_free_replay.v1",
+  "source_dialogue": "evaluation/reports/qwen_productive_grammar_dialogue_v4_20261216.json",
+  "source_dialogue_sha256": "54e69ade3a19d4412c3a4b3877f166f081e71a4aa6f6df7f6b1c09f7e6827150",
+  "learner": "evaluation/reports/qwen_productive_grammar_trained_v5_20261216.save",
+  "learner_sha256": "9dffa5139acc06833ba50900ca79a97e270f2e4e3245a610e6a07433ebd30fa2",
+  "checkpoint": "evaluation/reports/qwen_productive_grammar_replay_v7_20261216.save",
+  "checkpoint_sha256": "7dc2936bcec007836bb93a5f4201cb6975a6089522cc4c50fb7c2cbf54f62aac",
+  "qwen_connected": false,
+  "new_qwen_calls": 0,
+  "replayed_turn_count": 7,
+  "idle_epochs": 320,
+  "turns": [
+    {
+      "exchange": 1,
+      "speaker": "Neri",
+      "input": "I've been thinking about that faded mural on the east wall of the old library — I know you'd agree it's still there underneath the paint, even after the storm washed over it, and honestly Imani seems to have stopped questioning whether the original artwork survived the damage too.",
+      "reply": "ERROR: no communicative response could be generated.",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": null,
+      "reply_source": "agent",
+      "message_id": 34839
+    },
+    {
+      "exchange": 2,
+      "speaker": "Imani",
+      "input": "Well, the city archivist, Marta Voss, has the 1934 photographic survey — she can confirm what's underneath. I called her last week, and she said she'd pull the files once she finishes cataloging the flood-damaged collections, though she mentioned she's been struggling with the backlog since the roof leaked.",
+      "reply": "I am checking whether this is an instruction before acting.",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": null,
+      "reply_source": "agent",
+      "message_id": 35588
+    },
+    {
+      "exchange": 3,
+      "speaker": "Neri",
+      "input": "The source is the city archivist, Marta Voss, and I could go with you to her office next week to pull those 1934 photographs ourselves — we'd see exactly what's beneath the paint rather than relying on anyone's account of it.",
+      "reply": "ERROR: no communicative response could be generated.",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": null,
+      "reply_source": "agent",
+      "message_id": 36494
+    },
+    {
+      "exchange": 4,
+      "speaker": "Neri",
+      "input": "I actually believe the mural panels were moved on Monday — the conservation team came in, and I saw the crates stacked in the loading bay, so the original artwork should be intact in storage now.",
+      "reply": "I understand that you believe: “I actually believe the mural panels were moved on Monday — the conservation team came in, and I saw the crates stacked in the loading bay, so the original artwork should be intact in storage now.”. I will keep that as your view rather than independent confirmation. Is that right?",
+      "reply_kind": "error",
+      "route": "proposition_commitment_clarification",
+      "reply_source": "agent",
+      "message_id": 36997
+    },
+    {
+      "exchange": 5,
+      "speaker": "Imani",
+      "input": "I'm pretty sure the panels were moved on Thursday, not Monday — I walked past the library Wednesday night and they were still on the wall, so Monday doesn't add up for me.",
+      "reply": "ERROR: no communicative response could be generated.",
+      "reply_kind": "error",
+      "route": null,
+      "reply_source": "agent",
+      "message_id": 37652
+    },
+    {
+      "exchange": 6,
+      "speaker": "Neri",
+      "input": "Correction — I checked my notes and it was actually Tuesday, not Monday; the loading bay door was open and I saw the timestamp on a delivery slip dated that morning.",
+      "reply": "Correction recorded: the same speaker revised their earlier belief to “the mural panels were moved on Tuesday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now”. The earlier statement remains in the history; I have not independently verified the revision.",
+      "reply_kind": "potentially_specific_clarification_or_question",
+      "route": "proposition_commitment_clarification",
+      "reply_source": "agent",
+      "message_id": 37830
+    },
+    {
+      "exchange": 7,
+      "speaker": "Imani",
+      "input": "\"Correction\" just means fixing a mistake in what you said before — no worries. But going back to Marta, she mentioned she'd been struggling with the backlog since the roof leaked; do you know if the archive roof has actually been repaired yet?",
+      "reply": "Said can refer to:\n  - Speech, or the act of speaking\n  - Saʽid, an Arabic male forename and surname\n  - Said (honorific), a honorific in Islamic culture\n  - Said, Iran (disambiguation), multiple places in Iran\n  - Port Said, a city in Egypt\n  - Saïd Business School of the University of Oxford",
+      "reply_kind": "substantive_or_other",
+      "route": null,
+      "reply_source": "adapter",
+      "message_id": 38408
+    }
+  ],
+  "learning_delta": {
+    "new_construction_count": 0,
+    "new_constructions": [],
+    "new_ordinary_correction_count": 1,
+    "new_ordinary_corrections": [
+      {
+        "source_message_id": 37830,
+        "proposition": "the mural panels were moved on Tuesday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now",
+        "correction_alignment": "explicit_old_value_replacement",
+        "corrected_commitment": "belief",
+        "target_message_id": 36997,
+        "previous_holder": "I",
+        "prior_evidence_retained": true,
+        "schema": "proposition_commitment_correction.v1",
+        "replacement_value": "Tuesday",
+        "corrected_holder": "I",
+        "corrected_proposition": "the mural panels were moved on Tuesday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now",
+        "same_speaker": true,
+        "rejected_value": "Monday",
+        "status": "applied",
+        "superseded_proposition": "the mural panels were moved on monday — the conservation team came in, and i saw the crates stacked in the loading bay, so the original artwork should be intact in storage now",
+        "previous_commitment": "belief"
+      }
+    ],
+    "new_teacher_correction_count": 0,
+    "new_teacher_corrections": [],
+    "consolidation_cycles": 1,
+    "completed_cycles": 1,
+    "selected_replay_count": 80,
+    "selected_replays": [
+      {
+        "epoch": 1,
+        "episode_id": 30439,
+        "source_message_ids": [
+          30152
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 5,
+        "episode_id": 30523,
+        "source_message_ids": [
+          30447
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 9,
+        "episode_id": 30607,
+        "source_message_ids": [
+          30595
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 13,
+        "episode_id": 30655,
+        "source_message_ids": [
+          30614
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 17,
+        "episode_id": 30958,
+        "source_message_ids": [
+          30669
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 21,
+        "episode_id": 30979,
+        "source_message_ids": [
+          30965
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 25,
+        "episode_id": 31002,
+        "source_message_ids": [
+          30991
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 29,
+        "episode_id": 31023,
+        "source_message_ids": [
+          31009
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 33,
+        "episode_id": 31154,
+        "source_message_ids": [
+          31037
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 37,
+        "episode_id": 31221,
+        "source_message_ids": [
+          31161
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 41,
+        "episode_id": 31239,
+        "source_message_ids": [
+          31228
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 45,
+        "episode_id": 31297,
+        "source_message_ids": [
+          31246
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 49,
+        "episode_id": 31497,
+        "source_message_ids": [
+          31324
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 53,
+        "episode_id": 31518,
+        "source_message_ids": [
+          31504
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 57,
+        "episode_id": 31536,
+        "source_message_ids": [
+          31525
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 61,
+        "episode_id": 31557,
+        "source_message_ids": [
+          31543
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 65,
+        "episode_id": 31674,
+        "source_message_ids": [
+          31583
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 69,
+        "episode_id": 31724,
+        "source_message_ids": [
+          31681
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 73,
+        "episode_id": 31742,
+        "source_message_ids": [
+          31731
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 77,
+        "episode_id": 31792,
+        "source_message_ids": [
+          31749
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 81,
+        "episode_id": 31911,
+        "source_message_ids": [
+          31818
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 85,
+        "episode_id": 31933,
+        "source_message_ids": [
+          31918
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 89,
+        "episode_id": 31951,
+        "source_message_ids": [
+          31940
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 93,
+        "episode_id": 31972,
+        "source_message_ids": [
+          31958
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 97,
+        "episode_id": 32980,
+        "source_message_ids": [
+          31998
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 101,
+        "episode_id": 33244,
+        "source_message_ids": [
+          33024
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 105,
+        "episode_id": 33265,
+        "source_message_ids": [
+          33251
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 109,
+        "episode_id": 33288,
+        "source_message_ids": [
+          33277
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 113,
+        "episode_id": 33313,
+        "source_message_ids": [
+          33295
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 117,
+        "episode_id": 33331,
+        "source_message_ids": [
+          33320
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 121,
+        "episode_id": 33356,
+        "source_message_ids": [
+          33338
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 125,
+        "episode_id": 33374,
+        "source_message_ids": [
+          33363
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 129,
+        "episode_id": 33395,
+        "source_message_ids": [
+          33381
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 133,
+        "episode_id": 33420,
+        "source_message_ids": [
+          33409
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 137,
+        "episode_id": 33444,
+        "source_message_ids": [
+          33427
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 141,
+        "episode_id": 33481,
+        "source_message_ids": [
+          33470
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 145,
+        "episode_id": 33528,
+        "source_message_ids": [
+          33488
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 149,
+        "episode_id": 33565,
+        "source_message_ids": [
+          33554
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 153,
+        "episode_id": 33610,
+        "source_message_ids": [
+          33572
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 157,
+        "episode_id": 33628,
+        "source_message_ids": [
+          33617
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 161,
+        "episode_id": 33654,
+        "source_message_ids": [
+          33635
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 165,
+        "episode_id": 33672,
+        "source_message_ids": [
+          33661
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 169,
+        "episode_id": 33696,
+        "source_message_ids": [
+          33679
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 173,
+        "episode_id": 33938,
+        "source_message_ids": [
+          33722
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 177,
+        "episode_id": 33962,
+        "source_message_ids": [
+          33945
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 181,
+        "episode_id": 33995,
+        "source_message_ids": [
+          33984
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 185,
+        "episode_id": 34018,
+        "source_message_ids": [
+          34002
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 189,
+        "episode_id": 34175,
+        "source_message_ids": [
+          34044
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 193,
+        "episode_id": 34196,
+        "source_message_ids": [
+          34182
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 197,
+        "episode_id": 34219,
+        "source_message_ids": [
+          34208
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 201,
+        "episode_id": 34241,
+        "source_message_ids": [
+          34226
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 205,
+        "episode_id": 34259,
+        "source_message_ids": [
+          34248
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 209,
+        "episode_id": 34281,
+        "source_message_ids": [
+          34266
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 213,
+        "episode_id": 34299,
+        "source_message_ids": [
+          34288
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 217,
+        "episode_id": 34320,
+        "source_message_ids": [
+          34306
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 221,
+        "episode_id": 34345,
+        "source_message_ids": [
+          34334
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 225,
+        "episode_id": 34367,
+        "source_message_ids": [
+          34352
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 229,
+        "episode_id": 34404,
+        "source_message_ids": [
+          34393
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 233,
+        "episode_id": 34427,
+        "source_message_ids": [
+          34411
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 237,
+        "episode_id": 34464,
+        "source_message_ids": [
+          34453
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 241,
+        "episode_id": 34486,
+        "source_message_ids": [
+          34471
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 245,
+        "episode_id": 34504,
+        "source_message_ids": [
+          34493
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 249,
+        "episode_id": 34527,
+        "source_message_ids": [
+          34511
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 253,
+        "episode_id": 34545,
+        "source_message_ids": [
+          34534
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 257,
+        "episode_id": 34567,
+        "source_message_ids": [
+          34552
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 261,
+        "episode_id": 34692,
+        "source_message_ids": [
+          34593
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 265,
+        "episode_id": 34714,
+        "source_message_ids": [
+          34699
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 269,
+        "episode_id": 34747,
+        "source_message_ids": [
+          34736
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 273,
+        "episode_id": 34768,
+        "source_message_ids": [
+          34754
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 277,
+        "episode_id": 35581,
+        "source_message_ids": [
+          34839
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 281,
+        "episode_id": 36472,
+        "source_message_ids": [
+          35588
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 285,
+        "episode_id": 36990,
+        "source_message_ids": [
+          36494
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 289,
+        "episode_id": 37640,
+        "source_message_ids": [
+          36997
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 293,
+        "episode_id": 37823,
+        "source_message_ids": [
+          37652
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 297,
+        "episode_id": 38394,
+        "source_message_ids": [
+          37830
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 301,
+        "episode_id": 38916,
+        "source_message_ids": [
+          38408
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 305,
+        "episode_id": 30438,
+        "source_message_ids": [],
+        "episode_architecture": "legacy_message_episode",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 309,
+        "episode_id": 30439,
+        "source_message_ids": [
+          30152
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 2.0
+      },
+      {
+        "epoch": 313,
+        "episode_id": 30522,
+        "source_message_ids": [],
+        "episode_architecture": "legacy_message_episode",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 317,
+        "episode_id": 30523,
+        "source_message_ids": [
+          30447
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 2.0
+      }
+    ],
+    "dialogue_message_ids": [
+      34839,
+      35588,
+      36494,
+      36997,
+      37652,
+      37830,
+      38408
+    ],
+    "replay_of_dialogue_message_count": 7,
+    "replays_of_dialogue_messages": [
+      {
+        "epoch": 277,
+        "episode_id": 35581,
+        "source_message_ids": [
+          34839
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 281,
+        "episode_id": 36472,
+        "source_message_ids": [
+          35588
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 285,
+        "episode_id": 36990,
+        "source_message_ids": [
+          36494
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 289,
+        "episode_id": 37640,
+        "source_message_ids": [
+          36997
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 293,
+        "episode_id": 37823,
+        "source_message_ids": [
+          37652
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 297,
+        "episode_id": 38394,
+        "source_message_ids": [
+          37830
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      },
+      {
+        "epoch": 301,
+        "episode_id": 38916,
+        "source_message_ids": [
+          38408
+        ],
+        "episode_architecture": "episodic_working_memory_v1",
+        "replay_count": 1.0
+      }
+    ]
+  },
+  "post_reload_transfer": {
+    "input": "Apparently, Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk.",
+    "stance": "reported_speech",
+    "frames": [
+      {
+        "kind": "learned_discourse_modifier",
+        "commitment": "none",
+        "source": "speaker",
+        "surface": "Apparently",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "evidential",
+          "operator": "apparent",
+          "outer_commitment": "reported_speech"
+        }
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "BELIEF_ATTITUDE",
+        "commitment": "belief",
+        "source": "Sel",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Sel believes that Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {}
+      },
+      {
+        "kind": "learned_commitment",
+        "construction": "DOUBT_CEASED",
+        "commitment": "cessation",
+        "source": "Orin",
+        "holder_role": "provisional_discourse_participant",
+        "surface": "Orin no longer doubts that the stone arch leaned eastward at dusk",
+        "teacher_source": "qwen4-35b-a3b",
+        "semantic_effect": {
+          "family": "temporal_epistemic",
+          "operator": "past_doubt",
+          "replacement_attitude": "unspecified",
+          "temporal": "cessation"
+        }
+      },
+      {
+        "kind": "assertion",
+        "commitment": "assertion",
+        "source": "speaker",
+        "surface": "the stone arch leaned eastward at dusk"
+      }
+    ],
+    "reply": "Apparently, Sel believes that Orin's earlier doubt that the stone arch leaned eastward at dusk has ceased; Orin's replacement attitude is unspecified. This framing does not independently establish the proposition or the attributed attitude. Is that the intended layered reading?",
+    "passed": true
+  }
+}

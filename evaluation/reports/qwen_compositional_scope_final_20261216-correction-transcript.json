@@ -1,0 +1,12 @@
+{
+  "model": "qwen4-35b-a3b",
+  "prompt": "Jabberwock predicted the following for an unfamiliar construction:\n{\"text\": \"It is not the case that Jael's zorp is six guests.\", \"predicted_commitment\": \"uncertainty\", \"basis\": [{\"kind\": \"unrecognized_outer_scope\", \"commitment\": \"unresolved\", \"source\": \"speaker\", \"surface\": \"It is not the case that Jael's zorp is six guests.\"}]}\nPlease adjudicate it. If the prediction is wrong, correct it in a short conversational reply and give exactly two contrastive examples with the same construction and distinct propositions. Use schema {\"verdict\":\"correct|corrected\",\"corrected_commitment\":\"denial|uncertainty\",\"reply\":\"...\",\"examples\":[{\"construction\":\"DENIAL_NOT_CASE\",\"proposition\":\"...\",\"assertion\":\"...\",\"wrapped\":\"It is not the case that ...\",\"commitment\":\"denial\",\"source\":\"speaker\"}]} . For the exact phrase 'It is not the case that P', the correct commitment is denial. Use two zorp capacity propositions with distinct subjects and values, so both examples can be discussed by a learner that knows how to parse zorp capacity. Return compact JSON only.",
+  "response": "{\"verdict\":\"corrected\",\"corrected_commitment\":\"denial\",\"reply\":\"Jabberwock's prediction is wrong. 'It is not the case that P' is a direct denial of P — the speaker is committed to P being false, not uncertain. The outer negation scope is transparent here, so the commitment resolves to denial.\",\"examples\":[{\"construction\":\"DENIAL_NOT_CASE\",\"proposition\":\"Jael's zorp is six guests.\",\"assertion\":\"It is not the case that Jael's zorp is six guests.\",\"wrapped\":\"It is not the case that Jael's zorp is six guests.\",\"commitment\":\"denial\",\"source\":\"speaker\"},{\"construction\":\"DENIAL_NOT_CASE\",\"proposition\":\"Kiran's zorp is twelve guests.\",\"assertion\":\"It is not the case that Kiran's zorp is twelve guests.\",\"wrapped\":\"It is not the case that Kiran's zorp is twelve guests.\",\"commitment\":\"denial\",\"source\":\"speaker\"}]}",
+  "usage": {
+    "prompt_tokens": 295,
+    "completion_tokens": 203
+  },
+  "finish_reason": "stop",
+  "elapsed_seconds": 3.317,
+  "journal": "evaluation/reports/qwen_compositional_scope_final_20261216-correction-calls.jsonl"
+}

@@ -1,0 +1,325 @@
+{
+  "schema": "qwen_persistent_live_promotion_merge.v1",
+  "status": "completed",
+  "live_checkpoint": "/home/matt/.local/state/jabberwock-local-qwen/backups/orchard-promotion-20261217/live-before-final-promotion.save",
+  "live_checkpoint_sha256": "5d9ecf52a274b9853eeb66402af1fef2d9e18830a01116ffb939fbe7e3cf5a5c",
+  "trained_checkpoint": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-trained.save",
+  "trained_checkpoint_sha256": "8f73e373b4eb1a8b98f916d13366e7d87180662b1c1c3d805df0959a070f994e",
+  "output_checkpoint": "/tmp/ocelot-promotion-20261217/merged-live-final-candidate.save",
+  "output_checkpoint_sha256": "1866c67a5b81360297f3176cd064c42a07972fb9bb64f6e5a82c6379098aad4c",
+  "live_nodes_before": 213296,
+  "live_edges_before": 790500,
+  "promoted_nodes": 106,
+  "promoted_edges": 179,
+  "dropped_external_edges": {
+    "grounded_in_ordinary_dialogue_message": 74,
+    "corrected_by_teacher_message": 1,
+    "responds_to_dialogue_failure_message": 2
+  },
+  "promoted_types": {
+    "PropositionConstructionDemonstration": 60,
+    "LearnedPropositionCommitmentConstruction": 28,
+    "LearnedPropositionDiscourseModifier": 3,
+    "PropositionConstructionPrediction": 6,
+    "PropositionConstructionCorrection": 6,
+    "QuotedRepairDemonstration": 2,
+    "LearnedQuotedRepairConstruction": 1
+  },
+  "construction_nodes": [
+    {
+      "old_id": 29616,
+      "new_id": 213337,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "UNCERTAIN_DOUBT",
+      "status": "retained",
+      "source_call_id": "qwen_compositional_scope_training_20261216",
+      "prefix_tokens_json": "[\"i\", \"doubt\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 29617,
+      "new_id": 213338,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "UNCERTAIN_DOUBT",
+      "status": "retained",
+      "source_call_id": "qwen_compositional_scope_training_20261216",
+      "prefix_tokens_json": "[\"i\", \"doubt\", \"that\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 29618,
+      "new_id": 213339,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "UNCERTAIN_DOUBT",
+      "status": "retained",
+      "source_call_id": "qwen_compositional_scope_training_20261216",
+      "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 29619,
+      "new_id": 213340,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "UNCERTAIN_DOUBT",
+      "status": "retained",
+      "source_call_id": "qwen_compositional_scope_training_20261216",
+      "prefix_tokens_json": "[\"honestly\", \"i\", \"doubt\", \"that\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 29620,
+      "new_id": 213341,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "DENIAL_UNTRUE",
+      "status": "retained",
+      "source_call_id": "qwen_compositional_scope_training_20261216",
+      "prefix_tokens_json": "[\"it\", \"is\", \"untrue\", \"that\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 29621,
+      "new_id": 213342,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "DENIAL_UNTRUE",
+      "status": "retained",
+      "source_call_id": "qwen_compositional_scope_training_20261216",
+      "prefix_tokens_json": "[\"it's\", \"untrue\", \"that\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 29622,
+      "new_id": 213343,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+      "status": "retained",
+      "source_call_id": "qwen_compositional_scope_training_20261216",
+      "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"that\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 29623,
+      "new_id": 213344,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "UNCERTAIN_CANNOT_CONFIRM",
+      "status": "retained",
+      "source_call_id": "qwen_compositional_scope_training_20261216",
+      "prefix_tokens_json": "[\"i\", \"can't\", \"confirm\", \"whether\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 33433,
+      "new_id": 213351,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "BELIEF_ATTITUDE",
+      "status": "retained",
+      "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+      "prefix_tokens_json": "[\"i\", \"believe\", \"that\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 33434,
+      "new_id": 213352,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "BELIEF_ATTITUDE",
+      "status": "retained",
+      "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+      "prefix_tokens_json": "[\"daro\", \"believes\", \"that\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 33444,
+      "new_id": 213362,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "UNCERTAIN_DOUBT",
+      "status": "retained",
+      "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+      "prefix_tokens_json": "[\"mira\", \"doubts\", \"that\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 33445,
+      "new_id": 213363,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "DENIAL_ATTITUDE",
+      "status": "retained",
+      "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+      "prefix_tokens_json": "[\"i\", \"deny\", \"that\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 33446,
+      "new_id": 213364,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "DENIAL_ATTITUDE",
+      "status": "retained",
+      "source_call_id": "qwen_productive_grammar_belief_correction_v1:1",
+      "prefix_tokens_json": "[\"kesa\", \"denies\", \"that\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 36003,
+      "new_id": 213387,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "DOUBT_BASE",
+      "status": "retained",
+      "source_call_id": "qwen_productive_scope_operator_training_20261216",
+      "prefix_tokens_json": "[\"i\", \"doubt\", \"that\"]",
+      "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"baseline\"}"
+    },
+    {
+      "old_id": 36004,
+      "new_id": 213388,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "DOUBT_SERIOUS",
+      "status": "retained",
+      "source_call_id": "qwen_productive_scope_operator_training_20261216",
+      "prefix_tokens_json": "[\"i\", \"seriously\", \"doubt\", \"that\"]",
+      "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"high\"}"
+    },
+    {
+      "old_id": 36005,
+      "new_id": 213389,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "DOUBT_SLIGHT",
+      "status": "retained",
+      "source_call_id": "qwen_productive_scope_operator_training_20261216",
+      "prefix_tokens_json": "[\"i\", \"slightly\", \"doubt\", \"that\"]",
+      "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"low\"}"
+    },
+    {
+      "old_id": 36006,
+      "new_id": 213390,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "DOUBT_NAMED",
+      "status": "retained",
+      "source_call_id": "qwen_productive_scope_operator_training_20261216",
+      "prefix_tokens_json": "[\"tomas\", \"doubts\", \"that\"]",
+      "semantic_effect_json": "{\"family\": \"epistemic\", \"operator\": \"doubt\", \"strength\": \"baseline\"}"
+    },
+    {
+      "old_id": 36007,
+      "new_id": 213391,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "DOUBT_SOMETIMES",
+      "status": "retained",
+      "source_call_id": "qwen_productive_scope_operator_training_20261216",
+      "prefix_tokens_json": "[\"tomas\", \"sometimes\", \"doubts\", \"that\"]",
+      "semantic_effect_json": "{\"family\": \"epistemic\", \"frequency\": \"sometimes\", \"operator\": \"doubt\"}"
+    },
+    {
+      "old_id": 36008,
+      "new_id": 213392,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "DOUBT_CEASED",
+      "status": "retained",
+      "source_call_id": "qwen_productive_scope_operator_training_20261216",
+      "prefix_tokens_json": "[\"tomas\", \"no\", \"longer\", \"doubts\", \"that\"]",
+      "semantic_effect_json": "{\"family\": \"temporal_epistemic\", \"operator\": \"past_doubt\", \"replacement_attitude\": \"unspecified\", \"temporal\": \"cessation\"}"
+    },
+    {
+      "old_id": 36009,
+      "new_id": 213393,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "CANNOT_CONFIRM",
+      "status": "retained",
+      "source_call_id": "qwen_productive_scope_operator_training_20261216",
+      "prefix_tokens_json": "[\"i\", \"cannot\", \"confirm\", \"that\"]",
+      "semantic_effect_json": "{\"family\": \"epistemic_access\", \"operator\": \"cannot_confirm\"}"
+    },
+    {
+      "old_id": 36010,
+      "new_id": 213394,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "CANNOT_YET_CONFIRM",
+      "status": "retained",
+      "source_call_id": "qwen_productive_scope_operator_training_20261216",
+      "prefix_tokens_json": "[\"i\", \"cannot\", \"yet\", \"confirm\", \"that\"]",
+      "semantic_effect_json": "{\"family\": \"epistemic_access\", \"operator\": \"cannot_confirm\", \"temporal\": \"not_yet\"}"
+    },
+    {
+      "old_id": 36011,
+      "new_id": 213395,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "FRANKLY_DOUBT",
+      "status": "retained",
+      "source_call_id": "qwen_productive_scope_operator_training_20261216",
+      "prefix_tokens_json": "[\"frankly\", \"i\", \"doubt\", \"that\"]",
+      "semantic_effect_json": "{\"content_effect\": \"none\", \"family\": \"discourse\", \"operator\": \"frankness\"}"
+    },
+    {
+      "old_id": 36012,
+      "new_id": 213396,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "APPARENT_BELIEF",
+      "status": "retained",
+      "source_call_id": "qwen_productive_scope_operator_training_20261216",
+      "prefix_tokens_json": "[\"apparently\", \"tomas\", \"believes\"]",
+      "semantic_effect_json": "{\"family\": \"evidential\", \"operator\": \"apparent\", \"outer_commitment\": \"reported_speech\"}"
+    },
+    {
+      "old_id": 36013,
+      "new_id": 213397,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "REPORTED_BELIEF",
+      "status": "retained",
+      "source_call_id": "qwen_productive_scope_operator_training_20261216",
+      "prefix_tokens_json": "[\"tomas\", \"reportedly\", \"believes\"]",
+      "semantic_effect_json": "{\"family\": \"reportative\", \"operator\": \"reported\", \"outer_commitment\": \"reported_speech\"}"
+    },
+    {
+      "old_id": 44791,
+      "new_id": 213403,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "PARTICIPANT_THINKS",
+      "status": "retained",
+      "source_call_id": "qwen_persistent_thinks_teacher_20261217_partial_examples",
+      "prefix_tokens_json": "[\"nadia\", \"thinks\"]",
+      "semantic_effect_json": "{}"
+    },
+    {
+      "old_id": 44796,
+      "new_id": 213408,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "SUBJECT_INHERITED_REPORT",
+      "status": "retained",
+      "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1",
+      "prefix_tokens_json": "[\"says\"]",
+      "semantic_effect_json": "{\"scope_operation\": \"reported_speech\", \"source_binding\": \"inherit_previous_clause_subject\"}"
+    },
+    {
+      "old_id": 46143,
+      "new_id": 213415,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "POSSESSIVE_CERTAINTY",
+      "status": "retained",
+      "source_call_id": "orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217",
+      "prefix_tokens_json": "[\"priya's\", \"pretty\", \"sure\"]",
+      "semantic_effect_json": "{\"family\": \"certainty\", \"holder_binding\": \"possessive_contraction_subject\", \"operator\": \"pretty_sure\", \"source_binding\": \"possessive_contraction_subject\"}"
+    },
+    {
+      "old_id": 46147,
+      "new_id": 213419,
+      "type": "LearnedPropositionCommitmentConstruction",
+      "construction_key": "PRONOUN_INHERITED_REPORT",
+      "status": "retained",
+      "source_call_id": "orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217",
+      "prefix_tokens_json": "[\"she\", \"says\"]",
+      "semantic_effect_json": "{\"scope_operation\": \"reported_speech\", \"source_binding\": \"pronoun_inherits_previous_clause_subject\"}"
+    },
+    {
+      "old_id": 46151,
+      "new_id": 213423,
+      "type": "LearnedQuotedRepairConstruction",
+      "construction_key": "QUOTED_SAME_SPEAKER_REPAIR",
+      "status": "retained",
+      "source_call_id": "orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217",
+      "prefix_tokens_json": null,
+      "semantic_effect_json": null
+    }
+  ],
+  "live_rules_sha256_before": "690fc29b413c487b67fadb3d94c8a92c602ca7f1157374869762e295815985c1",
+  "live_rules_sha256_after": "690fc29b413c487b67fadb3d94c8a92c602ca7f1157374869762e295815985c1",
+  "live_rule_count": 1145,
+  "trained_rule_count": 569,
+  "next_id_after": 213425
+}

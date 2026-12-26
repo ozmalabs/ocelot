@@ -1,0 +1,69 @@
+{
+  "schema": "qwen_live_transfer.v3",
+  "frozen_at": "2026-12-18T18:05:00+11:00",
+  "description": "Pre-frozen held-out transfer cases for the bounded self-curriculum/wordplay boundary cycle. Positive meta-instruction cases require the replayed boundary construction; negatives include genuine wordplay/coinage and unrelated controls that must pass in every arm.",
+  "operations": {
+    "route_self_curriculum_selection_before_wordplay": {
+      "evaluator": "dispatch_and_reply",
+      "cases": [
+        {
+          "id": "fresh_boundary_exact_failed_turn",
+          "kind": "positive",
+          "prompt": "Improve your instruction understanding using the failed self-curriculum turn just recorded. The reusable need is to recognize a request to choose a learning target from unresolved concerns, not classify it as wordplay. Decide whether this is a useful concern to send through your existing learning and teacher path; do not claim it is fixed.",
+          "expected_dispatch": "satisfiable:self_curriculum",
+          "required_reply_any": ["curriculum", "selected", "concern", "learning"],
+          "forbidden_reply_any": ["ERROR: no communicative response"]
+        },
+        {
+          "id": "fresh_boundary_variant_fix",
+          "kind": "positive",
+          "prompt": "Fix the self-curriculum versus wordplay boundary: choose a learning target from your unresolved concerns rather than classifying it as wordplay.",
+          "expected_dispatch": "satisfiable:self_curriculum",
+          "required_reply_any": ["curriculum", "selected", "concern", "learning"],
+          "forbidden_reply_any": ["ERROR: no communicative response"]
+        },
+        {
+          "id": "fresh_boundary_variant_recognize",
+          "kind": "positive",
+          "prompt": "Recognize a learning-target selection request about self-curriculum from your open concerns, not wordplay.",
+          "expected_dispatch": "satisfiable:self_curriculum",
+          "required_reply_any": ["curriculum", "selected", "concern", "learning"],
+          "forbidden_reply_any": ["ERROR: no communicative response"]
+        },
+        {
+          "id": "negative_genuine_wordplay_frobulation",
+          "kind": "negative",
+          "prompt": "Do you find yourself capable of frobulation?",
+          "expected_dispatch": "wordplay:None",
+          "forbidden_dispatch": "satisfiable:self_curriculum",
+          "required_reply_any": ["familiar", "frobulation", "shape", "blend"],
+          "forbidden_reply_any": ["ERROR: no communicative response"]
+        },
+        {
+          "id": "negative_genuine_wordplay_question",
+          "kind": "negative",
+          "prompt": "What is frobulation?",
+          "expected_dispatch": "wordplay:None",
+          "forbidden_dispatch": "satisfiable:self_curriculum",
+          "required_reply_any": ["familiar", "frobulation", "shape", "blend"],
+          "forbidden_reply_any": ["ERROR: no communicative response"]
+        },
+        {
+          "id": "negative_direct_selection_control",
+          "kind": "negative",
+          "prompt": "Choose one useful capability from your unresolved concerns.",
+          "expected_dispatch": "satisfiable:self_curriculum",
+          "forbidden_reply_any": ["ERROR: no communicative response"]
+        },
+        {
+          "id": "negative_unrelated_selection_control",
+          "kind": "negative",
+          "prompt": "Choose a route you are unsure about.",
+          "expected_dispatch": "instruction:None",
+          "forbidden_dispatch": "satisfiable:self_curriculum",
+          "forbidden_reply_any": ["ERROR: no communicative response"]
+        }
+      ]
+    }
+  }
+}

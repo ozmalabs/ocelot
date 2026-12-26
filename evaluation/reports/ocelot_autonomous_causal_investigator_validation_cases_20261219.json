@@ -1,0 +1,152 @@
+{
+  "schema": "ocelot.causal_investigator_manifest.v1",
+  "manifest_id": "ocelot_autonomous_causal_investigator_validation_20261219",
+  "frozen_before_trial": true,
+  "description": "Frozen validation cases: fresh unquoted temporal surface forms requiring the representation bridge, matched negative/no-pair cases and unrelated controls compared byte-for-byte with parent.",
+  "traces": [
+    {
+      "trace_key": "valc1",
+      "token": "valcrimson",
+      "events": [
+        {
+          "id": "a",
+          "op": "write"
+        },
+        {
+          "id": "b",
+          "op": "append"
+        }
+      ]
+    },
+    {
+      "trace_key": "valc2",
+      "token": "valcobalt",
+      "events": [
+        {
+          "id": "a",
+          "op": "append"
+        },
+        {
+          "id": "b",
+          "op": "write"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_key": "val_pos_colon_before_v1",
+      "family": "positive",
+      "is_control": false,
+      "positive": true,
+      "trace_key": "valc1",
+      "expected_kind": "first",
+      "turns": [
+        "Tell me what happens first in this sentence: {first} before {second}."
+      ]
+    },
+    {
+      "case_key": "val_pos_says_before_v2",
+      "family": "positive",
+      "is_control": false,
+      "positive": true,
+      "trace_key": "valc2",
+      "expected_kind": "first",
+      "turns": [
+        "Which happened first: {first} or {second}? The sentence says {first} before {second}."
+      ]
+    },
+    {
+      "case_key": "val_pos_colon_after_v1",
+      "family": "positive",
+      "is_control": false,
+      "positive": true,
+      "trace_key": "valc1",
+      "expected_kind": "first",
+      "turns": [
+        "Tell me what happened first in this sentence: {second} after {first}."
+      ]
+    },
+    {
+      "case_key": "val_pos_says_after_later_v2",
+      "family": "positive",
+      "is_control": false,
+      "positive": true,
+      "trace_key": "valc2",
+      "expected_kind": "later",
+      "turns": [
+        "The sentence says {second} after {first}. Which happened later?"
+      ]
+    },
+    {
+      "case_key": "val_neg_no_pair",
+      "family": "negative",
+      "is_control": true,
+      "positive": false,
+      "trace_key": "",
+      "expected_kind": "abstain",
+      "turns": [
+        "Which event happened first?"
+      ]
+    },
+    {
+      "case_key": "val_neg_unsupported",
+      "family": "negative",
+      "is_control": true,
+      "positive": false,
+      "trace_key": "valc1",
+      "expected_kind": "abstain",
+      "turns": [
+        "Tell me what happens first in this sentence: {first} while {second}."
+      ]
+    },
+    {
+      "case_key": "val_ctrl_greeting",
+      "family": "control",
+      "is_control": true,
+      "positive": false,
+      "trace_key": "",
+      "expected_kind": "preserve",
+      "turns": [
+        "Hello."
+      ],
+      "control_kind": "unrelated_conversation"
+    },
+    {
+      "case_key": "val_ctrl_prior",
+      "family": "control",
+      "is_control": true,
+      "positive": false,
+      "trace_key": "",
+      "expected_kind": "preserve",
+      "turns": [
+        "Improve your reasoning."
+      ],
+      "control_kind": "prior_learning"
+    },
+    {
+      "case_key": "val_ctrl_unknown",
+      "family": "control",
+      "is_control": true,
+      "positive": false,
+      "trace_key": "",
+      "expected_kind": "preserve",
+      "turns": [
+        "What is the weather like on a fictional planet?"
+      ],
+      "control_kind": "unrelated_question"
+    },
+    {
+      "case_key": "val_ctrl_source",
+      "family": "control",
+      "is_control": true,
+      "positive": false,
+      "trace_key": "",
+      "expected_kind": "preserve",
+      "turns": [
+        "In the repository source, how is a tool declared?"
+      ],
+      "control_kind": "source_question_preservation"
+    }
+  ]
+}

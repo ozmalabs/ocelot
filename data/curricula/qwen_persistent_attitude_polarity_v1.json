@@ -1,0 +1,47 @@
+{
+  "schema": "qwen_persistent_attitude_polarity.v1",
+  "frozen_at": "2026-12-17",
+  "purpose": "Matched polarity contrasts for a Qwen-taught participant-belief construction: believing P, not believing P, believing not-P, and denying P.",
+  "cases": [
+    {
+      "id": "positive_belief",
+      "turn": "Mira thinks the ferry leaves at six.",
+      "query": "What does Mira think?",
+      "expected_commitment": "belief",
+      "expected_polarity": "affirmed",
+      "expected_content": "the ferry leaves at six",
+      "answer_contains": ["ferry leaves at six", "Mira"],
+      "answer_excludes": ["does not believe", "believes the opposite"]
+    },
+    {
+      "id": "negated_belief",
+      "turn": "Mira doesn't think that the ferry leaves at six.",
+      "query": "What does Mira think?",
+      "expected_commitment": "belief",
+      "expected_polarity": "negated",
+      "expected_content": "the ferry leaves at six",
+      "answer_contains": ["does not believe", "does not mean", "believes the opposite"],
+      "answer_excludes": ["Mira believes that the ferry leaves at six"]
+    },
+    {
+      "id": "belief_in_negative_content",
+      "turn": "Mira thinks the ferry does not leave at six.",
+      "query": "What does Mira think?",
+      "expected_commitment": "belief",
+      "expected_polarity": "affirmed",
+      "expected_content": "the ferry does not leave at six",
+      "answer_contains": ["Mira", "does not leave at six"],
+      "answer_excludes": ["Mira does not believe"]
+    },
+    {
+      "id": "denial_not_nonbelief",
+      "turn": "Mira denies that the ferry leaves at six.",
+      "query": "What does Mira deny?",
+      "expected_commitment": "denial",
+      "expected_polarity": "affirmed",
+      "expected_content": "the ferry leaves at six",
+      "answer_contains": ["Mira", "denying", "ferry leaves at six"],
+      "answer_excludes": ["does not believe", "believes the opposite"]
+    }
+  ]
+}

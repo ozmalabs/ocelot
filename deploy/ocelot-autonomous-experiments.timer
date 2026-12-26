@@ -1,0 +1,25 @@
+# Periodic autonomous safe sandbox experiment builder (USER timer).
+#
+# Runs the bounded oneshot experiment service every 45 seconds.  It is
+# idempotent: unchanged curiosity/worker/source inputs produce an idle cycle
+# with zero forks and no new generation; new evidence or a changed worker
+# checkpoint composes only the relevant pending-subject experiment.  STOP
+# flags (own, worker, curiosity) fail closed with exit 4.
+#
+# Enable only after explicit review (not enabled by this work):
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-autonomous-experiments.timer
+#   systemctl --user list-timers ocelot-autonomous-experiments.timer
+
+[Unit]
+Description=Run Ocelot autonomous safe experiments periodically
+
+[Timer]
+OnBootSec=50s
+OnUnitActiveSec=45s
+AccuracySec=5s
+Persistent=true
+Unit=ocelot-autonomous-experiments.service
+
+[Install]
+WantedBy=timers.target

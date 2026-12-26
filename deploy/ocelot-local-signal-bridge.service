@@ -1,0 +1,37 @@
+# Ocelot read-only local conversation/signal bridge (USER unit, oneshot).
+#
+# Reads ONLY:
+#   * %h/.local/state/jabberwock-local-qwen/chat_history.json (atomic snapshot)
+#   * %h/.local/state/jabberwock-local-qwen/local-signals/ (optional producers)
+#   * loopback-only GET http://127.0.0.1:8788/api/self_concerns (read-only)
+# and appends bounded `ocelot.local_evidence.v1` records to the independent
+# worker's fsynced, flock-serialised inbox
+# (%S/ocelot-independent-worker/inbox/evidence.jsonl).
+#
+# It never mutates the daemon, its checkpoints or its socket/HTTP state and
+# never touches the Qwen worker STOP/state.  Cutoff 1797627239 is exclusive;
+# no pre-cutoff history/signals are backfilled and agent updates are skipped.
+#
+# Install after the worker migration (see
+# docs/features/OCELOT_INDEPENDENT_LEARNING.md):
+#   cp deploy/ocelot-local-signal-bridge.service \
+#      deploy/ocelot-local-signal-bridge.timer ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-local-signal-bridge.timer
+#   systemctl --user list-timers ocelot-local-signal-bridge.timer
+#   journalctl --user -u ocelot-local-signal-bridge.service -n 50
+
+[Unit]
+Description=Ocelot read-only local conversation/signal bridge to worker inbox
+After=ocelot-independent-worker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/ozma/ocelot
+Environment=PYTHONPATH=%h/ozma/ocelot/runners/dsl/python:%h/ozma/ocelot
+Environment=OZMA_SEED_PERSIST_DISABLED=1
+ExecStart=/usr/bin/python3 scripts/ocelot_local_signal_bridge.py run --worker-state %S/ocelot-independent-worker --daemon-state %h/.local/state/jabberwock-local-qwen --signals-dir %h/.local/state/jabberwock-local-qwen/local-signals --daemon-url http://127.0.0.1:8788 --cutoff 1797627239
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+SuccessExitStatus=4

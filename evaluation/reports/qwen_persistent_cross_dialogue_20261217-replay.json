@@ -1,0 +1,2710 @@
+{
+  "schema": "qwen_persistent_cross_dialogue_replay.v1",
+  "status": "completed",
+  "source_transcript": "evaluation/reports/qwen_persistent_cross_dialogue_20261217.json",
+  "source_transcript_sha256": "3d6ce0fa63bb8e13858877293a27121c67c8657a84991f4489a0e954d2ca7214",
+  "qwen_calls_during_replay": 0,
+  "qwen_connected": false,
+  "inputs": {
+    "trained": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59"
+    },
+    "base": {
+      "path": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06"
+    }
+  },
+  "wall_seconds": 225.876,
+  "scores": {
+    "trained": {
+      "passed": 1,
+      "total": 1
+    },
+    "no_teaching": {
+      "passed": 1,
+      "total": 1
+    },
+    "withdrawn": {
+      "passed": 1,
+      "total": 1
+    },
+    "restored": {
+      "passed": 1,
+      "total": 1
+    },
+    "transcript_only": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "replay_integrity_scores": {
+    "trained": {
+      "passed": 1,
+      "total": 1
+    },
+    "no_teaching": {
+      "passed": 1,
+      "total": 1
+    },
+    "withdrawn": {
+      "passed": 1,
+      "total": 1
+    },
+    "restored": {
+      "passed": 1,
+      "total": 1
+    },
+    "transcript_only": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "cross_dialogue_transfer_scores": {
+    "trained": {
+      "passed": 1,
+      "total": 1
+    },
+    "no_teaching": {
+      "passed": 1,
+      "total": 1
+    },
+    "withdrawn": {
+      "passed": 1,
+      "total": 1
+    },
+    "restored": {
+      "passed": 1,
+      "total": 1
+    },
+    "transcript_only": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "natural_dialogue_retention_scores": {
+    "trained": {
+      "passed": 0,
+      "total": 1
+    },
+    "no_teaching": {
+      "passed": 1,
+      "total": 1
+    },
+    "withdrawn": {
+      "passed": 1,
+      "total": 1
+    },
+    "restored": {
+      "passed": 0,
+      "total": 1
+    },
+    "transcript_only": {
+      "passed": 1,
+      "total": 1
+    }
+  },
+  "natural_dialogue_gap": {
+    "observed": true,
+    "smallest_failing_example": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+    "observed_turn1_reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+    "observed_turn1_reported_speech": [
+      {
+        "id": 45419,
+        "holder": "she",
+        "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+        "revision_status": null,
+        "epistemic_status": "attributed_not_verified",
+        "source_binding": "",
+        "source_message_ids": [
+          44799
+        ]
+      }
+    ],
+    "observed_turn1_attitudes": [],
+    "interpretation": "The acquired operation is surface-triggered on the learned 'thinks ... but says ...' form. The natural paraphrase 'pretty sure ... but she says ...' produced an unresolved-pronoun explicit report ('she') and no Tessa belief, and the quoted self-correction did not use the uniquely-aligned quoted-repair form. The synthetic fresh-domain cross-dialogue transfer still shows the learned operation works after reload; the gap is linguistic generalization, not retention of the operation."
+  },
+  "results": [
+    {
+      "arm": "trained",
+      "mode": "full",
+      "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59",
+      "qwen_disconnected": true,
+      "turns_replayed": [
+        {
+          "turn": 1,
+          "qwen_utterance": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+          "jabberwock_reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+          "message_id": 44799,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 2
+        },
+        {
+          "turn": 2,
+          "qwen_utterance": "Okay, so Tessa thinks the north store is safe but wants Hugo to check the cooling unit first. That makes sense — I'd want someone to look it over too. Did she say when he can get to it?",
+          "jabberwock_reply": "ERROR: no communicative response could be generated.",
+          "message_id": 45439,
+          "reply_route": null,
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 3,
+          "qwen_utterance": "I'm not sure — Tessa only mentioned that Hugo should check the cooling unit, but she didn't say when he'd get to it. \"He\" in that context refers to Hugo. Want me to ask her about his timeline?",
+          "jabberwock_reply": "I don't hold anything about “unit” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember.",
+          "message_id": 45637,
+          "reply_route": null,
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 4,
+          "qwen_utterance": "Yeah, I'd feel better about Hugo checking it too — I'm not sure I'd trust the north store as-is right now. We can ask Tessa for his timeline. Meanwhile, I'm charging the truck battery so we're ready to move quickly if we need to.",
+          "jabberwock_reply": "got it",
+          "message_id": 45966,
+          "reply_route": null,
+          "persistent_proposition_count": 1
+        },
+        {
+          "turn": 5,
+          "qwen_utterance": "Good call on the battery — though heads up, Hugo's saying the cooling unit at the north store has already failed, so he thinks we should move the whole harvest to the east store instead of waiting for him to check it.",
+          "jabberwock_reply": "I'll leave 'saying' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "message_id": 46552,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 6,
+          "qwen_utterance": "You're right, I said earlier \"I'd feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.",
+          "jabberwock_reply": "I heard you.",
+          "message_id": 47330,
+          "reply_route": null,
+          "persistent_proposition_count": 2
+        },
+        {
+          "turn": 7,
+          "qwen_utterance": "Got it — Maren checking makes more sense anyway. On a different note, the weighing scale in the barn is still reading a few pounds off. I should calibrate it before we start weighing crates, or we'll be short on everything.",
+          "jabberwock_reply": "What do you mean by 'it'?",
+          "message_id": 47465,
+          "reply_route": "ask_back",
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 8,
+          "qwen_utterance": "Right, and before we settle on any store, I'd want to actually see the cooling unit or get Hugo's direct read on it — right now I'm only going off what's been relayed secondhand. Same with the scale; let's calibrate it and confirm the temperature readings before we commit to a location.",
+          "jabberwock_reply": "I'll leave 'direct' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "message_id": 48197,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 0
+        }
+      ],
+      "new_constructions": [],
+      "construction_after_reload": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1"
+      },
+      "rule_count_before_save_a": 569,
+      "rule_count_after_reload_a": 569,
+      "rule_count_before_save_b": 569,
+      "rule_count_after_reload_b": 569,
+      "original_dialogue": {
+        "proposition_count": 6,
+        "propositions": [
+          {
+            "id": 45416,
+            "predicate": "asserted_clause",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 45419,
+            "predicate": "reported_speech",
+            "holder": "she",
+            "content": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 46520,
+            "predicate": "need",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we need",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 45966,
+            "source_binding": null,
+            "source_message_ids": [
+              45966
+            ]
+          },
+          {
+            "id": 47429,
+            "predicate": "failed",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "unit failed",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 47432,
+            "predicate": "check",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "I check",
+            "frame_kind": "conditional_consequent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 48686,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 48628,
+            "source_binding": null,
+            "source_message_ids": [
+              48628
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 45419,
+            "holder": "she",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          }
+        ],
+        "attitudes": [],
+        "corrections": []
+      },
+      "original_after_mask": {
+        "proposition_count": 6,
+        "propositions": [
+          {
+            "id": 45416,
+            "predicate": "asserted_clause",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 45419,
+            "predicate": "reported_speech",
+            "holder": "she",
+            "content": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 46520,
+            "predicate": "need",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we need",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 45966,
+            "source_binding": null,
+            "source_message_ids": [
+              45966
+            ]
+          },
+          {
+            "id": 47429,
+            "predicate": "failed",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "unit failed",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 47432,
+            "predicate": "check",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "I check",
+            "frame_kind": "conditional_consequent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 48686,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 48628,
+            "source_binding": null,
+            "source_message_ids": [
+              48628
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 45419,
+            "holder": "she",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          }
+        ],
+        "attitudes": [],
+        "corrections": []
+      },
+      "original_queries": [
+        {
+          "query": "Who reported that we should wait until Maren checks the cooling unit?",
+          "answer": "she is the source of this report. she reported that we should hold off until Hugo gets a chance to check the cooling unit first. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 48962,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            44799
+          ]
+        },
+        {
+          "query": "What does Tessa think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What did I revise about the cooling unit check?",
+          "answer": "What information should I use to answer that?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What did I say before?",
+          "answer": "What information should I use to answer that?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What does Hugo think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        }
+      ],
+      "raw_original_messages_survive": true,
+      "cross_dialogue": {
+        "proposition_count": 7,
+        "propositions": [
+          {
+            "id": 49320,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "the library roof is sound",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49107,
+            "source_binding": "",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49323,
+            "predicate": "attitude:belief",
+            "holder": "Nadia",
+            "content": "Nadia thinks the library roof is sound",
+            "frame_kind": "learned_commitment",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49107,
+            "source_binding": "",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49327,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "we should close the skylights before the storm",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49107,
+            "source_binding": "",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49330,
+            "predicate": "reported_speech",
+            "holder": "Nadia",
+            "content": "says we should close the skylights before the storm.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49107,
+            "source_binding": "inherit_previous_clause_subject",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49457,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "the skylights were sealed last month",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49350,
+            "source_binding": "",
+            "source_message_ids": [
+              49350
+            ]
+          },
+          {
+            "id": 49460,
+            "predicate": "reported_speech",
+            "holder": "Owen",
+            "content": "Owen says the skylights were sealed last month.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49350,
+            "source_binding": "",
+            "source_message_ids": [
+              49350
+            ]
+          },
+          {
+            "id": 49495,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 49484,
+            "source_binding": null,
+            "source_message_ids": [
+              49484
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 49330,
+            "holder": "Nadia",
+            "content": "we should close the skylights before the storm",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "inherit_previous_clause_subject",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49460,
+            "holder": "Owen",
+            "content": "the skylights were sealed last month",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              49350
+            ]
+          }
+        ],
+        "attitudes": [
+          {
+            "id": 49323,
+            "holder": "Nadia",
+            "commitment": "belief",
+            "content": "the library roof is sound",
+            "source_message_ids": [
+              49107
+            ]
+          }
+        ],
+        "corrections": []
+      },
+      "cross_replies": [
+        "I read this as Nadia believing that the library roof is sound, but says we should close the skylights before the storm; that records the holder's view, not independent confirmation. Is that right?",
+        "You report that Owen says “the skylights were sealed last month”. I have not independently verified that claim. Should I treat it as attributed evidence?",
+        "I heard you."
+      ],
+      "cross_queries": [
+        {
+          "query": "Who reported that we should close the skylights before the storm?",
+          "answer": "The continuation most likely keeps Nadia as the source; I can't rule out that the speaker said it. Nadia reported that we should close the skylights before the storm. The report is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49550,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            49107
+          ]
+        },
+        {
+          "query": "What does Nadia think?",
+          "answer": "The conversation records Nadia believing that the library roof is sound. This is an attributed view, not independent confirmation.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49580,
+          "basis": "persistent_belief_attitude_retrieval",
+          "evidence_source_message_ids": [
+            49107
+          ]
+        },
+        {
+          "query": "Who reported that the skylights were sealed last month?",
+          "answer": "Owen is the source of this report. Owen reported that the skylights were sealed last month. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49618,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            49350
+          ]
+        }
+      ],
+      "session_isolation_queries": {
+        "b_asked_in_a": {
+          "query": "Who reported that we should close the skylights before the storm?",
+          "answer": "she is the source of this report. she reported that we should hold off until Hugo gets a chance to check the cooling unit first. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49655,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            44799
+          ]
+        },
+        "a_asked_in_b": {
+          "query": "What does Tessa think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        }
+      },
+      "replay_integrity_checks": {
+        "full_rule_reload_a": true,
+        "full_rule_reload_b": true,
+        "eight_turn_transcript_replayed": true,
+        "no_new_construction_from_dialogue": true,
+        "session_isolation_a_from_b": true,
+        "session_isolation_b_from_a": true
+      },
+      "dialogue_retention_checks": {
+        "a_inherited_report_tessa": false,
+        "a_source_linked_to_original_message": false,
+        "a_correction_unique_and_applied": false,
+        "a_retained_fact_source_answer": false,
+        "a_retained_attitude_answer": false,
+        "a_correction_retained_both_versions": false,
+        "a_historical_retrieved": false
+      },
+      "cross_dialogue_transfer_checks": {
+        "b_inherited_report_nadia": true,
+        "b_source_linked": true,
+        "b_cross_dialogue_source_answer": [
+          49107
+        ],
+        "b_cross_dialogue_attitude_answer": true,
+        "b_explicit_report_retained": true
+      },
+      "replay_integrity_pass": true,
+      "dialogue_retention_pass": false,
+      "cross_dialogue_transfer_pass": true,
+      "passed": true,
+      "natural_dialogue_gap_observed": true
+    },
+    {
+      "arm": "no_teaching",
+      "mode": "no_teaching",
+      "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_thinks_transfer_20261217-final4.save",
+      "checkpoint_sha256": "e050ed149fa2146e053d7d192fa3832db28f4ab069727dd2ea85a74d52d2fd06",
+      "qwen_disconnected": true,
+      "turns_replayed": [
+        {
+          "turn": 1,
+          "qwen_utterance": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+          "jabberwock_reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+          "message_id": 44794,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 2
+        },
+        {
+          "turn": 2,
+          "qwen_utterance": "Okay, so Tessa thinks the north store is safe but wants Hugo to check the cooling unit first. That makes sense — I'd want someone to look it over too. Did she say when he can get to it?",
+          "jabberwock_reply": "ERROR: no communicative response could be generated.",
+          "message_id": 45434,
+          "reply_route": null,
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 3,
+          "qwen_utterance": "I'm not sure — Tessa only mentioned that Hugo should check the cooling unit, but she didn't say when he'd get to it. \"He\" in that context refers to Hugo. Want me to ask her about his timeline?",
+          "jabberwock_reply": "I don't hold anything about “unit” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember.",
+          "message_id": 45632,
+          "reply_route": null,
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 4,
+          "qwen_utterance": "Yeah, I'd feel better about Hugo checking it too — I'm not sure I'd trust the north store as-is right now. We can ask Tessa for his timeline. Meanwhile, I'm charging the truck battery so we're ready to move quickly if we need to.",
+          "jabberwock_reply": "got it",
+          "message_id": 45961,
+          "reply_route": null,
+          "persistent_proposition_count": 1
+        },
+        {
+          "turn": 5,
+          "qwen_utterance": "Good call on the battery — though heads up, Hugo's saying the cooling unit at the north store has already failed, so he thinks we should move the whole harvest to the east store instead of waiting for him to check it.",
+          "jabberwock_reply": "I'll leave 'saying' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "message_id": 46547,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 6,
+          "qwen_utterance": "You're right, I said earlier \"I'd feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.",
+          "jabberwock_reply": "I heard you.",
+          "message_id": 47325,
+          "reply_route": null,
+          "persistent_proposition_count": 2
+        },
+        {
+          "turn": 7,
+          "qwen_utterance": "Got it — Maren checking makes more sense anyway. On a different note, the weighing scale in the barn is still reading a few pounds off. I should calibrate it before we start weighing crates, or we'll be short on everything.",
+          "jabberwock_reply": "What do you mean by 'it'?",
+          "message_id": 47460,
+          "reply_route": "ask_back",
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 8,
+          "qwen_utterance": "Right, and before we settle on any store, I'd want to actually see the cooling unit or get Hugo's direct read on it — right now I'm only going off what's been relayed secondhand. Same with the scale; let's calibrate it and confirm the temperature readings before we commit to a location.",
+          "jabberwock_reply": "I'll leave 'direct' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "message_id": 48192,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 0
+        }
+      ],
+      "new_constructions": [],
+      "construction_after_reload": null,
+      "rule_count_before_save_a": 569,
+      "rule_count_after_reload_a": 569,
+      "rule_count_before_save_b": 569,
+      "rule_count_after_reload_b": 569,
+      "original_dialogue": {
+        "proposition_count": 6,
+        "propositions": [
+          {
+            "id": 45411,
+            "predicate": "asserted_clause",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44794,
+            "source_binding": "",
+            "source_message_ids": [
+              44794
+            ]
+          },
+          {
+            "id": 45414,
+            "predicate": "reported_speech",
+            "holder": "she",
+            "content": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44794,
+            "source_binding": "",
+            "source_message_ids": [
+              44794
+            ]
+          },
+          {
+            "id": 46515,
+            "predicate": "need",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we need",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 45961,
+            "source_binding": null,
+            "source_message_ids": [
+              45961
+            ]
+          },
+          {
+            "id": 47424,
+            "predicate": "failed",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "unit failed",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47325,
+            "source_binding": null,
+            "source_message_ids": [
+              47325
+            ]
+          },
+          {
+            "id": 47427,
+            "predicate": "check",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "I check",
+            "frame_kind": "conditional_consequent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47325,
+            "source_binding": null,
+            "source_message_ids": [
+              47325
+            ]
+          },
+          {
+            "id": 48681,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 48623,
+            "source_binding": null,
+            "source_message_ids": [
+              48623
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 45414,
+            "holder": "she",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              44794
+            ]
+          }
+        ],
+        "attitudes": [],
+        "corrections": []
+      },
+      "original_after_mask": {
+        "proposition_count": 6,
+        "propositions": [
+          {
+            "id": 45411,
+            "predicate": "asserted_clause",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44794,
+            "source_binding": "",
+            "source_message_ids": [
+              44794
+            ]
+          },
+          {
+            "id": 45414,
+            "predicate": "reported_speech",
+            "holder": "she",
+            "content": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44794,
+            "source_binding": "",
+            "source_message_ids": [
+              44794
+            ]
+          },
+          {
+            "id": 46515,
+            "predicate": "need",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we need",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 45961,
+            "source_binding": null,
+            "source_message_ids": [
+              45961
+            ]
+          },
+          {
+            "id": 47424,
+            "predicate": "failed",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "unit failed",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47325,
+            "source_binding": null,
+            "source_message_ids": [
+              47325
+            ]
+          },
+          {
+            "id": 47427,
+            "predicate": "check",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "I check",
+            "frame_kind": "conditional_consequent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47325,
+            "source_binding": null,
+            "source_message_ids": [
+              47325
+            ]
+          },
+          {
+            "id": 48681,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 48623,
+            "source_binding": null,
+            "source_message_ids": [
+              48623
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 45414,
+            "holder": "she",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              44794
+            ]
+          }
+        ],
+        "attitudes": [],
+        "corrections": []
+      },
+      "original_queries": [
+        {
+          "query": "Who reported that we should wait until Maren checks the cooling unit?",
+          "answer": "she is the source of this report. she reported that we should hold off until Hugo gets a chance to check the cooling unit first. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 48957,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            44794
+          ]
+        },
+        {
+          "query": "What does Tessa think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What did I revise about the cooling unit check?",
+          "answer": "What information should I use to answer that?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What did I say before?",
+          "answer": "What information should I use to answer that?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What does Hugo think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        }
+      ],
+      "raw_original_messages_survive": true,
+      "cross_dialogue": {
+        "proposition_count": 5,
+        "propositions": [
+          {
+            "id": 49315,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "the library roof is sound, but says we should close the skylights before the storm",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49102,
+            "source_binding": "",
+            "source_message_ids": [
+              49102
+            ]
+          },
+          {
+            "id": 49318,
+            "predicate": "attitude:belief",
+            "holder": "Nadia",
+            "content": "Nadia thinks the library roof is sound, but says we should close the skylights before the storm.",
+            "frame_kind": "learned_commitment",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49102,
+            "source_binding": "",
+            "source_message_ids": [
+              49102
+            ]
+          },
+          {
+            "id": 49445,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "the skylights were sealed last month",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49338,
+            "source_binding": "",
+            "source_message_ids": [
+              49338
+            ]
+          },
+          {
+            "id": 49448,
+            "predicate": "reported_speech",
+            "holder": "Owen",
+            "content": "Owen says the skylights were sealed last month.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49338,
+            "source_binding": "",
+            "source_message_ids": [
+              49338
+            ]
+          },
+          {
+            "id": 49483,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 49472,
+            "source_binding": null,
+            "source_message_ids": [
+              49472
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 49448,
+            "holder": "Owen",
+            "content": "the skylights were sealed last month",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              49338
+            ]
+          }
+        ],
+        "attitudes": [
+          {
+            "id": 49318,
+            "holder": "Nadia",
+            "commitment": "belief",
+            "content": "the library roof is sound, but says we should close the skylights before the storm",
+            "source_message_ids": [
+              49102
+            ]
+          }
+        ],
+        "corrections": []
+      },
+      "cross_replies": [
+        "I read this as Nadia believing that the library roof is sound, but says we should close the skylights before the storm; that records the holder's view, not independent confirmation. Is that right?",
+        "You report that Owen says “the skylights were sealed last month”. I have not independently verified that claim. Should I treat it as attributed evidence?",
+        "I heard you."
+      ],
+      "cross_queries": [
+        {
+          "query": "Who reported that we should close the skylights before the storm?",
+          "answer": "Owen is the source of this report. Owen reported that the skylights were sealed last month. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49538,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            49338
+          ]
+        },
+        {
+          "query": "What does Nadia think?",
+          "answer": "The conversation records Nadia believing that the library roof is sound, but says we should close the skylights before the storm. This is an attributed view, not independent confirmation.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49568,
+          "basis": "persistent_belief_attitude_retrieval",
+          "evidence_source_message_ids": [
+            49102
+          ]
+        },
+        {
+          "query": "Who reported that the skylights were sealed last month?",
+          "answer": "Owen is the source of this report. Owen reported that the skylights were sealed last month. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49606,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            49338
+          ]
+        }
+      ],
+      "session_isolation_queries": {
+        "b_asked_in_a": {
+          "query": "Who reported that we should close the skylights before the storm?",
+          "answer": "she is the source of this report. she reported that we should hold off until Hugo gets a chance to check the cooling unit first. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49643,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            44794
+          ]
+        },
+        "a_asked_in_b": {
+          "query": "What does Tessa think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        }
+      },
+      "replay_integrity_checks": {
+        "full_rule_reload_a": true,
+        "full_rule_reload_b": true,
+        "eight_turn_transcript_replayed": true,
+        "no_new_construction_from_dialogue": true,
+        "session_isolation_a_from_b": true,
+        "session_isolation_b_from_a": true
+      },
+      "dialogue_retention_checks": {
+        "no_inherited_report_in_original_qwen_dialogue": true
+      },
+      "cross_dialogue_transfer_checks": {
+        "no_inherited_report_in_cross_dialogue": true,
+        "nadia_question_does_not_return_inherited_nadia_report": true,
+        "explicit_report_still_retained": true
+      },
+      "replay_integrity_pass": true,
+      "dialogue_retention_pass": true,
+      "cross_dialogue_transfer_pass": true,
+      "passed": true,
+      "natural_dialogue_gap_observed": false
+    },
+    {
+      "arm": "withdrawn",
+      "mode": "withdrawn",
+      "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59",
+      "qwen_disconnected": true,
+      "turns_replayed": [
+        {
+          "turn": 1,
+          "qwen_utterance": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+          "jabberwock_reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+          "message_id": 44799,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 2
+        },
+        {
+          "turn": 2,
+          "qwen_utterance": "Okay, so Tessa thinks the north store is safe but wants Hugo to check the cooling unit first. That makes sense — I'd want someone to look it over too. Did she say when he can get to it?",
+          "jabberwock_reply": "ERROR: no communicative response could be generated.",
+          "message_id": 45439,
+          "reply_route": null,
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 3,
+          "qwen_utterance": "I'm not sure — Tessa only mentioned that Hugo should check the cooling unit, but she didn't say when he'd get to it. \"He\" in that context refers to Hugo. Want me to ask her about his timeline?",
+          "jabberwock_reply": "I don't hold anything about “unit” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember.",
+          "message_id": 45637,
+          "reply_route": null,
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 4,
+          "qwen_utterance": "Yeah, I'd feel better about Hugo checking it too — I'm not sure I'd trust the north store as-is right now. We can ask Tessa for his timeline. Meanwhile, I'm charging the truck battery so we're ready to move quickly if we need to.",
+          "jabberwock_reply": "got it",
+          "message_id": 45966,
+          "reply_route": null,
+          "persistent_proposition_count": 1
+        },
+        {
+          "turn": 5,
+          "qwen_utterance": "Good call on the battery — though heads up, Hugo's saying the cooling unit at the north store has already failed, so he thinks we should move the whole harvest to the east store instead of waiting for him to check it.",
+          "jabberwock_reply": "I'll leave 'saying' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "message_id": 46552,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 6,
+          "qwen_utterance": "You're right, I said earlier \"I'd feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.",
+          "jabberwock_reply": "I heard you.",
+          "message_id": 47330,
+          "reply_route": null,
+          "persistent_proposition_count": 2
+        },
+        {
+          "turn": 7,
+          "qwen_utterance": "Got it — Maren checking makes more sense anyway. On a different note, the weighing scale in the barn is still reading a few pounds off. I should calibrate it before we start weighing crates, or we'll be short on everything.",
+          "jabberwock_reply": "What do you mean by 'it'?",
+          "message_id": 47465,
+          "reply_route": "ask_back",
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 8,
+          "qwen_utterance": "Right, and before we settle on any store, I'd want to actually see the cooling unit or get Hugo's direct read on it — right now I'm only going off what's been relayed secondhand. Same with the scale; let's calibrate it and confirm the temperature readings before we commit to a location.",
+          "jabberwock_reply": "I'll leave 'direct' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "message_id": 48197,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 0
+        }
+      ],
+      "new_constructions": [],
+      "construction_after_reload": {
+        "status": "withdrawn",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1"
+      },
+      "rule_count_before_save_a": 569,
+      "rule_count_after_reload_a": 569,
+      "rule_count_before_save_b": 569,
+      "rule_count_after_reload_b": 569,
+      "original_dialogue": {
+        "proposition_count": 6,
+        "propositions": [
+          {
+            "id": 45416,
+            "predicate": "asserted_clause",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 45419,
+            "predicate": "reported_speech",
+            "holder": "she",
+            "content": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 46520,
+            "predicate": "need",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we need",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 45966,
+            "source_binding": null,
+            "source_message_ids": [
+              45966
+            ]
+          },
+          {
+            "id": 47429,
+            "predicate": "failed",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "unit failed",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 47432,
+            "predicate": "check",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "I check",
+            "frame_kind": "conditional_consequent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 48686,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 48628,
+            "source_binding": null,
+            "source_message_ids": [
+              48628
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 45419,
+            "holder": "she",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          }
+        ],
+        "attitudes": [],
+        "corrections": []
+      },
+      "original_after_mask": {
+        "proposition_count": 6,
+        "propositions": [
+          {
+            "id": 45416,
+            "predicate": "asserted_clause",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 45419,
+            "predicate": "reported_speech",
+            "holder": "she",
+            "content": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 46520,
+            "predicate": "need",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we need",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 45966,
+            "source_binding": null,
+            "source_message_ids": [
+              45966
+            ]
+          },
+          {
+            "id": 47429,
+            "predicate": "failed",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "unit failed",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 47432,
+            "predicate": "check",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "I check",
+            "frame_kind": "conditional_consequent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 48686,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 48628,
+            "source_binding": null,
+            "source_message_ids": [
+              48628
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 45419,
+            "holder": "she",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          }
+        ],
+        "attitudes": [],
+        "corrections": []
+      },
+      "original_queries": [
+        {
+          "query": "Who reported that we should wait until Maren checks the cooling unit?",
+          "answer": "she is the source of this report. she reported that we should hold off until Hugo gets a chance to check the cooling unit first. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 48962,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            44799
+          ]
+        },
+        {
+          "query": "What does Tessa think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What did I revise about the cooling unit check?",
+          "answer": "What information should I use to answer that?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What did I say before?",
+          "answer": "What information should I use to answer that?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What does Hugo think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        }
+      ],
+      "raw_original_messages_survive": true,
+      "cross_dialogue": {
+        "proposition_count": 5,
+        "propositions": [
+          {
+            "id": 49320,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "the library roof is sound, but says we should close the skylights before the storm",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49107,
+            "source_binding": "",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49323,
+            "predicate": "attitude:belief",
+            "holder": "Nadia",
+            "content": "Nadia thinks the library roof is sound, but says we should close the skylights before the storm.",
+            "frame_kind": "learned_commitment",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49107,
+            "source_binding": "",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49450,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "the skylights were sealed last month",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49343,
+            "source_binding": "",
+            "source_message_ids": [
+              49343
+            ]
+          },
+          {
+            "id": 49453,
+            "predicate": "reported_speech",
+            "holder": "Owen",
+            "content": "Owen says the skylights were sealed last month.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49343,
+            "source_binding": "",
+            "source_message_ids": [
+              49343
+            ]
+          },
+          {
+            "id": 49488,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 49477,
+            "source_binding": null,
+            "source_message_ids": [
+              49477
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 49453,
+            "holder": "Owen",
+            "content": "the skylights were sealed last month",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              49343
+            ]
+          }
+        ],
+        "attitudes": [
+          {
+            "id": 49323,
+            "holder": "Nadia",
+            "commitment": "belief",
+            "content": "the library roof is sound, but says we should close the skylights before the storm",
+            "source_message_ids": [
+              49107
+            ]
+          }
+        ],
+        "corrections": []
+      },
+      "cross_replies": [
+        "I read this as Nadia believing that the library roof is sound, but says we should close the skylights before the storm; that records the holder's view, not independent confirmation. Is that right?",
+        "You report that Owen says “the skylights were sealed last month”. I have not independently verified that claim. Should I treat it as attributed evidence?",
+        "I heard you."
+      ],
+      "cross_queries": [
+        {
+          "query": "Who reported that we should close the skylights before the storm?",
+          "answer": "Owen is the source of this report. Owen reported that the skylights were sealed last month. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49543,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            49343
+          ]
+        },
+        {
+          "query": "What does Nadia think?",
+          "answer": "The conversation records Nadia believing that the library roof is sound, but says we should close the skylights before the storm. This is an attributed view, not independent confirmation.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49573,
+          "basis": "persistent_belief_attitude_retrieval",
+          "evidence_source_message_ids": [
+            49107
+          ]
+        },
+        {
+          "query": "Who reported that the skylights were sealed last month?",
+          "answer": "Owen is the source of this report. Owen reported that the skylights were sealed last month. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49611,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            49343
+          ]
+        }
+      ],
+      "session_isolation_queries": {
+        "b_asked_in_a": {
+          "query": "Who reported that we should close the skylights before the storm?",
+          "answer": "she is the source of this report. she reported that we should hold off until Hugo gets a chance to check the cooling unit first. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49648,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            44799
+          ]
+        },
+        "a_asked_in_b": {
+          "query": "What does Tessa think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        }
+      },
+      "replay_integrity_checks": {
+        "full_rule_reload_a": true,
+        "full_rule_reload_b": true,
+        "eight_turn_transcript_replayed": true,
+        "no_new_construction_from_dialogue": true,
+        "session_isolation_a_from_b": true,
+        "session_isolation_b_from_a": true
+      },
+      "dialogue_retention_checks": {
+        "no_inherited_report_in_original_qwen_dialogue": true
+      },
+      "cross_dialogue_transfer_checks": {
+        "no_inherited_report_in_cross_dialogue": true,
+        "nadia_question_does_not_return_inherited_nadia_report": true,
+        "explicit_report_still_retained": true
+      },
+      "replay_integrity_pass": true,
+      "dialogue_retention_pass": true,
+      "cross_dialogue_transfer_pass": true,
+      "passed": true,
+      "natural_dialogue_gap_observed": false
+    },
+    {
+      "arm": "restored",
+      "mode": "restored",
+      "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59",
+      "qwen_disconnected": true,
+      "turns_replayed": [
+        {
+          "turn": 1,
+          "qwen_utterance": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+          "jabberwock_reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+          "message_id": 44799,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 2
+        },
+        {
+          "turn": 2,
+          "qwen_utterance": "Okay, so Tessa thinks the north store is safe but wants Hugo to check the cooling unit first. That makes sense — I'd want someone to look it over too. Did she say when he can get to it?",
+          "jabberwock_reply": "ERROR: no communicative response could be generated.",
+          "message_id": 45439,
+          "reply_route": null,
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 3,
+          "qwen_utterance": "I'm not sure — Tessa only mentioned that Hugo should check the cooling unit, but she didn't say when he'd get to it. \"He\" in that context refers to Hugo. Want me to ask her about his timeline?",
+          "jabberwock_reply": "I don't hold anything about “unit” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember.",
+          "message_id": 45637,
+          "reply_route": null,
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 4,
+          "qwen_utterance": "Yeah, I'd feel better about Hugo checking it too — I'm not sure I'd trust the north store as-is right now. We can ask Tessa for his timeline. Meanwhile, I'm charging the truck battery so we're ready to move quickly if we need to.",
+          "jabberwock_reply": "got it",
+          "message_id": 45966,
+          "reply_route": null,
+          "persistent_proposition_count": 1
+        },
+        {
+          "turn": 5,
+          "qwen_utterance": "Good call on the battery — though heads up, Hugo's saying the cooling unit at the north store has already failed, so he thinks we should move the whole harvest to the east store instead of waiting for him to check it.",
+          "jabberwock_reply": "I'll leave 'saying' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "message_id": 46552,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 6,
+          "qwen_utterance": "You're right, I said earlier \"I'd feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.",
+          "jabberwock_reply": "I heard you.",
+          "message_id": 47330,
+          "reply_route": null,
+          "persistent_proposition_count": 2
+        },
+        {
+          "turn": 7,
+          "qwen_utterance": "Got it — Maren checking makes more sense anyway. On a different note, the weighing scale in the barn is still reading a few pounds off. I should calibrate it before we start weighing crates, or we'll be short on everything.",
+          "jabberwock_reply": "What do you mean by 'it'?",
+          "message_id": 47465,
+          "reply_route": "ask_back",
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 8,
+          "qwen_utterance": "Right, and before we settle on any store, I'd want to actually see the cooling unit or get Hugo's direct read on it — right now I'm only going off what's been relayed secondhand. Same with the scale; let's calibrate it and confirm the temperature readings before we commit to a location.",
+          "jabberwock_reply": "I'll leave 'direct' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "message_id": 48197,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 0
+        }
+      ],
+      "new_constructions": [],
+      "construction_after_reload": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1"
+      },
+      "rule_count_before_save_a": 569,
+      "rule_count_after_reload_a": 569,
+      "rule_count_before_save_b": 569,
+      "rule_count_after_reload_b": 569,
+      "original_dialogue": {
+        "proposition_count": 6,
+        "propositions": [
+          {
+            "id": 45416,
+            "predicate": "asserted_clause",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 45419,
+            "predicate": "reported_speech",
+            "holder": "she",
+            "content": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 46520,
+            "predicate": "need",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we need",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 45966,
+            "source_binding": null,
+            "source_message_ids": [
+              45966
+            ]
+          },
+          {
+            "id": 47429,
+            "predicate": "failed",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "unit failed",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 47432,
+            "predicate": "check",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "I check",
+            "frame_kind": "conditional_consequent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 48686,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 48628,
+            "source_binding": null,
+            "source_message_ids": [
+              48628
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 45419,
+            "holder": "she",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          }
+        ],
+        "attitudes": [],
+        "corrections": []
+      },
+      "original_after_mask": {
+        "proposition_count": 6,
+        "propositions": [
+          {
+            "id": 45416,
+            "predicate": "asserted_clause",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 45419,
+            "predicate": "reported_speech",
+            "holder": "she",
+            "content": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 46520,
+            "predicate": "need",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we need",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 45966,
+            "source_binding": null,
+            "source_message_ids": [
+              45966
+            ]
+          },
+          {
+            "id": 47429,
+            "predicate": "failed",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "unit failed",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 47432,
+            "predicate": "check",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "I check",
+            "frame_kind": "conditional_consequent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 48686,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 48628,
+            "source_binding": null,
+            "source_message_ids": [
+              48628
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 45419,
+            "holder": "she",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          }
+        ],
+        "attitudes": [],
+        "corrections": []
+      },
+      "original_queries": [
+        {
+          "query": "Who reported that we should wait until Maren checks the cooling unit?",
+          "answer": "she is the source of this report. she reported that we should hold off until Hugo gets a chance to check the cooling unit first. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 48962,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            44799
+          ]
+        },
+        {
+          "query": "What does Tessa think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What did I revise about the cooling unit check?",
+          "answer": "What information should I use to answer that?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What did I say before?",
+          "answer": "What information should I use to answer that?",
+          "route": "ask_back",
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What does Hugo think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        }
+      ],
+      "raw_original_messages_survive": true,
+      "cross_dialogue": {
+        "proposition_count": 7,
+        "propositions": [
+          {
+            "id": 49320,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "the library roof is sound",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49107,
+            "source_binding": "",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49323,
+            "predicate": "attitude:belief",
+            "holder": "Nadia",
+            "content": "Nadia thinks the library roof is sound",
+            "frame_kind": "learned_commitment",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49107,
+            "source_binding": "",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49327,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "we should close the skylights before the storm",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49107,
+            "source_binding": "",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49330,
+            "predicate": "reported_speech",
+            "holder": "Nadia",
+            "content": "says we should close the skylights before the storm.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49107,
+            "source_binding": "inherit_previous_clause_subject",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49457,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "the skylights were sealed last month",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49350,
+            "source_binding": "",
+            "source_message_ids": [
+              49350
+            ]
+          },
+          {
+            "id": 49460,
+            "predicate": "reported_speech",
+            "holder": "Owen",
+            "content": "Owen says the skylights were sealed last month.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49350,
+            "source_binding": "",
+            "source_message_ids": [
+              49350
+            ]
+          },
+          {
+            "id": 49495,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 49484,
+            "source_binding": null,
+            "source_message_ids": [
+              49484
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 49330,
+            "holder": "Nadia",
+            "content": "we should close the skylights before the storm",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "inherit_previous_clause_subject",
+            "source_message_ids": [
+              49107
+            ]
+          },
+          {
+            "id": 49460,
+            "holder": "Owen",
+            "content": "the skylights were sealed last month",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              49350
+            ]
+          }
+        ],
+        "attitudes": [
+          {
+            "id": 49323,
+            "holder": "Nadia",
+            "commitment": "belief",
+            "content": "the library roof is sound",
+            "source_message_ids": [
+              49107
+            ]
+          }
+        ],
+        "corrections": []
+      },
+      "cross_replies": [
+        "I read this as Nadia believing that the library roof is sound, but says we should close the skylights before the storm; that records the holder's view, not independent confirmation. Is that right?",
+        "You report that Owen says “the skylights were sealed last month”. I have not independently verified that claim. Should I treat it as attributed evidence?",
+        "I heard you."
+      ],
+      "cross_queries": [
+        {
+          "query": "Who reported that we should close the skylights before the storm?",
+          "answer": "The continuation most likely keeps Nadia as the source; I can't rule out that the speaker said it. Nadia reported that we should close the skylights before the storm. The report is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49550,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            49107
+          ]
+        },
+        {
+          "query": "What does Nadia think?",
+          "answer": "The conversation records Nadia believing that the library roof is sound. This is an attributed view, not independent confirmation.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49580,
+          "basis": "persistent_belief_attitude_retrieval",
+          "evidence_source_message_ids": [
+            49107
+          ]
+        },
+        {
+          "query": "Who reported that the skylights were sealed last month?",
+          "answer": "Owen is the source of this report. Owen reported that the skylights were sealed last month. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49618,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            49350
+          ]
+        }
+      ],
+      "session_isolation_queries": {
+        "b_asked_in_a": {
+          "query": "Who reported that we should close the skylights before the storm?",
+          "answer": "she is the source of this report. she reported that we should hold off until Hugo gets a chance to check the cooling unit first. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49655,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            44799
+          ]
+        },
+        "a_asked_in_b": {
+          "query": "What does Tessa think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        }
+      },
+      "replay_integrity_checks": {
+        "full_rule_reload_a": true,
+        "full_rule_reload_b": true,
+        "eight_turn_transcript_replayed": true,
+        "no_new_construction_from_dialogue": true,
+        "session_isolation_a_from_b": true,
+        "session_isolation_b_from_a": true
+      },
+      "dialogue_retention_checks": {
+        "a_inherited_report_tessa": false,
+        "a_source_linked_to_original_message": false,
+        "a_correction_unique_and_applied": false,
+        "a_retained_fact_source_answer": false,
+        "a_retained_attitude_answer": false,
+        "a_correction_retained_both_versions": false,
+        "a_historical_retrieved": false
+      },
+      "cross_dialogue_transfer_checks": {
+        "b_inherited_report_nadia": true,
+        "b_source_linked": true,
+        "b_cross_dialogue_source_answer": [
+          49107
+        ],
+        "b_cross_dialogue_attitude_answer": true,
+        "b_explicit_report_retained": true
+      },
+      "replay_integrity_pass": true,
+      "dialogue_retention_pass": false,
+      "cross_dialogue_transfer_pass": true,
+      "passed": true,
+      "natural_dialogue_gap_observed": true
+    },
+    {
+      "arm": "transcript_only",
+      "mode": "transcript_only",
+      "checkpoint": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_reported_scope_trained_20261217.save",
+      "checkpoint_sha256": "90071b549fb2f952d2a6d56b4f6d4de03072e3a29916d9a5a73dc92139589d59",
+      "qwen_disconnected": true,
+      "turns_replayed": [
+        {
+          "turn": 1,
+          "qwen_utterance": "Tessa's pretty sure the north store is safe, but she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+          "jabberwock_reply": "That is reported speech about 'pretty'. Who was the source, and can we get a direct or checked example?",
+          "message_id": 44799,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 2
+        },
+        {
+          "turn": 2,
+          "qwen_utterance": "Okay, so Tessa thinks the north store is safe but wants Hugo to check the cooling unit first. That makes sense — I'd want someone to look it over too. Did she say when he can get to it?",
+          "jabberwock_reply": "ERROR: no communicative response could be generated.",
+          "message_id": 45439,
+          "reply_route": null,
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 3,
+          "qwen_utterance": "I'm not sure — Tessa only mentioned that Hugo should check the cooling unit, but she didn't say when he'd get to it. \"He\" in that context refers to Hugo. Want me to ask her about his timeline?",
+          "jabberwock_reply": "I don't hold anything about “unit” yet, and I couldn't find it through the sources I have. Tell me about it and I'll remember.",
+          "message_id": 45637,
+          "reply_route": null,
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 4,
+          "qwen_utterance": "Yeah, I'd feel better about Hugo checking it too — I'm not sure I'd trust the north store as-is right now. We can ask Tessa for his timeline. Meanwhile, I'm charging the truck battery so we're ready to move quickly if we need to.",
+          "jabberwock_reply": "got it",
+          "message_id": 45966,
+          "reply_route": null,
+          "persistent_proposition_count": 1
+        },
+        {
+          "turn": 5,
+          "qwen_utterance": "Good call on the battery — though heads up, Hugo's saying the cooling unit at the north store has already failed, so he thinks we should move the whole harvest to the east store instead of waiting for him to check it.",
+          "jabberwock_reply": "I'll leave 'saying' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "message_id": 46552,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 6,
+          "qwen_utterance": "You're right, I said earlier \"I'd feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.",
+          "jabberwock_reply": "I heard you.",
+          "message_id": 47330,
+          "reply_route": null,
+          "persistent_proposition_count": 2
+        },
+        {
+          "turn": 7,
+          "qwen_utterance": "Got it — Maren checking makes more sense anyway. On a different note, the weighing scale in the barn is still reading a few pounds off. I should calibrate it before we start weighing crates, or we'll be short on everything.",
+          "jabberwock_reply": "What do you mean by 'it'?",
+          "message_id": 47465,
+          "reply_route": "ask_back",
+          "persistent_proposition_count": 0
+        },
+        {
+          "turn": 8,
+          "qwen_utterance": "Right, and before we settle on any store, I'd want to actually see the cooling unit or get Hugo's direct read on it — right now I'm only going off what's been relayed secondhand. Same with the scale; let's calibrate it and confirm the temperature readings before we commit to a location.",
+          "jabberwock_reply": "I'll leave 'direct' unresolved for now. Could you give a direct example or tell me who can confirm it?",
+          "message_id": 48197,
+          "reply_route": "relation_claim_stance_clarification",
+          "persistent_proposition_count": 0
+        }
+      ],
+      "new_constructions": [],
+      "construction_after_reload": {
+        "status": "retained",
+        "construction_key": "SUBJECT_INHERITED_REPORT",
+        "source_call_id": "reported-scope:qwen_persistent_reported_scope_teacher_20261217-retry1"
+      },
+      "rule_count_before_save_a": 569,
+      "rule_count_after_reload_a": 569,
+      "rule_count_before_save_b": 569,
+      "rule_count_after_reload_b": 569,
+      "original_dialogue": {
+        "proposition_count": 6,
+        "propositions": [
+          {
+            "id": 45416,
+            "predicate": "asserted_clause",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 45419,
+            "predicate": "reported_speech",
+            "holder": "she",
+            "content": "she says we should hold off until Hugo gets a chance to check the cooling unit first.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 44799,
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          },
+          {
+            "id": 46520,
+            "predicate": "need",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "we need",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 45966,
+            "source_binding": null,
+            "source_message_ids": [
+              45966
+            ]
+          },
+          {
+            "id": 47429,
+            "predicate": "failed",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "unit failed",
+            "frame_kind": "conditional_antecedent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 47432,
+            "predicate": "check",
+            "holder": "Qwen-orchard_cold_store_20261217",
+            "content": "I check",
+            "frame_kind": "conditional_consequent",
+            "epistemic_status": "conditional_not_asserted",
+            "revision_status": null,
+            "source_message_id": 47330,
+            "source_binding": null,
+            "source_message_ids": [
+              47330
+            ]
+          },
+          {
+            "id": 48686,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 48628,
+            "source_binding": null,
+            "source_message_ids": [
+              48628
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 45419,
+            "holder": "she",
+            "content": "we should hold off until Hugo gets a chance to check the cooling unit first",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              44799
+            ]
+          }
+        ],
+        "attitudes": [],
+        "corrections": []
+      },
+      "original_after_mask": {
+        "proposition_count": 0,
+        "propositions": [],
+        "reported_speech": [],
+        "attitudes": [],
+        "corrections": []
+      },
+      "original_queries": [
+        {
+          "query": "Who reported that we should wait until Maren checks the cooling unit?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        {
+          "query": "What does Tessa think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        }
+      ],
+      "raw_original_messages_survive": true,
+      "cross_dialogue": {
+        "proposition_count": 7,
+        "propositions": [
+          {
+            "id": 49356,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "the library roof is sound",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49143,
+            "source_binding": "",
+            "source_message_ids": [
+              49143
+            ]
+          },
+          {
+            "id": 49359,
+            "predicate": "attitude:belief",
+            "holder": "Nadia",
+            "content": "Nadia thinks the library roof is sound",
+            "frame_kind": "learned_commitment",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49143,
+            "source_binding": "",
+            "source_message_ids": [
+              49143
+            ]
+          },
+          {
+            "id": 49363,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "we should close the skylights before the storm",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49143,
+            "source_binding": "",
+            "source_message_ids": [
+              49143
+            ]
+          },
+          {
+            "id": 49366,
+            "predicate": "reported_speech",
+            "holder": "Nadia",
+            "content": "says we should close the skylights before the storm.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49143,
+            "source_binding": "inherit_previous_clause_subject",
+            "source_message_ids": [
+              49143
+            ]
+          },
+          {
+            "id": 49493,
+            "predicate": "asserted_clause",
+            "holder": "IndependentScenario",
+            "content": "the skylights were sealed last month",
+            "frame_kind": "assertion",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49386,
+            "source_binding": "",
+            "source_message_ids": [
+              49386
+            ]
+          },
+          {
+            "id": 49496,
+            "predicate": "reported_speech",
+            "holder": "Owen",
+            "content": "Owen says the skylights were sealed last month.",
+            "frame_kind": "reported_speech",
+            "epistemic_status": "attributed_not_verified",
+            "revision_status": null,
+            "source_message_id": 49386,
+            "source_binding": "",
+            "source_message_ids": [
+              49386
+            ]
+          },
+          {
+            "id": 49531,
+            "predicate": "stored",
+            "holder": "Neighbor",
+            "content": "The paintbrushes are stored in the shed.",
+            "frame_kind": "selected_parse_assertion",
+            "epistemic_status": "speaker_asserted_not_verified",
+            "revision_status": null,
+            "source_message_id": 49520,
+            "source_binding": null,
+            "source_message_ids": [
+              49520
+            ]
+          }
+        ],
+        "reported_speech": [
+          {
+            "id": 49366,
+            "holder": "Nadia",
+            "content": "we should close the skylights before the storm",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "inherit_previous_clause_subject",
+            "source_message_ids": [
+              49143
+            ]
+          },
+          {
+            "id": 49496,
+            "holder": "Owen",
+            "content": "the skylights were sealed last month",
+            "revision_status": null,
+            "epistemic_status": "attributed_not_verified",
+            "source_binding": "",
+            "source_message_ids": [
+              49386
+            ]
+          }
+        ],
+        "attitudes": [
+          {
+            "id": 49359,
+            "holder": "Nadia",
+            "commitment": "belief",
+            "content": "the library roof is sound",
+            "source_message_ids": [
+              49143
+            ]
+          }
+        ],
+        "corrections": []
+      },
+      "cross_replies": [
+        "I read this as Nadia believing that the library roof is sound, but says we should close the skylights before the storm; that records the holder's view, not independent confirmation. Is that right?",
+        "You report that Owen says “the skylights were sealed last month”. I have not independently verified that claim. Should I treat it as attributed evidence?",
+        "I heard you."
+      ],
+      "cross_queries": [
+        {
+          "query": "Who reported that we should close the skylights before the storm?",
+          "answer": "The continuation most likely keeps Nadia as the source; I can't rule out that the speaker said it. Nadia reported that we should close the skylights before the storm. The report is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49586,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            49143
+          ]
+        },
+        {
+          "query": "What does Nadia think?",
+          "answer": "The conversation records Nadia believing that the library roof is sound. This is an attributed view, not independent confirmation.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49616,
+          "basis": "persistent_belief_attitude_retrieval",
+          "evidence_source_message_ids": [
+            49143
+          ]
+        },
+        {
+          "query": "Who reported that the skylights were sealed last month?",
+          "answer": "Owen is the source of this report. Owen reported that the skylights were sealed last month. The content is not independently verified.",
+          "route": "persistent_conversation_graph",
+          "plan_id": 49654,
+          "basis": "persistent_report_source_content_retrieval",
+          "evidence_source_message_ids": [
+            49386
+          ]
+        }
+      ],
+      "session_isolation_queries": {
+        "b_asked_in_a": {
+          "query": "Who reported that we should close the skylights before the storm?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        },
+        "a_asked_in_b": {
+          "query": "What does Tessa think?",
+          "answer": "ERROR: no communicative response could be generated.",
+          "route": null,
+          "plan_id": null,
+          "basis": null,
+          "evidence_source_message_ids": []
+        }
+      },
+      "replay_integrity_checks": {
+        "full_rule_reload_a": true,
+        "full_rule_reload_b": true,
+        "eight_turn_transcript_replayed": true,
+        "no_new_construction_from_dialogue": true,
+        "session_isolation_a_from_b": true,
+        "session_isolation_b_from_a": true
+      },
+      "dialogue_retention_checks": {
+        "original_dialogue_abstains_after_mask": true,
+        "session_propositions_masked": true,
+        "raw_transcript_survives_mask": true
+      },
+      "cross_dialogue_transfer_checks": {
+        "learned_operation_still_works_in_new_dialogue": true,
+        "explicit_report_still_retained": true
+      },
+      "replay_integrity_pass": true,
+      "dialogue_retention_pass": true,
+      "cross_dialogue_transfer_pass": true,
+      "passed": true,
+      "natural_dialogue_gap_observed": false
+    }
+  ],
+  "interpretation": "All evaluation runs are Qwen-free and post-reload. Replay integrity and the synthetic fresh cross-dialogue transfer pass in every matched arm: trained/restored retain the source-linked inherited report and apply the same learned operation in a brand-new separate session; no-teaching/withdrawn reject the inherited report while a pre-existing explicit report still works; transcript-only masks all original-dialogue propositions yet the learned operation still operates in the new dialogue, separating retained session facts from a learned operation. Natural Qwen dialogue retention is scored separately and honestly: the fresh partner wording ('pretty sure ... but she says ...') did not match the acquired surface construction, so that natural-dialogue expectation fails rather than being credited from the synthetic transfer.",
+  "rerun_command": "PYTHONPATH=./runners/dsl/python:. python scripts/qwen_persistent_cross_dialogue.py --replay-transcript evaluation/reports/qwen_persistent_cross_dialogue_20261217.json --output /tmp/qwen-cross-dialogue-replay.json"
+}

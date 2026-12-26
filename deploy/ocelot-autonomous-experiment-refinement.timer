@@ -1,0 +1,25 @@
+# Periodic additive autonomous experiment refinement (USER timer).
+#
+# Runs the bounded oneshot service periodically.  It is idempotent: unchanged
+# upstream worker/curiosity/experiments digests and completed held-out/method
+# state return idle with zero forks and no generation growth.  New evidence or
+# a control change reopens only the relevant subject/held-out selection;
+# upstream STOP flags fail closed exit 4.  It never applies to live worker or
+# curiosity state and never auto-promotes; review before enabling.
+#
+# Enable ONLY after explicit review:
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now ocelot-autonomous-experiment-refinement.timer
+
+[Unit]
+Description=Run Ocelot autonomous experiment refinement periodically
+
+[Timer]
+OnBootSec=120s
+OnUnitActiveSec=180s
+AccuracySec=10s
+Persistent=true
+Unit=ocelot-autonomous-experiment-refinement.service
+
+[Install]
+WantedBy=timers.target

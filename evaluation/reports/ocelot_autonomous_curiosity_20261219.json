@@ -1,0 +1,958 @@
+{
+  "all_checks_pass": true,
+  "checks": [
+    {
+      "detail": {
+        "heldout_count": 3
+      },
+      "name": "heldout_controls_disjoint_from_real_backlog",
+      "passed": true
+    },
+    {
+      "detail": {
+        "distinct": 3
+      },
+      "name": "heldout_controls_distinct",
+      "passed": true
+    },
+    {
+      "detail": {
+        "returncode": 0,
+        "status": "committed",
+        "total_rows": 923
+      },
+      "name": "real_backlog_fetch_read_only_200",
+      "passed": true
+    },
+    {
+      "detail": {
+        "evidence_nodes": 355,
+        "rows_seen": 923
+      },
+      "name": "real_backlog_projection_counts",
+      "passed": true
+    },
+    {
+      "detail": {
+        "eligible_expected": 14,
+        "gaps": 14,
+        "investigations": 1,
+        "runs": 1
+      },
+      "name": "real_backlog_eligibility_and_stale_exclusion",
+      "passed": true
+    },
+    {
+      "detail": {
+        "gaps_open": 13,
+        "runs": 1
+      },
+      "name": "one_selected_gap_per_bounded_run_first_run",
+      "passed": true
+    },
+    {
+      "detail": {
+        "cycles": 14,
+        "gaps": 14,
+        "gaps_open": 0,
+        "investigations": 14,
+        "runs": 14
+      },
+      "name": "real_backlog_all_eligible_gaps_investigated_bounded_runs",
+      "passed": true
+    },
+    {
+      "detail": {
+        "awaiting_observation": 12,
+        "confirmed": 2,
+        "refuted_current_answers": 0,
+        "stale_closed": 0
+      },
+      "name": "real_backlog_confirmed_and_pending_distribution",
+      "passed": true
+    },
+    {
+      "detail": {
+        "eligible_evidence_count": 14,
+        "gap_evidence_count": 14
+      },
+      "name": "real_backlog_gaps_only_from_eligible_evidence",
+      "passed": true
+    },
+    {
+      "detail": {
+        "mechanism_pairs": {
+          "mechanism_extraction_absent:falsified": 2,
+          "mechanism_extraction_absent:supported": 12,
+          "mechanism_pending_unconsumed:falsified": 12,
+          "mechanism_pending_unconsumed:supported": 2
+        },
+        "witness_kinds": {
+          "mechanism_absent_witness:falsified": 2,
+          "mechanism_absent_witness:supported": 12,
+          "mechanism_pending_witness:falsified": 12,
+          "mechanism_pending_witness:supported": 2,
+          "task_trace_order_witness:falsified": 2,
+          "task_trace_surface_witness:falsified": 2
+        }
+      },
+      "name": "competing_mechanism_hypotheses_judged_with_witnesses",
+      "passed": true
+    },
+    {
+      "detail": {
+        "probe_observations": 4,
+        "task_order_falsified": 2,
+        "task_surface_falsified": 2,
+        "trace_execution_verified": 2
+      },
+      "name": "task_hypotheses_judged_by_independent_trace",
+      "passed": true
+    },
+    {
+      "detail": {
+        "probe_expected_first_before_other": 0,
+        "probe_observations": 4,
+        "trace_execution_verified": 2
+      },
+      "name": "independent_trace_outcome_not_worker_reply_or_backlog_text",
+      "passed": true
+    },
+    {
+      "detail": {
+        "conclusions": 2,
+        "retained_edges": 6,
+        "retained_total": 2,
+        "retained_valid": 2,
+        "witnesses": 32
+      },
+      "name": "genuine_retained_hypothesis_knowledge_with_provenance",
+      "passed": true
+    },
+    {
+      "detail": {
+        "retained_valid": 2,
+        "worker_checkpoint_sha256": "3ffab9e20ac14a00c33d4c0e910f86a9e2718bb45fa8b20736bba2010029f009"
+      },
+      "name": "retained_knowledge_checkpoint_matches_worker_snapshot",
+      "passed": true
+    },
+    {
+      "detail": {
+        "awaiting_gaps": 12,
+        "outbox_request_lines": 12,
+        "pending_requests": 12
+      },
+      "name": "pending_evidence_issues_one_bounded_request_per_gap",
+      "passed": true
+    },
+    {
+      "detail": {
+        "host_actions": 0,
+        "lesson_staging_in_disposable_forks_not_imported": 0,
+        "teacher_evidence": 0,
+        "teacher_or_host_effects_in_forks": 0,
+        "teacher_requests": 0
+      },
+      "name": "no_teacher_model_or_host_actions_in_real_run",
+      "passed": true
+    },
+    {
+      "detail": {
+        "generation_after": 15,
+        "generation_before": 15,
+        "graph_after": {
+          "edges": 1186,
+          "nodes": 552,
+          "rules": 33
+        },
+        "graph_before": {
+          "edges": 1186,
+          "nodes": 552,
+          "rules": 33
+        },
+        "status": "idle"
+      },
+      "name": "idle_repeat_zero_graph_or_generation_growth",
+      "passed": true
+    },
+    {
+      "detail": {
+        "gaps": 14,
+        "generation": 15,
+        "idle": true
+      },
+      "name": "duplicate_evidence_new_id_no_growth_or_new_gap",
+      "passed": true
+    },
+    {
+      "detail": {
+        "conclusion_outcomes": [
+          "current_worker_gap_confirmed",
+          "current_worker_gap_confirmed",
+          "retained_prior_confirmed_on_fresh_evidence"
+        ],
+        "gap_status": "investigated_gap_confirmed",
+        "prior_knowledge_key_matches": true,
+        "replay_forks": 0,
+        "retained_applied": 1.0,
+        "retained_count_unchanged": true,
+        "selected_gap_sha_matches_heldout": true,
+        "trace_forks": 1
+      },
+      "name": "retained_knowledge_used_on_next_fresh_heldout_run",
+      "passed": true
+    },
+    {
+      "detail": {
+        "conclusions": [
+          "current_worker_gap_confirmed"
+        ],
+        "gap_status": "investigated_gap_confirmed",
+        "hypotheses": 4,
+        "replay_forks": 1,
+        "retained_applied": null,
+        "retained_knowledge": 1,
+        "trace_forks": 1
+      },
+      "name": "matched_no_teaching_arm_rederives_competing_hypotheses",
+      "passed": true
+    },
+    {
+      "detail": {
+        "conclusions": [
+          "current_worker_gap_confirmed",
+          "current_worker_gap_confirmed",
+          "current_worker_gap_confirmed"
+        ],
+        "control_status": "withdrawn",
+        "gap_status": "investigated_gap_confirmed",
+        "replay_forks": 1,
+        "retained_applied": null,
+        "retained_total": 2,
+        "retained_withdrawn": 1,
+        "trace_forks": 1
+      },
+      "name": "withdrawal_arm_retracted_mechanism_effect",
+      "passed": true
+    },
+    {
+      "detail": {
+        "conclusions": [
+          "current_worker_gap_confirmed",
+          "current_worker_gap_confirmed",
+          "retained_prior_confirmed_on_fresh_evidence"
+        ],
+        "control_status": "retained",
+        "gap_status": "investigated_gap_confirmed",
+        "replay_forks": 0,
+        "retained_applied": 1.0,
+        "trace_forks": 1
+      },
+      "name": "restoration_arm_recovers_retained_knowledge_effect",
+      "passed": true
+    },
+    {
+      "detail": {
+        "accepted": 1,
+        "conclusion_outcomes": [
+          "current_worker_gap_confirmed",
+          "current_worker_gap_confirmed",
+          "new_evidence_observation_recorded"
+        ],
+        "duplicates": 1,
+        "external_observations": 1,
+        "rejected": 2,
+        "rejected_log_lines": 2,
+        "reopened_new_observation": 1,
+        "requests_fulfilled": 1
+      },
+      "name": "external_observation_requires_explicit_provenance",
+      "passed": true
+    },
+    {
+      "detail": {
+        "generation_same": true,
+        "second_status": "idle"
+      },
+      "name": "external_observation_review_does_not_spin",
+      "passed": true
+    },
+    {
+      "detail": {
+        "generation_unchanged": true,
+        "orphans_removed": true,
+        "status": "idle"
+      },
+      "name": "restart_cleans_orphans_without_commit_or_loss",
+      "passed": true
+    },
+    {
+      "detail": {
+        "http_500_refused": true,
+        "malformed_refused": true,
+        "non_loopback_refused": true,
+        "redirect_refused": true
+      },
+      "name": "loopback_only_no_redirect_no_malformed",
+      "passed": true
+    },
+    {
+      "detail": {
+        "generation": 15,
+        "returncode": 4,
+        "status": "stopped_by_flag"
+      },
+      "name": "own_stop_fails_closed_without_writes",
+      "passed": true
+    },
+    {
+      "detail": {
+        "returncode": 4,
+        "status": "stopped_by_worker_flag"
+      },
+      "name": "worker_stop_fails_closed",
+      "passed": true
+    },
+    {
+      "detail": {
+        "returncode": 2,
+        "status": "lease_held"
+      },
+      "name": "exclusive_lease_rejects_second_writer",
+      "passed": true
+    },
+    {
+      "detail": {
+        "commit_absent": true,
+        "returncode": 3,
+        "status": "corrupt_state"
+      },
+      "name": "corrupt_worker_checkpoint_fails_closed",
+      "passed": true
+    },
+    {
+      "detail": {
+        "returncode": 3,
+        "status": "corrupt_state"
+      },
+      "name": "corrupt_own_checkpoint_fails_closed",
+      "passed": true
+    },
+    {
+      "detail": {
+        "generation_after": 15,
+        "generation_before": 15,
+        "returncode": 5,
+        "status": "limit_exceeded"
+      },
+      "name": "storage_limit_fails_closed_without_commit",
+      "passed": true
+    },
+    {
+      "detail": {
+        "new_generation": 3,
+        "nodes_after": 14,
+        "nodes_before": 35,
+        "retained_after": 0,
+        "retained_before": 1,
+        "rollback_status": "rolled_back"
+      },
+      "name": "verified_rollback_retracts_materialized_knowledge",
+      "passed": true
+    },
+    {
+      "detail": {
+        "seed_rule_count": 33
+      },
+      "name": "seed_has_no_hardcoded_ids_phrases_or_labels",
+      "passed": true
+    },
+    {
+      "detail": {
+        "domain_clean": true,
+        "module_clean": true
+      },
+      "name": "module_is_mechanical_loopback_only_no_teacher_or_subprocess",
+      "passed": true
+    },
+    {
+      "detail": {
+        "service_enabled": false,
+        "unit_state_dir": "ocelot-autonomous-curiosity"
+      },
+      "name": "units_own_state_and_are_not_enabled_by_this_trial",
+      "passed": true
+    },
+    {
+      "detail": {
+        "manifest_sha256": "2e5f0a5a0cabeab345b63cf6d50122da51cd2d325ab88aae993cea3a026caa86"
+      },
+      "name": "source_hashes_manifest_frozen_before_trial",
+      "passed": true
+    },
+    {
+      "detail": {
+        "builder_matches_seed": true
+      },
+      "name": "seed_is_reproducible_graph_data",
+      "passed": true
+    },
+    {
+      "detail": {
+        "checkpoint_sha_unchanged": true,
+        "commit_sha_unchanged": true
+      },
+      "name": "live_worker_state_untouched_by_trial",
+      "passed": true
+    },
+    {
+      "detail": {
+        "raw_markers_checked": 7
+      },
+      "name": "report_inputs_contain_no_raw_text",
+      "passed": true
+    },
+    {
+      "detail": {
+        "failure_lines": [],
+        "returncode": 0,
+        "summary": "22 passed in 15.89s"
+      },
+      "name": "existing_scoped_regressions_pass",
+      "passed": true
+    }
+  ],
+  "checks_passed": 41,
+  "checks_total": 41,
+  "cost": {
+    "external_network_calls": 0,
+    "human_interventions": 0,
+    "isolated_states": 3,
+    "model_calls": 0,
+    "module_cycles": 30,
+    "production_paths_written": 0,
+    "qwen_teacher_calls": 0,
+    "qwen_tokens": 0,
+    "replay_forks": 17,
+    "teacher_disconnected": true,
+    "trace_probe_forks": 14,
+    "wall_seconds": 30.233
+  },
+  "existing_sources": {
+    "deploy/ocelot-daemon-feedback.timer": "52f32f221fd8faa6dc9bdc05fc693c232344bc24df51009fa45431ce3744523a",
+    "deploy/ocelot-independent-worker.service": "57cbd377217013bcdbe5d07c093d6cb15f11b3f83d689dceb38c3a17c690afaf",
+    "deploy/ocelot-local-signal-bridge.timer": "2c36c1614ef20d85ba2d9d84212809a6b9a2b22f50e365a385e4f9fda07691b5",
+    "scripts/ocelot_daemon_feedback.py": "4698e31d2c8bae64023c774a6143601f0d84a3829add5c5a795ac58aefbf7944",
+    "scripts/ocelot_independent_worker.py": "ee1b8867e9fd8816d462339f36d7995ecee9a89dd0cd368b982f7d8ede6f005e",
+    "scripts/ocelot_local_signal_bridge.py": "8405849ecfd13e642efd6d7f01c6828ea9732bc26cf0e874f57528ae86e59e35",
+    "seeds/local_conversation_signal_learning.json": "dd8298fc9aa26ac308380570f2aad4a305fe68e112b49179c43024bf9cd838f7",
+    "seeds/local_cue_worker_control.json": "4fd3059792288fefd1d3c43bbd1496c71bf7c939ec36d1c4f5a7b824d3d21ac3"
+  },
+  "failures": [],
+  "generated_at": "2026-12-19T01:00:40Z",
+  "live_daemon_write_requests": 0,
+  "live_services_touched": false,
+  "live_state_touched": false,
+  "live_worker_state_unchanged": true,
+  "manifest": {
+    "control_case_count": 3,
+    "frozen_before_trial": true,
+    "path": "evaluation/reports/ocelot_autonomous_curiosity_cases_20261219.json",
+    "sha256": "2e5f0a5a0cabeab345b63cf6d50122da51cd2d325ab88aae993cea3a026caa86"
+  },
+  "operator_commands": [
+    "PYTHONPATH=runners/dsl/python:. OZMA_SEED_PERSIST_DISABLED=1 python3 scripts/ocelot_autonomous_curiosity.py init --state ~/.local/state/ocelot-autonomous-curiosity",
+    "PYTHONPATH=runners/dsl/python:. OZMA_SEED_PERSIST_DISABLED=1 python3 scripts/ocelot_autonomous_curiosity.py run --state ~/.local/state/ocelot-autonomous-curiosity --worker-state ~/.local/state/ocelot-independent-worker --daemon-url http://127.0.0.1:8788 --once",
+    "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_curiosity.py status --state ~/.local/state/ocelot-autonomous-curiosity --worker-state ~/.local/state/ocelot-independent-worker --verify-load",
+    "touch ~/.local/state/ocelot-autonomous-curiosity/STOP  # fail-closed halt; remove to resume",
+    "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_curiosity.py rollback --state ~/.local/state/ocelot-autonomous-curiosity --worker-state ~/.local/state/ocelot-independent-worker --to-generation <N> --reason 'reviewed rollback'",
+    "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_curiosity.py control --state ~/.local/state/ocelot-autonomous-curiosity --worker-state ~/.local/state/ocelot-independent-worker --action withdraw --knowledge-key <knowledge_key>",
+    "PYTHONPATH=runners/dsl/python:. python3 scripts/ocelot_autonomous_curiosity.py control --state ~/.local/state/ocelot-autonomous-curiosity --worker-state ~/.local/state/ocelot-independent-worker --action restore --knowledge-key <knowledge_key>",
+    "cp deploy/ocelot-autonomous-curiosity.service deploy/ocelot-autonomous-curiosity.timer ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now ocelot-autonomous-curiosity.timer"
+  ],
+  "outstanding_limitations": [
+    "The real backlog trial covers promoted human_feedback reply_fix concerns in the live read-only GET snapshot; different capability shapes require fresh independent outcomes and issue bounded observation requests instead of spinning.",
+    "External observations are accepted only with explicit producer/source/timestamp provenance; a malicious local producer could fabricate provenance, so the module records provenance rather than vouching for the producer.",
+    "No worker binding or daemon change is adopted or promoted: retained graph knowledge stays in the curiosity module's protected state and is used solely for subsequent investigation scheduling/hypothesis pruning.",
+    "The fixed local trace experiments execute only bounded sandbox file writes/appends inside the module state; they do not execute prompt text, arbitrary tools, teacher/model transport or host actions."
+  ],
+  "privacy": {
+    "raw_concern_rows_stored_in_report": false,
+    "raw_probe_replies_stored_in_report": false,
+    "raw_text_in_report": false,
+    "structural_hashes_only": true
+  },
+  "production_touched": false,
+  "real_backlog": {
+    "backlog_digest_sha256": "a103d40e588e1801e45d031a4e02848f863463f3010e67e44b87377b8d6cec8a",
+    "distinct_evidence": 341,
+    "distinct_variants": 355,
+    "eligible_rule_evidence": 14,
+    "normalized_rows": 923,
+    "promoted_human_feedback_reply_fix_rows": 14,
+    "source_counts": {
+      "conversation": 1,
+      "explicit_report": 2,
+      "human_feedback": 14,
+      "implicit": 7,
+      "independent_evaluation": 104,
+      "self_curriculum": 367,
+      "teacher_learning": 428
+    },
+    "status_counts": {
+      "noted": 225,
+      "promoted": 211,
+      "resolved": 483,
+      "superseded": 4
+    },
+    "total_rows": 923
+  },
+  "real_backlog_read_only_live_get": {
+    "method": "GET",
+    "path": "/api/self_concerns",
+    "raw_text_stored": false,
+    "rows_seen": 923,
+    "url_host": "127.0.0.1"
+  },
+  "schema": "ocelot.autonomous_curiosity_evaluation.v1",
+  "service_enabled": false,
+  "sources": {
+    "deploy/ocelot-autonomous-curiosity.service": "94261840bd78d90770cd6a9935e38d2e6ead36337ddc5182105c4087d250ae11",
+    "deploy/ocelot-autonomous-curiosity.timer": "6a77ba2d1337e5ce7e3ca7377cc588502b937ed4e4a24046b168c1b6511871ed",
+    "docs/features/OCELOT_AUTONOMOUS_CURIOSITY.md": "464fd83d2c27ef97021a8534753fa3c5300c6b050bd537a3b1b73cb8b1907ef0",
+    "domains/autonomous_curiosity.py": "c4bde0b85ae9057c9161aa7f0b186b8c9c6016f61df050c2726b995f65133833",
+    "evaluation/reports/ocelot_autonomous_curiosity_cases_20261219.json": "2e5f0a5a0cabeab345b63cf6d50122da51cd2d325ab88aae993cea3a026caa86",
+    "scripts/ocelot_autonomous_curiosity.py": "ff9bd6733273a10a2bf5b29091ca9ba0321e4caa02fcdab82eae35a49d58c720",
+    "scripts/ocelot_autonomous_curiosity_experiment.py": "5863333086185eefa70380fb32ab278884b36200bb6ebfa9221aaa25adbb7124",
+    "seeds/autonomous_curiosity_investigation.json": "deb3f5f0d85a210ff5eeb426105c5833fb56154bedbed635236b2935657f4e40",
+    "tests/test_ocelot_autonomous_curiosity.py": "793e4b29cd1d6c2517cccd8fc110e6361bacafa9aa136f2ea25ff4bee85ac771",
+    "tools/build_autonomous_curiosity_seed.py": "8db8a4d8faa6ff3a7c9fa334c4049465fb0f6f252d22b5c5063075d1efd296d6"
+  },
+  "trial": {
+    "bounded_runs_real_backlog": [
+      {
+        "counts": {
+          "gaps_awaiting_observation": 1,
+          "gaps_open": 13,
+          "investigations": 1,
+          "observation_requests_pending": 1,
+          "runs": 1
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 2,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 2,
+          "gaps_open": 12,
+          "investigations": 2,
+          "observation_requests_pending": 2,
+          "runs": 2
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 3,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 3,
+          "gaps_open": 11,
+          "investigations": 3,
+          "observation_requests_pending": 3,
+          "runs": 3
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 4,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 4,
+          "gaps_open": 10,
+          "investigations": 4,
+          "observation_requests_pending": 4,
+          "runs": 4
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 5,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 4,
+          "gaps_investigated_confirmed": 1,
+          "gaps_open": 9,
+          "investigations": 5,
+          "observation_requests_pending": 4,
+          "retained_knowledge": 1,
+          "runs": 5
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 1
+        },
+        "generation": 6,
+        "observation_requests_emitted": 0,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 5,
+          "gaps_investigated_confirmed": 1,
+          "gaps_open": 8,
+          "investigations": 6,
+          "observation_requests_pending": 5,
+          "retained_knowledge": 1,
+          "runs": 6
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 7,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 6,
+          "gaps_investigated_confirmed": 1,
+          "gaps_open": 7,
+          "investigations": 7,
+          "observation_requests_pending": 6,
+          "retained_knowledge": 1,
+          "runs": 7
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 8,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 7,
+          "gaps_investigated_confirmed": 1,
+          "gaps_open": 6,
+          "investigations": 8,
+          "observation_requests_pending": 7,
+          "retained_knowledge": 1,
+          "runs": 8
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 9,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 8,
+          "gaps_investigated_confirmed": 1,
+          "gaps_open": 5,
+          "investigations": 9,
+          "observation_requests_pending": 8,
+          "retained_knowledge": 1,
+          "runs": 9
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 10,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 9,
+          "gaps_investigated_confirmed": 1,
+          "gaps_open": 4,
+          "investigations": 10,
+          "observation_requests_pending": 9,
+          "retained_knowledge": 1,
+          "runs": 10
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 11,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 10,
+          "gaps_investigated_confirmed": 1,
+          "gaps_open": 3,
+          "investigations": 11,
+          "observation_requests_pending": 10,
+          "retained_knowledge": 1,
+          "runs": 11
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 12,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 11,
+          "gaps_investigated_confirmed": 1,
+          "gaps_open": 2,
+          "investigations": 12,
+          "observation_requests_pending": 11,
+          "retained_knowledge": 1,
+          "runs": 12
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 13,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 12,
+          "gaps_investigated_confirmed": 1,
+          "gaps_open": 1,
+          "investigations": 13,
+          "observation_requests_pending": 12,
+          "retained_knowledge": 1,
+          "runs": 13
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 0
+        },
+        "generation": 14,
+        "observation_requests_emitted": 1,
+        "status": "committed"
+      },
+      {
+        "counts": {
+          "gaps_awaiting_observation": 12,
+          "gaps_investigated_confirmed": 2,
+          "investigations": 14,
+          "observation_requests_pending": 12,
+          "retained_knowledge": 2,
+          "runs": 14
+        },
+        "experiments": {
+          "replay_forks_executed": 1,
+          "trace_forks_executed": 1
+        },
+        "generation": 15,
+        "observation_requests_emitted": 0,
+        "status": "committed"
+      }
+    ],
+    "controls": {
+      "external_observation_lifecycle": {
+        "accepted": 1,
+        "conclusion_outcomes": [
+          "current_worker_gap_confirmed",
+          "current_worker_gap_confirmed",
+          "new_evidence_observation_recorded"
+        ],
+        "duplicates": 1,
+        "rejected": 2,
+        "reopened_new_observation": 1,
+        "requests_fulfilled": 1
+      },
+      "failure_controls": {
+        "corrupt_own_returncode": 3,
+        "corrupt_worker_returncode": 3,
+        "lease_returncode": 2,
+        "limit_returncode": 5,
+        "own_stop_returncode": 4,
+        "worker_stop_returncode": 4
+      },
+      "fresh_heldout_evidence_sha": "1c76e68d616614d384f994a6054765a33712891ca38e6c5cd788cfc1a5792143",
+      "fresh_heldout_selected_gap_sha_matches": true,
+      "learned_arm": {
+        "conclusion_outcomes": [
+          "current_worker_gap_confirmed",
+          "current_worker_gap_confirmed",
+          "retained_prior_confirmed_on_fresh_evidence"
+        ],
+        "gap_status": "investigated_gap_confirmed",
+        "replay_forks": 0,
+        "retained_applied": 1.0,
+        "trace_forks": 1
+      },
+      "no_teaching_arm": {
+        "conclusion_outcomes": [
+          "current_worker_gap_confirmed"
+        ],
+        "gap_status": "investigated_gap_confirmed",
+        "replay_forks": 1,
+        "retained_applied": null,
+        "trace_forks": 1
+      },
+      "restoration_arm": {
+        "conclusion_outcomes": [
+          "current_worker_gap_confirmed",
+          "current_worker_gap_confirmed",
+          "retained_prior_confirmed_on_fresh_evidence"
+        ],
+        "control_status": "retained",
+        "gap_status": "investigated_gap_confirmed",
+        "replay_forks": 0,
+        "retained_applied": 1.0,
+        "trace_forks": 1
+      },
+      "rollback": {
+        "new_generation": 3,
+        "retained_after": 0,
+        "retained_before": 1,
+        "rolled_back_to_generation": 1,
+        "status": "rolled_back"
+      },
+      "withdrawal_arm": {
+        "conclusion_outcomes": [
+          "current_worker_gap_confirmed",
+          "current_worker_gap_confirmed",
+          "current_worker_gap_confirmed"
+        ],
+        "control_status": "withdrawn",
+        "gap_status": "investigated_gap_confirmed",
+        "replay_forks": 1,
+        "retained_applied": null,
+        "trace_forks": 1
+      }
+    },
+    "duplicate_id_evidence": {
+      "gaps_unchanged": true,
+      "idle": true,
+      "status": "idle"
+    },
+    "idle_repeat": {
+      "generation_after": 15,
+      "generation_before": 15,
+      "graph_unchanged": true,
+      "status": "idle"
+    },
+    "primary_retained_knowledge": {
+      "checkpoint_sha256": "3ffab9e20ac14a00c33d4c0e910f86a9e2718bb45fa8b20736bba2010029f009",
+      "evidence_sha": "61fb59bb88b9b1d5d6efc993274d4a7126236cfaec6086e6f8d5bf48585e75e7",
+      "falsified_task_template_key": "task_trace_orders_correctly",
+      "knowledge_key": "know:{\"kind\":\"reply_fix\",\"multi_sentence\":false,\"question\":true,\"quoted\":true,\"source\":\"human_feedback\"}:pending_unconsumed",
+      "probe_family": "executed_trace_order_probe",
+      "reopen_policy": "new_evidence_digest_only",
+      "status": "retained",
+      "supported_template_key": "mechanism_pending_unconsumed",
+      "trace_sha256": "72ae5f8b19858d5db7f8db63d4ab122fcf70f7796789b46bf4aea0350171c18f"
+    },
+    "real_backlog_counts": {
+      "conclusions": 2,
+      "control_events": 0,
+      "evidence": 355,
+      "evidence_by_source": {
+        "conversation": 1,
+        "explicit_report": 2,
+        "human_feedback": 14,
+        "implicit": 7,
+        "independent_evaluation": 103,
+        "self_curriculum": 167,
+        "teacher_learning": 61
+      },
+      "evidence_by_status": {
+        "noted": 28,
+        "promoted": 56,
+        "resolved": 269,
+        "superseded": 2
+      },
+      "experiments": 16,
+      "experiments_pending": 0,
+      "experiments_resolved": 16,
+      "external_observations": 0,
+      "gaps": 14,
+      "gaps_awaiting_observation": 12,
+      "gaps_investigated_confirmed": 2,
+      "gaps_open": 0,
+      "gaps_refuted_current_answers": 0,
+      "gaps_reopened_new_observation": 0,
+      "gaps_selected": 0,
+      "gaps_stale_closed": 0,
+      "host_actions": 0,
+      "hypotheses": 56,
+      "hypotheses_candidate": 0,
+      "hypotheses_deferred": 24,
+      "hypotheses_falsified": 18,
+      "hypotheses_supported": 14,
+      "investigations": 14,
+      "investigations_active": 0,
+      "investigations_awaiting_observation": 12,
+      "investigations_complete": 2,
+      "observation_requests": 12,
+      "observation_requests_fulfilled": 0,
+      "observation_requests_pending": 12,
+      "observations": 14,
+      "probe_observations": 4,
+      "retained_active": 2,
+      "retained_knowledge": 2,
+      "retained_superseded": 0,
+      "retained_withdrawn": 0,
+      "rules": 33,
+      "runs": 14,
+      "snapshots": 1,
+      "teacher_evidence": 0,
+      "teacher_requests": 0,
+      "trace_observations": 2,
+      "witnesses": 32
+    },
+    "real_backlog_hypothesis_templates": {
+      "mechanism_extraction_absent:falsified": 2,
+      "mechanism_extraction_absent:supported": 12,
+      "mechanism_pending_unconsumed:falsified": 12,
+      "mechanism_pending_unconsumed:supported": 2,
+      "task_trace_orders_correctly:deferred_pending_observation": 12,
+      "task_trace_orders_correctly:falsified": 2,
+      "task_trace_surface_order:deferred_pending_observation": 12,
+      "task_trace_surface_order:falsified": 2
+    },
+    "real_backlog_witness_kinds": {
+      "mechanism_absent_witness:falsified": 2,
+      "mechanism_absent_witness:supported": 12,
+      "mechanism_pending_witness:falsified": 12,
+      "mechanism_pending_witness:supported": 2,
+      "task_trace_order_witness:falsified": 2,
+      "task_trace_surface_witness:falsified": 2
+    },
+    "regressions": {
+      "command": "/usr/bin/python3 -m pytest -q tests/test_ocelot_independent_learning_local_signals.py tests/test_ocelot_independent_learning_worker.py tests/test_ocelot_independent_learning_cue_category.py",
+      "returncode": 0,
+      "summary": "22 passed in 15.89s"
+    }
+  },
+  "worker_stop_untouched": true
+}

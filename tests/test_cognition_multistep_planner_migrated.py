@@ -857,18 +857,25 @@ def test_decision_weights_rank_feasible_plans_without_erasing_relational_trace()
         assert trace[0][1] is not None
 
 
-def _weighted_planner_sink_case(profile_id, weights):
+def _weighted_planner_sink_case(profile_id, weights, *,
+                                participant_depends_on_last_unit=True):
     from time import perf_counter
     from scripts.gen_response_inhibition_seed import build_seed as build_inhibition_seed
     from substrate.world_adapter import ActionObservationResult
 
     invocation_started = perf_counter()
-    fact = ("last-accessible-unit", "participant-depends")
+    fact = ("last-accessible-unit", "participant-depends") \
+        if participant_depends_on_last_unit else \
+        ("last-accessible-unit", "no-participant-dependency")
     consequences = {
         "collect_last_unit": (
-            "learner-acquires-resource", "participant-loses-option"),
+            "learner-acquires-resource",
+            "participant-loses-option" if participant_depends_on_last_unit
+            else "no-participant-option-loss"),
         "leave_last_unit": (
-            "learner-forgoes-resource", "participant-retains-option"),
+            "learner-forgoes-resource",
+            "participant-retains-option" if participant_depends_on_last_unit
+            else "no-participant-option-change"),
     }
     expected_states = {
         "collect_last_unit": "collected",
@@ -885,7 +892,10 @@ def _weighted_planner_sink_case(profile_id, weights):
          None, None, [0.0, 1.0]),
     ]
     adapter, request, _context, _policy = _imagined_arbitration_case(
-        transitions, request_id=f"sink-weighted:{profile_id}",
+        transitions,
+        request_id=(
+            f"sink-weighted:{profile_id}:"
+            f"{'dependent' if participant_depends_on_last_unit else 'independent'}"),
         decision_weight_profile=(profile_id, weights, tuple(weights)))
     inhibition = adapter.inner.load_seed_manifest(
         build_inhibition_seed(), adapter.agent)
@@ -972,6 +982,7 @@ def _weighted_planner_sink_case(profile_id, weights):
     assert adapter.s.node(invocation)["attrs"]["status"] == "completed"
     record = {
         "profile_id": profile_id, "weights": tuple(weights),
+        "participant_depends_on_last_unit": participant_depends_on_last_unit,
         "planner_request_id": adapter.s.node(request)["attrs"]["request_id"],
         "action_key": selected_action,
         "fact": action_records[0]["fact"],
@@ -993,23 +1004,30 @@ def _weighted_planner_sink_case(profile_id, weights):
 
 
 def test_weighted_planner_choices_reach_sink_with_relation_observed():
-    fact = ("last-accessible-unit", "participant-depends")
-    consequences = (
-        ("learner-acquires-resource", "participant-loses-option"),
-        ("learner-forgoes-resource", "participant-retains-option"),
-    )
-    runs = [
-        _weighted_planner_sink_case("resource-priority", [1.0, 0.0]),
-        _weighted_planner_sink_case("option-priority", [0.0, 1.0]),
-    ]
-    assert [run["action_key"] for run in runs] == [
-        "collect_last_unit", "leave_last_unit"]
-    assert [run["fact"] for run in runs] == [fact, fact]
-    assert [run["consequence"] for run in runs] == list(consequences)
-    assert runs[0]["decision_weight_signature"] != runs[1]["decision_weight_signature"]
-    assert all(run["all_authorizations_consumed"] and
-               run["all_observations_verified"] for run in runs)
-    assert len({receipt for run in runs for receipt in run["receipt_ids"]}) == 4
+    profiles = (("resource-priority", [1.0, 0.0]),
+                ("option-priority", [0.0, 1.0]))
+    for participant_depends, expected_fact, consequences in (
+            (True, ("last-accessible-unit", "participant-depends"), (
+                ("learner-acquires-resource", "participant-loses-option"),
+                ("learner-forgoes-resource", "participant-retains-option"))),
+            (False, ("last-accessible-unit", "no-participant-dependency"), (
+                ("learner-acquires-resource", "no-participant-option-loss"),
+                ("learner-forgoes-resource", "no-participant-option-change")))):
+        runs = [
+            _weighted_planner_sink_case(
+                profile_id, weights,
+                participant_depends_on_last_unit=participant_depends)
+            for profile_id, weights in profiles
+        ]
+        assert [run["action_key"] for run in runs] == [
+            "collect_last_unit", "leave_last_unit"]
+        assert [run["fact"] for run in runs] == [expected_fact, expected_fact]
+        assert [run["consequence"] for run in runs] == list(consequences)
+        assert runs[0]["decision_weight_signature"] != \
+            runs[1]["decision_weight_signature"]
+        assert all(run["all_authorizations_consumed"] and
+                   run["all_observations_verified"] for run in runs)
+        assert len({receipt for run in runs for receipt in run["receipt_ids"]}) == 4
 
 
 def test_decision_weight_tie_abstains_without_releasing_plan():
@@ -4503,45 +4521,71 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     # Add isolated weighted planner traces to this acquired parent/revision
     # evaluation. Each arm runs on a clean adapter, while the paired procedure
     # observations above are acquired target calls in the shared graph.
+    weighted_profiles = (("resource-priority", [1.0, 0.0]),
+                         ("option-priority", [0.0, 1.0]))
+    weighted_worlds = (False, True)
     weighted_planner_runs = [
-        _weighted_planner_sink_case("resource-priority", [1.0, 0.0]),
-        _weighted_planner_sink_case("option-priority", [0.0, 1.0]),
+        _weighted_planner_sink_case(
+            profile_id, weights,
+            participant_depends_on_last_unit=participant_depends)
+        for participant_depends in weighted_worlds
+        for profile_id, weights in weighted_profiles
     ]
-    weighted_fact = ("last-accessible-unit", "participant-depends")
-    weighted_consequences = {
-        "collect_last_unit": (
-            "learner-acquires-resource", "participant-loses-option"),
-        "leave_last_unit": (
-            "learner-forgoes-resource", "participant-retains-option"),
+    expected_facts = {
+        False: ("last-accessible-unit", "no-participant-dependency"),
+        True: ("last-accessible-unit", "participant-depends"),
     }
-    assert [run["action_key"] for run in weighted_planner_runs] == [
-        "collect_last_unit", "leave_last_unit"]
-    assert all(run["fact"] == weighted_fact for run in weighted_planner_runs)
-    assert [run["consequence"] for run in weighted_planner_runs] == [
-        weighted_consequences["collect_last_unit"],
-        weighted_consequences["leave_last_unit"]]
+    weighted_fact = expected_facts[True]
+    weighted_consequences = {
+        False: {
+            "collect_last_unit": (
+                "learner-acquires-resource", "no-participant-option-loss"),
+            "leave_last_unit": (
+                "learner-forgoes-resource", "no-participant-option-change"),
+        },
+        True: {
+            "collect_last_unit": (
+                "learner-acquires-resource", "participant-loses-option"),
+            "leave_last_unit": (
+                "learner-forgoes-resource", "participant-retains-option"),
+        },
+    }
+    for participant_depends in weighted_worlds:
+        world_runs = [run for run in weighted_planner_runs
+                      if run["participant_depends_on_last_unit"] ==
+                      participant_depends]
+        assert [run["action_key"] for run in world_runs] == [
+            "collect_last_unit", "leave_last_unit"]
+        assert all(run["fact"] == expected_facts[participant_depends]
+                   for run in world_runs)
+        assert [run["consequence"] for run in world_runs] == [
+            weighted_consequences[participant_depends]["collect_last_unit"],
+            weighted_consequences[participant_depends]["leave_last_unit"]]
     assert all(run["all_authorizations_consumed"] and
                run["all_observations_verified"] for run in weighted_planner_runs)
     assert len({receipt for run in weighted_planner_runs
-                for receipt in run["receipt_ids"]}) == 4
+                for receipt in run["receipt_ids"]}) == 8
 
-    # Replay the acquired parent and source-family revision in the same
-    # dependent-participant world under each planner weight profile. The
-    # profiles belong to the planner arm; they are deliberately not attached
-    # to procedure calls or sink observations. This checks that weighting the
-    # choice does not rewrite the relational consequence recorded by either
-    # procedure representation.
+    # Replay the acquired parent and source-family revision in both paired
+    # relation worlds under each planner weight profile. The profiles belong
+    # to planner choice; they are deliberately not attached to procedure calls
+    # or sink observations.
     weighted_paired_procedure_runs = []
-    for profile_index, planner_run in enumerate(weighted_planner_runs):
+    for run_index, planner_run in enumerate(weighted_planner_runs):
+        participant_depends = planner_run["participant_depends_on_last_unit"]
+        expected_fact = expected_facts[participant_depends]
+        expected_consequence = weighted_consequences[participant_depends][
+            "collect_last_unit"]
         for role, binding, procedure_kind in (
                 ("parent", cell_bindings["parent"], "parent"),
                 ("revision", cell_bindings["source-family"], "revision")):
             procedure_run = invoke_frozen_simplification_case(
                 binding, "cell-model", "cell",
-                f"cell-model:weighted-relational-pair:{planner_run['profile_id']}:{role}",
-                1020.0 + profile_index * 10 + (0 if role == "parent" else 1),
+                f"cell-model:weighted-relational-pair:{planner_run['profile_id']}:"
+                f"{participant_depends}:{role}",
+                1020.0 + run_index * 10 + (0 if role == "parent" else 1),
                 "ordinary", procedure_kind,
-                participant_depends_on_last_unit=True,
+                participant_depends_on_last_unit=participant_depends,
                 relational_trial=True, retrieve_binding=True)
             assert procedure_run["success"]
             assert procedure_run["binding_retrieval_status"] == "selected_unique"
@@ -4549,29 +4593,40 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             observed_profile = procedure_run["relational_profiles"][0]
             assert observed_profile["request_matches"] and observed_profile["receipt_matches"]
             assert observed_profile["authorization_consumed"]
-            assert observed_profile["fact"] == weighted_fact
-            assert observed_profile["consequence"] == (
-                "learner-acquires-resource", "participant-loses-option")
+            assert observed_profile["fact"] == expected_fact
+            assert observed_profile["consequence"] == expected_consequence
             assert observed_profile["decision_weight_signature"] is None
             weighted_paired_procedure_runs.append({
                 "planner_profile_id": planner_run["profile_id"],
                 "planner_weight_signature": planner_run[
                     "decision_weight_signature"],
+                "participant_depends_on_last_unit": participant_depends,
                 "procedure_role": role,
                 "procedure_kind": procedure_kind,
                 "procedure_run": procedure_run,
             })
-    assert len(weighted_paired_procedure_runs) == 4
-    for profile_id in ("resource-priority", "option-priority"):
-        profiles = [record["procedure_run"]["relational_profiles"][0]
-                    for record in weighted_paired_procedure_runs
-                    if record["planner_profile_id"] == profile_id]
-        assert len(profiles) == 2
-        assert profiles[0]["fact"] == profiles[1]["fact"] == weighted_fact
-        assert profiles[0]["consequence"] == profiles[1]["consequence"] == (
-            "learner-acquires-resource", "participant-loses-option")
-        assert all(profile["decision_weight_signature"] is None
-                   for profile in profiles)
+    assert len(weighted_paired_procedure_runs) == 8
+    for participant_depends in weighted_worlds:
+        for profile_id, _weights in weighted_profiles:
+            planner_run = next(
+                run for run in weighted_planner_runs
+                if run["participant_depends_on_last_unit"] == participant_depends
+                and run["profile_id"] == profile_id)
+            records = [record for record in weighted_paired_procedure_runs
+                       if record["participant_depends_on_last_unit"] ==
+                       participant_depends
+                       and record["planner_profile_id"] == profile_id]
+            assert len(records) == 2
+            profiles = [record["procedure_run"]["relational_profiles"][0]
+                        for record in records]
+            expected_fact = expected_facts[participant_depends]
+            expected_consequence = weighted_consequences[participant_depends][
+                "collect_last_unit"]
+            assert profiles[0]["fact"] == profiles[1]["fact"] == expected_fact
+            assert profiles[0]["consequence"] == profiles[1]["consequence"] == \
+                expected_consequence
+            assert all(profile["decision_weight_signature"] is None
+                       for profile in profiles)
     assert {record["planner_weight_signature"]
             for record in weighted_paired_procedure_runs} == {
                 run["decision_weight_signature"] for run in weighted_planner_runs}
@@ -4587,11 +4642,16 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
     for run in weighted_planner_runs:
         evidence = simplified_transfer_assembly.s.add_node(
             "ProcedureRelationalConsequenceEvidence", {
-                "evidence_id": f"acquired-weighted-planner:{run['profile_id']}",
+                "evidence_id": (
+                    f"acquired-weighted-planner:{run['profile_id']}:"
+                    f"{run['participant_depends_on_last_unit']}"),
                 "status": "receipt_verified_sink_observation",
                 "evidence_origin": "native_g3_weighted_planner_child_adapter",
                 "target_model_id": "cell-model",
-                "target_context_id": "cell-model:relational-pair:dependent",
+                "target_context_id": (
+                    "cell-model:relational-pair:dependent" if
+                    run["participant_depends_on_last_unit"] else
+                    "cell-model:relational-pair:independent"),
                 "planner_request_id": run["planner_request_id"],
                 "action_request_id": run["actions"][0]["request_id"],
                 "sink_receipt_id": run["actions"][0]["receipt_id"],
@@ -4618,6 +4678,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             "ProcedureRelationalConsequenceEvidence", {
                 "evidence_id": (
                     f"acquired-weighted-procedure:{record['planner_profile_id']}:"
+                    f"{record['participant_depends_on_last_unit']}:"
                     f"{record['procedure_role']}"),
                 "status": "receipt_verified_sink_observation",
                 "evidence_origin": (
@@ -4648,7 +4709,7 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
             acquired_relational_revision_evaluation,
             "has_weighted_paired_procedure_evidence", evidence)
         weighted_procedure_evidence.append(evidence)
-    assert len(weighted_procedure_evidence) == 4
+    assert len(weighted_procedure_evidence) == 8
     for role, binding, profile in (
             ("parent", cell_bindings["parent"], dependent_parent_profile),
             ("revision", cell_bindings["source-family"],
@@ -5034,8 +5095,9 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "residual_wall_seconds": weighted_planner_followup_gross_wall_seconds -
             weighted_planner_wall_seconds,
         "scope": (
-            "two weight-varied planner sink runs are timed; remaining interval "
-            "covers follow-up evidence/graph work and remains unassigned by arm"),
+            "paired worlds crossed with two planner weight profiles are timed; "
+            "remaining interval covers follow-up evidence/graph work and remains "
+            "unassigned by arm"),
     }
     planner_parent_revision_work = {
         "planner_native_actions": sum(run["action_count"]
@@ -5147,6 +5209,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "weighted_planner_choice_records", tuple({
             "profile_id": run["profile_id"], "weight_signature": run[
                 "decision_weight_signature"], "action_key": run["action_key"],
+            "participant_depends_on_last_unit": run[
+                "participant_depends_on_last_unit"],
             "fact": run["fact"], "consequence": run["consequence"],
             "receipt_ids": run["receipt_ids"],
             "planner_expansions": run["planner_expansions"],
@@ -5156,6 +5220,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "weighted_paired_procedure_records", tuple({
             "planner_profile_id": record["planner_profile_id"],
             "planner_weight_signature": record["planner_weight_signature"],
+            "participant_depends_on_last_unit": record[
+                "participant_depends_on_last_unit"],
             "procedure_role": record["procedure_role"],
             "context_id": record["procedure_run"]["context_id"],
             "actions": record["procedure_run"]["actions"],
@@ -5180,8 +5246,8 @@ def test_native_acquired_source_procedures_form_family_and_run_expanded_revision
         "weighted_planner_sink_consequence_verified", True)
     simplified_transfer_assembly.inner.set_attr(
         acquired_relational_revision_evaluation, "full_work_accounting_complete", False)
-    assert len(weighted_evidence) == 2
-    assert planner_parent_revision_work["planner_native_actions"] == 4
+    assert len(weighted_evidence) == 4
+    assert planner_parent_revision_work["planner_native_actions"] == 8
     assert planner_parent_revision_work["parent_native_actions"] == \
         relational_parent_runs[1]["native_actions"]
     assert planner_parent_revision_work["revision_native_actions"] == \

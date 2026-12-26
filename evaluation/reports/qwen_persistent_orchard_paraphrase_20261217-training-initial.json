@@ -1,0 +1,269 @@
+{
+  "schema": "qwen_persistent_orchard_paraphrase_training.v1",
+  "status": "completed",
+  "teacher_response": "evaluation/reports/qwen_persistent_orchard_paraphrase_teacher_20261217.json",
+  "teacher_response_sha256": "0a9a64dc7918b3ee7ea9379bb1c6e0d556619e8855f2479fa1a05d025e06f918",
+  "teacher_tokens": {
+    "prompt": 1385,
+    "completion": 2322
+  },
+  "teacher_elapsed_seconds": 27.674,
+  "teacher_finish_reason": "stop",
+  "teacher_lesson_analysis": {
+    "supported_reading": "In 'Name's pretty sure P, but she says Q', the possessive contraction 'Name's' marks an attributed belief held by Name (commitment=belief, source=Name). The pronoun 'she' in the second clause inherits its referent from the immediately preceding clause's subject (Name), so 'she says Q' is reported speech attributed to Name (commitment=reported_speech, source=Name). In 'I said earlier \"X\" — actually I meant Y', the quoted string X is matched against the same speaker's unique prior utterance; the earlier message is retained as historical evidence and Y is recorded as an attributed correction by the same speaker.",
+    "ambiguity_or_disagreement": "The learner treated 'pretty' as a lexical item requiring clarification rather than recognizing the possessive-certainty construction. It also left the pronoun 'she' unbound instead of resolving it to the preceding clause's subject. For quoted repairs, the learner acknowledged hearing the quote without linking it to a specific antecedent or recording a correction.",
+    "non_entailments": [
+      "'Name's pretty sure P' does not entail that P is objectively true or that the speaker endorses P.",
+      "'she says Q' does not entail that Q is true — it is attributed reported speech.",
+      "A quoted repair does not retract or delete the earlier utterance; it adds a correction alongside it.",
+      "A quoted repair does not apply when the quote is ambiguous (repeated by the same speaker) or belongs to a different speaker."
+    ]
+  },
+  "teacher_contrasts": {
+    "possessive_holder": {
+      "context_before": "Someone asked who was confident about the reservation.",
+      "source": "Priya",
+      "proposition": "the reservation is confirmed",
+      "wrapped": "Priya is pretty sure the reservation is confirmed",
+      "reason": "The explicit form 'Priya is pretty sure' is semantically equivalent to the contracted 'Priya's pretty sure' but makes the subject overt. Both yield commitment=belief, source=Priya. The contraction is simply a phonological reduction; the construction and binding are identical."
+    },
+    "possessive_uncertainty": {
+      "source": "Derek",
+      "proposition": "the south gate will reopen by Friday",
+      "wrapped": "Derek's not sure the south gate will reopen by Friday",
+      "expected_commitment": "uncertainty",
+      "reason": "When the certainty modifier is negated ('not sure'), the construction still attributes a mental state to Derek, but the content is uncertainty rather than belief. The possessive contraction still binds the source; only the polarity of the certainty predicate changes."
+    },
+    "pronoun_explicit_source": {
+      "context_before": "We heard from the coordinator about the schedule.",
+      "source": "Omar",
+      "assertion": "the meeting is moved to Thursday",
+      "wrapped": "Omar says the meeting is moved to Thursday",
+      "reason": "When the source is named explicitly, no pronoun resolution is needed. The commitment is still reported_speech attributed to Omar, but the binding mechanism is direct naming rather than pronoun inheritance."
+    },
+    "pronoun_non_report": {
+      "context_before": "Asha's pretty sure the footpath is closed.",
+      "wrapped": "and hopes the detour will be marked soon",
+      "source": null,
+      "reason": "The conjunction 'and hopes' continues the same subject's mental state without introducing a new reported-speech clause. There is no 'says' verb, so no reported_speech commitment is triggered. The source remains Asha by continuation, but the commitment type is different (hope/desire, not reported speech)."
+    },
+    "quoted_ambiguous": {
+      "earlier_utterances": [
+        "I think the west parking lot should be fine for the delivery.",
+        "I think the west parking lot should be fine for the delivery, honestly."
+      ],
+      "repair_utterance": "I said earlier \"I think the west parking lot should be fine for the delivery\" — actually I meant the east lot.",
+      "expected": "abstain_no_correction",
+      "reason": "The quoted string appears in two prior utterances by the same speaker. Because the match is ambiguous, the system should abstain from recording a correction rather than guessing which utterance is the intended antecedent."
+    },
+    "quoted_different_speaker": {
+      "earlier_speaker": "Omar",
+      "earlier_utterance": "I think the west parking lot should be fine for the delivery.",
+      "repair_speaker": "Leah",
+      "repair_utterance": "I said earlier \"I think the west parking lot should be fine for the delivery\" — actually I meant the east lot.",
+      "expected": "abstain_no_correction",
+      "reason": "The quoted string matches an utterance by a different speaker (Omar), not the current speaker (Leah). A quoted repair requires the antecedent to belong to the same speaker. The system should abstain."
+    }
+  },
+  "prediction_report": "/home/matt/ozma/ocelot/evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-prediction.json",
+  "prediction_report_sha256": "b1c1c28c4413859faa7bfe1505fe3390a7a0e32f2af169eb16c0a659b474a90c",
+  "input_checkpoint": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-predicted.save",
+  "input_checkpoint_sha256": "184d7099e4c717fb0bf751213f9e85875dadd26ac064503cb811166b2c9ea187",
+  "output_checkpoint": "evaluation/reports/qwen_persistent_orchard_paraphrase_20261217-trained.save",
+  "output_checkpoint_sha256": "63bc3626a931ee7c9aa7ca243c26339c14bca337cb9c0db02760a6c56c32551f",
+  "pre_teaching_predictions": {
+    "possessive_certainty": {
+      "node_id": 46138,
+      "attrs": {
+        "predictor": "Jabberwock",
+        "predicted_commitment": "assertion",
+        "schema": "proposition_construction_prediction.v1",
+        "utterance": "Tessa's pretty sure the north store is safe",
+        "status": "awaiting_teacher_review",
+        "prediction_scope": "possessive_certainty"
+      }
+    },
+    "pronoun_source_binding": {
+      "node_id": 46139,
+      "attrs": {
+        "predictor": "Jabberwock",
+        "predicted_commitment": "reported_speech",
+        "schema": "proposition_construction_prediction.v1",
+        "utterance": "she says we should hold off until Hugo gets a chance to check the cooling unit first",
+        "predicted_reported_source": "she",
+        "status": "awaiting_teacher_review",
+        "prediction_scope": "pronoun_source_binding"
+      }
+    },
+    "quoted_same_speaker_repair": {
+      "node_id": 46140,
+      "attrs": {
+        "predicted_correction_alignment": "",
+        "predicted_commitment": "assertion",
+        "predictor": "Jabberwock",
+        "schema": "proposition_construction_prediction.v1",
+        "utterance": "You're right, I said earlier \"I'd feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.",
+        "status": "awaiting_teacher_review",
+        "prediction_scope": "quoted_same_speaker_repair"
+      }
+    }
+  },
+  "predictions_after_adoption": {
+    "possessive_certainty": {
+      "node_id": 46138,
+      "predictor": "Jabberwock",
+      "predicted_commitment": "assertion",
+      "schema": "proposition_construction_prediction.v1",
+      "utterance": "Tessa's pretty sure the north store is safe",
+      "corrected_commitment": "belief",
+      "status": "corrected",
+      "prediction_scope": "possessive_certainty"
+    },
+    "pronoun_source_binding": {
+      "node_id": 46139,
+      "predicted_commitment": "reported_speech",
+      "corrected_commitment": "reported_speech",
+      "prediction_scope": "pronoun_source_binding",
+      "predictor": "Jabberwock",
+      "predicted_reported_source": "she",
+      "utterance": "she says we should hold off until Hugo gets a chance to check the cooling unit first",
+      "status": "corrected",
+      "schema": "proposition_construction_prediction.v1"
+    },
+    "quoted_same_speaker_repair": {
+      "node_id": 46140,
+      "predicted_commitment": "assertion",
+      "corrected_commitment": "unique_same_speaker_quoted_antecedent",
+      "prediction_scope": "quoted_same_speaker_repair",
+      "predicted_correction_alignment": "",
+      "predictor": "Jabberwock",
+      "utterance": "You're right, I said earlier \"I'd feel better about Hugo checking it too\" — actually I meant Maren should check it, not Hugo. Sorry for the mix-up. If the cooling unit already failed, moving the harvest to the east store sounds like the right call either way.",
+      "status": "corrected",
+      "schema": "proposition_construction_prediction.v1"
+    }
+  },
+  "acquisition": {
+    "possessive": {
+      "demonstrations": 2,
+      "retained_forms": 1,
+      "retained_modifiers": 0,
+      "forms": [
+        {
+          "family": "outer_proposition_scope",
+          "suffix_tokens_json": "[]",
+          "construction_key": "POSSESSIVE_CERTAINTY",
+          "commitment": "belief",
+          "schema": "learned_proposition_commitment_construction.v1",
+          "source_call_id": "orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217",
+          "semantic_effect_json": "{\"family\": \"certainty\", \"holder_binding\": \"possessive_contraction_subject\", \"operator\": \"pretty_sure\", \"source_binding\": \"possessive_contraction_subject\"}",
+          "status": "retained",
+          "confidence": 0.7,
+          "commitment_source_anchor": "possessive_participant",
+          "prefix_tokens_json": "[\"priya's\", \"pretty\", \"sure\"]",
+          "supporting_proposition_count": 2,
+          "teacher_source": "Qwen4-35B-A3B",
+          "commitment_source": "Priya"
+        }
+      ],
+      "modifiers": [],
+      "correction_node_id": 46144,
+      "corrected_prediction_id": 46138
+    },
+    "pronoun": {
+      "demonstrations": 2,
+      "retained_forms": 1,
+      "retained_modifiers": 0,
+      "forms": [
+        {
+          "family": "outer_proposition_scope",
+          "suffix_tokens_json": "[]",
+          "construction_key": "PRONOUN_INHERITED_REPORT",
+          "commitment": "reported_speech",
+          "schema": "learned_proposition_commitment_construction.v1",
+          "source_call_id": "orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217",
+          "semantic_effect_json": "{\"scope_operation\": \"reported_speech\", \"source_binding\": \"pronoun_inherits_previous_clause_subject\"}",
+          "status": "retained",
+          "confidence": 0.7,
+          "commitment_source_anchor": "inherited_pronoun_participant",
+          "prefix_tokens_json": "[\"she\", \"says\"]",
+          "supporting_proposition_count": 2,
+          "teacher_source": "Qwen4-35B-A3B",
+          "commitment_source": "Asha"
+        }
+      ],
+      "modifiers": [],
+      "correction_node_id": 46148,
+      "corrected_prediction_id": 46139
+    },
+    "quoted_repair": {
+      "construction_node_id": 46151,
+      "demonstrations": 2,
+      "retained_forms": 1,
+      "correction_node_id": 46152,
+      "construction": {
+        "source_call_id": "orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217",
+        "construction_key": "QUOTED_SAME_SPEAKER_REPAIR",
+        "confidence": 0.7,
+        "alignment": "unique_same_speaker_quoted_antecedent",
+        "supporting_example_count": 2,
+        "teacher_source": "Qwen4-35B-A3B",
+        "status": "retained",
+        "schema": "learned_quoted_repair_construction.v1"
+      }
+    }
+  },
+  "new_constructions_after_reload": [
+    {
+      "node_id": 46143,
+      "family": "outer_proposition_scope",
+      "schema": "learned_proposition_commitment_construction.v1",
+      "construction_key": "POSSESSIVE_CERTAINTY",
+      "commitment": "belief",
+      "status": "retained",
+      "suffix_tokens_json": "[]",
+      "confidence": 0.7,
+      "semantic_effect_json": "{\"family\": \"certainty\", \"holder_binding\": \"possessive_contraction_subject\", \"operator\": \"pretty_sure\", \"source_binding\": \"possessive_contraction_subject\"}",
+      "teacher_source": "Qwen4-35B-A3B",
+      "commitment_source_anchor": "possessive_participant",
+      "prefix_tokens_json": "[\"priya's\", \"pretty\", \"sure\"]",
+      "supporting_proposition_count": 2,
+      "source_call_id": "orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217",
+      "commitment_source": "Priya"
+    },
+    {
+      "node_id": 46147,
+      "family": "outer_proposition_scope",
+      "schema": "learned_proposition_commitment_construction.v1",
+      "construction_key": "PRONOUN_INHERITED_REPORT",
+      "commitment": "reported_speech",
+      "status": "retained",
+      "suffix_tokens_json": "[]",
+      "confidence": 0.7,
+      "semantic_effect_json": "{\"scope_operation\": \"reported_speech\", \"source_binding\": \"pronoun_inherits_previous_clause_subject\"}",
+      "teacher_source": "Qwen4-35B-A3B",
+      "commitment_source_anchor": "inherited_pronoun_participant",
+      "prefix_tokens_json": "[\"she\", \"says\"]",
+      "supporting_proposition_count": 2,
+      "source_call_id": "orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217",
+      "commitment_source": "Asha"
+    }
+  ],
+  "new_quoted_repair_constructions_after_reload": [
+    {
+      "node_id": 46151,
+      "status": "retained",
+      "alignment": "unique_same_speaker_quoted_antecedent",
+      "construction_key": "QUOTED_SAME_SPEAKER_REPAIR",
+      "confidence": 0.7,
+      "supporting_example_count": 2,
+      "teacher_source": "Qwen4-35B-A3B",
+      "source_call_id": "orchard-paraphrase:qwen_persistent_orchard_paraphrase_teacher_20261217",
+      "schema": "learned_quoted_repair_construction.v1"
+    }
+  ],
+  "rules_before": 569,
+  "rules_after_reload": 569,
+  "full_rule_reload_pass": true,
+  "elapsed_seconds": 1.108,
+  "interpretation_limit": "Qwen examples are teacher proposals. Adoption is graph-local and independent transfer must be verified Qwen-free after reload."
+}

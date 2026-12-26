@@ -171,7 +171,23 @@ def test_jabberwock_selection_carries_full_multi_turn_panel_episode():
         "evaluation_checkpoint_sha256": "panel-checkpoint",
         "latest_evaluation_batch_id": 44,
         "observed_dialogue": episode,
+        "evaluation_dispatch_trace": {
+            "parse": {"communication_route": "graph_native_conversation_task",
+                      "comp_dispatch_path": "instruction",
+                      "comp_intent": "update:preference"},
+            "reply_from": "agent",
+        },
     })
+    interpretation = agent.s.add_node("CommunicationInterpretation", {
+        "schema": "communication_interpretation.v1",
+        "dispatch_path": "instruction",
+        "native_kind": "instruction",
+        "kind_conflict": 0,
+        "intent": "update:preference",
+        "arbitration_basis": "action_request",
+        "status": "selected",
+    })
+    agent.inner.add_edge_unchecked(source, "has_interpretation", interpretation)
     agent.inner.add_edge_unchecked(agent.agent, "has_self_concern", source)
 
     result = satisfiable_reply(
@@ -181,6 +197,7 @@ def test_jabberwock_selection_carries_full_multi_turn_panel_episode():
     attrs = agent.s.node(opened)["attrs"]
 
     assert result["selection"] == int(selection.value)
+    assert attrs["kind"] == "reply_quality"
     assert attrs["task_dialogue_required"] is True
     assert attrs["task_dialogue"] == episode
 
