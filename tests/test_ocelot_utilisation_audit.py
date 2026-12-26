@@ -26,6 +26,7 @@ def test_reachability_is_structural_and_tracks_overlapping_consumers(tmp_path):
         "domains/manual.py": "if __name__ == '__main__': run()",
         "domains/probe.py": "import domains.service",
         "domains/orphan.py": "",
+        "build/example": "generated output",
         "tests/test_x.py": "from domains import probe",
         "tests/fixtures/invalid.py": "!",
         "deploy/serve.service": "[Service]\nExecStart=/usr/bin/python -m domains.service",
@@ -36,6 +37,7 @@ def test_reachability_is_structural_and_tracks_overlapping_consumers(tmp_path):
     report = audit.inventory(tmp_path, details=details)
     py = report["python"]
     assert len(details) == sum(report["roles"].values()) == report["tracked_files"]
+    assert details["build/example"]["role"] == "build_output"
     assert not py["parse_errors"] and py["archive_fixture_or_draft"] == 1
     assert not report["deployment"]["unresolved"]
     assert py["possible_paths_overlap"]["agent_and_api"] == 6

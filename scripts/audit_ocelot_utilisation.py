@@ -50,6 +50,8 @@ def role(path: str) -> str:
         return "verification"
     if path.startswith(LIBRARIES):
         return "runtime_library"
+    if top == "build":
+        return "build_output"
     if top == "runners":
         return "runner"
     if top == "scripts":
