@@ -152,3 +152,23 @@ def test_followup_has_contiguous_windows_and_separate_partial_probes():
         assert probe["preserved_other_settings"] and probe["idempotent"]
         assert probe["output_sha256"] != row["inputs"][probe["path"]]
         assert len(probe["introduced"]) == 2 * len(probe["instructions"])
+
+
+def test_later_ci_case_separates_first_proposal_and_explicit_acceptance():
+    row = report("ci")
+    cases = row["outcomes"]
+    assert row["first_revision"] == "a1e22736"
+    assert row["case"]["proposal_sha256"] == cases["first"]["sha256"]
+    contract = set(cases["parent"]["failed"])
+    assert len(contract) == 12 and not cases["parent"]["passed"]
+    assert len(cases["first"]["passed"]) == 9
+    assert set(cases["first"]["failed"]) == set(cases["without_guard"]["failed"]
+                                                + cases["without_fixture"]["failed"])
+    for sample in cases.values():
+        assert sorted(sample["passed"] + sample["failed"]) == sorted(contract)
+    assert not cases["explicit"]["failed"] and not cases["reference"]["failed"]
+    assert cases["explicit"]["sha256"] != cases["reference"]["sha256"]
+    assert set(cases["without_tests"]["passed"]) == set(cases["without_fixture"]["failed"])
+    assert row["other_settings_preserved"]
+    assert row["local_run"]["modules"] == [row["case"]["peer"], *row["case"]["tests"]]
+    assert len(row["local_run"]["passed"]) == 13

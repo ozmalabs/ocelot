@@ -102,7 +102,10 @@ fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         | ["extend", owner, ..]
         | ["apply", _, "in", owner, ..]
         | ["extract" | "derive", .., "in", owner] => function(owner),
-        ["run", .., "alongside", peer, "in", "CI"] => lists::test_steps(s, peer).next().is_some(),
+        ["run", .., "alongside", peer, "in", "CI"]
+        | ["run", .., "alongside", peer, "in", "CI", "requiring", "executable", _] => {
+            lists::test_steps(s, peer).next().is_some()
+        }
         // A trigger alone doesn't identify one workflow among several.
         ["watch", ..] => true,
         _ => return Err("no named source context. Specify an operation or In <path>".into()),

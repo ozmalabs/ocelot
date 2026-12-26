@@ -72,10 +72,19 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         ["run", "supplied", "tests", "alongside", peer, "in", "CI"] => {
             let tests = graph.supplied_tests()?;
             let paths = tests.iter().map(String::as_str).collect::<Vec<_>>();
-            lists::alongside(src, graph, &paths, peer)
+            lists::alongside(src, graph, &paths, peer, None)
+        }
+        ["run", "supplied", "tests", "alongside", peer, "in", "CI", "requiring", "executable", variable] =>
+        {
+            let tests = graph.supplied_tests()?;
+            let paths = tests.iter().map(String::as_str).collect::<Vec<_>>();
+            lists::alongside(src, graph, &paths, peer, Some(variable))
         }
         ["run", paths @ .., "alongside", peer, "in", "CI"] => {
-            lists::alongside(src, graph, &conjunction(paths)?, peer)
+            lists::alongside(src, graph, &conjunction(paths)?, peer, None)
+        }
+        ["run", paths @ .., "alongside", peer, "in", "CI", "requiring", "executable", variable] => {
+            lists::alongside(src, graph, &conjunction(paths)?, peer, Some(variable))
         }
         ["require", "one", key, "per", expected, "in", function, "for", collections @ ..] => {
             python::cardinality(

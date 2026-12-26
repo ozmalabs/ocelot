@@ -1100,3 +1100,30 @@ fn no_inferred_script_or_argument_for_ambiguous_ci() {
         );
     }
 }
+
+#[test]
+fn preflight_binds_an_export_before_the_selected_tests() {
+    let cmd = "Run tests/test_extra.py alongside checks/test_grid.py in CI requiring executable RUNTIME_BIN.";
+    let input = TEST_CI.replace("echo hello", "export RUNTIME_BIN=/opt/runtime");
+    let revised = change("active.yaml", &input, cmd);
+    assert!(revised.contains("test -x \"$RUNTIME_BIN\"\n          python -m pytest"));
+    for source in [
+        TEST_CI.to_string(),
+        input.replace("export ", "# export "),
+        input.replace("run: |", "shell: pwsh\n        run: |"),
+        input.replace("run: |", "if: false\n        run: |"),
+        input.replace("run: |", "working-directory: nested\n        run: |"),
+        input.replace("export RUNTIME_BIN", "export ALT_BIN"),
+        input.replace(
+            "export RUNTIME_BIN",
+            "export RUNTIME_BIN=x\n          export RUNTIME_BIN",
+        ),
+        format!("{TEST_CI}          export RUNTIME_BIN=/usr/bin/runtime\n"),
+    ] {
+        refuse(cmd, &[("active.yaml", &source)]);
+    }
+    refuse(
+        &cmd.replace("RUNTIME_BIN", "RUNTIME_BIN$x"),
+        &[("active.yaml", &input)],
+    );
+}

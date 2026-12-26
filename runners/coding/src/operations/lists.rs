@@ -202,6 +202,7 @@ pub(super) fn alongside(
     graph: &mut Evidence,
     paths: &[&str],
     peer: &str,
+    executable: Option<&str>,
 ) -> Result<Vec<Edit>> {
     test_path(peer)?;
     let events = ["push", "pull_request"];
@@ -209,6 +210,21 @@ pub(super) fn alongside(
         return Err("the example test must already trigger push and pull_request".into());
     }
     let step = graph.one("step running the example test", test_steps(src, peer))?;
+    let settings = step
+        .parent()
+        .and_then(|n| n.parent())
+        .ok_or("expected a job step")?;
+    for pair in children(settings) {
+        match key(src, pair) {
+            Some("shell") if !matches!(src.get(field(pair, "value")?), "sh" | "bash") => {
+                return Err("expected a shell step".into());
+            }
+            Some("working-directory" | "if" | "continue-on-error") => {
+                return Err("confirm the step's directory and conditional behavior".into());
+            }
+            _ => {}
+        }
+    }
     let block = graph.one(
         "literal run block",
         children(step)
@@ -251,6 +267,41 @@ pub(super) fn alongside(
         return Err("need one existing test and distinct additions".into());
     }
     let mut edits = vec![];
+    if let Some(variable) = executable {
+        identifier(variable)?;
+        if !variable
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c == '_' || c.is_ascii_digit())
+        {
+            return Err("expected an uppercase executable variable".into());
+        }
+        let export = format!("export {variable}=");
+        let assignment = graph.one(
+            "executable export",
+            nodes(tree.root_node(), "declaration_command").filter(|n| {
+                n.parent() == Some(tree.root_node()) && body[n.byte_range()].starts_with(&export)
+            }),
+        )?;
+        if assignment.end_byte() >= command.start_byte() {
+            return Err("the executable must be supplied before the tests".into());
+        }
+        let check = format!("test -x \"${variable}\"");
+        let prefix = &body[..command.start_byte()];
+        let indent = prefix.rsplit('\n').next().unwrap_or_default();
+        if !indent.trim().is_empty() {
+            return Err("expected a standalone test line".into());
+        }
+        if !command
+            .prev_named_sibling()
+            .is_some_and(|n| n.kind() == "command" && body[n.byte_range()] == check)
+        {
+            if body.contains(&check) {
+                return Err("check the existing executable test".into());
+            }
+            let start = block.start_byte() + header.len() + 1 + command.start_byte();
+            edits.push(Edit::insert(start, format!("{check}\n{indent}")));
+        }
+    }
     let mut added = Vec::new();
     for path in paths {
         test_path(path)?;
