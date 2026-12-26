@@ -166,9 +166,17 @@ def test_connected_conversation_profile_grounds_sourced_objects_but_not_oov():
     assert report["selection_complete"] is True
     assert "wordnet_common_objects" in report["selection"][
         "selected_seed_ids"]
-    pump = agent._concept_by_name("pump")
-    assert pump is not None
-    assert agent.s.node(pump)["attrs"]["lexical_source_id"] == "pump.n.01"
+    # The profile installs the provider's scaffold. Each real inbound turn
+    # must resolve its own named content before interpreting the action.
+    assert agent._concept_by_name("pump") is None
+    assert agent._concept_by_name("hatch") is None
+
+    deferred_reply = agent.converse(
+        "When ready, close the hatch.", speech_act="instruction",
+        context={"interaction_mode": "non_turn"})
+    deferred_inbound = agent._last_turn_inbound
+    assert agent._last_conversation_content_prepass["status"] == "loaded"
+    assert agent._concept_by_name("pump") is None
 
     hatch = agent._concept_by_name("hatch")
     assert hatch is not None
@@ -181,10 +189,6 @@ def test_connected_conversation_profile_grounds_sourced_objects_but_not_oov():
     assert deferred_status == "candidate_grounded"
     assert deferred_path == "CommunicationInterpretation -> Concept.referent"
 
-    deferred_reply = agent.converse(
-        "When ready, close the hatch.", speech_act="instruction",
-        context={"interaction_mode": "non_turn"})
-    deferred_inbound = agent._last_turn_inbound
     deferred_interpretation = agent.s.node(deferred_inbound)["attrs"][
         "communication_interpretation_id"]
     deferred_attrs = agent.s.node(deferred_interpretation)["attrs"]
@@ -199,18 +203,21 @@ def test_connected_conversation_profile_grounds_sourced_objects_but_not_oov():
                and goal["status"] == "deferred"
                for goal in deferred_goals)
 
-    supported = comprehend_text(
-        agent, "And then inspect the pump.", kind="instruction")
-    supported_status, _ = agent._communication_grounding_evidence(
-        supported, supported.dispatch["path"])
-    assert supported_status == "candidate_grounded"
-
     text = "And then inspect the pump."
     reply = agent.converse(
         text, speech_act=agent.classify_speech_act(text),
         context={"interaction_mode": "non_turn",
                  "interaction_relation": "continuation"})
     inbound = agent._last_turn_inbound
+    assert agent._last_conversation_content_prepass["status"] == "loaded"
+    pump = agent._concept_by_name("pump")
+    assert pump is not None
+    assert agent.s.node(pump)["attrs"]["lexical_source_id"] == "pump.n.01"
+    assert agent._concept_by_name("hatch") == hatch
+    supported = comprehend_text(agent, text, kind="instruction")
+    supported_status, _ = agent._communication_grounding_evidence(
+        supported, supported.dispatch["path"])
+    assert supported_status == "candidate_grounded"
     interpretation = agent.s.node(inbound)["attrs"][
         "communication_interpretation_id"]
     attrs = agent.s.node(interpretation)["attrs"]
