@@ -1,4 +1,5 @@
 mod examples;
+mod fields;
 mod javascript;
 mod lists;
 mod methods;
@@ -13,8 +14,8 @@ use crate::{
 
 pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> Result<Vec<Edit>> {
     let language = match args.first().copied() {
-        Some("include" | "announce" | "forward") => Language::JavaScript,
-        Some("require" | "let" | "extend" | "share" | "show" | "keep" | "extract") => {
+        Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
+        Some("expose" | "require" | "let" | "extend" | "share" | "show" | "keep" | "extract") => {
             Language::Python
         }
         Some("watch") => Language::Yaml,
@@ -69,6 +70,18 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
                 &conjunction(functions)?,
             )
         }
+        ["on", "HTTP", code, "in", caller, "announce", message, "with", "class", class, "as", name, "beside", element, "using", flag] => {
+            javascript::Reaction {
+                code,
+                caller,
+                message,
+                class,
+                name,
+                element,
+                flag,
+            }
+            .plan(src, graph)
+        }
         ["forward", "flag", flag, "from", sender, "to", callback, "on", "HTTP", code, "in", owner] => {
             javascript::forward(src, graph, flag, sender, callback, code, owner)
         }
@@ -82,6 +95,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
                 callback,
             }
             .plan(src, graph)
+        }
+        ["expose", value, "as", name, "after", previous, "in", owner] => {
+            fields::expose(src, graph, value, name, previous, owner)
         }
         ["extend", command, "with", flag, "for", help, "reporting", fields @ ..] => {
             report::extend(src, graph, command, flag, help, fields)

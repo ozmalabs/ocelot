@@ -42,6 +42,114 @@ fn extend(s: &Source<'_>, list: Node<'_>, arity: usize, last: &str) -> Result<Op
     Ok(Some(Edit::insert(pos, format!("{separator}{last}"))))
 }
 
+/// Link a callback parameter to the caller's actual argument. Matching
+/// names at the ends cannot prove that a wrapper forwards a new flag.
+fn binding(s: &Source<'_>, g: &mut Evidence, parent: Node<'_>, callback: &str) -> Result<()> {
+    let name = s.get(field(parent, "name")?);
+    let params = children(field(parent, "parameters")?);
+    let formal = g.one(
+        &format!("outer callback parameter {callback}"),
+        params.iter().copied().filter(|n| s.get(*n) == callback),
+    )?;
+    let index = params
+        .iter()
+        .position(|&n| n == formal)
+        .ok_or("missing callback")?;
+    let scope = parent.parent().ok_or("missing caller scope")?;
+    let call = g.one(
+        &format!("call to {name} binding {callback}"),
+        nodes(scope, "call_expression").filter(|n| s.is(*n, "function", name)),
+    )?;
+    let args = children(field(call, "arguments")?);
+    if args
+        .iter()
+        .chain(params.iter())
+        .any(|n| matches!(n.kind(), "spread_element" | "comment" | "rest_pattern"))
+        || args
+            .get(index)
+            .is_none_or(|n| n.kind() != "identifier" || s.get(*n) != callback)
+    {
+        return Err(format!(
+            "need a direct {callback} argument at position {} of {name}",
+            index + 1
+        ));
+    }
+    let render = g.one(
+        &format!("binding of argument {callback} in the caller of {name}"),
+        nodes(scope, "variable_declarator").filter(|n| {
+            s.is(*n, "name", callback)
+                && owner(*n) == owner(call)
+                && enclosing(*n, "statement_block").is_some_and(|block| {
+                    block.start_byte() <= call.start_byte() && call.end_byte() <= block.end_byte()
+                })
+        }),
+    )?;
+    if render.end_byte() >= call.start_byte()
+        || field(render, "value")?.kind() != "arrow_function"
+        || render
+            .parent()
+            .is_none_or(|d| !s.get(d).starts_with("const "))
+    {
+        return Err("expected a constant rendering function before its use".into());
+    }
+    for site in [call, render] {
+        s.check_reachable(site)?;
+    }
+    Ok(())
+}
+
+pub(super) struct Reaction<'a> {
+    pub code: &'a str,
+    pub caller: &'a str,
+    pub message: &'a str,
+    pub class: &'a str,
+    pub name: &'a str,
+    pub element: &'a str,
+    pub flag: &'a str,
+}
+
+impl Reaction<'_> {
+    /// Work back from a visible result to a unique sender in the catch
+    /// block that invokes a callback parameter of their common parent.
+    pub fn plan(&self, s: &Source<'_>, g: &mut Evidence) -> Result<Vec<Edit>> {
+        let handler = function(s, g, self.caller)?;
+        let parent = owner(handler).ok_or("expected a local handler")?;
+        let params = children(field(parent, "parameters")?);
+        let caught = nodes(handler, "call_expression")
+            .filter(|&n| owner(n) == Some(handler) && enclosing(n, "catch_clause").is_some())
+            .filter_map(|n| n.child_by_field_name("function").map(|n| s.get(n)))
+            .collect::<Vec<_>>();
+        let call = g.one(
+            "callback reached from a local error handler",
+            nodes(parent, "call_expression").filter(|&n| {
+                let Some(relay) = owner(n) else {
+                    return false;
+                };
+                relay.parent() == handler.parent()
+                    && relay != handler
+                    && relay
+                        .child_by_field_name("name")
+                        .is_some_and(|v| caught.contains(&s.get(v)))
+                    && params.iter().any(|&p| s.is(n, "function", s.get(p)))
+            }),
+        )?;
+        let relay = owner(call).ok_or("missing callback sender")?;
+        let sender = s.get(field(relay, "name")?);
+        let callback = s.get(field(call, "function")?);
+        let mut edits = forward(s, g, self.flag, sender, callback, self.code, self.caller)?;
+        let notice = Notice {
+            message: self.message,
+            class: self.class,
+            name: self.name,
+            element: self.element,
+            flag: self.flag,
+            callback,
+        };
+        edits.extend(notice.plan(s, g)?);
+        Ok(edits)
+    }
+}
+
 pub(super) fn forward(
     s: &Source<'_>,
     g: &mut Evidence,
@@ -63,12 +171,7 @@ pub(super) fn forward(
     if relay.parent() != handler.parent() || owner(handler) != Some(parent) {
         return Err("the sender and caller must share a scope".into());
     }
-    g.one(
-        &format!("outer callback parameter {callback}"),
-        children(field(parent, "parameters")?)
-            .into_iter()
-            .filter(|n| s.get(*n) == callback),
-    )?;
+    binding(s, g, parent, callback)?;
     let call = g.one(
         &format!("call to {callback} in {sender}"),
         nodes(relay, "call_expression")
@@ -86,6 +189,8 @@ pub(super) fn forward(
     if owner(catch) != Some(handler) {
         return Err("catch belongs to another scope".into());
     }
+    s.check_reachable(call)?;
+    s.check_reachable(caught)?;
     let error = field(catch, "parameter")?;
     identifier(s.get(error))?;
     let condition = format!("{}.status === {code}", s.get(error));

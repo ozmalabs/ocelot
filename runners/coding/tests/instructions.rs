@@ -629,3 +629,76 @@ fn all_matching_guards_are_accounted_for() {
         refuse(policy, &[("m.py", &text)]);
     }
 }
+
+#[test]
+fn requested_notice_derives_and_checks_the_whole_callback_path() {
+    let task = r#"On HTTP 429 in load announce "Try again." with class "retry note" as hint beside cards using busy."#;
+    let both = format!("{FLAG}\n{NOTICE}");
+    assert_eq!(change("app.js", JS, task), change("app.js", JS, &both));
+    for call in [
+        "poll(other);",
+        "poll(items => render(items));",
+        "poll(render); poll(other);",
+        "",
+    ] {
+        let disconnected = JS.replace("poll(render);", call);
+        refuse(&both, &[("app.js", &disconnected)]);
+        refuse(task, &[("app.js", &disconnected)]);
+    }
+    let shifted = JS
+        .replace("poll(render) {", "poll(timeout, render) {")
+        .replace("poll(render);", "poll(100, render);");
+    change("app.js", &shifted, task);
+    let shadowed = JS.replace("poll(render);", "{ const render = other; poll(render); }");
+    refuse(task, &[("app.js", &shadowed)]);
+    let alternative = JS
+        .replace("hide", "clearRows")
+        .replace("render", "repaint")
+        .replace("poll", "subscribe");
+    assert_eq!(
+        change("app.js", &alternative, task),
+        change(
+            "app.js",
+            &alternative,
+            &both
+                .replace("hide", "clearRows")
+                .replace("render", "repaint")
+        )
+    );
+}
+
+#[test]
+fn report_values_are_in_scope_and_unshadowed() {
+    let cmd = "Expose used as total after limit in snapshot.";
+    let source = "def snapshot(used):\n    return {'usage': {'limit': 99}}\n";
+    assert_eq!(
+        change("m.py", source, cmd),
+        source.replace("99", "99, 'total': used")
+    );
+    let nested = r#"def run():
+    used = 0
+    def snapshot():
+        store({
+            "limit": 800,
+            **({"label": name} if name else {}),
+        })
+"#;
+    assert_eq!(
+        change("m.py", nested, cmd),
+        nested.replace("800,", "800,\n            \"total\": used,")
+    );
+    for src in [
+        source.replace("snapshot(used)", "snapshot(missing)"),
+        source.replace("99", "99, 'total': 1"),
+        source.replace("99", "99, **fields"),
+        source.replace("99", "99, kind: value"),
+        source.replace("99", "99, 'limit': 98"),
+        nested.replace("label", "total"),
+        nested.replace("used = 0", "if enabled: used = 0"),
+        nested.replace("store({", "used: int\n        store({"),
+        nested.replace("store({", "del used\n        store({"),
+        nested.replace("800,", "800,  # per day"),
+    ] {
+        refuse(cmd, &[("record.py", &src)]);
+    }
+}
