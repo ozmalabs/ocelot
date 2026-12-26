@@ -1,0 +1,185 @@
+{
+  "schema": "ocelot.office_replay.v1",
+  "inputs": {
+    "evaluation/repository_coding/office.json": "8dce55afefc3da2ad358cb55037ba3369c11f32c3f1175a425628dc4b38e6cfd",
+    "evaluation/repository_coding/office.py": "a78e0cbdee150282a2a237ee07d08b2f85d9e6e9f4b43b5101d542771f8d5078",
+    "evaluation/repository_coding/run.py": "7bfd7ad5f55129927fef8d89d8396db68ab0bd6a4c8bf6f2bdc1053f65ff4c18",
+    "runners/coding/Cargo.toml": "228766e9e863c385e9e08aebccb0dd72bc6a4cec0ae214610cf1a57223d78ddb",
+    "runners/coding/Cargo.lock": "d29dbb1eea573124fea9438e719082d0fea9e09d433a7f1db09467d27922b86e",
+    "domains/repository_coding.py": "0e637d2f5b91d62115d59df076b47d9df0edde36a591870aa6fecd471400d8a3",
+    "runners/coding/src/assessment.rs": "2217ebf541fa2b9c3abf9e7b2273d95ab7fcf0f499ef86302f7b9fb1a2b9af27",
+    "runners/coding/src/evidence.rs": "eb46a3a734066d5ddbe91d3af1c580df04e7bb30b712c18fea76add568bc8056",
+    "runners/coding/src/lib.rs": "c76e0f6af65cc43baff0e214f6f2d2acf5ac13b258686638137c0fcba7078199",
+    "runners/coding/src/main.rs": "4d84f9eaba04bf4f5a4453d9eb3b124c9dc593cab1a85b9f32f84f75d0fb3fd9",
+    "runners/coding/src/operations/examples.rs": "ede7fe1bda03ee20b2546ed59dbf30a12ecc50f00c21c0b30f094d56bfb95e62",
+    "runners/coding/src/operations/fields.rs": "5c63998aead309e1804a19be4f513d1d5f052fa8c2d673bc99b15f6efe2b408b",
+    "runners/coding/src/operations/fit.rs": "60776a64cd14b0f84d54c77a08c6bb12e8698959bfdd32e07056eb9374a1c4ec",
+    "runners/coding/src/operations/javascript.rs": "319ed8f5d045bbb756aca332df9ded7a1d025a90555b9f6679d12266b4865ad2",
+    "runners/coding/src/operations/lists.rs": "5a3cffcf620611a5e10bb2c64baa05c857ec21f91117e09114a266b93a23077d",
+    "runners/coding/src/operations/methods.rs": "7f2e2fb67566a566a7d5d4f425bd92a07f279205ff99c10cf16e4d1f2fd90a7f",
+    "runners/coding/src/operations/mod.rs": "10feb800c4c854beceaa21ec78702525f90f29a6bf51905dea2ac1b70cb119f3",
+    "runners/coding/src/operations/optional.rs": "0eb3d42850d9ac03d7c8205b428acecad66fc1fe1be073bda1864f4e2945cf53",
+    "runners/coding/src/operations/python.rs": "fb7c838f426707ee92695cc10f5ddfa4189f6a07d0b957571b3969b92f0e21c5",
+    "runners/coding/src/operations/report.rs": "b1387428127df4cbb5e8f1e17a845e87ad5df44f04535eb97c47a53b204eb233",
+    "runners/coding/src/operations/rust.rs": "95f15e3d9705c8dc08c113db951497ec7da9fa8d11632bf23d2ece40ca9911d2",
+    "runners/coding/src/operations/view.rs": "94cdc5d7844a98c72d7d9f5d1f84cdcc7ee8e8804312257790d4233a3e0e70df",
+    "runners/coding/src/source.rs": "e922d73bf1d9e574187fc17efe1f59978d7dcb3182570431a6200f7ad44d505c"
+  },
+  "repo": "ozma-sdk",
+  "commit": "336f697f6ed4da615a789aac1112a0226d85ab91",
+  "parent": "210494ee7742e04ac63bda78a17d28f214851d70",
+  "known_before_generation": "Commit subject, changed file names and diff stat, parent tree, and the failing parent browser run. The target diff was withheld through the first complete proposal.",
+  "instructions": [
+    "In conformance/suites/python/test_office_readback.py",
+    "Defer optional playwright.sync_api as pw.",
+    "In conformance/suites/python/test_office_toolbar.py",
+    "Defer optional playwright.sync_api as playwright with expect.",
+    "In tools/check_office_browser.py",
+    "Expand \"Editing tools\" before first click on `[data-command=\"undo\"]` in check."
+  ],
+  "first_proposal": {
+    "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+    "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+    "tools/check_office_browser.py": "2a16ba5f3ef642aeb8fac472c075a8202604f95f81f6a24ba40a12cdc5edfe12"
+  },
+  "first_proposal_revision": "2db86019",
+  "explicit_after_review": [
+    "In conformance/suites/python/test_office_readback.py",
+    "Defer optional playwright.sync_api as pw.",
+    "In conformance/suites/python/test_office_toolbar.py",
+    "Defer optional playwright.sync_api as playwright with expect.",
+    "In tools/check_office_browser.py",
+    "Expand \"Editing tools\" before first click on `[data-command=\"undo\"]` in check verifying aria-expanded from false to true."
+  ],
+  "target_sha256": {
+    "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+    "conformance/suites/python/test_office_toolbar.py": "c24bc5a7776cd061a2c4e7a6fd9d687682dfa65a89c644f7a42dde1ac38150ca",
+    "tools/check_office_browser.py": "f787719e0bc0e92f344cfa19b1f312dfb8e50c75603cb329835d7c6ce1dccf5c"
+  },
+  "withdrawals": {
+    "conformance/suites/python/test_office_readback.py": {
+      "suite_sha256": "0072a5eebac4cd59b0442e860f4b620bf5f2b93d9d95404904f628fa550a8a23",
+      "sources": {
+        "conformance/suites/python/test_office_readback.py": "716236ce63e6021572bb2b3090f66f564d09069d79de3c9e8b6152f7e354cb12",
+        "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+        "tools/check_office_browser.py": "2a16ba5f3ef642aeb8fac472c075a8202604f95f81f6a24ba40a12cdc5edfe12"
+      },
+      "passed": [
+        "conformance.suites.python.test_office_readback::test_offline_collection_recovery",
+        "conformance.suites.python.test_office_toolbar::test_office_toolbar",
+        "import without Playwright test_office_toolbar.py",
+        "mobile Writer undo in Chromium"
+      ],
+      "failed": [
+        "import without Playwright test_office_readback.py"
+      ]
+    },
+    "conformance/suites/python/test_office_toolbar.py": {
+      "suite_sha256": "0072a5eebac4cd59b0442e860f4b620bf5f2b93d9d95404904f628fa550a8a23",
+      "sources": {
+        "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+        "conformance/suites/python/test_office_toolbar.py": "da33be129845d25030b8889badc1417052b854589c25317f7bd2db03c4ca12ce",
+        "tools/check_office_browser.py": "2a16ba5f3ef642aeb8fac472c075a8202604f95f81f6a24ba40a12cdc5edfe12"
+      },
+      "passed": [
+        "conformance.suites.python.test_office_readback::test_offline_collection_recovery",
+        "conformance.suites.python.test_office_toolbar::test_office_toolbar",
+        "import without Playwright test_office_readback.py",
+        "mobile Writer undo in Chromium"
+      ],
+      "failed": [
+        "import without Playwright test_office_toolbar.py"
+      ]
+    },
+    "tools/check_office_browser.py": {
+      "suite_sha256": "0072a5eebac4cd59b0442e860f4b620bf5f2b93d9d95404904f628fa550a8a23",
+      "sources": {
+        "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+        "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+        "tools/check_office_browser.py": "6c0ab2f8442fbc2fc9b629c604feeb0442ce10049ae9539029fb95bddcce7383"
+      },
+      "passed": [
+        "conformance.suites.python.test_office_readback::test_offline_collection_recovery",
+        "conformance.suites.python.test_office_toolbar::test_office_toolbar",
+        "import without Playwright test_office_readback.py",
+        "import without Playwright test_office_toolbar.py"
+      ],
+      "failed": [
+        "mobile Writer undo in Chromium"
+      ]
+    }
+  },
+  "parent_control": {
+    "suite_sha256": "0072a5eebac4cd59b0442e860f4b620bf5f2b93d9d95404904f628fa550a8a23",
+    "sources": {
+      "conformance/suites/python/test_office_readback.py": "716236ce63e6021572bb2b3090f66f564d09069d79de3c9e8b6152f7e354cb12",
+      "conformance/suites/python/test_office_toolbar.py": "da33be129845d25030b8889badc1417052b854589c25317f7bd2db03c4ca12ce",
+      "tools/check_office_browser.py": "6c0ab2f8442fbc2fc9b629c604feeb0442ce10049ae9539029fb95bddcce7383"
+    },
+    "passed": [
+      "conformance.suites.python.test_office_readback::test_offline_collection_recovery",
+      "conformance.suites.python.test_office_toolbar::test_office_toolbar"
+    ],
+    "failed": [
+      "import without Playwright test_office_readback.py",
+      "import without Playwright test_office_toolbar.py",
+      "mobile Writer undo in Chromium"
+    ]
+  },
+  "first": {
+    "suite_sha256": "0072a5eebac4cd59b0442e860f4b620bf5f2b93d9d95404904f628fa550a8a23",
+    "sources": {
+      "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+      "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+      "tools/check_office_browser.py": "2a16ba5f3ef642aeb8fac472c075a8202604f95f81f6a24ba40a12cdc5edfe12"
+    },
+    "passed": [
+      "conformance.suites.python.test_office_readback::test_offline_collection_recovery",
+      "conformance.suites.python.test_office_toolbar::test_office_toolbar",
+      "import without Playwright test_office_readback.py",
+      "import without Playwright test_office_toolbar.py",
+      "mobile Writer undo in Chromium"
+    ],
+    "failed": [],
+    "comparison": {
+      "engine": "ocelot:code/1",
+      "status": "improved",
+      "fixed": [
+        "import without Playwright test_office_readback.py",
+        "import without Playwright test_office_toolbar.py",
+        "mobile Writer undo in Chromium"
+      ],
+      "regressed": [],
+      "still_failing": [],
+      "preserved": 2
+    }
+  },
+  "explicit": {
+    "suite_sha256": "0072a5eebac4cd59b0442e860f4b620bf5f2b93d9d95404904f628fa550a8a23",
+    "sources": {
+      "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+      "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+      "tools/check_office_browser.py": "ef2d36410a537bc57f23db6139bc486629df8c4ebaf87259b6472b6acd1d832f"
+    },
+    "passed": [
+      "conformance.suites.python.test_office_readback::test_offline_collection_recovery",
+      "conformance.suites.python.test_office_toolbar::test_office_toolbar",
+      "import without Playwright test_office_readback.py",
+      "import without Playwright test_office_toolbar.py",
+      "mobile Writer undo in Chromium"
+    ],
+    "failed": [],
+    "comparison": {
+      "engine": "ocelot:code/1",
+      "status": "improved",
+      "fixed": [
+        "import without Playwright test_office_readback.py",
+        "import without Playwright test_office_toolbar.py",
+        "mobile Writer undo in Chromium"
+      ],
+      "regressed": [],
+      "still_failing": [],
+      "preserved": 2
+    }
+  }
+}
