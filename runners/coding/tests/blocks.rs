@@ -349,6 +349,34 @@ fn follows_identifiers_across_steps_and_rechecks_the_producer() {
             .map(|e| e["tgt"].as_u64().unwrap())
             .collect();
         assert_eq!(links.len(), 4); // independent reads and rechecks for each name
+        let exported = graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|n| n["type"] == "CodeIdentifier")
+            .map(|n| n["id"].as_u64().unwrap())
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(links, exported);
+        assert!(!graph.to_string().contains("measure.key"));
+    }
+}
+
+#[test]
+fn local_captures_are_rechecked_without_recording_their_spelling() {
+    let source = "def flush():\n    outbox.send(private_data, private_data)\n";
+    let proposal = run("notify.py", source, &in_flush(guard()));
+    assert_eq!(proposal.status, "proposed", "{:?}", proposal.reason);
+    assert!(proposal.patch.contains("ready(private_data)"));
+    let graph = proposal.native_graph.to_string();
+    assert!(graph.contains("agrees_with"));
+    for absent in [
+        "private_data",
+        "outbox",
+        "CodeIdentifier",
+        "exports_identifier",
+        "identifier_inputs",
+    ] {
+        assert!(!graph.contains(absent), "{absent} retained");
     }
 }
 

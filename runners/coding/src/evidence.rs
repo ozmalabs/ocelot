@@ -157,11 +157,13 @@ impl Evidence {
         }
         self.link(step, "located_by", selector)
     }
-    pub fn teach(&mut self, name: &str, instruction: &str) -> Result<()> {
-        let lesson = self.node(
-            "CodeDemonstration",
-            &[("name", name), ("example", instruction)],
-        );
+    pub fn teach(&mut self, name: &str, instruction: &str, inputs: &[String]) -> Result<()> {
+        let references = inputs.join(",");
+        let mut attrs = vec![("name", name), ("example", instruction)];
+        if !references.is_empty() {
+            attrs.push(("identifier_inputs", &references));
+        }
+        let lesson = self.node("CodeDemonstration", &attrs);
         self.link(self.request, "demonstrates", lesson)
     }
     pub fn example(&mut self, name: &str) -> Result<String> {
@@ -255,15 +257,25 @@ impl Evidence {
         Ok(())
     }
 
-    /// An identifier is a reusable operand. A captured source subtree
-    /// never becomes input to a different instruction.
+    /// Only materialise names requested by a demonstration. All declarations
+    /// are present before the first read. The independent operand digest
+    /// still covers every capture, including those local to a single step.
     pub fn publish(&mut self, producer: &str, key: &str, value: &str) -> Result<()> {
+        let reference = format!("{producer}.{key}");
+        let inputs = self.symbols.intern("identifier_inputs");
+        let requested = self
+            .related(self.request, "demonstrates")
+            .into_iter()
+            .any(|id| {
+                matches!(self.graph.node(id).attrs.get(&inputs), Some(Value::Str(names))
+                if self.symbols.resolve(*names).split(',').any(|name| name == reference))
+            });
+        if !requested {
+            return Ok(());
+        }
         let operand = self.node(
             "CodeIdentifier",
-            &[
-                ("reference", &format!("{producer}.{key}")),
-                ("value", value),
-            ],
+            &[("reference", &reference), ("value", value)],
         );
         self.link(self.step, "exports_identifier", operand)
     }

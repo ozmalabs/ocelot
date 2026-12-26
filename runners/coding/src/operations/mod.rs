@@ -6,6 +6,7 @@ mod javascript;
 mod lifetime;
 mod lists;
 mod location;
+pub(crate) use blocks::requested_identifiers;
 pub(crate) use location::{declares, Catalog};
 mod methods;
 mod optional;
