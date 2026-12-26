@@ -11,6 +11,7 @@ use tree_sitter::Node;
 
 mod goals;
 
+#[derive(Clone)]
 pub(crate) struct Evidence {
     graph: TypedGraph,
     symbols: Interner,
@@ -255,8 +256,12 @@ impl Evidence {
     /// A later instruction could leave the same number of matches while
     /// silently changing a captured argument. Compare the ordered operands
     /// with those on the original read of this particular obligation.
-    pub fn operands(&mut self, digest: &str) -> Result<()> {
-        let node = self.node("BoundOperands", &[("sha256", digest)]);
+    pub fn operands(&mut self, digest: &str, outside_body: Option<&str>) -> Result<()> {
+        let mut attrs = vec![("sha256", digest)];
+        if let Some(stable) = outside_body {
+            attrs.push(("outside_body_sha256", stable));
+        }
+        let node = self.node("BoundOperands", &attrs);
         self.link(self.step, "binds_operands", node)?;
         if let Some(initial) = self.initial_read {
             let [original] = self.related(initial, "binds_operands")[..] else {
@@ -264,6 +269,13 @@ impl Evidence {
             };
             let key = self.symbols.intern("sha256");
             if self.graph.node(original).attrs.get(&key) != self.graph.node(node).attrs.get(&key) {
+                let stable = self.symbols.intern("outside_body_sha256");
+                if outside_body.is_some()
+                    && self.graph.node(original).attrs.get(&stable)
+                        == self.graph.node(node).attrs.get(&stable)
+                {
+                    self.link(node, "changed_body", original)?;
+                }
                 return Err("a later edit changed the captured operands".into());
             }
             self.link(node, "agrees_with", original)?;

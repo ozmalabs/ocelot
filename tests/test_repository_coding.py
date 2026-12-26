@@ -561,7 +561,8 @@ def test_block_lessons_transfer_by_reference_and_retain_no_unseen_source(world, 
         restored.close()
 
 
-def test_json_plan_preview_review_and_pinned_write(ozagia, tmp_path, capsys):
+@pytest.mark.parametrize("verb", ["Apply", "Achieve"])
+def test_json_plan_preview_review_and_pinned_write(ozagia, tmp_path, capsys, verb):
     path = tmp_path / "prices.py"
     path.write_text(SOURCE)
     plan = tmp_path / "plan.json"
@@ -571,7 +572,7 @@ def test_json_plan_preview_review_and_pinned_write(ozagia, tmp_path, capsys):
             "before": "return price(product)",
             "after": "validate(product)\nreturn price(product)",
         }},
-        "steps": ["Apply check in invoice."],
+        "steps": [f"{verb} check in invoice."],
     }
     plan.write_text(json.dumps(body, indent=2))
     args = ["--root", str(tmp_path), "--file", path.name, "--json", "--plan", str(plan)]
@@ -631,3 +632,42 @@ def test_cli_offers_stable_identifier_choices_before_an_edit(native, tmp_path, c
     diff = capsys.readouterr().out
     assert "+log(closed)" in diff and "log(opened)" not in diff
     assert "log" not in source.read_text()
+
+
+def test_goal_planning_reuses_a_saved_chain_and_rebinds_the_target(world, tmp_path):
+    steps = ["Achieve announce in collect."]
+    lessons = {
+        "announce": {"language": "python", "before": "finish()", "after": "finish(chosen, total)",
+                     "inputs": {"chosen": "count.rows", "total": "count.n"}},
+        "count": {"language": "python", "before": "rows = fetch()", "vary": ["rows"],
+                  "after": "rows = fetch()\nn = len(rows)"},
+    }
+    request = coding.plan_text({"lessons": lessons, "steps": steps})
+    source = "def collect():\n    messages = fetch()\n    finish()\n"
+    files = {"a.py": source, "sample.py": "# collect\n", "settings.yaml": "collect: false\n"}
+    result = coding.discover("record number of messages collected", files, instructions=request)
+    assert result["status"] == "proposed"
+    revision, = result["revisions"]
+    assert revision["updated"] == source.replace("finish()", "n = len(messages)\n    finish(messages, n)")
+    conflict = coding.discover("collect messages", {**files, "other.py": source}, instructions=request)
+    assert conflict["status"] == "needs_clarification" and not conflict["revisions"]
+
+    taught = world.propose_code_change(request, {"a.py": source})
+    assert taught["patch"] == result["patch"]
+    assert len(taught["lesson_ids"]) == 2
+    checkpoint = tmp_path / "goals.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        other = {"cache.py": source.replace("collect", "cache").replace("messages", "events")}
+        action = "Achieve announce in cache."
+        missing = restored.propose_code_change(action, other)
+        assert missing["status"] == "needs_clarification" and not missing["patch"]
+        changed = restored.propose_code_change(action, other, lessons=list(reversed(taught["lesson_ids"])))
+        assert changed["status"] == "proposed"
+        assert "finish(events, n)" in changed["patch"]
+        assert set(changed["lesson_ids"]) == set(taught["lesson_ids"])
+        assert len(list(restored.s.nodes("CodeDemonstration"))) == 2
+        assert len(coding.read_lessons(restored, changed["lesson_ids"])) == 2
+    finally:
+        restored.close()

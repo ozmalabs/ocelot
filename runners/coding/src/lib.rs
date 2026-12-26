@@ -12,6 +12,7 @@ use sha2::{Digest, Sha256};
 use similar::TextDiff;
 use source::{Result, Source};
 use std::collections::BTreeMap;
+use substrate_rs::graph::NodeID;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -258,12 +259,73 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
     }
 
     drop(catalog);
+    let prepared = graph.has("seeks").then(|| graph.clone());
+    if let Err(reason) = compose(graph, &mut files, &located) {
+        let Some(mut retry) = prepared else {
+            return Err(reason);
+        };
+        if !retry.reschedule(graph)? {
+            return Err(reason);
+        }
+        // Recompute once from the untouched inputs. An order change can
+        // repair the evidence, never authorise a different program.
+        *graph = retry;
+        let mut original = files
+            .iter()
+            .map(|(&id, &(source, _, crlf))| {
+                (id, (source, source.text.replace("\r\n", "\n"), crlf))
+            })
+            .collect();
+        compose(graph, &mut original, &located)?;
+        if files
+            .iter()
+            .any(|(id, (_, text, _))| original[id].1 != *text)
+        {
+            return Err("reordering the goal would change its proposed source".into());
+        }
+    }
+
+    let mut patch = String::new();
+    let mut revisions = Vec::new();
+    for (path, id) in paths {
+        let (file, text, crlf) = files.remove(&id.0).ok_or("missing revision")?;
+        let next = if crlf {
+            text.replace('\n', "\r\n")
+        } else {
+            text
+        };
+        revisions.push(Revision {
+            path: path.to_owned(),
+            before: sha(&file.text),
+            after: sha(&next),
+            updated: (next != file.text).then(|| next.clone()),
+        });
+        if next == file.text {
+            continue;
+        }
+        let diff = TextDiff::from_lines(&file.text, &next);
+        patch.push_str(
+            &diff
+                .unified_diff()
+                .header(&format!("a/{path}"), &format!("b/{path}"))
+                .to_string(),
+        );
+    }
+    graph.release(&patch, &revisions)?;
+    Ok((patch, revisions))
+}
+
+fn compose(
+    graph: &mut Evidence,
+    files: &mut BTreeMap<u32, (&Snapshot, String, bool)>,
+    located: &[(NodeID, &str)],
+) -> Result<()> {
     // Compose changes in memory, then re-run every constraint on the final
     // snapshot. A later edit cannot silently invalidate an earlier request.
     for verifying in [false, true] {
         if verifying && !located.is_empty() {
-            let catalog = operations::Catalog::parse(&files)?;
-            for &(step, line) in &located {
+            let catalog = operations::Catalog::parse(files)?;
+            for &(step, line) in located {
                 let (_, selector) = catalog.locate(graph, line, true)?;
                 graph.bind_selection(step, selector)?;
             }
@@ -300,32 +362,5 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
         }
     }
 
-    let mut patch = String::new();
-    let mut revisions = Vec::new();
-    for (path, id) in paths {
-        let (file, text, crlf) = files.remove(&id.0).ok_or("missing revision")?;
-        let next = if crlf {
-            text.replace('\n', "\r\n")
-        } else {
-            text
-        };
-        revisions.push(Revision {
-            path: path.to_owned(),
-            before: sha(&file.text),
-            after: sha(&next),
-            updated: (next != file.text).then(|| next.clone()),
-        });
-        if next == file.text {
-            continue;
-        }
-        let diff = TextDiff::from_lines(&file.text, &next);
-        patch.push_str(
-            &diff
-                .unified_diff()
-                .header(&format!("a/{path}"), &format!("b/{path}"))
-                .to_string(),
-        );
-    }
-    graph.release(&patch, &revisions)?;
-    Ok((patch, revisions))
+    Ok(())
 }

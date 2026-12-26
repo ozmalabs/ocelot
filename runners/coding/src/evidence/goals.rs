@@ -121,3 +121,80 @@ impl Evidence {
         Ok(())
     }
 }
+
+impl Evidence {
+    /// On the untouched plan, use the first failed recheck to postpone
+    /// one carried body. A consumer or the end of this goal is a hard
+    /// boundary. Explicit operations have no originating goal.
+    pub(crate) fn reschedule(&mut self, failed: &mut Self) -> Result<bool> {
+        let [current] = failed.related(failed.step, "binds_operands")[..] else {
+            return Ok(false);
+        };
+        let [original] = failed.related(current, "changed_body")[..] else {
+            return Ok(false);
+        };
+        let rechecks = failed.symbols.intern("rechecks");
+        let [step] = failed.graph.in_neighbours(failed.step, Some(rechecks))[..] else {
+            return Ok(false);
+        };
+        let plans = self.symbols.intern("plans");
+        let [goal] = self.graph.in_neighbours(step, Some(plans))[..] else {
+            return Ok(false);
+        };
+        let group = self.related(goal, "plans");
+        let mut chain = self
+            .program()?
+            .into_iter()
+            .map(|(s, _, _)| s)
+            .collect::<Vec<_>>();
+        let start = chain
+            .iter()
+            .position(|s| *s == step)
+            .ok_or("missing goal step")?;
+        let mut end = start;
+        for (i, &other) in chain.iter().enumerate().skip(start + 1) {
+            if !group.contains(&other) || self.related(other, "depends_on_step").contains(&step) {
+                break;
+            }
+            let [read] = failed.related(other, "reads")[..] else {
+                return Ok(false);
+            };
+            if !failed.related(read, "edits").is_empty() {
+                end = i;
+            }
+        }
+        if start == end {
+            return Ok(false);
+        }
+
+        // Retain the original discrepancy and both positions without
+        // retaining the contents of either version of the body.
+        let sha = failed.symbols.intern("sha256");
+        let digest = |id| match failed.graph.node(id).attrs.get(&sha) {
+            Some(Value::Str(v)) => Ok(failed.symbols.resolve(*v)),
+            _ => Err("missing operand digest"),
+        };
+        let repair = self.node(
+            "CodeReschedule",
+            &[
+                ("reason", "changed carried body"),
+                ("before_sha256", digest(original)?),
+                ("recheck_sha256", digest(current)?),
+                ("from", &(start + 1).to_string()),
+                ("to", &(end + 1).to_string()),
+            ],
+        );
+        self.link(goal, "reordered_by", repair)?;
+        self.link(repair, "delays", step)?;
+        self.link(repair, "after_step", chain[end])?;
+        chain[start..=end].rotate_left(1);
+        let next = self.symbols.intern("next_obligation");
+        let edges = self.graph.edges_by_type(next).to_vec();
+        self.graph.delete_edges_batch(&edges);
+        self.step = self.request;
+        for step in chain {
+            self.schedule(step)?;
+        }
+        Ok(true)
+    }
+}

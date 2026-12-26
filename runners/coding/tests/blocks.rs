@@ -794,3 +794,162 @@ fn signatures_must_be_explicit_earlier_local_and_unambiguous() {
         .unwrap()
         .contains("one block lesson for render"));
 }
+
+#[test]
+fn retry_only_a_derived_body_before_rechecking_the_identical_output() {
+    for (path, lang, kind, source, old, new, statement, replacement) in [
+        (
+            "a.py",
+            "python",
+            "block",
+            "def flush():\r\n    if live:\r\n        store()\r\n",
+            "if live:\n    action",
+            "if live and ready:\n    action",
+            "store()",
+            "save()",
+        ),
+        (
+            "b.js",
+            "javascript",
+            "statement_block",
+            "function flush() {\n  if (live) {\n    store();\n  }\n}\n",
+            "if (live) { action; }",
+            "if (live && ready) { action; }",
+            "store();",
+            "save();",
+        ),
+        (
+            "c.rs",
+            "rust",
+            "block",
+            "fn flush() {\n  if live {\n    store();\n  }\n}\n",
+            "if live { action; }",
+            "if live && ready { action; }",
+            "store();",
+            "save();",
+        ),
+    ] {
+        let outer = teach(
+            "frame",
+            json!({"language":lang,"before":old,"after":new,"carry":{"action":kind}}),
+        );
+        let inner = teach(
+            "send",
+            json!({"language":lang,"before":statement,"after":replacement}),
+        );
+        let lessons = format!("{outer}\n{inner}");
+        let request = format!("{lessons}\nAchieve frame and send in flush.");
+        let expected = source
+            .replace(
+                "live",
+                if lang == "python" {
+                    "live and ready"
+                } else {
+                    "live && ready"
+                },
+            )
+            .replace("store", "save");
+        change(path, source, &request, &expected);
+        let graph = run(path, source, &request).native_graph;
+        let nodes = graph["nodes"].as_array().unwrap();
+        let repair = nodes
+            .iter()
+            .find(|n| n["type"] == "CodeReschedule")
+            .unwrap();
+        assert_eq!(repair["attrs"]["from"], "1");
+        assert_eq!(repair["attrs"]["to"], "2");
+        assert_ne!(
+            repair["attrs"]["before_sha256"],
+            repair["attrs"]["recheck_sha256"]
+        );
+        assert_eq!(
+            nodes.iter().filter(|n| n["type"] == "CodeProposal").count(),
+            1
+        );
+        let manual = format!("{lessons}\nApply send in flush.\nApply frame in flush.");
+        change(path, source, &manual, &expected);
+        for steps in [
+            "Apply frame in flush.\nApply send in flush.",
+            "Achieve frame in flush.\nAchieve send in flush.",
+            "Achieve frame in flush.\nApply send in flush.",
+        ] {
+            let first = format!("{lessons}\n{steps}");
+            reject(path, source, &first, "changed the captured operands");
+            assert!(!run(path, source, &first)
+                .native_graph
+                .to_string()
+                .contains("CodeReschedule"));
+        }
+    }
+}
+
+#[test]
+fn a_carried_body_cannot_move_past_its_consumer_or_hide_a_rebound_name() {
+    let outer = teach(
+        "frame",
+        json!({"language":"python",
+        "before":"if enabled:\n    work", "after":"switch = enabled\nif switch:\n    work",
+        "carry":{"work":"block"}}),
+    );
+    let inner = teach(
+        "send",
+        json!({"language":"python","before":"store()","after":"save(flag)",
+        "inputs":{"flag":"frame.switch"}}),
+    );
+    let source = "def flush():\n    if enabled:\n        store()\n";
+    let request = format!("{outer}\n{inner}\nAchieve send in flush.");
+    reject("m.py", source, &request, "changed the captured operands");
+    assert!(!run("m.py", source, &request)
+        .native_graph
+        .to_string()
+        .contains("CodeReschedule"));
+
+    let outer = teach(
+        "frame",
+        json!({"language":"python",
+        "before":"if enabled:\n    work", "after":"if enabled and ready:\n    work",
+        "vary":["enabled"], "carry":{"work":"block"}}),
+    );
+    let inner = teach(
+        "redirect",
+        json!({"language":"python",
+        "before":"if enabled and ready:\n    store()", "after":"if other and ready:\n    save()"}),
+    );
+    let request = format!("{outer}\n{inner}\nAchieve frame and redirect in flush.");
+    reject("m.py", source, &request, "changed the captured operands");
+    assert!(!run("m.py", source, &request)
+        .native_graph
+        .to_string()
+        .contains("CodeReschedule"));
+}
+
+#[test]
+fn a_second_unresolved_body_change_ends_the_search_without_a_partial_patch() {
+    let mut lessons = Vec::new();
+    for (test, call) in [("live", "store"), ("waiting", "send")] {
+        lessons.push(teach(test,json!({"language":"python",
+            "before":format!("if {test}:\n    work"),"after":format!("if {test} and ready:\n    work"),
+            "carry":{"work":"block"}})));
+        lessons.push(teach(
+            call,
+            json!({"language":"python","before":format!("{call}()"),
+            "after":format!("{call}(True)")}),
+        ));
+    }
+    let request = format!(
+        "{}\nAchieve live and waiting and store and send in flush.",
+        lessons.join("\n")
+    );
+    let source = "def flush():\n    if live:\n        store()\n    if waiting:\n        send()\n";
+    reject("m.py", source, &request, "changed the captured operands");
+    let graph = run("m.py", source, &request).native_graph;
+    assert_eq!(
+        graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|n| n["type"] == "CodeReschedule")
+            .count(),
+        1
+    );
+}
