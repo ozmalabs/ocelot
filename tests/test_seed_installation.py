@@ -614,3 +614,71 @@ def test_can_solver_requires_more_than_an_isolated_rule_name(empty):
         solver_dispatch.ensure_can_native_engine_loaded(empty)
     assert empty.inner.rule_count() == 1
     assert not agent_installs(empty.s, empty.agent)
+
+
+def test_library_resolves_forward_links_and_reuses_grammar_on_restore(empty, tmp_path):
+    from substrate.boot_all import load_seed_library, load_one_seed
+
+    write_seed(tmp_path, "child", parent_mt="parent",
+               concepts=[{"name": "parent"}, {"name": "learner"}],
+               relations=[{"src": "learner", "edge": "uses", "tgt": "tool"}])
+    write_seed(tmp_path, "parent", concepts=[{"name": "tool"}])
+    worlds = load_seed_library(empty.s, ["child", "parent", "child"], seed_dir=tmp_path)
+    assert empty.s.neighbours(worlds["child"], "genlMt") == [worlds["parent"]]
+    assert empty.s.neighbours(empty._concept_by_name("learner"), "uses") == [
+        empty._concept_by_name("tool")]
+    grammar = empty.inner.grammar_to_json()
+    assert len(grammar["productions"]) == 4
+    counts = empty.s.node_count(), empty.s.edge_count()
+    path = tmp_path / "library"
+    empty.save(path)
+    restored = WorldAdapter.load(path)
+    try:
+        for sid, mt in worlds.items():
+            assert load_one_seed(restored.s, sid, tmp_path) == mt
+        assert (restored.s.node_count(), restored.s.edge_count()) == counts
+        assert restored.inner.grammar_to_json() == grammar
+    finally:
+        restored.close()
+
+
+def test_coding_library_installs_once_including_the_agent_bridge(empty, tmp_path):
+    from domains.code_writing_cortex import CodeWritingCortex
+    from substrate.seed_installation import rule_slot_owners
+
+    def install(world):
+        cortex = CodeWritingCortex(world.s, agent=world).install()
+        theories = {world.s.node(n)["attrs"]["name"]: n for n in
+                    world.s.neighbours(cortex.cortex_nid, "owns_microtheory")}
+        for child, parent in (("neural_networks", "machine_learning"),
+                              ("video_coding_theory", "compilers")):
+            assert world.inner.has_edge(theories[child], "genlMt", theories[parent])
+        names = world.inner.rule_names()
+        assert names == ["bridge_concern_to_target"]
+        assert rule_slot_owners(world.s, names) == {0: "concern_to_target_bridge"}
+        grammar = world.inner.grammar_to_json()
+        rules = [json.dumps(p, sort_keys=True) for p in grammar["productions"]]
+        assert len(rules) == len(set(rules))
+        return world.s.node_count(), world.s.edge_count(), names, grammar
+
+    initial = install(empty)
+    assert install(empty) == initial
+    path = tmp_path / "cortex"
+    empty.save(path)
+    restored = WorldAdapter.load(path)
+    try:
+        assert install(restored) == initial
+    finally:
+        restored.close()
+
+
+def test_coding_library_rejects_an_unrelated_rule_with_the_bridge_name(empty):
+    from domains.code_writing_cortex import CodeWritingCortex
+
+    empty.inner.add_rule({"name": "bridge_concern_to_target",
+                          "match": [["x", "unrelated", "y"]],
+                          "effects": [["add_edge", "x", "untouched", "y"]]})
+    with pytest.raises(ValueError, match="incomplete or conflicting"):
+        CodeWritingCortex(empty.s, agent=empty)._ensure_bridge()
+    assert empty.inner.rule_count() == 1
+    assert not agent_installs(empty.s, empty.agent)

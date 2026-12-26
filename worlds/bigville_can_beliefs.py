@@ -116,27 +116,12 @@ def install_productions(s) -> None:
     ``seeds/bigville_can_beliefs.json`` declares as data, mechanically (same
     shape as ``tests/test_can_ops.py``'s own ``_fresh_substrate`` fixture --
     this is data application, not a new decision)."""
-    native = getattr(s, "_inner", s)
-    existing = {
-        (p["src"]["type"], p["edge_type"], p["tgt"]["type"])
-        for p in native.grammar_to_json()["productions"]
-        if p.get("provenance") == "bigville_can_beliefs" and p.get("where") is None
-    }
-    for src_t, et, tgt_t in (
-        ("Resident", "has_belief_mt", "Microtheory"),
-        ("Microtheory", "has_concept", "Concept"),
-        ("Concept", "causal_influence", "Concept"),
-    ):
-        if (src_t, et, tgt_t) in existing:
-            continue
-        s.add_production({
-            "src": {"type": src_t, "var": "src"},
-            "edge_type": et,
-            "tgt": {"type": tgt_t, "var": "tgt"},
-            "where": None,
-            "weight": {"type": "Lit", "value": 1.0},
-            "provenance": "bigville_can_beliefs",
-        })
+    from substrate.seed_installation import ensure_link_grammar
+    ensure_link_grammar(s, (
+        ("Resident", "has_belief_mt", "Microtheory", "bigville_can_beliefs"),
+        ("Microtheory", "has_concept", "Concept", "bigville_can_beliefs"),
+        ("Concept", "causal_influence", "Concept", "bigville_can_beliefs"),
+    ))
 
 
 def build_resident_can_mt(s, resident: dict, res_gain: float = 1.0,

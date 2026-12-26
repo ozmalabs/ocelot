@@ -2401,28 +2401,22 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
     builder produced, straight from the seed JSON. Idempotent by Mt name. Callers
     that did ``mt = install_X_seed(s)`` become ``mt = load_one_seed(s, "X")`` —
     and the builder Python can then be burned."""
+    return load_seed_library(substrate, (seed_id,), seed_dir=seed_dir)[seed_id]
+
+
+def load_seed_library(substrate, seed_ids, seed_dir=None):
+    """Share a typed node index and resolve forward references across a library."""
+    from substrate.seed_installation import ensure_link_grammar
+
     seed_dir = str(seed_dir or SEED_DIR)
-    with open(os.path.join(seed_dir, f"{seed_id}.json")) as f:
-        d = json.load(f)
-    for _et, _tgt in (("has_concept", "Concept"), ("has_rule", "Rule"),
-                      ("genlMt", "Microtheory")):
-        try:
-            substrate.add_production({"src": {"type": "Microtheory", "var": "s"},
-                                      "edge_type": _et, "tgt": {"type": _tgt, "var": "t"},
-                                      "where": None, "weight": {"type": "Lit", "value": 1.0},
-                                      "provenance": "load_one_seed"})
-        except Exception:
-            pass
-    mt = d.get("microtheory")
-    if isinstance(mt, dict) and mt.get("name"):
-        mt_name = mt["name"]
-        mt_attrs = {k: v for k, v in mt.items() if isinstance(v, (str, int, float, bool))}
-    elif isinstance(mt, str) and mt:
-        mt_name, mt_attrs = mt, {"name": mt}
-    else:
-        mt_name = d.get("id") or seed_id
-        mt_attrs = {"name": mt_name, "version": d.get("version", ""),
-                    "description": d.get("description", ""), "origin": mt_name}
+    manifests = {}
+    for sid in dict.fromkeys(seed_ids):
+        if not isinstance(sid, str) or not sid or "/" in sid or "\\" in sid:
+            raise ValueError(f"invalid library seed id {sid!r}")
+        with open(os.path.join(seed_dir, f"{sid}.json")) as f:
+            manifests[sid] = json.load(f)
+    if not manifests:
+        return {}
 
     # Names can denote both a concept and a microtheory. Use the declared
     # type for installation and inheritance even if another type came first.
@@ -2464,7 +2458,8 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
                 return ex
             nid = substrate.add_node(node_type, attrs)
             typed[(node_type, nm)] = nid
-            name2id[nm], name2type[nm] = nid, node_type
+            name2id.setdefault(nm, nid)
+            name2type.setdefault(nm, node_type)
             return nid
         key = (node_type, _sig(attrs))
         if key in nameless:
@@ -2473,61 +2468,70 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
         nameless[key] = nid
         return nid
 
-    def _edge(src_id, edge_type, tgt_id, src_t=None, tgt_t=None):
-        if src_t and tgt_t:
-            try:
-                substrate.add_production({"src": {"type": src_t, "var": "s"},
-                                          "edge_type": edge_type, "tgt": {"type": tgt_t, "var": "t"},
-                                          "where": None, "weight": {"type": "Lit", "value": 1.0},
-                                          "provenance": "load_one_seed:edge"})
-            except Exception:
-                pass
-        try:
-            if substrate.has_edge(src_id, edge_type, tgt_id):   # idempotent
-                return
-        except Exception:
-            pass
-        try:
-            substrate.add_edge(src_id, edge_type, tgt_id, None)
-        except Exception:
-            pass
+    # A grammar production licenses every edge of its type. Do not
+    # register another production for each concept, rule or repeated load.
+    grammar = {
+        ("Microtheory", "has_concept", "Concept"): "load_one_seed",
+        ("Microtheory", "has_rule", "Rule"): "load_one_seed",
+        ("Microtheory", "genlMt", "Microtheory"): "load_one_seed",
+    }
+    edges = []
 
-    mt_attrs.setdefault("name", mt_name)
-    mt_id = _node("Microtheory", mt_attrs)
+    def _edge(src_id, edge_type, tgt_id, src_t, tgt_t):
+        grammar.setdefault((src_t, edge_type, tgt_t), "load_one_seed:edge")
+        edges.append((src_id, edge_type, tgt_id))
 
-    for c in (d.get("concepts") or []):
-        if not isinstance(c, dict) or not c.get("name"):
-            continue
-        defn = c.get("definition")
-        cattrs = {"name": c["name"], "definition": defn if isinstance(defn, str) else "",
-                  "domain": c.get("domain", "")}
-        for k in ("why", "category", "term", "origin"):
-            if isinstance(c.get(k), (str, int, float, bool)):
-                cattrs[k] = c[k]
-        cid = _node("Concept", cattrs)
-        _edge(mt_id, "has_concept", cid, "Microtheory", "Concept")
-    for r in (d.get("rules") or []):
-        if not isinstance(r, dict) or not r.get("name"):
-            continue
-        rid = _node("Rule", _carry(r))
-        _edge(mt_id, "has_rule", rid, "Microtheory", "Rule")
-    # extra_nodes: arbitrary typed nodes (DesignPattern / CodeTarget /
-    # DesignExclusion / ...), named OR nameless, with ALL attrs incl nested-list
-    # weight matrices — reproduced idempotently.
-    for en in (d.get("extra_nodes") or []):
-        if not isinstance(en, dict) or not en.get("type"):
-            continue
-        _node(en["type"], _carry(en, drop=("type",)))
+    library, relations = {}, []
+    for seed_id, d in manifests.items():
+        mt = d.get("microtheory")
+        if isinstance(mt, dict) and mt.get("name"):
+            mt_name = mt["name"]
+            mt_attrs = {k: v for k, v in mt.items() if isinstance(v, (str, int, float, bool))}
+        elif isinstance(mt, str) and mt:
+            mt_name, mt_attrs = mt, {"name": mt}
+        else:
+            mt_name = d.get("id") or seed_id
+            mt_attrs = {"name": mt_name, "version": d.get("version", ""),
+                        "description": d.get("description", ""), "origin": mt_name}
 
-    # parent(s) + relations -> name-based edges (genlMt to compiler_theory /
-    # code_authoring / neural_networks, built_from, ...).
-    rels = list(d.get("relations") or [])
-    parent = (mt.get("parent") if isinstance(mt, dict) else None) \
-        or d.get("parent_mt") or d.get("parent")
-    for p in ([parent] if isinstance(parent, str) else (parent or [])):
-        if p:
-            rels.append({"src": mt_name, "edge": "genlMt", "tgt": p})
-    for rel in rels:
+        mt_attrs.setdefault("name", mt_name)
+        mt_id = _node("Microtheory", mt_attrs)
+
+        for c in (d.get("concepts") or []):
+            if not isinstance(c, dict) or not c.get("name"):
+                continue
+            defn = c.get("definition")
+            cattrs = {"name": c["name"], "definition": defn if isinstance(defn, str) else "",
+                      "domain": c.get("domain", "")}
+            for k in ("why", "category", "term", "origin"):
+                if isinstance(c.get(k), (str, int, float, bool)):
+                    cattrs[k] = c[k]
+            cid = _node("Concept", cattrs)
+            _edge(mt_id, "has_concept", cid, "Microtheory", "Concept")
+        for r in (d.get("rules") or []):
+            if not isinstance(r, dict) or not r.get("name"):
+                continue
+            rid = _node("Rule", _carry(r))
+            _edge(mt_id, "has_rule", rid, "Microtheory", "Rule")
+        # extra_nodes: arbitrary typed nodes (DesignPattern / CodeTarget /
+        # DesignExclusion / ...), named OR nameless, with ALL attrs incl nested-list
+        # weight matrices — reproduced idempotently.
+        for en in (d.get("extra_nodes") or []):
+            if not isinstance(en, dict) or not en.get("type"):
+                continue
+            _node(en["type"], _carry(en, drop=("type",)))
+
+        # parent(s) + relations -> name-based edges (genlMt to compiler_theory /
+        # code_authoring / neural_networks, built_from, ...).
+        rels = list(d.get("relations") or [])
+        parent = (mt.get("parent") if isinstance(mt, dict) else None) \
+            or d.get("parent_mt") or d.get("parent")
+        for p in ([parent] if isinstance(parent, str) else (parent or [])):
+            if p:
+                rels.append({"src": mt_name, "edge": "genlMt", "tgt": p})
+        library[seed_id] = mt_id
+        relations.extend(rels)
+    for rel in relations:
         if not (isinstance(rel, dict) and rel.get("src") and rel.get("edge") and rel.get("tgt")):
             continue
         if rel["edge"] == "genlMt":
@@ -2540,4 +2544,10 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
         if sidn is None or tidn is None:
             continue
         _edge(sidn, rel["edge"], tidn, name2type.get(rel["src"]), name2type.get(rel["tgt"]))
-    return mt_id
+
+    ensure_link_grammar(substrate, ((*triple, origin) for triple, origin in grammar.items()),
+                        variables=("s", "t"))
+    for src, et, tgt in edges:
+        if not substrate.has_edge(src, et, tgt):
+            substrate.add_edge(src, et, tgt, None)
+    return library

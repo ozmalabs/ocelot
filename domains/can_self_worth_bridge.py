@@ -413,9 +413,8 @@ def read_relative_self_worth(inner, domain_concept) -> float:
 def _ensure_provider(inner, sid, agent=None) -> bool:
     """Share the opt-in CAN providers across direct graphs and adapters."""
     from substrate.boot_core import ensure_native_seeds, native_seed_record
-    from substrate.rule_ir import rules_semantically_equal
     from substrate.seed_loader import manifest_for
-    from substrate.seed_installation import rule_names
+    from substrate.seed_installation import matching_rule_set
 
     if agent is None:
         roots = [n for n in inner.nodes("Agent") if not inner.node(n)["attrs"].get("is_class")]
@@ -426,13 +425,7 @@ def _ensure_provider(inner, sid, agent=None) -> bool:
 
     # Older standalone solver graphs and some simulations install rules
     # directly. A shared name alone cannot vouch for an entire provider.
-    expected = {r["name"]: r for r in manifest_for(sid).get("rules", ())}
-    if expected.keys() & set(rule_names(inner)):
-        active = inner.export_rules_named(list(expected))
-        if (len(active) != len(expected)
-                or {r["name"] for _, r in active} != expected.keys()
-                or not all(rules_semantically_equal(expected[r["name"]], r) for _, r in active)):
-            raise ValueError(f"incomplete or conflicting CAN provider {sid}")
+    if matching_rule_set(inner, manifest_for(sid)):
         return False
 
     # CAN entry points load these engine rules on demand without importing

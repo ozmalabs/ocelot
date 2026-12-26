@@ -99,6 +99,45 @@ def active_rule_slots(native, names):
             if rule.get("active", True) and rule.get("name") in names]
 
 
+def matching_rule_set(native, manifest) -> bool:
+    """Accept a direct install only if every named rule still matches."""
+    from substrate.rule_ir import rules_semantically_equal
+
+    declared = manifest["rules"]
+    expected = {r["name"]: r for r in declared}
+    if not expected or len(expected) != len(declared):
+        raise ValueError(f"empty or ambiguous rule set in {manifest['id']}")
+    if expected.keys().isdisjoint(rule_names(native)):
+        return False
+    active = active_rule_slots(native, expected)
+    if (len(active) != len(expected)
+            or {r["name"] for _, r in active} != expected.keys()
+            or not all(rules_semantically_equal(expected[r["name"]], r) for _, r in active)):
+        raise ValueError(f"incomplete or conflicting rules for {manifest['id']}")
+    return True
+
+
+def ensure_link_grammar(s, links, *, variables=("src", "tgt")):
+    """Declare each unguarded type relation once per source, including on restore."""
+    native = getattr(s, "_inner", s)
+    existing = {
+        (p["src"]["type"], p["edge_type"], p["tgt"]["type"], p.get("provenance"))
+        for p in native.grammar_to_json()["productions"]
+        if p.get("where") is None and p.get("weight") in (None, {"type": "Lit", "value": 1.0})
+    }
+    for src, edge, tgt, source in links:
+        key = src, edge, tgt, source
+        if key in existing:
+            continue
+        s.add_production({
+            "src": {"type": src, "var": variables[0]},
+            "edge_type": edge, "tgt": {"type": tgt, "var": variables[1]},
+            "where": None, "weight": {"type": "Lit", "value": 1.0},
+            "provenance": source,
+        })
+        existing.add(key)
+
+
 def rule_slot_owners(s, rules) -> dict:
     """Map dense native slots to their actual provider, even for shared names.
 
