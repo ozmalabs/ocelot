@@ -1,0 +1,81 @@
+{
+  "schema": "ocelot.arrival_checks.v1",
+  "phase": "propose",
+  "editor": "23c00e6c3584ed3319ca91f118fb3fd3b7479e75",
+  "driver_sha256": "871fd7d6cef41e7a78f786862c30b12268e44f23d261e8a2bb0d5927a9541894",
+  "subjects_sha256": "b1849a0acffd6a0e389c7efdb947b01bbc2b4223f566072829a1bd5133975ac2",
+  "engine_sha256": "65668efdbf23cb91b8954b5343ebb64ee52a6b9db95418e3eceb875dac561d42",
+  "cases": [
+    {
+      "contract": {
+        "id": "cache-traffic",
+        "repo": "ozma-sdk",
+        "prefix": "2cbd663d",
+        "path": "python/ozma_sdk/ozmapack.py",
+        "support": [
+          "python/ozma_sdk"
+        ],
+        "tests": [
+          "conformance/suites/python/test_ozmapack_cache.py",
+          "conformance/suites/python/test_ozmapack_cache_traffic.py"
+        ],
+        "scope": "Per-handle byte counters for exact provider bytes and valid cached leaf reads. Excludes preparing missing pieces and recovery budgets.",
+        "commit": "2cbd663de9bc7a1fe59cf932258a979a23b4da38",
+        "parent": "4da2408ffb01ef791ccf3eaa1730127eae3c3a04",
+        "ticket": "Prepare missing OzmaPack pieces, expose cache byte totals and test recovery budgets",
+        "corpus_sha256": "92139d80a1f16af069ea1a26c6cf5501c9b6b07b82cbc9c3fc36786138a79891"
+      },
+      "attempts": [
+        {
+          "status": "proposed",
+          "reason": null,
+          "corpus_sha256": "92139d80a1f16af069ea1a26c6cf5501c9b6b07b82cbc9c3fc36786138a79891",
+          "changed": [
+            "python/ozma_sdk/ozmapack.py"
+          ],
+          "patch_sha256": "c279be52c7f66255b8af70abfc69d295b479051bfabc7e93acaea82e20010253",
+          "plan": "cache-traffic.1.json",
+          "plan_sha256": "bebca0c574b33397b8f65d4a94a5d261c3549e7df2af6b40520bcd9d9b94c74a",
+          "instruction_bytes": 1456,
+          "repeated": "already_satisfied",
+          "patch": "--- a/python/ozma_sdk/ozmapack.py\n+++ b/python/ozma_sdk/ozmapack.py\n@@ -90,6 +90,8 @@\n         self.limit = max_bytes\n         self.entries = OrderedDict()\n         self.used = 0\n+        self.provider_bytes = 0\n+        self.cached_leaf_bytes = 0\n         self.busy = False\n         self.counts = dict(hits=0, misses=0, bypasses=0, fetches=0, admissions=0, evictions=0, errors=0)\n \n@@ -128,12 +130,15 @@\n                     raise ValueError('corrupt cached leaf')\n                 self.entries.move_to_end(key)\n                 self.counts['hits'] += 1\n+                self.cached_leaf_bytes += len(raw)\n                 return raw\n             if allow_cache and not eligible:\n                 self.discard(key)\n             self.counts['misses' if eligible else 'bypasses'] += 1\n             self.counts['fetches'] += 1\n             raw = origin(key)\n+            if type(raw) is bytes:\n+                self.provider_bytes += len(raw)\n             _require(type(raw) is bytes and len(raw) <= CHUNK, 'invalid shared block')\n             if height:\n                 return raw  # The caller validates branch structure; never retain it.\n@@ -471,6 +476,13 @@\n     def block_cache_info(self):\n         \"\"\"Snapshot of counters and resident leaf IDs from least to most recently used.\"\"\"\n         return self._thin_cache.info() if self._thin_cache is not None else None\n+    \n+    def block_cache_traffic(self):\n+        \"\"\"Return lifetime bytes received from the provider and served from cache.\"\"\"\n+        if self._thin_cache is None:\n+            return None\n+        return dict(provider_bytes=self._thin_cache.provider_bytes,\n+                    cached_leaf_bytes=self._thin_cache.cached_leaf_bytes)\n \n     def evict_block(self, key):\n         \"\"\"Drop one cached leaf, returning whether it was resident.\"\"\"\n",
+          "after": "eb61f18a738f1368a3e409b349b0097d4253cd678e0c63437819eb2ac64d9a01"
+        }
+      ]
+    },
+    {
+      "contract": {
+        "id": "playback-lifecycle",
+        "repo": "ozma",
+        "prefix": "ffdf465e",
+        "path": "scripts/check_library_instrumentation.py",
+        "support": [],
+        "tests": [
+          "tests/unit/test_library_instrumentation.py"
+        ],
+        "scope": "Synthetic lifecycle transcript acceptance and rejection in the existing Python CLI. Excludes Kotlin, Android device operation and shell orchestration.",
+        "commit": "ffdf465e2485833d2c7a25fb76a58f95d1ac72bf",
+        "parent": "7848477838b9b256d4094540e8c8fd4f10dcd710",
+        "ticket": "Check Android playback pause under cover and restoration after activity recreation",
+        "corpus_sha256": "4815cbc7a604f1f47bff3f9e7ed68c859b657ce655dceb68d58a08e4a87b782b"
+      },
+      "attempts": [
+        {
+          "status": "proposed",
+          "reason": null,
+          "corpus_sha256": "4815cbc7a604f1f47bff3f9e7ed68c859b657ce655dceb68d58a08e4a87b782b",
+          "changed": [
+            "scripts/check_library_instrumentation.py"
+          ],
+          "patch_sha256": "147f15b66fe0d30525f8fb3f027c50fe9f1e53bda3f996b2d61102ecd016f400",
+          "plan": "playback-lifecycle.1.json",
+          "plan_sha256": "a899982dd9f493cb0459e0e5e68d981124a90b3e8c4771e17c72739ad7970ef1",
+          "instruction_bytes": 3487,
+          "repeated": "already_satisfied",
+          "patch": "--- a/scripts/check_library_instrumentation.py\n+++ b/scripts/check_library_instrumentation.py\n@@ -63,8 +63,37 @@\n     if min(pixels, pixels2) < 40 or width < 15 or width2 * 2 <= width * 3:\n         raise ValueError('missing or unchanged subtitle glyphs')\n \n+def verify_lifecycle(value: bytes) -> None:\n+    timeline = re.fullmatch(\n+        rb'before=(\\d+(?:,\\d+){4});pause=(\\d+,\\d+,\\d+);return=(\\d+(?:,\\d+){4});'\n+        rb'restore=(\\d+(?:,\\d+){3});resumed=(\\d+(?:,\\d+){4});'\n+        rb'green=(\\d+(?:,\\d+){4});blue=(\\d+(?:,\\d+){4});stop=ok;release=ok', value)\n+    if not timeline:\n+        raise ValueError('malformed lifecycle evidence')\n+    start, interval, back, saved, resumed, green_frame, blue_frame = timeline.groups()\n+    paused_at, covered, delay = map(int, interval.split(b','))\n+    position, parcel, sought, landed = map(int, saved.split(b','))\n+    if not (delay >= 600 and abs(covered - paused_at) <= 120):\n+        raise ValueError('playback advanced while covered')\n+    if not (position == parcel and abs(sought - position) <= 120 and abs(landed - position) <= 120):\n+        raise ValueError('incorrect restored position')\n+    frames = ((start, 0, 500, paused_at), (back, 0, max(paused_at, covered) + 150, position),\n+              (resumed, 0, max(position, landed) + 150, 3950),\n+              (green_frame, 1, 6200, 7700), (blue_frame, 2, 8300, 11500))\n+    previous_count = 1\n+    for stage_id, (frame, component, lo, hi) in enumerate(frames):\n+        moment, count, *colors = map(int, frame.split(b','))\n+        if stage_id == 2:\n+            previous_count = 1\n+        peak = colors.pop(component)\n+        if not (lo <= moment <= hi and count > previous_count and 90 <= peak <= 255\n+                and peak >= max(colors) + 60):\n+            raise ValueError('invalid lifecycle frame timing, update count or color')\n+        previous_count = count\n+\n def verify(output: bytes, exit_code: int, *, video: bool = False, audio: bool = False,\n-           subtitle: bool = False) -> None:\n+           subtitle: bool = False,\n+           lifecycle=False) -> None:\n     \"\"\"Require a completed producer and exactly the harness's final bundle and code.\"\"\"\n     if exit_code != 0:\n         raise ValueError(f\"instrumentation command exited with status {exit_code}\")\n@@ -74,6 +103,8 @@\n         pending = {b'audio', b'evidence'}\n     if subtitle:\n         pending = {b'subtitle', b'evidence'}\n+    if lifecycle:\n+        pending = {b'lifecycle', b'evidence'}\n     finished = False\n     for number, line in enumerate(output.replace(b\"\\r\\n\", b\"\\n\").split(b\"\\n\"), 1):\n         if not line:\n@@ -94,7 +125,9 @@\n         if key not in pending:\n             raise ValueError(f\"duplicate or unknown result at line {number}\")\n         if key == b'evidence':\n-            if subtitle:\n+            if lifecycle:\n+                verify_lifecycle(value)\n+            elif subtitle:\n                 verify_subtitle(value)\n             elif audio:\n                 verify_audio(value)\n@@ -117,13 +150,18 @@\n     mode.add_argument('--video', action='store_true')\n     mode.add_argument('--audio', action='store_true')\n     mode.add_argument('--subtitle', action='store_true')\n+    mode.add_argument('--lifecycle', action='store_true')\n     args = parser.parse_args()\n     try:\n-        verify(sys.stdin.buffer.read(), args.exit_code, video=args.video, audio=args.audio, subtitle=args.subtitle)\n+        verify(sys.stdin.buffer.read(), args.exit_code, video=args.video, audio=args.audio,\n+               subtitle=args.subtitle, lifecycle=args.lifecycle)\n     except ValueError as error:\n         print(f\"LibraryInstrumentation: {error}\", file=sys.stderr)\n         return 1\n-    print('SubtitleInstrumentation: visible cues and deselection passed' if args.subtitle else\n+    if args.lifecycle:\n+        print('LifecycleInstrumentation: pause, resume and restoration passed')\n+    else:\n+        print('SubtitleInstrumentation: visible cues and deselection passed' if args.subtitle else\n           'AudioInstrumentation: track selection and seek passed' if args.audio else\n           'VideoInstrumentation: decoded frames and controls passed' if args.video else\n           'LibraryInstrumentation: 360dp and 840dp passed; finish code -1')\n",
+          "after": "6151e68b007661e7bd92163da660c77817fbc6af5b12c26c4d4b067a3045ca12"
+        }
+      ]
+    }
+  ]
+}
