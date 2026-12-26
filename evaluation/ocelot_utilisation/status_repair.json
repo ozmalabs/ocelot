@@ -1,0 +1,177 @@
+{
+  "schema": "ocelot.status_repair.v1",
+  "scope": "Two injected argument omissions in one known SDK implementation. The evaluator supplies the file, handler, expected notice, HTTP status and three instrumented observations. No independent ticket credit.",
+  "revision": "6ffbfac4c4e4b9fbbfff4932a6c1ae3d8e1605d2",
+  "tracked_changes": false,
+  "engine": {
+    "binary_sha256": "32bf0cb127ad30b3bce913b41bcc3264a3c0257e7d6c3ede7db19b23b22fa9e1",
+    "source_sha256": "abdf98041b7624d497d9c2eafb1772999f489b9eb93bf85c8c38fe6869d05ffe"
+  },
+  "editor_sha256": "9fb27b0becb6b90e658fde5631df74668222b246df97c6d55e51f9f6eeb3fd73",
+  "fixture": {
+    "repo": "ozma-sdk",
+    "commit": "ce9eed1aea5e63f32aa0b11e97949c0d1aed7953",
+    "path": "python/ozma_sdk/delivery_assets/suite.js",
+    "tests": "conformance/suites/python/test_linked_reading_denial.py"
+  },
+  "trials": [
+    {
+      "first_missing_at": "sender",
+      "chromium": "159.0.8154.6",
+      "before": {
+        "notice": "Access to linked values was denied.",
+        "source_sha256": "bbd74ab22d692f4b41dce29d8c91dcd8adfdd605f3c0082972a6f3d07a061052",
+        "observations": [
+          {
+            "status": 403,
+            "flags": [
+              false,
+              false
+            ],
+            "text": ""
+          },
+          {
+            "status": 404,
+            "flags": [
+              false,
+              false
+            ],
+            "text": ""
+          },
+          {
+            "status": 503,
+            "flags": [
+              false,
+              false
+            ],
+            "text": ""
+          }
+        ]
+      },
+      "after": [
+        {
+          "status": 403,
+          "flags": [
+            true,
+            true
+          ],
+          "text": "Access to linked values was denied."
+        },
+        {
+          "status": 404,
+          "flags": [
+            false,
+            false
+          ],
+          "text": ""
+        },
+        {
+          "status": 503,
+          "flags": [
+            false,
+            false
+          ],
+          "text": ""
+        }
+      ],
+      "parent": {
+        "passed": [],
+        "failed": [
+          "conformance.suites.python.test_linked_reading_denial::test_linked_reading_denial"
+        ]
+      },
+      "candidate": {
+        "passed": [
+          "conformance.suites.python.test_linked_reading_denial::test_linked_reading_denial"
+        ],
+        "failed": []
+      },
+      "suite_sha256": "02d5780a86810c46f3c34452c753350a657195772584eea8ff9e5820f96ab3f0",
+      "restored_sha256": "ae04729afd93d8f39ca3cd60264fb07e0ec5fdb3bd42b82e772927615a0f205b",
+      "exact": true,
+      "assessment": "improved",
+      "replayed": true,
+      "idempotent": true,
+      "refused_stale": true
+    },
+    {
+      "first_missing_at": "renderer",
+      "chromium": "159.0.8154.6",
+      "before": {
+        "notice": "Access to linked values was denied.",
+        "source_sha256": "8112f022e089593f6ac98db680d5aa4fae6cc12aec423246894b76584e0696a9",
+        "observations": [
+          {
+            "status": 403,
+            "flags": [
+              true,
+              false
+            ],
+            "text": ""
+          },
+          {
+            "status": 404,
+            "flags": [
+              false,
+              false
+            ],
+            "text": ""
+          },
+          {
+            "status": 503,
+            "flags": [
+              false,
+              false
+            ],
+            "text": ""
+          }
+        ]
+      },
+      "after": [
+        {
+          "status": 403,
+          "flags": [
+            true,
+            true
+          ],
+          "text": "Access to linked values was denied."
+        },
+        {
+          "status": 404,
+          "flags": [
+            false,
+            false
+          ],
+          "text": ""
+        },
+        {
+          "status": 503,
+          "flags": [
+            false,
+            false
+          ],
+          "text": ""
+        }
+      ],
+      "parent": {
+        "passed": [],
+        "failed": [
+          "conformance.suites.python.test_linked_reading_denial::test_linked_reading_denial"
+        ]
+      },
+      "candidate": {
+        "passed": [
+          "conformance.suites.python.test_linked_reading_denial::test_linked_reading_denial"
+        ],
+        "failed": []
+      },
+      "suite_sha256": "02d5780a86810c46f3c34452c753350a657195772584eea8ff9e5820f96ab3f0",
+      "restored_sha256": "ae04729afd93d8f39ca3cd60264fb07e0ec5fdb3bd42b82e772927615a0f205b",
+      "exact": true,
+      "assessment": "improved",
+      "replayed": true,
+      "idempotent": true,
+      "refused_stale": true
+    }
+  ]
+}

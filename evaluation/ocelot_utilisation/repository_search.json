@@ -1,0 +1,332 @@
+{
+  "schema": "ocelot.agent_discovery.v1",
+  "scope": "Known development cases. Exact matches use the prior instructed output hashes. One additional scope was supplied after seeing the refusal. Replay uses the selected files only. No behavior checks were run.",
+  "revision": "6ffbfac4c4e4b9fbbfff4932a6c1ae3d8e1605d2",
+  "tracked_changes": false,
+  "engine": {
+    "binary_sha256": "32bf0cb127ad30b3bce913b41bcc3264a3c0257e7d6c3ede7db19b23b22fa9e1",
+    "source_sha256": "abdf98041b7624d497d9c2eafb1772999f489b9eb93bf85c8c38fe6869d05ffe"
+  },
+  "editor_sha256": "9fb27b0becb6b90e658fde5631df74668222b246df97c6d55e51f9f6eeb3fd73",
+  "baseline": "evaluation/reports/ocelot_coding_discovery_20261226.json",
+  "baseline_sha256": "9463c71b053310660ea16e812dd52bd207374170af121362f18473b2e1d9dda6",
+  "summary": {
+    "subject": {
+      "needs_clarification": 11
+    },
+    "guided": {
+      "exact": 10,
+      "needs_clarification": 1
+    },
+    "scoped": {
+      "exact": 1
+    },
+    "history_restored": 11,
+    "replayed_and_idempotent": 11
+  },
+  "cases": [
+    {
+      "case": "ozagia-status",
+      "repo": "ozagia",
+      "parent": "cea510cbebf00137e25a674945a090dcd32ec318",
+      "files": 1988,
+      "corpus_sha256": "7a7fdc69fb8229b9e7ba4298aede5e05429c207dfa670e018659cbfe6b4aae71",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "reproduced": false,
+        "target_in_leads": false
+      },
+      "guided": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/core/status.py",
+          "src/ozagia/core/status.py"
+        ],
+        "changed": {
+          "src/ozagia/core/status.py": "75ac60886e2514cb053fbce7dd8b6799ab02f20e2a9b37a321cc81d7bd609e64"
+        },
+        "target_in_leads": false
+      },
+      "history_restored": true,
+      "replayed_and_idempotent": true
+    },
+    {
+      "case": "studio-export",
+      "repo": "ozmastudio",
+      "parent": "21a47bdf76cb3ebdb532eb8ab66a94165c550090",
+      "files": 136,
+      "corpus_sha256": "658029368520170331ec09a3979b0283f14614153146e983f0805ebd0b534933",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "reproduced": false,
+        "target_in_leads": true
+      },
+      "guided": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "graph/studio/studio.mjs"
+        ],
+        "changed": {
+          "graph/studio/studio.mjs": "df4fb98981955ec1ef1333e9a6a783d1144291cce4b3bd8a39f4d7e0683b7d2f"
+        },
+        "target_in_leads": true
+      },
+      "history_restored": true,
+      "replayed_and_idempotent": true
+    },
+    {
+      "case": "sdk-denial",
+      "repo": "ozma-sdk",
+      "parent": "0a150e45bfaa6e22143c3b9c777c8b6b2311fba2",
+      "files": 868,
+      "corpus_sha256": "ce30dd40efedaf0e5f4a7d8c57b2019a236590a6422ec91a3ea7c00d0b0d886c",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "reproduced": false,
+        "target_in_leads": true
+      },
+      "guided": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "python/ozma_sdk/delivery_assets/suite.js",
+          "python/ozma_sdk/delivery_assets/suite.js"
+        ],
+        "changed": {
+          "python/ozma_sdk/delivery_assets/suite.js": "c3798598a042e3616bacc6ccdf6243f11f5981a19b7fcf197d47d709fe6a50a5"
+        },
+        "target_in_leads": true
+      },
+      "history_restored": true,
+      "replayed_and_idempotent": true
+    },
+    {
+      "case": "sdk-workflow",
+      "repo": "ozma-sdk",
+      "parent": "336f697f6ed4da615a789aac1112a0226d85ab91",
+      "files": 865,
+      "corpus_sha256": "04355d6357e4cf5eccf081f191c6f2d7dc6dd2f766b9403855ea49075d78e629",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "reproduced": false,
+        "target_in_leads": true
+      },
+      "guided": {
+        "status": "needs_clarification",
+        "reason": "ambiguous source: .github/workflows/authoring.yml, .github/workflows/controller-openapi.yml. Specify In <path>",
+        "reproduced": false,
+        "target_in_leads": true
+      },
+      "history_restored": true,
+      "extra_instruction": "In workflow named \"Live projections\".",
+      "scoped": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          ".github/workflows/live-projections.yml"
+        ],
+        "changed": {
+          ".github/workflows/live-projections.yml": "d2207fae8673dd4556c514258542bdc006b28aea04fdc9270d7c3b8f71d1dc90"
+        },
+        "target_in_leads": true
+      },
+      "replayed_and_idempotent": true
+    },
+    {
+      "case": "os-details",
+      "repo": "ozmaos",
+      "parent": "a27845ecc7f8c1c4bd8b2f990a21b221636ccd72",
+      "files": 350,
+      "corpus_sha256": "222d45e2647f091c1bf2f91ce88eb534d44768190b65e989b6d8b09774bc302d",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "reproduced": false,
+        "target_in_leads": true
+      },
+      "guided": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "scripts/appimage_catalog.py"
+        ],
+        "changed": {
+          "scripts/appimage_catalog.py": "d859633729eab2110c921554fd2eec5bb86d109cd759d3969cf8ef7b68694c79"
+        },
+        "target_in_leads": true
+      },
+      "history_restored": true,
+      "replayed_and_idempotent": true
+    },
+    {
+      "case": "os-report",
+      "repo": "ozmaos",
+      "parent": "949a014e4a755ac770f40c1fd91d06c3ce0cc91c",
+      "files": 349,
+      "corpus_sha256": "6e8d0448e91d73fbea7b69208c490fb597e1f922d67c04efe979ec11ed00e89e",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "reproduced": false,
+        "target_in_leads": true
+      },
+      "guided": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "scripts/validate-windows-native-report.py"
+        ],
+        "changed": {
+          "scripts/validate-windows-native-report.py": "8fad49098cfa12d4803fa9138462ac072d17f784cedf95cd10ce5b54b3f37f61"
+        },
+        "target_in_leads": true
+      },
+      "history_restored": true,
+      "replayed_and_idempotent": true
+    },
+    {
+      "case": "ozma-picker",
+      "repo": "ozma",
+      "parent": "3569955ffaa3ee5d348d2d54bdcf102b55ed0ae7",
+      "files": 2456,
+      "corpus_sha256": "cb72ed3546bf7ccd4e05212403b335b50a006bec1bfdf586e5524c20af244336",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "reproduced": false,
+        "target_in_leads": true
+      },
+      "guided": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py",
+          "ozma-media-desktop/ozma_media_desktop/app.py"
+        ],
+        "changed": {
+          "ozma-media-desktop/ozma_media_desktop/app.py": "8c55b621678e2690f6c2eced31860b0dbeafd5b503d741b84fc989ff2b6370a6"
+        },
+        "target_in_leads": true
+      },
+      "history_restored": true,
+      "replayed_and_idempotent": true
+    },
+    {
+      "case": "ozma-reading",
+      "repo": "ozma",
+      "parent": "f5a9061446ba36b180fcc7b20d1515e2f902d9d3",
+      "files": 2454,
+      "corpus_sha256": "828009aa63bdfbbb01f3c904561adc00f0f879e822eec3124fa1c84e8fb81d74",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "reproduced": false,
+        "target_in_leads": true
+      },
+      "guided": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "ozma-hardware/src/windows.rs"
+        ],
+        "changed": {
+          "ozma-hardware/src/windows.rs": "d606b9f533f614bc2899124606e877c78169b36d389e7c97d627c494e102dc1d"
+        },
+        "target_in_leads": true
+      },
+      "history_restored": true,
+      "replayed_and_idempotent": true
+    },
+    {
+      "case": "ozagia-budget",
+      "repo": "ozagia",
+      "parent": "3dfd3e67cfac87267bf586b79e14ade29b1c6824",
+      "files": 1560,
+      "corpus_sha256": "6b4d37ac4e72bab1fee4beb42eb4ac915833dbe2510569235161885cf6519ded",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "reproduced": false,
+        "target_in_leads": false
+      },
+      "guided": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/core/memory.py"
+        ],
+        "changed": {
+          "src/ozagia/core/memory.py": "b2acffbaedd41dd66cc31696f402a28d6161d76f27451412dcb1ddf0dc8dd8d1"
+        },
+        "target_in_leads": false
+      },
+      "history_restored": true,
+      "replayed_and_idempotent": true
+    },
+    {
+      "case": "ozagia-turns",
+      "repo": "ozagia",
+      "parent": "5164c3cc9fefd245e2cebe5eabde6ece645e5da0",
+      "files": 1309,
+      "corpus_sha256": "17a9a179fd291b186861c8de3b39cfaa5498ead6fcfa261dea534488022027cf",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "reproduced": false,
+        "target_in_leads": true
+      },
+      "guided": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "src/ozagia/harness/coordinator.py"
+        ],
+        "changed": {
+          "src/ozagia/harness/coordinator.py": "07b6bb2cdc6e2c3e5668cbd6d88108452d12a434c7ae158f926d2685d7254d16"
+        },
+        "target_in_leads": true
+      },
+      "history_restored": true,
+      "replayed_and_idempotent": true
+    },
+    {
+      "case": "sdk-office",
+      "repo": "ozma-sdk",
+      "parent": "210494ee7742e04ac63bda78a17d28f214851d70",
+      "files": 865,
+      "corpus_sha256": "157a621b7a8ce595c63d37a1e77177d52f626d34c0492514cc486329d554e54c",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "reproduced": false,
+        "target_in_leads": true
+      },
+      "guided": {
+        "status": "proposed",
+        "reproduced": true,
+        "targets": [
+          "conformance/suites/python/test_office_readback.py",
+          "conformance/suites/python/test_office_toolbar.py",
+          "tools/check_office_browser.py"
+        ],
+        "changed": {
+          "conformance/suites/python/test_office_readback.py": "cd7afaf7bf28ccb745ff23d00aad2a98e1a236e2e1e356bdd5dc0486ec95e54d",
+          "conformance/suites/python/test_office_toolbar.py": "08b357cdd40094a35473fe2a6666d29daa1b753c7aa34dab642f7fa64fea48f8",
+          "tools/check_office_browser.py": "2a16ba5f3ef642aeb8fac472c075a8202604f95f81f6a24ba40a12cdc5edfe12"
+        },
+        "target_in_leads": true
+      },
+      "history_restored": true,
+      "replayed_and_idempotent": true
+    }
+  ]
+}
