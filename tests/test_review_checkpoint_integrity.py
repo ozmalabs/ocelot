@@ -89,3 +89,44 @@ def test_legacy_episode_priority_rule_is_refreshed_once(tmp_path, monkeypatch):
         assert len(adapter.inner.export_rules()) == len(first)
     finally:
         adapter.close()
+
+
+@pytest.mark.parametrize('corrupt', ['missing', 'wrong_type', 'bad_production'])
+def test_boot_selects_complete_older_grammar_and_preserves_admissible_moves(
+        tmp_path, monkeypatch, corrupt):
+    from contextlib import closing
+    from substrate import seed_loader
+
+    # Boot only the saved grammar, without importing unrelated seed content.
+    empty = tmp_path / 'empty-seeds'
+    empty.mkdir()
+    monkeypatch.setattr(seed_loader, 'SEED_DIR', empty)
+    with closing(WorldAdapter(seeds=())) as agent:
+        agent.s.add_production({'src': {'type': 'ReviewSource', 'var': 's'},
+                                'edge_type': 'allows',
+                                'tgt': {'type': 'ReviewTarget', 'var': 't'}})
+        src = agent.s.add_node('ReviewSource', {})
+        assert agent.s.is_edge_admissible(src, 'allows', 'ReviewTarget')
+        assert not agent.s.is_edge_admissible(src, 'allows', 'ReviewSource')
+        old = daemon.checkpoint(agent, tmp_path, 2)
+        agent.s.add_node('NewestMarker', {})
+        latest = daemon.checkpoint(agent, tmp_path, 2)
+    data = json.loads(latest.read_bytes())
+    grammar = data['grammar']
+    if corrupt == 'missing':
+        del grammar['productions']
+    elif corrupt == 'wrong_type':
+        grammar['productions'] = {}
+    else:
+        grammar['productions'].append({'src': None})
+    latest.write_text(json.dumps(data))
+    originals = [p.read_bytes() for p in (old, latest)]
+    with pytest.raises(daemon.CheckpointGrammarError):
+        WorldAdapter.load(latest)
+    resumed, source = daemon.boot(tmp_path, 'chat')
+    with closing(resumed):
+        assert source == 'checkpoint'
+        assert not resumed.s.nodes('NewestMarker')
+        assert resumed.s.is_edge_admissible(src, 'allows', 'ReviewTarget')
+        assert not resumed.s.is_edge_admissible(src, 'allows', 'ReviewSource')
+    assert [p.read_bytes() for p in (old, latest)] == originals

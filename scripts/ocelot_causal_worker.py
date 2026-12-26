@@ -16,13 +16,17 @@ def _check_stop(api, paths, wp):
 
 
 @contextmanager
-def _transaction(api, config):
+def _transaction(api, config, *, rollback_label=None):
     paths = api.Paths(config.state)
     wp = worker.Paths(Path(config.worker_state))
     _check_stop(api, paths, wp)
     if not wp.commit.is_file() or wp.commit.is_symlink() or wp.root == paths.root:
         raise api.StateCorrupt("invalid worker state")
     try:
+        if rollback_label is not None:
+            # Reject a different root / stale generation before creating even
+            # a lease file there. Repeat this check under both writer leases.
+            _rollback_record(api, paths, wp, worker._load_commit(wp), rollback_label)
         with api.WriterLease(paths), worker.WriterLease(wp):
             _check_stop(api, paths, wp)
             current = worker._load_commit(wp)
@@ -52,7 +56,7 @@ def _snapshot(api, current, generation, digest):
 
 
 def _publish(api, config, paths, wp, current, data, label, *, application=None,
-             target=None):
+             target=None, rollback_reason=None):
     # Both STOP flags and the full operation record must be checked under
     # the same leases through publication, including after the load proof.
     _check_stop(api, paths, wp)
@@ -79,8 +83,12 @@ def _publish(api, config, paths, wp, current, data, label, *, application=None,
                    updated_at=api._now_iso(), counters=counters, graph=stats)
     if application:
         updated['causal_application'] = application
+        updated.pop('causal_rollback', None)
     else:
-        updated.pop('causal_application', None)
+        updated['causal_rollback'] = {
+            'application': updated.pop('causal_application'),
+            'reason': str(rollback_reason or ''),
+        }
     retained = current['snapshots'][-(max(2, config.max_snapshots) - 1):]
     updated['snapshots'] = [*retained, worker._snapshot_entry(updated)]
     _check_stop(api, paths, wp)
@@ -92,15 +100,23 @@ def _publish(api, config, paths, wp, current, data, label, *, application=None,
     return updated
 
 
-def _active(api, paths, wp, current, record):
+def _matches_application(api, paths, wp, record, generation, digest):
     return (isinstance(record, dict) and record.get('schema') == api.APPLIED_SCHEMA
             and record.get('status') == 'applied' and record.get('repair_key')
             and record.get('worker_state') == str(wp.root)
             and record.get('investigator_state') == str(paths.root)
-            and record.get('pre_apply_generation') == current['generation'] - 1
-            and record.get('post_apply_generation') == current['generation']
-            and record.get('post_apply_sha256') == current['checkpoint_sha256']
-            and record.get('candidate_sha256') == current['checkpoint_sha256'])
+            and record.get('pre_apply_generation') == generation - 1
+            and record.get('post_apply_generation') == generation
+            and record.get('post_apply_sha256') == digest
+            and record.get('candidate_sha256') == digest)
+
+
+def _active(api, paths, wp, current, record):
+    return (current.get('phase') == 'repair_apply'
+            and _matches_application(api, paths, wp, record, current['generation'],
+                                     current['checkpoint_sha256'])
+            and record.get('cursor_preserved') == current['cursor']
+            and record.get('ledger_preserved') == current['ledger'])
 
 
 def apply(api, config, *, repair_key, reason, label, adopted_rows, verify):
@@ -171,32 +187,71 @@ def apply(api, config, *, repair_key, reason, label, adopted_rows, verify):
         return record
 
 
-def rollback(api, config, *, reason, label, keep_receipt):
-    with _transaction(api, config) as (paths, wp, current):
+def _rollback_record(api, paths, wp, current, label):
+    """A pending receipt may close only the immediately preceding application."""
+    if not current or type(current.get('generation')) is not int:
+        raise api.RollbackFailed('invalid worker generation')
+    generation = current['generation']
+    if current.get('phase') == 'rollback':
+        undo = current.get('causal_rollback')
+        if (current.get('label') != label or not isinstance(undo, dict)
+                or not isinstance(undo.get('reason'), str) or 'causal_application' in current):
+            raise api.RollbackFailed('no matching worker rollback')
+        record = undo.get('application')
+        if not isinstance(record, dict) or not record.get('post_apply_sha256'):
+            raise api.RollbackFailed('missing rollback application')
+        post = _snapshot(api, current, generation - 1, record['post_apply_sha256'])
+        if (post.get('phase') != 'repair_apply'
+                or not _matches_application(api, paths, wp, record, post['generation'],
+                                            post['sha256'])
+                or record.get('pre_apply_sha256') != current['checkpoint_sha256']
+                or record.get('cursor_preserved') != current['cursor']
+                or record.get('ledger_preserved') != current['ledger']):
+            raise api.RollbackFailed('rollback differs from application')
+    else:
         record = current.get('causal_application')
         if not _active(api, paths, wp, current, record):
             raise api.RollbackFailed('no matching active worker application')
-        if not paths.applied.is_file() or paths.applied.is_symlink() or (
-                json.loads(paths.applied.read_text(encoding='utf-8')) != record):
-            raise api.RollbackFailed('missing or inconsistent application receipt')
+    active = _snapshot(api, current, generation, current['checkpoint_sha256'])
+    if active != worker._snapshot_entry(current) or active != current['snapshots'][-1]:
+        raise api.RollbackFailed('worker snapshot differs from active checkpoint')
+    if not paths.applied.is_file() or paths.applied.is_symlink():
+        raise api.RollbackFailed('missing application receipt')
+    try:
+        receipt = json.loads(paths.applied.read_text(encoding='utf-8'))
+    except (ValueError, OSError) as exc:
+        raise api.RollbackFailed('invalid application receipt') from exc
+    if receipt != record:
+        raise api.RollbackFailed('inconsistent application receipt')
+    return record
+
+
+def rollback(api, config, *, reason, label, keep_receipt):
+    with _transaction(api, config, rollback_label=label) as (paths, wp, current):
+        record = _rollback_record(api, paths, wp, current, label)
         digest = record['pre_apply_sha256']
-        target = _snapshot(api, current, record['pre_apply_generation'], digest)
-        source = wp.safe_path(target['file'])
-        if source.stat().st_size > config.max_upstream_checkpoint_bytes:
-            raise api.RollbackFailed('snapshot too large')
-        data = source.read_bytes()
-        if worker._sha_bytes(data) != digest or len(data) != target.get('bytes'):
-            raise api.RollbackFailed('pre-apply snapshot mismatch')
-        updated = _publish(api, config, paths, wp, current, data, label, target=target)
+        if current['phase'] != 'rollback':
+            target = _snapshot(api, current, record['pre_apply_generation'], digest)
+            source = wp.safe_path(target['file'])
+            if not source.is_file() or source.stat().st_size > config.max_upstream_checkpoint_bytes:
+                raise api.RollbackFailed('snapshot missing or too large')
+            data = source.read_bytes()
+            if worker._sha_bytes(data) != digest or len(data) != target.get('bytes'):
+                raise api.RollbackFailed('pre-apply snapshot mismatch')
+            current = _publish(api, config, paths, wp, current, data, label,
+                               target=target, rollback_reason=reason)
+        _check_stop(api, paths, wp)
         result = {
             'schema': api.APPLIED_SCHEMA if keep_receipt else f'ocelot.{label}.v1',
-            'status': 'rolled_back', 'restored_sha256': digest, 'reason': str(reason or ''),
-            'rolled_back_at': api._now_iso(), 'worker_state': str(wp.root),
+            'status': 'rolled_back', 'restored_sha256': digest,
+            'reason': current['causal_rollback']['reason'],
+            'rolled_back_at': current['updated_at'], 'worker_state': str(wp.root),
             'cursor_preserved': current['cursor'], 'ledger_preserved': current['ledger'],
-            'restored_generation' if keep_receipt else 'new_generation': updated['generation'],
+            'restored_generation' if keep_receipt else 'new_generation': current['generation'],
         }
         if keep_receipt:
             api._atomic_json(paths.applied, result)
         else:
             paths.applied.unlink()
+            worker._fsync_dir(paths.applied.parent)
         return result

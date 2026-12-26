@@ -223,3 +223,64 @@ def test_advanced_intake_survives(pair, monkeypatch, race):
     assert state["generation"] == 3 and state["cursor"]["offset"] == 100
     assert worker._verify_checkpoint(w, state).nodes("Evidence")
     assert json.loads(p.applied.read_text())["status"] == "applied"
+
+
+def test_real_repair_cycle_recovers_its_worker_receipt_and_native_graph(
+        tmp_path, monkeypatch):
+    """No substitute for the generator, mappings, adopter or worker here."""
+    from contextlib import closing
+    from scripts import ocelot_autonomous_curiosity as curiosity
+    from test_ocelot_autonomous_curiosity import CASES, _disposable_server
+
+    wp = worker.Paths(tmp_path / "worker")
+    wp.ensure()
+    parent = worker.initialize_state(wp, worker.Config(state=wp.root))
+    diagnosis = tmp_path / "curiosity"
+    with _disposable_server([json.loads(CASES.read_bytes())["control_rows"][0]]) as url:
+        code, report = curiosity.run_cycle(curiosity.Config(
+            state=diagnosis, worker_state=wp.root, daemon_url=url))
+        assert code == 0 and report["counts"]["retained_knowledge"] == 1, report
+
+    config = repair.Config(state=str(tmp_path / "repair"),
+                           curiosity_state=str(diagnosis), worker_state=str(wp.root))
+    paths = repair.Paths(config.state)
+    code, report = repair.run_cycle(config)
+    assert code == 0 and report["run"]["run"]["status"] == "adopted", report
+    candidate = report["run"]["candidate"]
+    assert candidate["verified"] and candidate["reload_proof"]["passed"]
+    key = candidate["repair_key"]
+
+    def apply():
+        return repair.apply_to_worker(config, repair_key=key, reason="isolated test")
+
+    publish = worker._atomic_write_json
+    for after in (False, True):
+        def interrupt(path, value):
+            if path != wp.commit or after:
+                publish(path, value)
+            if path == wp.commit:
+                raise InterruptedError("manifest boundary")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(worker, "_atomic_write_json", interrupt)
+            with pytest.raises(InterruptedError, match="manifest boundary"):
+                apply()
+        assert not paths.applied.exists()
+        assert not repair._load_commit(paths).get("applied")
+        assert worker._load_commit(wp)["generation"] == parent["generation"] + int(after)
+
+    for _ in range(2):
+        assert apply()["status"] == "already_applied"
+        receipt = json.loads(paths.applied.read_bytes())
+        assert receipt == repair._load_commit(paths)["applied"]
+        head = worker._load_commit(wp)
+        assert head["generation"] == parent["generation"] + 1
+        assert head["checkpoint_sha256"] == receipt["post_apply_sha256"]
+        assert head["counters"]["repair_applications"] == 1
+        with closing(worker._verify_checkpoint(wp, head)) as agent:
+            assert len(repair._application_nodes(agent, key)) == 1
+    assert repair.rollback_worker(config)["status"] == "rolled_back"
+    restored = worker._load_commit(wp)
+    assert restored["checkpoint_sha256"] == parent["checkpoint_sha256"]
+    with closing(worker._verify_checkpoint(wp, restored)) as agent:
+        assert not repair._application_nodes(agent, key)

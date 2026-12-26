@@ -89,10 +89,11 @@ def test_rollback_identity_and_leases(case, tmp_path):
     api, config, paths, wp = case
     receipt = api.apply_to_worker(config, repair_key='key', reason='test')
     clone = shutil.copytree(wp.root, tmp_path / 'clone')
+    files = {path: path.read_bytes() for path in clone.rglob('*') if path.is_file()}
     original = wp.commit.read_bytes()
     with pytest.raises(api.RollbackFailed):
         api.rollback_worker(replace(config, worker_state=str(clone)), reason='wrong root')
-    assert (clone / 'commit.json').read_bytes() == original
+    assert {path: path.read_bytes() for path in clone.rglob('*') if path.is_file()} == files
     for lease in (worker.WriterLease(wp), api.WriterLease(paths)):
         with lease, pytest.raises(api.LeaseHeld):
             api.rollback_worker(config, reason='busy')
@@ -133,3 +134,62 @@ def test_stop_after_checkpoint_before_publish(case, monkeypatch, own):
         assert wp.commit.read_bytes() == before
         stop.unlink()
         action(config, reason='resume', **kwargs)
+
+
+def test_interrupted_rollback_reconciles_the_original_receipt_once(case, monkeypatch):
+    api, config, paths, wp = case
+    applied = api.apply_to_worker(config, repair_key='key', reason='start')
+    write = worker._atomic_write_json
+
+    def interrupt(path, value):
+        write(path, value)
+        if path == wp.commit:
+            raise InterruptedError('worker rollback published')
+
+    with monkeypatch.context() as patch:
+        patch.setattr(worker, '_atomic_write_json', interrupt)
+        with pytest.raises(InterruptedError, match='rollback published'):
+            api.rollback_worker(config, reason='original undo')
+    before = worker._load_commit(wp)
+    assert before['generation'] == 3
+    assert before['checkpoint_sha256'] == applied['pre_apply_sha256']
+    assert json.loads(paths.applied.read_bytes()) == applied
+    for stop in (wp.stop, paths.stop):
+        stop.touch()
+        with pytest.raises(api.StopFlagged):
+            api.rollback_worker(config, reason='stop')
+        stop.unlink()
+    for stale in (dict(before, generation=4), dict(before, cursor={'offset': 13}),
+                  dict(before, ledger={'seen': 2}), dict(before, label='unrelated'),
+                  dict(before, causal_rollback={}), dict(before, snapshots=before['snapshots'][-1:])):
+        worker._atomic_write_json(wp.commit, stale)
+        with pytest.raises(api.RollbackFailed):
+            api.rollback_worker(config, reason='stale')
+        assert worker._load_commit(wp) == stale
+        assert json.loads(paths.applied.read_bytes()) == applied
+    worker._atomic_write_json(wp.commit, before)
+    api._atomic_json(paths.applied, dict(applied, repair_key='another'))
+    with pytest.raises(api.RollbackFailed):
+        api.rollback_worker(config, reason='wrong application')
+    api._atomic_json(paths.applied, applied)
+    result = api.rollback_worker(config, reason='retry')
+    assert result['status'] == 'rolled_back' and result['reason'] == 'original undo'
+    assert worker._load_commit(wp) == before
+    if api is v1:
+        assert json.loads(paths.applied.read_bytes()) == result
+    else:
+        assert not paths.applied.exists()
+    with pytest.raises(api.RollbackFailed):
+        api.rollback_worker(config, reason='repeat')
+
+
+def test_changed_rollback_parent_cannot_rewind_worker(case):
+    api, config, paths, wp = case
+    api.apply_to_worker(config, repair_key='key', reason='start')
+    before = wp.commit.read_bytes()
+    target = wp.safe_path(json.loads(before)['snapshots'][0]['file'])
+    target.write_bytes(target.read_bytes() + b' ')
+    with pytest.raises(api.RollbackFailed):
+        api.rollback_worker(config, reason='bad target')
+    assert wp.commit.read_bytes() == before
+    assert json.loads(paths.applied.read_bytes())['status'] == 'applied'
