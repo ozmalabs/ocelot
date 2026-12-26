@@ -42,6 +42,8 @@ suite=(
     tests/test_code_semantics_migrated.py
     tests/test_code_writing_cortex_migrated.py
     tests/test_qwen_program_replay_migrated.py
+    tests/test_verified_coding_lesson.py
+    tests/test_code_growth_migrated.py::test_code_lesson_is_bound_to_prior_request_and_released_once
     tests/test_code_growth_migrated.py::test_floor_division_cannot_be_taught_as_true_division
     tests/test_prog_read_rust_lua_migrated.py
     tests/test_render_python_migrated.py
