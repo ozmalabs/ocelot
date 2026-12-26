@@ -306,3 +306,108 @@ def test_repository_discovery_replays_the_old_operations_with_no_path_hints():
         else:
             assert outcome["idempotent"] and outcome["reproduced"]
             assert outcome["changed"] == previous["expected"]
+
+
+def test_ticket_first_attempts_are_bound_to_the_frozen_inputs_and_costs():
+    from evaluation.repository_coding.pilot.screen import EDITOR, PILOT, TIPS, seen
+    from evaluation.repository_coding.run import digest
+
+    contract = PILOT / "contracts.json"
+    tasks = json.loads(contract.read_bytes())
+    first = report("tickets")
+    direct = json.loads((PILOT / "direct.json").read_bytes())
+    checks = report("ticket_checks")
+    hints = report("ticket_hints")
+    assert first["editor"] == tasks["editor"] == hints["editor"] == EDITOR
+    assert first["driver_sha256"] == digest((PILOT / "attempts.py").read_bytes())
+    assert hints["guidance_sha256"] == digest((PILOT / "hints.json").read_bytes())
+    assert checks["control_sha256"] == digest((PILOT / "direct.json").read_bytes())
+    assert all(batch["contract_sha256"] == digest(contract.read_bytes())
+               for batch in (first, direct, checks, hints))
+    cases = tasks["cases"]
+    assert Counter(t["repo"] for t in cases) == {k: 2 for k in TIPS}
+    assert len({t["commit"] for t in cases} - seen()) == 10
+    assert {k: v["tip"] for k, v in tasks["screen"].items()} == TIPS
+    assert all(sum(v["counts"].values()) == v["screened"] for v in tasks["screen"].values())
+    totals = Counter()
+    for task, sample, response, verdict, hint in zip(
+            cases, first["cases"], direct["cases"], checks["cases"], hints["cases"], strict=True):
+        assert task["id"] == sample["id"] == response["id"] == verdict["id"] == hint["id"]
+        assert sample["parent"] == task["parent"] == verdict["parent_commit"]
+        assert verdict["reference_commit"] == task["commit"]
+        assert sample["ticket_sha256"] == digest(task["ticket"].encode())
+        assert set(hint["component"]) == set(task["paths"]) - set(sample["outside_input"])
+        assert set(hint["component"]) <= set(sample["shortlist"])
+        assert 1 <= len(sample["shortlist"]) <= 16 < sample["files"]
+        for method in ("ocelot", "script", "ocelot_shortlist", "script_shortlist"):
+            attempt = sample[method]
+            assert attempt["status"] == "needs_clarification"
+            assert attempt["reason"] and not attempt["patch"] and not attempt["changed"]
+            assert attempt["native_calls"] == 1
+            assert 0 <= attempt["elapsed_ms"] <= tasks["ceiling_seconds"] * 1000
+            leads = attempt["leads"]
+            totals[method] += leads[0] in task["paths"]
+            totals[method + "_top10"] += bool(set(leads) & set(task["paths"]))
+            if method.endswith("_shortlist"):
+                assert set(leads) <= set(sample["shortlist"])
+        assert all(hint[s + "_attempt"]["status"] == "needs_clarification"
+                   for s in ("component", "declaration", "example"))
+        if "partial" in hint:
+            assert hint["partial"]["patch"] and hint["partial_comparison"]["status"] == "incomplete"
+            assert not hint["partial_comparison"]["fixed"] and not hint["partial_comparison"]["regressed"]
+            assert hint["partial_checks"]["suite_sha256"] == verdict["parent"]["suite_sha256"]
+            totals["fragments"] += 1
+        assert response["project_runs"] == 0 and 0 < response["elapsed_seconds"] <= 600
+        assert response["patch_sha256"] == digest(response["patch"].encode())
+        assert {c["path"]: c["after"] for c in response["changed"]} == verdict["direct"]["sources"]
+        assert {c["path"]: c["before"] for c in response["changed"]} == verdict["parent"]["sources"]
+        for label in ("direct", "reference"):
+            assert verdict[label]["suite_sha256"] == verdict["parent"]["suite_sha256"]
+            fixed, kept = check_transition(verdict["parent"], verdict[label],
+                                           verdict[label + "_comparison"])
+            totals[label + "_fixed"] += fixed
+            totals[label + "_kept"] += kept
+    assert (totals["ocelot"], totals["ocelot_top10"], totals["script"]) == (4, 9, 2)
+    assert (totals["ocelot_shortlist"], totals["script_shortlist"]) == (8, 4)
+    assert totals["fragments"] == 5
+    for label in ("direct", "reference"):
+        assert (totals[label + "_fixed"], totals[label + "_kept"]) == (31, 37)
+
+
+def test_ticket_withdrawals_match_exact_diff_hunks_and_extra_observations():
+    from evaluation.repository_coding.pilot.screen import PILOT
+    from evaluation.repository_coding.pilot.withdraw import variants
+    from evaluation.repository_coding.run import digest
+
+    original = report("ticket_checks")
+    controls = json.loads((PILOT / "direct.json").read_bytes())
+    removed = report("ticket_withdrawals")
+    checks = ROOT / "evaluation/reports/ocelot_coding_ticket_checks_20261226.json"
+    assert removed["checks_sha256"] == report("ticket_hints")["checks_sha256"] == digest(checks.read_bytes())
+    counts = Counter()
+    undistinguished = set()
+    for case, direct, trial in zip(original["cases"], controls["cases"], removed["cases"], strict=True):
+        assert case["id"] == direct["id"] == trial["id"]
+        for i, ((path, hunk, text), row) in enumerate(zip(
+                variants(direct["patch"]), trial["withdrawals"], strict=True), 1):
+            assert (row["omitted"], row["path"], row["hunk"]) == (i, path, hunk)
+            assert row["patch_sha256"] == digest(text.encode())
+            counts[row["status"]] += 1
+            if "failed" in row:
+                assert row["passed_count"] + len(row["failed"]) == len(case["direct"]["passed"])
+                assert set(row["failed"]) <= set(case["direct"]["passed"])
+                assert bool(row["failed"]) == (row["status"] == "distinguished")
+                if not row["failed"]:
+                    undistinguished.add((trial["id"], i))
+    assert counts == {"distinguished": 44, "undistinguished": 8, "build_failed": 2,
+                      "invalid_program": 1, "unmeasured_timeout": 2}
+    extra = report("ticket_supplement")
+    assert extra["source_sha256"] == digest((PILOT / "supplement.py").read_bytes())
+    observations = extra["outcomes"]
+    for name in ("parent", "direct", "reference"):
+        assert observations[name]["sources"] == original["cases"][0][name]["sources"]
+        assert observations[name]["cli"] == observations[name]["defer"] == (name != "parent")
+    for i in (6, 9, 10):
+        assert ("guest-budget", i) in undistinguished
+        assert observations[f"without-{i}"]["cli"] == (i == 6)
+        assert observations[f"without-{i}"]["defer"] == (i != 6)
