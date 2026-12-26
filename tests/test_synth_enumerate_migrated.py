@@ -181,7 +181,10 @@ def test_parity_with_generator_py(sub, name, true_fn, train, heldout, max_size):
                       timeout_s=60.0)
     assert r_py is not None and r_py["fits"], f"generator.py failed on {name}"
 
-    out = run_synth(sub, examples, max_size=max_size)
+    # Compare the original search with the same inventory on both sides.
+    # The native scalar default also offers Mod and Sqrt, which add real
+    # candidates before the solution. Check that path independently below.
+    out = run_synth(sub, examples, ops=DEFAULT_OPS, max_size=max_size)
     assert out["found"] is True, f"SynthEnumerate failed on {name}: {out}"
 
     # Same size (the MDL claim) — a same-size observational equal would
@@ -193,6 +196,12 @@ def test_parity_with_generator_py(sub, name, true_fn, train, heldout, max_size):
     # behaviours committed.
     assert out["tested"] == r_py["explored"], (name, out["tested"], r_py["explored"])
     assert out["distinct"] == r_py["distinct"], (name, out["distinct"], r_py["distinct"])
+    native = run_synth(sub, examples, max_size=max_size)
+    assert native == run_synth(
+        sub, examples, ops=(*DEFAULT_OPS, "Mod", "Sqrt"), max_size=max_size
+    )
+    for key in ("found", "size", "term", "term_str"):
+        assert native[key] == out[key]
 
     # Observational equality on train + held-out inputs (the weaker
     # bound the contract names, asserted on top).
