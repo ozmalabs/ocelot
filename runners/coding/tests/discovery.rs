@@ -173,3 +173,79 @@ fn validates_the_corpus_before_selecting_any_subset() {
         .is_err());
     }
 }
+
+#[test]
+fn grouped_declarations_select_one_source_without_relying_on_editability() {
+    let text = format!("{DATA}\ndef persist():\n    pass\n");
+    let wrong = "def persist():\n    pass\n\ndef snapshot():\n    pass\n";
+    let cmd = format!("In file declaring snapshot and persist.\n{GOAL}");
+    let result = trial(
+        &cmd,
+        None,
+        &[
+            ("impl.py", &text),
+            ("fixture.py", DATA),
+            ("calls.py", "def persist():\n    snapshot()\n"),
+        ],
+    );
+    assert_eq!(
+        result.proposal.status, "proposed",
+        "{:?}",
+        result.proposal.reason
+    );
+    let rev = &result.proposal.revisions[0];
+    assert_eq!(rev.path, "impl.py");
+    assert_eq!(
+        trial(
+            &cmd,
+            None,
+            &[
+                ("impl.py", rev.updated.as_deref().unwrap()),
+                ("fixture.py", DATA)
+            ]
+        )
+        .proposal
+        .status,
+        "already_satisfied"
+    );
+    blocked(
+        trial(&cmd, None, &[("a.py", &text), ("b.py", wrong)]),
+        "ambiguous source",
+    );
+    blocked(
+        trial(
+            &cmd,
+            None,
+            &[("a.py", DATA), ("b.py", "def persist(): pass\n")],
+        ),
+        "no source",
+    );
+    blocked(
+        trial(
+            &cmd.replace("and persist", "and snapshot"),
+            None,
+            &[("a.py", &text)],
+        ),
+        "duplicate",
+    );
+}
+
+#[test]
+fn final_recheck_detects_new_contexts_emerging_across_scopes() {
+    let text = format!("{DATA}\ndef persist():\n    pass\n");
+    let command = concat!(
+        "In file declaring snapshot and persist.\n",
+        "Expose duration as seconds after name in snapshot.\n",
+        "In b.py\n",
+        "Teach companion block \u{60}{\"language\":\"python\",\"before\":\"seed()\",\"after\":\"def persist():\\n    pass\"}\u{60}.\n",
+        "Adapt companion."
+    );
+    blocked(
+        trial(
+            "report missing metrics",
+            Some(command),
+            &[("a.py", &text), ("b.py", &format!("{DATA}\nseed()\n"))],
+        ),
+        "ambiguous source",
+    );
+}

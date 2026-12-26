@@ -166,6 +166,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
     };
     let mut awaiting = false;
     let mut automatic = false;
+    let mut context = None;
     let mut located = Vec::new();
     let mut catalog = None;
     for line in request
@@ -182,11 +183,16 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                 continue;
             }
         }
-        if matches!(tokens.as_slice(), [k,m,f] if k=="in" && m=="matching" && f=="file") {
+        let declarations =
+            matches!(tokens.as_slice(), [k,f,d,..] if k=="in" && f=="file" && d=="declaring");
+        if declarations
+            || matches!(tokens.as_slice(), [k,m,f] if k=="in" && m=="matching" && f=="file")
+        {
             if awaiting {
                 return Err("file scope has no instruction".into());
             }
             automatic = true;
+            context = declarations.then_some(line);
             selected = None;
             awaiting = true;
             continue;
@@ -197,6 +203,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                     return Err("file scope has no instruction".into());
                 }
                 automatic = false;
+                context = None;
                 selected = Some(
                     *paths
                         .get(path.as_str())
@@ -210,13 +217,14 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
             if catalog.is_none() {
                 catalog = Some(operations::Catalog::parse(&files)?);
             }
+            let lookup = context.unwrap_or(line);
             let (source, selector) = catalog
                 .as_ref()
                 .ok_or("missing catalog")?
-                .locate(graph, line, false)?;
+                .locate(graph, lookup, false)?;
             let step = graph.obligation(source, line)?;
             graph.bind_selection(step, selector)?;
-            located.push((step, line));
+            located.push((step, lookup));
         } else {
             let source = selected.ok_or("specify the file with In <path> or In matching file")?;
             graph.obligation(source, line)?;

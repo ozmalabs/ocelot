@@ -52,6 +52,13 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         named(kind, owner)
     };
     Ok(match args {
+        ["in", "file", "declaring", names @ ..] => {
+            let names = conjunction(names)?;
+            for name in &names {
+                identifier(name)?;
+            }
+            names.into_iter().all(function)
+        }
         ["close", "handles", "from", acquire, "after", "use"] => {
             lifetime::acquisitions(s, acquire).next().is_some()
         }

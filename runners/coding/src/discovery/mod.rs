@@ -122,7 +122,11 @@ fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
 }
 
 fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Result<&'a str> {
-    if operations::language(args).is_none() && args.first() != Some(&"apply") {
+    let context = match args {
+        ["in", "file", "declaring", names @ ..] => Some(names),
+        _ => None,
+    };
+    if operations::language(args).is_none() && args.first() != Some(&"apply") && context.is_none() {
         return Err("describe one supported change or supply a before/after expression and the function to change".into());
     }
     let mut found = None;
@@ -141,7 +145,8 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
         if operations::language(args).is_some_and(|wanted| wanted != lang)
             || required.is_some_and(|s| !file.text.contains(s))
             || operand.is_some_and(|s| !file.text.contains(s))
-            || args.first() == Some(&"apply")
+            || context.is_some_and(|names| names.iter().step_by(2).any(|n| !file.text.contains(n)))
+            || (context.is_some() || args.first() == Some(&"apply"))
                 && matches!(lang, Language::Yaml | Language::Requirements)
         {
             continue;
@@ -184,6 +189,10 @@ fn bind(search: &Search) -> Result<Request> {
             ["teach", ..] => {}
             ["in", "matching", "file"] => {
                 explicit = None;
+                scoped = true;
+            }
+            ["in", "file", "declaring", ..] => {
+                explicit = Some(locate(&search.sources, &args, &mut budget)?);
                 scoped = true;
             }
             ["in", path] => {
