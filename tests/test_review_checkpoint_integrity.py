@@ -10,6 +10,26 @@ from scripts import jabberwock_daemon as daemon
 from substrate.world_adapter import WorldAdapter
 
 
+def test_checkpoint_preserves_float_bits_across_repeated_loads(tmp_path):
+    from contextlib import closing
+    from math import nextafter, inf
+
+    # A timestamp observed in a duplicate-only worker generation changed by
+    # one ULP on graph_from_dict. Counts alone cannot detect that change.
+    stamp = 1798256173.1194859
+    samples = [stamp, nextafter(stamp, inf), nextafter(stamp, -inf),
+               -0.0, 5e-324, 1.7976931348623157e308]
+    path = tmp_path / "timestamp.save"
+    with closing(WorldAdapter(seeds=())) as adapter:
+        nodes = [adapter.s.add_node("SampleRecord", {"ts": value}) for value in samples]
+        adapter.save(path)
+    for _ in range(3):
+        with closing(WorldAdapter.load(path)) as restored:
+            actual = [restored.s.node(n)["attrs"]["ts"].hex() for n in nodes]
+            assert actual == [value.hex() for value in samples]
+            restored.save(path)
+
+
 @pytest.mark.parametrize('keep', [0, -1])
 def test_invalid_retention_preserves_previous_snapshot(tmp_path, keep):
     with pytest.raises(argparse.ArgumentTypeError):
