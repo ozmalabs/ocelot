@@ -291,11 +291,13 @@ def ensure_rule_provenance(agent, *, seed_dir: Optional[str] = None,
 
     seed_idx = _build_seed_rule_index(
         seed_dir, validated_index=validated_seed_rule_index)
+    from substrate.seed_installation import rule_slot_owners
+    slot_owners = rule_slot_owners(sub, rules)
     from collections import Counter
     name_counts = Counter(r.get("name") for r in rules if isinstance(r, dict) and r.get("name"))
     seen_rank: dict = {}
     minted = updated = unchanged = 0
-    for r in rules:
+    for slot, r in enumerate(rules):
         if not isinstance(r, dict):
             continue
         name = r.get("name")
@@ -304,9 +306,14 @@ def ensure_rule_provenance(agent, *, seed_dir: Optional[str] = None,
         rank = seen_rank.get(name, 0)
         seen_rank[name] = rank + 1
         ambiguous = name_counts[name] > 1
+        provider = slot_owners.get(slot, "" if ambiguous else seed_idx.get(name, ""))
         chash = _content_hash(r)
         key = (name, rank)
-        if key in existing and existing[key][1].get("content_hash") == chash:
+        previous = existing[key][1] if key in existing else {}
+        if (previous.get("content_hash") == chash
+                and previous.get("from_seed") == provider
+                and previous.get("ambiguous_name") == float(ambiguous)
+                and previous.get("rule_slot") == slot):
             # The exported body is the cache key for every derived structural
             # field below. Avoid walking the nested Where/effect trees or
             # serializing a RuleSummary again when no supported rule edit has
@@ -320,6 +327,7 @@ def ensure_rule_provenance(agent, *, seed_dir: Optional[str] = None,
         thresholds = _find_threshold_lits(r.get("effects"))
         attrs = {
             "name": name,
+            "rule_slot": slot,
             "name_rank": float(rank),
             "ambiguous_name": 1.0 if ambiguous else 0.0,
             "active": 1.0 if r.get("active", True) else 0.0,
@@ -328,7 +336,7 @@ def ensure_rule_provenance(agent, *, seed_dir: Optional[str] = None,
             "reads_text": reads_text,
             "writes_text": writes_text,
             "writes_chosen_action": 1.0 if "chosen_action" in written_attrs else 0.0,
-            "from_seed": seed_idx.get(name, ""),
+            "from_seed": provider,
             "shift_count": float(len(thresholds)),
             "shiftable": 1.0 if thresholds else 0.0,
             "batch": 1.0 if r.get("batch") else 0.0,
@@ -336,6 +344,8 @@ def ensure_rule_provenance(agent, *, seed_dir: Optional[str] = None,
             "rule_json": json.dumps(r),
             "content_hash": chash,
         }
+        if ambiguous or not r.get("active", True):
+            attrs["skippable"] = 0.0
         if key in existing:
             nid, _old = existing[key]
             for k, v in attrs.items():

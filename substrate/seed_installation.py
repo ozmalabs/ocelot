@@ -49,7 +49,7 @@ def check_native_install(manifest: dict, summary: dict) -> None:
 def agent_installs(s, agent) -> dict:
     """Return the most complete record per ID, scoped to one agent."""
     records = {}
-    for node in s._inner.neighbours(agent, "has_seed_install"):
+    for node in s.neighbours(agent, "has_seed_install"):
         data = s.node(node)
         attrs = data["attrs"]
         if data["type"] not in ("Seed", "SeedSummary") or not attrs.get("manifest_digest"):
@@ -60,12 +60,36 @@ def agent_installs(s, agent) -> dict:
     return records
 
 
+def rule_slot_owners(s, rules) -> dict:
+    """Map dense native slots to their actual provider, even for shared names.
+
+    Rule removal leaves a tombstone in place. Slot order is also preserved
+    by checkpoint export and restore.
+    """
+    owners = {}
+    for agent in s.nodes("Agent"):
+        for sid, node in agent_installs(s, agent).items():
+            attrs = s.node(node)["attrs"]
+            start = attrs.get("first_rule")
+            count = attrs.get("installed_rules", 0)
+            if (type(start) is not int or type(count) is not int
+                    or start < 0 or start + count > len(rules)):
+                continue
+            for slot in range(start, start + count):
+                if owners.setdefault(slot, sid) != sid:
+                    owners[slot] = ""
+    return owners
+
+
 def record_install(s, agent, node, *, version, digest, result, mode):
     """Bind successful native installation to the persisted graph."""
     inner = s._inner
     inner.set_attr(node, "version", str(version or ""))
     inner.set_attr(node, "manifest_digest", digest)
     inner.set_attr(node, "install_mode", mode)
+    if result.get("rules"):
+        inner.set_attr(node, "first_rule", result["first_rule"])
+        inner.set_attr(node, "installed_rules", result["rules"])
     inner.set_attr(node, "installed_nodes", json.dumps(
         result.get("local_node_ids", {}), separators=(",", ":")))
     if node not in inner.neighbours(agent, "has_seed_install"):
@@ -83,10 +107,14 @@ def verify_install(s, node, sid, digest, native, rule_names):
         if global_id is None or not s.has_node(NodeID(global_id)) or (
                 s.node(NodeID(global_id))["type"] != declaration.get("type")):
             raise ValueError(f"incomplete installed nodes for {sid!r}")
-    for rule in native.get("rules", ()):
-        if rule.get("name") and rule["name"] not in rule_names:
+    start, count = attrs.get("first_rule", 0), attrs.get("installed_rules", 0)
+    if count != len(native.get("rules", ())):
+        raise ValueError(f"incomplete installed rules for {sid!r}")
+    for slot, rule in enumerate(native.get("rules", ()), start):
+        if slot < 0 or slot >= len(rule_names) or (
+                rule.get("name") and rule["name"] != rule_names[slot]):
             raise ValueError(f"missing installed rule for {sid!r}: {rule['name']}")
-    return {"local_node_ids": ids}
+    return {"local_node_ids": ids, "first_rule": start, "rules": count}
 
 
 def incremental_native_manifest(s, native, previous_ids):

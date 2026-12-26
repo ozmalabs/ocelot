@@ -178,3 +178,41 @@ def test_grounded_concept_uses_the_original_term_and_holds(empty, tmp_path, monk
     assert empty.inner.evaluate(
         {"type": "Holds", "concept": "truth", "node": {"type": "Var", "name": "x"}},
         {"x": empty.agent}) is True
+
+
+@pytest.mark.parametrize("target", ["chosen_action", "classification"])
+def test_shared_names_keep_their_own_provider_after_incremental_boot(empty, tmp_path, target):
+    from domains import reflective_faculty as rf
+    from domains import self_model
+    rule = {"name": "shared", "match": [["a", "contains", "b"]],
+            "where": {"type": "Lit", "value": True},
+            "effects": [["set_attr", "a", target, "first"]]}
+    write_seed(tmp_path, "z", rules=[rule])
+    write_seed(tmp_path, "a", rules=[dict(rule, effects=[
+        ["set_attr", "a", target, "second"]])])
+    first = load_all_seeds(empty, tmp_path, seed_ids=["z"])
+    assert first["failed"] == []
+    (_, attrs), = self_model._find_rule_summaries(empty.s, "shared")
+    assert attrs["from_seed"] == "z"  # first alphabetically would be "a"
+    assert rf._rule_seed_map(empty.s)["shared"] == "z"
+    ensure = (rf._ensure_acting_rule_provenance if target == "chosen_action"
+              else rf._ensure_general_rule_provenance)
+    ensure(empty.s, empty.inner)
+    assert self_model._find_rule_summaries(empty.s, "shared")[0][1]["skippable"] == 1
+    second = load_all_seeds(empty, tmp_path, seed_ids=["a"])
+    assert second["failed"] == []
+    ensure(empty.s, empty.inner)
+    assert "shared" not in rf._rule_seed_map(empty.s)
+    attrs = [a for _, a in self_model._find_rule_summaries(empty.s, "shared")]
+    assert sorted((a["rule_slot"], a["from_seed"]) for a in attrs) == [(0, "z"), (1, "a")]
+    assert all(a["ambiguous_name"] and not a["skippable"] for a in attrs)
+    denied, reason = rf._rule_denylisted(empty.s, "shared")
+    assert denied and "ambiguous" in reason
+
+
+def test_adoption_rechecks_the_protected_closure_on_a_stale_graph(empty):
+    from domains import reflective_faculty as rf
+    empty.s.add_node("RuleSummary", {"name": "example", "from_seed": "program_synthesis"})
+    empty.s.add_node("SeedSummary", {"seed_id": "program_synthesis", "skippable": 1.0})
+    denied, reason = rf._rule_denylisted(empty.s, "example")
+    assert denied and "non-skippable" in reason

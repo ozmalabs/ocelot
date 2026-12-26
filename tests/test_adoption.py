@@ -47,21 +47,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # named reason on the tests that need it, never a red. See tests/optional_deps.py.
 from optional_deps import requires as _requires_optional  # noqa: E402
 
-_CONCLUSIONS_SEED = os.path.join(ROOT, "seeds", "experiment_conclusions.json")
-
-
 @pytest.fixture(autouse=True)
-def _experiment_conclusions_seed_guard():
-    existed = os.path.exists(_CONCLUSIONS_SEED)
-    before = open(_CONCLUSIONS_SEED).read() if existed else None
-    try:
-        yield
-    finally:
-        if existed:
-            with open(_CONCLUSIONS_SEED, "w") as f:
-                f.write(before)
-        elif os.path.exists(_CONCLUSIONS_SEED):
-            os.unlink(_CONCLUSIONS_SEED)
+def conclusions_seed(tmp_path, monkeypatch):
+    """Observe persistence in a private directory, including in guarded runs."""
+    from functools import partial
+    import domains.teach as teaching
+    monkeypatch.setattr(teaching, "teach", partial(teaching.teach, seeds_dir=tmp_path))
+    return tmp_path / "experiment_conclusions.json"
 
 
 class _Agent:
@@ -266,7 +258,7 @@ def test_mark_adopt_ready_does_not_fire_without_a_genuine_delta():
 #     record with the original JSON, a TaughtHint); supported+denylisted is
 #     denied; idempotent.
 # ---------------------------------------------------------------------------
-def test_perform_adoptions_adopts_supported_and_allowed():
+def test_perform_adoptions_adopts_supported_and_allowed(conclusions_seed):
     ag = _agent_with_grid_navigation(skippable=1.0)
     av = _real_acting_variant(ag, "pa_ok")
     exp = _mint_experiment_with_delta(ag, av, "supported", "pa_ok")
@@ -284,7 +276,7 @@ def test_perform_adoptions_adopts_supported_and_allowed():
     assert at["rule_added"] == av["rule"]["name"]
     assert json.loads(at["original_rule_json"])["name"] == av["removed_rule"]
 
-    with open(_CONCLUSIONS_SEED) as f:
+    with conclusions_seed.open() as f:
         saved = json.load(f)
     hints = [n for n in saved.get("nodes", []) if n.get("type") == "TaughtHint"]
     assert any("adoption:" in h["attrs"].get("topic", "") for h in hints)

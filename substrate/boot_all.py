@@ -1974,7 +1974,7 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                 attrs = agent.s.node(prior)["attrs"]
                 previous_mode = attrs["install_mode"]
                 if current_rules is None:
-                    current_rules = {row[0] for row in agent.inner.rule_costs()}
+                    current_rules = [row[0] for row in agent.inner.rule_costs()]
                 check = d_engine
                 if previous_mode == "slice":
                     previous_ids = json.loads(attrs["installed_nodes"])
@@ -1989,8 +1989,13 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
             if previous_mode not in ("native", "full"):
                 # The native loader can accept only part of a manifest. A
                 # retry without rules would insert the same nodes a second time.
+                prior_rules = load_summary.get("rules", 0)
+                prior_start = load_summary.get("first_rule")
                 load_summary = agent.inner.load_seed_manifest(d_engine, agent.agent)
                 check_native_install(d_engine, load_summary)
+                load_summary["first_rule"] = agent.inner.rule_count() - load_summary["rules"]
+                if prior_rules:
+                    load_summary.update(first_rule=prior_start, rules=prior_rules)
                 if previous_ids:
                     load_summary["local_node_ids"] = {
                         **previous_ids, **load_summary["local_node_ids"]}

@@ -2679,36 +2679,36 @@ def _shift_rule_thresholds(rule: dict, shift: float, new_name: str) -> dict:
 
 
 def _rule_seed_map(sub) -> dict:
-    """Mechanical, read-only: for every `SeedSummary{seed_id}` node (the
-    per-seed provenance `substrate/boot_all.py.load_all_seeds` mints for
-    every seed it loads — chosen over the narrower, reflective_faculty-only
-    `Seed{id}` markers `_ensure_seed_chain` mints for its OWN four bootstrap
-    seeds, since SeedSummary is what a fully-booted agent actually carries
-    for the ~370 topic/world seeds an acting rule like hop_descend_gradient
-    lives in), re-read that seed's OWN manifest (`manifest_for(sid)`, the
-    same JSON file it was installed from) and map each of its declared rule
-    names -> that seed's id. No seed manifest currently wires a Rule-Seed
-    EDGE, so this is the provenance link `_ensure_acting_rule_provenance`
-    needs for the adoption denylist (reflective_faculty.perform_adoptions) —
-    a re-parse of files already on disk, not a re-installation, and not a
-    decision (the mapping is exactly what each manifest already declares). A
-    substrate with no SeedSummary nodes at all (a bare lexicon-only test
-    fixture that `load_seed_manifest`'d a seed directly, bypassing
-    `load_all_seeds`) yields an empty map — every rule reads as unknown
-    provenance, which is the conservative, correct default for the denylist."""
+    """Read provider identity from installed slots, independent of file order.
+
+    Older checkpoints only have SeedSummary. Their manifests can supply a
+    missing provider if exactly one declares the name. An ambiguous name
+    cannot identify a single target for a name-based edit.
+    """
+    from collections import Counter
+    from substrate.seed_installation import rule_slot_owners
     from substrate.seed_loader import manifest_for
-    out: dict = {}
-    for n in sub.nodes("SeedSummary"):
-        sid = sub.node(n)["attrs"].get("seed_id")
-        if not sid:
+
+    rules = getattr(sub, "_inner", sub).rule_costs()
+    counts = Counter(row[0] for row in rules)
+    out = {rules[i][0]: sid for i, sid in rule_slot_owners(sub, rules).items()
+           if counts[rules[i][0]] == 1}
+    legacy = {}
+    for node in sub.nodes("SeedSummary"):
+        attrs = sub.node(node)["attrs"]
+        sid = attrs.get("seed_id")
+        if not sid or attrs.get("manifest_digest"):
             continue
         try:
-            d = manifest_for(sid)
-        except Exception:
+            manifest = manifest_for(sid)
+        except (OSError, ValueError, KeyError):
             continue
-        for r in (d.get("rules") or []):
-            if isinstance(r, dict) and r.get("name"):
-                out.setdefault(r["name"], sid)
+        for rule in manifest.get("rules") or []:
+            name = rule.get("name") if isinstance(rule, dict) else None
+            if name and counts[name] == 1 and name not in out:
+                if legacy.setdefault(name, sid) != sid:
+                    legacy[name] = ""
+    out.update(legacy)
     return out
 
 
@@ -2753,12 +2753,14 @@ def _ensure_acting_rule_provenance(sub, native) -> None:
     of what a threshold MEANS, only how many exist; `rule_json` carries the
     exact structure a later compose call would need to shift, so the variant
     is built from what THIS rule actually says, not a re-derived guess."""
-    have = {sub.node(n)["attrs"].get("name") for n in sub.nodes("RuleSummary")}
+    have = {sub.node(n)["attrs"].get("name"): n for n in sub.nodes("RuleSummary")}
     try:
         rules = native.export_rules()
     except Exception:
         return
     import json as _json
+    from collections import Counter
+    counts = Counter(r.get("name") for r in rules if isinstance(r, dict))
     seed_map = None      # built lazily, only if there is a new rule to mirror
     frozen_ids = None    # ditto -- the dependency-closed frozen seed set
     frozen_computed = False
@@ -2766,7 +2768,11 @@ def _ensure_acting_rule_provenance(sub, native) -> None:
         if not isinstance(r, dict) or not r.get("active", True):
             continue
         name = r.get("name")
-        if not name or name in have:
+        if not name or counts[name] != 1:
+            continue
+        existing = have.get(name)
+        attrs = sub.node(existing)["attrs"] if existing is not None else {}
+        if existing is not None and ("skippable" in attrs or attrs.get("ambiguous_name")):
             continue
         effects = r.get("effects") or []
         writes_action = any(isinstance(e, list) and len(e) >= 3 and e[0] == "set_attr"
@@ -2774,7 +2780,7 @@ def _ensure_acting_rule_provenance(sub, native) -> None:
         if not writes_action:
             continue
         thresholds = _find_threshold_lits(effects)
-        if seed_map is None:
+        if "from_seed" not in attrs and seed_map is None:
             seed_map = _rule_seed_map(sub)
         if not frozen_computed:
             try:
@@ -2783,10 +2789,13 @@ def _ensure_acting_rule_provenance(sub, native) -> None:
             except Exception:
                 frozen_ids = None    # fail safe -- see 'skippable' below
             frozen_computed = True
-        from_seed = seed_map.get(name, "")
+        from_seed = attrs["from_seed"] if "from_seed" in attrs else seed_map.get(name, "")
         skippable = 0.0 if (frozen_ids is None or from_seed in frozen_ids) else 1.0
+        if existing is not None:
+            sub.set_attr(existing, "skippable", skippable)
+            continue
         try:
-            sub.add_node("RuleSummary", {
+            have[name] = sub.add_node("RuleSummary", {
                 "name": name,
                 "keywords_text": name.replace("_", " "),
                 "writes_chosen_action": 1.0,
@@ -2798,7 +2807,6 @@ def _ensure_acting_rule_provenance(sub, native) -> None:
             })
         except Exception:
             continue
-        have.add(name)
 
 
 def _ensure_general_rule_provenance(sub, native) -> None:
@@ -2818,19 +2826,25 @@ def _ensure_general_rule_provenance(sub, native) -> None:
     except Exception:
         return
     import json as _json
+    from collections import Counter
+    counts = Counter(r.get("name") for r in rules if isinstance(r, dict))
     from domains import edit_ops as _eo
     for rule in rules:
         if not isinstance(rule, dict) or not rule.get("active", True):
             continue
         name = rule.get("name")
-        if not name:
+        if not name or counts[name] != 1:
             continue
         effects = rule.get("effects") or []
         writes_action = any(isinstance(e, list) and len(e) >= 3 and
                             e[0] == "set_attr" and e[2] == "chosen_action" for e in effects)
         if writes_action:
             continue
-        from_seed = seed_map.get(name, "")
+        existing = summaries.get(name)
+        prior = sub.node(existing)["attrs"] if existing is not None else {}
+        if prior.get("ambiguous_name") or prior.get("active") == 0.0:
+            continue
+        from_seed = seed_map.get(name, prior.get("from_seed", ""))
         try:
             applicable = _editop_applicable_kinds(rule, _eo)
             attrs = {
@@ -2841,7 +2855,6 @@ def _ensure_general_rule_provenance(sub, native) -> None:
                 **{attr: 1.0 if kind in applicable else 0.0
                    for kind, attr in _APPLICABLE_ATTR.items()},
             }
-            existing = summaries.get(name)
             if existing is None:
                 summaries[name] = sub.add_node("RuleSummary", attrs)
             else:
@@ -2933,7 +2946,9 @@ def _pick_acting_rule(agent, axis_preds, *, rule_scope="acting") -> dict:
         Ite(Gte(StrIdx(Attr(node_t, "keywords_text"), V("w")), L(0)), L(1), L(0)))
     struct_overlap = lambda node_t: Sum(words, "w",
         Ite(Gte(StrIdx(Attr(node_t, "where_signature_json"), V("w")), L(0)), L(1), L(0)))
-    candidate_filter = Eq(Attr(V("s"), "skippable"), L(1.0))
+    candidate_filter = And(Eq(Attr(V("s"), "skippable"), L(1.0)),
+                           Not(Eq(Attr(V("s"), "ambiguous_name"), L(1.0))),
+                           Not(Eq(Attr(V("s"), "active"), L(0.0))))
     if rule_scope == "acting":
         candidate_filter = And(Eq(Attr(V("s"), "writes_chosen_action"), L(1.0)), candidate_filter)
     candidates = Filter(NodesOfType("RuleSummary"), "s", candidate_filter)
@@ -6261,6 +6276,8 @@ def _rule_denylisted(sub, rule_name: str) -> tuple:
     for n in sub.nodes("RuleSummary"):
         at = sub.node(n)["attrs"]
         if at.get("name") == rule_name:
+            if at.get("ambiguous_name") or from_seed is not None:
+                return True, f"ambiguous rule name {rule_name!r} cannot identify a single target"
             if at.get("improvement_machinery") == 1.0 or (
                     at.get("rule_json") and _rule_names_protected_type(str(at.get("rule_json")), types)):
                 return True, (f"{rule_name!r} is self-improvement-loop machinery "
@@ -6269,6 +6286,12 @@ def _rule_denylisted(sub, rule_name: str) -> tuple:
                 from_seed = at.get("from_seed") or ""
     if not from_seed:
         return True, f"unknown provenance for {rule_name!r} (no RuleSummary.from_seed) — DENY by default"
+    try:
+        from domains.frozen_core import frozen_seed_ids_closed
+        if from_seed in frozen_seed_ids_closed():
+            return True, f"{rule_name!r} is from non-skippable seed {from_seed!r}"
+    except Exception:
+        return True, f"could not establish the frozen dependencies of {rule_name!r}"
     for n in sub.nodes("SeedSummary"):
         at = sub.node(n)["attrs"]
         if at.get("seed_id") == from_seed:

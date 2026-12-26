@@ -146,7 +146,7 @@ def _install(s, agent, requested):
             if s.node(node)["attrs"]["install_mode"] == "slice":
                 raise ValueError(f"partial content for {sid!r} requires profile loading")
             if rules is None:
-                rules = {row[0] for row in s._inner.rule_costs()}
+                rules = [row[0] for row in s._inner.rule_costs()]
             # Encyclopedic loads materialize concepts outside the native loader.
             if s.node(node)["attrs"]["install_mode"] == "full":
                 native = dict(native, nodes=data.get("nodes", []))
@@ -154,6 +154,7 @@ def _install(s, agent, requested):
             continue
         result = s._inner.load_seed_manifest(native, agent)
         check_native_install(native, result)
+        result["first_rule"] = s._inner.rule_count() - result["rules"]
         loaded.append((sid, data, result, digest))
 
     # Keep the original content node allocation order on a cold boot.
