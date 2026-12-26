@@ -360,3 +360,18 @@ agreement with a known reference and includes no new blind tickets.
 
 The [512 combined inputs](../evaluation/repository_coding/pilot/joint.py) were fixed at a concatenated SHA-256 of
 `dc83f3e0fc77aa69c20db9fdcdcb061fa0ccf498c9f42a9e226a18a38ce13240`.
+
+### Follow-up results
+
+| Steps | Evidence | Outcome |
+| --- | --- | --- |
+| M–R | `23c00e6c` | Recovered all ten assisted outputs from the goals, including both repaired orders |
+| Subject window | `eb151311`, `5865dd47`, `fdb551cd` | Saved 19 clarification requests, two first instructed patches and all 26 single-input disagreements |
+| U–W | `e0c289b8`, `2f12d851`, `dc4c321c` | Removed stray indentation, froze the new inputs and implemented the bounded search |
+| X | `01f863d0`, `6c1fcdef` | Withholding one boundary prompted a question at 800 and 650 ms. Reversing an independent check blocked the patch |
+| Y–Z | [Comparison](../evaluation/reports/ocelot_coding_guard_repair_20261226.json), `66dbc189` | Matched the known reference on 1,042 single and 512 combined variations, up from 1,016 and 461. Both selected suites and all 500 cache readings passed |
+
+The [report](ocelot-coding-pilot.md#what-happened-on-the-next-19-commits)
+separates supervised instruction before and after seeing the reference.
+The historical window was replayed from `fdb551cd` and the repair from
+`66dbc189`. Only the local build hashes were excluded from the comparison.

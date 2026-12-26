@@ -4,8 +4,9 @@
 
 Ocelot can search a committed repository and propose a supervised edit.
 It can follow named declarations, adapt worked examples, derive prerequisite
-edits, fit small arithmetic functions and modify test workflows. A person
-supplies the missing logic, runs the checks and reviews the patch.
+edits, [infer integer conditions](#teach-an-integer-condition), fit small
+arithmetic functions and modify test workflows. A person supplies the
+missing logic, runs the checks and reviews the patch.
 
 In the [ten-ticket pilot](ocelot-coding-pilot.md), a relevant file appeared
 in Ocelot’s first ten leads nine times. **No ticket alone produced a
@@ -292,9 +293,72 @@ and a bounded verification display. These examples include substantial
 implementation guidance. The [results](ocelot-coding-pilot.md) record
 what happened when we removed that guidance.
 
+## Teach an integer condition
+
+Use a `guards` entry when you know where a decision belongs and have
+examples of both outcomes. This Python example learns a shipping limit
+and applies it to a variable named `weight`. It only previews the change.
+
+```bash
+work=$(mktemp -d)
+printf 'def label(weight):\n    ship(weight)\n' > "$work/box.py"
+cat > "$work/limit.json" <<'JSON'
+{
+  "lessons": {
+    "limit": {
+      "language": "python",
+      "before": "ship(x)",
+      "after": "if fits(x):\n    ship(x)",
+      "vary": ["x"],
+      "guards": {
+        "fits": {
+          "examples": [[4, 1], [6, 0], [5, 0]],
+          "checks": [[0, 1], [7, 0]]
+        }
+      }
+    }
+  },
+  "steps": ["Achieve limit in label."]
+}
+JSON
+python scripts/ocelot_code.py --root "$work" --file box.py --plan "$work/limit.json" --explain
+```
+
+The explanation gives `x <= 4` in the example. The patch uses
+`if (weight <= 4):`. Remove `[5, 0]` from the examples and repeat the
+command. Both 4 and 5 fit as the maximum, so the editor asks whether
+`[5]` should pass. No patch is available until the ambiguity is resolved.
+
+- Each row gives the arguments in call order and a final `1` for accept
+  or `0` for reject. Supply 2–32 examples covering both outcomes and
+  1–32 separate checks. Every input tuple must be distinct. The checks
+  can veto a rule. Only the examples choose it.
+- Give each guard a new name. Use it exactly once as a direct call in
+  an `if` or `elif` condition in `after`. Use one to four distinct plain
+  identifiers per call, on one line, with at most four guards per lesson.
+  Use explicit slots where needed. Omit `also` and keep carried subtrees
+  out of guard arguments.
+- The [Rust search](../runners/coding/src/operations/guards.rs) tries
+  one-sided bounds, signed differences between disjoint groups and
+  the spread between readings. It can use a subset of the columns.
+  All the comparisons in one rule share one threshold. The editor
+  requires a single relation and a single integer threshold. On a tie,
+  it looks for an input one unit away from an example that would
+  distinguish the alternatives.
+- The editor parses its comparisons and rechecks every supplied row
+  using signed 64-bit arithmetic. It also rematches the final source.
+  Verify that runtime values are integers and that the variables
+  describe the intended observations. The editor cannot infer those
+  facts or choose the surrounding control flow from the rows.
+
+For an example with four conditions, inspect the
+[playback lesson](../evaluation/repository_coding/pilot/repair/playback-lifecycle.json)
+and [how it was tested](ocelot-coding-pilot.md#which-conditions-did-ocelot-infer).
+
 ## Review, reuse and test
 
-A proposal has structural evidence only. To write one file with Ozagia
+A proposal records structural evidence and any supplied arithmetic
+checks. Test it separately in its target project. To write one file with Ozagia
 installed, run the same request with `--prepare`, inspect the diff, then
 repeat it with `--apply --base-sha256 <hash> --review <token>`. A reviewed
 write recomputes the edit, checks the pins and records a backup. Changes

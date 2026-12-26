@@ -92,6 +92,59 @@ from `goals.json` for `steps` in a copy of a linked plan. Pass the copy
 to the CLI with `--plan` and `--explain`. The [guide](../../../docs/ocelot-coding-ability.md#teach-a-sequence-of-statements)
 includes a self-contained example.
 
+## Subsequent subjects and condition repair
+
+The [second window](../../../docs/ocelot-coding-pilot.md#what-happened-on-the-next-19-commits)
+uses the SDK and Ozma commits in [arrivals.py](arrivals.py). Use the
+variables `out` and `siblings` set above. Only `arrivals` and its scoring
+pass are read-only searches. The remaining commands execute local code
+from the pinned archives. They require the Python dependencies below.
+
+Use the original editor in the checkout containing its sealed reports.
+The current editor removes whitespace on a blank line in the SDK case,
+which changes the original patch digest. Scoring and comparison read the
+committed responses to detect changes in the proposed patches.
+
+```bash
+GIT_LFS_SKIP_SMUDGE=1 git worktree add --detach "$out/window" fdb551cd
+(
+  set -e
+  cd "$out/window"
+  unset PYTHONPATH
+  cargo build --locked --manifest-path runners/coding/Cargo.toml
+  python -m evaluation.repository_coding.pilot.arrivals --siblings "$siblings" \
+    --report "$out/arrivals.json"
+  python -m evaluation.repository_coding.pilot.arrivals --score --siblings "$siblings" \
+    --report "$out/locations.json"
+  for phase in parent propose check reference; do
+    python -m evaluation.repository_coding.pilot.arrival_checks "$phase" \
+      --siblings "$siblings" --work "$out/window-logs" --report "$out/$phase.json"
+  done
+  python -m evaluation.repository_coding.pilot.arrival_probes --siblings "$siblings" \
+    --report "$out/probes.json"
+)
+git worktree remove "$out/window"
+```
+
+Back in the current checkout, use the editor built at the start of this
+guide. The [development replay](guard_repair.py) first regenerates both
+original plans on the parent snapshots. It checks the question produced
+by removing an example and the refusal produced by reversing one check.
+It also compares the first patch, amended patch and historical program
+on the same full playback transcripts. It runs the cache readings and
+both selected test suites again. No Android device is involved.
+
+```bash
+python -m evaluation.repository_coding.pilot.guard_repair --siblings "$siblings" \
+  --work "$out/repair-logs" --report "$out/repair.json"
+```
+
+Compare with the [saved result](../../reports/ocelot_coding_guard_repair_20261226.json).
+The local executable hash can differ across build directories. Compare
+the recorded input hashes, observations, patches and verdicts independently.
+The [report tests](../../../tests/test_repository_coding_reports.py)
+recompute the counts without access to the sibling repositories.
+
 ## Historical versions
 
 For the archived first responses, build the frozen code at a revision

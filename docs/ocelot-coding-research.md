@@ -305,3 +305,26 @@ the goal and repeating all checks resolved both failures without
 changing any candidate bytes. This implements a bounded repair for
 structural evidence. Repairing behavior still requires an independent
 observation that distinguishes the alternatives.
+
+## What a counterexample changed
+
+The [playback trial](ocelot-coding-pilot.md#which-conditions-did-ocelot-infer)
+illustrates the distinction between a test that fails and a test that
+rules out a plausible explanation. One reading near a saved position
+does not establish that two readings are close to each other. Two
+readings on opposite sides of the saved position can each look plausible
+and still be too far apart. Examples that put each pair at and just past
+the limit selected a constraint over all three readings.
+
+The [condition learner](ocelot-coding-ability.md#teach-an-integer-condition)
+now keeps all consistent integer thresholds for each allowed relation.
+If two possibilities disagree on a nearby input, it can ask for that
+input. A separately supplied check can still refute the selected rule.
+The complete program and its original tests remain separate obligations.
+
+This covers one step of the second experiment. A person diagnosed the
+fields and supplied the changes around them. A stronger test would give
+the editor competing observations at different stages and see whether
+it can localize the first difference, ask about it and repair that part
+while preserving other behavior. Record the time and amount of new
+information the instructor supplies as well as the test result.

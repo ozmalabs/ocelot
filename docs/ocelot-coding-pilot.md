@@ -197,6 +197,78 @@ This comparison measures exact source edits. A whole-file success requires
 unchanged bytes outside the one selected hunk. It makes no claim about
 compiling the rest of a historical revision or implementing a whole ticket.
 
+## What happened on the next 19 commits?
+
+We fixed the [window and method](ocelot-coding-pilot-dag.md#a-subsequent-window--independent-commit-subjects)
+after fetching 14 more SDK commits and five Ozma commits. The other three
+repositories had no new commits at this cutoff. The editor at `23c00e6c`
+saw each commit subject and the eligible files in its parent. It asked
+for clarification [19 times][arrivals]. These shorter requests belong
+in their own group. In particular, a later parent can contain earlier
+solutions.
+
+| Modified files counted in the parent | Subjects with targets | Ocelot first | In ten leads | Word overlap first |
+| --- | ---: | ---: | ---: | ---: |
+| All eligible paths | 13 | 6 | 10 | 5 |
+| Exclude likely tests and conformance files | 12 | 6 | 9 | 5 |
+
+We [scored paths][locations] after sealing all the replies. The second
+row can include workflows. Seven subjects had no existing implementation
+path to rank under that definition.
+
+### What could a detailed instruction accomplish?
+
+For the first eligible change in each repository, an instructor used the
+parent, subject and changed tests to write a [plan][new-plans]. Both
+[first patches][sealed] were saved before running them or reading the
+target implementations. Neither required a second instruction to pass
+the [selected suites][new-checks]. Both were stable on a second application.
+
+| Task | Instruction bytes | Failing checks fixed | Existing passes preserved | Outside this test |
+| --- | ---: | ---: | ---: | --- |
+| SDK `2cbd663d` · cache byte totals | 1,456 | 15 | 15 | Missing pieces and recovery budgets |
+| Ozma `ffdf465e` · playback transcript checker | 3,487 | 1 | 8 | Kotlin, device operation and shell orchestration |
+
+These are two parts of larger changes. The instructor supplied control
+flow and most of the new logic. In the SDK case, [500 readings][probes]
+across five cache sizes agreed with separately observed byte counts.
+For playback, changing one number at a time exposed **26 disagreements**
+between the candidate and the historical program. The candidate alone
+accepted seven inputs. The historical program alone accepted 19. Most
+differences involved restoration. A green suite of nine checks did not
+settle the timing requirements.
+
+### Which conditions did Ocelot infer?
+
+We inspected the historical validator and producer before writing the
+[revised lesson][repair]. The instructor specified which readings to
+compare, where to use them, some other time limits, 26 labeled examples
+and nine additional checks. Ocelot inferred a maximum saved position of
+3,950 ms, at most 250 ms between any two of the three restored readings,
+a return at least 150 ms after the held position and a resumed frame at
+least 150 ms after **both** seek and playback. These values refer to the
+fixture in the trial.
+
+When the 800 ms return after a 650 ms hold was withheld, the editor
+asked whether that pair should pass. The reference accepted the transcript.
+Adding that one row resolved the ambiguity. Flipping a separate check
+blocked the patch. The [replay][guard-results] verifies all 35 labels
+against complete transcripts. Each of those transcripts differs from
+the control and all 1,554 inputs below.
+
+| Playback variations | Inputs | Reference accepts | Original disagreements | After repair |
+| --- | ---: | ---: | ---: | ---: |
+| One number changed | 1,042 | 421 | 26 | 0 |
+| [Several timings changed together][joint] | 512 | 66 | 51 | 0 |
+
+The additional inputs were fixed before fitting the new conditions.
+The reference is an observed implementation. Agreement on these inputs
+cannot establish its correctness on all possible transcripts or the
+behavior of a device. The revised plan took 4,509 bytes, **1,022 more**
+than the first plan. That cost matters when deciding whether to teach
+a rule. The SDK replay removed spaces from a blank line and reproduced
+the original 500 readings. All 39 selected checks still passed.
+
 ## Decision
 
 For repeated, well-specified edits, compare with a programmable structural
@@ -228,3 +300,12 @@ the lesson.
 [transfer]: ../evaluation/reports/ocelot_coding_transfer_20261226.json
 [scores]: ../evaluation/reports/ocelot_coding_transfer_scores_20261226.json
 [choices]: ../evaluation/reports/ocelot_coding_transfer_hints_20261226.json
+[arrivals]: ../evaluation/reports/ocelot_coding_arrivals_20261226.json
+[locations]: ../evaluation/reports/ocelot_coding_arrivals_locations_20261226.json
+[new-plans]: ../evaluation/repository_coding/pilot/arrivals
+[sealed]: ../evaluation/reports/ocelot_coding_arrivals_plans_20261226.json
+[new-checks]: ../evaluation/reports/ocelot_coding_arrivals_checks_20261226.json
+[probes]: ../evaluation/reports/ocelot_coding_arrivals_probes_20261226.json
+[repair]: ../evaluation/repository_coding/pilot/repair/playback-lifecycle.json
+[guard-results]: ../evaluation/reports/ocelot_coding_guard_repair_20261226.json
+[joint]: ../evaluation/repository_coding/pilot/joint.py

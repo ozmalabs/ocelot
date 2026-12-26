@@ -34,6 +34,24 @@ controls `b4596632`. Keep these measurements distinct.
   verified all ten ticket responses, the five assisted patches and
   their renamed variants. A separate clean build at `b4596632` reproduced
   all deterministic fields of the original 40 search responses.
+- At `23c00e6c`, [named goals](ocelot-coding-pilot.md#can-ocelot-plan-the-steps)
+  recovered seven implicit lessons and scheduled all 21 operations on
+  both original and renamed sources. One carried body needed a retry.
+  Repeating the five requests with saved lessons took 569 instruction
+  bytes, down from 797. The initial teaching cost was still 8,090 bytes.
+- In the [next 19 subjects](ocelot-coding-pilot.md#what-happened-on-the-next-19-commits)
+  there were zero unaided proposals. Two new instructions written
+  using the parents and tests passed 39 selected checks before looking
+  at the upstream implementations. All 500 SDK readings agreed.
+  Playback acceptance differed from the reference on 26 of 1,042
+  single changes. The six original reports replayed at `fdb551cd`.
+- The [condition learner](ocelot-coding-ability.md#teach-an-integer-condition)
+  at `66dbc189` can ask for a missing boundary observation. After
+  inspecting the reference we taught four conditions from examples.
+  The revised program matched all 1,042 single and 512 combined timing
+  changes. The original differed on 51 of those combined changes.
+  The revised plan needed more instruction. This comparison concerns
+  the Python transcript checker only.
 
 ## Earlier work
 
@@ -106,11 +124,10 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
 
 ## What would demonstrate more progress
 
-1. Reduce the cost of the instruction. The five assisted plans required
-   18 lessons, 21 edits and 14 dependency references. Use a previously
-   unseen change to check whether the agent can infer an omitted step
-   from independently supplied observations. Preserve the first miss,
-   the observations used for repair and a distinct final test.
+1. Reduce the cost of the instruction. Test whether an independent
+   observation can identify the missing step or the relevant variables
+   without an instructor pointing at the condition. Preserve the first
+   miss, the observations used for repair and a distinct final test.
 2. The remaining tasks are AppImage reservations and deltas, desktop
    edition choice, restartable provider pagination and Studio traversal.
    They need coordinated behaviors across states, declarations or
@@ -124,8 +141,8 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
    no new failures and an overall developer time saving. That last
    measure has no human observations yet.
 
-The last pinned tips are `79a23f6c` for OzmaOS, `cf589cb9` for the SDK,
-`d224dc25` for Ozma, `834a5dec` for Studio and `bf25ddf6` for Ozagia.
+The last pinned tips are `79a23f6c` for OzmaOS, `2cbd663d` for the SDK,
+`ef19787c` for Ozma, `834a5dec` for Studio and `bf25ddf6` for Ozagia.
 The Ozma working branch has local-only work and an edited lockfile.
 Use the fetched history for that repository. Nothing in the pilot
 authorizes live execution or a change to the autonomous worker rollout.
