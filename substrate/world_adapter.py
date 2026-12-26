@@ -13418,8 +13418,8 @@ class WorldAdapter:
         code_reply = None
         code_goal = None
         if comp is not None and comp.kind == "instruction":
-            code_reply = self._write_function_reply(mid)
-            if code_reply is not None:
+            from domains import code_writing as _cw
+            if _cw.looks_like_write_request(self.s.node(mid)["attrs"].get("text") or "", self):
                 code_goals = [goal for goal in self.inner.neighbours(
                     self.agent, "has_goal")
                     if self.s.has_node(goal)
@@ -13428,6 +13428,16 @@ class WorldAdapter:
                     and mid in self.inner.neighbours(goal, "comprehends")]
                 if len(code_goals) == 1:
                     code_goal = code_goals[0]
+                    code_reply = self._write_function_reply(mid)
+                elif not code_goals and released_instruction is None:
+                    # A minimal boot can select the action before any rule
+                    # has materialized its Goal. Use the daemon's selected
+                    # action path, which binds the Goal to this inbound and
+                    # gates the validated function (or its explicit gap).
+                    released = self.release_graph_selected_action_faculty_reply(mid)
+                    if released is not None:
+                        self._bind_live_goals_and_deliberation(mid)
+                        return released
         if code_reply is not None and code_goal is not None:
             code_action = {"route": "code_write", "goal": code_goal,
                            "goal_kind": "instruction", "reply": code_reply}
