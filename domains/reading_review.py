@@ -131,12 +131,18 @@ def _groundable_noun(word: str) -> bool:
 
 
 def _real_word(word: str) -> bool:
-    """Is `word` an English word at all? Reads the held Wiktionary reference. A
-    non-word arg (tai1 / gaot) is the strongest incoherence signal."""
+    """Screen generated neighbours against the available English lexicon.
+
+    An installed Wiktionary index owns its misses. In its absence the
+    local WordNet index can still license a candidate for re-reading.
+    """
     from domains import wiktionary_reference as wr
+    from domains import wordnet_membership
     try:
-        return bool(wr.wiktionary_has_en(word))
-    except Exception:
+        if wr.slab.open_slab("wikt_pos_en") is not None:
+            return wr.wiktionary_has_en(word)
+        return wordnet_membership.has_synset(word) is True
+    except (ValueError, OSError):
         return False
 
 

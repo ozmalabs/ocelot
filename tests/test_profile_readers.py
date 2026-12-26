@@ -50,6 +50,22 @@ def test_event_readings_rank_local_lemmas_only_if_the_english_table_is_absent(mo
         reader._wordnet_readings.cache_clear()
 
 
+def test_review_neighbours_use_local_evidence_only_for_a_missing_index(monkeypatch):
+    from domains import reading_review, wordnet_membership
+
+    monkeypatch.setattr(wikt.slab, "open_slab", lambda name: None)
+    answers = {"friend": True, "freind": False}
+    monkeypatch.setattr(wordnet_membership, "has_synset", answers.get)
+    assert reading_review._real_word("friend")
+    assert not reading_review._real_word("freind")
+    assert not reading_review._real_word("unavailable")
+
+    index = SimpleNamespace(lookup_list=lambda word: ["noun"] if word == "newword" else [])
+    monkeypatch.setattr(wikt.slab, "open_slab", lambda name: index)
+    assert reading_review._real_word("newword")
+    assert not reading_review._real_word("friend")
+
+
 def test_graph_controls_prewarm_and_an_unavailable_parser_is_visible(monkeypatch):
     world = WorldAdapter(seeds=())
     called = []
