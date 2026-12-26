@@ -367,14 +367,27 @@ impl<'a> Pattern<'a> {
         let end = self.items.last().unwrap().end_byte();
         let mut output = String::new();
         let mut pos = start;
-        let newline = format!("\n{indent}");
+        // Only indent the following line when there is code on it. A
+        // marker may be the very next token after a newline. A carried
+        // value itself must never be trimmed or reindented.
+        let literal = |out: &mut String, mut text: &str| {
+            while let Some((line, rest)) = text.split_once('\n') {
+                out.push_str(line);
+                out.push('\n');
+                if !rest.starts_with('\n') {
+                    out.push_str(indent);
+                }
+                text = rest;
+            }
+            out.push_str(text);
+        };
         for &(n, key) in self.markers.values() {
             let value = &values[key];
-            output.push_str(&self.source.text[pos..n.start_byte()].replace('\n', &newline));
+            literal(&mut output, &self.source.text[pos..n.start_byte()]);
             output.push_str(value);
             pos = n.end_byte();
         }
-        output.push_str(&self.source.text[pos..end].replace('\n', &newline));
+        literal(&mut output, &self.source.text[pos..end]);
         output
     }
 }

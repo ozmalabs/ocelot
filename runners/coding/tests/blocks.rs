@@ -953,3 +953,22 @@ fn a_second_unresolved_body_change_ends_the_search_without_a_partial_patch() {
         1
     );
 }
+
+#[test]
+fn empty_demonstrated_lines_stay_empty_and_captured_whitespace_is_preserved() {
+    let lesson = teach(
+        "snapshot",
+        json!({
+            "language":"python","before":"def info(self):\n    body",
+            "after":"def info(self):\n    body\n\ndef total(self):\n    return self.used",
+            "carry":{"body":"block"}
+        }),
+    );
+    let source="class View:\r\n    def info(self):\r\n        prepare()\r\n  \r\n        return fields\r\n";
+    change(
+        "view.py",
+        source,
+        &format!("{lesson}\nAdapt snapshot."),
+        &format!("{source}\r\n    def total(self):\r\n        return self.used\r\n"),
+    );
+}
