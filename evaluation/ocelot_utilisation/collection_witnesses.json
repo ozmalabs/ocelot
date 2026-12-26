@@ -1,0 +1,127 @@
+{
+  "after": {
+    "engine_source": "4466b182175b2411a9477d00c0f9e6ce7c2a93afd37bc8f6fbbeacb969c54b25",
+    "evaluator_sha256": "9149100cc031331fe5be91a79de383dad4f9a0078b697879eb2eac39e26d6e6a",
+    "fixture_sha256": "ca95deaa9a01ef0a6f439f88bcf0dd3db3563d22f22aad6cae04ebb9a8d8c8e9",
+    "helper_sha256": "218a1d85eea69950dfa2c4b8da3b17188ca8b4ca7736f863cc3cc9bd71143662",
+    "protocol": "ocelot.collection_witnesses.v1",
+    "revision": "f2ebc9d8cabdae33be0d964544ed1142ff7c99bc",
+    "tasks": {
+      "120": {
+        "first_disagreement": null,
+        "gap": null,
+        "held_out_passed": true,
+        "native_passes": 625,
+        "python_all": "passed",
+        "status": "accepted",
+        "witness_sha256": "c24637a69fcc3affb070726c7af3c2d4190052e7c359ddb870d00755527cc988",
+        "witnesses": 625
+      },
+      "409": {
+        "first_disagreement": null,
+        "gap": null,
+        "held_out_passed": true,
+        "native_passes": 625,
+        "python_all": "passed",
+        "status": "accepted",
+        "witness_sha256": "343e4f3899dda1226c8d14baafc6d4b0f7d76010d2a6a39878bf717caa31ce7c",
+        "witnesses": 625
+      },
+      "573": {
+        "first_disagreement": null,
+        "gap": null,
+        "held_out_passed": true,
+        "native_passes": 781,
+        "python_all": "passed",
+        "status": "accepted",
+        "witness_sha256": "81c91a67e407953c82844b379afca93b154ba607216331d0c0b1ad39dd68bcf7",
+        "witnesses": 781
+      }
+    }
+  },
+  "before": {
+    "engine_source": "8c3fb3f5bf8fb13a0497889bc19ae761beb78ed268271948c69227c769e129f4",
+    "evaluator_sha256": "9149100cc031331fe5be91a79de383dad4f9a0078b697879eb2eac39e26d6e6a",
+    "fixture_sha256": "ca95deaa9a01ef0a6f439f88bcf0dd3db3563d22f22aad6cae04ebb9a8d8c8e9",
+    "helper_sha256": "218a1d85eea69950dfa2c4b8da3b17188ca8b4ca7736f863cc3cc9bd71143662",
+    "protocol": "ocelot.collection_witnesses.v1",
+    "revision": "7168d93edcca641aac2e6d3079e56a596a88c92f",
+    "tasks": {
+      "120": {
+        "first_disagreement": {
+          "expected": 4,
+          "got": 36,
+          "inputs": {
+            "a": [
+              [
+                -2,
+                -2
+              ],
+              [
+                -2,
+                -2
+              ]
+            ]
+          },
+          "ok": false,
+          "trap": null
+        },
+        "gap": null,
+        "held_out_passed": true,
+        "native_passes": 0,
+        "python_all": "disagrees",
+        "status": "accepted",
+        "witness_sha256": "c24637a69fcc3affb070726c7af3c2d4190052e7c359ddb870d00755527cc988",
+        "witnesses": 625
+      },
+      "409": {
+        "first_disagreement": {
+          "expected": 4,
+          "got": -4,
+          "inputs": {
+            "a": [
+              [
+                -2,
+                -2
+              ],
+              [
+                -2,
+                -2
+              ]
+            ]
+          },
+          "ok": false,
+          "trap": null
+        },
+        "gap": null,
+        "held_out_passed": false,
+        "native_passes": 129,
+        "python_all": "disagrees",
+        "status": "accepted",
+        "witness_sha256": "343e4f3899dda1226c8d14baafc6d4b0f7d76010d2a6a39878bf717caa31ce7c",
+        "witnesses": 625
+      },
+      "573": {
+        "first_disagreement": {
+          "expected": -2,
+          "got": 4,
+          "inputs": {
+            "a": [
+              -2,
+              -2
+            ]
+          },
+          "ok": false,
+          "trap": null
+        },
+        "gap": null,
+        "held_out_passed": true,
+        "native_passes": 578,
+        "python_all": "disagrees",
+        "status": "accepted",
+        "witness_sha256": "81c91a67e407953c82844b379afca93b154ba607216331d0c0b1ad39dd68bcf7",
+        "witnesses": 781
+      }
+    }
+  }
+}

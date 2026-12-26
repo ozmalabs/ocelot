@@ -206,6 +206,9 @@ def test_speech_bridge_makes_a_grounded_sign_a_resolved_mention():
     wa.inner.add_edge_unchecked(sign, "denotes", concept)
     wa.comprehend()
     assert concept in set(wa.inner.neighbours(sign, "refers_to"))
+    mid = results[0]["message"]
+    assert vw.grounded_words_for(mid) == ["greeting"]
+    assert vw.reply_for(mid).endswith("heard: greeting")
 
 
 @pytest.mark.skipif(not _HAS_LIBRISPEECH, reason="LibriSpeech dev-clean not present on this machine")
@@ -240,17 +243,17 @@ def test_ingest_real_speech_honest_recognition(capsys):
 #  (c) reply path
 # --------------------------------------------------------------------------- #
 def test_reply_for_statement_is_nonempty():
-    """statement -> acknowledgment is the only adjacency pair reachable from
-    an audio Message (ingest_audio_file(comprehend=True) always tags
-    speech_act=statement — audio carries no orthography to classify a
-    question/greeting from). VoiceWorld.reply_for renders it via
-    surface_for (idiomatic: 'noted') with a graceful fallback to the raw
-    concept name."""
+    """A tone with no grounded word can receive a neutral acknowledgment."""
     wa = WorldAdapter()
     vw = VW.VoiceWorld(wa, lexicon_name="voice_test")
     out = vw.hear_and_reply(_one_word(), fs=VW.FS)
     assert out and all(r["reply"] for r in out)
-    assert out[0]["reply"] == "noted", out[0]["reply"]
+    mid = out[0]["message"]
+    reply, = [r for r in wa.outbound_messages() if mid in wa.responds_to(r)]
+    act, = wa.inner.neighbours(reply, "has_speech_act")
+    assert wa.s.node(act)["attrs"]["name"] == "acknowledgment"
+    assert out[0]["reply"] == wa.surface_for("acknowledgment") == "I heard you."
+    assert vw.grounded_words_for(mid) == []
 
 
 def test_reply_for_none_before_comprehend():

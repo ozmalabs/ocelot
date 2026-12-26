@@ -24,9 +24,11 @@ ACTIONABLE_PATTERN = (
 
 def _route(text, *, kind, intent):
     adapter = WorldAdapter(seeds=())
-    adapter.s.add_node("LearnedInstructionConstruction", {
+    construction = adapter.s.add_node("LearnedInstructionConstruction", {
         "status": "adopted", "operation": BULK_CONVERSATION_OPERATION,
     })
+    adapter.inner.add_edge_unchecked(
+        adapter.agent, "holds_learned_instruction_construction", construction)
     message = adapter.add_inbound(text)
     adapter.inner.set_attr(message, "comp_kind", kind)
     adapter.inner.set_attr(message, "comp_intent", intent)

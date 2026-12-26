@@ -2,6 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import assert from 'node:assert/strict';
+import { WasmSubstrate } from '../pkg/substrate_wasm.js';
+import { EXPERIMENTS } from './experiments.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const wasmPath = resolve(__dirname, '../pkg/substrate_wasm_bg.wasm');
@@ -83,5 +86,29 @@ console.log('7. Loop started:', loopStart);
 await new Promise(r => setTimeout(r, 60)); // let loop fire a few times
 const loopStop = await send('stop_loop');
 console.log('8. Loop stopped:', loopStop);
+assert.equal(loopStop.running, false);
+
+// Changing presets reuses the worker but starts from a clean graph.
+let presets = 0;
+for (const exp of EXPERIMENTS) {
+  for (const [presetIndex, preset] of exp.presets.entries()) {
+    const main = new WasmSubstrate();
+    await exp.setup(main, preset, () => {});
+    const result = await send('init', { experimentId: exp.id, presetIndex });
+    assert.ok(result.logs.length);
+    assert.equal((await send('counters')).rules, main.rule_count());
+    assert.deepEqual(await send('graph_snapshot'), main.graph_snapshot());
+    const tick = await send('tick', { maxRules: 50 });
+    assert.equal(tick.totalTicks, 1);
+    assert.equal(tick.fired, main.tick(50));
+    assert.deepEqual(await send('graph_snapshot'), main.graph_snapshot());
+    main.free();
+    presets++;
+  }
+}
+const before = await send('graph_snapshot');
+await assert.rejects(send('init', { experimentId: EXPERIMENTS[0].id, presetIndex: -1 }), /Unknown experiment/);
+assert.deepEqual(await send('graph_snapshot'), before);
+console.log('9. Main thread and worker agreed on all', presets, 'presets before and after a tick');
 
 console.log('== ALL WORKER PROTOCOL TESTS PASSED!');

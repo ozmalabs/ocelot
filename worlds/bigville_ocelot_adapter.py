@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from substrate.world_adapter import WorldAdapter
+from substrate.seed_installation import check_native_install
 from domains.core_emotions_weight import quantize_weight
 from scripts._build_affect_coupling_seed import CHANNEL_ROWS
 
@@ -157,6 +158,27 @@ def _prepare_bigville_imports() -> None:
                 package.__path__.append(str(candidate))
 
 
+def _selected_affordance(selected, option_id, options):
+    """Recover opaque parameters only for one unambiguous graph choice."""
+    def same_tuple(option):
+        # Reading an omitted optional field through a native Attr yields None.
+        return all(option.get(key) == value or (
+            option.get(key) in (None, "") and value in (None, ""))
+            for key, value in selected.items())
+
+    if option_id:
+        matches = [item for item in options if item.get("option_id") == option_id]
+        if len(matches) != 1 or not same_tuple(matches[0]):
+            raise ValueError("Bigville choice does not identify one matching option")
+    else:
+        # Legacy publishers lack IDs. An action tuple alone cannot distinguish
+        # two moves to different destinations or two instances of a recipe.
+        matches = [item for item in options if same_tuple(item)]
+        if len(matches) > 1:
+            raise ValueError("Ambiguous Bigville choice requires a selected option ID")
+    return dict(matches[0] if matches else selected)
+
+
 class BigvilleOcelotResident:
     """An Ocelot-backed resident implementing Bigville's cognition seam."""
 
@@ -203,7 +225,13 @@ class BigvilleOcelotResident:
             "bigville_speech_decide",
             "bigville_loud_comm",
         ):
-            self.inner.load_seed_manifest(_bigville_seed(seed_name), self.agent)
+            try:
+                manifest = _bigville_seed(seed_name)
+                result = self.inner.load_seed_manifest(manifest, self.agent)
+                check_native_install(manifest, result)
+            except Exception:
+                self.wa.close()
+                raise
         self.inner.set_attr(self.agent, "name", self.name)
         for key in ("chosen_action", "chosen_kind", "chosen_trade",
                     "chosen_recipe", "chosen_target"):
@@ -1154,40 +1182,15 @@ class BigvilleOcelotResident:
             "recipe": attrs.get("chosen_recipe", ""),
             "target": attrs.get("chosen_target", ""),
         }
-        selected_option_id = float(attrs.get("chosen_option_id", 0.0))
-        chosen = {}
-        fallback = {}
-        tuple_match = {}
-        for option in self.inner.neighbours(self.agent, "has_option"):
-            candidate = self.s.node(option)["attrs"]
-            if float(candidate.get("option_id", 0.0)) == selected_option_id:
-                chosen = dict(candidate)
-                break
-            if candidate.get("action", "") != selected["action"]:
-                continue
-            if not fallback:
-                fallback = dict(candidate)
-            if all(candidate.get(key, "") == value
-                   for key, value in selected.items()):
-                # Keep the complete selected affordance, including provider-
-                # opaque parameters, after matching the graph's full public
-                # action tuple.  Matching only action loses the parameters of
-                # duplicate-action choices such as distinct work recipes.
-                tuple_match = dict(candidate)
-        if not chosen:
-            chosen = tuple_match
-        if not chosen:
-            # Older option publishers may not expose the complete tuple. Keep
-            # their compatibility path, but do not leak parameters from an
-            # arbitrary same-action candidate.
-            chosen = {key: value for key, value in selected.items()}
-            if not chosen["action"] and fallback:
-                chosen["action"] = fallback.get("action", "")
+        self.inner.set_attr(self.agent, "decision_armed", 0.0)
+        selected_option_id = attrs.get("chosen_option_id") or 0.0
+        options = (self.s.node(option)["attrs"] for option in
+                   self.inner.neighbours(self.agent, "has_option"))
+        chosen = _selected_affordance(selected, selected_option_id, options)
         # These are graph utility features, not physical action parameters.
         for key in ("hunger_eat_weight", "hunger_fetch_weight", "hunger_scored",
                     "option_id"):
             chosen.pop(key, None)
-        self.inner.set_attr(self.agent, "decision_armed", 0.0)
         return chosen
 
     def ingest_document(self, text, *, name="physically_read_document",

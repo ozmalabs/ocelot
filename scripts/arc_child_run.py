@@ -209,32 +209,11 @@ def apply_node_attr_delta(agent, delta: dict) -> list:
     return changed
 
 
-def _fill_missing_bookkeeping(agent) -> None:
-    """KNOWN GAP, worked around here rather than in substrate/world_adapter.py (out of scope for
-    this change): ``WorldAdapter.load()`` restores the graph + a handful of named I/O indexes
-    explicitly, but not every host-bookkeeping attribute ``WorldAdapter.__init__`` sets (e.g.
-    ``_seen``, ``_activity``, the action-EMA caches — plain Python accounting the substrate
-    itself never serialises). A snapshot-booted agent is missing them, and methods like
-    ``ingest``/``observe`` then raise ``AttributeError``. This fills in the SAME defaults
-    ``__init__`` would have set — read off a throwaway blank ``WorldAdapter(seeds=())`` (a
-    ~30ms bare-substrate boot, no seed loading) — for whichever attrs the loaded agent doesn't
-    already have. Mechanical restoration of missing default state, not a decision; it stays
-    correct automatically if ``__init__`` grows more bookkeeping fields later."""
-    blank = WorldAdapter(seeds=())
-    for k, v in blank.__dict__.items():
-        if k in ("s", "inner", "agent"):      # these ARE the restored graph/agent — never overwrite
-            continue
-        if not hasattr(agent, k):
-            setattr(agent, k, v)
-
-
 def boot_child_agent(snapshot, skip_seeds):
     """Boot the child's agent. Returns ``(agent, boot_mode)`` — see the module
     docstring for the two modes and why the choice is mechanical."""
     if not skip_seeds and snapshot:
-        agent = WorldAdapter.load(snapshot)
-        _fill_missing_bookkeeping(agent)
-        return agent, "snapshot"
+        return WorldAdapter.load(snapshot), "snapshot"
     agent = WorldAdapter(seeds=())
     load_all_seeds(agent, skip=skip_seeds)
     return agent, "fresh+skip" if skip_seeds else "fresh"

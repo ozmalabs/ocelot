@@ -204,7 +204,7 @@ def test_seed_version_and_isolation_lanes_present():
     # fallthrough) and the ps_goal/ps_goal_top budget attrs asserted below
     # are untouched by it — the property rung spends no propose-lane
     # attempt of its own; pure version/count pin update.
-    assert d["version"] == "1.14.1"  # Re-evaluate exact fits after a consumed attempt.
+    assert d["version"] == "1.14.2"  # Verify output-derived bounds before accepting.
     names = {r["name"] for r in d["rules"]}
     # v1.13 added the one-shot retry on a property-rejected retrieval.
     assert "ps_property_reject_retrieval_enumerate_fallback" in names

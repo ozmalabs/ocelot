@@ -215,60 +215,8 @@ def install_code_authoring_mt(substrate) -> int:
     the prior session's compiler_theory_seed), so the agent's existing
     compiler-design knowledge is in scope when code-authoring reasoning
     fires."""
-    # Find existing Mt.
-    for n in substrate.nodes("Microtheory"):
-        if substrate.node(n)["attrs"].get("name") == "code_authoring":
-            return n
-
-    mt = substrate.add_node("Microtheory", {
-        "name": "code_authoring",
-        "description": (
-            "The agent's intrinsic faculty for authoring its own "
-            "internal code: identifying hot paths, framing a "
-            "replacement spec, consulting the self-teacher, validating "
-            "the draft against the original, installing if better. "
-            "Generic over *what* code is being authored — Rust runner, "
-            "Python world-adapter, anything the agent can introspect "
-            "and target."),
-    })
-
-    # Wire genlMt → compiler_theory (so concepts like cost_equivalence,
-    # constant_folding, etc. are in scope when code-authoring reasoning
-    # runs). The compiler_theory Mt was installed by compiler_theory_seed.
-    for mt2 in substrate.nodes("Microtheory"):
-        if substrate.node(mt2)["attrs"].get("name") == "compiler_theory":
-            try:
-                substrate.add_edge(mt, "genlMt", mt2, {})
-            except Exception:
-                pass
-            break
-
-    # Concepts the cortex's reflexes will reference. Each is a
-    # graph-resident node WIRED to the code_authoring Mt via
-    # `has_concept` so they're not orphans (the architecture cortex
-    # caught this on a previous assessment — the install used to
-    # mint Concept nodes without linking them to the Mt that owns
-    # them, which made them dangling vocabulary the agent couldn't
-    # find via Mt-scoped queries).
-    _install_concept(substrate, mt, "hot_path",
-        "An op whose mean cost or aggregate cost crosses an attention "
-        "threshold — the cortex's intuition for what's worth rewriting.")
-    _install_concept(substrate, mt, "replacement_target",
-        "A specific code unit the cortex has selected for re-authoring. "
-        "Carries the path (file or symbol), the existing source, the "
-        "performance baseline, and an attention rationale.")
-    _install_concept(substrate, mt, "code_draft",
-        "An authored replacement returned by the self-teacher. Carries "
-        "the source text and a back-reference to its target.")
-    _install_concept(substrate, mt, "validation_result",
-        "Outcome of compiling + testing a draft against the original: "
-        "compile_ok, tests_pass, perf_improvement_factor.")
-    _install_concept(substrate, mt, "code_installation",
-        "A draft that was validated and installed — replaces the "
-        "original in production. The cortex tracks installations as "
-        "its own memory of successful self-improvement.")
-
-    return mt
+    from substrate.boot_all import load_one_seed
+    return load_one_seed(substrate, "code_authoring")
 
 
 def _install_concept(substrate, owning_mt: int, name: str,

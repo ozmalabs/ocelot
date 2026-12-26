@@ -678,3 +678,72 @@ def test_full_connected_daemon_replay_terminalizes_with_offline_retrieval():
         "reported_content_recall_graph"
     assert source_recall["production_receipts"][0]["parse_back_mode"] == \
         "conversation_reported_content_graph"
+    uncertain = observations["correction_uncertain"]
+    assert uncertain["cognitive_disposition"] == "repair"
+    assert uncertain["interpretation"]["arbitration_basis"] == \
+        "uncertain_continuing_common_ground_event"
+    assert uncertain["communication_route"] == "ask_back"
+    assert not uncertain["explicit_error"]
+    assert uncertain["turn"]["answer_commitment"] is None
+    # The phase 0 corpus and the relation-sensitive inability policy agree.
+    # A response reporting inability is an error, a standalone one is blocked.
+    refusal = observations["refusal"]
+    assert refusal["interpretation"]["arbitration_basis"] == "typed_inability_response"
+    assert refusal["interpretation"]["communicative_force"] == "refusal"
+    assert refusal["cognitive_disposition"] == "error"
+    assert {row["id"] for row in observations.values() if row["explicit_error"]} == {
+        "refusal", "response_yes", "error_signal", "error_empty"}
+
+
+def test_dispatch_requires_configured_run_directory(monkeypatch, tmp_path):
+    from domains import experiment_dispatch
+    from scripts import jabberwock_daemon as daemon
+
+    calls = []
+    monkeypatch.setattr(experiment_dispatch, "scan_and_dispatch",
+                        lambda agent, path: calls.append((agent, path)))
+    agent = object()
+    daemon._dispatch_tick(agent, "")
+    assert not calls
+    daemon._dispatch_tick(agent, str(tmp_path))
+    assert calls == [(agent, str(tmp_path))]
+
+
+def test_offline_measurement_releases_fixture_even_on_boot_failure(monkeypatch):
+    import pytest
+    from types import SimpleNamespace
+    from domains import topic_grounding
+    from evaluation import phase7_daemon_ingress_envelope as envelope
+    from scripts import jabberwock_daemon as daemon
+
+    original = {k: getattr(topic_grounding, k) for k in (
+        "_http_get", "ground_local_attempt", "retrieve_ground_payload",
+        "retrieve_search_candidate_payloads", "detail_local_chunks",
+        "retrieve_detail_payload")}
+    events = []
+    def executor(name):
+        def shutdown(*, wait, cancel_futures):
+            assert wait and cancel_futures
+            events.append(name)
+        return SimpleNamespace(shutdown=shutdown)
+
+    def fail_boot(*args, **kwargs):
+        assert topic_grounding._http_get is not original["_http_get"]
+        raise ValueError("failed fixture")
+
+    monkeypatch.setattr(envelope, "WorldAdapter",
+                        lambda **kw: SimpleNamespace(close=lambda: events.append("close")))
+    monkeypatch.setattr(envelope, "load_conversation_seed_profile", fail_boot)
+    monkeypatch.setattr(daemon, "_ensure_supervisory_scheduler", lambda agent: 0)
+    monkeypatch.setattr(daemon, "DaemonState", lambda *args: SimpleNamespace(
+        search_io_executor=executor("search"), teacher_io_executor=executor("teacher")))
+    monkeypatch.setattr(envelope, "_graph_counts", fail_boot)
+    for expected in (["close"], ["teacher", "search", "close"]):
+        events.clear()
+        with pytest.raises(ValueError, match="failed fixture"):
+            measure_daemon_ingress_envelope(event_ids=["standalone_assertion"],
+                                            complete_host_actions=True,
+                                            offline_retrieval_miss=True)
+        assert events == expected
+        assert all(getattr(topic_grounding, k) is fn for k, fn in original.items())
+        monkeypatch.setattr(envelope, "load_conversation_seed_profile", lambda *a, **kw: {})

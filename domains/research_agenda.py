@@ -198,18 +198,11 @@ def prioritize(agent, gaps: list) -> list:
 # GapRouteCue, evaluated in Rust). The twin of ground_concern's composer_pick.
 # ===========================================================================
 def _ensure_dispatch_seed(agent) -> None:
-    """Idempotently load seeds/research_agenda_dispatch.json (the GapRouteCue
-    nodes + the route_pick Program) onto the graph, guarded by a Seed node -- the
-    SAME idempotency pattern substrate_extension._ensure_pipeline_vocab and
-    reflective_faculty._ensure_seed_chain use. Loading vocabulary is admissible
-    adapter work, not a decision."""
-    from substrate.seed_loader import manifest_for
-    sub, native, ag_node = _resolve(agent)
-    have = {sub.node(n)["attrs"].get("id") for n in sub.nodes("Seed")}
-    if "research_agenda_dispatch" in have:
-        return
-    native.load_seed_manifest(manifest_for("research_agenda_dispatch"), ag_node)
-    sub.add_node("Seed", {"id": "research_agenda_dispatch", "version": "1.0.0"})
+    """Load the GapRouteCue vocabulary and route_pick program once per agent."""
+    from substrate.boot_core import ensure_native_seeds
+
+    sub, _, ag_node = _resolve(agent)
+    ensure_native_seeds(sub, ag_node, ("research_agenda_dispatch",))
 
 
 def route(agent, kind: str) -> Optional[str]:

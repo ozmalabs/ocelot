@@ -907,3 +907,87 @@ def test_repeat_request_uses_the_same_ten_plans_sources_and_observations():
     assert totals == Counter(instruction_bytes=35285, steps_bytes=1868, lessons=55, fixed=31, preserved=37)
     assert data["taught_growth"] == 349215
     assert data["repeated_growth"] == {"lessons": 275092, "request": 273300}
+
+
+def utilisation_report(name):
+    return json.loads((ROOT / "evaluation" / "ocelot_utilisation" / f"{name}.json").read_bytes())
+
+
+def test_collection_witnesses_split_off_examples_that_only_look_correct():
+    import hashlib
+    from evaluation.repository_coding import collection_witnesses
+
+    paired = utilisation_report("synthesis")
+    assert synthesis.compare(paired["before"], paired["after"]) == paired
+    for group in ("program", "python", "mbpp_test"):
+        assert not paired["summary"][group]["lost"]
+    assert paired["summary"]["mbpp_test"]["gained"] == ["409"]
+    checks = utilisation_report("collection_witnesses")
+    assert checks["before"]["evaluator_sha256"] == checks["after"]["evaluator_sha256"]
+    for stage, record in checks.items():
+        battery = paired[stage]
+        assert record["fixture_sha256"] == battery["fixtures"]["mbpp"]
+        assert record["helper_sha256"] == battery["evaluator_sha256"]
+        assert record["revision"] == battery["revision"]
+        assert record["engine_source"] == battery["engine_source"]
+        for task_id, row in record["tasks"].items():
+            probes = list(collection_witnesses.witnesses(int(task_id), "a"))
+            assert len(probes) == row["witnesses"]
+            assert row["witness_sha256"] == hashlib.sha256(
+                json.dumps(probes, sort_keys=True).encode()).hexdigest()
+            assert row["held_out_passed"] == (battery["mbpp"][task_id] == "passed")
+            if stage == "before":
+                assert row["first_disagreement"] and row["native_passes"] < len(probes)
+                assert row["python_all"] == "disagrees"
+            else:
+                assert row["first_disagreement"] is None
+                assert row["native_passes"] == len(probes) and row["python_all"] == "passed"
+    assert sum(r["witnesses"] for r in checks["after"]["tasks"].values()) == 2031
+
+
+def test_restored_searches_distinguish_proposals_from_checked_changes():
+    import hashlib
+
+    earlier = utilisation_report("repository_search")
+    later = utilisation_report("later_changes")
+    for record in (earlier, later):
+        assert not record["tracked_changes"]
+        assert hashlib.sha256((ROOT / record["baseline"]).read_bytes()).hexdigest() == (
+            record["baseline_sha256"])
+    assert earlier["revision"] == later["revision"]
+    assert len(earlier["cases"]) == 11
+    assert sum(c["subject"]["target_in_leads"] for c in earlier["cases"]) == 9
+    assert sum(c["guided"]["reproduced"] for c in earlier["cases"]) == 10
+    assert sum(c["answers_restored"] for c in earlier["cases"]) == 12
+    for row in earlier["cases"]:
+        assert row["subject"]["status"] == "needs_clarification"
+        assert row.get("scoped", row["guided"])["reproduced"]
+        assert row["history_restored"] and row["replayed_and_idempotent"]
+
+    first = utilisation_report("transfer_baseline")
+    assert len(first["cases"]) == len(later["cases"]) == 2
+    for original, row in zip(first["cases"], later["cases"]):
+        for key in ("repo", "commit", "target", "corpus_sha256", "source_count"):
+            assert original[key] == row[key]
+        assert original["guided"]["proposed_edits"] == original["subject"]["proposed_edits"] == 0
+        assert row["subject"] == "needs_clarification" and row["guided"] == "proposed"
+        assert row["answer_restored"] and row["restored"] and row["idempotent"]
+        assert row["duplicate_target"] == "needs_clarification"
+        checks = row["checks"]
+        assert checks["parent"]["failed"] == row["fixed"]
+        assert len(checks["parent"]["passed"]) == row["preserved"]
+        assert not checks["candidate"]["failed"]
+        assert sorted(checks["candidate"]["passed"]) == sorted(
+            checks["parent"]["passed"] + row["fixed"])
+        assert set(checks["candidate"]["passed"]) == set(checks["reference"]["passed"])
+
+
+def test_status_repair_checks_both_ends_and_rejects_stale_evidence():
+    trials = utilisation_report("status_repair")["trials"]
+    assert {trial["first_missing_at"] for trial in trials} == {"sender", "renderer"}
+    for trial in trials:
+        assert trial["exact"] and trial["idempotent"] and trial["replayed"]
+        assert trial["refused_stale"] and trial["assessment"] == "improved"
+        assert trial["parent"]["failed"] == trial["candidate"]["passed"]
+        assert not trial["candidate"]["failed"]
+        assert {row["status"] for row in trial["after"]} == {403, 404, 503}

@@ -23,6 +23,10 @@ import sys
 import tempfile
 
 from substrate.seed_loader import SEED_DIR, engine_rules_only
+from substrate.seed_installation import (
+    agent_installs, available_summaries, check_native_install, fingerprint, incremental_native_manifest,
+    record_install, verify_install,
+)
 
 _CONVERSATION_INCREMENTAL_LOAD_TOKEN = object()
 
@@ -37,7 +41,7 @@ _INCREMENTAL_SEED_INDEX_FIELDS = (
     "depends_on", "group_keys", "content_keys", "named_content_refs",
     "content_connections", "content_dependencies",
     "content_load_dependencies", "missing_content_references",
-    "missing_dependencies", "selective_content_keys",
+    "missing_dependencies", "selective_content_keys", "manifest_error",
 )
 
 
@@ -184,14 +188,27 @@ def _build_seed_index(seed_dir: str) -> tuple[dict, dict[str, str]]:
             else:
                 providers_by_attr[key[1:]].discard(sid)
     for path in _seed_manifest_paths(seed_dir):
+        issue = None
         try:
             with open(path, encoding="utf-8") as stream:
                 manifest = json.load(stream)
-        except Exception:
-            continue
-        if not isinstance(manifest, dict):
-            continue
-        sid = manifest.get("id") or os.path.basename(path)[:-5]
+            if not isinstance(manifest, dict):
+                raise ValueError("seed manifest must be an object")
+            sid = manifest.get("id") or os.path.basename(path)[:-5]
+            if not isinstance(sid, str):
+                raise ValueError("seed id must be a string")
+            deps = manifest.get("depends_on", [])
+            if not isinstance(deps, list) or not all(isinstance(d, str) for d in deps):
+                raise ValueError("depends_on must be an array of seed ids")
+            for field in ("nodes", "edges", "productions", "rules", "reflexes"):
+                if not isinstance(manifest.get(field, []), list):
+                    raise ValueError(f"{field} must be an array")
+        except (OSError, ValueError) as exc:
+            # Keep invalid files visible to the boot report. Selected closures
+            # containing one are rejected before any graph mutation.
+            issue = f"{type(exc).__name__}: {exc}"
+            sid = os.path.basename(path)[:-5]
+            manifest = {"id": sid}
         rule_names = {
             str(rule["name"])
             for rule in manifest.get("rules", ())
@@ -414,6 +431,8 @@ def _build_seed_index(seed_dir: str) -> tuple[dict, dict[str, str]]:
             "inventory_name_relations": inventory_name_relations,
             "rule_names": sorted(rule_names),
         }
+        if issue:
+            index[sid]["manifest_error"] = issue
         paths[sid] = os.path.realpath(path)
         references_by_seed[sid] = references
         name_references_by_seed[sid] = name_references
@@ -467,7 +486,7 @@ def _build_seed_index(seed_dir: str) -> tuple[dict, dict[str, str]]:
     for meta in index.values():
         meta["missing_dependencies"] = sorted({
             dependency for dependency in meta["depends_on"]
-            if dependency not in index
+            if dependency != "core" and dependency not in index
         })
     inventory_areas = {
         area for meta in index.values()
@@ -515,7 +534,7 @@ def _build_seed_index(seed_dir: str) -> tuple[dict, dict[str, str]]:
 
 # Bump this when _build_seed_index's output semantics change; source bytes and
 # this schema jointly define the persistent derived-cache validity boundary.
-_SEED_INDEX_CACHE_SCHEMA = "ocelot-seed-connectivity-index.v11"
+_SEED_INDEX_CACHE_SCHEMA = "ocelot-seed-connectivity-index.v12"
 
 
 def _seed_index_cache_path(seed_dir: str) -> str:
@@ -759,7 +778,7 @@ def _select_seed_ids(
     only inside the explicitly named seed; it does not expand same-name global
     providers.
     """
-    requested = set(seed_ids)
+    requested = set(seed_ids) - {"core"}
     full_requested = set(requested)
     scoped_refs_by_seed: dict[str, set[tuple[str, str]]] = {}
     missing_scoped_content_refs = []
@@ -931,6 +950,10 @@ def _select_seed_ids(
             missing_scoped_content_refs,
             key=lambda row: json.dumps(row, sort_keys=True, default=str),
         )
+    invalid = [(sid, seeds[sid]["manifest_error"]) for sid in order
+               if seeds[sid].get("manifest_error")]
+    if invalid:
+        unresolved["invalid_manifests"] = invalid
     return order, unresolved
 
 
@@ -1413,27 +1436,43 @@ def _seed_keywords_text(sid: str, d: dict, *, max_words: int = 120) -> str:
     return " ".join(out)
 
 
-def _mint_seed_summary(agent, sid: str, d: dict) -> None:
-    """Idempotently mint one SeedSummary{seed_id, keywords_text, skippable}
-    node for a loaded seed. Pure mechanical translation of the manifest's own
-    declared content (see module docstring above) — no agent decision."""
+def _frozen_seed_policy():
+    """Compute one protection set for both selection and installation."""
     try:
-        for n in agent.s.nodes(_SEED_SUMMARY_TYPE):
-            if agent.s.node(n)["attrs"].get("seed_id") == sid:
-                return   # already summarised (idempotent re-load)
-    except Exception:
-        pass
-    try:
-        agent.s.add_node(_SEED_SUMMARY_TYPE, {
-            "seed_id": sid,
-            "keywords_text": _seed_keywords_text(sid, d),
-            "skippable": 0.0 if sid in _FROZEN_SEED_IDS else 1.0,
-        })
-    except Exception:
-        pass
+        from domains.frozen_core import frozen_seed_ids_closed
+        return frozen_seed_ids_closed(), None
+    except Exception as exc:
+        return None, f"{type(exc).__name__}: {exc}"
 
 
-def _backfill_seed_capkeys(agent, sid: str, d: dict) -> int:
+def _mint_seed_summary(agent, sid: str, d: dict, *, frozen, summaries=None, prior=None):
+    """Create or tighten provenance, including on a pre-closure checkpoint."""
+    protected = frozen is None or sid in frozen
+    if summaries is None:
+        installed = agent_installs(agent.s, agent.agent)
+        summaries = available_summaries(agent.s, installed)
+        prior = installed.get(sid, prior)
+    if prior is not None and agent.s.node(prior)["type"] == "Seed":
+        # Upgrade the existing receipt in place. Dependency edges and
+        # external node references must continue to identify this install.
+        agent.inner.set_type(prior, _SEED_SUMMARY_TYPE)
+        agent.inner.set_attr(prior, "seed_id", sid)
+        agent.inner.set_attr(prior, "keywords_text", _seed_keywords_text(sid, d))
+        agent.inner.set_attr(prior, "skippable", 0.0 if protected else 1.0)
+        return prior
+    if sid in summaries:
+        node = summaries[sid]
+        if protected and agent.s.node(node)["attrs"].get("skippable") != 0:
+            agent.inner.set_attr(node, "skippable", 0.0)
+        return node
+    return agent.s.add_node(_SEED_SUMMARY_TYPE, {
+        "seed_id": sid,
+        "keywords_text": _seed_keywords_text(sid, d),
+        "skippable": 0.0 if protected else 1.0,
+    })
+
+
+def _backfill_seed_capkeys(agent, summary, d: dict) -> int:
     """CAPKEY LOAD-TIME BACKFILL (the self-extension spec's named seam,
     docs/jabberwock_self_extension_spec.md 'open seams': *"seeded axes/
     primitives need a backfill rule to mint requires_key/provides_key from
@@ -1451,16 +1490,6 @@ def _backfill_seed_capkeys(agent, sid: str, d: dict) -> int:
     no agent decision. Returns the number of provides_key edges added."""
     keys = [str(k) for k in (d.get("capability_keys") or []) if k]
     if not keys:
-        return 0
-    summary = None
-    try:
-        for n in agent.s.nodes(_SEED_SUMMARY_TYPE):
-            if agent.s.node(n)["attrs"].get("seed_id") == sid:
-                summary = n
-                break
-    except Exception:
-        return 0
-    if summary is None:
         return 0
     keymap = {}
     try:
@@ -1495,7 +1524,24 @@ def _backfill_seed_capkeys(agent, sid: str, d: dict) -> int:
     return added
 
 
-def _enforce_skip_not_frozen(skip: set) -> tuple:
+def install_seed_capkeys(adapter, manifests) -> int:
+    """Bind the named catalogues to their local providers in a single pass."""
+    frozen, _ = _frozen_seed_policy()
+    installed = agent_installs(adapter.s, adapter.agent)
+    summaries = available_summaries(adapter.s, installed)
+    added = 0
+    for sid, d in manifests:
+        try:
+            summary = _mint_seed_summary(adapter, sid, d, frozen=frozen,
+                                         summaries=summaries, prior=installed.get(sid))
+            summaries[sid] = summary
+            added += _backfill_seed_capkeys(adapter, summary, d)
+        except Exception:  # noqa: BLE001 -- one bad seed shouldn't block the rest
+            continue
+    return added
+
+
+def _enforce_skip_not_frozen(skip: set, frozen, error) -> tuple:
     """CONSUMER-SIDE enforcement (closes known_gaps['seed_skip_unvalidated_at_
     consumption']): refuse to skip any seed in ``domains.frozen_core.
     frozen_seed_ids_closed()`` (``_FROZEN_SEED_IDS`` plus the transitive
@@ -1523,17 +1569,11 @@ def _enforce_skip_not_frozen(skip: set) -> tuple:
     """
     if not skip:
         return skip, []
-    try:
-        from domains.frozen_core import frozen_seed_ids_closed
-        frozen = frozen_seed_ids_closed()
-    except Exception as e:  # noqa: BLE001 -- FAIL SAFE: refuse everything, never silently allow
-        refused = []
+    if frozen is None:
         for sid in sorted(skip):
             print(f"[seed] REFUSED skip of {sid!r}: could not compute the frozen-core set "
-                  f"({type(e).__name__}: {e}) -- failing safe, refusing ALL skip requests this "
-                  f"boot rather than risk skipping a frozen seed unchecked")
-            refused.append(sid)
-        return set(), refused
+                  f"({error}) -- failing safe, refusing ALL skip requests this boot")
+        return set(), sorted(skip)
     blocked = skip & frozen
     refused = []
     for sid in sorted(blocked):
@@ -1564,7 +1604,9 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
     anchors and their declared/content dependency closure. Scoped references
     select exact typed names only within the explicitly named seed, preventing
     lexical keys from selecting unrelated same-named providers. An incomplete
-    closure is rejected before boot graph mutation.
+    closure is rejected before boot graph mutation. For selective manifests
+    an explicit empty ``content_keys`` requests only the routing scaffold.
+    Omitting the argument keeps a seed-only or full-corpus load complete.
 
     ``track_content_node_provenance`` is an opt-in evaluation/readback aid. It
     retains native local-to-global node identities for declared content in the
@@ -1583,7 +1625,8 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
     only to load newly requested named content.
     """
     seed_dir = str(seed_dir or SEED_DIR)
-    skip, refused_skips = _enforce_skip_not_frozen(set(skip))
+    frozen, closure_error = _frozen_seed_policy()
+    skip, refused_skips = _enforce_skip_not_frozen(set(skip), frozen, closure_error)
     preloaded_seed_ids = set(map(str, _preloaded_seed_ids or ()))
     if preloaded_seed_ids:
         if _profile_token is not _CONVERSATION_INCREMENTAL_LOAD_TOKEN:
@@ -1642,6 +1685,8 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
         or content_candidates is not None or scoped_content_refs is not None
     )
     selection = None
+    invalid = {sid: meta["manifest_error"] for sid, meta in seed_index.items()
+               if meta.get("manifest_error")}
     if selection_requested:
         order, unresolved = _select_seed_ids(
             seed_index,
@@ -1705,7 +1750,15 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
         provider_content_keys = {}
         rep = {"total": len(seed_index), "loaded": 0, "concepts": 0, "microtheories": 0,
                "failed": [], "rules_skipped": [], "order": order, "refused_skips": refused_skips}
+        rep["unresolved_dependencies"] = [
+            (sid, dep) for sid, meta in seed_index.items()
+            for dep in meta.get("missing_dependencies", ())]
+        rep["unresolved_content_references"] = [
+            (sid, ref) for sid, meta in seed_index.items()
+            for ref in meta.get("missing_content_references", ())]
         del seed_index
+    if closure_error:
+        rep["frozen_closure_error"] = closure_error
     if track_content_node_provenance:
         rep["content_node_provenance"] = {}
     pending_seed_count = sum(
@@ -1750,17 +1803,27 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
         except Exception:
             pass
 
+    installed = agent_installs(agent.s, agent.agent)
+    summaries = available_summaries(agent.s, installed)
+    declared_dependencies = {}
+    current_rules = None
+    rep["reused_seed_ids"] = []
     for sid in order:
         if sid in skip or sid in preloaded_seed_ids:
+            continue
+        if sid in invalid:
+            rep["failed"].append(f"{sid}:{invalid[sid]}")
+            _record_boot_anomaly(agent, boot_cycle, sid, "failed", invalid[sid])
             continue
         try:
             with open(seed_paths[sid], encoding="utf-8") as stream:
                 d = json.load(stream)
             if not isinstance(d, dict) or d.get("self_load_only"):
-                continue
+                raise ValueError("seed declaration changed after indexing")
+            source_manifest = dict(d)
             scoped_refs = requested_scoped_content_refs.get(sid)
             if (d.pop("selective_content_keys", False)
-                    and (requested_content_keys or scoped_refs)):
+                    and (content_keys is not None or scoped_refs is not None)):
                 original_nodes = d.get("nodes") or []
                 original_concepts = d.get("concepts") or []
                 selected_nodes = []
@@ -1803,16 +1866,13 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                     and (node.get("attrs") or {}).get("instruction_route")
                     and node.get("local_id") is not None
                 }
-                selected_node_ids = {
-                    str(node.get("local_id")) for node in selected_nodes
-                    if isinstance(node, dict) and node.get("local_id") is not None
-                }
                 selected_nodes.extend(
                     node for node in original_nodes
                     if isinstance(node, dict)
                     and str(node.get("local_id")) in route_local_ids
-                    and str(node.get("local_id")) not in selected_node_ids
+                    and str(node.get("local_id")) not in content_local_ids
                 )
+                selected_node_ids = content_local_ids | route_local_ids
                 # Retain Microtheory scaffolding that owns selected concepts,
                 # plus its declared parent chain. These nodes carry grouping
                 # and inherited-rule context, not unrelated content; omitting
@@ -1825,7 +1885,7 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                         continue
                     src, tgt = edge.get("src"), edge.get("tgt")
                     if (isinstance(src, dict) and isinstance(tgt, dict)
-                            and str(tgt.get("local")) in content_local_ids
+                            and str(tgt.get("local")) in selected_node_ids
                             and src.get("local") is not None):
                         parent_id = str(src["local"])
                         parent_node = local_nodes.get(parent_id)
@@ -1851,11 +1911,10 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                                 scaffold_local_ids.add(ancestor_id)
                                 pending_scaffolds.append(ancestor_id)
                 selected_nodes.extend(
-                    local_nodes[local_id] for local_id in sorted(scaffold_local_ids)
+                    local_nodes[local_id] for local_id in sorted(scaffold_local_ids - selected_node_ids)
                     if local_id in local_nodes
                 )
-                retained_local_ids = (content_local_ids | scaffold_local_ids
-                                      | route_local_ids)
+                retained_local_ids = selected_node_ids | scaffold_local_ids
                 if "nodes" in d or original_nodes:
                     d["nodes"] = selected_nodes
                 # A native manifest's local edge references are scoped to its
@@ -1918,25 +1977,54 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
             )
             continue
         d_engine = engine_rules_only(d)
-        primary_error = None
+        declared_dependencies[sid] = source_manifest.get("depends_on") or ()
+        prior = installed.get(sid)
+        previous_mode = None
+        previous_ids = {}
+        mode = "slice" if sid in rep.get("content_slices", {}) else "full"
         load_summary = {}
         try:
-            load_summary = agent.inner.load_seed_manifest(d_engine, agent.agent)
-        except Exception as e1:
-            primary_error = f"{type(e1).__name__}: {e1}"
-            # Fall back without rules if the manifest still has incompatible schema.
-            d2 = {k: v for k, v in d_engine.items() if k != "rules"}
-            try:
-                load_summary = agent.inner.load_seed_manifest(d2, agent.agent)
-                rep["rules_skipped"].append(sid)
-                _record_boot_anomaly(agent, boot_cycle, sid, "rules_skipped", primary_error)
-            except Exception as e2:  # record, never abort the boot
-                rep["failed"].append(f"{sid}:{type(e2).__name__}:{e2}")
-                _record_boot_anomaly(
-                    agent, boot_cycle, sid, "failed",
-                    f"{type(e2).__name__}: {e2}",
-                )
-                continue
+            digest = fingerprint(source_manifest)
+            if prior is not None:
+                attrs = agent.s.node(prior)["attrs"]
+                previous_mode = attrs["install_mode"]
+                if current_rules is None:
+                    current_rules = agent.inner.rule_names()
+                check = d_engine
+                if previous_mode == "slice":
+                    previous_ids = json.loads(attrs["installed_nodes"])
+                    digest = fingerprint(source_manifest, local_subset=previous_ids)
+                    check = dict(d_engine, nodes=[
+                        n for n in d_engine.get("nodes", ())
+                        if str(n.get("local_id")) in previous_ids])
+                load_summary = verify_install(
+                    agent.s, prior, sid, digest, check, current_rules)
+            if previous_mode == "slice":
+                d_engine = incremental_native_manifest(agent.s, d_engine, previous_ids)
+            if previous_mode not in ("native", "full"):
+                # The native loader can accept only part of a manifest. A
+                # retry without rules would insert the same nodes a second time.
+                prior_rules = load_summary.get("rules", 0)
+                prior_start = load_summary.get("first_rule")
+                load_summary = agent.inner.load_seed_manifest(d_engine, agent.agent)
+                check_native_install(d_engine, load_summary)
+                load_summary["first_rule"] = agent.inner.rule_count() - load_summary["rules"]
+                if prior_rules:
+                    load_summary.update(first_rule=prior_start, rules=prior_rules)
+                if previous_ids:
+                    load_summary["local_node_ids"] = {
+                        **previous_ids, **load_summary["local_node_ids"]}
+            else:
+                rep["reused_seed_ids"].append(sid)
+        except Exception as exc:
+            detail = f"{type(exc).__name__}: {exc}"
+            rep["failed"].append(f"{sid}:{detail}")
+            for kind in ("rules_skipped", "reflexes_skipped"):
+                if load_summary.get(kind):
+                    rep.setdefault(kind, []).append(sid)
+            _record_boot_anomaly(agent, boot_cycle, sid, "failed", detail)
+            continue
+        failures_before = len(rep["failed"])
         if (int(load_summary.get("rules", 0) or 0) > 0
                 or any(isinstance(node, dict)
                        and node.get("type") in {"Rule", "Program"}
@@ -1964,6 +2052,13 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                         "type": str(node["type"]),
                         "name": str(attrs["name"]),
                     }
+        if previous_mode == "full":
+            _mint_seed_summary(agent, sid, d, frozen=frozen, summaries=summaries)
+            rep["loaded"] += 1
+            rep.setdefault("loaded_seed_ids", []).append(sid)
+            rep.setdefault("loaded_content_keys_by_seed", {})[sid] = sorted(
+                provider_content_keys.get(sid, ()))
+            continue
         # Materialise a singular {microtheory: {...}} header as a Microtheory
         # node carrying ALL its scalar attrs. The native load_seed_manifest only
         # handles nodes/edges, so without this the Mt header is silently dropped
@@ -1993,8 +2088,15 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                         "description": d.get("description", ""), "origin": d["id"]}
 
         mt_id = None
+        existing_concepts = {}
         if mt_name:
             mt_id = mt_id_by_name.get(mt_name)
+            if mt_id is not None and d.get("concepts"):
+                # A cortex may have installed this vocabulary before full boot.
+                # Only reuse the same definition scoped to the same theory.
+                for prior in agent.s.neighbours(mt_id, "has_concept"):
+                    attrs = agent.s.node(prior)["attrs"]
+                    existing_concepts.setdefault(attrs.get("name"), (prior, attrs))
             if mt_id is None and mt_name not in seen_mts:
                 try:
                     mt_attrs.setdefault("name", mt_name)
@@ -2008,10 +2110,10 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                     node_id_by_name.setdefault(mt_name, mt_id)
                     seen_mts.add(mt_name)
                     rep["microtheories"] += 1
-                    if mt_parent:
-                        pending_genlmt.append((mt_id, mt_parent))
                 except Exception as e:
                     rep["failed"].append(f"{sid}:microtheory:{type(e).__name__}")
+            if mt_id is not None and mt_parent:
+                pending_genlmt.append((mt_id, mt_parent))
 
         for c in (d.get("concepts") or []):
             if not isinstance(c, dict):
@@ -2032,18 +2134,19 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                           "semantic_role"):
                     if isinstance(c.get(k), (str, int, float, bool)):
                         cattrs[k] = c[k]
-                cid = agent.s.add_node("Concept", cattrs)
+                prior, attrs = existing_concepts.get(nm, (None, {}))
+                if prior is not None and all(attrs.get(k) == v for k, v in cattrs.items()):
+                    cid = prior
+                else:
+                    cid = agent.s.add_node("Concept", cattrs)
                 if track_content_node_provenance:
                     rep["content_node_provenance"][int(cid.value)] = {
                         "seed_id": str(sid), "type": "Concept",
                         "name": str(nm),
                     }
                 node_id_by_name.setdefault(nm, cid)
-                if mt_id is not None:           # wire Mt -has_concept-> Concept
-                    try:
-                        agent.s.add_edge(mt_id, "has_concept", cid, None)
-                    except Exception:
-                        pass
+                if mt_id is not None and cid != prior:
+                    agent.s.add_edge(mt_id, "has_concept", cid, None)
             except Exception as e:
                 rep["failed"].append(f"{sid}:concept:{nm}:{type(e).__name__}")
 
@@ -2099,8 +2202,17 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
             if isinstance(rel, dict) and rel.get("src") and rel.get("edge") and rel.get("tgt"):
                 pending_relations.append((sid, rel["src"], rel["edge"], rel["tgt"]))
 
-        _mint_seed_summary(agent, sid, d)
-        capkeys_added = _backfill_seed_capkeys(agent, sid, d)
+        if len(rep["failed"]) != failures_before:
+            continue
+        summary = _mint_seed_summary(agent, sid, d, frozen=frozen, summaries=summaries,
+                                     prior=installed.get(sid))
+        if previous_mode == "slice" or mode == "slice":
+            digest = fingerprint(source_manifest, local_subset=(
+                load_summary["local_node_ids"] if mode == "slice" else None))
+        record_install(agent.s, agent.agent, summary, version=d.get("version"),
+                       digest=digest, result=load_summary, mode=mode)
+        installed[sid] = summary
+        capkeys_added = _backfill_seed_capkeys(agent, summary, d)
         if capkeys_added:
             rep["capkeys"] = rep.get("capkeys", 0) + capkeys_added
 
@@ -2123,14 +2235,20 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
         rep.setdefault("loaded_content_keys_by_seed", {})[str(sid)] = sorted(
             actual_keys)
 
+    # Mirror the native boot dependency links, including forward references.
+    for sid in rep.get("loaded_seed_ids", ()):
+        for dep in declared_dependencies.get(sid, ()):
+            if dep in installed and not agent.s.has_edge(installed[sid], "depends_on", installed[dep]):
+                agent.inner.add_edge_unchecked(installed[sid], "depends_on", installed[dep])
+
     # Resolve parent links (Mt -genlMt-> parent Mt) now that every Mt exists.
     for child_id, parent_name in pending_genlmt:
         pid = mt_id_by_name.get(parent_name)
-        if pid is not None:
+        if pid is not None and not agent.s.has_edge(child_id, "genlMt", pid):
             try:
                 agent.s.add_edge(child_id, "genlMt", pid, None)
-            except Exception:
-                pass
+            except Exception as e:
+                rep["failed"].append(f"genlMt:{parent_name}:{type(e).__name__}")
 
     # Wire the agent into its substrate-identity Microtheory so graph self-reply
     # rules (conversation_self_reply.json) can read substrate_name.
@@ -2156,8 +2274,9 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
         except Exception:
             return None
     for sid, src_name, edge_type, tgt_name in pending_relations:
-        sidn = node_id_by_name.get(src_name)
-        tidn = node_id_by_name.get(tgt_name)
+        index = mt_id_by_name if edge_type == "genlMt" else node_id_by_name
+        sidn = index.get(src_name)
+        tidn = index.get(tgt_name)
         if sidn is None or tidn is None:
             rep["relations_unresolved"] = rep.get("relations_unresolved", 0) + 1
             continue
@@ -2173,7 +2292,8 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
                 pass
             declared.add(key)
         try:
-            agent.s.add_edge(sidn, edge_type, tidn, None)
+            if not agent.s.has_edge(sidn, edge_type, tidn):
+                agent.s.add_edge(sidn, edge_type, tidn, None)
             rep["relations"] = rep.get("relations", 0) + 1
         except Exception:
             rep["relations_unresolved"] = rep.get("relations_unresolved", 0) + 1
@@ -2202,20 +2322,19 @@ def load_all_seeds(agent, seed_dir=None, skip=(), *, seed_ids=None,
     # the dependency pre-pass and can pull large corpus stacks (e.g. Parquet
     # readers) into a conversation-only process. Register each reader only when
     # its supporting seeds are present in the resolved closure.
-    selected_ids = set(order)
+    selected_ids = set(rep.get("loaded_seed_ids", ()))
     code_capability_seeds = {
-        "code_authoring_targets", "code_write_constructions",
-        "code_write_gap", "code_write_request_cues", "program_synthesis",
-        "programming_languages", "programs", "program_properties",
+        "code_authoring_targets", "program_synthesis", "programming_languages",
+        "programs", "program_properties",
     }
-    if not selection_requested or selected_ids.intersection(code_capability_seeds):
+    if selected_ids.intersection(code_capability_seeds):
         try:
             from domains import code_curriculum as _cc
             _cc.ensure_code_capabilities_dispatch()
         except Exception as e:
             rep["code_curriculum_dispatch_failed"] = f"{type(e).__name__}: {e}"
 
-    if not selection_requested or "curriculum_study" in selected_ids:
+    if "curriculum_study" in selected_ids:
         try:
             from domains import curriculum_study as _csw
             _csw.ensure_roadmap_dispatch()
@@ -2282,34 +2401,26 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
     builder produced, straight from the seed JSON. Idempotent by Mt name. Callers
     that did ``mt = install_X_seed(s)`` become ``mt = load_one_seed(s, "X")`` —
     and the builder Python can then be burned."""
-    seed_dir = str(seed_dir or SEED_DIR)
-    with open(os.path.join(seed_dir, f"{seed_id}.json")) as f:
-        d = json.load(f)
-    for _et, _tgt in (("has_concept", "Concept"), ("has_rule", "Rule"),
-                      ("genlMt", "Microtheory")):
-        try:
-            substrate.add_production({"src": {"type": "Microtheory", "var": "s"},
-                                      "edge_type": _et, "tgt": {"type": _tgt, "var": "t"},
-                                      "where": None, "weight": {"type": "Lit", "value": 1.0},
-                                      "provenance": "load_one_seed"})
-        except Exception:
-            pass
-    mt = d.get("microtheory")
-    if isinstance(mt, dict) and mt.get("name"):
-        mt_name = mt["name"]
-        mt_attrs = {k: v for k, v in mt.items() if isinstance(v, (str, int, float, bool))}
-    elif isinstance(mt, str) and mt:
-        mt_name, mt_attrs = mt, {"name": mt}
-    else:
-        mt_name = d.get("id") or seed_id
-        mt_attrs = {"name": mt_name, "version": d.get("version", ""),
-                    "description": d.get("description", ""), "origin": mt_name}
+    return load_seed_library(substrate, (seed_id,), seed_dir=seed_dir)[seed_id]
 
-    # FULL existing-node index from graph_to_dict (every type) so the load is
-    # IDEMPOTENT: a node already present (by name, or by full attrs for a NAMELESS
-    # node like DesignExclusion) is reused, never duplicated. name2id/name2type
-    # also drive name-based relation resolution.
-    name2id, name2type, nameless = {}, {}, {}
+
+def load_seed_library(substrate, seed_ids, seed_dir=None):
+    """Share a typed node index and resolve forward references across a library."""
+    from substrate.seed_installation import ensure_link_grammar
+
+    seed_dir = str(seed_dir or SEED_DIR)
+    manifests = {}
+    for sid in dict.fromkeys(seed_ids):
+        if not isinstance(sid, str) or not sid or "/" in sid or "\\" in sid:
+            raise ValueError(f"invalid library seed id {sid!r}")
+        with open(os.path.join(seed_dir, f"{sid}.json")) as f:
+            manifests[sid] = json.load(f)
+    if not manifests:
+        return {}
+
+    # Names can denote both a concept and a microtheory. Use the declared
+    # type for installation and inheritance even if another type came first.
+    typed, name2id, name2type, nameless = {}, {}, {}, {}
 
     def _norm(v):
         # the substrate stores list attrs as TUPLES (read back as tuples); a
@@ -2322,22 +2433,16 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
     def _sig(attrs):
         return frozenset((k, repr(_norm(v))) for k, v in attrs.items())
 
-    try:
-        # enumerate node TYPES from graph_to_dict, but resolve ids via
-        # substrate.nodes(t) so the index holds real NodeID objects (graph_to_dict
-        # ids are raw ints, which add_edge rejects).
-        types = {n.get("type") for n in substrate.graph_to_dict().get("nodes", [])
-                 if n.get("type")}
-        for t in types:
-            for nid in substrate.nodes(t):
-                a = substrate.node(nid)["attrs"]
-                nm = a.get("name")
-                if nm:
-                    name2id.setdefault(nm, nid); name2type.setdefault(nm, t)
-                else:
-                    nameless.setdefault((t, _sig(a)), nid)
-    except Exception:
-        pass
+    for nid in substrate.nodes():
+        node = substrate.node(nid)
+        t, a = node["type"], node["attrs"]
+        nm = a.get("name")
+        if nm:
+            typed.setdefault((t, nm), nid)
+            name2id.setdefault(nm, nid)
+            name2type.setdefault(nm, t)
+        else:
+            nameless.setdefault((t, _sig(a)), nid)
 
     def _carry(src, drop=()):
         return {k: v for k, v in src.items()
@@ -2348,11 +2453,13 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
         name) or, when nameless, the same (type, full attrs). Returns the id."""
         nm = attrs.get("name")
         if nm is not None:
-            ex = name2id.get(nm)
-            if ex is not None and name2type.get(nm) == node_type:
+            ex = typed.get((node_type, nm))
+            if ex is not None:
                 return ex
             nid = substrate.add_node(node_type, attrs)
-            name2id[nm], name2type[nm] = nid, node_type
+            typed[(node_type, nm)] = nid
+            name2id.setdefault(nm, nid)
+            name2type.setdefault(nm, node_type)
             return nid
         key = (node_type, _sig(attrs))
         if key in nameless:
@@ -2361,65 +2468,86 @@ def load_one_seed(substrate, seed_id, seed_dir=None):
         nameless[key] = nid
         return nid
 
-    def _edge(src_id, edge_type, tgt_id, src_t=None, tgt_t=None):
-        if src_t and tgt_t:
-            try:
-                substrate.add_production({"src": {"type": src_t, "var": "s"},
-                                          "edge_type": edge_type, "tgt": {"type": tgt_t, "var": "t"},
-                                          "where": None, "weight": {"type": "Lit", "value": 1.0},
-                                          "provenance": "load_one_seed:edge"})
-            except Exception:
-                pass
-        try:
-            if substrate.has_edge(src_id, edge_type, tgt_id):   # idempotent
-                return
-        except Exception:
-            pass
-        try:
-            substrate.add_edge(src_id, edge_type, tgt_id, None)
-        except Exception:
-            pass
+    # A grammar production licenses every edge of its type. Do not
+    # register another production for each concept, rule or repeated load.
+    grammar = {
+        ("Microtheory", "has_concept", "Concept"): "load_one_seed",
+        ("Microtheory", "has_rule", "Rule"): "load_one_seed",
+        ("Microtheory", "genlMt", "Microtheory"): "load_one_seed",
+    }
+    edges = []
 
-    mt_attrs.setdefault("name", mt_name)
-    mt_id = _node("Microtheory", mt_attrs)
+    def _edge(src_id, edge_type, tgt_id, src_t, tgt_t):
+        grammar.setdefault((src_t, edge_type, tgt_t), "load_one_seed:edge")
+        edges.append((src_id, edge_type, tgt_id))
 
-    for c in (d.get("concepts") or []):
-        if not isinstance(c, dict) or not c.get("name"):
-            continue
-        defn = c.get("definition")
-        cattrs = {"name": c["name"], "definition": defn if isinstance(defn, str) else "",
-                  "domain": c.get("domain", "")}
-        for k in ("why", "category", "term", "origin"):
-            if isinstance(c.get(k), (str, int, float, bool)):
-                cattrs[k] = c[k]
-        cid = _node("Concept", cattrs)
-        _edge(mt_id, "has_concept", cid, "Microtheory", "Concept")
-    for r in (d.get("rules") or []):
-        if not isinstance(r, dict) or not r.get("name"):
-            continue
-        rid = _node("Rule", _carry(r))
-        _edge(mt_id, "has_rule", rid, "Microtheory", "Rule")
-    # extra_nodes: arbitrary typed nodes (DesignPattern / CodeTarget /
-    # DesignExclusion / ...), named OR nameless, with ALL attrs incl nested-list
-    # weight matrices — reproduced idempotently.
-    for en in (d.get("extra_nodes") or []):
-        if not isinstance(en, dict) or not en.get("type"):
-            continue
-        _node(en["type"], _carry(en, drop=("type",)))
+    library, relations = {}, []
+    for seed_id, d in manifests.items():
+        mt = d.get("microtheory")
+        if isinstance(mt, dict) and mt.get("name"):
+            mt_name = mt["name"]
+            mt_attrs = {k: v for k, v in mt.items() if isinstance(v, (str, int, float, bool))}
+        elif isinstance(mt, str) and mt:
+            mt_name, mt_attrs = mt, {"name": mt}
+        else:
+            mt_name = d.get("id") or seed_id
+            mt_attrs = {"name": mt_name, "version": d.get("version", ""),
+                        "description": d.get("description", ""), "origin": mt_name}
 
-    # parent(s) + relations -> name-based edges (genlMt to compiler_theory /
-    # code_authoring / neural_networks, built_from, ...).
-    rels = list(d.get("relations") or [])
-    parent = (mt.get("parent") if isinstance(mt, dict) else None) \
-        or d.get("parent_mt") or d.get("parent")
-    for p in ([parent] if isinstance(parent, str) else (parent or [])):
-        if p:
-            rels.append({"src": mt_name, "edge": "genlMt", "tgt": p})
-    for rel in rels:
+        mt_attrs.setdefault("name", mt_name)
+        mt_id = _node("Microtheory", mt_attrs)
+
+        for c in (d.get("concepts") or []):
+            if not isinstance(c, dict) or not c.get("name"):
+                continue
+            defn = c.get("definition")
+            cattrs = {"name": c["name"], "definition": defn if isinstance(defn, str) else "",
+                      "domain": c.get("domain", "")}
+            for k in ("why", "category", "term", "origin"):
+                if isinstance(c.get(k), (str, int, float, bool)):
+                    cattrs[k] = c[k]
+            cid = _node("Concept", cattrs)
+            _edge(mt_id, "has_concept", cid, "Microtheory", "Concept")
+        for r in (d.get("rules") or []):
+            if not isinstance(r, dict) or not r.get("name"):
+                continue
+            rid = _node("Rule", _carry(r))
+            _edge(mt_id, "has_rule", rid, "Microtheory", "Rule")
+        # extra_nodes: arbitrary typed nodes (DesignPattern / CodeTarget /
+        # DesignExclusion / ...), named OR nameless, with ALL attrs incl nested-list
+        # weight matrices — reproduced idempotently.
+        for en in (d.get("extra_nodes") or []):
+            if not isinstance(en, dict) or not en.get("type"):
+                continue
+            _node(en["type"], _carry(en, drop=("type",)))
+
+        # parent(s) + relations -> name-based edges (genlMt to compiler_theory /
+        # code_authoring / neural_networks, built_from, ...).
+        rels = list(d.get("relations") or [])
+        parent = (mt.get("parent") if isinstance(mt, dict) else None) \
+            or d.get("parent_mt") or d.get("parent")
+        for p in ([parent] if isinstance(parent, str) else (parent or [])):
+            if p:
+                rels.append({"src": mt_name, "edge": "genlMt", "tgt": p})
+        library[seed_id] = mt_id
+        relations.extend(rels)
+    for rel in relations:
         if not (isinstance(rel, dict) and rel.get("src") and rel.get("edge") and rel.get("tgt")):
+            continue
+        if rel["edge"] == "genlMt":
+            sidn = typed.get(("Microtheory", rel["src"]))
+            tidn = typed.get(("Microtheory", rel["tgt"]))
+            if sidn is not None and tidn is not None:
+                _edge(sidn, "genlMt", tidn, "Microtheory", "Microtheory")
             continue
         sidn, tidn = name2id.get(rel["src"]), name2id.get(rel["tgt"])
         if sidn is None or tidn is None:
             continue
         _edge(sidn, rel["edge"], tidn, name2type.get(rel["src"]), name2type.get(rel["tgt"]))
-    return mt_id
+
+    ensure_link_grammar(substrate, ((*triple, origin) for triple, origin in grammar.items()),
+                        variables=("s", "t"))
+    for src, et, tgt in edges:
+        if not substrate.has_edge(src, et, tgt):
+            substrate.add_edge(src, et, tgt, None)
+    return library

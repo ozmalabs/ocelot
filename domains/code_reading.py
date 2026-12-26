@@ -136,23 +136,11 @@ def _resolve(agent):
 
 
 def ensure_codebook(agent) -> None:
-    """Idempotently install the code-construction codebook
-    (`ShapeSignature{kind:'code_construction'}` nodes, `seeds/code_
-    constructions.json`). Guarded by a graph-resident `Seed{id:
-    'code_constructions'}` node — the SAME idempotency idiom
-    `reading_collapse.ensure_codebook` uses. Mechanical seed I/O."""
-    import os
-    sub, _native, ag_node = _resolve(agent)
-    for n in sub.nodes("Seed"):
-        if sub.node(n)["attrs"].get("id") == "code_constructions":
-            return
-    path = os.path.join(_ROOT, "seeds", "code_constructions.json")
-    with open(path) as f:
-        manifest = json.load(f)
-    for nd in manifest.get("nodes", []):
-        sub.add_node(nd["type"], dict(nd.get("attrs", {})))
-    sub.add_node("Seed", {"id": "code_constructions",
-                          "version": manifest.get("version", "1.0.0")})
+    """Install the codebook once, whether first reached by a reader or by boot."""
+    from substrate.boot_core import ensure_native_seeds
+
+    sub, _, ag_node = _resolve(agent)
+    ensure_native_seeds(sub, ag_node, ("code_constructions",))
     if ag_node is not None and sub.node(ag_node)["attrs"].get("codebook_epoch") is None:
         sub.set_attr(ag_node, "codebook_epoch", 0.0)
 

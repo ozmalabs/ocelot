@@ -1,4 +1,5 @@
 mod blocks;
+mod counters;
 mod examples;
 mod fields;
 mod fit;
@@ -24,8 +25,11 @@ use crate::{
 
 pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
+        ["track", ..] | ["report", _, "of", "optional", ..] => return Some(Language::Python),
+        ["repair", "HTTP", ..] => return Some(Language::JavaScript),
         ["add", "keyword", ..] => return Some(Language::Python),
         ["add", "parameter", ..] => return Some(Language::JavaScript),
+        ["in", "workflow", "named", _] => return Some(Language::Yaml),
         _ => {}
     }
     Some(match args.first().copied() {
@@ -67,6 +71,12 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["track", measure, "of", key, "after", operator, "as", output, "in", class] => {
+            counters::track(src, graph, measure, key, operator, output, class)
+        }
+        ["report", key, "of", "optional", reference, "as", accessor, "after", peer, "in", class] => {
+            counters::report(src, graph, key, reference, accessor, peer, class)
+        }
         ["close", "handles", "from", acquire, "after", "use"] => {
             lifetime::close(src, graph, acquire)
         }
@@ -127,6 +137,7 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
             Ok(edits)
         }
         ["watch", path, "on", events @ ..] => lists::watch(src, graph, path, &conjunction(events)?),
+        ["watch", "patterns", args @ ..] => lists::watch_patterns(src, graph, args),
         ["run", paths @ .., "alongside", peer, "in", "CI"] => {
             run_tests(src, graph, paths, peer, None)
         }
@@ -163,6 +174,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
                 Some(exception),
                 &conjunction(functions)?,
             )
+        }
+        ["repair", "HTTP", code, "in", caller, "from", data] => {
+            javascript::repair::plan(src, graph, code, caller, data)
         }
         ["on", "HTTP", code, "in", caller, "announce", message, "with", "class", class, "as", name, "beside", element, "using", flag] => {
             javascript::Reaction {

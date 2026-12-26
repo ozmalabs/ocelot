@@ -1077,6 +1077,115 @@
               }
             }
           }
+        },
+        {
+          "type": "Or",
+          "items": [
+            {
+              "type": "Not",
+              "arg": {
+                "type": "Exists",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "loop"
+                  },
+                  "edge_type": "cond_group"
+                },
+                "var_name": "_g",
+                "predicate": {
+                  "type": "Lit",
+                  "value": true
+                }
+              }
+            },
+            {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "loop"
+                },
+                "edge_type": "cond_group"
+              },
+              "var_name": "g",
+              "predicate": {
+                "type": "Not",
+                "arg": {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "g"
+                    },
+                    "edge_type": "member"
+                  },
+                  "var_name": "m",
+                  "predicate": {
+                    "type": "Not",
+                    "arg": {
+                      "type": "Exists",
+                      "source": {
+                        "type": "Neighbours",
+                        "node": {
+                          "type": "Var",
+                          "name": "state"
+                        },
+                        "edge_type": "decoded"
+                      },
+                      "var_name": "cv",
+                      "predicate": {
+                        "type": "And",
+                        "items": [
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "cv"
+                              },
+                              "key": "name"
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "m"
+                              },
+                              "key": "name"
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "cv"
+                              },
+                              "key": "val"
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "m"
+                              },
+                              "key": "val"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
         }
       ]
     },
@@ -1232,6 +1341,115 @@
               }
             }
           }
+        },
+        {
+          "type": "Or",
+          "items": [
+            {
+              "type": "Not",
+              "arg": {
+                "type": "Exists",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "loop"
+                  },
+                  "edge_type": "cond_group"
+                },
+                "var_name": "_g",
+                "predicate": {
+                  "type": "Lit",
+                  "value": true
+                }
+              }
+            },
+            {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "loop"
+                },
+                "edge_type": "cond_group"
+              },
+              "var_name": "g",
+              "predicate": {
+                "type": "Not",
+                "arg": {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "g"
+                    },
+                    "edge_type": "member"
+                  },
+                  "var_name": "m",
+                  "predicate": {
+                    "type": "Not",
+                    "arg": {
+                      "type": "Exists",
+                      "source": {
+                        "type": "Neighbours",
+                        "node": {
+                          "type": "Var",
+                          "name": "state"
+                        },
+                        "edge_type": "decoded"
+                      },
+                      "var_name": "cv",
+                      "predicate": {
+                        "type": "And",
+                        "items": [
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "cv"
+                              },
+                              "key": "name"
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "m"
+                              },
+                              "key": "name"
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "cv"
+                              },
+                              "key": "val"
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "m"
+                              },
+                              "key": "val"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
         }
       ]
     },
@@ -3096,6 +3314,115 @@
               }
             }
           }
+        },
+        {
+          "type": "Or",
+          "items": [
+            {
+              "type": "Not",
+              "arg": {
+                "type": "Exists",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "loop"
+                  },
+                  "edge_type": "cond_group"
+                },
+                "var_name": "_g",
+                "predicate": {
+                  "type": "Lit",
+                  "value": true
+                }
+              }
+            },
+            {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "loop"
+                },
+                "edge_type": "cond_group"
+              },
+              "var_name": "g",
+              "predicate": {
+                "type": "Not",
+                "arg": {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "g"
+                    },
+                    "edge_type": "member"
+                  },
+                  "var_name": "m",
+                  "predicate": {
+                    "type": "Not",
+                    "arg": {
+                      "type": "Exists",
+                      "source": {
+                        "type": "Neighbours",
+                        "node": {
+                          "type": "Var",
+                          "name": "dstate"
+                        },
+                        "edge_type": "decoded"
+                      },
+                      "var_name": "cv",
+                      "predicate": {
+                        "type": "And",
+                        "items": [
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "cv"
+                              },
+                              "key": "name"
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "m"
+                              },
+                              "key": "name"
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "cv"
+                              },
+                              "key": "val"
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "m"
+                              },
+                              "key": "val"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
         }
       ]
     },
@@ -3153,6 +3480,11 @@
   {
     "name": "encode_loop_init_literal",
     "match": [
+      [
+        "estate",
+        "source",
+        "dstate"
+      ],
       [
         "estate",
         "current",
@@ -3237,6 +3569,115 @@
               }
             }
           }
+        },
+        {
+          "type": "Or",
+          "items": [
+            {
+              "type": "Not",
+              "arg": {
+                "type": "Exists",
+                "source": {
+                  "type": "Neighbours",
+                  "node": {
+                    "type": "Var",
+                    "name": "loop"
+                  },
+                  "edge_type": "cond_group"
+                },
+                "var_name": "_g",
+                "predicate": {
+                  "type": "Lit",
+                  "value": true
+                }
+              }
+            },
+            {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "loop"
+                },
+                "edge_type": "cond_group"
+              },
+              "var_name": "g",
+              "predicate": {
+                "type": "Not",
+                "arg": {
+                  "type": "Exists",
+                  "source": {
+                    "type": "Neighbours",
+                    "node": {
+                      "type": "Var",
+                      "name": "g"
+                    },
+                    "edge_type": "member"
+                  },
+                  "var_name": "m",
+                  "predicate": {
+                    "type": "Not",
+                    "arg": {
+                      "type": "Exists",
+                      "source": {
+                        "type": "Neighbours",
+                        "node": {
+                          "type": "Var",
+                          "name": "dstate"
+                        },
+                        "edge_type": "decoded"
+                      },
+                      "var_name": "cv",
+                      "predicate": {
+                        "type": "And",
+                        "items": [
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "cv"
+                              },
+                              "key": "name"
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "m"
+                              },
+                              "key": "name"
+                            }
+                          },
+                          {
+                            "type": "Eq",
+                            "a": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "cv"
+                              },
+                              "key": "val"
+                            },
+                            "b": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "m"
+                              },
+                              "key": "val"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
         }
       ]
     },

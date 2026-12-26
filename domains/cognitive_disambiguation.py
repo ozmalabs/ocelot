@@ -59,7 +59,6 @@ from substrate_rs import ext
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SEED = os.path.join(_ROOT, "domain_data", "named_compound_heads.json")
-_METON_SEED = os.path.join(_ROOT, "seeds", "metonymy_patterns.json")
 
 
 # --------------------------------------------------------------------------- #
@@ -804,23 +803,14 @@ def named_after(agent, compound_name: str) -> Optional[str]:
 #  descent, both read off the graph codebook (seeds/metonymy_patterns.json).
 # --------------------------------------------------------------------------- #
 def ensure_metonymy_codebook(agent) -> None:
-    """Idempotently install the coercion codebook + the COHERENCE-REPAIR RULES from
-    seeds/metonymy_patterns.json, guarded by a `Seed{id:'metonymy_patterns'}`
-    sentinel. `load_seed_manifest` installs the SelectionalFrame / MetonymyPattern
-    nodes AND registers the coerce_theme / coerce_agent / coerce_role_named_after
-    engine Rules (the `"rules"` manifest key) so `run_rules` fires them. Applicability
-    (`SelectionalFrame -satisfied_by-> MetonymyPattern`) is wired here, once, as graph
-    edges — the WordNet descent runs at install, never inside the rule. Mechanical."""
-    sub, _native, ag = _resolve(agent)
-    if any(sub.node(n)["attrs"].get("id") == "metonymy_patterns"
-           for n in sub.nodes("Seed")):
-        return
-    with open(_METON_SEED) as f:
-        manifest = json.load(f)
-    sub.load_seed_manifest(manifest, ag)
-    _wire_satisfied_by(agent)
-    sub.add_node("Seed", {"id": "metonymy_patterns",
-                          "version": manifest.get("version", "1.0.0")})
+    """Load coercion rules and wire frame applicability once per installation."""
+    from substrate.boot_core import ensure_seed_materialization
+
+    sub, _, ag = _resolve(agent)
+    ensure_seed_materialization(
+        sub, ag, "metonymy_patterns", "satisfaction_wired",
+        lambda: _wire_satisfied_by(agent),
+    )
 
 
 def _wire_satisfied_by(agent) -> None:

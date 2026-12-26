@@ -1270,9 +1270,17 @@ def _restore_motor_library(
     program_trajectory_transition_count = 0
     program_trajectory_endpoint_program_count = 0
     episodes = agent.s.nodes("HumanoidEpisode")
-    if len(episodes) != 1:
+    # A learning-only snapshot can be read back by an agent without a
+    # simulated body. These records attach to the agent and their loaders
+    # require zero output authority. Keep all other payloads episode-bound.
+    agent_fields = {
+        "version", "developmental_curriculum_contract", "plan_hints",
+        "metacognitive_learning_revisions", "metacognitive_learning_counterexamples",
+    }
+    needs_body = any(key not in agent_fields and rows for key, rows in library.items())
+    if len(episodes) > 1 or (not episodes and needs_body):
         raise ValueError("motor library restore requires one humanoid episode")
-    episode = episodes[0]
+    episode = episodes[0] if episodes else None
     family_rows = library.get("locomotor_phenotype_families", [])
     if family_rows:
         developments = agent.s.nodes("EmbodiedDevelopmentEpisode")

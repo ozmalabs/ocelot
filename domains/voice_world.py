@@ -59,11 +59,9 @@ REUSED PATHS (found by exploration, not reimplemented):
   words tops out around ~48% (the best "donkey=0" baseline). A raw
   AcousticSign only becomes a resolved Mention (refers_to a Concept) if it
   `denotes` a Concept already — i.e. if the lexicon has been grounded/taught
-  for that sound. Absent that, `comprehend()` still produces a turn (the
-  Message gets a speech_act-based adjacency-pair reply, e.g.
-          statement -> acknowledgment -> an explicit error) but no CONTENT-level
-  understanding. This module does not paper over that: it reports whatever
-  `reply_for` actually returns, including None.
+  for that sound. For an ungrounded statement the register can acknowledge
+  receipt with "I heard you." Recognition requires separate evidence from
+  the mention. If the graph has no response, `reply_for` returns None.
 
 SYNTHESIS TIER — (a)/(b)/(c) per the task brief:
   (a) the agent's OWN from-scratch source-filter/formant voice (scripts/
@@ -509,10 +507,8 @@ def recognition_rules(threshold: float = DENOTE_THRESHOLD) -> list[dict]:
 
 
 def _installed_rule_names(wa) -> set:
-    try:
-        return {r.get("name") for r in wa.inner.export_rules() if isinstance(r, dict)}
-    except Exception:
-        return set()
+    from substrate.seed_installation import rule_names
+    return set(rule_names(wa.inner))
 
 
 def install_recognition_rules(wa, threshold: float = DENOTE_THRESHOLD) -> int:
@@ -573,7 +569,14 @@ class VoiceWorld:
         self.match_threshold = match_threshold
         self.wa.enable_replies()          # loads conversation_reply once; idempotent
         self.wa.install_register_lexicon()  # idempotent; feeds surface_for's idiomatic surfaces
-        install_recognition_rules(self.wa)  # idempotent; the per-turn DTW grounding Rules
+        exemplars = wa.s.nodes("AcousticExemplar")
+        if exemplars:
+            from domains.speech_enrollment import DEFAULT_LEXICON, materialize_enrollments
+            if any(wa.s.node(n)["attrs"].get("lexicon", DEFAULT_LEXICON) == lexicon_name
+                   for n in exemplars):
+                materialize_enrollments(wa, lexicon_name, match_threshold)
+                return
+        install_recognition_rules(wa)
 
     def hear(self, samples: np.ndarray, fs: Optional[int] = None) -> list[dict]:
         """Ingest one VAD-closed utterance: write it to a wav, run it through
@@ -623,9 +626,8 @@ class VoiceWorld:
         reply Message that responds_to `mid`, via the same primitives
         `WorldAdapter.converse()` composes for text (outbound_messages /
         responds_to), then rendered to an idiomatic surface via
-        `WorldAdapter.surface_for` (register-matched surfaces, e.g.
-        acknowledgment -> an explicit error when no content is grounded, greeting -> "hello" — `install_register_
-        lexicon()` was called once in `__init__`), falling back to
+        `WorldAdapter.surface_for` using the register installed at startup
+        (the neutral acknowledgment is "I heard you."), falling back to
         `emit_reply`'s relational render (which, absent an installed Language/
         lexicon, returns the bare speech-act concept name, e.g.
         "acknowledgment" — reported as-is, not papered over) if `surface_for`

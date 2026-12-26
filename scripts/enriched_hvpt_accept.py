@@ -46,7 +46,10 @@ import random
 
 import numpy as np
 
-sys.path.insert(0, '/home/matt/ozma/internal/research/experiments/gamma-substrate')
+if not __package__:
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
 from scripts.mine_whisper import gather, load_wav
 from domains.invariant_units import canonical_log_centroid

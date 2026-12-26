@@ -321,8 +321,9 @@ def _recursive_unary_rule(operator, power=None):
     applied = PApply(params, A("task", "initial_state"))
     tree = Vec(L("guard"), A("task", "initial_state"),
                Vec(L("subgoal"), subgoal, inner))
+    constructor = operator if power is None else f"{operator}_{power}"
     return rule(
-        f"ops_record_recursive_{operator}_attempt", ONLINE_AREA, 25,
+        f"ops_record_recursive_{constructor}_attempt", ONLINE_AREA, 25,
         "Apply a bounded unary grammar constructor to a residual graph-authored expression.",
         [["agent", "has_open_process_search_policy", "pol"],
          ["agent", "has_open_process_search_request", "request"],
@@ -1030,7 +1031,7 @@ def build():
         [["set_attr", "request", "status", "global_attempt_ceiling"],
          ["set_attr", "request", "global_ceiling_recorded", True]],
         batch=False))
-    return {"id": SEED_ID, "version": "1.0.0",
+    return {"id": SEED_ID, "version": "1.0.1",
         "depends_on": ["process_solving", "thinking_budget"],
         "self_load_only": True, "area": OFFLINE_AREA,
         "description": "P19 bounded source-driven expression search. Candidate remains unapproved until existing adoption gates pass.",

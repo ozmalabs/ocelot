@@ -72,6 +72,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from substrate.boot_core import ensure_rule_providers
 from domains import reading_review as rr
 from domains import reflective_faculty as rf
 
@@ -127,22 +128,12 @@ def ensure_meaning_inference_seed(agent) -> None:
     """Idempotently install the meaning-inference rules + the seeded
     `SelectionalClassPair` join rows (seeds/meaning_inference.json), and
     reconcile-wire every held `SelectionalClassPair` (seeded or taught since)
-    to the agent root. The rule-install is guarded on the 'infer_sense_mint'
-    rule name already being present in the live rule set — the same
-    `export_rules()`-by-name probe `world_adapter._ensure_comprehension_seeds`
-    uses (this seed is rules-only, no Program node to probe) — but the
-    reconcile-wire runs every call (cheap, idempotent) so a `teach()`-minted
-    SelectionalClassPair becomes visible to the join without a fresh boot.
+    to the agent root. Reuse the install and reconcile newly taught pairs
+    on every call so they participate in the next join.
     Mechanical seed I/O, not a decision."""
-    sub, native, ag_node = _resolve(agent)
+    sub, _, ag_node = _resolve(agent)
     rr.ensure_review_seed(agent)          # the codebook read_clause needs
-    try:
-        names = {r.get("name") for r in native.export_rules()}
-    except Exception:
-        names = set()
-    if "infer_sense_mint" not in names:
-        from substrate.seed_loader import manifest_for
-        native.load_seed_manifest(manifest_for(_SEED_ID), ag_node)
+    ensure_rule_providers(sub, ag_node, (_SEED_ID,))
     _wire_class_pairs_to_agent(sub, ag_node)
     _wire_morpheme_classes_to_agent(sub, ag_node)
 

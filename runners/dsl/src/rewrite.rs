@@ -66,6 +66,15 @@ pub struct MatchEdge {
     pub tgt_var: Sym,
 }
 
+impl MatchEdge {
+    /// A repeated variable denotes one node. Distinct variables cannot
+    /// share a node, including when seeding a match from a single edge.
+    #[inline]
+    pub(crate) fn accepts_endpoints(&self, src: NodeID, tgt: NodeID) -> bool {
+        (self.src_var == self.tgt_var) == (src == tgt)
+    }
+}
+
 /// R10 (join-index wave, docs/comprehension_decision_ledger.md Wave 3):
 /// a DECLARATIVE hint that a match-edge var (`for_var`) can be candidate-
 /// pruned via a declared attribute index instead of the matcher's default
@@ -2340,6 +2349,10 @@ where
                 continue;
             }
         }
+        if !rule.match_edges[i].accepts_endpoints(s, t) {
+            crate::scale_audit::var_collision();
+            continue;
+        }
         let prev_src = binding.insert(*src_var, s);
         let prev_tgt = binding.insert(*tgt_var, t);
         let keep_going = extend_each(
@@ -2356,20 +2369,22 @@ where
             pushed.clone(),
             visit,
         );
-        match prev_src {
-            Some(v) => {
-                binding.insert(*src_var, v);
-            }
-            None => {
-                binding.remove(src_var);
-            }
-        }
+        // Unwind in reverse insertion order. A repeated variable was
+        // temporarily bound twice and must not leak into the next branch.
         match prev_tgt {
             Some(v) => {
                 binding.insert(*tgt_var, v);
             }
             None => {
                 binding.remove(tgt_var);
+            }
+        }
+        match prev_src {
+            Some(v) => {
+                binding.insert(*src_var, v);
+            }
+            None => {
+                binding.remove(src_var);
             }
         }
         if !keep_going {
@@ -4703,6 +4718,7 @@ fn collect_batch_bindings_parallel(
             let key = graph.edge(*idx).key();
             (key.src, key.tgt)
         })
+        .filter(|&(src, tgt)| first.accepts_endpoints(src, tgt))
         .collect();
     let mut frontier = if first_candidates.len() >= worker_capacity {
         crate::scale_audit::candidates(
@@ -5475,6 +5491,53 @@ mod tests {
             ..Default::default()
         };
         assert!(match_rule(&rule, &a, &g, &i, None, None).is_none());
+    }
+
+    #[test]
+    fn repeated_endpoint_requires_a_loop_in_both_serial_and_parallel_matches() {
+        let (mut graph, mut interner, arena) = setup_graph();
+        let kind = interner.intern("Concept");
+        let edge = interner.intern("expects_response");
+        let act = interner.intern("act");
+        let nodes: Vec<_> = (0..5)
+            .map(|_| graph.insert_node(kind, FxHashMap::default()))
+            .collect();
+        let rule = RewriteRule {
+            name: interner.intern("mirrored_response"),
+            match_edges: vec![MatchEdge {
+                src_var: act,
+                edge_type: edge,
+                tgt_var: act,
+            }],
+            ..Default::default()
+        };
+        for pair in nodes.windows(2) {
+            graph
+                .insert_edge(pair[0], edge, pair[1], FxHashMap::default())
+                .unwrap();
+        }
+        assert!(match_rule(&rule, &arena, &graph, &interner, None, None).is_none());
+        let expected = [nodes[1], nodes[3]];
+        for node in expected {
+            graph.insert_edge(node, edge, node, FxHashMap::default()).unwrap();
+        }
+        let mut serial = Vec::new();
+        match_rule_each(
+            &rule, &arena, &graph, &interner, None, None, None, None,
+            |binding| {
+                serial.push(binding[&act]);
+                true
+            },
+        );
+        assert_eq!(serial, expected);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let parallel = collect_batch_bindings_parallel(
+                &rule, &arena, &graph, &interner, None, None, None, 2,
+            )
+            .expect("two independent roots");
+            assert_eq!(parallel.iter().map(|b| b[&act]).collect::<Vec<_>>(), expected);
+        }
     }
 
     #[test]

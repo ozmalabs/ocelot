@@ -1,12 +1,20 @@
 # Code map
 
-A directory-by-directory map of the source tree, for a reader who knows
-`CLAUDE.md`'s architecture rule (**the agent is a graph, running in Rust; Python
-is only the world adapter**) and wants to know where each piece actually lives.
-The source counts refreshed on 2026-12-12 use tracked files at `b7fda1c9`.
-Use `git ls-files` with the relevant suffix and directory for source counts.
+Ocelot represents the agent as a graph. Rust runs its rules and Python
+connects it to the outside world. This guide maps those roles to the
+source tree.
+The counts use tracked files in the 27 December 2026 review, including the
+verification tests. Use `git ls-files` with the relevant suffix and directory
+for source counts.
 Local corpora and generated caches vary by installation. See the
 [development plan](features/DEVELOPMENT_PLAN.md) for proposed work.
+
+For measured use, start with the [component review](ocelot-utilisation-review.md).
+The [inventory](../evaluation/ocelot_utilisation/inventory.json) links Python
+modules to the test runs that actually entered them. The [profile results](../evaluation/ocelot_utilisation/measurement.json)
+distinguish installation, processing and observed progress. The
+[reproduction instructions](../evaluation/ocelot_utilisation/README.md)
+show how to regenerate per-file and per-rule details.
 
 For narrative summaries of what each subsystem *does*, see `docs/features/`.
 For the full historical record behind any of it, see `docs/research/`.
@@ -20,7 +28,7 @@ every primitive (audio/cochlea/FFT, video/codec, shape-decode/dynamic
 quantization, space-quantize navigation, stroke/handwriting quantization,
 JIT compile path) the graph can invoke.
 
-- `src/` — 129 tracked Rust files, 173,460 lines. Notable modules: `graph.rs` /
+- `src/` — 132 tracked Rust files and 176,902 lines. Start with `graph.rs` /
   `graph_rules.rs` (G, Γ, the rule engine), `term.rs` (the DSL's Term
   variants), `rewrite.rs` (`run_rules` fixpoint), `shape_decode.rs` (the sd
   loop: decode / recognize / mint / transform / dim-infer — see
@@ -47,9 +55,23 @@ JIT compile path) the graph can invoke.
   Verify the binary loaded by the measuring process even when a tracked
   artifact exists. See [provenance](SCIENCE_RESEARCH.md).
 
+### Other native runners
+
+- [Coding](../runners/coding/src/lib.rs) reads a task and source snapshots,
+  resolves edits and records proposal evidence. The [coding entry points](#coding-entry-points)
+  connect it to the agent.
+- [Frame recognition](../runners/rust/src/lib.rs) provides an optional
+  compiled matcher for installed language frames.
+- [Ozma](../runners/ozma/src/lib.rs) evaluates dependency and constraint
+  graphs. [Ozagia](../evaluation/ocelot_utilisation/check_ozagia.py) consumes
+  this profile as WebAssembly.
+- [Browser bindings](../runners/wasm/src/lib.rs) expose the general substrate
+  to [Studio](../runners/wasm/web/app.js) and its [worker](../runners/wasm/web/worker.js).
+  See the [consumer checks](../evaluation/ocelot_utilisation/README.md#webassembly-consumers).
+
 ## `domains/` — world adapters, seed-emitter scripts, capability classes
 
-825 tracked Python files. Per CLAUDE.md this directory must stay
+856 tracked Python files. Per CLAUDE.md this directory must stay
 mechanical I/O — translating external events into substrate mutations and
 back, never making an agent decision itself. In practice it holds three
 kinds of file:
@@ -91,7 +113,9 @@ and the seeded rule loops, not where the reasoning happens.
   and [world adapter](../domains/repository_coding.py) supply snapshots to
   the [native editor](../runners/coding/src/lib.rs). Its [operations](../runners/coding/src/operations/mod.rs)
   bind source locations and its [comparison](../runners/coding/src/assessment.rs)
-  records the effect on named checks. See the [coding guide](ocelot-coding-ability.md),
+  records the effect on named checks. For a ticket with missing detail,
+  follow `WorldAdapter.discover_code_change`, `clarify_code_change` and
+  `replay_code_change`. See the [coding guide](ocelot-coding-ability.md),
   [well-formedness review](ocelot-coding-research.md) and [handoff](ocelot-review-continuation-prompt.md).
 
 ## `domains_rs/` — parity-pinned Rust-backed domain mirrors
@@ -112,26 +136,21 @@ The two remaining Bigville modules are `bigville_can_beliefs.py` and
 
 ## `substrate/` — the Python boot layer
 
-The world-adapter-layer glue that turns seeds + the Rust engine into a
-running agent. NOT the agent's reasoning (that's `runners/dsl/`'s job) — this
-is assembly and I/O:
+The boot layer assembles the graph and handles inputs and outputs. The
+Rust engine executes its rules.
 
-- `boot_core.py` (168 lines) — creates a bare `substrate_rs` substrate, adds
-  the agent root, and loads the migrated core seeds (`decision_core`,
-  `learning_core`, `perception_core`, `epistemics_core`, `motor_core`, ...)
-  through the Rust seed loader. No `CuriousAgent` class; the agent is the
-  loaded graph data.
-- `boot_all.py` (2,425 lines) — the fuller seed-set boot path (adds
-  conversation/perception/domain seeds on top of core).
-- `seed_loader.py` (252 lines) — reads and normalizes individual manifests.
-  `boot_all.py` owns bulk discovery, selection and dependency ordering.
-  `runners/dsl/src/seed_manifest.rs` installs declarations in the native graph.
-- `world_adapter.py` — **19,582 lines** at the review revision. This is *the* world adapter CLAUDE.md's "what still exists in
-  Python" section names explicitly: big, but (per that section's audit)
-  every method is mechanical I/O or fires a seeded Term/Rule — perception,
-  intent, conversation render, teaching, goals, planning, spatial routing
-  all dispatch into the seed-booted graph rather than deciding anything in
-  Python.
+- [Core boot](../substrate/boot_core.py) creates the substrate, adds an
+  agent root and loads core seeds through the native loader.
+- [Profiles](../substrate/boot_profiles.py) select chat, conversation and
+  cognition providers. [Bulk loading](../substrate/boot_all.py) discovers
+  manifests, selects a set and orders dependencies.
+- [Seed loading](../substrate/seed_loader.py) reads and normalizes individual
+  manifests. [Installation records](../substrate/seed_installation.py) tie
+  the installed content to its agent. The [native loader](../runners/dsl/src/seed_manifest.rs)
+  installs declarations in the graph.
+- The [world adapter](../substrate/world_adapter.py) supplies observations
+  and routes replies, teaching events, goals and plans between the graph
+  and its callers.
 - `dsl.py`, `graph.py`, `grammar.py`, `checker.py`, `learner.py`,
   `persistence.py`, `primitives.py`, `rule_ir.py`, `weighted.py`,
   `jsonio.py`, `seeds.py` — the **legacy pure-Python `(G,Γ)` engine**.
@@ -143,65 +162,50 @@ is assembly and I/O:
 
 ## `seeds/` — graph-data manifests
 
-921 top-level `*.json` manifests (`seeds/<id>.json`), each a
-`{Seed{id,version}, depends_on: [...], contains: [Concept/Rule/Reflex/...]}`
-unit per CLAUDE.md's "seeds are modular with dependencies" section. A few
-that map directly onto sections of CLAUDE.md: `conversation.json`,
+The directory has 949 top-level JSON files. Seed manifests specify
+identity, version, dependencies and graph content. For examples of the
+capabilities discussed in `CLAUDE.md`, see `conversation.json`,
 `intent.json`, `psychology.json`, `relations.json`, `speech.json`,
 `shape_decode_loop.json` (the sd/dynamic-quantization loop),
 `quanta_navigation.json` (space-quantize flood), `gap_awareness.json`
 (self-gap finding), `composer_dispatch.json`, `core_emotions.json`.
 
-Subdirectories:
-- `seeds/acquired/` — **~306k JSON files**, an auto-acquired
-  grounding/knowledge cache (per-concept dictionary/wiki groundings the
-  agent's teacher loop filed), not hand-authored seed data. This is why
-  `seeds/` looks enormous by file count; it is not 300k hand-written rules.
-- `seeds/generated/`, `seeds/procedural/`, `seeds/expansions/`,
-  `seeds/self_authored/`, `seeds/code_authoring/` — smaller, similarly
-  machine-produced categories (the `teach()` facility's per-category output,
-  expansion packs, code-authoring lessons).
-
-Seeds are almost always produced by an emitter script under `tools/`
-(`tools/build_arc_executor_seed.py`, `tools/build_vision_lighting.py`,
-`tools/build_crowding_seed.py`, ...) rather than hand-typed — the emitter is
-legal Python (it assembles Rule/Concept JSON) even though the *result* is the
-thing that runs.
+Additional directories can hold generated expansions, code-authoring
+lessons, and material learned by the agent. `seeds/acquired/` is a local
+cache of per-concept groundings. Its size depends on the installation.
+Seed emitters in `tools/` assemble JSON declarations that the engine loads.
 
 ## `scripts/` — one-off measurement / build / report scripts
 
-4,175 tracked Python files. The dominant convention across this whole research program: a
-`*_PREREG.md` is committed *before* a change or measurement, a `scripts/*.py`
-performs the build/measurement, and a `*_RESULTS.md` reports what happened —
-"PREREG then measure," never edited after the fact. Also home to the
+4,305 tracked Python files. Many studies record the plan in
+`*_PREREG.md` before running a measurement and publish outcomes in
+`*_RESULTS.md`. This directory also contains the
 project's own gates/audits (`seed_claim.py`, `seed_audit.py`,
 `seed_ledger_audit.py`, `failure_baseline.py`) and the `jabberwock_*.py`
 family of scripts that run a specific measured session (e.g.
 `jabberwock_daemon.py`, the long-running checkpointed agent process).
-The graph dev tooling for external coding agents (dev memory and its MCP
-server, repo map, code search, symbol graph, graph-addressed edits, LSP bridge,
-evals) moved to the separate ozagia project; see
-[`features/OZAGIA.md`](features/OZAGIA.md). The old `scripts/ocelot_*.py`
-names are shims onto ozagia. `ocelot_ir_edit.py` stays here, because it renders
-authored `Prog*` terms through `domains/render_python` before splicing them into
-the lossless text; ozagia reaches it through the Ocelot adapter.
+Several development tools now live in Ozagia. For example,
+`ocelot_code_search.py` and `ocelot_dev_memory.py` forward calls to
+Ozagia. The [coding command](../scripts/ocelot_code.py) and the
+[session API](../scripts/ocelot_api.py) live in Ocelot.
+`ocelot_ir_edit.py` renders authored `Prog*` terms through
+`domains/render_python` before splicing them into the lossless text.
+See [the Ozagia adapter](features/OZAGIA.md).
 
 ## `tools/` — seed-authoring / emitter scripts
 
-68 tracked Python files. Narrower than `scripts/`: these specifically *build* seed JSON
+90 tracked Python files. These scripts build seed JSON
 (`build_*_seed.py`, `author_*.py`) or audit seed authorship
-(`term_ast_audit.py`, `guard_coalesce_lint.py`). Legal Python per CLAUDE.md
-because the output is graph data, not runtime reasoning.
+(`term_ast_audit.py`, `guard_coalesce_lint.py`).
 
 ## `tests/` — the migrated gate suite
 
-1,438 top-level `test_*.py` files, of which 779 are `test_*_migrated.py` — the
-convention `pytest tests/ -k migrated` selects. These are the tests that
-gate the graph-native behaviour (as opposed to older, now-superseded
-Python-vs-graph parity tests). `conftest.py` at the repo root pins the Rust
-engine this tree's tests run against (`domains/engine_provenance.py`) and
-sets `DEEPWRITING_DIR`/dataset-root defaults so tests read corpora from the
-gitignored `data/` directory rather than `/tmp`.
+The 1,539 top-level `test_*.py` files include 787 named
+`test_*_migrated.py`. Use `--require-current-engine` to have
+[conftest.py](../conftest.py) check the loaded Rust binary against its
+build record and source inputs before running tests. The [verification
+guide](../evaluation/ocelot_utilisation/README.md) lists focused test
+commands and optional data requirements.
 
 ## `web/` — viewers
 

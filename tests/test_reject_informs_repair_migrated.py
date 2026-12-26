@@ -223,7 +223,7 @@ def test_seed_v1_8_0_shape(seed_manifest):
     # below on a disjoint attr family (ps_property_* vs ps_structural_*)
     # rather than replacing it — all four S6 rules are still present and
     # unedited, so this test's own shape claim is unchanged.
-    assert seed_manifest["version"] == "1.14.1"  # Re-evaluate exact fits after a consumed attempt.
+    assert seed_manifest["version"] == "1.14.2"  # Verify output-derived bounds before accepting.
     # (ps_move_mark stamps ps_move_w_residual; ps_move_select subtracts a
     # held refutation's weight inside its Argmax). Pin reconciled, not
     # relaxed -- see PROGRAM_SYNTHESIS_ARC6_GOAL_RESIDUALS.md GR4.

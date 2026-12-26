@@ -37,10 +37,9 @@ Coverage / honesty:
   * Identity + function come from Wiktionary POS; role from the grounded
     grammar. Coarse preposition→location only — distinct on/in/with/to roles
     need a later reference pass (preposition-sense → role mapping).
-  * en POS comes from the shared ``wikt_pos_en`` slab the es/ja extracts
-    populate incidentally; if no extract is built, ``wiktionary_pos`` returns
-    [] and we fall back to the per-language closed-class POS being empty — the
-    grounding simply finds no function words (reported, not faked).
+  * The shared English POS data is optional. On a miss, an article
+    already present in the language's definiteness table can still be
+    grounded from grammar. Other missing entries remain unresolved.
 """
 from __future__ import annotations
 
@@ -207,6 +206,11 @@ def classify(surface: str, language: str,
 
     # --- Latin closed class via Wiktionary POS. ----------------------------
     pos_list = wikt.wiktionary_pos(s.lower(), language)
+    if not pos_list and s.lower() in _DEFINITE.get(language, {}):
+        return {"surface": s.lower(), "language": language,
+                "function": "determiner", "grammatical_role": None,
+                "definiteness": _DEFINITE[language][s.lower()],
+                "attaches": "precedes", "source": "grammar"}
     func = _function_from_pos(pos_list)
     if func is None:
         return None

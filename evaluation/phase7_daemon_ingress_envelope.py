@@ -14,6 +14,7 @@ import json
 import sys
 import time
 from collections import Counter
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -166,72 +167,77 @@ def measure_daemon_ingress_envelope(
 
     from scripts import jabberwock_daemon as daemon
 
-    topic_grounding_module = None
-    original_http_get = None
-    original_retrieval_callbacks = {}
-    topic_grounding_http_request_count = 0
-    if complete_host_actions:
-        from domains import topic_grounding as topic_grounding_module
-        original_http_get = topic_grounding_module._http_get
-        if offline_retrieval_miss:
-            # Reproducible no-hit completion profile: exercise native host-
-            # action lifecycle and final repair/error handling without any
-            # external provider or network result becoming semantic evidence.
-            for name in (
-                    "ground_local_attempt", "retrieve_ground_payload",
-                    "retrieve_search_candidate_payloads", "detail_local_chunks",
-                    "retrieve_detail_payload"):
-                original_retrieval_callbacks[name] = getattr(
-                    topic_grounding_module, name)
-            topic_grounding_module.ground_local_attempt = (
-                lambda *_args, **_kwargs: {"settled": False, "answer": None})
-            topic_grounding_module.retrieve_ground_payload = (
-                lambda *_args, **_kwargs: {"attempts": []})
-            topic_grounding_module.retrieve_search_candidate_payloads = (
-                lambda *_args, **_kwargs: [])
-            topic_grounding_module.detail_local_chunks = (
-                lambda *_args, **_kwargs: [])
-            topic_grounding_module.retrieve_detail_payload = (
-                lambda *_args, **_kwargs: [])
+    # Restore process-wide retrieval hooks even if boot fails. Finish both
+    # executors before releasing the world that owns their pending requests.
+    with ExitStack() as resources:
+        topic_grounding_http_request_count = 0
+        if complete_host_actions:
+            from domains import topic_grounding as topic_grounding_module
+            original_http_get = topic_grounding_module._http_get
+            if offline_retrieval_miss:
+                # Reproducible no-hit completion profile: exercise native host-
+                # action lifecycle and final repair/error handling without any
+                # external provider or network result becoming semantic evidence.
+                for name in (
+                        "ground_local_attempt", "retrieve_ground_payload",
+                        "retrieve_search_candidate_payloads", "detail_local_chunks",
+                        "retrieve_detail_payload"):
+                    resources.callback(setattr, topic_grounding_module, name,
+                                       getattr(topic_grounding_module, name))
+                topic_grounding_module.ground_local_attempt = (
+                    lambda *_args, **_kwargs: {"settled": False, "answer": None})
+                topic_grounding_module.retrieve_ground_payload = (
+                    lambda *_args, **_kwargs: {"attempts": []})
+                topic_grounding_module.retrieve_search_candidate_payloads = (
+                    lambda *_args, **_kwargs: [])
+                topic_grounding_module.detail_local_chunks = (
+                    lambda *_args, **_kwargs: [])
+                topic_grounding_module.retrieve_detail_payload = (
+                    lambda *_args, **_kwargs: [])
 
-        def _counted_http_get(url: str, timeout: int):
-            nonlocal topic_grounding_http_request_count
-            topic_grounding_http_request_count += 1
-            return original_http_get(url, timeout)
+            def _counted_http_get(url: str, timeout: int):
+                nonlocal topic_grounding_http_request_count
+                topic_grounding_http_request_count += 1
+                if offline_retrieval_miss:
+                    raise RuntimeError("HTTP disabled during offline replay")
+                return original_http_get(url, timeout)
 
-        topic_grounding_module._http_get = _counted_http_get
+            resources.callback(setattr, topic_grounding_module, "_http_get", original_http_get)
+            topic_grounding_module._http_get = _counted_http_get
 
-    rss_before = _rss_bytes()
-    boot_started = time.perf_counter_ns()
-    agent = WorldAdapter(seeds=())
-    selection = load_conversation_seed_profile(
-        agent, content_keys=content_keys)
-    # Match the daemon's post-boot switches. These are disabled for historical
-    # signal-only measurements unless the caller explicitly requests the
-    # production shadow/deep-ingest path.
-    agent.shadow_read = bool(shadow_read)
-    agent.deep_ingest = bool(shadow_read)
-    scheduler_rules_added = daemon._ensure_supervisory_scheduler(agent)
-    state = daemon.DaemonState(agent, "phase7-daemon-ingress-profile")
-    boot_elapsed_ms = (time.perf_counter_ns() - boot_started) / 1_000_000.0
-    rss_after_boot = _rss_bytes()
-    graph_before = _graph_counts(agent)
-    graph_type_counts_before = (
-        _graph_node_type_counts(agent) if graph_type_census else None)
-    all_inbounds: list[tuple[Mapping[str, Any], Any]] = []
-    errors: list[str] = []
-    samples: list[dict[str, Any]] = []
-    turn_event_ids: dict[int, str] = {}
-    turn_started: dict[int, float] = {}
-    turn_completion_ms: dict[str, float] = {}
-    turn_completion_status: dict[str, str] = {}
-    content_prepass_by_event: dict[str, dict[str, Any] | None] = {}
-    host_action_dispatch_count = 0
-    host_action_io_started = False
-    rss_peak_during_drain = rss_after_boot
-    drain_timed_out = False
+        rss_before = _rss_bytes()
+        boot_started = time.perf_counter_ns()
+        agent = WorldAdapter(seeds=())
+        resources.callback(agent.close)
+        selection = load_conversation_seed_profile(
+            agent, content_keys=content_keys)
+        # Match the daemon's post-boot switches. These are disabled for historical
+        # signal-only measurements unless the caller explicitly requests the
+        # production shadow/deep-ingest path.
+        agent.shadow_read = bool(shadow_read)
+        agent.deep_ingest = bool(shadow_read)
+        scheduler_rules_added = daemon._ensure_supervisory_scheduler(agent)
+        state = daemon.DaemonState(agent, "phase7-daemon-ingress-profile")
+        for executor in (state.search_io_executor, state.teacher_io_executor):
+            resources.callback(executor.shutdown, wait=True, cancel_futures=True)
+        boot_elapsed_ms = (time.perf_counter_ns() - boot_started) / 1_000_000.0
+        rss_after_boot = _rss_bytes()
+        graph_before = _graph_counts(agent)
+        graph_type_counts_before = (
+            _graph_node_type_counts(agent) if graph_type_census else None)
+        all_inbounds: list[tuple[Mapping[str, Any], Any]] = []
+        errors: list[str] = []
+        samples: list[dict[str, Any]] = []
+        turn_event_ids: dict[int, str] = {}
+        turn_started: dict[int, float] = {}
+        turn_completion_ms: dict[str, float] = {}
+        turn_completion_status: dict[str, str] = {}
+        content_prepass_by_event: dict[str, dict[str, Any] | None] = {}
+        host_action_dispatch_count = 0
+        host_action_io_started = False
+        rss_peak_during_drain = rss_after_boot
+        drain_timed_out = False
 
-    try:
         for event in events:
             event_started = time.perf_counter_ns()
             rss_before_event = _rss_bytes()
@@ -659,12 +665,6 @@ def measure_daemon_ingress_envelope(
             "replay_determinism_verified": False,
             "surface_text_used_as_semantics": False,
         }
-    finally:
-        state.search_io_executor.shutdown(wait=True, cancel_futures=True)
-        if topic_grounding_module is not None and original_http_get is not None:
-            topic_grounding_module._http_get = original_http_get
-            for name, callback in original_retrieval_callbacks.items():
-                setattr(topic_grounding_module, name, callback)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

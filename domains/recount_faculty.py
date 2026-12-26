@@ -96,6 +96,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from substrate.seed_installation import rule_names
 from domains import actor_goals as ag
 from domains import comprehension_reader as cr
 from domains.conversation_action import smooth_scene_prose
@@ -153,7 +154,7 @@ def faculty_built(agent) -> bool:
     """Mechanical name lookup -- has this agent already had the recount
     faculty composed? (Idempotency probe only; never a content decision.)"""
     sub, native = _resolve(agent)
-    names = {r.get("name") for r in native.export_rules() if isinstance(r, dict)}
+    names = set(rule_names(native))
     return _COMPREHEND_RULE_NAME in names and _COMMUNICATE_RULE_NAME in names
 
 

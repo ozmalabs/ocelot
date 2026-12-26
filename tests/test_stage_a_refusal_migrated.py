@@ -45,11 +45,16 @@ def _run(seed, *, stage_a, n_items=25, hub_attrs=None):
                           "src": {"type": "Hub", "var": "h"},
                           "edge_type": "holds",
                           "tgt": {"type": "Item", "var": "i"}})
+        s.add_production({"provenance": "test:stage_a_independent",
+                          "src": {"type": "Item", "var": "i"},
+                          "edge_type": "self_item",
+                          "tgt": {"type": "Item", "var": "i"}})
         s._inner.load_seed_manifest(seed)
         hub = s.add_node("Hub", dict(hub_attrs or {"armed": 1.0}))
         for _ in range(n_items):
-            it = s.add_node("Item", {"k": 0.0, "done": 0.0})
+            it = s.add_node("Item", {"k": 0.0, "done": 0.0, "armed": 1.0})
             s.add_edge(hub, "holds", it)
+            s.add_edge(it, "self_item", it)
         steps = s.tick(100_000)
         got = {
             "k": sum(1 for c in s.nodes("Item")
@@ -63,16 +68,28 @@ def _run(seed, *, stage_a, n_items=25, hub_attrs=None):
         native.stage_a_enable(False)
 
 
-# A depends on the hub's attr; B depends on what A wrote. NEITHER rule's own read
-# set meets its own write set, so both are genuinely derivable -- which is what
-# makes this a real test of cross-rule dependence rather than of the refusal.
-_CROSS_RULE = {
+# Distinct hubs could target the same Item. The native contention check
+# conservatively refuses this shape even if this particular graph has one hub.
+_SHARED_TARGET = {
     "id": "stage_a_xrule", "version": "1.0.0", "depends_on": [],
     "rules": [
         {"name": "xr_a", "match": [["h", "holds", "it"]],
          "where": {"type": "Gt", "a": A("h", "armed"), "b": L(0.5)},
          "effects": [["set_attr_if_different", "it", "k", 1.0]]},
         {"name": "xr_b", "match": [["h", "holds", "it"]],
+         "where": {"type": "Gt", "a": A("it", "k"), "b": L(0.5)},
+         "effects": [["set_attr_if_different", "it", "done", 1.0]]},
+    ],
+}
+
+# Each binding now has just one variable. B still reads what A writes, so
+# the positive control genuinely tests visibility between successive drains.
+_CROSS_RULE = {
+    "id": "stage_a_independent", "rules": [
+        {"name": "xr_a", "match": [["it", "self_item", "it"]],
+         "where": {"type": "Gt", "a": A("it", "armed"), "b": L(0.5)},
+         "effects": [["set_attr_if_different", "it", "k", 1.0]]},
+        {"name": "xr_b", "match": [["it", "self_item", "it"]],
          "where": {"type": "Gt", "a": A("it", "k"), "b": L(0.5)},
          "effects": [["set_attr_if_different", "it", "done", 1.0]]},
     ],
@@ -93,6 +110,13 @@ _GUARDED = {
          "effects": [["set_attr", "it", "done", {"__term__": L(1.0)}]]},
     ],
 }
+
+
+def test_potentially_shared_write_targets_are_refused():
+    got, stats = _run(_SHARED_TARGET, stage_a=True)
+    assert got["k"] == got["done"] == 25
+    assert stats["excluded_drains"] > 0
+    assert stats["proposals"] == 0
 
 
 def test_a_rule_that_reads_the_key_it_writes_is_refused():

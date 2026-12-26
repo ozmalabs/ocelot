@@ -208,44 +208,15 @@ def _has_seed(sub, seed_id: str) -> bool:
 def ensure_program_synthesis(sub, native, ag_node, *, load_bigrams=True) -> None:
     """Install the program_synthesis seed + the write codebook + the request
     cue Concepts, normalise write-shape triggers, board the P3 bigrams.
-    All idempotent (Seed-marker guard, the `_ensure_shape_decode_loop`
-    idiom); no decisions. v1.5.0 (Arc3-R1): also installs the whole-program
-    exemplar store the retrieval ladder scores/adapts against
-    (`prog_retrieval.ensure_exemplar_store`, its own idempotent seed)."""
-    if not _has_seed(sub, _SEED_ID):
-        manifest = manifest_for(_SEED_ID)
-        summary = native.load_seed_manifest(manifest, ag_node)
-        if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-            raise RuntimeError(
-                "program_synthesis did not install cleanly: %r" % (summary,))
-        sub.add_node("Seed", {"id": _SEED_ID, "version": manifest["version"]})
-    # the write codebook (the 8 starter shapes) + the cue Concepts the
-    # sanctioned classifier reads — both existing facilities, reused.
-    cw.ensure_write_codebook(sub)
-    if not _has_seed(sub, "code_write_request_cues"):
-        summary = native.load_seed_manifest(
-            manifest_for("code_write_request_cues"), ag_node)
-        sub.add_node("Seed", {"id": "code_write_request_cues",
-                              "version": "1.1.0"})
-    if not _has_seed(sub, "exact_families"):
-        summary = native.load_seed_manifest(
-            manifest_for("exact_families"), ag_node)
-        if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-            raise RuntimeError(
-                "exact_families did not install cleanly: %r" % (summary,))
-        sub.add_node("Seed", {"id": "exact_families", "version": "1.0.0"})
-    if not _has_seed(sub, _GROUNDING_SEED_ID):
-        grounding = manifest_for(_GROUNDING_SEED_ID)
-        summary = native.load_seed_manifest(grounding, ag_node)
-        if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-            raise RuntimeError(
-                "program_synthesis_grounding did not install cleanly: %r"
-                % (summary,))
-        sub.add_node("Seed", {
-            "id": _GROUNDING_SEED_ID,
-            "version": grounding["version"],
-        })
-    ensure_program_synthesis_opgrammar(sub, native, ag_node)
+    Reuse verified native or full installs before boarding derived data.
+    The exemplar store supplies the retrieval ladder with whole programs.
+    """
+    from substrate.boot_core import ensure_native_seeds
+
+    ensure_native_seeds(sub, ag_node, (
+        _SEED_ID, "code_write_constructions", "code_write_request_cues",
+        "exact_families", _GROUNDING_SEED_ID, _OPGRAMMAR_SEED_ID,
+    ))
     _normalise_triggers(sub)
     _normalise_fold_marks(sub)
     if load_bigrams:
@@ -477,6 +448,26 @@ def _numeric_sequence_rows(examples) -> bool:
     return bool(examples)
 
 
+def _numeric_group_rows(examples) -> bool:
+    """One nested sequence of numbers per row and a scalar result."""
+    groups_seen = False
+    for example in examples:
+        if isinstance(example, dict):
+            inputs, output = example["inputs"], example["expected"]
+        else:
+            inputs, output = example
+        if len(inputs) != 1 or not _numeric_scalar(output):
+            return False
+        groups, = inputs.values()
+        if not isinstance(groups, (list, tuple)):
+            return False
+        for group in groups:
+            if not isinstance(group, (list, tuple)) or not all(map(_numeric_scalar, group)):
+                return False
+            groups_seen |= bool(group)
+    return groups_seen
+
+
 def _examples_numeric_eligible(examples) -> bool:
     """Arc5 exact-first rung eligibility: EVERY example's expected value is
     a FLOAT (not merely numeric — see below) and every input is a numeric
@@ -548,6 +539,7 @@ def ingest_spec(sub, ag_node, text: str, examples=(), *,
         "ps_surface_tokens": _surface_tokens(text),
         "ps_numeric_rows": int(_numeric_rows(examples)),
         "ps_numeric_sequence_rows": int(_numeric_sequence_rows(examples)),
+        "ps_numeric_group_rows": int(_numeric_group_rows(examples)),
         "ps_skeleton": [[t] for t in tokens],
         # P7-A: a top-level request is depth 0 (in-frame integer); descent
         # sub-specs carry their Hole's depth (spawn_subgoal).
@@ -1191,18 +1183,9 @@ _OPGRAMMAR_SEED_ID = "program_synthesis_opgrammar"
 
 
 def ensure_program_synthesis_opgrammar(sub, native, ag_node) -> None:
-    """Idempotent install of the `program_synthesis_opgrammar` seed (the
-    `SynthOp` vocabulary + the two hand-authored `SortBy` Γ productions).
-    Same `_has_seed` guard idiom `ensure_program_synthesis` already uses
-    for every other seed it installs."""
-    if not _has_seed(sub, _OPGRAMMAR_SEED_ID):
-        summary = native.load_seed_manifest(
-            manifest_for(_OPGRAMMAR_SEED_ID), ag_node)
-        if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-            raise RuntimeError(
-                "program_synthesis_opgrammar did not install cleanly: %r"
-                % (summary,))
-        sub.add_node("Seed", {"id": _OPGRAMMAR_SEED_ID, "version": "1.0.0"})
+    """Install the operator vocabulary and its grammar productions once."""
+    from substrate.boot_core import ensure_native_seeds
+    ensure_native_seeds(sub, ag_node, (_OPGRAMMAR_SEED_ID,))
 
 
 # GAMMA_CONSULTATION_FLIP: the candidate ORDER `run_enumerate` supplies to
@@ -1499,12 +1482,15 @@ def run_enumerate(sub, ag_node, g) -> bool:
     # the held list into the existing Term contract.
     graph_ops = _plain(sub.node(msg)["attrs"].get("ps_enum_ops")) \
         if msg is not None else None
+    composition = None
     if graph_ops:
         # Explicit op selection (the NL classifier's own verdict) always
         # wins — unchanged, out of this rung's scope.
+        operators = [_text(op) for op in graph_ops]
+        composition = _text(sub.node(msg)["attrs"].get("ps_enum_composition"))
         spec["ops"] = {
             "type": "Lit",
-            "value": [_text(op) for op in graph_ops],
+            "value": {composition: operators} if composition else operators,
         }
         sub.set_attr(g, "ps_enum_gamma_ops_used", False)
     elif gamma_ops:
@@ -1546,9 +1532,10 @@ def run_enumerate(sub, ag_node, g) -> bool:
     active_grounded_quantities = grounded_quantities if graph_ops else []
     base = _plain(sub.node(msg)["attrs"].get("ps_enum_base_constants")) \
         if msg is not None else None
+    # Match SynthEnumerate's default pool before it adds observed outputs.
+    defaults = (0, 1, 2, -1) if base is None else base
     if base is not None or drops or active_grounded_quantities:
         constants: List[int] = []
-        defaults = (0, 1, 2, -1) if base is None else base
         for value in (*defaults, *active_grounded_quantities):
             if value not in constants and not any(
                     value == dropped for dropped in (drops or [])):
@@ -1587,6 +1574,8 @@ def run_enumerate(sub, ag_node, g) -> bool:
         sub.node(msg)["attrs"].get("ps_enum_operator_shape")
     ) if msg is not None else "")
     sub.set_attr(g, "ps_enum_ops", list(graph_ops or []))
+    if composition:
+        sub.set_attr(g, "ps_enum_composition", composition)
     sub.set_attr(
         g, "ps_enum_grounded_constants", active_grounded_quantities
     )
@@ -1599,9 +1588,20 @@ def run_enumerate(sub, ag_node, g) -> bool:
                      else "no result")
         sub.set_attr(g, "ps_enum_outcome_round", round_)
         return True
+    # Transcribe the enumerator's result and the constants it was supplied.
+    # The ps_enumerated rule decides whether a bound has enough support.
+    expr = json.loads(term_json)
+    sub.set_attr(g, "ps_enum_root_operator", expr["type"])
+    sub.set_attr(g, "ps_enum_literal_operands", [
+        item["value"] for item in expr.get("items", ())
+        if isinstance(item, dict) and item.get("type") == "Lit"
+        and isinstance(item.get("value"), int) and not isinstance(item["value"], bool)
+    ])
+    sub.set_attr(g, "ps_enum_supplied_constants",
+                 spec["consts"]["value"] if "consts" in spec else list(defaults))
     stmts = [{"type": "ProgDefFnParam", "name": a, "default": None}
              for a in sorted(args)]
-    stmts.append({"type": "ProgReturn", "value": json.loads(term_json)})
+    stmts.append({"type": "ProgReturn", "value": expr})
     attempts = float(at.get("ps_attempts") or 0.0)
     sub.set_attr(g, "ps_ir", json.dumps({"type": "ProgSeq", "stmts": stmts}))
     sub.set_attr(g, "ps_ir_built", attempts)
@@ -3050,6 +3050,9 @@ def read_goal(sub, g) -> Dict[str, Any]:
         "gap_reason": _text(at.get("ps_gap_reason")),
         "enumerate_outcome": _text(at.get("ps_enumerate_outcome")),
         "enumerate": {
+            "root_operator": _text(at.get("ps_enum_root_operator")),
+            "literal_operands": _plain(at.get("ps_enum_literal_operands")) or [],
+            "supplied_constants": _plain(at.get("ps_enum_supplied_constants")) or [],
             "operator_shape": _text(at.get("ps_enum_operator_shape")),
             "ops": _plain(at.get("ps_enum_ops")) or [],
             "grounded_constants": (

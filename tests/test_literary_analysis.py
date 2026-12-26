@@ -49,6 +49,28 @@ def _fresh():
     return _Agent(s, node)
 
 
+def test_unbound_actor_is_not_replaced_with_the_protagonist():
+    sub = _fresh().s
+    passive = ["pushed", "_", "box"]
+    assert la._select_pred(sub, [passive], "fox") is None
+    actual = ["moved", "fox", "box"]
+    assert la._select_pred(sub, [passive, actual], "fox") == actual
+
+
+def test_overlapping_resolution_and_goal_preserve_detail_and_pointers():
+    resolution = {"event": "found", "agent": "fox", "patient": "den", "_pointers": [5]}
+    goal = {"event": "found", "agent": "fox", "patient": None, "_pointers": [8]}
+    produced = {"resolution": "the fox found the den", "goal": "the fox found"}
+
+    def render(**changes):
+        frames = {"resolution": resolution, "goal": {**goal, **changes}}
+        return la._resolution_clause(None, "fox", {}, produced, frames)
+
+    assert render() == ("the fox found the den", None, [5, 8])
+    for other in ({"agent": "dog"}, {"event": "slept"}, {"patient": "food"}):
+        assert render(**other) == (produced["resolution"], produced["goal"], [5, 8])
+
+
 CROW_TEXT = (
     "In a spell of dry weather, when the Birds could find very little to "
     "drink, a thirsty Crow found a pitcher with a little water in it. "

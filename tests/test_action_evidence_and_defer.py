@@ -166,9 +166,17 @@ def test_connected_conversation_profile_grounds_sourced_objects_but_not_oov():
     assert report["selection_complete"] is True
     assert "wordnet_common_objects" in report["selection"][
         "selected_seed_ids"]
-    pump = agent._concept_by_name("pump")
-    assert pump is not None
-    assert agent.s.node(pump)["attrs"]["lexical_source_id"] == "pump.n.01"
+    # The profile installs the provider's scaffold. Each real inbound turn
+    # must resolve its own named content before interpreting the action.
+    assert agent._concept_by_name("pump") is None
+    assert agent._concept_by_name("hatch") is None
+
+    deferred_reply = agent.converse(
+        "When ready, close the hatch.", speech_act="instruction",
+        context={"interaction_mode": "non_turn"})
+    deferred_inbound = agent._last_turn_inbound
+    assert agent._last_conversation_content_prepass["status"] == "loaded"
+    assert agent._concept_by_name("pump") is None
 
     hatch = agent._concept_by_name("hatch")
     assert hatch is not None
@@ -181,10 +189,6 @@ def test_connected_conversation_profile_grounds_sourced_objects_but_not_oov():
     assert deferred_status == "candidate_grounded"
     assert deferred_path == "CommunicationInterpretation -> Concept.referent"
 
-    deferred_reply = agent.converse(
-        "When ready, close the hatch.", speech_act="instruction",
-        context={"interaction_mode": "non_turn"})
-    deferred_inbound = agent._last_turn_inbound
     deferred_interpretation = agent.s.node(deferred_inbound)["attrs"][
         "communication_interpretation_id"]
     deferred_attrs = agent.s.node(deferred_interpretation)["attrs"]
@@ -199,18 +203,21 @@ def test_connected_conversation_profile_grounds_sourced_objects_but_not_oov():
                and goal["status"] == "deferred"
                for goal in deferred_goals)
 
-    supported = comprehend_text(
-        agent, "And then inspect the pump.", kind="instruction")
-    supported_status, _ = agent._communication_grounding_evidence(
-        supported, supported.dispatch["path"])
-    assert supported_status == "candidate_grounded"
-
     text = "And then inspect the pump."
     reply = agent.converse(
         text, speech_act=agent.classify_speech_act(text),
         context={"interaction_mode": "non_turn",
                  "interaction_relation": "continuation"})
     inbound = agent._last_turn_inbound
+    assert agent._last_conversation_content_prepass["status"] == "loaded"
+    pump = agent._concept_by_name("pump")
+    assert pump is not None
+    assert agent.s.node(pump)["attrs"]["lexical_source_id"] == "pump.n.01"
+    assert agent._concept_by_name("hatch") == hatch
+    supported = comprehend_text(agent, text, kind="instruction")
+    supported_status, _ = agent._communication_grounding_evidence(
+        supported, supported.dispatch["path"])
+    assert supported_status == "candidate_grounded"
     interpretation = agent.s.node(inbound)["attrs"][
         "communication_interpretation_id"]
     attrs = agent.s.node(interpretation)["attrs"]
@@ -721,3 +728,43 @@ def test_unknown_turn_compatible_information_request_selects_learning_not_answer
         social_attrs["communication_interpretation_id"])["attrs"]
     assert social_interpretation.get("cognitive_disposition") != "learn"
     assert social.s.nodes("InformationLearningRequest") == []
+
+
+@pytest.mark.parametrize("targets", [
+    ("reading", "writing"), ("reasoning", "understanding"), ("navigation", "planning"),
+])
+def test_coordinated_nominal_readings_require_target_selection(targets):
+    agent = WorldAdapter(seeds=())
+    try:
+        command = f"Improve {targets[0]} and {targets[1]}."
+        parsed = comprehend_text(agent, command, kind="instruction")
+        evidence = parsed.dispatch["language_evidence"]
+        assert evidence["repair_evidence"] == "ambiguous_action_target"
+        assert evidence["action_target_alternatives"] == list(targets)
+        assert "action_sequence" not in evidence
+        assert not parsed.dispatch["object"]
+        command = "Open the hatch and wait."
+        sequence = comprehend_text(agent, command, kind="instruction")
+        assert sequence.dispatch["language_evidence"]["action_sequence"] == ["Open", "wait"]
+    finally:
+        agent.close()
+
+
+def test_deictic_source_requires_the_native_inline_code_witness():
+    agent = WorldAdapter(seeds=())
+    try:
+        def evidence(text):
+            parsed = comprehend_text(agent, text, kind="instruction")
+            return parsed.dispatch["language_evidence"]
+
+        supplied = evidence("Debug this Python function: def last_item(items): "
+                            "return items[len(items)]")
+        assert supplied["referent_status"] == "supported"
+        assert supplied["resolved_reference_evidence"] == "current_turn_inline_code_and_instruction"
+        for text in ("Debug this Python function.",
+                     "Debug this Python function: more information soon."):
+            absent = evidence(text)
+            assert absent["referent_status"] == "unresolved"
+            assert "resolved_reference_evidence" not in absent
+    finally:
+        agent.close()

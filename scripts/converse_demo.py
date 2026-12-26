@@ -32,17 +32,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "runners", "dsl", "python"))
 
-from substrate.world_adapter import WorldAdapter
-from substrate.seed_loader import manifest_for
+from substrate.boot_profiles import CHAT_SEEDS, boot_chat
 from domains.libraries import attach_libraries   # on-disk teacher chain: grammar->dict->wiki->tropes
 
 SEP = "=" * 84
-CHAT_SEEDS = ["relations", "intent", "conversation", "discourse", "conversation_reply",
-              "reference_resolution", "language_foundation", "lang_production",
-              "communication_concepts", "grounding"]
-
-# A base vocabulary standing in for prior (tethered) learning, so genuinely-novel words are the
-# exception. word -> plain-text gloss; grounded at boot via the same teacher path the human uses.
 BASE_VOCAB = {
     "hello": "a greeting", "cat": "a small furry animal", "dog": "a four-legged animal",
     "sat": "rested on a surface", "mat": "a flat piece of floor covering",
@@ -91,14 +84,7 @@ class SpeechChannel(Channel):
 
 # --------------------------------------------------------------------------- boot + base vocab
 def boot(seeds=CHAT_SEEDS):
-    adapter = WorldAdapter()
-    for sid in seeds:
-        try:
-            adapter.inner.load_seed_manifest(manifest_for(sid), adapter.agent)
-        except Exception as e:
-            print(f"  (seed '{sid}' skipped: {e})")
-    adapter.install_register_lexicon()
-    return adapter
+    return boot_chat(seeds)
 
 
 def learn_tethered(adapter, vocab=BASE_VOCAB):

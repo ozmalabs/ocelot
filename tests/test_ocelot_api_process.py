@@ -94,7 +94,8 @@ def test_documented_api_process_serves_and_recovers_real_session(tmp_path):
         })
         assert status == 200
         assert completion["object"] == "chat.completion"
-        assert completion["choices"][0]["message"]["content"]
+        assert completion["choices"][0]["message"]["content"].lower() in {
+            "hey!", "hello", "good day"}
 
         status, sessions = _request(port, "GET", "/v1/ocelot/sessions")
         assert status == 200

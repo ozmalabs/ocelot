@@ -37,7 +37,8 @@ cortex still picks targets and waits.
 """
 from __future__ import annotations
 
-from substrate.boot_all import load_one_seed
+from substrate.boot_all import load_seed_library
+from substrate.seed_installation import ensure_link_grammar
 
 import os
 import subprocess
@@ -67,10 +68,8 @@ _CODE_TARGETS_SEED = (Path(__file__).resolve().parent.parent /
                       "seeds" / "code_authoring_targets.json")
 
 
-def _install_code_targets(substrate) -> None:
+def _install_code_targets(substrate, seed) -> None:
     """Install CodeTarget graph nodes from the seed. Idempotent."""
-    with _CODE_TARGETS_SEED.open() as f:
-        seed = _json.load(f)
     for t in seed.get("targets", []):
         op = t["op_name"]
         existing = None
@@ -118,18 +117,7 @@ class CodeWritingCortex:
     # ------------------------------------------------------------------ install
 
     def install(self) -> "CodeWritingCortex":
-        for src_t, et, tgt_t, prov in _CW_PRODUCTIONS:
-            try:
-                self.s.add_production({
-                    "src": {"type": src_t, "var": "src"},
-                    "edge_type": et,
-                    "tgt": {"type": tgt_t, "var": "tgt"},
-                    "where": None,
-                    "weight": {"type": "Lit", "value": 1.0},
-                    "provenance": prov,
-                })
-            except Exception:
-                pass
+        ensure_link_grammar(self.s, _CW_PRODUCTIONS)
 
         # Find or mint the CodeWritingCortex node.
         existing = None
@@ -159,244 +147,13 @@ class CodeWritingCortex:
         design_mt = install_design_patterns_mt(self.s)
         self._link("owns_microtheory", design_mt)
 
-        # Install the neural-network vocabulary: NN-shaped DesignPatterns
-        # (linear_layer, softmax_classifier, attention_block, ...) +
-        # NN-shaped CodeTargets. Same selector ranks them against the
-        # current target's design_tags — no NN-specific branching.
-        nn_mt = load_one_seed(self.s, "neural_networks")
-        self._link("owns_microtheory", nn_mt)
-
-        # Install the exact-construction gadget library — ReLU primitives
-        # (identity, abs, max, min) that carry literal weight matrices
-        # as attrs. When the selector picks one of these for a target
-        # (cpwl_function + exact_construction tags), `construct_weights`
-        # renders the weights directly from the gadget — no training.
-        gadgets_mt = load_one_seed(self.s, "gadgets")
-        self._link("owns_microtheory", gadgets_mt)
-
-        # Install the video_coding_theory Mt — the WHY of H.264/H.265
-        # and codec design in general. The cortex doesn't write codec
-        # source today, but when it does (or when an external pipeline
-        # queries the substrate for "why was this choice made?"), the
-        # answer comes from this Mt's concepts + rules, not from a
-        # Python lookup.
-        video_mt = load_one_seed(self.s, "video_coding_theory")
-        self._link("owns_microtheory", video_mt)
-
-        # Install the audio_coding_theory Mt — the WHY of MP3, AAC,
-        # Opus, FLAC, and the neural audio codecs. Sister to
-        # video_coding_theory: shares entropy-coding theory but adds
-        # the audio-specific axis (psychoacoustics, MDCT/TDAC, linear
-        # prediction for speech, joint stereo, SBR, neural latents).
-        audio_mt = load_one_seed(self.s, "audio_coding_theory")
-        self._link("owns_microtheory", audio_mt)
-
-        # Install computer_architecture Mt — modern CPU pipelines,
-        # ISA families, memory hierarchy, cache coherence, virtual
-        # memory, DRAM mechanics, memory consistency, allocators, GC,
-        # NUMA, heterogeneous cores, GPU SIMT. Everything the agent
-        # needs to reason about WHY code runs at the speed it does.
-        arch_mt = load_one_seed(self.s, "computer_architecture")
-        self._link("owns_microtheory", arch_mt)
-
-        # Install network_protocols Mt — layered model, Ethernet,
-        # IP/IPv6, TCP/UDP/QUIC, HTTP 1.1/2/3, TLS 1.3, DNS, BGP,
-        # congestion control, DDoS, CDN, datacenter networking,
-        # kernel bypass. The substrate's compute Mts exchange data
-        # with the world via the mechanisms this Mt describes.
-        network_mt = load_one_seed(self.s, "network_protocols")
-        self._link("owns_microtheory", network_mt)
-
-        # Install data_structures_algorithms — the foundational CS
-        # layer. Arrays, lists, trees, graphs, hash tables, heaps,
-        # sorting, searching, asymptotic complexity. The simple
-        # primitives every other domain Mt references implicitly.
-        dsa_mt = load_one_seed(self.s, "data_structures_algorithms")
-        self._link("owns_microtheory", dsa_mt)
-
-        # Install compilers Mt — front-end (lexer, parser, AST, type
-        # check), back-end (register allocation, instruction selection,
-        # scheduling), JIT (tracing, method, tiered, OSR), modern
-        # infrastructure (MLIR, Clang, GCC GIMPLE, Rust MIR). Fills the
-        # gaps the existing compiler_theory + llvm_passes + llvm_ir
-        # Mts don't cover.
-        compilers_mt = load_one_seed(self.s, "compilers")
-        self._link("owns_microtheory", compilers_mt)
-
-        # Install operating_systems Mt — processes, threads, kernel/
-        # user split, syscalls, scheduling (CFS, real-time), sync
-        # primitives (mutex, spinlock, futex, RCU), IPC (pipes,
-        # sockets, shm), VFS + page cache, namespaces + cgroups
-        # (containers), hypervisors. The mechanisms determining how
-        # parallel agent execution actually behaves on real hardware.
-        os_mt = load_one_seed(self.s, "operating_systems")
-        self._link("owns_microtheory", os_mt)
-
-        # Install databases_and_storage Mt — relational + NoSQL + OLAP
-        # + vector + time-series + graph + search systems. Storage
-        # formats (Parquet, JSON, CSV, YAML, Arrow, etc.). Storage
-        # engines (LSM, B+ tree from DSA), query processing, indexes,
-        # transactions, replication, sharding. ACID + CAP + PACELC.
-        db_mt = load_one_seed(self.s, "databases_and_storage")
-        self._link("owns_microtheory", db_mt)
-
-        # Install machine_learning Mt — the substrate knows ML to know
-        # why training as a paradigm is wrong for the substrate's
-        # design. Training: backprop, SGD, optimizers, transformers,
-        # RLHF, hallucination, distribution shift. Substrate's
-        # alternative: Tracr-style authored networks (gadgets Mt),
-        # symbolic structure, provable correctness.
-        ml_mt = load_one_seed(self.s, "machine_learning")
-        self._link("owns_microtheory", ml_mt)
-
-        # Install security_and_cryptography Mt — cryptographic
-        # primitives (AES, ECC, hashes, KDFs), protocols (SSH,
-        # OAuth, OIDC, JWT, mTLS), authentication (WebAuthn,
-        # passkeys, MFA), authorization (RBAC, ABAC, ReBAC),
-        # attacks (OWASP top 10, memory safety, side channels,
-        # supply chain), modern crypto (ZKP, MPC, homomorphic),
-        # post-quantum (Kyber, Dilithium), confidential computing.
-        sec_mt = load_one_seed(self.s, "security_and_cryptography")
-        self._link("owns_microtheory", sec_mt)
-
-        # Install distributed_systems Mt — microservices,
-        # service mesh, resilience patterns (circuit breaker,
-        # bulkhead, retry+backoff), saga/CQRS/event sourcing,
-        # distributed tracing, time (Lamport/vector/HLC),
-        # failure detection (gossip/SWIM/phi-accrual),
-        # idempotency, delivery semantics, SRE (SLO/SLA/SLI).
-        ds_mt = load_one_seed(self.s, "distributed_systems")
-        self._link("owns_microtheory", ds_mt)
-
-        # Install cloud_infrastructure Mt — Kubernetes,
-        # IaC (Terraform, Pulumi, CDK), GitOps (ArgoCD, Flux),
-        # container runtime (containerd, OCI), AWS/Azure/GCP
-        # services, serverless (Lambda, Cloud Run), edge
-        # (Cloudflare Workers), cloud networking (VPC,
-        # PrivateLink), storage tiers, IAM, container security,
-        # FinOps + cost optimisation.
-        cloud_mt = load_one_seed(self.s, "cloud_infrastructure")
-        self._link("owns_microtheory", cloud_mt)
-
-        # Install embedded_iot_realtime Mt — critical to the agent's
-        # eventual embodied form. Hard/soft/firm RT, WCET, RTOSes
-        # (FreeRTOS, Zephyr, VxWorks, QNX, PREEMPT_RT), RT scheduling
-        # (RMS, EDF, DM), MCUs (Cortex-M, RISC-V, ESP32, STM32),
-        # bare-metal, peripherals (I2C, SPI, UART, ADC, DAC, PWM),
-        # IoT protocols (MQTT, CoAP, BLE, Zigbee, Thread, Matter,
-        # LoRaWAN, NB-IoT), RT comms (CAN, TSN, EtherCAT, OPC UA,
-        # DDS), robotics (ROS2, micro-ROS), sensor fusion (Kalman,
-        # particle), embedded ML (TinyML), safety-critical
-        # (DO-178C, ISO 26262, ASIL, MISRA C), fault tolerance
-        # (TMR, lockstep, watchdog).
-        eiot_mt = load_one_seed(self.s, "embedded_iot_realtime")
-        self._link("owns_microtheory", eiot_mt)
-
-        # Install engineering Mt — physical-world disciplines:
-        # mechanical (statics/dynamics/materials/strength/machine
-        # design), electrical (circuits/EM/power/signals/control),
-        # civil/structural, materials, thermodynamics + heat
-        # transfer + fluids, chemical process, aerospace,
-        # manufacturing (machining/additive/GD&T/quality),
-        # reliability, systems engineering, engineering economics,
-        # standards.
-        eng_mt = load_one_seed(self.s, "engineering")
-        self._link("owns_microtheory", eng_mt)
-
-        # Install materials_chemistry Mt — the atomic + molecular
-        # layer beneath engineering. Chemistry (atomic structure,
-        # bonding, thermochemistry, kinetics, equilibrium, acids/
-        # bases, redox/electrochemistry, organic, biochemistry,
-        # analytical) + materials science (crystal structures,
-        # defects, diffusion, phase diagrams, strengthening,
-        # polymers, composites, semiconductors, nanomaterials,
-        # characterization).
-        mc_mt = load_one_seed(self.s, "materials_chemistry")
-        self._link("owns_microtheory", mc_mt)
-
-        # Install philosophy Mt — epistemology, philosophy of mind,
-        # philosophy of science, philosophy of language, metaphysics,
-        # ethics, logic, continental, Eastern, philosophy of AI.
-        # Includes substrate's own positions: Axiom 0 (frame-relative
-        # truth), authored-not-trained, entity-not-program.
-        phil_mt = load_one_seed(self.s, "philosophy")
-        self._link("owns_microtheory", phil_mt)
-
-        # Install art_design_drawing Mt — drawing fundamentals,
-        # color theory, composition, anatomy, visual perception,
-        # traditional + digital media, 3D + animation, typography,
-        # graphic design, UX/UI, design thinking, art history,
-        # illustration styles, cinematography, photography,
-        # industrial design, architecture, generative + AI art.
-        art_mt = load_one_seed(self.s, "art_design_drawing")
-        self._link("owns_microtheory", art_mt)
-
-        # Install mathematics Mt — the foundation under everything.
-        # Logic + set theory + foundations, number theory, algebra
-        # (linear + abstract), calculus + analysis, topology +
-        # geometry, probability + statistics, discrete math,
-        # numerical analysis, optimization, category theory, type
-        # theory, information theory, game theory, dynamical systems,
-        # mathematical logic.
-        math_mt = load_one_seed(self.s, "mathematics")
-        self._link("owns_microtheory", math_mt)
-
-        # Install grounding_theory Mt — substrate's foundational
-        # position that grounding is a VECTOR, not a boolean,
-        # following from Axiom 0 (frame-relativity of truth).
-        # Defines vector space of grounding (frame + modality +
-        # aspect dimensions), distance metric (wrongness), multiple
-        # simultaneous views, conviction (magnitude), coherence
-        # (alignment). Architectural implications for Concept attrs,
-        # refers_to edge weights, Impasse vector-valued. Migration
-        # path: thresholded readout from full vector preserves
-        # backwards compatibility with binary refers_to.
-        gt_mt = load_one_seed(self.s, "grounding_theory")
-        self._link("owns_microtheory", gt_mt)
-
-        # Install causal_attitude_networks Mt — CAN (Borsboom,
-        # Dalege, van Harreveld) supplies the generative MECHANISM
-        # that grounding_theory's vector was missing. Each Concept
-        # = node with state σ, causally coupled to others via J,
-        # driven by external field h, at inverse temperature β.
-        # The grounding vector = marginal ⟨σ⟩ at equilibrium —
-        # derived from network dynamics, not primitive. Attitude
-        # strength = connectivity. Ambivalence = spin-glass
-        # frustration. Polarisation = phase transition. Multiple
-        # inconsistent views = multistable network with basins.
-        # Substrate features map: babble = MCMC, predicate churn
-        # = bistable thermal flipping, conviction = J × β,
-        # coherence = -F/N.
-        can_mt = load_one_seed(self.s, "causal_attitude_networks")
-        self._link("owns_microtheory", can_mt)
-
-        # Install mt_target_equilibria Mt — each Mt's admissibility
-        # grammar IS its Hamiltonian. ⟨σ⟩*_Mt = argmin H_Mt is what
-        # Mt wants the network state to be. has_concept → field;
-        # decomposes → positive coupling; exclusion → negative;
-        # genlMt → inherited couplings; in_category → dense cluster;
-        # has_rule → n-body constraint. Multiple Mts on shared nodes
-        # = multiple H_Mt coexisting (Axiom 0 mechanical). Effective
-        # H = Σ β_Mt H_Mt by attention. Substrate identity = its
-        # foundational target equilibria.
-        mte_mt = load_one_seed(self.s, "mt_target_equilibria")
-        self._link("owns_microtheory", mte_mt)
-
-        # Install self_improvement_dynamics Mt — rules for when
-        # basins deepen, flatten, split, merge. Drives: curiosity,
-        # coherence, stability, discrimination, coverage, parsimony.
-        # CRUCIAL distinction: foundational Mts FROZEN (Axiom 0,
-        # grounding_theory, CAN, mt_target_equilibria, entity-not-
-        # program, authored-not-trained — identity preservation
-        # under self-modification); domain Mts ADAPTIVE. Failure
-        # modes (frozen-should-adapt, drifted, frustrated,
-        # redundant, sparse, conflicting) each have specific
-        # corrections. Self-improvement loop: monitor → detect →
-        # correct → verify → track. Existing substrate features
-        # (meta_monitor, architecture_cortex, DevelopmentCortex,
-        # feature_invention) compose into the unified loop.
-        sid_mt = load_one_seed(self.s, "self_improvement_dynamics")
-        self._link("owns_microtheory", sid_mt)
+        # Load the catalogue as a group so parent links work even when
+        # the child library is listed first.
+        with _CODE_TARGETS_SEED.open() as f:
+            catalogue = _json.load(f)
+        library = load_seed_library(self.s, catalogue["library_seeds"])
+        for theory in library.values():
+            self._link("owns_microtheory", theory)
 
         # Discover and install all concept-expansion packs under
         # seeds/expansions/. Each pack decomposes a high-level concept
@@ -409,7 +166,7 @@ class CodeWritingCortex:
         # Install the catalogue of code paths the cortex knows how to
         # author for. Each entry is a CodeTarget graph node — adding a
         # new target means editing a JSON seed, not Python.
-        _install_code_targets(self.s)
+        _install_code_targets(self.s, catalogue)
 
         # Root node (cortex's working state).
         root = self._ensure_root()
@@ -436,24 +193,27 @@ class CodeWritingCortex:
                     "seeds" / "code_authoring" / "concern_to_target_bridge.json")
 
     def _ensure_bridge(self) -> None:
-        """Install the bridge rule from the non-resident seed (idempotent: skip if
-        already present). Mechanical seed I/O — the same load_seed_manifest idiom
-        procedural_reader.ensure_proc_grammar uses for its on-demand seed."""
+        """Keep the authoring rule local to an agent-backed cortex."""
+        from substrate.seed_installation import (
+            agent_installs, check_native_install, fingerprint, matching_rule_set, record_install,
+        )
         inner = getattr(self.agent, "inner", None) or getattr(self.s, "_inner", None)
         ag_node = getattr(self.agent, "agent", None)
-        if inner is None or ag_node is None or not self._BRIDGE_SEED.exists():
+        if inner is None or ag_node is None:
             return
-        try:
-            ex = inner.export_rules()
-            names = [r.get("name") for r in
-                     (ex if isinstance(ex, list) else _json.loads(ex))]
-            if "bridge_concern_to_target" in names:
-                return
-            with self._BRIDGE_SEED.open() as f:
-                manifest = _json.load(f)
-            inner.load_seed_manifest(manifest, ag_node)
-        except Exception:
-            pass
+        with self._BRIDGE_SEED.open() as f:
+            manifest = _json.load(f)
+        if matching_rule_set(inner, manifest):
+            return
+        sid = manifest["id"]
+        if sid in agent_installs(self.s, ag_node):
+            raise ValueError(f"missing installed rules for {sid}")
+        result = inner.load_seed_manifest(manifest, ag_node)
+        check_native_install(manifest, result)
+        result["first_rule"] = inner.rule_count() - result["rules"]
+        node = self.s.add_node("Seed", {"id": sid})
+        record_install(self.s, ag_node, node, version=manifest.get("version"),
+                       digest=fingerprint(manifest), result=result, mode="native")
 
     def _ensure_root(self) -> int:
         for n in self.s.nodes("CodeAuthoringRoot"):

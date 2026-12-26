@@ -1,0 +1,70 @@
+{
+  "revision": "8f819607498552c85436bb85f74fbdd9bd415484",
+  "engine": {
+    "binary_sha256": "32bf0cb127ad30b3bce913b41bcc3264a3c0257e7d6c3ede7db19b23b22fa9e1",
+    "source_sha256": "abdf98041b7624d497d9c2eafb1772999f489b9eb93bf85c8c38fe6869d05ffe"
+  },
+  "editor_sha256": "57d6cc7ffbedc241a3773b50c2e9f3b6a64baa8934eb10905553052e3953d4bb",
+  "cases": [
+    {
+      "repo": "ozma",
+      "commit": "ba71ceb99817b142deb3b6a4b50cef8c693d00bf",
+      "parent": "7a8828e751be790620049ff95a6712c3778b933f",
+      "task": "Run Android E2E for changes to Media playback checkers and focus diagnostics",
+      "target": ".github/workflows/android-e2e.yml",
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "source_count": 2474,
+      "instructions": "In workflow named \"Android E2E\".\nWatch patterns \"scripts/check_cold_resume.py\" and \"scripts/check_range_*.py\" and \"scripts/check_page_cache.py\" and \"scripts/filter_focus.py\" and \"tests/unit/test_cold_resume.py\" and \"tests/unit/test_range_*.py\" and \"tests/unit/test_page_cache_checker.py\" and \"tests/unit/test_filter_focus.py\" after \"tests/unit/test_library_instrumentation.py\" on push and pull_request.",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "no named source context. Specify an operation or In <path>",
+        "target_rank": 1,
+        "proposed_edits": 0
+      },
+      "corpus_sha256": "b7ffdb0d3d1d98bf26516eb5aa2315a00afc87e67aca3d002ba939852ad0864a",
+      "guided": {
+        "status": "needs_clarification",
+        "reason": ".github/workflows/android-e2e.yml: unsupported instruction. Specify an operation, named context and operands",
+        "target_rank": 1,
+        "proposed_edits": 0
+      },
+      "single_path_commands": {
+        "status": "needs_clarification",
+        "reason": ".github/workflows/android-e2e.yml: expected a relative source path, got \"scripts/check_range_*.py\"",
+        "target_rank": 1,
+        "proposed_edits": 0
+      }
+    },
+    {
+      "repo": "ozma-sdk",
+      "commit": "04842cbb3f9fc89a3389a85f23fa577ef6c23351",
+      "parent": "16f06bc0d6038edda0b508bab15f35628e6554bb",
+      "task": "Track peak resident OzmaPack leaf bytes across cache admissions",
+      "target": "python/ozma_sdk/ozmapack.py",
+      "omitted": {
+        "path_or_mode": 0,
+        "oversize": 0,
+        "binary_or_encoding": 0
+      },
+      "source_count": 952,
+      "instructions": "Track maximum of used after += as peak_bytes in _ThinCache.\nReport peak_bytes of optional _thin_cache as block_cache_peak_bytes after block_cache_info in Package.",
+      "subject": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "target_rank": 5,
+        "proposed_edits": 0
+      },
+      "corpus_sha256": "390483da9598e127e6b2f49c338282dec41e3188a075e1ee2483290c2cdf3253",
+      "guided": {
+        "status": "needs_clarification",
+        "reason": "describe one supported change or supply a before/after expression and the function to change",
+        "target_rank": 5,
+        "proposed_edits": 0
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
  "id": "feature_navigation",
- "version": "1.0.0",
+ "version": "1.0.1",
  "depends_on": [
   "feature_identity"
  ],
@@ -5334,127 +5334,11 @@
      "game",
      "has_feature",
      "F"
-    ],
-    [
-     "game",
-     "reached",
-     "C"
     ]
    ],
    "where": {
-    "type": "And",
-    "items": [
-     {
-      "type": "Lt",
-      "a": {
-       "type": "Plus",
-       "items": [
-        {
-         "type": "Plus",
-         "items": [
-          {
-           "type": "Attr",
-           "node": {
-            "type": "Var",
-            "name": "C"
-           },
-           "key": "row"
-          },
-          {
-           "type": "Lit",
-           "value": 0
-          }
-         ]
-        },
-        {
-         "type": "Times",
-         "items": [
-          {
-           "type": "Lit",
-           "value": -1.0
-          },
-          {
-           "type": "Plus",
-           "items": [
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "F"
-             },
-             "key": "cy"
-            },
-            {
-             "type": "Lit",
-             "value": 0
-            }
-           ]
-          }
-         ]
-        }
-       ]
-      },
-      "b": {
-       "type": "Lit",
-       "value": 1.0
-      }
-     },
-     {
-      "type": "Lt",
-      "a": {
-       "type": "Plus",
-       "items": [
-        {
-         "type": "Plus",
-         "items": [
-          {
-           "type": "Attr",
-           "node": {
-            "type": "Var",
-            "name": "F"
-           },
-           "key": "cy"
-          },
-          {
-           "type": "Lit",
-           "value": 0
-          }
-         ]
-        },
-        {
-         "type": "Times",
-         "items": [
-          {
-           "type": "Lit",
-           "value": -1.0
-          },
-          {
-           "type": "Plus",
-           "items": [
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "C"
-             },
-             "key": "row"
-            },
-            {
-             "type": "Lit",
-             "value": 0
-            }
-           ]
-          }
-         ]
-        }
-       ]
-      },
-      "b": {
-       "type": "Lit",
-       "value": 1.0
-      }
-     }
-    ]
+    "type": "Lit",
+    "value": true
    },
    "effects": [
     [
@@ -5463,21 +5347,277 @@
      "reach_dist",
      {
       "__term__": {
-       "type": "Plus",
-       "items": [
-        {
-         "type": "Attr",
+       "type": "MinOver",
+       "source": {
+        "type": "Filter",
+        "source": {
+         "type": "Neighbours",
          "node": {
           "type": "Var",
-          "name": "C"
+          "name": "game"
          },
-         "key": "_adist"
+         "edge_type": "reached",
+         "any_type": false
         },
-        {
-         "type": "Lit",
-         "value": 0
+        "var_name": "C",
+        "predicate": {
+         "type": "And",
+         "items": [
+          {
+           "type": "And",
+           "items": [
+            {
+             "type": "Lt",
+             "a": {
+              "type": "Plus",
+              "items": [
+               {
+                "type": "Plus",
+                "items": [
+                 {
+                  "type": "Attr",
+                  "node": {
+                   "type": "Var",
+                   "name": "C"
+                  },
+                  "key": "row"
+                 },
+                 {
+                  "type": "Lit",
+                  "value": 0
+                 }
+                ]
+               },
+               {
+                "type": "Times",
+                "items": [
+                 {
+                  "type": "Lit",
+                  "value": -1.0
+                 },
+                 {
+                  "type": "Plus",
+                  "items": [
+                   {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "F"
+                    },
+                    "key": "cy"
+                   },
+                   {
+                    "type": "Lit",
+                    "value": 0
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             "b": {
+              "type": "Lit",
+              "value": 1.0
+             }
+            },
+            {
+             "type": "Lt",
+             "a": {
+              "type": "Plus",
+              "items": [
+               {
+                "type": "Plus",
+                "items": [
+                 {
+                  "type": "Attr",
+                  "node": {
+                   "type": "Var",
+                   "name": "F"
+                  },
+                  "key": "cy"
+                 },
+                 {
+                  "type": "Lit",
+                  "value": 0
+                 }
+                ]
+               },
+               {
+                "type": "Times",
+                "items": [
+                 {
+                  "type": "Lit",
+                  "value": -1.0
+                 },
+                 {
+                  "type": "Plus",
+                  "items": [
+                   {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "C"
+                    },
+                    "key": "row"
+                   },
+                   {
+                    "type": "Lit",
+                    "value": 0
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             "b": {
+              "type": "Lit",
+              "value": 1.0
+             }
+            }
+           ]
+          },
+          {
+           "type": "And",
+           "items": [
+            {
+             "type": "Lt",
+             "a": {
+              "type": "Plus",
+              "items": [
+               {
+                "type": "Plus",
+                "items": [
+                 {
+                  "type": "Attr",
+                  "node": {
+                   "type": "Var",
+                   "name": "C"
+                  },
+                  "key": "col"
+                 },
+                 {
+                  "type": "Lit",
+                  "value": 0
+                 }
+                ]
+               },
+               {
+                "type": "Times",
+                "items": [
+                 {
+                  "type": "Lit",
+                  "value": -1.0
+                 },
+                 {
+                  "type": "Plus",
+                  "items": [
+                   {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "F"
+                    },
+                    "key": "cx"
+                   },
+                   {
+                    "type": "Lit",
+                    "value": 0
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             "b": {
+              "type": "Lit",
+              "value": 1.0
+             }
+            },
+            {
+             "type": "Lt",
+             "a": {
+              "type": "Plus",
+              "items": [
+               {
+                "type": "Plus",
+                "items": [
+                 {
+                  "type": "Attr",
+                  "node": {
+                   "type": "Var",
+                   "name": "F"
+                  },
+                  "key": "cx"
+                 },
+                 {
+                  "type": "Lit",
+                  "value": 0
+                 }
+                ]
+               },
+               {
+                "type": "Times",
+                "items": [
+                 {
+                  "type": "Lit",
+                  "value": -1.0
+                 },
+                 {
+                  "type": "Plus",
+                  "items": [
+                   {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "C"
+                    },
+                    "key": "col"
+                   },
+                   {
+                    "type": "Lit",
+                    "value": 0
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             },
+             "b": {
+              "type": "Lit",
+              "value": 1.0
+             }
+            }
+           ]
+          }
+         ]
         }
-       ]
+       },
+       "var_name": "C",
+       "value": {
+        "type": "Plus",
+        "items": [
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "C"
+          },
+          "key": "_adist"
+         },
+         {
+          "type": "Lit",
+          "value": 0
+         }
+        ]
+       },
+       "default": {
+        "type": "Lit",
+        "value": 1000000.0
+       }
       }
      }
     ]
@@ -8928,89 +9068,13 @@
       "type": "And",
       "items": [
        {
-        "type": "Lt",
-        "a": {
-         "type": "Plus",
-         "items": [
-          {
+        "type": "And",
+        "items": [
+         {
+          "type": "Lt",
+          "a": {
            "type": "Plus",
            "items": [
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "C"
-             },
-             "key": "row"
-            },
-            {
-             "type": "Lit",
-             "value": 0
-            }
-           ]
-          },
-          {
-           "type": "Times",
-           "items": [
-            {
-             "type": "Lit",
-             "value": -1.0
-            },
-            {
-             "type": "Plus",
-             "items": [
-              {
-               "type": "Attr",
-               "node": {
-                "type": "Var",
-                "name": "F"
-               },
-               "key": "cy"
-              },
-              {
-               "type": "Lit",
-               "value": 0
-              }
-             ]
-            }
-           ]
-          }
-         ]
-        },
-        "b": {
-         "type": "Lit",
-         "value": 1.0
-        }
-       },
-       {
-        "type": "Lt",
-        "a": {
-         "type": "Plus",
-         "items": [
-          {
-           "type": "Plus",
-           "items": [
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "F"
-             },
-             "key": "cy"
-            },
-            {
-             "type": "Lit",
-             "value": 0
-            }
-           ]
-          },
-          {
-           "type": "Times",
-           "items": [
-            {
-             "type": "Lit",
-             "value": -1.0
-            },
             {
              "type": "Plus",
              "items": [
@@ -9027,50 +9091,45 @@
                "value": 0
               }
              ]
-            }
-           ]
-          }
-         ]
-        },
-        "b": {
-         "type": "Lit",
-         "value": 1.0
-        }
-       }
-      ]
-     },
-     {
-      "type": "And",
-      "items": [
-       {
-        "type": "Lt",
-        "a": {
-         "type": "Plus",
-         "items": [
-          {
-           "type": "Plus",
-           "items": [
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "C"
-             },
-             "key": "col"
             },
             {
-             "type": "Lit",
-             "value": 0
+             "type": "Times",
+             "items": [
+              {
+               "type": "Lit",
+               "value": -1.0
+              },
+              {
+               "type": "Plus",
+               "items": [
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "F"
+                 },
+                 "key": "cy"
+                },
+                {
+                 "type": "Lit",
+                 "value": 0
+                }
+               ]
+              }
+             ]
             }
            ]
           },
-          {
-           "type": "Times",
+          "b": {
+           "type": "Lit",
+           "value": 1.0
+          }
+         },
+         {
+          "type": "Lt",
+          "a": {
+           "type": "Plus",
            "items": [
-            {
-             "type": "Lit",
-             "value": -1.0
-            },
             {
              "type": "Plus",
              "items": [
@@ -9080,52 +9139,57 @@
                 "type": "Var",
                 "name": "F"
                },
-               "key": "cx"
+               "key": "cy"
               },
               {
                "type": "Lit",
                "value": 0
               }
              ]
-            }
-           ]
-          }
-         ]
-        },
-        "b": {
-         "type": "Lit",
-         "value": 1.0
-        }
-       },
-       {
-        "type": "Lt",
-        "a": {
-         "type": "Plus",
-         "items": [
-          {
-           "type": "Plus",
-           "items": [
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "F"
-             },
-             "key": "cx"
             },
             {
-             "type": "Lit",
-             "value": 0
+             "type": "Times",
+             "items": [
+              {
+               "type": "Lit",
+               "value": -1.0
+              },
+              {
+               "type": "Plus",
+               "items": [
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "C"
+                 },
+                 "key": "row"
+                },
+                {
+                 "type": "Lit",
+                 "value": 0
+                }
+               ]
+              }
+             ]
             }
            ]
           },
-          {
-           "type": "Times",
+          "b": {
+           "type": "Lit",
+           "value": 1.0
+          }
+         }
+        ]
+       },
+       {
+        "type": "And",
+        "items": [
+         {
+          "type": "Lt",
+          "a": {
+           "type": "Plus",
            "items": [
-            {
-             "type": "Lit",
-             "value": -1.0
-            },
             {
              "type": "Plus",
              "items": [
@@ -9142,17 +9206,226 @@
                "value": 0
               }
              ]
+            },
+            {
+             "type": "Times",
+             "items": [
+              {
+               "type": "Lit",
+               "value": -1.0
+              },
+              {
+               "type": "Plus",
+               "items": [
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "F"
+                 },
+                 "key": "cx"
+                },
+                {
+                 "type": "Lit",
+                 "value": 0
+                }
+               ]
+              }
+             ]
             }
            ]
+          },
+          "b": {
+           "type": "Lit",
+           "value": 1.0
           }
-         ]
-        },
-        "b": {
-         "type": "Lit",
-         "value": 1.0
-        }
+         },
+         {
+          "type": "Lt",
+          "a": {
+           "type": "Plus",
+           "items": [
+            {
+             "type": "Plus",
+             "items": [
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "F"
+               },
+               "key": "cx"
+              },
+              {
+               "type": "Lit",
+               "value": 0
+              }
+             ]
+            },
+            {
+             "type": "Times",
+             "items": [
+              {
+               "type": "Lit",
+               "value": -1.0
+              },
+              {
+               "type": "Plus",
+               "items": [
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "C"
+                 },
+                 "key": "col"
+                },
+                {
+                 "type": "Lit",
+                 "value": 0
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          "b": {
+           "type": "Lit",
+           "value": 1.0
+          }
+         }
+        ]
        }
       ]
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Plus",
+        "items": [
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "C"
+          },
+          "key": "visited"
+         },
+         {
+          "type": "Lit",
+          "value": 0
+         }
+        ]
+       },
+       "b": {
+        "type": "Lit",
+        "value": 1.0
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Plus",
+        "items": [
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "C"
+          },
+          "key": "abandoned"
+         },
+         {
+          "type": "Lit",
+          "value": 0
+         }
+        ]
+       },
+       "b": {
+        "type": "Lit",
+        "value": 1.0
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Plus",
+        "items": [
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "F"
+          },
+          "key": "affordances_known"
+         },
+         {
+          "type": "Lit",
+          "value": 0
+         }
+        ]
+       },
+       "b": {
+        "type": "Lit",
+        "value": 1.0
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Plus",
+        "items": [
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "F"
+          },
+          "key": "abandoned"
+         },
+         {
+          "type": "Lit",
+          "value": 0
+         }
+        ]
+       },
+       "b": {
+        "type": "Lit",
+        "value": 1.0
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Exists",
+       "source": {
+        "type": "Neighbours",
+        "node": {
+         "type": "Var",
+         "name": "game"
+        },
+        "edge_type": "committed_goal",
+        "any_type": false
+       },
+       "var_name": "G",
+       "predicate": {
+        "type": "Lit",
+        "value": true
+       }
+      }
      }
     ]
    },

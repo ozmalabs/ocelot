@@ -1,6 +1,6 @@
 {
   "id": "program_synthesis",
-  "version": "1.14.1",
+  "version": "1.14.2",
   "depends_on": [],
   "capability_keys": [
     "program_synthesis_loop"
@@ -4846,7 +4846,7 @@
     },
     {
       "name": "ps_enumerated",
-      "comment": "SynthEnumerate produced a fitting term (adapter recorded outcome=ok + spliced ps_ir): the enumerated candidate goes through the SAME execution verdict as every other build.",
+      "comment": "A top-level minimum or maximum using a constant borrowed from a single distinct answer needs independent support. A named quantity, supplied constant or repeated bound on a different input permits normal verification. Otherwise record the gap.",
       "batch": true,
       "match": [
         [
@@ -4929,7 +4929,232 @@
           "set_attr",
           "g",
           "status",
-          "eval_pending"
+          {
+            "__term__": {
+              "type": "IfThenElse",
+              "cond": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "g"
+                      },
+                      "key": "ps_depth"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": 0
+                    }
+                  },
+                  {
+                    "type": "In",
+                    "member": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "g"
+                      },
+                      "key": "ps_enum_root_operator"
+                    },
+                    "container": {
+                      "type": "Lit",
+                      "value": [
+                        "Min",
+                        "Max"
+                      ]
+                    }
+                  },
+                  {
+                    "type": "Exists",
+                    "source": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "g"
+                      },
+                      "key": "ps_enum_literal_operands"
+                    },
+                    "var_name": "limit",
+                    "predicate": {
+                      "type": "And",
+                      "items": [
+                        {
+                          "type": "Not",
+                          "arg": {
+                            "type": "In",
+                            "member": {
+                              "type": "Var",
+                              "name": "limit"
+                            },
+                            "container": {
+                              "type": "Attr",
+                              "node": {
+                                "type": "Var",
+                                "name": "g"
+                              },
+                              "key": "ps_enum_supplied_constants"
+                            }
+                          }
+                        },
+                        {
+                          "type": "Exists",
+                          "source": {
+                            "type": "Neighbours",
+                            "node": {
+                              "type": "Var",
+                              "name": "g"
+                            },
+                            "edge_type": "about_message",
+                            "any_type": false
+                          },
+                          "var_name": "message",
+                          "predicate": {
+                            "type": "And",
+                            "items": [
+                              {
+                                "type": "Not",
+                                "arg": {
+                                  "type": "Exists",
+                                  "source": {
+                                    "type": "Neighbours",
+                                    "node": {
+                                      "type": "Var",
+                                      "name": "message"
+                                    },
+                                    "edge_type": "ps_grounds_quantity",
+                                    "any_type": false
+                                  },
+                                  "var_name": "quantity",
+                                  "predicate": {
+                                    "type": "Eq",
+                                    "a": {
+                                      "type": "Attr",
+                                      "node": {
+                                        "type": "Var",
+                                        "name": "quantity"
+                                      },
+                                      "key": "value"
+                                    },
+                                    "b": {
+                                      "type": "Var",
+                                      "name": "limit"
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "Exists",
+                                "source": {
+                                  "type": "Neighbours",
+                                  "node": {
+                                    "type": "Var",
+                                    "name": "message"
+                                  },
+                                  "edge_type": "has_example",
+                                  "any_type": false
+                                },
+                                "var_name": "row",
+                                "predicate": {
+                                  "type": "And",
+                                  "items": [
+                                    {
+                                      "type": "Eq",
+                                      "a": {
+                                        "type": "Attr",
+                                        "node": {
+                                          "type": "Var",
+                                          "name": "row"
+                                        },
+                                        "key": "expected"
+                                      },
+                                      "b": {
+                                        "type": "Var",
+                                        "name": "limit"
+                                      }
+                                    },
+                                    {
+                                      "type": "Not",
+                                      "arg": {
+                                        "type": "Exists",
+                                        "source": {
+                                          "type": "Neighbours",
+                                          "node": {
+                                            "type": "Var",
+                                            "name": "message"
+                                          },
+                                          "edge_type": "has_example",
+                                          "any_type": false
+                                        },
+                                        "var_name": "other_row",
+                                        "predicate": {
+                                          "type": "And",
+                                          "items": [
+                                            {
+                                              "type": "Eq",
+                                              "a": {
+                                                "type": "Attr",
+                                                "node": {
+                                                  "type": "Var",
+                                                  "name": "other_row"
+                                                },
+                                                "key": "expected"
+                                              },
+                                              "b": {
+                                                "type": "Var",
+                                                "name": "limit"
+                                              }
+                                            },
+                                            {
+                                              "type": "Not",
+                                              "arg": {
+                                                "type": "Eq",
+                                                "a": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "other_row"
+                                                  },
+                                                  "key": "inputs_json"
+                                                },
+                                                "b": {
+                                                  "type": "Attr",
+                                                  "node": {
+                                                    "type": "Var",
+                                                    "name": "row"
+                                                  },
+                                                  "key": "inputs_json"
+                                                }
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "then": {
+                "type": "Lit",
+                "value": "unconfirmed_output_bound"
+              },
+              "other": {
+                "type": "Lit",
+                "value": "eval_pending"
+              }
+            }
+          }
         ]
       ]
     },
@@ -5178,6 +5403,21 @@
                 "b": {
                   "type": "Lit",
                   "value": "no_examples"
+                }
+              },
+              {
+                "type": "Eq",
+                "a": {
+                  "type": "Attr",
+                  "node": {
+                    "type": "Var",
+                    "name": "g"
+                  },
+                  "key": "status"
+                },
+                "b": {
+                  "type": "Lit",
+                  "value": "unconfirmed_output_bound"
                 }
               }
             ]

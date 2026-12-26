@@ -65,7 +65,7 @@ SEED_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
                          "seeds", "render_python_statements.json")
 
 SEED_ID = "render_python_statements"
-SEED_VERSION = "1.2.0"
+SEED_VERSION = "1.3.0"
 
 # --------------------------------------------------------------------------- #
 #  Term-JSON constructors (pure data builders — the emission dialect).
@@ -257,6 +257,10 @@ def build_render_rules() -> List[Dict[str, Any]]:
     rule("MapList",
          CAT(S("["), _rch("value"), S(" for "), SLOT("var_name"),
              S(" in "), _rch("source"), S("]")),
+         ["source", "var_name", "value"])
+    rule("MapSet",
+         CAT(S("{"), _rch("value"), S(" for "), SLOT("var_name"),
+             S(" in "), _rch("source"), S("}")),
          ["source", "var_name", "value"])
     rule("FilterList",
          CAT(S("["), SLOT("var_name"), S(" for "), SLOT("var_name"),
@@ -560,7 +564,7 @@ def renderability_refusals(ir) -> List[str]:
                 note("loopctl_kind_unknown:%s" % t.get("kind"))
             elif h == "ProgTupleUnpack" and not (t.get("targets") or []):
                 note("tuple_unpack_no_targets")
-            elif h in ("Sum", "Prod", "MinOver", "MaxOver", "MapList", "FilterList", "Fold",
+            elif h in ("Sum", "Prod", "MinOver", "MaxOver", "MapList", "MapSet", "FilterList", "Fold",
                        "Argmax", "Argmin", "IndexedMap"):
                 binders = ([t.get("index_name"), t.get("item_name")]
                            if h == "IndexedMap" else [t.get("var_name")])

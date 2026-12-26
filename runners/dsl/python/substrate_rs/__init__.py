@@ -906,6 +906,10 @@ class Substrate:
         result = self._inner.edge_attrs(src, edge_type, tgt)
         return None if result is None else dict(result)
 
+    def edge_pairs(self, edge_type: str) -> list[tuple[NodeID, NodeID]]:
+        """Return a snapshot of the source and target IDs of one relation."""
+        return self._inner.edge_pairs(edge_type)
+
     def incident_edges(self, nid: NodeID) -> list[dict[str, Any]]:
         """Return exact incoming/outgoing edge facts in O(degree(nid))."""
         return self._inner.incident_edges(nid)
@@ -921,6 +925,10 @@ class Substrate:
 
     def node_count(self) -> int:
         return self._inner.node_count()
+
+    def node_count_of_type(self, node_type: str) -> int:
+        """Return the live count without materialising the node IDs."""
+        return self._inner.node_count_of_type(node_type)
 
     def next_live_node_id(self) -> int:
         """Return max live NodeID plus one for sparse experiment writeback."""
@@ -984,12 +992,12 @@ class Substrate:
     def reset_shape_counters(self) -> None:
         self._inner.reset_shape_counters()
 
-    # --- agent tick: run all graph-resident Rule nodes to fixed point.
-    # The unified-runtime entry point (CLAUDE.md): world adapters call
-    # this after writing inbound events; rule matching + effect
-    # application happens entirely in Rust.
-
     def tick(self, max_steps: int = 100_000, detect_cycles: bool = False) -> int:
+        """Run the configured cycle over the executable rule store.
+
+        Use tick_graph_then_struct to evaluate graph-resident Rule nodes
+        directly, including a graph-only checkpoint without compiled rules.
+        """
         # `detect_cycles` defaults False — PROTOCOL §9: the new termination
         # semantics is OFF unless a caller asks, so every committed result
         # reproduces byte-identically. Mechanical pass-through; the decision

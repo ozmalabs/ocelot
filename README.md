@@ -52,6 +52,7 @@ The parallel command requires `pytest-xdist`. Use a scoped test for day-to-day c
 
 ## Where to go next
 
+- [Component review](docs/ocelot-utilisation-review.md) traces agent startup, scheduling, repository edits and restart through the running system. The [verification records](evaluation/ocelot_utilisation/README.md) include remaining failures.
 - [Coding with Ocelot](docs/ocelot-coding-ability.md) covers previewing an edit, teaching a transformation and measuring how much instruction a task needs. The [ten-ticket pilot](docs/ocelot-coding-pilot.md) separates repository search, supervised edits and independent task completion. The [research review](docs/ocelot-coding-research.md) examines when a passing check can hide a missing effect.
 - [Engineering and evidence plan](docs/features/DEVELOPMENT_PLAN.md) — current development priorities and integration checks; see the [cognition build plan](docs/research/engine_substrate/COGNITION_BUILD_PLAN_20261010.md) for scientific sequencing.
 - [Code map](docs/CODE_MAP.md) — repository layout and entry points.

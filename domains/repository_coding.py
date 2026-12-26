@@ -32,22 +32,27 @@ def plan_text(plan: dict) -> str:
     return "\n".join([*lines, *steps])
 
 
+def _snapshots(sources):
+    if not isinstance(sources, Mapping) or not all(
+            isinstance(path, str) and isinstance(source, str) for path, source in sources.items()):
+        raise TypeError("expected a mapping of paths to source text")
+    return [{"path": key, "text": value} for key, value in sources.items()]
+
+
 def propose(instructions: str, sources: Mapping[str, str]) -> dict:
     """Hand explicit UTF-8 snapshots to the local runner. Never execute the source."""
-    if not isinstance(instructions, str) or not isinstance(sources, Mapping) or not all(
-            isinstance(path, str) and isinstance(source, str) for path, source in sources.items()):
-        raise TypeError("expected an instruction string and a mapping of paths to source text")
-    return _run({
-        "instructions": instructions,
-        "sources": [{"path": key, "text": value} for key, value in sources.items()],
-    })
+    if not isinstance(instructions, str):
+        raise TypeError("expected an instruction string")
+    return _run({"instructions": instructions, "sources": _snapshots(sources)})
 
 
 def discover(ticket: str, sources: Mapping[str, str], *, instructions: str | None = None) -> dict:
     """Ask the native planner to find source bindings and preview a ticket."""
+    if not isinstance(ticket, str) or (instructions is not None and not isinstance(instructions, str)):
+        raise TypeError("expected a ticket and optional instructions as text")
     return _run({
         "ticket": ticket, "instructions": instructions,
-        "sources": [{"path": key, "text": value} for key, value in sources.items()],
+        "sources": _snapshots(sources),
     }, "--discover")
 
 
@@ -85,7 +90,7 @@ def compare(proposal: dict, parent: dict, candidate: dict) -> dict:
                     proposal["revisions"], parent, candidate)
 
 
-def _request_proposal(world, request_id: int):
+def _request(world, request_id: int):
     from substrate_rs import NodeID
 
     if type(request_id) is not int or not 0 <= request_id < 2**32:
@@ -95,10 +100,51 @@ def _request_proposal(world, request_id: int):
             or world.s.node(request)["type"] != "CodeChangeRequest"
             or not world.inner.has_edge(world.agent, "considered_code_change", request)):
         raise ValueError("unknown coding request")
+    return request
+
+
+def _request_proposal(world, request_id: int):
+    request = _request(world, request_id)
     proposals = list(world.inner.neighbours(request, "proposes"))
     if len(proposals) != 1 or world.s.node(proposals[0])["type"] != "CodeProposal":
         raise ValueError("this request has no unique proposal")
     return request, proposals[0]
+
+
+def read_clarification(world, request_id: int):
+    """Recover one unresolved repository search. A lead never selects a file."""
+    request = _request(world, request_id)
+    graph = world.inner
+    searches = list(graph.neighbours(request, "investigates"))
+    questions = list(graph.neighbours(request, "needs_clarification"))
+    if (list(graph.neighbours(request, "proposes"))
+            or len(searches) != 1 or len(questions) != 1
+            or world.s.node(searches[0])["type"] != "CodeRepositorySearch"
+            or world.s.node(questions[0])["type"] != "CodeClarification"
+            or list(graph.in_neighbours(searches[0], "investigates")) != [request]
+            or list(graph.in_neighbours(questions[0], "needs_clarification")) != [request]):
+        raise ValueError("expected a repository search that needs clarification")
+    attrs = world.s.node(searches[0])["attrs"]
+    if not all(isinstance(attrs.get(key), str)
+               for key in ("ticket", "guidance", "corpus_sha256")):
+        raise ValueError("missing search evidence")
+    return request, attrs
+
+
+def prior_guidance(world, request, attrs):
+    """Recover explicit instructions, keeping saved lessons in declaration order."""
+    try:
+        ids = json.loads(world.s.node(request)["attrs"].get("lesson_order", "[]"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("invalid prior lesson order") from exc
+    if not isinstance(ids, list):
+        raise ValueError("invalid prior lesson order")
+    selected = read_lessons(world, ids)
+    prefix = "".join(text + "\n" for _, text in selected)
+    guidance = attrs["guidance"]
+    if not guidance.startswith(prefix) or not guidance[len(prefix):].strip():
+        raise ValueError("need prior explicit instructions to prepend to")
+    return selected, guidance[len(prefix):]
 
 
 def record_checks(world, request_id: int, parent: dict, candidate: dict) -> dict:
@@ -226,3 +272,69 @@ def attach(world, result: dict, instructions: str, lessons=(), *, origin=None) -
     if origin is not None:
         world.inner.add_edge_unchecked(request, "replays", origin)
     return {"request_id": int(request.value), "lesson_ids": demonstrated}
+
+
+def activity(world) -> dict:
+    """Read native editing and observation records without exposing source text.
+
+    Count outcomes per comparison, since one proposal can have observations
+    from several suites. Only a comparison linked to its own proposal can
+    contribute. Detached results and records belonging to other agents cannot.
+    """
+    sub = getattr(world, "s", world)
+    owner = getattr(world, "agent", None)
+    outcomes = dict.fromkeys(("improved", "preservation_only", "regressed", "incomplete"), 0)
+    report = {"requests": 0, "searches": 0, "clarifications": 0, "replays": 0, "proposals": 0,
+              "already_satisfied": 0, "without_reported_checks": 0,
+              "reported_comparisons": outcomes}
+    if owner is None:
+        owners = [n for n in sub.nodes("Agent") if sub.neighbours(n, "considered_code_change")]
+        if len(owners) != 1:
+            return report
+        owner, = owners
+
+    def linked(node, relation, kind):
+        return [n for n in sub.neighbours(node, relation) if sub.node(n)["type"] == kind]
+
+    empty_patch = hashlib.sha256(b"").hexdigest()
+    requests = set(linked(owner, "considered_code_change", "CodeChangeRequest"))
+    report["requests"] = len(requests)
+    for request in requests:
+        searches = linked(request, "investigates", "CodeRepositorySearch")
+        report["searches"] += int(len(searches) == 1)
+        origins = linked(request, "replays", "CodeChangeRequest")
+        report["replays"] += int(len(origins) == 1 and origins[0] in requests)
+        proposals = linked(request, "proposes", "CodeProposal")
+        if not proposals and linked(request, "needs_clarification", "CodeClarification"):
+            report["clarifications"] += 1
+        if len(proposals) != 1:
+            continue
+        proposal, = proposals
+        attrs = sub.node(proposal)["attrs"]
+        patch = attrs.get("patch_sha256")
+        if not patch or attrs.get("structural_checks") != "satisfied":
+            continue
+        if patch == empty_patch:
+            report["already_satisfied"] += 1
+            continue
+        report["proposals"] += 1
+        seen = set()
+        for comparison in linked(proposal, "assessed_by", "CodeBehaviorComparison"):
+            evidence = sub.node(comparison)["attrs"]
+            key = evidence.get("comparison_sha256")
+            if (not key or key in seen or evidence.get("source") != "reported_observations"
+                    or evidence.get("patch_sha256") != patch
+                    or not evidence.get("suite_sha256")
+                    or list(sub.in_neighbours(comparison, "assessed_by")) != [proposal]
+                    or len(linked(comparison, "before_change", "CodeCheckRun")) != 1
+                    or len(linked(comparison, "after_change", "CodeCheckRun")) != 1):
+                continue
+            conclusions = linked(comparison, "concludes", "CodeCheckOutcome")
+            if len(conclusions) == 1:
+                status = sub.node(conclusions[0])["attrs"].get("status")
+                if status in outcomes:
+                    outcomes[status] += 1
+                    seen.add(key)
+        if not seen:
+            report["without_reported_checks"] += 1
+    return report

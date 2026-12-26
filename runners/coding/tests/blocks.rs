@@ -1335,3 +1335,144 @@ fn local_parameter_cannot_hide_a_resolved_name_from_another_scope() {
     change("io.py",source,&request.replace("amount(available)","amount(extra)").replace("available + prior","extra + prior"),
         "available = load()\n\ndef flush():\n    def amount(extra):\n        return extra + available\n    send()\n");
 }
+
+#[test]
+fn top_level_checks_module_statements_and_ignores_completed_or_pending_nested_sites() {
+    let rule = teach(
+        "startup",
+        json!({
+            "language": "python", "scope": "top_level",
+            "before": "start()", "after": "if enabled:\n    start()",
+            "exclude": ["class Lazy:\n    start()", "if delayed:\n    start()"]
+        }),
+    );
+    let plan = format!("{rule}\nAchieve startup.");
+    let nested = "def callback():\n    start()\n    if enabled:\n        start()\nif delayed:\n    start()\n";
+    change(
+        "main.py",
+        &format!("start()\n{nested}"),
+        &plan,
+        &format!("if enabled:\n    start()\n{nested}"),
+    );
+    reject("main.py", nested, &plan, "no matching");
+    reject("main.py", "start()\nstart()\n", &plan, "ambiguous");
+    reject(
+        "main.py",
+        nested,
+        &format!("{rule}\nApply startup in callback."),
+        "cannot target a function",
+    );
+}
+
+#[test]
+fn top_level_is_explicit_and_preserves_exclusions_and_count_checks() {
+    let mut lesson = json!({
+        "language": "javascript", "scope": "top_level",
+        "before": "start();", "after": "begin();",
+    });
+    let plan = |rule| format!("{}\nAdapt boot to 2 matches.", teach("boot", rule));
+    let nested = "function ready() { start(); }\n";
+    let source = format!("start();\nbegin();\n{nested}");
+    change(
+        "app.js",
+        &source,
+        &plan(lesson.clone()),
+        &format!("begin();\nbegin();\n{nested}"),
+    );
+    lesson["scope"] = json!("module");
+    reject(
+        "app.js",
+        &source,
+        &plan(lesson.clone()),
+        "invalid block example",
+    );
+    lesson["scope"] = json!("top_level");
+    lesson["exclude"] = json!(["start();"]);
+    reject("app.js", &source, &plan(lesson), "excluded");
+}
+
+#[test]
+fn top_level_does_not_select_local_rust_items() {
+    let rule = teach(
+        "limit",
+        json!({
+            "language": "rust", "scope": "top_level",
+            "before": "const SIZE: u8 = 2;", "after": "const SIZE: u8 = 4;"
+        }),
+    );
+    let nested = "fn test() { const SIZE: u8 = 2; }\n";
+    change(
+        "lib.rs",
+        &format!("const SIZE: u8 = 2;\n{nested}"),
+        &format!("{rule}\nAdapt limit."),
+        &format!("const SIZE: u8 = 4;\n{nested}"),
+    );
+}
+
+#[test]
+fn top_level_python_detects_import_collisions_and_removed_names_even_on_replay() {
+    for import in [
+        "import local.paths",
+        "import paths as local",
+        "from .helpers import tool, local",
+        "from helpers import paths as local",
+    ] {
+        let lesson = teach(
+            "setup",
+            json!({
+                "language": "python", "scope": "top_level",
+                "before": "old = load()",
+                "after": format!("{import}\nload()")
+            }),
+        );
+        let plan = format!("{lesson}\nAdapt setup.");
+        reject(
+            "main.py",
+            "old = load()\nlocal()\n",
+            &plan,
+            "new binding local",
+        );
+        reject(
+            "main.py",
+            &format!("{import}\nload()\nfrom service import local\n"),
+            &plan,
+            "new binding local",
+        );
+        reject(
+            "main.py",
+            "old = load()\ndef view():\n    return old\n",
+            &plan,
+            "removed binding old",
+        );
+        reject(
+            "main.py",
+            &format!("{import}\nload()\nprint(old)\n"),
+            &plan,
+            "removed binding old",
+        );
+        let labels = "send(old=obj.local, local=obj.old)\n";
+        change(
+            "main.py",
+            &format!("old = load()\n{labels}"),
+            &plan,
+            &format!("{import}\nload()\n{labels}"),
+        );
+    }
+}
+
+#[test]
+fn top_level_python_distinguishes_a_module_name_from_its_imported_alias() {
+    let example = teach(
+        "setup",
+        json!({
+            "language":"python", "scope":"top_level",
+            "before":"from one import current", "after":"from two import backup as current"
+        }),
+    );
+    change(
+        "setup.py",
+        "from one import current\ntwo(backup, current)\n",
+        &format!("{example}\nAdapt setup."),
+        "from two import backup as current\ntwo(backup, current)\n",
+    );
+}

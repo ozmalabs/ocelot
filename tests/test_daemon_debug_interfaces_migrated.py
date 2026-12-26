@@ -469,6 +469,28 @@ def test_runtime_status_never_reads_graph_or_invokes_cognition():
     assert status["node_count_snapshot"] > 0
 
 
+def _assert_neutral_receipt(agent, inbound, reply, mode, plan):
+    """A neutral surface requires both a live native plan and a release."""
+    assert reply == agent.graph_turn_reply(inbound) == "I heard you."
+    assert agent.graph_turn_reply_outcome(inbound) == "reply_ready"
+    assert not agent.inner.neighbours(inbound, "asserted_as_fact")
+    receipt, = [node for node in agent.s.nodes("ProductionGateReceipt")
+                if agent.s.node(node)["attrs"].get("turn_message_id") == int(inbound.value)]
+    evidence = agent.s.node(receipt)["attrs"]
+    assert evidence["parse_back_mode"] == mode
+    assert evidence["status"] == "released" and evidence["surface"] == reply
+    assert evidence["semantic_intent"] == "acknowledge_receipt_without_endorsement"
+    outbound, = agent.inner.neighbours(receipt, "releases")
+    assert inbound in agent.responds_to(outbound)
+    assert agent.s.node(outbound)["attrs"][plan] == "neutral_receipt"
+
+    # Even a matching historical release cannot license bare register text
+    # when the graph no longer selects the plan on this message.
+    agent.inner.set_attr(outbound, plan, "")
+    assert agent.graph_turn_reply_outcome(inbound) == "explicit_error"
+    assert agent.graph_turn_reply(inbound) == "ERROR: no communicative response could be generated."
+
+
 def test_daemon_turn_rejects_bare_standalone_assertion_receipt():
     agent = WorldAdapter(seeds=())
     load_all_seeds(agent)
@@ -483,16 +505,8 @@ def test_daemon_turn_rejects_bare_standalone_assertion_receipt():
     agent.comprehend()
     reply = agent.release_graph_selected_response(inbound)
 
-    assert reply is None
-    assert agent.graph_turn_reply_outcome(inbound) == 'explicit_error'
-    assert agent.graph_turn_reply(inbound) == 'ERROR: no communicative response could be generated.'
-    receipts = [
-        agent.s.node(node)["attrs"]
-        for node in agent.s.nodes("ProductionGateReceipt")
-        if agent.s.node(node)["attrs"].get("parse_back_mode")
-        == "conversation_standalone_assertion_graph"
-    ]
-    assert not any(r['status'] == 'released' for r in receipts)
+    _assert_neutral_receipt(agent, inbound, reply, "conversation_standalone_assertion_graph",
+                            "native_standalone_assertion_reply_plan")
 
 def test_legacy_generic_reply_is_error_until_superseded_by_real_answer():
     agent = _agent()
@@ -602,22 +616,15 @@ def test_daemon_turn_does_not_treat_typed_ack_as_evidence_of_understanding():
     agent.comprehend()
     reply = agent.release_graph_selected_response(inbound)
 
-    assert reply is None
-    assert agent.graph_turn_reply_outcome(inbound) == 'explicit_error'
-    assert agent.graph_turn_reply(inbound).startswith('ERROR:')
     interpretation_id = agent.s.node(inbound)["attrs"][
         "communication_interpretation_id"]
     interpretation = agent.s.node(interpretation_id)["attrs"]
     assert interpretation["evidence_force"] == "acknowledgement"
     assert interpretation["cognitive_disposition"] == "defer"
     assert interpretation["arbitration_basis"] == "typed_acknowledgement"
-    receipts = [
-        agent.s.node(node)["attrs"]
-        for node in agent.s.nodes("ProductionGateReceipt")
-        if agent.s.node(node)["attrs"].get("turn_message_id")
-        == int(inbound.value)
-    ]
-    assert not any(r['status'] == 'released' for r in receipts)
+    assert not agent._native_social_answer_selected(inbound)
+    _assert_neutral_receipt(agent, inbound, reply, "conversation_response_acknowledgement_graph",
+                            "native_typed_acknowledgement_reply_plan")
 
 
 def test_daemon_turn_releases_same_event_grounded_topic_answer():

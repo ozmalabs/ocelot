@@ -405,7 +405,7 @@ class CowSessionManager:
                     or not isinstance(payload.get("sessions"), list)):
                 raise ValueError("invalid session metadata schema")
             expected_baseline_digest = (
-                _adapter_digest(self._users[principal]) if schema == "ocelot_cow_sessions.v3"
+                self._baseline_digests[principal] if schema == "ocelot_cow_sessions.v3"
                 else _adapter_graph_digest(self._users[principal]))
             if (schema in {"ocelot_cow_sessions.v2", "ocelot_cow_sessions.v3"}
                     and payload.get("baseline_digest") != expected_baseline_digest):
@@ -633,7 +633,8 @@ class CowSessionManager:
                 self._ensure_user(principal)
                 return self._get_session(principal, session_id)
 
-    def chat(self, principal: str, session_id: str, text: str) -> str:
+    def chat(self, principal: str, session_id: str, text: str, *,
+             speech_act: str | None = None) -> str:
         principal = self._principal(principal)
         with self._namespace_gate(principal).read():
             with self._lock:
@@ -646,7 +647,8 @@ class CowSessionManager:
                 previous = fork_world_adapter(session.adapter)
                 previous_updated_at = session.updated_at
                 try:
-                    reply = session.adapter.converse(str(text), speaker=principal)
+                    act = speech_act or session.adapter.classify_speech_act(str(text))
+                    reply = session.adapter.converse(str(text), speaker=principal, speech_act=act)
                     session.updated_at = time.time()
                     self._persist_session(principal, session)
                 except Exception:

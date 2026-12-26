@@ -283,9 +283,11 @@ def capability_report(agent) -> dict[str, Any]:
     open_write_gaps = [g for g in gaps if g.get("status") != "resolved"]
     prog_read_gaps = [g for g in _pending_gaps_of_kind(agent, "prog_read")
                       if g.get("status") != "resolved"]
+    from domains.repository_coding import activity
     return {"learned_by_teaching": taught, "learned_by_composition": composed,
            "learned_from_published": published, "minted_by_reading": minted,
            "synthesized": synthesized,
+           "repository_coding": activity(agent),
            "filed_as_gap": open_write_gaps,
            "gap_counts": {"code_write": len(open_write_gaps),
                           "prog_read": len(prog_read_gaps)}}
@@ -303,7 +305,10 @@ def run_code_capabilities(substrate, meta_arg: Optional[str] = None) -> dict[str
     synthesized = report["synthesized"]
     gaps = report["filed_as_gap"]
     gap_counts = report["gap_counts"]
-    if not (teaching or composed or published or minted or synthesized):
+    edits = report["repository_coding"]
+    if edits["requests"] and not (teaching or composed or published or minted or synthesized):
+        note = ""
+    elif not (teaching or composed or published or minted or synthesized):
         note = ("I hold only the starter code-write vocabulary I booted with, "
                 "and have not grown it yet.")
     else:
@@ -328,6 +333,33 @@ def run_code_capabilities(substrate, meta_arg: Optional[str] = None) -> dict[str
                 ", ".join("%s via %s" % (r["name"], r.get("construction") or "enumerate")
                          for r in synthesized)))
         note = "Beyond my starter code vocabulary, I have grown it: " + "; ".join(parts) + "."
+    if edits["requests"]:
+        comparisons = edits["reported_comparisons"]
+        def count(key, noun):
+            n = edits[key]
+            return f"{n} {noun}" + ("" if n == 1 else "s")
+
+        facts = [f"I handled {count('requests', 'repository request')}."]
+        if edits["searches"]:
+            facts.append(f"I searched supplied source files on {count('searches', 'request')}.")
+        if edits["replays"]:
+            facts.append(f"That included {count('replays', 'replay')}.")
+        if edits["clarifications"]:
+            facts.append(f"I asked for clarification on {count('clarifications', 'request')}.")
+        if edits["already_satisfied"]:
+            facts.append(f"I found {count('already_satisfied', 'request')} already satisfied.")
+        if edits["proposals"]:
+            facts.append(f"I proposed {count('proposals', 'edit')}.")
+        if edits["without_reported_checks"]:
+            facts.append(f"I have no reported test comparison for "
+                         f"{count('without_reported_checks', 'proposal')}.")
+        if any(comparisons.values()):
+            facts.append(
+                f"Across caller-reported test comparisons, {comparisons['improved']} "
+                f"showed fixes with no remaining failures, {comparisons['preservation_only']} "
+                f"preserved passing checks, {comparisons['incomplete']} left failures "
+                f"and {comparisons['regressed']} introduced regressions.")
+        note = " ".join([note, *facts]).strip()
     if gaps:
         note += (" I still hold %d open code capability gap(s) I have not closed: %s."
                 % (len(gaps), "; ".join(repr(g.get("content")) for g in gaps[:6])))

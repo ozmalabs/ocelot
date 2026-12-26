@@ -65,32 +65,6 @@ LIBRISPEECH_DEV_CLEAN = "/home/matt/data/LibriSpeech/dev-clean"
 
 
 # --------------------------------------------------------------------------- #
-#  seeds/speech_enrollment.json guard — enroll()/materialize_enrollments()
-#  persist real teach() data (by design: caregiver teaching must survive a
-#  reboot). Snapshot + restore the file's exact bytes around every test in
-#  this module, same shape as tests/fixtures/composer_driver_parity/
-#  capture.py's `_ProgramsJsonGuard` (the established precedent for a test
-#  that exercises real `teach()` persistence without leaving fixture-only
-#  words in the real seed corpus).
-# --------------------------------------------------------------------------- #
-_SEED_PATH = os.path.join(ROOT, "seeds", "speech_enrollment.json")
-
-
-@pytest.fixture(autouse=True)
-def _speech_enrollment_seed_guard():
-    existed = os.path.exists(_SEED_PATH)
-    before = open(_SEED_PATH).read() if existed else None
-    try:
-        yield
-    finally:
-        if existed:
-            with open(_SEED_PATH, "w") as f:
-                f.write(before)
-        elif os.path.exists(_SEED_PATH):
-            os.unlink(_SEED_PATH)
-
-
-# --------------------------------------------------------------------------- #
 #  synthetic "tone word" fixtures — see module docstring's honesty note.
 # --------------------------------------------------------------------------- #
 def _tone_word(hz: float, dur_s: float = 0.4, fs: int = VW.FS, amp: float = 0.3,
@@ -140,11 +114,12 @@ def _enroll_words(wa, words, lexicon_name, n_exemplars=2, seed_base=100):
 # --------------------------------------------------------------------------- #
 #  (a) enrollment persists — teach() idempotent + survives save/load
 # --------------------------------------------------------------------------- #
-def test_enroll_persists_lex_entry_and_exemplar_idempotent():
+def test_enroll_persists_lex_entry_and_exemplar_idempotent(tmp_path):
     wa = WorldAdapter()
     lex = _fresh_lexicon()
     samp = _tone_word(WORDS["alpha"], seed=1)
-    r1 = SE.enroll(wa, samp, "alpha", lexicon_name=lex)
+    r1 = SE.enroll(wa, samp, "alpha", lexicon_name=lex, seeds_dir=tmp_path)
+    assert r1["persisted"] and r1["seed_path"] == str(tmp_path / "speech_enrollment.json")
     assert r1["n_exemplars"] == 1
     assert wa.s.node(r1["concept"])["attrs"].get("name") == "alpha"
 
@@ -157,10 +132,10 @@ def test_enroll_persists_lex_entry_and_exemplar_idempotent():
     from domains.teach import teach
     res = teach(wa, "LexEntry",
                {"surface": "alpha", "concept": "alpha", "language": "en", "status": "confirmed"},
-               category=SE.SEED_CATEGORY)
+               category=SE.SEED_CATEGORY, seeds_dir=tmp_path)
     assert res["saved"] is False, "re-teaching identical LexEntry content should be a no-op"
 
-    m = json.loads(open(_SEED_PATH).read())
+    m = json.loads((tmp_path / "speech_enrollment.json").read_text())
     kinds = {(n["type"], n["attrs"].get("word") or n["attrs"].get("surface") or n["attrs"].get("name"))
             for n in m["nodes"]}
     assert ("LexEntry", "alpha") in kinds
@@ -197,25 +172,22 @@ def test_enroll_survives_save_load():
         os.unlink(ckpt_path)
 
 
-def test_materialize_enrollments_rehydrates_after_fresh_boot():
+def test_materialize_enrollments_rehydrates_after_fresh_boot(tmp_path):
     """The scenario save/load doesn't exercise: a FRESH seed boot (no
     checkpoint) that nonetheless loaded the taught AcousticExemplar/LexEntry/
-    Concept records (seeds/speech_enrollment.json, via this test's own guard
-    fixture + a manual load_seed_manifest here, since load_all_seeds()'s
-    dependency closure resolution is out of scope for this bench). Rehydrating
+    Concept records from the isolated enrollment manifest. Rehydrating
     them (`materialize_enrollments`) must reconstruct a live, wired
     AcousticSign the recognition Rules can match against."""
     wa = WorldAdapter()
     lex = "materialize_test"
     samp = _tone_word(WORDS["gamma"], seed=3)
-    SE.enroll(wa, samp, "gamma", lexicon_name=lex)
+    SE.enroll(wa, samp, "gamma", lexicon_name=lex, seeds_dir=tmp_path)
 
     # Simulate "fresh boot with only the taught seed data": a second agent that
     # loads JUST the persisted speech_enrollment manifest (no live AcousticSign
     # yet -- that's the point).
-    from substrate.seed_loader import manifest_for
     wa2 = WorldAdapter()
-    manifest = manifest_for(SE.SEED_CATEGORY)
+    manifest = json.loads((tmp_path / "speech_enrollment.json").read_text())
     wa2.inner.load_seed_manifest(manifest, wa2.agent)
     assert any(wa2.s.node(n)["attrs"].get("word") == "gamma"
               for n in wa2.s.nodes("AcousticExemplar")), \
@@ -234,6 +206,66 @@ def test_materialize_enrollments_rehydrates_after_fresh_boot():
     # idempotent within the same session
     n2 = SE.materialize_enrollments(wa2, lexicon_name=lex)
     assert n2 == 0
+
+
+# --------------------------------------------------------------------------- #
+def test_enrollment_guard_covers_both_words_and_rules(tmp_path, monkeypatch):
+    from domains import teach
+    monkeypatch.setattr(teach, "SEEDS", tmp_path)
+    wa = WorldAdapter()
+    result = SE.enroll(wa, _tone_word(WORDS["alpha"]), "alpha", seeds_dir=tmp_path)
+    assert not result["persisted"] and result["seed_path"] is None
+    assert result["n_exemplars"] == 1
+    assert not (tmp_path / "speech_enrollment.json").exists()
+    assert VW._installed_rule_names(wa).issuperset(VW._RECOGNITION_RULE_NAMES)
+
+
+def test_daemon_voice_restores_each_recording_only_in_its_own_lexicon(tmp_path, monkeypatch):
+    from substrate import seed_loader
+    from substrate.boot_core import native_seed_record
+
+    wa = WorldAdapter()
+    for seed in (1, 2):
+        result = SE.enroll(wa, _tone_word(WORDS["alpha"], seed=seed), "alpha",
+                           seeds_dir=tmp_path)
+        assert result["persisted"]
+    SE.enroll(wa, _tone_word(WORDS["beta"]), "beta", seeds_dir=tmp_path,
+              lexicon_name="other")
+    assert SE.materialize_enrollments(wa) == 0
+    assert len(wa.audio_signs(SE.DEFAULT_LEXICON)) == 2
+
+    # Route manifest reads to a private seed directory. Only this test's
+    # taught manifest and its real dependencies are visible to the loader.
+    def copy_dependencies(seed_id):
+        path = tmp_path / (seed_id + ".json")
+        if path.exists():
+            return
+        source = seed_loader.SEED_DIR / path.name
+        path.write_bytes(source.read_bytes())
+        for dep in json.loads(path.read_bytes()).get("depends_on", []):
+            if dep != "core":
+                copy_dependencies(dep)
+
+    copy_dependencies("speech")
+    copy_dependencies("conversation_reply")
+    restored = WorldAdapter()
+    with monkeypatch.context() as patch:
+        patch.setattr(seed_loader, "SEED_DIR", tmp_path)
+        voice = SE.open_enrolled_voice(restored)
+        assert native_seed_record(restored.s, restored.agent, SE.SEED_CATEGORY) is not None
+        signs = set(restored.audio_signs(SE.DEFAULT_LEXICON))
+        assert len(signs) == 2
+        assert not restored.audio_signs("other")
+        SE.open_enrolled_voice(restored)
+        assert set(restored.audio_signs(SE.DEFAULT_LEXICON)) == signs
+    for name in VW._RECOGNITION_RULE_NAMES:
+        assert restored.inner.rule_names().count(name) == 1
+    assert voice.lexicon_name == SE.DEFAULT_LEXICON
+    out = voice.hear_and_reply(_tone_word(WORDS["alpha"], seed=701))
+    assert voice.grounded_words_for(out[0]["message"]) == ["alpha"]
+    other = VW.VoiceWorld(restored, lexicon_name="other")
+    other_sign, = restored.audio_signs(other.lexicon_name)
+    assert restored.s.node(other_sign)["attrs"]["label"] == "beta"
 
 
 # --------------------------------------------------------------------------- #
@@ -287,7 +319,11 @@ def test_reply_differs_when_grounded_vs_ungrounded():
     assert grounded_out and ungrounded_out
     grounded_reply = grounded_out[0]["reply"]
     ungrounded_reply = ungrounded_out[0]["reply"]
-    assert ungrounded_reply == "ERROR: no communicative response could be generated.", ungrounded_reply
+    mid = ungrounded_out[0]["message"]
+    reply, = wa.agent_outbound_replies_to(mid)
+    act, = wa.inner.neighbours(reply, "has_speech_act")
+    assert wa.s.node(act)["attrs"]["name"] == "acknowledgment"
+    assert ungrounded_reply == wa.surface_for("acknowledgment") == "I heard you."
     assert "noted" not in grounded_reply.lower(), grounded_reply
     assert "heard: alpha" in grounded_reply, grounded_reply
     assert vw.grounded_words_for(grounded_out[0]["message"]) == ["alpha"]
@@ -432,6 +468,7 @@ def test_daemon_boots_and_enroll_route_works():
         assert payload["ok"] is True, payload
         assert payload["word"] == "alpha"
         assert payload["n_exemplars"] >= 1
+        assert payload["persisted"] is False
 
         # missing fields -> a clean 400, not a crash.
         bad_req = urllib.request.Request(

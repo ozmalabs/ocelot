@@ -191,14 +191,24 @@ def test_harvester_is_donkey_zero_no_regex_no_llm():
     assert "openai" not in src and "anthropic" not in src
 
 
-def test_reemit_is_idempotent():
+def test_reemit_is_idempotent(tmp_path, monkeypatch):
     # re-running the harvest strips prior harvested nodes and re-appends — the hand
     # head + rule count are invariant.
-    before = json.load(open(_SEED))
+    from pathlib import Path
+
+    source = Path(_SEED)
+    path = tmp_path / source.name
+    path.write_bytes(source.read_bytes())
+    monkeypatch.setattr(fh, "_METON_SEED", path)
+    monkeypatch.setattr(fh, "_CACHE_DIR", str(tmp_path / "cache"))
+    before = json.loads(path.read_bytes())
     n_rules_before = len(before["rules"])
     hand_before = [n for n in before["nodes"] if not n["attrs"].get("harvested")]
     rep = fh.build_and_emit(write=True)
-    after = json.load(open(_SEED))
+    emitted = path.read_bytes()
+    after = json.loads(emitted)
+    assert rep == fh.build_and_emit(write=True)
+    assert path.read_bytes() == emitted
     assert len(after["rules"]) == n_rules_before           # rules untouched
     hand_after = [n for n in after["nodes"] if not n["attrs"].get("harvested")]
     assert hand_before == hand_after                       # hand head byte-identical

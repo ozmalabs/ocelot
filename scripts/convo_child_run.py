@@ -182,14 +182,12 @@ from substrate.boot_all import load_all_seeds       # noqa: E402
 # Shared mechanical helpers — the SAME delta parse / bookkeeping-fill / concept
 # application the ARC child uses, imported rather than re-implemented so the
 # two runners can't drift.
-from arc_child_run import (_load_delta, _fill_missing_bookkeeping,      # noqa: E402
+from arc_child_run import (_load_delta,  # noqa: E402
                           apply_concept_delta, apply_node_attr_delta)
 
 
 def _load_snapshot_agent(snapshot: str) -> WorldAdapter:
-    agent = WorldAdapter.load(snapshot)
-    _fill_missing_bookkeeping(agent)
-    return agent
+    return WorldAdapter.load(snapshot)
 
 
 def read_corpus(agent, flagged_override=None) -> list:

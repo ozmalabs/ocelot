@@ -13,6 +13,11 @@ grounded feature separates the pair its whole-word averages could not.
 """
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from substrate_rs import NodeID
+
 
 def _A(res: int, i: int, win: str) -> dict:
     return {"type": "Attr", "node": {"type": "Var", "name": "s"},

@@ -46,6 +46,7 @@ from typing import Any, Optional
 
 from domains import forward_segmentation as fs
 from domains import language_faculty_ops as lfo
+from domains.wiktionary_reference import english_pos_fallback_scope
 
 
 # ---------------------------------------------------------------------------
@@ -430,6 +431,7 @@ def verb_head_term(span_var: str = "span") -> dict:
     return lfo._flag(span_var, "lp_has_verb")
 
 
+@english_pos_fallback_scope(missing_slab_only=True)
 def is_verb_headed(surface: str, language: str = "en") -> bool:
     """Evaluate verb_head_term natively over `surface`'s measured POS features on a
     scratch substrate — the SAME boundary discipline language_faculty_ops uses. The

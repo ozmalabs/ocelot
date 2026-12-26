@@ -103,7 +103,6 @@ EXISTING graph-resident renderer for every expression surface.
 from __future__ import annotations
 
 import json
-import os
 import re
 from typing import Any, Optional
 
@@ -120,17 +119,10 @@ _ROOT = cdr._ROOT
 #  code_reading.ensure_codebook exactly).
 # --------------------------------------------------------------------------- #
 def ensure_write_codebook(agent) -> None:
-    sub, _native, _ag = cdr._resolve(agent)
-    for n in sub.nodes("Seed"):
-        if sub.node(n)["attrs"].get("id") == "code_write_constructions":
-            return
-    path = os.path.join(_ROOT, "seeds", "code_write_constructions.json")
-    with open(path) as f:
-        manifest = json.load(f)
-    for nd in manifest.get("nodes", []):
-        sub.add_node(nd["type"], dict(nd.get("attrs", {})))
-    sub.add_node("Seed", {"id": "code_write_constructions",
-                          "version": manifest.get("version", "1.0.0")})
+    from substrate.boot_core import ensure_native_seeds
+
+    sub, _, ag_node = cdr._resolve(agent)
+    ensure_native_seeds(sub, ag_node, ("code_write_constructions",))
 
 
 # --------------------------------------------------------------------------- #

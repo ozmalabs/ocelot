@@ -410,74 +410,40 @@ def read_relative_self_worth(inner, domain_concept) -> float:
     return attrs["state"]
 
 
-def ensure_peer_comparison_seed(inner) -> None:
-    """Idempotently load seeds/peer_comparison.json (depends_on
-    can_native_reimplementation, loaded first via ensure_can_seed)."""
-    from substrate.seed_loader import engine_rules_only, manifest_for
+def _ensure_provider(inner, sid, agent=None) -> bool:
+    """Share the opt-in CAN providers across direct graphs and adapters."""
+    from substrate.boot_core import ensure_rule_providers
 
+    if agent is None:
+        roots = [n for n in inner.nodes("Agent") if not inner.node(n)["attrs"].get("is_class")]
+        if len(roots) == 1:
+            agent = roots[0]
+    return sid in ensure_rule_providers(inner, agent, (sid,))
+
+
+def ensure_can_engine(inner, agent=None) -> bool:
+    """Install just the native update and Hebbian learning rules."""
+    return _ensure_provider(inner, "can_native_reimplementation", agent)
+
+
+def ensure_peer_comparison_seed(inner) -> None:
+    """Install the native engine, identity dynamics and peer comparison."""
     ensure_can_seed(inner)
-    if inner.nodes("PeerComparisonSeedLoaded"):
-        return
-    d = manifest_for("peer_comparison")
-    inner.load_seed_manifest(engine_rules_only(d))
-    inner.add_node("PeerComparisonSeedLoaded", {})
+    if not inner.nodes("PeerComparisonSeedLoaded"):
+        _ensure_provider(inner, "peer_comparison")
+        inner.add_node("PeerComparisonSeedLoaded", {})
 
 
 def ensure_can_seed(inner) -> None:
-    """Idempotently load seeds/can_native_reimplementation.json AND
-    seeds/can_decay_identity.json, and install worlds/bigville_can_beliefs.py's
-    Gamma productions -- the pieces a caller needs on the substrate BEFORE
-    calling relax_resident_self_worth or driving the native
-    self_improvement_loop path. Guarded by sentinel nodes so a caller that
-    already loaded a seed (or is composing multiple bridges on one substrate)
-    does not reload it.
-
-    PHASE B (native-backend cutover): can_decay_identity.json is now loaded
-    here too, not only by domains/analogy_search.crystallize. It carries the
-    rules the NATIVE branches of self_improvement_loop.maybe_decay_J /
-    maybe_decay_h / maybe_update_identity / nudge_identity_on_flipped settle
-    via scoped_settle (can_native_evidence_decay, can_native_external_field_
-    decay, can_native_identity_field_feedback, can_native_identity_nudge_on_
-    flip). With the continuous branch now unreachable (see
-    self_improvement_loop._is_native), those native branches are the ONLY
-    path that does decay/identity work, so the rules they depend on must be
-    present wherever the continuous ops (mt_decay_h/_decay_J/update_identity
-    _dynamics) used to be relied on. can_decay_identity depends_on
-    can_native_reimplementation, so the base seed is loaded first.
-    """
-    from substrate.seed_loader import engine_rules_only, manifest_for
-
+    """Install the engine, identity dynamics and resident grammar once."""
+    ensure_can_engine(inner)
+    _ensure_provider(inner, "can_decay_identity")
     if not inner.nodes("CanSelfWorthBridgeSeedLoaded"):
-        d = manifest_for("can_native_reimplementation")
-        inner.load_seed_manifest(engine_rules_only(d))
+        bcb.install_productions(inner)
         inner.add_node("CanSelfWorthBridgeSeedLoaded", {})
-    # Native decay/identity rules — the native replacement for the (now
-    # dead) continuous decay/identity ops. Guarded by the same "Seed"
-    # sentinel domains/analogy_search.crystallize already uses so the two
-    # loaders compose idempotently on one substrate.
-    if not _has_can_seed_sentinel(inner, "can_decay_identity"):
-        inner.load_seed_manifest(
-            engine_rules_only(manifest_for("can_decay_identity")))
-        inner.add_node("Seed", {"id": "can_decay_identity", "version": "1.3.0"})
-    bcb.install_productions(inner)
-
-
-def _has_can_seed_sentinel(inner, seed_id: str) -> bool:
-    """Mirror of domains/analogy_search._has_seed_sentinel — checks for a
-    `Seed{id: ...}` node so can_decay_identity is not double-loaded when
-    both this bridge and crystallize run on one substrate (double-loading
-    would double the rule count and double-fire every decay effect, the
-    same hazard ensure_can_native_engine_loaded's guard prevents)."""
-    try:
-        for n in inner.nodes("Seed"):
-            if inner.node(n)["attrs"].get("id") == seed_id:
-                return True
-    except Exception:
-        pass
-    return False
 
 
 __all__ = ["relax_resident_self_worth", "find_or_build_resident_can",
-           "record_incident_outcome", "mint_domain_self_worth", "ensure_can_seed",
+           "record_incident_outcome", "mint_domain_self_worth", "ensure_can_seed", "ensure_can_engine",
            "mint_peer_comparison_context", "record_peer_observation",
            "read_relative_self_worth", "ensure_peer_comparison_seed"]

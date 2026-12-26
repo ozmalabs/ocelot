@@ -26,20 +26,22 @@ from dataclasses import dataclass as _dataclass
 from functools import wraps as _wraps
 
 from substrate.boot_core import boot_core, CORE_SEEDS
+from substrate_rs import NodeID
 
 _SCALAR = (int, float, str, bool)
 _CONVERSATION_ERROR_SURFACE = "ERROR: no communicative response could be generated."
 
 
-def _checked_reply_surface(surface):
+def _checked_reply_surface(surface, *, selected_receipt=False):
     """Transport invariant: bare register defaults are not evidence of success.
 
     Check whole utterances only, including legacy checkpoint renderings.
     Never substitute another conversational act for a failed release.
     """
     normalized = str(surface or '').strip().casefold().rstrip('.!?')
-    if normalized.startswith('i hear that request:') or normalized in {
-            'noted', 'understood', 'got it', 'i heard you'}:
+    if (normalized.startswith('i hear that request:') or normalized == 'noted'
+            or (not selected_receipt and normalized in {
+                'understood', 'got it', 'i heard you'})):
         return _CONVERSATION_ERROR_SURFACE
     return surface
 MAX_CONVERSATION_EPISODIC_EVENTS = 256
@@ -346,6 +348,11 @@ class WorldAdapter:
         self._conversation_lock = serialized_native._lock
         self.s._inner = serialized_native
         self.inner = serialized_native
+        self._init_adapter_state()
+        self._seed_scalar_policies(_DEFAULT_SCALAR_POLICIES)
+
+    def _init_adapter_state(self):
+        """Initialize I/O bookkeeping without seeding or altering a restored graph."""
         # adapter-side I/O index: (world_type, world_id) -> WorldInstance NodeID.
         # This is the world↔graph mapping (an I/O concern), not agent state.
         self._instances: dict = {}
@@ -380,10 +387,7 @@ class WorldAdapter:
         self._triple_count: dict = {}        # (src_type, edge_type, tgt_type) -> count
         self._triple_to_rel: dict = {}       # triple key -> rel_id (dedup)
         self.current_goal_wi = None   # the single current-goal pointer
-        self._action_frontier_ema: dict = {}  # action -> EMA of post-action freshening
-        self._action_failure_ema: dict = {}
-        self._action_boredom_ema: dict = {}
-        self._action_stat_nodes: dict = {}    # action -> ActionStat NodeID (running sums)
+        self._action_stat_nodes: dict = {}    # action -> ActionStat NodeID (sums and EMAs)
         # per-(observed_type, action_kind) exploration counters (ActionTypeStat).
         self._action_type_stat_nodes: dict = {}  # (type_name, action_kind) -> NodeID
         self._storage_mmap = None             # long-term store handle (non-serialisable I/O)
@@ -399,7 +403,6 @@ class WorldAdapter:
         self._theorem_candidate_holds: dict = {}
         self._promoted_candidates: set = set()
         self._theorem_promotions: int = 0
-        self._seed_scalar_policies(_DEFAULT_SCALAR_POLICIES)
         # map-planning I/O bookkeeping (locus + transition counts)
         self.current_locus_wi = None
         self.last_locus_wi = None
@@ -2437,10 +2440,12 @@ class WorldAdapter:
     def chat_transcript(self):
         """Mechanical read of interlocutor/agent turn pairs for the web UI.
 
-        Walks inbound Messages in node-id order and pairs each with the first
-        outbound Message whose responds_to spine includes that inbound id.
-        Pure graph query — no decisions."""
+        A finished turn records its released surface on the inbound message.
+        This includes rendered social acts whose outbound node has no text,
+        corrections to earlier messages, and deliberate silence. Older turns
+        can still be read from their explicit responds_to links."""
         turns = []
+        linked = None
         for m in sorted(self.s.nodes("Message"), key=lambda n: n.value):
             attrs = self.s.node(m)["attrs"]
             if attrs.get("from") != "interlocutor":
@@ -2448,16 +2453,19 @@ class WorldAdapter:
             text = (attrs.get("text") or "").strip()
             if not text:
                 continue
-            reply = None
-            reply_from = "agent"
-            for r in self.outbound_messages():
-                if m not in self.responds_to(r):
-                    continue
-                rt = (self.s.node(r)["attrs"].get("text") or "").strip()
-                if rt:
-                    reply = rt
-                    reply_from = self.s.node(r)["attrs"].get("from") or "agent"
-                    break
+            if "turn_reply_surface" in attrs:
+                reply = str(attrs["turn_reply_surface"] or "").strip()
+                reply_from = attrs.get("turn_reply_source") or attrs.get("reply_from") or "agent"
+            else:
+                if linked is None:
+                    linked = {}
+                    for outbound in self.outbound_messages():
+                        data = self.s.node(outbound)["attrs"]
+                        surface = (data.get("text") or "").strip()
+                        if surface:
+                            for inbound in self.responds_to(outbound):
+                                linked[inbound] = (surface, data.get("from") or "agent")
+                reply, reply_from = linked.get(m, (None, None))
             if reply:
                 turns.append({
                     "text": text,
@@ -3273,7 +3281,7 @@ class WorldAdapter:
             return text
         surface = str(text)
         self._bind_turn_production_receipts(inbound)
-        surface = _checked_reply_surface(surface)
+        surface = self._checked_turn_reply(inbound, surface)
         if surface == _CONVERSATION_ERROR_SURFACE:
             substantive = False
         try:
@@ -3592,6 +3600,58 @@ class WorldAdapter:
         }
         return _pg.release_if_gated(self, frame, surface, gate, committed)
 
+    def _selected_receipt_plan(self, inbound, reply, mode):
+        """Check the native choice behind a neutral acknowledgement."""
+        attrs = self.s.node(reply)["attrs"]
+        if mode == "conversation_response_acknowledgement_graph":
+            return (attrs.get("native_typed_acknowledgement_reply_plan") == "neutral_receipt"
+                    and self._native_typed_acknowledgement_receipt_selected(inbound))
+        if mode in {"conversation_response_assertion_graph",
+                    "conversation_unavailable_action_ack_graph",
+                    "conversation_standalone_assertion_graph"}:
+            return (attrs.get("native_standalone_assertion_reply_plan") == "neutral_receipt"
+                    and self._native_standalone_assertion_receipt_selected(inbound))
+        if mode != "conversation_social_graph":
+            return False
+        if attrs.get("native_social_reply_plan") == "attention_acknowledgment":
+            return self._native_social_answer_selected(inbound)
+        acts = self.inner.neighbours(inbound, "has_speech_act")
+        return (len(acts) == 1 and self.s.node(acts[0])["attrs"].get("name") in self._SOCIAL_ACTS
+                and self.s.node(inbound)["attrs"].get("adjacency_replied_act") == "acknowledgment")
+
+    def _checked_turn_reply(self, inbound, surface):
+        """Register text requires this turn's release and the exact selected reply."""
+        checked = _checked_reply_surface(surface)
+        if (checked != _CONVERSATION_ERROR_SURFACE
+                or _checked_reply_surface(surface, selected_receipt=True) == checked):
+            return checked
+        if isinstance(inbound, int):
+            import substrate_rs as srs
+            inbound = srs.NodeID(inbound)
+        if inbound is None or not self.s.has_node(inbound):
+            return checked
+        for node in self.inner.in_neighbours(inbound, "for_message"):
+            if self.s.node(node)["type"] != "ProductionGateReceipt":
+                continue
+            evidence = self.s.node(node)["attrs"]
+            if (evidence.get("turn_message_id") != inbound.value
+                    or evidence.get("status") != "released"
+                    or evidence.get("semantic_event") != "acknowledgment"
+                    or evidence.get("surface") != surface):
+                continue
+            replies = self.inner.neighbours(node, "releases")
+            if len(replies) != 1 or inbound not in self.responds_to(replies[0]):
+                continue
+            reply = replies[0]
+            attrs = self.s.node(reply)["attrs"]
+            acts = self.inner.neighbours(reply, "has_speech_act")
+            if (attrs.get("from") == "agent" and attrs.get("text") == surface
+                    and len(acts) == 1
+                    and self.s.node(acts[0])["attrs"].get("name") == "acknowledgment"
+                    and self._selected_receipt_plan(inbound, reply, evidence.get("parse_back_mode"))):
+                return surface
+        return checked
+
     def _release_social_reply(self, inbound, reply_mid, surface, *,
                               semantic_intent="coordinate_socially",
                               gate_mode="conversation_social_graph"):
@@ -3613,18 +3673,21 @@ class WorldAdapter:
             reply_attrs = self.s.node(reply_mid)["attrs"]
             if reply_attrs.get("from") != "agent":
                 return None
-            if inbound not in self.responds_to(reply_mid):
+            if reply_attrs.get("text") and reply_attrs["text"] != surface:
                 return None
-            if _checked_reply_surface(surface) == _CONVERSATION_ERROR_SURFACE:
-                # Refuse before creating a successful ProductionGateReceipt.
-                self.inner.set_attr(reply_mid, 'terminal_outcome', 'explicit_error')
-                self.inner.set_attr(reply_mid, 'text', _CONVERSATION_ERROR_SURFACE)
+            if inbound not in self.responds_to(reply_mid):
                 return None
             acts = list(self.inner.neighbours(reply_mid, "has_speech_act"))
             if len(acts) != 1 or not self.s.has_node(acts[0]):
                 return None
             act = str(self.s.node(acts[0])["attrs"].get("name") or "")
             if not act:
+                return None
+            selected = (act == "acknowledgment"
+                        and self._selected_receipt_plan(inbound, reply_mid, gate_mode))
+            if _checked_reply_surface(surface, selected_receipt=selected) == _CONVERSATION_ERROR_SURFACE:
+                self.inner.set_attr(reply_mid, 'terminal_outcome', 'explicit_error')
+                self.inner.set_attr(reply_mid, 'text', _CONVERSATION_ERROR_SURFACE)
                 return None
 
             # The emit ladder has already selected the surface. Reconstruct
@@ -3655,7 +3718,17 @@ class WorldAdapter:
             "coverage": 1.0,
             "mode": gate_mode,
         }
-        return _pg.release_if_gated(self, frame, surface, gate, reply_mid)
+        previous = getattr(self, "_last_turn_inbound", None)
+        self._last_turn_inbound = inbound
+        try:
+            released = _pg.release_if_gated(self, frame, surface, gate, reply_mid)
+            if released is not None:
+                # Both synchronous and queued delivery validate the exact
+                # message text against this turn's production receipt.
+                self.inner.set_attr(reply_mid, "text", str(released))
+            return released
+        finally:
+            self._last_turn_inbound = previous
 
     def _release_information_reply(self, inbound, surface):
         """Release a grounded ``answer_topic`` readback through Phase 6.
@@ -4943,32 +5016,16 @@ class WorldAdapter:
     # lives here -- that is the comprehend_instruction seed's rule.
 
     def _ensure_comprehension_seeds(self):
-        """Idempotently install the comprehend_instruction seed (the graph rule
-        that decides read/comprehend instructions). Robust across boot paths:
-        a full boot loads it via load_all_seeds' glob, a minimal boot via here;
-        we guard on the rule already being present (by name) so neither path
-        double-installs it (which would double-fire and duplicate replies)."""
+        """Load only the conversation providers selected for the minimal path."""
         if getattr(self, "_comprehension_seed_loaded", False):
             return
-        # Compiled native rules are not guaranteed to be materialized as graph
-        # Rule nodes. Probe the substrate's exact-name prefix index instead of
-        # treating absent wrapper nodes as absent rules; otherwise a connected
-        # profile silently reloads the same manifests on the first utterance.
-        # Never export the full rule corpus at this cold path.
-        selective_export = getattr(self.inner, "export_rules_prefix", None)
-        if selective_export is None:
-            try:
-                names = {
-                    self.s.node(rule)["attrs"].get("name")
-                    for rule in self.s.nodes("Rule")
-                    if self.s.has_node(rule)
-                }
-            except Exception:  # noqa: BLE001 -- if we can't read rules, try the load
-                names = set()
-        else:
-            names = set()
-        # (seed id, a rule name it defines) — load each only if absent, so
-        # neither the full-boot glob nor a minimal boot double-installs.
+        from substrate.boot_core import ensure_native_seeds
+
+        # Old checkpoints may already have a live, locally revised rule
+        # without an install receipt. Preserve those definitions and disabled
+        # slots. Reading names needs no serialization of rule bodies.
+        names = set(self.inner.rule_names())
+        requested = []
         for seed_id, probe_rule in (
             ("speech_act_classify", "sak_kind_question"),
             # Typed interaction evidence (overlap/partial, explicit failure,
@@ -5028,51 +5085,24 @@ class WorldAdapter:
             ("interlocutor_trust", "creator_self_report_reliability"),
         ):
             if probe_rule not in names:
-                if selective_export is not None:
-                    try:
-                        if any(
-                                rule.get("name") == probe_rule
-                                and rule.get("active")
-                                for rule in selective_export(probe_rule)
-                                if isinstance(rule, dict)):
-                            names.add(probe_rule)
-                            continue
-                    except Exception:  # noqa: BLE001 -- preserve fallback loader
-                        pass
-                try:
-                    from substrate.seed_loader import manifest_for
-                    self.inner.load_seed_manifest(manifest_for(seed_id), self.agent)
-                except Exception:  # noqa: BLE001 -- absence just means the Python fallback handles it
-                    pass
-        if not any(self.s.node(n)["attrs"].get("name") == "spatial_inference"
-                   for n in self.s.nodes("HeldCapability")):
-            try:
-                from substrate.seed_loader import manifest_for
-                self.inner.load_seed_manifest(manifest_for("inference_affordances"), self.agent)
-            except Exception:  # noqa: BLE001
-                pass
-        if not list(self.s.nodes("HeldCapability")):
-            try:
-                from substrate.seed_loader import manifest_for
-                self.inner.load_seed_manifest(manifest_for("movement_affordances"), self.agent)
-            except Exception:  # noqa: BLE001
-                pass
-        # interlocutor_shapes ships NODES only (no executable rule), so it
-        # can't use the probe-rule idiom above -- guarded the same way as the
-        # HeldCapability seeds just above: install once, by presence.
+                requested.append(seed_id)
+
+        if not self.inner.neighbours(self.agent, "holds_self_process"):
+            requested.append("self_processes")
+        capabilities = {self.s.node(n)["attrs"].get("name")
+                        for n in self.s.nodes("HeldCapability")}
+        # Inference and movement provide different capabilities. Loading
+        # one must not prevent the other from becoming available.
+        if not capabilities.intersection(("spatial_navigation", "embodied_dance")):
+            requested.append("movement_affordances")
+        if "spatial_inference" not in capabilities:
+            requested.append("inference_affordances")
         if not any(self.s.node(n)["attrs"].get("name") == "default_uncalibrated"
                    for n in self.s.nodes("InterlocutorShape")):
-            try:
-                from substrate.seed_loader import manifest_for
-                self.inner.load_seed_manifest(manifest_for("interlocutor_shapes"), self.agent)
-            except Exception:  # noqa: BLE001
-                pass
-        if not list(self.inner.neighbours(self.agent, "holds_self_process")):
-            try:
-                from substrate.seed_loader import manifest_for
-                self.inner.load_seed_manifest(manifest_for("self_processes"), self.agent)
-            except Exception:  # noqa: BLE001
-                pass
+            requested.append("interlocutor_shapes")
+        # This is an ordered subset. Following all references would also
+        # install a creator identity, a lexicon and unrelated topic readers.
+        ensure_native_seeds(self.s, self.agent, requested, include_dependencies=False)
         # Instruction-route verb Concepts are seed DATA the instruction rules
         # read (comprehend_instruction v2.0.0 / conversation_self_concern
         # v2.1.0 / conversation_self_reply v1.2.0). A resumed checkpoint that
@@ -6656,7 +6686,16 @@ class WorldAdapter:
             # generic taught ResolvedQuery can happen to have the same focus
             # string, but a HeldAnswer linked to TopicGroundingEvidence is the
             # more direct support path for the selected topic.
-            if topic and self._has_topic_grounding_evidence(str(topic)):
+            grounded = bool(topic and self._has_topic_grounding_evidence(str(topic)))
+            if (topic and not grounded and getattr(comp, "kind", None) == "question"
+                    and (path == "know" or table_kind == "know")):
+                # A first question can precede any direct read of a learned
+                # relation. Index only a recoverable read of the selected
+                # subject before the graph chooses between repair and answer.
+                # The conversation bridge owns the sole public release.
+                self.answer_about(str(topic), release=False)
+                grounded = self._has_topic_grounding_evidence(str(topic))
+            if grounded:
                 return "candidate_grounded", (
                     "CommunicationInterpretation -> HeldAnswer -> "
                     "TopicGroundingEvidence")
@@ -7227,10 +7266,18 @@ class WorldAdapter:
         if i is None:
             s = str(head.get("surface", "")).lower().strip(",.;:?! ")
             return [s] if s else []
+        # A colon introduces a new span even when it is attached to a
+        # determiner. In "read this: the sky ..." the first "this" points
+        # forward to the supplied content and does not modify "sky".
+        def boundary(element):
+            return str(element.get("surface", "")).endswith((":", ";"))
+
         lo = hi = i
-        while lo - 1 >= 0 and self._np_member(els[lo - 1]):
+        while (lo > 0 and not boundary(els[lo - 1])
+               and self._np_member(els[lo - 1])):
             lo -= 1
-        while hi + 1 < len(els) and self._np_member(els[hi + 1]):
+        while (hi + 1 < len(els) and not boundary(els[hi])
+               and self._np_member(els[hi + 1])):
             hi += 1
         out = []
         for e in els[lo:hi + 1]:
@@ -7647,8 +7694,7 @@ class WorldAdapter:
                      for node in self.s.nodes("Seed")}
         installed.update(self.s.node(node)["attrs"].get("seed_id")
                          for node in self.s.nodes("SeedSummary"))
-        installed_rule_names = {rule.get("name", "")
-                                for rule in self.inner.export_rules()}
+        installed_rule_names = set(self.inner.rule_names())
         evidence = {
             "default_mode_core": bool(self.s.nodes("NetworkModeState")),
             "thinking_budget": bool(self.s.nodes("ThinkingBudget"))
@@ -7929,7 +7975,7 @@ class WorldAdapter:
                 names = {r.get("name") for r in
                          selective_export("cm4a_")}
             else:
-                names = {r.get("name") for r in self.inner.export_rules()}
+                names = set(self.inner.rule_names())
             if "cm4a_no_candidate" not in names:
                 from substrate.seed_loader import manifest_for
                 self.inner.load_seed_manifest(
@@ -9084,6 +9130,63 @@ class WorldAdapter:
         result.update(repository_coding.attach(self, result, instructions, selected))
         return result
 
+    def discover_code_change(self, ticket, sources, *, instructions=None, lessons=()):
+        """Search supplied snapshots and retain the native search and proposal.
+
+        The caller supplies all source text. A ticket alone can yield leads
+        and a clarification. Pass explicit steps to use saved demonstrations.
+        Only the resolved edit plan can be replayed. Run discovery again to
+        search a new corpus. This interface never applies a patch.
+        """
+        from domains import repository_coding
+
+        selected = repository_coding.read_lessons(self, lessons)
+        return self._search_code(ticket, sources, instructions, selected)
+
+    def clarify_code_change(self, request_id, sources, *, instructions, lessons=(), prepend=False):
+        """Answer a repository clarification against the same committed text.
+
+        By default supply a replacement plan. With prepend=True supply a
+        prefix such as a workflow selector for the previous explicit plan.
+        A new request records the answer and retains the original refusal.
+        """
+        from domains import repository_coding
+
+        request, attrs = repository_coding.read_clarification(self, request_id)
+        if not isinstance(instructions, str) or not instructions.strip():
+            raise ValueError("supply explicit instructions to clarify a search")
+        if prepend:
+            if lessons:
+                raise ValueError("a prefix keeps the previous lesson selection")
+            selected, prior = repository_coding.prior_guidance(self, request, attrs)
+            instructions = instructions + "\n" + prior
+        else:
+            selected = repository_coding.read_lessons(self, lessons)
+        return self._search_code(attrs["ticket"], sources, instructions, selected,
+                                 previous=(request, attrs["corpus_sha256"]))
+
+    def _search_code(self, ticket, sources, instructions, selected, *, previous=None):
+        from domains import repository_coding
+
+        prefix = "".join(line + "\n" for _, line in selected)
+        if selected:
+            if not isinstance(instructions, str) or not instructions.strip():
+                raise ValueError("supply edit instructions with saved lessons")
+            instructions = prefix + instructions
+        result = repository_coding.discover(ticket, sources, instructions=instructions)
+        if previous is not None and result["corpus_sha256"] != previous[1]:
+            raise ValueError("search corpus changed. Start a new ticket for this snapshot")
+        # Discovery can lower a ticket into several operations and insert a
+        # matching-file scope. Preserve those exact bytes for the plan hash.
+        plan = result["instructions"] or ""
+        if plan and not plan.startswith(prefix):
+            raise ValueError("discovery changed the supplied lesson declarations")
+        result.update(repository_coding.attach(self, result, plan.removeprefix(prefix), selected))
+        if previous is not None:
+            self.inner.add_edge_unchecked(NodeID(result["request_id"]), "clarifies", previous[0])
+            result["clarifies"] = int(previous[0].value)
+        return result
+
     def replay_code_change(self, request_id, sources):
         """Preview a prior complete plan on fresh, explicitly supplied sources.
 
@@ -9762,7 +9865,7 @@ class WorldAdapter:
         except Exception:  # noqa: BLE001 -- unsupported input uses normal fallback
             return None
 
-    def ingest_turn(self, text, speech_act="statement", speaker="user", context=None):
+    def ingest_turn(self, text, speech_act=None, speaker="user", context=None):
         """Mechanically publish one turn without settling cognition.
 
         Transport uses this asynchronous boundary: it writes the same inbound
@@ -9770,6 +9873,8 @@ class WorldAdapter:
         or selects a reply.  Daemon graph quanta subsequently decide, and a
         caller can poll ``graph_turn_reply`` for an explicit graph reply.
         """
+        if speech_act is None:
+            speech_act = self.classify_speech_act(text)
         self.enable_replies()
         self.install_register_lexicon()
         # Rehydrate the prior topic faculty's explicit graph commitment before
@@ -9904,7 +10009,7 @@ class WorldAdapter:
         return False
 
     def graph_turn_reply(self, mid):
-        return _checked_reply_surface(self._read_graph_turn_reply(mid))
+        return self._checked_turn_reply(mid, self._read_graph_turn_reply(mid))
 
     def _read_graph_turn_reply(self, mid):
         """Read the released graph reply for a turn; ``None`` means pending.
@@ -9919,6 +10024,8 @@ class WorldAdapter:
         if mid is None or not self.s.has_node(mid):
             return None
         message_attrs = self.s.node(mid)["attrs"]
+        if message_attrs.get("communication_route") == "graph_selected_conversation_evidence_disagreement":
+            return self._read_source_claim_reply(mid)
         if message_attrs.get("communication_route") == \
                 "compound_bulk_faculty_composition":
             surface = str(message_attrs.get("turn_reply_surface") or "").strip()
@@ -10205,6 +10312,7 @@ class WorldAdapter:
                 "bulk_conversation_intent_preservation",
                 "compound_bulk_faculty_composition",
                 "graph_selected_code_generation",
+                "graph_selected_conversation_evidence_disagreement",
                 "graph_native_conversation_task"}
             and self.graph_turn_reply(mid) is not None)
         if attrs.get("communication_route") == "situation_model_graph":
@@ -10674,7 +10782,6 @@ class WorldAdapter:
                 gate_mode="conversation_response_acknowledgement_graph")
             if released is None:
                 return None
-            self.inner.set_attr(reply, "text", str(released))
             self._finish_turn_reply(mid, released, source="agent")
             return released
         return None
@@ -10720,7 +10827,6 @@ class WorldAdapter:
                 gate_mode=gate_mode)
             if released is None:
                 return None
-            self.inner.set_attr(reply, "text", str(released))
             self._finish_turn_reply(mid, released, source="agent")
             return released
         return None
@@ -10752,7 +10858,6 @@ class WorldAdapter:
                 gate_mode="conversation_correction_graph")
             if released is None:
                 return None
-            self.inner.set_attr(reply, "text", str(released))
             self._finish_turn_reply(mid, released, source="agent")
             return released
         return None
@@ -10820,7 +10925,6 @@ class WorldAdapter:
             released = self._release_social_reply(mid, reply, surface)
             if released is None:
                 return None
-            self.inner.set_attr(reply, "text", str(released))
             self._finish_turn_reply(mid, released, source="agent")
             return released
         return None
@@ -10833,20 +10937,44 @@ class WorldAdapter:
             "status": str(result.get("status") or "insufficient"),
             "source_text": str(result.get("source") or "")[:2000],
             "claim_text": str(result.get("claim") or "")[:1000],
-            "reply": str(result.get("reply") or "")[:2000],
+            "reply": str(result.get("reply") or ""),
             "outcome_source": "explicit_source_claim_value_comparison",
         }
         receipt = self.s.add_node("SourceClaimComparisonReceipt", attrs)
         self.inner.add_edge_unchecked(mid, "has_source_claim_comparison", receipt)
-        try:
-            if reply is not None and self.s.has_node(reply):
-                self.inner.add_edge_unchecked(receipt, "supports_reply", reply)
-        except (TypeError, ValueError):
-            # Production release APIs may return the surface string rather
-            # than its graph Message; the inbound receipt still records the
-            # exact operation and reply text in either case.
-            pass
+        self.inner.add_edge_unchecked(receipt, "about_goal", result["goal"])
+        if reply is not None:
+            self.inner.add_edge_unchecked(receipt, "supports_reply", reply)
         return receipt
+
+    def _read_source_claim_reply(self, mid):
+        """Require one comparison, its outbound Message and the same gate release."""
+        records = self.inner.neighbours(mid, "has_source_claim_comparison")
+        if len(records) != 1:
+            return None
+        record = self.s.node(records[0])
+        goals = self.inner.neighbours(records[0], "about_goal")
+        replies = self.inner.neighbours(records[0], "supports_reply")
+        surface = self.s.node(mid)["attrs"].get("turn_reply_surface")
+        if (record["type"] != "SourceClaimComparisonReceipt" or not surface
+                or record["attrs"].get("reply") != surface
+                or len(goals) != 1 or len(replies) != 1
+                or mid not in self.inner.neighbours(goals[0], "comprehends")
+                or replies[0] not in self.agent_outbound_replies_to(mid)
+                or self.s.node(replies[0])["attrs"].get("text") != surface):
+            return None
+        for gate in self.inner.in_neighbours(mid, "for_message"):
+            node = self.s.node(gate)
+            attrs = node["attrs"]
+            if (node["type"] == "ProductionGateReceipt"
+                    and attrs.get("status") == "released"
+                    and attrs.get("turn_message_id") == mid.value
+                    and attrs.get("parse_back_mode") == "conversation_action_graph"
+                    and attrs.get("surface") == surface):
+                released = self.inner.neighbours(gate, "releases")
+                if goals[0] in released and replies[0] in released:
+                    return surface
+        return None
 
     def _execute_source_claim_comparison(self, mid, text):
         """Run the adopted bounded operation and bind it to a graph Goal."""
@@ -10876,6 +11004,7 @@ class WorldAdapter:
         """
         components = []
         component_messages = []
+        comparison = None
         inbound_text = str(self.s.node(mid)["attrs"].get("text") or "")
         family_set = set(families)
 
@@ -11033,7 +11162,7 @@ class WorldAdapter:
             try:
                 result = self._execute_source_claim_comparison(mid, inbound_text)
                 components.append(("Evidence comparison", result["reply"]))
-                self._record_source_claim_comparison(mid, result)
+                comparison = self._record_source_claim_comparison(mid, result)
             except Exception as exc:
                 self.inner.set_attr(
                     mid, "source_claim_comparison_error",
@@ -11106,6 +11235,8 @@ class WorldAdapter:
                 return "unsupported_subtask"
             if folded.startswith("source evidence"):
                 return "source_evidence_question"
+            if folded == "evidence comparison":
+                return "conversation_evidence_disagreement"
             if folded.startswith("statement"):
                 return "declarative_assertion"
             return ""
@@ -11125,6 +11256,8 @@ class WorldAdapter:
         rendered = "\n".join(f"{label}: {answer}" for label, answer in components)
         composition = self.add_outbound(
             rendered, kind="compound_response", source="agent", inbound=mid)
+        if comparison is not None:
+            self.inner.add_edge_unchecked(comparison, "supports_reply", composition)
         self.inner.set_attr(
             composition, "compound_response_plan",
             "per_subask_faculty_composition.v1")
@@ -11184,6 +11317,11 @@ class WorldAdapter:
                 reply = next((answer for label, answer in components
                               if label == "Temporal question"), "")
                 status = "answered" if reply and "could not" not in reply.casefold() else "explicitly_unresolved"
+            elif family == "conversation_evidence_disagreement":
+                reply = components_by_label.get("Evidence comparison", "")
+                if (comparison is not None and reply
+                        and self.s.node(comparison)["attrs"]["status"] in {"supported", "contradicted"}):
+                    status = "answered"
             elif family == "unsupported_subtask":
                 reply = next((answer for label, answer in components
                               if label.startswith("Unsupported ask")
@@ -11220,7 +11358,7 @@ class WorldAdapter:
             int(node.value) for node in self.s.nodes("ProductionGateReceipt")
         }
         try:
-            reply = _checked_reply_surface(self._release_graph_selected_response(mid))
+            reply = self._checked_turn_reply(mid, self._release_graph_selected_response(mid))
         finally:
             self._turn_production_receipt_baseline = previous
         if reply == _CONVERSATION_ERROR_SURFACE:
@@ -11244,6 +11382,8 @@ class WorldAdapter:
         # the real socket/service path uses Jabberwock's recorded intent and
         # the same production gate as synchronous turns.
         inbound_attrs = self.s.node(mid)["attrs"]
+        if inbound_attrs.get("communication_route") == "graph_selected_conversation_evidence_disagreement":
+            return self._read_source_claim_reply(mid)
         lesson_reply = self._release_selected_code_lesson(mid)
         if lesson_reply is not None:
             return lesson_reply
@@ -11279,8 +11419,15 @@ class WorldAdapter:
                     discourse_scope=self._live_discourse_reference_scope(mid, None))
                 released = self._release_conversation_action_reply(
                     mid, comp, result, surface)
-                self._record_source_claim_comparison(mid, result, released)
-                if released is not None:
+                reply = (self._synchronize_conversation_action_reply(
+                    mid, result["goal"], released) if released is not None else None)
+                self._record_source_claim_comparison(mid, result, reply)
+                if reply is not None:
+                    for other in self.agent_outbound_replies_to(mid):
+                        if other != reply:
+                            self.inner.set_attr(other, "turn_reply_suppressed", True)
+                            self.inner.set_attr(other, "turn_reply_suppression_reason",
+                                                "released_source_claim_comparison")
                     self.inner.set_attr(
                         mid, "communication_route",
                         "graph_selected_conversation_evidence_disagreement")
@@ -12696,7 +12843,7 @@ class WorldAdapter:
             return None
 
     @_trim_after_completed_conversation
-    def converse(self, text, speech_act="statement", speaker="user", context=None,
+    def converse(self, text, speech_act=None, speaker="user", context=None,
                  code_example_evidence=None):
         """One full text-in -> text-out turn. Mechanical host I/O only:
 
@@ -12742,6 +12889,8 @@ class WorldAdapter:
         self._turn_production_receipt_baseline = {
             int(node.value) for node in self.s.nodes("ProductionGateReceipt")
         }
+        if speech_act is None:
+            speech_act = self.classify_speech_act(text)
         self.enable_replies()
         self.install_register_lexicon()
         self.note_register(text)
@@ -16314,11 +16463,10 @@ class WorldAdapter:
         the graph engine. (Full answer_within — Frame recognition + capability
         dispatch + math kernels — stays the heavier reason.py faculty.)
 
-        ``release=False`` is used by the conversation topic fulfiller when
-        the higher-level conversation-information bridge publishes the
-        semantic release. It still requires the legacy parse-back gate, but
-        does not author a legacy receipt or HeldAnswer as a side effect.
-        Direct legacy callers retain the default release behavior.
+        ``release=False`` lets a background check or the conversation bridge
+        index a recoverable HeldAnswer after parse-back. It emits neither
+        a Committed utterance nor a legacy production receipt. The bridge
+        owns its own release. Direct callers retain the default behavior.
         """
         for fact in self.inner.neighbours(self.agent, "knows_fact"):
             left = self.inner.neighbours(fact, "child.left")
@@ -17159,6 +17307,10 @@ class WorldAdapter:
             "mirrored_edge_types": sorted(self._mirrored_edge_types),
             "sensed_types": sorted(self._sensed_types),
         }
+        if self._attributes:
+            blob["observed_attributes"] = [
+                [kind, key, node.value, sorted(self._attr_values.get((kind, key), ()), key=repr)]
+                for (kind, key), node in sorted(self._attributes.items()) if self.s.has_node(node)]
         if getattr(self, "_preserve_rule_match_order", False):
             blob["preserve_rule_match_order"] = True
         # The connected conversation profile's candidate/provider state is
@@ -17225,8 +17377,10 @@ class WorldAdapter:
                 "route_concepts_preloaded": bool(getattr(
                     self, "_conversation_route_concepts_preloaded", False)),
             }
-        with open(path, "w") as f:
-            json.dump(blob, f)
+        # Use the C encoder for large graph/rule arrays. json.dump streams a
+        # Python generator one fragment at a time on every durable chat turn.
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(json.dumps(blob, separators=(",", ":")))
 
     @classmethod
     def load(cls, path, *, trusted_adequacy_provider_keys=None,
@@ -17257,6 +17411,7 @@ class WorldAdapter:
         with open(path) as f:
             blob = json.load(f)
         wa = cls.__new__(cls)
+        wa._init_adapter_state()
         wa._trusted_adequacy_provider_keys = dict(
             trusted_adequacy_provider_keys or {})
         if require_authenticated_code_examples is None:
@@ -17352,9 +17507,6 @@ class WorldAdapter:
         wa._instances = {(t, wid): srs.NodeID(v)
                          for t, wid, v in blob.get("instances", [])}
         wa._concepts = {name: srs.NodeID(v) for name, v in blob.get("concepts", [])}
-        wa._discourse_store = None  # lazily rehydrate from the restored graph
-        wa._concept_name_index_ready = False
-        wa._outbound_message_index_ready = False
         # (SHAPE_AUDIT.md §4.2 fix) restore the recursive-concept index the same
         # way `_concepts` is restored above — `.get(..., [])` so an OLD
         # checkpoint (saved before this fix, with no "recursive_concepts" key)
@@ -17365,6 +17517,8 @@ class WorldAdapter:
         wa._body_types = {t: srs.NodeID(v) for t, v in blob.get("body_types", [])}
         wa._mirrored_edge_types = set(blob.get("mirrored_edge_types", []))
         wa._sensed_types = set(blob.get("sensed_types", []))
+        wa._restore_observation_index(blob.get("observed_attributes"))
+        wa._restore_action_indexes()
         saved_profile_state = blob.get("conversation_seed_profile_state")
         if (isinstance(saved_profile_state, dict)
                 and saved_profile_state.get("schema")
@@ -17454,26 +17608,6 @@ class WorldAdapter:
                     }.issubset(loaded_seed_ids)
                 except Exception:
                     pass
-        # vision I/O fields — never persisted; restored to unbuilt state (the
-        # cortex rebuilds lazily on the next update_vision()).
-        wa._eye = None
-        wa._upload_eye = None
-        wa._vision_substrate = None
-        wa._vision_projection = []
-        wa._shape_nodes = []
-        wa._motion_depth_nodes = []
-        wa._vision_motion_nodes = []
-        wa._vision_salience_nodes = []
-        wa._vision_held_residual_nodes = []
-        wa._vision_foveal_exposure_nodes = []
-        wa._vision_foveal_tile_nodes = []
-        wa._vision_illumination_nodes = []
-        wa._vision_photon_counts = None
-        wa._vision_layout_signature = None
-        wa._vision_peripheral_layout_signature = None
-        wa._vision_peripheral_layout = None
-        wa._taught_lookup = {}   # memoised teacher answers are session-local
-        wa._semiotic_definitions = {}
         wa._reindex_semiotic_definitions()   # rebuild computable defs from graph
         # `load()` bypasses `__init__` (`cls.__new__`), so the Wave 2 shadow-read
         # flag is never set by the constructor here — default OFF, exactly the
@@ -17488,6 +17622,61 @@ class WorldAdapter:
         return wa
 
     # --- insight: type-level promotion + category discovery (generalization) --
+
+    def _restore_observation_index(self, records):
+        """Reattach counters to the original attributes after a restart.
+
+        Older snapshots only retain each instance's latest values. Reuse
+        their existing counters and recover just the values still visible.
+        """
+        import substrate_rs as srs
+
+        if records is not None:
+            for kind, key, raw_node, values in records:
+                node = srs.NodeID(raw_node)
+                record = self.s.node(node)
+                attrs = record["attrs"]
+                if (record["type"] != "Attribute" or attrs.get("type_name") != kind
+                        or attrs.get("attr_name") != key):
+                    raise ValueError("observation index does not match the saved Attribute")
+                self._attributes[kind, key] = node
+                self._attr_values[kind, key] = set(values)
+        elif self._instances:
+            for node in self.s.nodes("Attribute"):
+                attrs = self.s.node(node)["attrs"]
+                if "type_name" in attrs and "attr_name" in attrs:
+                    self._attributes[attrs["type_name"], attrs["attr_name"]] = node
+            for (kind, _), node in self._instances.items():
+                if not self.s.has_node(node):
+                    continue
+                for key, value in self.s.node(node)["attrs"].items():
+                    if (kind, key) in self._attributes and isinstance(value, _SCALAR):
+                        self._attr_values.setdefault((kind, key), set()).add(value)
+        self._seen = {(kind, key, v) for (kind, key), values in self._attr_values.items()
+                      for v in values}
+
+    def _restore_action_indexes(self):
+        """Reattach the adapter to existing graph records without replaying actions."""
+        for node in self.s.nodes("ActionStat"):
+            action = self.s.node(node)["attrs"].get("action")
+            if isinstance(action, str):
+                self._action_stat_nodes[action] = node
+        for node in self.s.nodes("AnticipationWindow"):
+            name = self.s.node(node)["attrs"].get("name")
+            if isinstance(name, str):
+                self._anticipation_windows[name] = node
+        for node in self.inner.neighbours(self.agent, "tracks_action_type"):
+            record = self.s.node(node)
+            attrs = record["attrs"]
+            if record["type"] == "ActionTypeStat" and "type_name" in attrs and "action_kind" in attrs:
+                self._action_type_stat_nodes[attrs["type_name"], attrs["action_kind"]] = node
+        for node in self.inner.neighbours(self.agent, "manages_resource"):
+            record = self.s.node(node)
+            if record["type"] == "Resource" and "attr_name" in record["attrs"]:
+                self._resource_nodes[record["attrs"]["attr_name"]] = node
+        for event in self._event_log:
+            self._event_clock = max(self._event_clock, event["timestamp"])
+            self.record_activity(event["kind"], event["body_types"])
 
     def _instance_edge_counters(self, wi) -> dict:
         """Derive the per-instance ``in_<edge>`` / ``out_<edge>`` participation
@@ -18326,7 +18515,8 @@ class WorldAdapter:
                 self._attributes[akey] = att
             aa = self.s.node(att)["attrs"]
             self.inner.set_attr(att, "observed_count", int(aa.get("observed_count", 0)) + 1)
-            self.inner.set_attr(att, "distinct_count", len(known))
+            # Legacy checkpoints retain the count but only the latest values.
+            self.inner.set_attr(att, "distinct_count", max(aa.get("distinct_count", 0), len(known)))
             if new_vals:
                 self.inner.set_attr(att, "saturation_count", 0)
             else:
@@ -18409,30 +18599,25 @@ class WorldAdapter:
         node (n / novelty_sum / failure_sum / boredom_sum) + EMAs of each signal
         (frontier / failure / boredom). The agent's predictive-curiosity +
         boredom drives read these — mechanical outcome bookkeeping."""
-        stat = self._action_stat_nodes.get(action)
-        if stat is None:
-            stat = self.s.add_node("ActionStat", {
-                "action": action, "n": 0, "novelty_sum": 0,
-                "failure_sum": 0.0, "boredom_sum": 0})
-            self._action_stat_nodes[action] = stat
+        stat = self._ensure_action_stat(action)
         a = self.s.node(stat)["attrs"]
         self.inner.set_attr(stat, "n", int(a.get("n", 0)) + 1)
         self.inner.set_attr(stat, "novelty_sum", a.get("novelty_sum", 0) + novelty_delta)
         self.inner.set_attr(stat, "failure_sum", a.get("failure_sum", 0) + failure_delta)
         self.inner.set_attr(stat, "boredom_sum", a.get("boredom_sum", 0) + boredom_delta)
-        for ema, val in ((self._action_frontier_ema, frontier_after),
-                         (self._action_failure_ema, failure_delta),
-                         (self._action_boredom_ema, boredom_delta)):
-            ema[action] = (1 - alpha) * ema.get(action, float(val)) + alpha * float(val)
+        for key, val in (("frontier_ema", frontier_after),
+                         ("failure_ema", failure_delta),
+                         ("boredom_ema", boredom_delta)):
+            self.inner.set_attr(stat, key, (1 - alpha) * a.get(key, float(val)) + alpha * float(val))
 
     def action_frontier_estimate(self, action: str) -> float:
-        return self._action_frontier_ema.get(action, 0.0)
+        return self.action_stat(action).get("frontier_ema", 0.0)
 
     def action_failure_estimate(self, action: str) -> float:
-        return self._action_failure_ema.get(action, 0.0)
+        return self.action_stat(action).get("failure_ema", 0.0)
 
     def action_boredom_estimate(self, action: str) -> float:
-        return self._action_boredom_ema.get(action, 0.0)
+        return self.action_stat(action).get("boredom_ema", 0.0)
 
     def action_stat(self, action: str) -> dict:
         stat = self._action_stat_nodes.get(action)
@@ -19034,10 +19219,9 @@ class WorldAdapter:
                     self.register_relation(t, "acts_on")
                 self.record_activity("act", touched)
                 gate = self._authorize_world_action(world, substrate, ctx, action)
-                if gate["decision"] != "commit" or not gate["authorized"]:
-                    self.cognitive_tick()
-                    continue
-                applied = self._apply_world_action_at_sink(world, substrate, ctx, action)
+                applied = None
+                if gate["decision"] == "commit" and gate["authorized"]:
+                    applied = self._apply_world_action_at_sink(world, substrate, ctx, action)
                 if applied is None:
                     self.cognitive_tick()
                     continue
@@ -20057,6 +20241,10 @@ class WorldAdapter:
         game = games[0] if games else None
         frame = float(self.s.node(game)["attrs"].get("frame", 0)) if game else 0.0
         if game is not None:
+            if frame == 0:
+                # Reset frames supply the full lattice. Subsequent frames
+                # carry only changed positions.
+                self._cell_index = None
             # THE EYE SEGMENTS AND TRACKS — every frame, natively. Connected-component
             # labelling (cv2, ~ms) + cross-frame identity (cell-overlap match to last
             # frame) are done HERE, in the eye, not as O(cells) graph rules (the old
@@ -20071,6 +20259,35 @@ class WorldAdapter:
             self._perceive_regions(game)
         self.tick()
 
+    def grid_cell_index(self):
+        """Share the board's position index across perception and navigation.
+
+        A Cell can become a SpatialLocation and later revert. Its identity
+        and coordinates are stable through both classifications. Rebuild
+        from either on restore, even before the next frame arrives.
+        """
+        cells = getattr(self, "_cell_index", None)
+        if cells is not None:
+            return cells
+        cells = {}
+        grid = getattr(self, "_last_grid", None)
+        height = len(grid) if grid is not None else 0
+        width = len(grid[0]) if height else 0
+        for node in self.s.nodes("WorldInstance"):
+            attrs = self.s.node(node)["attrs"]
+            if (attrs.get("world_type") not in ("Cell", "SpatialLocation")
+                    or attrs.get("row") is None or attrs.get("col") is None):
+                continue
+            row, col = int(attrs["row"]), int(attrs["col"])
+            if height and not (0 <= row < height and 0 <= col < width):
+                continue
+            cells[row, col] = node
+        if cells:
+            self._cell_index = cells
+            self._cell_dims = (max(row for row, _ in cells) + 1,
+                               max(col for _, col in cells) + 1)
+        return cells
+
     def _perceive_regions(self, game) -> None:
         """The eye: segment the grid (cv2 connected-components) AND track identity
         across frames (match each new component to last frame's region by cell-overlap),
@@ -20082,22 +20299,10 @@ class WorldAdapter:
         no component. O(changed), not O(cells). Mechanical perception I/O — figure/ground
         meaning, occlusion, agency are the agent's graph rules over these Regions."""
         import numpy as np
-        # Cell POSITIONS are stable -> build the (r,c)->node index ONCE and cache it.
-        cells = getattr(self, "_cell_index", None)
+        cells = self.grid_cell_index()
         grid = getattr(self, "_last_grid", None)
-        if cells is None or getattr(self, "_cell_dims", None) is None:
-            cells = {}; maxr = maxc = -1
-            for nid in self.s.nodes("WorldInstance"):
-                a = self.s.node(nid)["attrs"]
-                if a.get("world_type") != "Cell":
-                    continue
-                r, c = int(a["row"]), int(a["col"])
-                cells[(r, c)] = nid
-                maxr = max(maxr, r); maxc = max(maxc, c)
-            if not cells:
-                return
-            self._cell_index = cells
-            self._cell_dims = (maxr + 1, maxc + 1)
+        if not cells:
+            return
         H, W = self._cell_dims
         # cell VALUES come from the world's raw grid (handed over by build_world), not
         # from re-reading the substrate node-by-node every frame.

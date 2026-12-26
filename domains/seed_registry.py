@@ -89,7 +89,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="memory_core", version="1.1.0", depends_on=(),
+    id="memory_core", version="1.2.0", depends_on=(),
     installer=_installer_from_manifest("memory_core"),
     description="Legacy episodic capture/retention rules with compatibility "
                 "guards that defer rich episodes to replay-driven semantic "
@@ -114,7 +114,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="dual_process_core", version="1.0.0", depends_on=(),
+    id="dual_process_core", version="2.0.0", depends_on=("affective_state_core",),
     installer=_installer_from_manifest("dual_process_core"),
     description="Core graph-native System 1/System 2 arbitration: grounded "
                 "learned/default responses commit on the hard-real-time sheet; "
@@ -125,7 +125,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="episodic_working_memory_core", version="1.1.0",
+    id="episodic_working_memory_core", version="1.1.3",
     depends_on=("memory_core",),
     installer=_installer_from_manifest("episodic_working_memory_core"),
     description="Executable episodic binding, cue-bounded reconstructive "
@@ -215,7 +215,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="somatomotor_waves", version="1.5.0",
+    id="somatomotor_waves", version="1.8.0",
     depends_on=("embodied_development",),
     installer=_installer_from_manifest("somatomotor_waves"),
     description="Body-plan-neutral spontaneous motor activity: integer "
@@ -285,7 +285,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="conversation", version="1.0.0", depends_on=("relations",),
+    id="conversation", version="1.0.0", depends_on=("relations", "faculty_lessons"),
     installer=_installer_from_manifest("conversation"),
     description="Speech-act taxonomy + adjacency-pair structure + "
                 "Grice maxims + repair concepts + conversational signs.",
@@ -300,7 +300,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="communication_intent_arbitration", version="1.4.18",
+    id="communication_intent_arbitration", version="1.4.19",
     depends_on=("intent",),
     installer=_installer_from_manifest("communication_intent_arbitration"),
     description="Typed communication intent arbitration and discourse-local "
@@ -324,7 +324,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="conversation_deliberation_phase4a", version="1.0.0",
+    id="conversation_deliberation_phase4a", version="1.0.1",
     depends_on=("conversation_discourse_state",),
     installer=_installer_from_manifest("conversation_deliberation_phase4a"),
     description="Native Phase 4A deliberation valuation, collapse, rejection, "
@@ -603,7 +603,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="shape_decode_loop", version="1.0.0",
+    id="shape_decode_loop", version="1.19.0",
     depends_on=("math_capability_shapes", "self_design_axis"),
     installer=_installer_from_manifest("shape_decode_loop"),
     description="DYNAMIC QUANTIZATION as graph rules: sd_decode / sd_recognize "
@@ -654,7 +654,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="vision_floor", version="1.0.0",
+    id="vision_floor", version="1.1.0",
     depends_on=("sensory_convolution", "shape_decode_loop", "motor_core",
                 "reflex_core"),
     installer=_installer_from_manifest("vision_floor"),
@@ -918,7 +918,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="vision_ground", version="1.0.0",
+    id="vision_ground", version="1.1.0",
     depends_on=("vision_waves",),
     installer=_installer_from_manifest("vision_ground"),
     description="THE BLIND SPOT — a GROUNDED retinal field, not a sample array. "
@@ -990,7 +990,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="vision_colour_identity", version="1.1.0",
+    id="vision_colour_identity", version="1.3.0",
     depends_on=(),
     installer=_installer_from_manifest("vision_colour_identity"),
     description="COLOUR IDENTITY — categorical colour as a MINTED, MDL-GATED SIGN "
@@ -1113,7 +1113,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="vision_border_ownership", version="1.0.0",
+    id="vision_border_ownership", version="1.3.0",
     depends_on=(),
     installer=_installer_from_manifest("vision_border_ownership"),
     description="BORDER-OWNERSHIP / PROTO-OBJECT — a local edge becomes a DIRECTED "
@@ -1137,7 +1137,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="vision_paint", version="1.0.0",
+    id="vision_paint", version="1.1.0",
     depends_on=(),
     installer=_installer_from_manifest("vision_paint"),
     description="PAINT-FROM-SAMPLE — appearance as an order-k code SAMPLED from a "
@@ -1174,7 +1174,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="vision_dorsal", version="1.0.0",
+    id="vision_dorsal", version="1.1.1",
     depends_on=("vision_waves",),
     installer=_installer_from_manifest("vision_dorsal"),
     description="RUNG 3 — THE DORSAL/MOTION STREAM: direction selectivity. A "
@@ -1197,8 +1197,8 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="vision_eye", version="1.0.0",
-    depends_on=(),
+    id="vision_eye", version="1.2.0",
+    depends_on=("vision_waves",),
     installer=_installer_from_manifest("vision_eye"),
     description="THE EYE'S CALIBRATION FRONT END — the layer that establishes "
                 "the REFERENCE everything later is defined against. Three "
@@ -1634,7 +1634,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="vision_identity_seam", version="1.0.0",
+    id="vision_identity_seam", version="1.0.1",
     depends_on=("shape_decode_loop",),
     installer=_installer_from_manifest("vision_identity_seam"),
     description="THE PERCEPT->IDENTITY SEAM, arm B (seeds 72000-72999, "
@@ -1676,7 +1676,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="vision_boundary_trace", version="1.0.0",
+    id="vision_boundary_trace", version="1.11.0",
     depends_on=("vision_motion_group",),
     installer=_installer_from_manifest("vision_boundary_trace"),
     description="REGION BOUNDARY AS A SUBGRAPH, not a label field. "
@@ -1719,7 +1719,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="observer_aperture", version="1.0.0",
+    id="observer_aperture", version="1.3.0",
     depends_on=(),
     installer=_installer_from_manifest("observer_aperture"),
     description="GRADED PER-OBSERVER APERTURE, AS A QUOTIENT. Limiting what "
@@ -1749,7 +1749,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="instruction_repair_retry", version="1.0.0", depends_on=(),
+    id="instruction_repair_retry", version="1.4.0", depends_on=(),
     installer=_installer_from_manifest("instruction_repair_retry"),
     description="Agent-initiated retry of a promoted instruction concern whose own "
                 "experiments were refuted/inconclusive (graph marks, daemon hook executes), "
@@ -1779,7 +1779,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="aperture_frame", version="1.0.0",
+    id="aperture_frame", version="1.2.0",
     depends_on=("observer_aperture",),
     installer=_installer_from_manifest("aperture_frame"),
     description="APERTURE IS A FRAME — chosen, forced, or negotiated. "
@@ -1951,7 +1951,7 @@ REGISTRY.register(Seed(
 ))
 
 REGISTRY.register(Seed(
-    id="instruction_understanding", version="1.26.0",
+    id="instruction_understanding", version="1.27.0",
     depends_on=("intent",),
     installer=_installer_from_manifest("instruction_understanding"),
     description="Graph-native instruction lifecycle: candidate interpretation, "
@@ -1988,3 +1988,27 @@ REGISTRY.register(Seed(
                 "ps_move_select collapse, never a veto; a residual whose "
                 "condition no longer holds goes stale.",
 ))
+
+# Dependencies of registered seeds also need to resolve through the legacy
+# registry. Keep this table data-only so importing it never reads the corpus.
+for _id, _version, _deps in (
+    ("faculty_lessons", "1.0.0", ()),
+    ("cognitive_pareto", "1.2.0", ()),
+    ("metacognitive_learning", "1.1.0", ("cognitive_pareto", "dual_process_core")),
+    ("program_synthesis", "1.14.2", ()),
+    ("self_repair", "2.0.0", ()),
+    ("self_change_reasoning", "1.1.0", ("self_repair",)),
+    ("program_self_modification", "1.1.1", ("program_synthesis", "metacognitive_learning", "self_change_reasoning", "cognitive_pareto", "dual_process_core")),
+    ("faculty_autogenesis", "1.0.0", ("program_synthesis", "program_self_modification")),
+    ("metacognitive_program_discrimination", "2.0.0", ("metacognitive_learning", "faculty_autogenesis")),
+    ("cognitive_supervision", "3.0.0", ("dual_process_core", "cognitive_pareto")),
+    ("embodied_program_trajectory", "1.5.0", ("cognitive_pareto",)),
+    ("capability_collapse", "2.0.0", ()),
+    ("embodied_capability_bootstrap", "1.0.0", ("capability_collapse",)),
+    ("embodied_physics_proposal", "1.7.0", ("metacognitive_learning", "embodied_program_trajectory", "embodied_capability_bootstrap")),
+    ("embodied_development", "2.31.0", ("decision_core", "cognitive_pareto", "metacognitive_learning", "metacognitive_program_discrimination", "cognitive_supervision", "embodied_program_trajectory", "embodied_physics_proposal")),
+):
+    REGISTRY.register(Seed(
+        id=_id, version=_version, depends_on=_deps,
+        installer=_installer_from_manifest(_id),
+    ))

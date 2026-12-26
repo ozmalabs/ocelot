@@ -163,6 +163,87 @@ ARITHMETIC_LEXEMES = {
     "Abs": ["ABSOLUTE", "MAGNITUDE"],
 }
 
+COLLECTION_LEXEMES = {
+    "SetMap": ["UNIQUE", "DISTINCT", "DEDUPLICATED"],
+    "MapList": ["PAIR", "PAIRS", "ROW", "ROWS", "GROUP", "GROUPS", "TUPLE",
+                "TUPLES", "SUBLIST", "SUBLISTS", "LISTS"],
+    "SumList": ["SUM", "SUMS", "TOTAL", "TOTALS", "ADD"],
+    "ProdList": ["PRODUCT", "PRODUCTS", "MULTIPLY"],
+    "Abs": ["ABSOLUTE", "MAGNITUDE", "MAGNITUDES"],
+    "MaxList": ["MAXIMUM", "MAX", "LARGEST", "GREATEST", "HIGHEST", "BIGGEST"],
+    "MinList": ["MINIMUM", "MIN", "SMALLEST", "LEAST", "LOWEST"],
+}
+
+
+def collection_rule():
+    """Select one reduction after deduplication or two across nested sequences."""
+    operations = filter_(
+        neighbours("agent", "has_synthesis_collection_lexeme"), "op",
+        exists(A("op", "trigger_tokens"), "cue",
+               in_(V("cue"), A("message", "ps_surface_tokens"))),
+    )
+    names = {"type": "MapList", "source": operations,
+             "var_name": "op", "value": A("op", "name")}
+
+    def has(name):
+        return in_(L(name), V("operators"))
+
+    # Preserve the scope of "minimum sum" versus "sum of minima".
+    # Recover cue order from the surface, independently of seed node IDs.
+    def cue_for(*op_names):
+        return exists(operations, "lexeme", and_(
+            in_(A("lexeme", "name"), L(list(op_names))),
+            in_(V("word"), A("lexeme", "trigger_tokens")),
+        ))
+
+    ordered = {"type": "FilterList", "source": A("message", "ps_surface_tokens"),
+               "var_name": "word",
+               "predicate": cue_for("MinList", "MaxList", "Abs", "SumList", "ProdList")}
+
+    def cue_at(index, *op_names):
+        return {"type": "Let", "name": "word",
+                "value": {"type": "IndexAt", "seq": ordered, "index": L(index)},
+                "body": cue_for(*op_names)}
+
+    # Require a single aggregate. Extra operations, including references
+    # to both extremes, keep the ordinary grammar available.
+    distinct = and_(eq(A("message", "ps_numeric_sequence_rows"), L(1)),
+                    has("SetMap"), eq(count(V("operators")), L(2)))
+    grouped = and_(eq(A("message", "ps_numeric_group_rows"), L(1)),
+                   has("MapList"), not_(has("SetMap")),
+                   not_(eq(has("MaxList"), has("MinList"))),
+                   cue_at(0, "MaxList", "MinList"),
+                   eq(has("Abs"), cue_at(1, "Abs")))
+    shape = {"type": "Let", "name": "operators", "value": names,
+             "body": and_(not_(eq(has("SumList"), has("ProdList"))),
+                          {"type": "Or", "items": [distinct, grouped]})}
+    outside = ["AVERAGE", "MEAN", "DIFFERENCE", "SUBTRACT", "DIVIDE", "QUOTIENT",
+               "SQUARE", "SQUARES", "SQUARED", "ROOT", "MODULO",
+               "ODD", "EVEN", "NEGATIVE", "POSITIVE",
+               "FIRST", "LAST", "EXCEPT", "EXCLUDING", "IF", "WHEN", "INDEX",
+               "POSITION", "ONCE", "FREQUENCY", "REPEATED", "SUBARRAY", "SUBSEQUENCE"]
+    return {
+        "name": "ps_compose_collection_operators",
+        "area": "program_synthesis", "latency_class": "background",
+        "match": [["agent", "received", "message"]],
+        "where": and_(
+            eq(A("message", "ps_write_request"), L(1)),
+            not_(eq(A("message", "ps_operator_shape_selected"), L(1))),
+            eq(A("message", "ps_enum_ops"), L(None)),
+            eq(count(eligible_shapes()), L(0)),
+            not_(exists(A("message", "ps_surface_tokens"), "word",
+                        in_(V("word"), L(outside)))),
+            shape,
+        ),
+        "effects": [
+            ["set_attr", "message", "ps_enum_ops", term(names)],
+            ["set_attr", "message", "ps_enum_operator_shape", "collection_reduction"],
+            ["set_attr", "message", "ps_enum_composition", "map_reduce"],
+            ["set_attr", "message", "ps_enum_base_constants", term(L([]))],
+            ["set_attr", "message", "ps_operator_shape_selected", 1],
+        ],
+    }
+
 
 def sequence_rules():
     """Keep order-sensitive projections distinct from reductions on values."""
@@ -314,6 +395,20 @@ def manifest():
         })
         local_id += 1
 
+    for name, words in COLLECTION_LEXEMES.items():
+        nodes.append({
+            "local_id": local_id,
+            "type": "SynthesisOperatorLexeme",
+            "attrs": {"name": name, "trigger_tokens": words},
+        })
+        edges.append({
+            "src": {"role": "agent_root"},
+            "type": "has_synthesis_collection_lexeme",
+            "tgt": {"local": local_id},
+            "attrs": {},
+        })
+        local_id += 1
+
     quantity_rule = {
         "name": "ps_ground_held_quantity_lexeme",
         "area": "program_synthesis",
@@ -366,7 +461,7 @@ def manifest():
 
     return {
         "id": "program_synthesis_grounding",
-        "version": "1.2.0",
+        "version": "1.3.0",
         "depends_on": ["program_synthesis"],
         "capability_keys": [
             "synthesis_quantity_grounding",
@@ -397,6 +492,12 @@ def manifest():
             },
             {
                 "src": {"type": "Agent", "var": "s"},
+                "edge_type": "has_synthesis_collection_lexeme",
+                "tgt": {"type": "SynthesisOperatorLexeme", "var": "t"},
+                "provenance": "seed:program_synthesis_grounding:collection-lexeme",
+            },
+            {
+                "src": {"type": "Agent", "var": "s"},
                 "edge_type": "has_synthesis_quantity_lexeme",
                 "tgt": {"type": "SynthesisQuantityLexeme", "var": "t"},
                 "provenance": "seed:program_synthesis_grounding:quantity-lexeme",
@@ -414,7 +515,8 @@ def manifest():
                 "provenance": "seed:program_synthesis_grounding:explicit-quantity",
             },
         ],
-        "rules": [quantity_rule, shape_rule, arithmetic_rule(), *sequence_rules()],
+        "rules": [quantity_rule, shape_rule, arithmetic_rule(), *sequence_rules(),
+                  collection_rule()],
         "reflexes": [],
     }
 

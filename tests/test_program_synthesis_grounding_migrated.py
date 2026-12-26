@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -276,3 +277,109 @@ def test_compound_sequence_queries_do_not_select_simple_projections(phrase):
                              [({"values": [7, 2, 4]}, 2)])
     sub._inner.run_rules(400000)
     assert not sub.node(message)["attrs"].get("ps_enum_ops")
+
+
+@pytest.mark.parametrize("operator, samples, new_input, unseen", [
+    ("Min", [(-2, -2), (5, 5), (22, 7)], 53, 13),
+    ("Max", [(9, 9), (14, 14), (-2, 7)], 1, 5),
+])
+def test_single_answer_cannot_supply_its_own_bound(operator, samples, new_input, unseen):
+    text = "write a function adjust that transforms a number"
+    rows = [({"x": x}, value) for x, value in samples]
+    for evidence in (rows, rows + [rows[-1]]):
+        sub, _, goal, result = solve(text, evidence)
+        assert result["status"] == "gapped"
+        assert result["gap_reason"] == "unconfirmed_output_bound"
+        assert result["program"] is None
+        assert result["enumerate"]["root_operator"] == operator
+        assert result["enumerate"]["literal_operands"] == [7]
+        assert 7 not in result["enumerate"]["supplied_constants"]
+        assert sub.in_neighbours(goal, "about_goal")
+
+    for cue, examples in ((" at seven", rows), (" at 7", rows),
+                          ("", rows + [({"x": new_input}, 7)])):
+        sub, _, _, result = solve(text + cue, examples)
+        assert result["status"] == "accepted"
+        assert result["enumerate"]["root_operator"] == operator
+        assert eval_accepted(sub, result, {"x": unseen}) == 7
+
+
+@pytest.mark.parametrize(("phrase", "names", "expected"), [
+    ("maximum absolute product of the numbers in each pair",
+     {"MaxList", "Abs", "ProdList", "MapList"},
+     lambda groups: max((abs(x * y) for x, y in groups), default=0)),
+    ("minimum sum of each row", {"MinList", "SumList", "MapList"},
+     lambda groups: min(map(sum, groups), default=0)),
+    ("largest of the group totals", {"MaxList", "SumList", "MapList"},
+     lambda groups: max(map(sum, groups), default=0)),
+    ("least product across the pairs", {"MinList", "ProdList", "MapList"},
+     lambda groups: min((x * y for x, y in groups), default=0)),
+    ("product of the unique numbers in a list", {"SetMap", "ProdList"},
+     lambda xs: math.prod(set(xs))),
+    ("sum of the distinct numbers in a list", {"SetMap", "SumList"},
+     lambda xs: sum(set(xs))),
+])
+def test_collection_operations_survive_ambiguous_positive_examples(phrase, names, expected):
+    from evaluation.repository_coding.synthesis import python_check
+
+    # The training rows alone cannot distinguish taking an absolute value
+    # or removing duplicates. Both requirements come from the request.
+    if "MapList" in names:
+        train = [[(2, 3), (3, 4)], [(3, 8), (1, 2)], [(1, 1), (2, 9)]]
+        probes = [[(-2, 3), (1, 4)], [(3, -4), (2, -5)], [(0, -2)], []]
+    else:
+        train = [[2, 3], [4, 5, 6], [1, 3, 4]]
+        probes = [[2, 3, 2], [-5, -3, -3, 2], [0, 0], [1, 1, 1], []]
+    sub, _, goal, result = solve(
+        "Write a function combine that returns the " + phrase,
+        [({"data": xs}, expected(xs)) for xs in train])
+    assert result["status"] == "accepted"
+    assert result["enumerate"]["operator_shape"] == "collection_reduction"
+    assert set(result["enumerate"]["ops"]) == names
+    assert sub.node(goal)["attrs"]["ps_enum_composition"] == "map_reduce"
+    assert result["enumerate"]["tested"] == 1
+    for xs in probes:
+        assert eval_accepted(sub, result, {"data": xs}) == expected(xs)
+    assert python_check(sub, result, [
+        {"inputs": {"data": xs}, "expected": expected(xs)} for xs in probes
+    ]) == "passed"
+
+
+@pytest.mark.parametrize(("phrase", "values"), [
+    ("sum and product of unique numbers", [1, 2, 3]),
+    ("sum of unique positive numbers", [-2, 3]),
+    ("sum of squares of distinct values", [2, 3]),
+    ("sum of numbers appearing once", [2, 2, 3]),
+    ("sum of distinct numbers", [True, 2]),
+    ("maximum and minimum sum of each row", [[1, 2]]),
+    ("sum of the minimum in each row", [[1, 2]]),
+    ("maximum sum of absolute values in each row", [[1, -2]]),
+    ("maximum product of each pair", [[1, "2"]]),
+    ("maximum product of each pair", [1, 2, 3]),
+])
+def test_unsupported_requests_keep_their_existing_grammar(phrase, values):
+    sub, agent = boot()
+    message = ps.ingest_spec(sub, agent, "Write a function combine that returns the " + phrase,
+                             [({"data": values}, 3)])
+    sub._inner.run_rules(400000)
+    assert not sub.node(message)["attrs"].get("ps_enum_composition")
+
+
+def test_explicit_inventory_precedes_collection_composition():
+    sub, agent = boot()
+    message = ps.ingest_spec(
+        sub, agent, "Write a function combine that sums distinct numbers.",
+        [({"data": [1, 2, 3]}, 6)])
+    sub.set_attr(message, "ps_enum_ops", ["SumList"])
+    sub._inner.run_rules(400000)
+    assert list(sub.node(message)["attrs"]["ps_enum_ops"]) == ["SumList"]
+    assert not sub.node(message)["attrs"].get("ps_enum_composition")
+
+
+def test_a_contradictory_example_cannot_remove_the_distinctness_requirement():
+    _, _, _, result = solve(
+        "Write a function combine that returns the product of distinct numbers.",
+        [({"xs": [1, 2, 2]}, 4), ({"xs": [2, 3, 2]}, 12)])
+    assert result["status"] == "gapped"
+    assert result["program"] is None
+    assert result["enumerate"]["operator_shape"] == "collection_reduction"

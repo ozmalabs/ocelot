@@ -105,19 +105,8 @@ def _emit_avatar_motion(agent, game, prev_grid, now_grid, dr, dc, max_slide=14) 
 
 
 def _cell_index(agent):
-    """(row,col) -> Cell node AND id -> Cell node, built ONCE (the grid is static) — mechanical perception
-    indexes so the avatar-cell / slide-neighbour / reached-cell lookups are O(1), keeping the nav in µs."""
-    idx = getattr(agent, "_cellidx", None)
-    if idx is None:
-        idx = {}; byid = {}
-        S = agent.s
-        for c in S.nodes("WorldInstance"):
-            a = S.node(c)["attrs"]
-            if a.get("world_type") == "Cell":
-                idx[(int(a["row"]), int(a["col"]))] = c
-                byid[int(str(c).lstrip("#"))] = c
-        agent._cellidx = idx; agent._cellbyid = byid
-    return idx
+    """Use the same stable board positions as the visual tracker."""
+    return agent.grid_cell_index()
 
 
 def _avatar_cell(agent, acy, acx, ground):
@@ -166,9 +155,11 @@ def _avatar_footprint(agent, acy, acx):
 
 
 def _wall_values(agent, ground, av_val):
-    """The world's BARRIER values: the play border (corner cell) + the dominant structural value (most
-    common value that is neither floor nor the avatar's own value). Everything else (floor, features,
-    the avatar's body) is walkable. Mechanical perception of which values block, derived not hardcoded."""
+    """Estimate barriers from the corner and the most common structural value.
+
+    A board can have an open perimeter. The native flood checks grid bounds
+    independently of the colour of the cells along its edge.
+    """
     import numpy as np
     g = np.asarray(agent._last_grid)
     border = int(g[0, 0])
@@ -176,20 +167,15 @@ def _wall_values(agent, ground, av_val):
     cand = {int(v): int(c) for v, c in zip(vals, cnts) if int(v) not in (ground, av_val, border)}
     wall = max(cand, key=cand.get) if cand else border
     walls = {border, wall}
-    # FLOOR IS THE SURFACE I STAND ON, NOT THE COMMON COLOUR (prediction_minus_observation: predicted floor =
-    # most-common, observed = the colour under my body; the error corrects it). When the avatar's surface
-    # (the ring its body sits in, measured in spatial_sense) is NOT the global mode `ground`, the common colour
-    # is the VOID, not the floor: make it a wall and free the surface. When surface == ground (ordinary
-    # floor-games), this is skipped and the heuristic is unchanged.
-    surface = getattr(agent, "_spatial", {}).get("surface_val") if hasattr(agent, "_spatial") else None
-    if surface is not None and int(surface) != ground:
+    spatial = getattr(agent, "_spatial", {})
+    surface = spatial.get("surface_val")
+    floor = ground if surface is None else int(surface)
+    if floor != ground:
         walls.add(ground)
-        walls.discard(int(surface))
-    # LEARN PASSABILITY FROM MOTION (prediction_minus_observation): any value the avatar has demonstrably
-    # moved THROUGH is passable, however the static heuristic guessed — the observation corrects the guess.
-    # The border always blocks (never walk off the world).
-    learned = getattr(agent, "_spatial", {}).get("passable_vals", set()) if hasattr(agent, "_spatial") else set()
-    walls = (walls - {int(v) for v in learned}) | {border}
+    # Preserve the measured surface, avatar footprint and observed movement
+    # even when one of those values occurs in the top-left corner.
+    walls.difference_update((floor, av_val))
+    walls.difference_update(int(v) for v in spatial.get("passable_vals", ()))
     return sorted(walls)
 
 
@@ -283,8 +269,7 @@ def _understanding(agent) -> dict:
     g = next((S.node(n)["attrs"] for n in S.nodes("WorldInstance")
               if S.node(n)["attrs"].get("world_type") == "Game"), {})
     ground = g.get("ground")
-    cells = [S.node(c)["attrs"] for c in S.nodes("WorldInstance")
-             if S.node(c)["attrs"].get("world_type") == "Cell"]
+    cells = [S.node(c)["attrs"] for c in _cell_index(agent).values()]
     floor = [a for a in cells if a.get("value") == ground]
     slide = next((S.node(m)["attrs"].get("slide") for m in S.nodes("AvatarMotion")), None)
     return {"has_avatar": av is not None,
@@ -460,6 +445,43 @@ def setup_describe(agent, prod) -> dict:
     return describe_ctx
 
 
+def _prepare_navigation(agent, game, nav_repr):
+    """Begin an episode with one set of controls and no previous frame.
+
+    The adapter may already hold a board from another episode or a saved
+    trial. Keep its map and learned observations. Discard the transient
+    markers whose expiry was tracked by the previous frame loop.
+    """
+    S, I = agent.s, agent.inner
+    transient = ("is_avatar_cell", "near_mover", *_BLK.values())
+    for cell in _cell_index(agent).values():
+        attrs = S.node(cell)["attrs"]
+        for key in transient:
+            if attrs.get(key):
+                I.set_attr(cell, key, 0.0)
+    I.set_attr(game, "nav_repr", nav_repr)
+    for old in list(I.neighbours(game, "at_config")):
+        I.remove_edge_unchecked(game, "at_config", old)
+    controls = {}
+    for node in list(I.neighbours(game, "ms_aff")):
+        name = S.node(node)["attrs"].get("name")
+        if name in controls:
+            I.remove_edge_unchecked(game, "ms_aff", node)
+        else:
+            controls[name] = node
+    for order, name in enumerate(("Up", "Down", "Left", "Right")):
+        if name not in controls:
+            controls[name] = S.add_node("MSAff", {"name": name, "order": float(order)})
+            I.add_edge_unchecked(game, "ms_aff", controls[name])
+    configs = {}
+    for config in I.neighbours(game, "ms_config"):
+        attrs = S.node(config)["attrs"]
+        configs[attrs["r"], attrs["c"]] = config
+        for tried in list(I.neighbours(config, "tried")):
+            I.remove_edge_unchecked(config, "tried", tried)
+    return controls, configs
+
+
 def run_episode(agent, world, n_actions: int, nav_repr: str = "cells",
                  prod=None, describe_ctx=None, on_frame=None) -> dict:
     """Play `world` for up to `n_actions` turns with the seed-booted `agent` driving every
@@ -486,15 +508,8 @@ def run_episode(agent, world, n_actions: int, nav_repr: str = "cells",
     # move-space scaffold the host WRITES (mechanical adapt): affordance nodes + a config-node cache. The
     # tick-fired ms_choose_expand rule reads these during the agent's run_rules; the host never decides.
     _msg = _game_node(agent)
-    if nav_repr == "quanta" and _msg is not None:
-        # QUANTA MODE (FLOOD_DESIGN Part C): the mode is DATA on the game node; the qf_* rules
-        # guard on it and the legacy hop starves naturally (no `_dist` is ever written).
-        agent.inner.set_attr(_msg, "nav_repr", "quanta")
-    ms_aff = {}
-    for _k, _nm in enumerate(("Up", "Down", "Left", "Right")):
-        _an = agent.s.add_node("MSAff", {"name": _nm, "order": float(_k)})
-        agent.inner.add_edge_unchecked(_msg, "ms_aff", _an); ms_aff[_nm] = _an
-    cfg_by_pos = {}; tried_set = set()
+    ms_aff, cfg_by_pos = _prepare_navigation(agent, _msg, nav_repr)
+    tried_set = set()
     steps = 0
     prev_grid = None
     last_disp = (0, 0)
@@ -536,16 +551,14 @@ def run_episode(agent, world, n_actions: int, nav_repr: str = "cells",
             cur_cfg = cfg_by_pos.get(cur_pos)
             if cur_cfg is None:
                 cur_cfg = S.add_node("Config", {"r": float(cur_pos[0]), "c": float(cur_pos[1])})
+                I.add_edge_unchecked(game, "ms_config", cur_cfg)
                 cfg_by_pos[cur_pos] = cur_cfg
             for _old in list(I.neighbours(game, "at_config")):
                 I.remove_edge_unchecked(game, "at_config", _old)
             I.add_edge_unchecked(game, "at_config", cur_cfg)
             if prev_av_pos is not None and last_action is not None and (prev_av_pos, last_action) not in tried_set:
                 tried_set.add((prev_av_pos, last_action))
-                _pcfg = cfg_by_pos.get(prev_av_pos)
-                if _pcfg is None:
-                    _pcfg = S.add_node("Config", {"r": float(prev_av_pos[0]), "c": float(prev_av_pos[1])})
-                    cfg_by_pos[prev_av_pos] = _pcfg
+                _pcfg = cfg_by_pos[prev_av_pos]
                 if last_action in ms_aff:
                     I.add_edge_unchecked(_pcfg, "tried", ms_aff[last_action])
             stuck_now = prev_av_pos is not None and cur_pos == prev_av_pos and last_disp != (0, 0)
@@ -700,7 +713,7 @@ def run_episode(agent, world, n_actions: int, nav_repr: str = "cells",
             print("\n  [ASKED THE ENTITY: what are you doing, and why?]")
             for ln in final_goal:
                 print(f"    🗣  {ln}")
-    return {"frames": i + 1, "score": ctx.get("score", 0),
+    return {"frames": steps, "score": ctx.get("score", 0),
             "won": bool(ctx.get("won")), "over": bool(ctx.get("over"))}
 
 

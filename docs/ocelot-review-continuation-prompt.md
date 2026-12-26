@@ -1,4 +1,4 @@
-# Ocelot handoff, 26 December 2026
+# Ocelot handoff, 27 December 2026
 
 **Current status** — Ocelot can repeat supervised edits across all five
 repositories. With 55 worked lessons it made all ten requested changes
@@ -7,6 +7,35 @@ The next challenge is to infer a missing step from an observed failure
 with less code from the instructor. See the [coding guide](ocelot-coding-ability.md)
 for examples and the [research review](ocelot-coding-research.md) for
 ways to tell whether an edit did useful work.
+
+## Most recent review
+
+The [component review](ocelot-utilisation-review.md) covers the work from
+`7168d93e` through `b8109971`. The profile and editor replays used `a28298a5`.
+Read the [verification record](../evaluation/ocelot_utilisation/README.md)
+before interpreting any totals. The coding suite passed 731 Python checks
+and 117 native editor checks. The separate engine run passed 945 unit and
+23 integration tests. All nine measured profile and loading paths passed.
+The wider synthesis sweep still has historical disagreements. Source and
+binary comparisons and a story report remain open. Four speech-act readings
+differ with the optional English files present. More differ without them.
+
+- All 13 commit subjects needed clarification. Ten of the first 11
+  instructed proposals were recovered without naming files. The last
+  needed a workflow name. Later guided changes recovered the SDK cache
+  peak and the Android workflow path lists. The current build reproduced
+  the checked outputs of all three [repository trials](../evaluation/ocelot_utilisation/README.md#coding-trials).
+- The comparison in [function synthesis](ocelot-utilisation-review.md#function-synthesis)
+  held 91/125 synthetic passes, including executed Python. It moved
+  the MBPP test split from 89 to 90 passes out of 257, preserving all
+  earlier passes. The explicit collection operators also passed 2,031
+  extra signed and duplicate-input probes on three inspected tasks.
+- Substrate Studio now seeds and edits the graph in the selected engine.
+  The [browser and Ozagia checks](../evaluation/ocelot_utilisation/README.md#webassembly-consumers)
+  cover main and worker graphs, browser controls and native findings.
+- The next independent test needs fresh tickets, predeclared checks,
+  a recorded budget for guidance and an independent author. The current
+  evidence supports reviewed changes and reuse of lessons.
 
 ## Repository coding pilot
 
@@ -156,8 +185,8 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
    no new failures and an overall developer time saving. That last
    measure has no human observations yet.
 
-The last pinned tips are `79a23f6c` for OzmaOS, `2cbd663d` for the SDK,
-`ef19787c` for Ozma, `834a5dec` for Studio and `bf25ddf6` for Ozagia.
+The latest reviewed tips are `79a23f6c` for OzmaOS, `0c60e23c` for the SDK,
+`c10d1d44` for Ozma, `834a5dec` for Studio and `bf25ddf6` for Ozagia.
 The Ozma working branch has local-only work and an edited lockfile.
 Use the fetched history for that repository. Nothing in the pilot
 authorizes live execution or a change to the autonomous worker rollout.

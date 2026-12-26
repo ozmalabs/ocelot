@@ -47,7 +47,7 @@ def _mk_cr(a, edge, **attrs):
 
 def _tick(a, n=8):
     for _ in range(n):
-        a.s.tick()
+        a.s.tick_graph_then_struct()
 
 
 # ---------------------------------------------------------------------------
@@ -141,7 +141,7 @@ def main() -> int:
     print()
     print("=" * 100)
     print(f"  {'PASS' if all_ok else 'FAIL'} -- every migrated composer/branch minted its expected rule(s) "
-          f"purely from a graph-resident meta-rule (ComposeRequest -> tick() -> export_rules()), zero Python "
+          f"purely from a graph-resident meta-rule (ComposeRequest -> tick_graph_then_struct() -> export_rules()), zero Python "
           f"authoring at request time.")
     print("=" * 100)
     return 0 if all_ok else 1

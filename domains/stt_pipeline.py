@@ -26,8 +26,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable
 
-import json as _json
-import pathlib as _pathlib
 
 import numpy as np
 
@@ -36,18 +34,6 @@ from .categorical_perception import attach_categorical_perception
 from .cochlear_nucleus import attach_default_pipeline as attach_cochlear
 from .lexical_access import attach_lexical_access
 from .sonority_valley import attach_sonority_valley
-
-
-_SEED_DIR = _pathlib.Path(__file__).resolve().parent.parent / "seeds"
-
-
-def _manifest_for(seed_id: str) -> dict:
-    """Read the captured seed manifest seeds/<id>.json. Pure file I/O
-    (world-adapter work) — the Rust runtime's
-    ``Substrate.load_seed_manifest`` does the graph mutation. Replaces
-    the old ``substrate.seed_loader.manifest_for`` so the live STT path
-    no longer imports the legacy Python substrate."""
-    return _json.loads((_SEED_DIR / f"{seed_id}.json").read_text())
 
 
 def _rust(sub):
@@ -253,29 +239,41 @@ class STTPipeline:
 
     def __init__(self, params: STTParams | None = None) -> None:
         self.params = params or STTParams()
-        # Per-substrate cache of the shared audio-pipeline ops.
-        # Keyed by id(substrate); populated on first _build_stream
-        # call. After that, per-stream setup is just mint an
-        # AudioStream + wire has_pipeline_entry edges to the cached
-        # gammatone ops. The pipeline ops themselves are shared
-        # across every stream the substrate sees.
-        self._pipeline_cache: dict = {}
 
-    def attach(self, sub) -> None:
-        """Load the seeds the STT pipeline needs. Idempotent."""
-        for seed_id in (
+    def attach(self, sub, *, agent=None) -> None:
+        """Install the bounded speech provider set once per graph."""
+        from substrate.boot_core import ensure_native_seeds
+
+        owners = [n for n in sub.nodes("Agent") if not sub.node(n)["attrs"].get("is_class")]
+        if agent is None:
+            if len(owners) > 1:
+                raise ValueError("specify the agent that owns the speech pipeline")
+            agent = next(iter(owners), None)
+        elif agent not in owners:
+            raise ValueError("unknown speech pipeline owner")
+        seeds = (
             "audio", "cochlear_nucleus", "inferior_colliculus",
             "auditory_cortex", "categorical_perception",
             "sonority_valley", "speech", "lexical_access",
             "tunable_parameter", "reconsider",
             "compositional_chunking", "speech_bootstrap",
-        ):
-            try:
-                sub.load_seed_manifest(_manifest_for(seed_id))
-            except Exception:
-                # Already loaded; the seed loader raises on dup
-                # productions, which is fine.
-                pass
+        )
+        added = ensure_native_seeds(sub, agent, seeds, include_dependencies=False)
+        if agent is None and len(added) < len(seeds):
+            # A bare graph_from_dict restores a standalone reader's Seed
+            # markers but not its grammar. WorldAdapter checkpoints restore
+            # their own grammar and must keep any deliberate edits.
+            from substrate.seed_loader import raw_manifest_for
+            native = _rust(sub)
+            held = native.grammar_to_json()["productions"]
+            for seed in seeds:
+                if seed in added:
+                    continue
+                for rule in raw_manifest_for(seed).get("productions", ()):
+                    production = {"where": None, "weight": None, **rule}
+                    if production not in held:
+                        native.add_production_no_mirror(production)
+                        held.append(production)
         # Mint the speech-concept vocabulary + tag existing
         # instance nodes with is_a edges. Idempotent; safe to call
         # every attach.
@@ -283,42 +281,25 @@ class STTPipeline:
         bootstrap_speech_concepts(sub)
 
     def _ensure_audio_pipeline(self, sub) -> dict:
-        """Build the shared audio pipeline ops once per substrate.
-        Subsequent calls return the cached entry — O(1) instead of
-        the O(total_ops) walk attach_* would do per ingest. After
-        this returns, each per-stream call just mints an AudioStream
-        and adds has_pipeline_entry edges to the cached gammatone
-        ops.
+        """Read the current graph's shared pipeline or install it on first use.
 
-        The pipeline ops are graph data; the cache here is just a
-        Python-side reference to skip re-iterating Operation nodes.
+        The template index works after restore. Only the operations connected
+        to that template belong to this pipeline, even when other audio
+        experiments have installed their own filter banks.
         """
-        key = id(sub)
-        if key in self._pipeline_cache:
-            return self._pipeline_cache[key]
         p = self.params
-        # Persistence path: if the substrate was loaded from a
-        # saved session, the audio pipeline ops already exist in
-        # the graph (along with a template AudioStream marked
-        # `_pipeline_template: True`). Detect that and rebuild the
-        # cache pointing at the existing ops — minting fresh ops
-        # would duplicate every gammatone / patch_evaluate node
-        # and break trajectory channel-count consistency for the
-        # saved AcousticSigns.
-        existing_template = None
-        for s in sub.nodes("AudioStream"):
-            if sub.node(s)["attrs"].get("_pipeline_template"):
-                existing_template = s
-                break
-        if existing_template is not None:
-            existing_gammatones = []
-            for op in sub.nodes("Operation"):
-                a = sub.node(op)["attrs"]
-                if a.get("kind") == "gammatone":
-                    existing_gammatones.append(op)
-            entry = {"gammatone_ops": existing_gammatones}
-            self._pipeline_cache[key] = entry
-            return entry
+        inner = _rust(sub)
+        if not inner.has_attr_index("AudioStream", "_pipeline_template"):
+            inner.declare_attr_index("AudioStream", "_pipeline_template")
+        templates = inner.nodes_where("AudioStream", "_pipeline_template", True)
+        if len(templates) > 1:
+            raise ValueError("ambiguous speech pipeline templates")
+        if templates:
+            template = templates[0]
+            ops = list(inner.neighbours(template, "has_pipeline_entry"))
+            if not ops or any(sub.node(n)["attrs"].get("kind") != "gammatone" for n in ops):
+                raise ValueError("invalid speech pipeline entry")
+            return {"gammatone_ops": ops}
         # Fresh-substrate path: mint the pipeline from scratch.
         template = sub.add_node("AudioStream", {
             "codec": "raw_pcm",
@@ -372,11 +353,7 @@ class STTPipeline:
                           float(p.gap_threshold_ms))
             sub.set_attr(op, "distance_threshold",
                           float(p.la_distance_threshold))
-        entry = {
-            "gammatone_ops": cochlear["gammatone_ops"],
-        }
-        self._pipeline_cache[key] = entry
-        return entry
+        return {"gammatone_ops": cochlear["gammatone_ops"]}
 
     def _build_stream(self, sub):
         """Mint an AudioStream + wire its has_pipeline_entry edges to

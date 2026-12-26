@@ -11,6 +11,39 @@ import os
 from substrate.boot_core import CORE_SEEDS
 
 
+# The daemon and the interactive demo use the same small chat closure.
+CHAT_SEEDS = (
+    "relations", "intent", "conversation", "discourse", "conversation_reply",
+    "reference_resolution", "language_foundation", "lang_production",
+    "communication_concepts", "grounding",
+    "communication_social_reply", "communication_standalone_assertion_reply",
+    "communication_correction_reply",
+)
+EMBODIED_SEEDS = (
+    "embodied_motor_bootstrap", "embodied_instruction_goal", "comprehend_instruction",
+    "learned_lexicon", "energy_ledger", "surprise_promotion", "imagination_trace_retention",
+)
+
+
+def boot_chat(seeds=CHAT_SEEDS):
+    """Build the small chat profile and fail visibly on an incomplete install."""
+    from substrate.boot_all import install_seed_capkeys
+    from substrate.boot_core import _manifest
+    from substrate.seed_installation import agent_installs
+    from substrate.world_adapter import WorldAdapter
+
+    adapter = WorldAdapter(seeds=(*CORE_SEEDS, *seeds))
+    try:
+        adapter.install_register_lexicon()
+        install_seed_capkeys(adapter, (
+            (sid, data) for sid in agent_installs(adapter.s, adapter.agent)
+            if (data := _manifest(sid)).get("capability_keys")))
+    except Exception:
+        adapter.close()
+        raise
+    return adapter
+
+
 # Anchors used by the current eight-event conversational production profile.
 # `CORE_SEEDS` is included by the helper; these IDs name the communication,
 # comprehension, grounding, repair, and self-model faculties exercised by that
@@ -20,6 +53,7 @@ CONVERSATION_SEED_ANCHORS = frozenset({
     "communication_causal_retrieval",
     "communication_causal_identity_binding",
     "communication_causal_evidence_promotion",
+    "communication_concepts",
     "communication_correction_reply",
     "communication_intent_arbitration",
     "communication_reported_content_recall",
@@ -146,6 +180,7 @@ CONVERSATION_RUNTIME_MODULES = (
     "domains.conversation_action",
     "domains.conversation_deliberation",
     "domains.dataset_root",
+    "domains.dialogue_relation_learning",
     "domains.discourse_state",
     "domains.earned_augmentation",
     "domains.fetch_dispatch",
@@ -164,7 +199,12 @@ CONVERSATION_RUNTIME_MODULES = (
     "domains.language_world",
     "domains.language_faculty_ops",
     "domains.learning_safety",
+    "domains.local_cue_category_learning",
+    "domains.local_lesson_learning",
+    "domains.local_relation_learning",
+    "domains.local_role_scope_learning",
     "domains.many_settings_recognizer",
+    "domains.meta_shape",
     "domains.morphology_reference",
     "domains.native_fusion",
     "domains.omniglot_world",
@@ -178,6 +218,7 @@ CONVERSATION_RUNTIME_MODULES = (
     "domains.runtime_design",
     "domains.scattering_feature",
     "domains.seed_registry",
+    "domains.self_account",
     "domains.self_extend",
     "domains.self_extend_rust",
     "domains.self_modification",
@@ -187,10 +228,14 @@ CONVERSATION_RUNTIME_MODULES = (
     "domains.shape_tube",
     "domains.system_model",
     "domains.teach",
+    "domains.teacher_construction_replay",
+    "domains.tom_meta_shape",
     "domains.topic_grounding",
     "domains.upload_text_read",
+    "domains.vocabulary_base",
     "domains.wiktionary_reference",
     "domains.wordnet_membership",
+    "domains.wordnet_table",
     "domains.wordplay",
 )
 
@@ -242,6 +287,12 @@ def load_conversation_seed_profile(agent, seed_dir=None, *, content_keys=(),
     )
     if report.get("selection_complete") and not report.get("failed"):
         report["runtime_modules_warmed"] = list(_prewarm_conversation_runtime())
+        from domains import vocabulary_base
+        from domains.situation_conversation import warm_observation_resources
+        from domains.wordnet_membership import warm_index
+        vocabulary_base.warm_index(agent)
+        report["wordnet_index_ready"] = warm_index()
+        report["situation_resources"] = warm_observation_resources(agent)
         resolution = (report.get("selection") or {}).get(
             "content_candidate_resolution") or {}
         graph_provider_seed_ids_by_ref = {}

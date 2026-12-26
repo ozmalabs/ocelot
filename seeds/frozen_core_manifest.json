@@ -1,4 +1,5 @@
 {
+ "self_load_only": true,
  "_comment": "NOT a loadable seed manifest (no `id`/`rules`/`nodes` the seed loader would install). This is the DECLARATIVE, inspectable pin of the agent's frozen core -- the small, non-negotiable set no self-modification mutation grammar may reach or rewrite. domains/frozen_core.py cross-checks every field here against the LIVE Python constants it names (boot_core.CORE_SEEDS, boot_all._FROZEN_SEED_IDS, proposal_install.ALLOWED_INSTALL_FILES, auto_approve.DEFAULTS) on every call to frozen_core_set(); a mismatch is reported as manifest_drift, never silently ignored. Edit this file only alongside the source it pins -- it exists so the invariant is inspectable as DATA, not buried in five different Python modules.",
  "frozen_drives": [
   {
@@ -36,6 +37,7 @@
   "relation_vocabulary",
   "repair_escalation",
   "self_change_reasoning",
+  "program_self_modification",
   "self_design_axis",
   "self_monitoring",
   "self_repair",
@@ -43,8 +45,9 @@
   "clause_synthesis",
   "theorem_core"
  ],
- "frozen_seed_ids_source": "substrate/boot_all.py:_FROZEN_SEED_IDS -- the conservative denylist SeedSummary.skippable is derived from (skippable = seed_id not in this set). Grouped: (1) boot_core.CORE_SEEDS -- foundational cognition; (2) the self-experiment/composer machinery's OWN dependencies (relation_vocabulary/composer_dispatch/shape_decode_loop/self_design_axis/math_capability_shapes) -- a bootstrapping hazard to ablate; (3) autonomy -- the understand Drive.",
+ "frozen_seed_ids_source": "substrate/boot_all.py:_FROZEN_SEED_IDS protects these seeds wherever loaded. SeedSummary.skippable and skip enforcement also protect their transitive dependencies.",
  "frozen_seed_ids_closed_by_dependency": [
+  "cognitive_pareto",
   "conversation",
   "discourse",
   "enact",
@@ -52,15 +55,16 @@
   "impasse_escalation",
   "investigation_loop",
   "investigation_teacher",
+  "metacognitive_learning",
+  "program_synthesis",
   "psychology",
   "relations",
   "speech_capability"
  ],
- "frozen_seed_ids_closed_by_dependency_source": "domains/frozen_core.py:frozen_seed_ids_closed() -- the DEPENDENCY-CLOSED frozen set: frozen_seed_ids unioned with the transitive depends_on closure of every id in it, computed via the real ReachableFrom Term (same mechanism seed_dependency_closure uses -- see tests/test_frozen_core_invariant.py section 2). seeds/autonomy.json declares depends_on: ['enact', 'discourse'], neither of which was itself in frozen_seed_ids, so both were legal skip_seeds picks before this fix -- now frozen-BY-CLOSURE. No other frozen seed's dependency closure reaches outside frozen_seed_ids (enact and discourse themselves declare no further depends_on, so the closure is exactly these two, computed not hand-picked). substrate.boot_all.load_all_seeds refuses a skip naming ANY id in frozen_seed_ids_closed(), not just the raw frozen_seed_ids -- this is what closes known_gaps[0] below.",
+ "frozen_seed_ids_closed_by_dependency_source": "domains/frozen_core.py computes these additional protected dependencies via ReachableFrom. They include the dependencies of autonomy, intent and program_self_modification.",
  "core_seed_ids": [
- "decision_core",
+  "decision_core",
   "affective_state_core",
-  "dual_process_core",
   "episodic_working_memory_core",
   "adaptive_control_core",
   "generative_world_model",
@@ -76,7 +80,7 @@
   "reflex_core",
   "theorem_core"
  ],
- "core_seed_ids_source": "substrate/boot_core.py:CORE_SEEDS -- the base admissibility grammar every agent depends on (every agent boots these, seed set or not).",
+ "core_seed_ids_source": "substrate/boot_core.py:CORE_SEEDS defines the default boot. Dual process is optional and remains protected whenever installed.",
  "allowed_install_files": [
   "term.rs",
   "jsonio.rs",

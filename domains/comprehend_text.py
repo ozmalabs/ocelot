@@ -259,8 +259,13 @@ def _detect_reflexive_rule(agent: Any, gaps: list[dict]) -> Optional[str]:
     candidates = [surf for surf in candidates if len(surf) >= 3]
     try:
         index = getattr(agent, "_rule_summary_lookup_index", None)
-        if not isinstance(index, dict):
+        # A reader can extend and refresh the substrate without holding
+        # this adapter, leaving an earlier exact-query snapshot behind.
+        native = getattr(substrate, "_inner", substrate)
+        count = native.rule_count() if hasattr(native, "rule_count") else None
+        if not isinstance(index, dict) or index.get("rule_count") != count:
             index = _self_model._build_rule_summary_exact_index(substrate)
+            index["rule_count"] = count
             try:
                 setattr(agent, "_rule_summary_lookup_index", index)
             except Exception:
@@ -299,6 +304,12 @@ def _capture_meta_arg(entry: dict, text: str) -> Optional[str]:
 
 def _first_element(frame: dict) -> Optional[dict]:
     els = frame.get("elements") or []
+    # A coordinating lead and adverb precede the next clause. The native
+    # kind rules need that clause's head, including in the signal-only path.
+    if (len(els) >= 3 and els[0]["pos"] == "conjunction"
+            and els[1]["pos"] == "adv" and els[2]["pos"] == "verb"
+            and _clean_action_surface(els[0]).casefold() in _cg._COORDINATORS):
+        return els[2]
     return els[0] if els else None
 
 
@@ -681,6 +692,22 @@ def _clean_action_surface(element: dict) -> str:
     return str((element or {}).get("surface") or "").strip(" \t\r\n.,;:?!'\"“”‘’")
 
 
+def _paired_nominal_reading(elements, predicate_index, connector):
+    """Recognise a final coordinated gerund in the direct argument slot.
+
+    A dictionary verb reading of an -ing form does not license a second
+    imperative. Require a nominal reading on both sides of the conjunction.
+    """
+    if connector != len(elements) - 2 or connector < predicate_index + 2:
+        return False
+    left, right = elements[connector - 1], elements[connector + 1]
+    if (not _clean_action_surface(right).casefold().endswith("ing")
+            or any(word.get("role") not in {"content", "gap"} for word in (left, right))):
+        return False
+    return all(word.get("pos") in {"noun", "name"} or "noun" in _cg._clause_slot_readings(word)
+               for word in (left, right))
+
+
 def _action_argument_analysis(elements: list, first_index: int,
                               predicate_indices: list,
                               rel: dict | None = None) -> dict:
@@ -877,8 +904,25 @@ def _action_argument_analysis(elements: list, first_index: int,
     }
 
 
+def _inline_source(agent: Any, text: str) -> Optional[str]:
+    """Read the source witness from a native task over this turn alone."""
+    if ":" not in text:
+        return None
+    graph = getattr(agent, "s", agent)
+    native = getattr(graph, "_inner", graph)
+    if not hasattr(native, "evaluate"):
+        return None
+    plan = {"type": "UseTool", "tool": "conversation_task_plan",
+            "args": [{"type": "Lit", "value": text}]}
+    return native.evaluate({
+        "type": "DictGet", "dict": {"type": "FromJsonString", "text": plan},
+        "key": {"type": "Lit", "value": "source_provenance"},
+    }, {})
+
+
 def _language_adapter_evidence(agent: Any, frame: Optional[dict], rel: Optional[dict],
-                               *, kind: str, discourse_scope=None) -> dict[str, Any]:
+                               *, kind: str, discourse_scope=None,
+                               source_text: str = "") -> dict[str, Any]:
     """Emit semantic evidence consumed by graph grounding/arbitration.
 
     This intentionally does not name English concepts or inspect reply text.
@@ -1101,7 +1145,7 @@ def _language_adapter_evidence(agent: Any, frame: Optional[dict], rel: Optional[
                               if first_verb_index is not None else elements)
         for preceding in reversed(preceding_elements):
             if (preceding.get("role") != "function"
-                    or preceding.get("pos") not in {"auxiliary", "aux"}):
+                    or preceding.get("pos") not in {"auxiliary", "aux", "negated_auxiliary"}):
                 continue
             candidate_surface = str(preceding.get("surface") or "").strip(
                 ".,;:?!").lower()
@@ -1380,6 +1424,17 @@ def _language_adapter_evidence(agent: Any, frame: Optional[dict], rel: Optional[
             evidence.update({"deictic_reference": True,
                              "referent_status": "supported" if resolved else "unresolved",
                              "referent_target": locative})
+        elif evidence.get("deictic_reference"):
+            # A demonstrative can introduce its own source. Require the
+            # native reader's actual inline-code witness. A delimiter or a
+            # prior turn alone cannot supply the missing referent.
+            witness = _inline_source(agent, source_text)
+            if witness == "current_turn_inline_code_and_instruction":
+                evidence.update({
+                    "referent_status": "supported",
+                    "resolved_reference_status": "supported",
+                    "resolved_reference_evidence": witness,
+                })
 
     # A declarative self-report can be a knowledge-deficit repair event. The
     # adapter exposes this only when its graph-resident predicate concept has
@@ -1604,11 +1659,18 @@ def _language_adapter_evidence(agent: Any, frame: Optional[dict], rel: Optional[
                         predicate_indices.append(first_verb_index)
                     else:
                         predicate_indices.append(first_content_index)
-            # Coordinate clause boundaries are structural evidence. The first
-            # content element after a conjunction is another action head;
-            # following content remains that clause's target.
+            # Distinguish a second action from coordinated arguments of the
+            # first one. Preserve the original frame for other consumers.
             for i, element in enumerate(elements):
-                if element.get("pos") == "conjunction":
+                if (element.get("pos") == "conjunction"
+                        and _clean_action_surface(element).casefold()
+                        not in _TEMPORAL_CONDITION_CONNECTORS):
+                    if predicate_indices and _paired_nominal_reading(
+                            elements, predicate_indices[-1], i):
+                        elements = list(elements)
+                        for j in (i - 1, i + 1):
+                            elements[j] = dict(elements[j], role="content", pos="noun")
+                        continue
                     following = next((j for j in content_indices if j > i), None)
                     if following is not None and _ir.is_verb_headed(
                             str(elements[following].get("surface") or "")
@@ -2368,7 +2430,7 @@ def _detect_self_process(substrate: Any, text: str) -> Optional[str]:
     if "how" not in toks or not (toks & _SELF_CUES):
         return None
     try:
-        frame = _cg.parse_with_gaps(text, agent)
+        frame = _cg.parse_with_gaps(text, substrate)
     except Exception:
         return None
     if frame.get("focus") != "manner" or _asks_self_structure(frame):
@@ -2776,6 +2838,12 @@ def comprehend_text(agent: Any, text: str, *, kind: Optional[str] = None,
                 # composed?") still falls through to self_organisation below (`_asks_
                 # self_structure`), as do questions a keyword/table hit already scored.
                 verb, self_process = _self_process_verb(frame)
+                if not verb:
+                    # Resolve only the missing surface for this already
+                    # selected reply. Keep the original speech act and intent.
+                    from domains.wiktionary_reference import english_pos_fallback_scope
+                    with english_pos_fallback_scope(missing_slab_only=True):
+                        verb, self_process = _self_process_verb(_cg.parse_with_gaps(text, agent))
                 comp.dispatch = {"path": "honest_self", "verb": verb,
                                   "self_process": self_process,
                                   "strategy": "honest_self_process"}
@@ -2823,7 +2891,7 @@ def comprehend_text(agent: Any, text: str, *, kind: Optional[str] = None,
         comp.relation = rel
         semantic_evidence = _language_adapter_evidence(
             agent, frame, rel, kind="instruction",
-            discourse_scope=discourse_scope)
+            discourse_scope=discourse_scope, source_text=text)
         rule_name = _detect_reflexive_rule(agent, gaps)
         if rule_name:
             # an indirect information request ("Tell me about the rule X") —

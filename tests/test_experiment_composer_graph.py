@@ -89,25 +89,11 @@ from substrate.boot_all import load_all_seeds
 from substrate.rule_ir import rules_semantically_equal
 import domains.reflective_faculty as rf
 
-_CONCLUSIONS_SEED = os.path.join(ROOT, "seeds", "experiment_conclusions.json")
-
 
 @pytest.fixture(autouse=True)
-def _experiment_conclusions_seed_guard():
-    """teach()-in-close_experiment_loop touches this seed file for real (same
-    guard shape tests/test_self_delta.py / tests/test_acting_variant.py /
-    tests/test_adoption.py already use) -- snapshot + restore so this file
-    leaves no residue on a full-suite run."""
-    existed = os.path.exists(_CONCLUSIONS_SEED)
-    before = open(_CONCLUSIONS_SEED).read() if existed else None
-    try:
-        yield
-    finally:
-        if existed:
-            with open(_CONCLUSIONS_SEED, "w") as f:
-                f.write(before)
-        elif os.path.exists(_CONCLUSIONS_SEED):
-            os.unlink(_CONCLUSIONS_SEED)
+def _experiment_conclusions_seed_guard(monkeypatch):
+    """Exercise the live teaching path without writing the shared boot seeds."""
+    monkeypatch.setenv("OZMA_SEED_PERSIST_DISABLED", "1")
 
 
 class _Agent:
@@ -296,6 +282,88 @@ def test_test_alone_structurally_matches_python_oracle():
     assert rules_semantically_equal(graph_rule, oracle_rule)
 
 
+@pytest.mark.parametrize("budget", [0, 1])
+def test_composer_boundary_installs_only_completed_requests(budget):
+    ag = _fresh_agent_with_lexicon()
+    ag.inner.run_rules()
+    tag = "at_budget"
+    name = "judge_experiment_outcome_" + tag
+    trigger = "wants_experiment_judge_rule"
+    exp = ag.s.add_node("Experiment", {"status": "running"})
+    run = ag.s.add_node("Run", {"status": "done", "frames": 5, "score": 1})
+    ag.inner.add_edge_unchecked(exp, "produced", run)
+    result = rf._ground_via_graph_meta(
+        ag, "composer_experiment_graph", trigger, tag, {}, [name], max_ticks=budget)
+    assert (result is not None) == bool(budget)
+    assert len(rf.active_rule_slots(ag.inner, [name])) == budget
+    assert "outcome" not in ag.s.node(exp)["attrs"]
+    if not budget:
+        assert not list(ag.inner.neighbours(ag.agent, trigger))
+    ag.inner.run_rules()
+    assert len(rf.active_rule_slots(ag.inner, [name])) == budget
+    assert ag.s.node(exp)["attrs"].get("outcome") == ("supported" if budget else None)
+
+
+@pytest.mark.parametrize("composer", ["graph", "python"])
+def test_world_request_cannot_be_claimed_by_a_different_author(composer):
+    import jabberwock_daemon as daemon
+
+    ag = _fresh_agent_with_lexicon()
+    wi = ag.s.add_node("WorldInstance", {"world_type": "Game", "name": "navigate"})
+    ag.inner.add_edge_unchecked(ag.agent, "knows", wi)
+    keys = ["change_a", "change_b"]
+    ag.s.add_node("StandingConcern", {"name": keys[0]})
+    heads = ["test", "send"]
+    target = _axis(ag, keys[0], heads)
+    ag.s.set_attr(target, "capability_keys", keys)
+    if composer == "graph":
+        assert rf.ground_concern(ag, keys)["served_by"] == "graph"
+    else:
+        assert rf._compose_experiment_rule(
+            ag, keys, [(p, "X", "Y", "Z") for p in heads])["grounded"]
+    assert daemon._scrub_stale_author_rules(ag) == 0
+    obs = ag.s.add_node("Obs", {})
+    ag.inner.add_edge_unchecked(ag.agent, "observed", obs)
+    for i, (other_keys, preds) in enumerate([
+        (keys[:1], heads), (keys[1:], heads), (["change_a_change_b"], heads),
+        (keys, ["send"]), (keys, ["test"]), (keys, heads + ["replay"]),
+        (["unrelated"], ["observe"]),
+    ]):
+        axis = _axis(ag, "other", preds)
+        ag.s.set_attr(axis, "capability_keys", other_keys)
+        ag.s.set_attr(axis, "description", f"another need {i}")
+        ag.inner.add_edge_unchecked(obs, "minted", axis)
+    ag.inner.run_rules()
+    assert not list(ag.s.nodes("Experiment"))
+
+    ag.s.set_attr(target, "description", "test the proposed change")
+    ag.inner.add_edge_unchecked(obs, "minted", target)
+    ag.inner.run_rules()
+    ag.inner.run_rules()
+    experiments = list(ag.s.nodes("Experiment"))
+    assert len(experiments) == 1
+    assert list(ag.inner.neighbours(target, "tested_by")) == experiments
+    assert ag.s.node(experiments[0])["attrs"]["game"] == "navigate"
+
+
+def test_daemon_only_retains_scoped_replay_authors():
+    import jabberwock_daemon as daemon
+
+    ag = _fresh_agent_with_lexicon()
+    heads = ["test", "send", "replay"]
+    keys = ["a_thread", "a_reply"]
+    rf._compose_experiment_rule(ag, keys, [(h, "X", "Y", "Z") for h in heads])
+    author = next(rule for rule in ag.inner.export_rules()
+                  if rule["name"].startswith("author_experiment_from_residual_"))
+    assert daemon._author_rule_has_axis_guards(author)
+    where = author["where"]
+    for key in keys:
+        stripped = [term for term in where["items"]
+                    if term.get("member", {}).get("value") != key]
+        assert not daemon._author_rule_has_axis_guards(
+            {**author, "where": {**where, "items": stripped}})
+
+
 def test_minted_rule_consumes_a_later_induced_capability_axis():
     """A graph-authored standing consumer tests a later, qualifying live gap.
 
@@ -308,6 +376,16 @@ def test_minted_rule_consumes_a_later_induced_capability_axis():
     _axis(ag, requested, ["test"])
     res = rf.ground_concern(ag, [requested])
     assert res.get("served_by") == "graph"
+    import jabberwock_daemon as daemon
+    assert daemon._scrub_stale_author_rules(ag) == 0
+    author = res["rules"][0]
+    assert daemon._author_rule_has_axis_guards(author)
+    for head in ("send", "replay"):
+        where = author["where"]
+        stripped = [item for item in where["items"]
+                    if item.get("arg", {}).get("member", {}).get("value") != head]
+        assert not daemon._author_rule_has_axis_guards(
+            {**author, "where": {**where, "items": stripped}})
 
     non_qualifying = _axis(ag, "scope_non_qualifying", ["unrelated"])
     ag.s.set_attr(non_qualifying, "is_axis", 0.0)
@@ -315,6 +393,10 @@ def test_minted_rule_consumes_a_later_induced_capability_axis():
     obs = ag.s.add_node("Obs", {})
     ag.inner.add_edge_unchecked(ag.agent, "observed", obs)
     ag.inner.add_edge_unchecked(obs, "minted", non_qualifying)
+    for head in ("send", "replay"):
+        external = _axis(ag, "world_" + head, ["test", head])
+        ag.s.set_attr(external, "description", "reserved for " + head)
+        ag.inner.add_edge_unchecked(obs, "minted", external)
     experiment_ids_before = {str(node) for node in ag.inner.nodes("Experiment")}
     ag.inner.run_rules()
 
@@ -529,6 +611,52 @@ def test_full_combo_gradient_embed_matches_shift_rule_thresholds_oracle():
         f"python reference:\n{json.dumps(python_reference, indent=2)}")
 
 
+def test_graph_mint_uses_policy_and_credits_the_intervention_it_actually_built():
+    from domains.variation_credit_lab import VariationLab
+
+    lab = VariationLab(credit=True)
+    for seed in ("relation_vocabulary", "grid_navigation"):
+        lab.inner.load_seed_manifest(manifest_for(seed), lab.agent)
+    key = lab.concern("performance")
+    heads = ["test", "send", "judge", "gradient", "structure", "flip"]
+    assert lab.pick(key, heads) == "structural_edit"
+    op = next(n for n in lab.s.nodes("VariationOp")
+              if lab.s.node(n)["attrs"]["name"] == "structural_edit")
+    lab.s.set_attr(op, "priority", 999)
+    assert lab.pick(key, heads) == "threshold_shift"
+
+    axis = _axis(lab, key, heads)
+    result = rf.ground_concern(lab, [key])
+    assert result["served_by"] == "graph"
+    assert result["variation_op"] == "threshold_shift"
+    assert result["acting_variant"]["built"] is True
+    assert result["structural_variant"] is None
+    obs = lab.s.add_node("Obs", {})
+    wi = lab.s.add_node("WorldInstance", {"world_type": "Game", "name": "navigate"})
+    lab.s.set_attr(axis, "description", "try shifting a threshold")
+    lab.inner.add_edge_unchecked(lab.agent, "observed", obs)
+    lab.inner.add_edge_unchecked(obs, "minted", axis)
+    lab.inner.add_edge_unchecked(lab.agent, "knows", wi)
+    lab.inner.run_rules()
+    exp, = lab.inner.neighbours(axis, "tested_by")
+    delta, = lab.inner.neighbours(exp, "has_delta")
+    attrs = lab.s.node(delta)["attrs"]
+    assert attrs["concern_key"] == key
+    assert attrs["variation_op"] == "threshold_shift"
+    assert attrs["act_shift"] == 6.0 and "edit_op_kind" not in attrs
+
+    # Feed only a measured result. The judge, credit and next selection
+    # must be produced by the graph without the harness setting a verdict.
+    run = lab.s.add_node("Run", {"status": "done", "frames": 5, "score": -1})
+    lab.s.set_attr(exp, "status", "done")
+    lab.inner.add_edge_unchecked(exp, "produced", run)
+    lab.inner.run_rules()
+    lab.inner.run_rules()
+    assert lab.s.node(exp)["attrs"]["outcome"] == "refuted"
+    assert lab.credits() == {("threshold_shift", "performance"): (1, 0)}
+    assert lab.pick(key, heads) == "structural_edit"
+
+
 def test_full_combo_gradient_abstains_honestly_without_any_acting_rule():
     """No grid_navigation loaded -> no RuleSummary provenance exists -> the
     graph-native Argmax abstains, exactly like `_compose_acting_variant`
@@ -544,6 +672,9 @@ def test_full_combo_gradient_abstains_honestly_without_any_acting_rule():
 
     mint = {r["name"]: r for r in res["rules"]}["author_experiment_from_residual_" + tag]
     delta_attrs = mint["effects"][1][3]
+    assert delta_attrs["variant_abstained"] == 1.0
+    assert delta_attrs["variation_op"] == "threshold_shift"
+    assert "no RuleSummary" in delta_attrs["abstain_wall"]
     # un-fired template representation: Surface-wrapped, but decodes to "[]".
     assert json.loads(_surface_or_str(delta_attrs.get("add_rules"))) == []
     assert json.loads(_surface_or_str(delta_attrs.get("remove_rules"))) == []
@@ -1052,6 +1183,7 @@ _EQUIV_MATRIX = [
     ("embed", ["test", "vary", "send", "judge", "embed"], True),
     ("structure_flip", ["test", "send", "judge", "structure", "gradient", "flip"], True),
     ("structure_swap", ["test", "send", "judge", "structure", "gradient", "swap"], True),
+    ("structure_drop", ["test", "send", "judge", "structure", "gradient", "drop"], True),
     ("structure_guard", ["test", "send", "judge", "structure", "gradient", "guard"], True),
     # --- the residual THIS migration closes: never minted by any exact
     #     per-combo meta-rule before, now graph-native via the flags ---

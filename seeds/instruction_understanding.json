@@ -1,6 +1,6 @@
 {
   "id": "instruction_understanding",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "depends_on": [
     "intent"
   ],
@@ -1276,6 +1276,59 @@
               "value": [
                 "statement",
                 "instruction"
+              ]
+            }
+          },
+          {
+            "type": "Not",
+            "arg": {
+              "type": "And",
+              "items": [
+                {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "message"
+                    },
+                    "key": "comp_kind"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "instruction"
+                  }
+                },
+                {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "message"
+                    },
+                    "key": "sak_kind"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "instruction"
+                  }
+                },
+                {
+                  "type": "Eq",
+                  "a": {
+                    "type": "Attr",
+                    "node": {
+                      "type": "Var",
+                      "name": "message"
+                    },
+                    "key": "sak_first_pos"
+                  },
+                  "b": {
+                    "type": "Lit",
+                    "value": "verb"
+                  }
+                }
               ]
             }
           },

@@ -41,7 +41,7 @@ def main() -> int:
         print(f"  raw frame: {type(grid)}")
 
     # 1) the GRID map — Cell nodes with positions + values (the spatial layout)
-    cells = [c for c in S.nodes("WorldInstance") if S.node(c)["attrs"].get("world_type") == "Cell"]
+    cells = list(a.grid_cell_index().values())
     cvals = Counter(S.node(c)["attrs"].get("value") for c in cells)
     haspos = sum(1 for c in cells if S.node(c)["attrs"].get("row") is not None)
     print(f"\n  CELL map: {len(cells)} cells ({haspos} with row/col); value histogram {dict(cvals)}")

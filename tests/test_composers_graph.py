@@ -93,7 +93,7 @@ def _mk_cr(a, edge, **attrs):
 
 def _tick(a, n=8):
     for _ in range(n):
-        a.s.tick()
+        a.s.tick_graph_then_struct()
 
 
 def _rule_names_live(a):
@@ -495,10 +495,10 @@ def test_idempotent_retick_no_duplicate_rules(seed_stem, edge, extra):
     a = _fresh(); _load_seed(a, seed_stem)
     _mk_cr(a, edge, tag="idem", **extra)
     for _ in range(20):
-        a.s.tick()
+        a.s.tick_graph_then_struct()
     n1 = len(a.s.nodes(type="Rule"))
     for _ in range(20):
-        a.s.tick()
+        a.s.tick_graph_then_struct()
     n2 = len(a.s.nodes(type="Rule"))
     assert n1 == n2 and n1 >= 2   # meta-rule + at least one minted rule, never duplicated
 
@@ -508,10 +508,10 @@ def test_idempotent_retick_comprehension_find_branches():
     _mk_cr(a, "wants_find_rule", tag="idemf")
     _mk_cr(a, "wants_find_constrained_rule", tag="idemfc")
     for _ in range(20):
-        a.s.tick()
+        a.s.tick_graph_then_struct()
     n1 = len(a.s.nodes(type="Rule"))
     for _ in range(20):
-        a.s.tick()
+        a.s.tick_graph_then_struct()
     assert len(a.s.nodes(type="Rule")) == n1
 
 
@@ -531,7 +531,7 @@ def test_checkpoint_roundtrip_survives_fresh_reload(seed_stem, edge, expected_na
     a = _fresh(); _load_seed(a, seed_stem)
     _mk_cr(a, edge, tag="rt")
     for _ in range(8):
-        a.s.tick()
+        a.s.tick_graph_then_struct()
     assert a.inner.rule_count() == len(expected_names)
 
     saved = a.s.graph_to_dict()
@@ -543,10 +543,10 @@ def test_checkpoint_roundtrip_survives_fresh_reload(seed_stem, edge, expected_na
     b_rule_ids = sorted(b.s.node(n)["attrs"].get("id") for n in b.s.nodes(type="Rule"))
     assert set(expected_names) <= set(b_rule_ids)
 
-    # exercise the reloaded minted rule purely via tick() -- zero re-mint.
+    # exercise the reloaded minted rule purely via the graph-first plan without re-minting.
     trig = b.s.add_node("Trig", {})
     for _ in range(3):
-        b.s.tick()
+        b.s.tick_graph_then_struct()
     assert b.inner.rule_count() == 0   # confirms run_graph_rules alone reproduces it
 
 

@@ -242,54 +242,12 @@ def mint_solve_can_bp_goal(adapter, mt, *, combine: str = "max_product",
 #  own control: the SAME tick schedule with no evidence applied never grows
 #  the pair, ruling out "would have happened anyway").
 # =============================================================================
-_CAN_NATIVE_SEED_PATH = None  # resolved lazily, see ensure_can_native_engine_loaded
-
-
-def _can_native_seed_path() -> str:
-    global _CAN_NATIVE_SEED_PATH
-    if _CAN_NATIVE_SEED_PATH is None:
-        import os
-        _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        _CAN_NATIVE_SEED_PATH = os.path.join(_root, "seeds", "can_native_reimplementation.json")
-    return _CAN_NATIVE_SEED_PATH
-
-
 def ensure_can_native_engine_loaded(adapter) -> bool:
-    """Idempotently install `seeds/can_native_reimplementation.json`'s
-    engine rules (can_native_update_3state/_2state, can_native_note_
-    coactivation, can_native_hebbian_mint/_reweight, ...) onto `adapter`'s
-    live substrate -- the file declares `"self_load_only": true`
-    (`substrate/boot_all.py:39`), so a normal `load_all_seeds()` boot does
-    NOT install it (by design, matching this codebase's own on-demand-seed
-    convention). `tests/test_bigville_can_native_migration.py::_run_native`
-    is the EXISTING precedent for this exact `engine_rules_only` +
-    `load_seed_manifest` load path -- this function is that same call,
-    reused, guarded for idempotency.
+    """Load the solver's opt-in CAN engine and return whether it was added."""
+    from domains.can_self_worth_bridge import ensure_can_engine
 
-    The guard matters: confirmed live (PREREG Sec8) that calling
-    `load_seed_manifest` on this manifest TWICE on one substrate DOUBLES
-    the rule count and would double-fire every effect (a second, redundant
-    `evidence_confirm` bump per tick; a real risk of corrupting the
-    Coactivation ledger). The sentinel is `can_native_hebbian_mint`'s own
-    presence in `export_rules()` by name -- the SAME `_has_concept`-sentinel
-    idempotency idiom `reasoning_can_bridge._ensure_correspondence_seed`
-    already uses for a structurally identical problem (installed-already
-    check before a `load_seed_manifest` call), applied here to a rule name
-    instead of a Concept name because this seed's own sentinel is a rule,
-    not a Concept.
-
-    Returns `True` if this call actually installed the rules, `False` if
-    they were already present (a pure informational read, not a decision
-    anything downstream branches on)."""
-    sub, native, ag = _resolve(adapter)
-    already = any(r.get("name") == "can_native_hebbian_mint" for r in native.export_rules())
-    if already:
-        return False
-    import json
-    from substrate.seed_loader import engine_rules_only
-    manifest = json.load(open(_can_native_seed_path()))
-    native.load_seed_manifest(engine_rules_only(manifest))
-    return True
+    _, native, ag = _resolve(adapter)
+    return ensure_can_engine(native, ag)
 
 
 def _extract_property_fact(adapter, statement: str):

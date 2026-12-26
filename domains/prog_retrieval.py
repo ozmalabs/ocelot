@@ -83,7 +83,7 @@ import math
 import os
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from substrate.seed_loader import manifest_for
+from substrate.boot_core import ensure_native_seeds
 
 from domains import mbpp_spec as ms
 from domains import prog_synthesis as psy
@@ -122,12 +122,7 @@ def ensure_exemplar_store(sub, native, ag_node) -> None:
     reflect each Exemplar's whole-program IR into a subgraph (mechanical
     translation, the `read_off_accepted`/`ir_subgraph` precedent) so the
     ladder can evaluate it via ProgEval without re-parsing JSON per call."""
-    if not psy._has_seed(sub, _SEED_ID):
-        summary = native.load_seed_manifest(manifest_for(_SEED_ID), ag_node)
-        if summary.get("rules_skipped") or summary.get("reflexes_skipped"):
-            raise RuntimeError(
-                "mbpp_exemplars did not install cleanly: %r" % (summary,))
-        sub.add_node("Seed", {"id": _SEED_ID, "version": "1.0.0"})
+    ensure_native_seeds(sub, ag_node, (_SEED_ID,))
     for ex in sub.nodes("Exemplar"):
         if sub.neighbours(ex, "ir_subgraph"):
             continue

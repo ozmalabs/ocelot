@@ -1,4 +1,6 @@
 import json
+import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -6,15 +8,24 @@ import pytest
 from worlds.bigville_ocelot_adapter import BigvilleOcelotResident
 
 
-_BIGVILLE_ROOT = Path(__file__).resolve().parents[2] / "bigville"
+_BIGVILLE_SEED = Path("bigville/seeds/bigville_actor_decision.json")
+_SIBLING = Path(__file__).resolve().parents[2] / "bigville"
+_BIGVILLE_ROOT = Path(os.environ["BIGVILLE_ROOT"]) if os.getenv("BIGVILLE_ROOT") else next(
+    (base for base in [_SIBLING, *map(Path, sys.path)] if (base / _BIGVILLE_SEED).is_file()),
+    _SIBLING,
+)
 
 
-@pytest.mark.skipif(not (_BIGVILLE_ROOT / "bigville" / "seeds" /
-                         "bigville_actor_decision.json").is_file(),
-                    reason="standalone Bigville checkout is not present")
-def test_bigville_document_read_enters_real_ocelot_graph(monkeypatch):
-    pytest.importorskip("nltk")
+@pytest.fixture(autouse=True)
+def standalone_bigville(monkeypatch):
+    if not (_BIGVILLE_ROOT / _BIGVILLE_SEED).is_file():
+        pytest.skip("standalone Bigville checkout is not present")
     monkeypatch.setenv("BIGVILLE_ROOT", str(_BIGVILLE_ROOT))
+    monkeypatch.syspath_prepend(str(_BIGVILLE_ROOT))
+
+
+def test_bigville_document_read_enters_real_ocelot_graph():
+    pytest.importorskip("nltk")
     resident = BigvilleOcelotResident("Bob")
     text = (
         "Each player begins with 1500 dollars. On a turn, roll two dice and "
@@ -32,12 +43,8 @@ def test_bigville_document_read_enters_real_ocelot_graph(monkeypatch):
     assert not list(resident.s.nodes("ComprehensionResidual"))
 
 
-@pytest.mark.skipif(not (_BIGVILLE_ROOT / "bigville" / "seeds" /
-                         "bigville_actor_decision.json").is_file(),
-                    reason="standalone Bigville checkout is not present")
-def test_bigville_goal_speech_uses_ocelot_full_text_production(monkeypatch):
+def test_bigville_goal_speech_uses_ocelot_full_text_production():
     """Bigville's meaning stays raw data; Ocelot owns the surface sentence."""
-    monkeypatch.setenv("BIGVILLE_ROOT", str(_BIGVILLE_ROOT))
     resident = BigvilleOcelotResident("Alice")
 
     greeting = resident.goal_utterance("Bob", {"greeting": {"of": "Bob"}})
@@ -58,11 +65,7 @@ def test_bigville_goal_speech_uses_ocelot_full_text_production(monkeypatch):
     assert json.loads(attrs["render_meaning_json"])["event"] == "warn"
 
 
-@pytest.mark.skipif(not (_BIGVILLE_ROOT / "bigville" / "seeds" /
-                         "bigville_actor_decision.json").is_file(),
-                    reason="standalone Bigville checkout is not present")
-def test_character_payload_seeds_emotional_core_and_spontaneous_speech(monkeypatch):
-    monkeypatch.setenv("BIGVILLE_ROOT", str(_BIGVILLE_ROOT))
+def test_character_payload_seeds_emotional_core_and_spontaneous_speech():
     resident = BigvilleOcelotResident("Alice")
     resident.seed_character(
         identity={"occupation": "teacher"},
@@ -122,9 +125,8 @@ def test_decide_returns_the_exact_duplicate_tuple_affordance_with_extra_fields()
 @pytest.mark.skipif(not (_BIGVILLE_ROOT / "scenarios" /
                          "monopoly_four_players.json").is_file(),
                     reason="standalone Bigville checkout is not present")
-def test_real_village_object_affordance_discriminator_preserves_object_and_destination(monkeypatch):
+def test_real_village_object_affordance_discriminator_preserves_object_and_destination():
     """Normal village object affordances can share every public tuple field."""
-    monkeypatch.setenv("BIGVILLE_ROOT", str(_BIGVILLE_ROOT))
     from bigville import create_world
 
     world = create_world(scenario="monopoly_four_players",
@@ -148,12 +150,8 @@ def test_real_village_object_affordance_discriminator_preserves_object_and_desti
     assert "option_id" not in choice
 
 
-@pytest.mark.skipif(not (_BIGVILLE_ROOT / "bigville" / "seeds" /
-                         "bigville_actor_decision.json").is_file(),
-                    reason="standalone Bigville checkout is not present")
-def test_observed_hunger_changes_graph_choice_for_eat_and_food_fetch(monkeypatch):
+def test_observed_hunger_changes_graph_choice_for_eat_and_food_fetch():
     """The same afforded choices yield different graph choices at high hunger."""
-    monkeypatch.setenv("BIGVILLE_ROOT", str(_BIGVILLE_ROOT))
     carrying_bread = [
         {"action": "work", "kind": "", "recipe": "forge", "target": "", "score": 0.0},
         {"action": "eat", "kind": "bread", "target": "", "score": 0.0},
@@ -218,17 +216,13 @@ def test_observed_hunger_changes_graph_choice_for_eat_and_food_fetch(monkeypatch
     assert next(option for option in idle_options if option["action"] == "none")["score"] == -0.5
 
 
-@pytest.mark.skipif(not (_BIGVILLE_ROOT / "bigville" / "seeds" /
-                         "bigville_actor_decision.json").is_file(),
-                    reason="standalone Bigville checkout is not present")
-def test_decide_speech_diverges_by_disposition_not_always_smalltalk(monkeypatch):
+def test_decide_speech_diverges_by_disposition_not_always_smalltalk():
     """Regression guard for the diagnosed defect (BIGVILLE_SOCIAL_EXPERIMENT_1_
     RESULTS.md): SpeechOption's relational-affect coefficients used to be all
     zero, so decide_speech always picked 'smalltalk' regardless of disposition.
     Two residents with OPPOSITE seeded dispositions toward the SAME target,
     at zero baseline arousal (isolating the disposition channel from the
     separate arousal*hostile_aff channel), must choose DIFFERENT acts."""
-    monkeypatch.setenv("BIGVILLE_ROOT", str(_BIGVILLE_ROOT))
 
     resentful = BigvilleOcelotResident("Resentful")
     resentful.seed_character(personality={
@@ -249,17 +243,13 @@ def test_decide_speech_diverges_by_disposition_not_always_smalltalk(monkeypatch)
     assert resentful_choice["text"] != grateful_choice["text"]
 
 
-@pytest.mark.skipif(not (_BIGVILLE_ROOT / "bigville" / "seeds" /
-                         "bigville_actor_decision.json").is_file(),
-                    reason="standalone Bigville checkout is not present")
-def test_shared_bucket_count_gives_familiarity_warmth_not_stranger_zero(monkeypatch):
+def test_shared_bucket_count_gives_familiarity_warmth_not_stranger_zero():
     """A target with NO relationship history and NO seeded backstory, but
     sharing real buckets (role/class/group, bigville/game.py's own
     shared_bucket_count), gets mild warmth instead of a hard-zero stranger
     Bond. A target sharing NOTHING still gets zero -- the genuinely-
     unclassified-stranger case from BIGVILLE_SOCIAL_EXPERIMENT_1_RESULTS.md
     stays correct."""
-    monkeypatch.setenv("BIGVILLE_ROOT", str(_BIGVILLE_ROOT))
 
     familiar = BigvilleOcelotResident("Familiar")
     familiar.seed_character(personality={"emotional_core_enabled": 1.0})
@@ -273,14 +263,10 @@ def test_shared_bucket_count_gives_familiarity_warmth_not_stranger_zero(monkeypa
     assert stranger.s.node(bond_stranger)["attrs"]["affect_affection"] == 0.0
 
 
-@pytest.mark.skipif(not (_BIGVILLE_ROOT / "bigville" / "seeds" /
-                         "bigville_actor_decision.json").is_file(),
-                    reason="standalone Bigville checkout is not present")
-def test_shared_bucket_familiarity_never_beats_a_real_seeded_disposition(monkeypatch):
+def test_shared_bucket_familiarity_never_beats_a_real_seeded_disposition():
     """Mere-exposure warmth is a weak prior, not a strong bond: when a real
     seeded social_dispositions entry exists, it wins outright -- bucket
     familiarity never blends in or dilutes it."""
-    monkeypatch.setenv("BIGVILLE_ROOT", str(_BIGVILLE_ROOT))
 
     resident = BigvilleOcelotResident("Grateful2")
     resident.seed_character(personality={

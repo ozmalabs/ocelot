@@ -1,0 +1,456 @@
+#!/usr/bin/env python3
+"""Measure installed providers and native rewrite activity on disposable worlds.
+
+Run from a checkout with the local engine built. No requests reach external
+services. A successful probe shows the named behavior only. An untouched
+slot during a probe says nothing about its value on other inputs.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import contextlib
+import hashlib
+import json
+import os
+from pathlib import Path
+import site
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+CONVERSATION = ("conversation", "extended_conversation", "after_readers")
+CODING = ("coding", "after_coding_readers")
+CODING_SEEDS = (
+    "code_constructions", "code_write_constructions", "write_shape_predication",
+    "code_write_gap", "program_synthesis", "program_synthesis_grounding",
+    "code_write_request_cues", "exact_families", "program_synthesis_opgrammar",
+    "mbpp_exemplars",
+)
+PROFILES = ("core", "cognition", "chat", *CONVERSATION, *CODING, "bulk")
+TESTS = ("tests/test_boot_utilisation.py", "tests/test_seed_installation.py",
+         "tests/test_profile_readers.py", "tests/test_engine_provenance_migrated.py",
+         "tests/test_repository_coding.py", "tests/test_ocelot_api_process.py")
+
+
+def digest(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def native_identity():
+    from domains import engine_provenance as ep
+    ep.ensure_tree_engine(str(ROOT))
+    p = ep.assert_measuring_engine(str(ROOT))
+    record = json.loads(Path(p["native_path"]).with_name("_native.build.json").read_text())
+    if (p["sha256"] != record["engine_sha256"]
+            or p["source_fingerprint"] != record["source_fingerprint"]
+            or ep.rust_source_hashes(str(ROOT)) != record["files"]):
+        raise RuntimeError("The loaded engine, its build record and checkout must agree")
+    return {"binary_sha256": p["sha256"], "source_sha256": p["source_fingerprint"]}
+
+
+def manifest_closure(requested):
+    from substrate.boot_core import _manifest
+    ids = set()
+    todo = list(requested)
+    while todo:
+        name = todo.pop()
+        if name == "core" or name in ids:
+            continue
+        manifest = _manifest(name)
+        ids.add(manifest.get("id") or name)
+        todo.extend(manifest.get("depends_on", ()))
+    return ids
+
+
+def installation(world, expected, details=None):
+    from substrate.seed_installation import agent_installs, rule_slot_owners
+    records = agent_installs(world.s, world.agent)
+    names = world.inner.rule_names()
+    owners = rule_slot_owners(world.s, names)
+    providers = {}
+    for sid, node in sorted(records.items()):
+        attrs = world.s.node(node)["attrs"]
+        providers[sid] = {
+            "mode": attrs["install_mode"], "version": attrs["version"],
+            "manifest_digest": attrs["manifest_digest"],
+            "rules": attrs.get("installed_rules", 0),
+        }
+    if details is not None:
+        details["providers"] = providers
+    counts = Counter(names)
+    return {
+        "selected": len(expected), "installed": len(records),
+        "receipt_edges": len(world.s.neighbours(world.agent, "has_seed_install")),
+        "missing": sorted(set(expected) - set(records)),
+        "unexpected": sorted(set(records) - set(expected)),
+        "modes": dict(Counter(provider["mode"] for provider in providers.values())),
+        "manifest_set_sha256": digest(providers),
+        "rule_slots": len(names), "rule_names_sha256": digest(sorted(names)),
+        "shared_names": {k: v for k, v in counts.items() if v > 1},
+        "unattributed_slots": [i for i in range(len(names)) if not owners.get(i)],
+        "nodes": world.s.node_count(), "edges": world.s.edge_count(),
+    }
+
+
+def activity(costs, owners, details=None, *, rules):
+    """Join native counts to the same slot's scheduling fields, including repeated names."""
+    if len(costs) != len(rules):
+        raise ValueError("rule store changed between cost and metadata reads")
+    observed = set()
+    productive = set()
+    slots = []
+    for slot, (name, _, processed, progress) in enumerate(costs):
+        rule = rules[slot]
+        if rule["name"] != name:
+            raise ValueError(f"rule cost and metadata disagree at slot {slot}")
+        owner = owners.get(slot) or None
+        if processed:
+            observed.add(slot)
+        if progress:
+            productive.add(slot)
+        if details is not None:
+            slots.append({"slot": slot, "name": name, "provider": owner,
+                          "area": rule.get("area"), "latency_class": rule.get("latency_class"),
+                          "processed": processed, "progress": progress})
+
+    def providers(indices):
+        return sorted({owners[i] for i in indices if owners.get(i)})
+
+    def non_hard_areas(indices):
+        return sorted({rules[i]["area"] for i in indices
+                       if rules[i].get("area") and rules[i].get("latency_class") != "hard_realtime"})
+
+    if details is not None:
+        details["probed_slots"] = slots
+    return {
+        "processed_slots": len(observed), "progressing_slots": len(productive),
+        "processed_providers": len(providers(observed)),
+        "progressing_providers": providers(productive),
+        "processed_non_hard_areas": non_hard_areas(observed),
+        "progressing_non_hard_areas": non_hard_areas(productive),
+        "progress_without_receipt": [costs[i][0] for i in sorted(productive) if not owners.get(i)],
+    }
+
+
+def loader_summary(report, seed_dir):
+    """Distinguish an explicitly separate installer from an absent provider."""
+    on_demand = []
+    missing = []
+    for sid, dep in report.get("unresolved_dependencies", ()):
+        path = seed_dir / f"{dep}.json"
+        declaration = {}
+        if path.parent == seed_dir and path.is_file():
+            try:
+                declaration = json.loads(path.read_bytes())
+            except (OSError, ValueError):
+                pass
+        if (isinstance(declaration, dict) and declaration.get("id", dep) == dep
+                and declaration.get("self_load_only") is True):
+            on_demand.append((sid, dep))
+        else:
+            missing.append((sid, dep))
+    selection = report.get("selection", {})
+    return {
+        "failed": list(report.get("failed") or ()),
+        "provider_errors": {k: v for k, v in report.items() if k.endswith("_failed") and v},
+        "reused": len(report.get("reused_seed_ids") or ()),
+        "unresolved": {k: v for k, v in selection.get("unresolved", {}).items() if v},
+        "on_demand_dependencies": sorted(on_demand),
+        "unresolved_dependencies": sorted(missing),
+        "unresolved_content_references": report.get("unresolved_content_references", []),
+        "unresolved_relations": report.get("relations_unresolved", 0),
+        "rules_skipped": report.get("rules_skipped", []),
+        "selection_complete": report.get("selection_complete", True),
+        "frozen_closure_error": report.get("frozen_closure_error"),
+    }
+
+
+def failures(result):
+    boot = result["boot"]
+    loader = result.get("loader", {})
+    errors = [key for key in ("missing", "unexpected", "unattributed_slots") if boot[key]]
+    if not boot["selected"] or not boot["rule_slots"]:
+        errors.append("empty_installation")
+    if boot.get("receipt_edges") != boot.get("installed"):
+        errors.append("receipt_count")
+    if any(not stage["passed"] for stage in result.get("reader_boots", [])):
+        errors.append("reader_boots")
+    errors.extend(key for key in (
+        "failed", "provider_errors", "unresolved", "unresolved_dependencies", "unresolved_content_references",
+        "unresolved_relations", "rules_skipped", "frozen_closure_error",
+    ) if loader.get(key))
+    if not loader.get("selection_complete", True):
+        errors.append("incomplete_selection")
+    if "repeat" in result and not result["repeat"]["passed"]:
+        errors.append("repeat")
+    for key in ("repeat_identical", "restored_and_reused"):
+        if not result.get(key, True):
+            errors.append(key)
+    if "activity" in result:
+        probe_result = result["activity"]
+        if not probe_result["passed"] or not probe_result["progressing_slots"]:
+            errors.append("probe")
+        if probe_result["progress_without_receipt"]:
+            errors.append("progress_without_receipt")
+    return errors
+
+
+def coding_readers(world):
+    from domains import code_reading, code_writing, code_write_growth, prog_synthesis
+    code_reading.ensure_codebook(world)
+    code_writing.ensure_write_codebook(world)
+    code_write_growth.ensure_growth_rules(world)
+    prog_synthesis.ensure_program_synthesis(world.s, world.inner, world.agent, load_bigrams=False)
+
+
+def load_selection(world, profile):
+    from substrate.boot_all import load_all_seeds
+    from substrate.boot_profiles import load_conversation_seed_profile
+    if profile == "bulk":
+        return load_all_seeds(world)
+    if profile in CODING:
+        report = load_all_seeds(world, seed_ids=CODING_SEEDS)
+        coding_readers(world)
+        return report
+    return load_conversation_seed_profile(world, content_keys=("hello",))
+
+
+def repeat_load(world, profile, selected, first):
+    """Allow exactly one new observation of the load, without new payload."""
+
+    def observations():
+        return set(world.inner.neighbours(world.agent, "observed_boot"))
+
+    previous = observations()
+    report = load_selection(world, profile)
+    observed = observations() - previous
+    complete = [n for n in observed if world.s.node(n)["type"] == "BootCycle"
+                and world.s.node(n)["attrs"].get("status") == "complete"]
+    after = installation(world, selected)
+    expected = dict(first, nodes=first["nodes"] + 1, edges=first["edges"] + 1)
+    changed = sorted(k for k in expected if expected[k] != after[k])
+    loader = loader_summary(report, ROOT / "seeds")
+    errors = failures({"boot": after, "loader": loader})
+    return {
+        "observations": len(observed), "completed": len(complete), "reused": loader["reused"],
+        "unexpected_changes": changed, "failures": errors,
+        "passed": len(complete) == len(observed) == 1 and not changed and not errors,
+    }
+
+
+def probe_coding(world):
+    """Read and write a function, then solve a separate task from examples."""
+    from domains import code_reading, code_writing, prog_synthesis
+
+    source = "def area(width, height):\n    return width * height\n"
+    written = code_writing.write_read_function(world, source, "area")
+    read = (code_reading.read_function(world, written["source"], "area")
+            if written.get("ok") else {})
+    round_trip = bool(read.get("term")) and all(
+        world.inner.evaluate(read["term"], {"width": w, "height": h}) == w * h
+        for w, h in ((3, 7), (0, 5), (12, 2)))
+
+    examples = [({"a": a, "b": b}, a + b) for a, b in ((1, 2), (4, 5), (0, 0))]
+    attempt = prog_synthesis.synthesize_from_request(
+        world.s, world.agent, "write a function combine that yields the sum of a and b",
+        examples)
+    program = attempt.get("program")
+    roots = world.s.neighbours(program, "ir_subgraph") if program is not None else []
+    held_out = [(-7, 5), (0, 31), (9, 0)]
+    verified = 0
+    if len(roots) == 1:
+        evaluator = {"type": "ProgEval", "prog": {"type": "Var", "name": "p"},
+                     "env": {"type": "Var", "name": "e"}, "oracles": None,
+                     "fuel": 10000, "field": ""}
+        for a, b in held_out:
+            out = world.inner.evaluate(evaluator, {"e": {"a": a, "b": b}, "p": roots[0]})
+            if out["halted"] and out["trap"] is None and out["result"] == a + b:
+                verified += 1
+    return {"probe": "coding", "area_round_trip": round_trip,
+            "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
+            "examples": len(examples), "held_out": len(held_out), "verified": verified,
+            "passed": round_trip and attempt.get("status") == "accepted"
+            and verified == len(held_out)}
+
+
+def probe(world, profile, details):
+    from substrate.seed_installation import rule_slot_owners
+    inner = world.inner
+    inner.reset_rule_costs()
+    if profile in CODING:
+        outcome = probe_coding(world)
+    elif profile in ("core", "cognition"):
+        node = inner.add_node("GoalRequest", {"label": "compare samples", "priority": 2.0})
+        inner.add_edge_unchecked(world.agent, "goal_request", node)
+        steps = inner.run_rules(max_steps=1000)
+        matches = [goal for goal in inner.neighbours(world.agent, "has_goal")
+                   if inner.node(goal)["attrs"].get("label") == "compare samples"]
+        effect = (len(matches) == 1 and inner.node(matches[0])["attrs"].get("priority") == 2.0
+                  and not inner.has_edge(world.agent, "goal_request", node))
+        outcome = {"probe": "one_goal_request", "goal_created_and_request_consumed": effect,
+                   "steps": steps, "step_limit": 1000, "passed": effect and steps < 1000}
+    else:
+        from substrate.boot_profiles import prepass_conversation_turn
+        signal = "Hello."
+        if profile in CONVERSATION:
+            prepass_conversation_turn(world, signal)
+        reply = world.converse(signal)
+        receipts = [world.s.node(n)["attrs"] for n in world.s.nodes("ProductionGateReceipt")]
+        released = [r for r in receipts if r.get("status") == "released"
+                    and r.get("surface") == reply and r.get("semantic_event") == "greeting"]
+        outcome = {"probe": "greeting", "released": len(released),
+                   "reply": reply, "passed": bool(reply) and len(released) == 1}
+    costs = inner.rule_costs()
+    owners = rule_slot_owners(world.s, costs)
+    return {**outcome, **activity(costs, owners, details, rules=inner.export_rules())}
+
+
+def measure(profile, details=None):
+    from substrate.boot_core import CORE_SEEDS, load_seeds_into
+    from substrate.boot_profiles import (
+        CHAT_SEEDS, COGNITION_ON_SEEDS, boot_cognition_on,
+    )
+    from substrate.world_adapter import WorldAdapter
+
+    if profile == "chat":
+        from scripts import jabberwock_daemon as daemon
+        with tempfile.TemporaryDirectory() as directory:
+            world, _ = daemon.boot(Path(directory), "chat", strict_profile=True)
+    elif profile == "cognition":
+        world = boot_cognition_on()
+    elif profile in ("core", "extended_conversation", "after_readers"):
+        world = WorldAdapter()
+    else:
+        world = WorldAdapter(seeds=())
+    with contextlib.closing(world):
+        result = {}
+        if profile == "after_readers":
+            from domains.reflective_faculty import _ensure_shape_decode_loop
+            from substrate.seed_installation import rule_slot_owners
+            result["reader_boots"] = []
+            for label, load in (
+                    ("comprehension", world._ensure_comprehension_seeds),
+                    ("shape_decode", lambda: _ensure_shape_decode_loop(
+                        world.s, world.inner, world.agent))):
+                load()
+                names = world.inner.rule_names()
+                attributed = len(rule_slot_owners(world.s, names))
+                result["reader_boots"].append({
+                    "stage": label, "rule_slots": len(names), "attributed": attributed,
+                    "passed": len(set(names)) == len(names) == attributed,
+                })
+        if profile == "chat":
+            selected = manifest_closure(CORE_SEEDS + CHAT_SEEDS) | {"cognitive_scheduler"}
+            first = installation(world, selected)
+            with tempfile.TemporaryDirectory() as directory:
+                daemon.checkpoint(world, Path(directory), keep=2)
+                restored, source = daemon.boot(Path(directory), "chat", strict_profile=True)
+                with contextlib.closing(restored):
+                    result["restored_and_reused"] = (
+                        source == "checkpoint" and first == installation(restored, selected))
+        elif profile in ("core", "cognition"):
+            requested = CORE_SEEDS + (COGNITION_ON_SEEDS if profile == "cognition" else ())
+            selected = manifest_closure(requested)
+            first = installation(world, selected)
+            load_seeds_into(world.s, world.agent, requested)
+            result["repeat_identical"] = first == installation(world, selected)
+        else:
+            if profile == "after_coding_readers":
+                coding_readers(world)
+            report = load_selection(world, profile)
+            selection = report.get("selection", {})
+            selected = set(selection.get("selected_seed_ids", report.get("order", ())))
+            result["loader"] = loader_summary(report, ROOT / "seeds")
+            if profile in CONVERSATION:
+                result["local_resources"] = {
+                    "wordnet_index": report.get("wordnet_index_ready"),
+                    "situation": report.get("situation_resources"),
+                }
+        installed = installation(world, selected, details)
+        result["boot"] = installed
+        if "loader" in result:
+            result["repeat"] = repeat_load(world, profile, selected, installed)
+        if profile != "bulk":
+            result["activity"] = probe(world, profile, details)
+        if profile == "core":
+            with tempfile.TemporaryDirectory() as directory:
+                snapshot = Path(directory) / "world.json"
+                world.save(snapshot)
+                with contextlib.closing(WorldAdapter.load(snapshot)) as restored:
+                    before = installation(restored, selected)
+                    load_seeds_into(restored.s, restored.agent, CORE_SEEDS)
+                    result["restored_and_reused"] = (
+                        before == installation(world, selected) == installation(restored, selected))
+        result["failures"] = failures(result)
+        result["passed"] = not result["failures"]
+        return result
+
+
+def run(profiles, details_path):
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+    report = {"schema": "ocelot.utilisation.measurement.v1", "commit": git("rev-parse", "HEAD"),
+              "tracked_changes": bool(git("status", "--porcelain", "--untracked-files=no")),
+              "python": sys.version.split()[0], "related_tests": list(TESTS), "profiles": {}}
+    details = {}
+    with tempfile.TemporaryDirectory(prefix="ocelot-measure-") as directory:
+        for profile in profiles:
+            home = Path(directory) / profile
+            home.mkdir()
+            env = dict(os.environ, HOME=str(home), TMPDIR=str(home),
+                       XDG_STATE_HOME=str(home / "state"), XDG_CACHE_HOME=str(home / "cache"),
+                       XDG_CONFIG_HOME=str(home / "config"), OZMA_NO_LLM="1",
+                       OZMA_SEED_PERSIST_DISABLED="1", PYTHONHASHSEED="0")
+            env.setdefault("NLTK_DATA", str(Path.home() / "nltk_data"))
+            env.setdefault("PYTHONUSERBASE", site.getuserbase())
+            dest = home / "result.json"
+            command = [sys.executable, str(Path(__file__).resolve()), "--worker", profile, str(dest)]
+            if details_path:
+                command.append("--capture-slots")
+            subprocess.run(command, cwd=ROOT, env=env, check=True, stdout=sys.stderr)
+            data = json.loads(dest.read_text())
+            if report.setdefault("engine", data["engine"]) != data["engine"]:
+                raise RuntimeError("Profile workers used different engines")
+            report["profiles"][profile] = data["result"]
+            details[profile] = data["details"]
+    rows = report["profiles"]
+    for name, family in (("conversation", CONVERSATION), ("coding", CODING)):
+        compared = [rows[p]["boot"] for p in family if p in rows]
+        if len(compared) > 1:
+            keys = ("manifest_set_sha256", "rule_names_sha256", "nodes", "edges")
+            report[f"{name}_installations_agree"] = all(
+                boot[k] == compared[0][k] for k in keys for boot in compared[1:])
+    if details_path:
+        details_path.write_text(json.dumps(details, indent=2, sort_keys=True) + "\n")
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profiles", nargs="+", choices=PROFILES, default=PROFILES)
+    parser.add_argument("--details", type=Path, help="Write provider records and individual rule counts")
+    parser.add_argument("--worker", nargs=2, help=argparse.SUPPRESS)
+    parser.add_argument("--capture-slots", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.worker:
+        profile, path = args.worker
+        if profile not in PROFILES:
+            parser.error("unknown profile")
+        sys.path.insert(0, str(ROOT))
+        identity = native_identity()
+        details = {} if args.capture_slots else None
+        result = measure(profile, details)
+        Path(path).write_text(json.dumps(dict(engine=identity, result=result, details=details)))
+        return 0
+    report = run(args.profiles, args.details)
+    print(json.dumps(report, indent=2, sort_keys=True))
+    return int(not (all(r["passed"] for r in report["profiles"].values())
+                    and report.get("conversation_installations_agree", True)
+                    and report.get("coding_installations_agree", True)))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

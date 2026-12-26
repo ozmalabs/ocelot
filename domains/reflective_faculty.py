@@ -40,6 +40,8 @@ import os
 import re
 from typing import Any, Optional
 
+from substrate.seed_installation import active_rule_slots, rule_names
+from domains.graph_cache import GraphCache, graph_revision
 from domains import elevator as _elev
 from domains import epistemic_access as _ea
 
@@ -1242,27 +1244,8 @@ def _ensure_vision_grain_policy(sub, native, ag_node):
 
 
 def _ensure_shape_decode_loop(sub, native, ag_node):
-    """Idempotently load the `shape_decode_loop` seed (+ its declared deps) onto
-    `sub`, guarded by a graph-resident `Seed{id}` node OR a `SeedSummary
-    {seed_id}` node (`_installed_seed_ids` — Wave 3 fix: a `load_all_seeds`
-    full boot already installed these under the SeedSummary convention, so
-    both markers must be checked or this re-installs a duplicate copy) — the
-    SAME idempotency pattern `substrate.boot_core.load_seeds_into` uses (a
-    seed whose marker node already exists is skipped), applied directly via
-    `manifest_for` + `load_seed_manifest` (per the design note) rather than
-    the full seed REGISTRY, since these seeds are not yet registered there.
-    Mechanical seed I/O — admissible world-adapter work, not a decision. Also
-    mechanically defaults `agent.codebook_epoch` to 0 the first time it's
-    touched (closes the loop's re-decode gate; a default init, not a
-    decision)."""
-    from substrate.seed_loader import manifest_for
-    have = _installed_seed_ids(sub)
-    for sid in _SHAPE_DECODE_LOOP_SEEDS:
-        if sid in have:
-            continue
-        native.load_seed_manifest(manifest_for(sid), ag_node)
-        sub.add_node("Seed", {"id": sid, "version": "1.0.0"})
-        have.add(sid)
+    """Load the shape vocabulary and decoder once and initialise the epoch."""
+    _ensure_seed_chain(sub, native, ag_node, _SHAPE_DECODE_LOOP_SEEDS)
     if ag_node is not None:
         at = sub.node(ag_node)["attrs"]
         if at.get("codebook_epoch") is None:
@@ -2679,37 +2662,69 @@ def _shift_rule_thresholds(rule: dict, shift: float, new_name: str) -> dict:
 
 
 def _rule_seed_map(sub) -> dict:
-    """Mechanical, read-only: for every `SeedSummary{seed_id}` node (the
-    per-seed provenance `substrate/boot_all.py.load_all_seeds` mints for
-    every seed it loads — chosen over the narrower, reflective_faculty-only
-    `Seed{id}` markers `_ensure_seed_chain` mints for its OWN four bootstrap
-    seeds, since SeedSummary is what a fully-booted agent actually carries
-    for the ~370 topic/world seeds an acting rule like hop_descend_gradient
-    lives in), re-read that seed's OWN manifest (`manifest_for(sid)`, the
-    same JSON file it was installed from) and map each of its declared rule
-    names -> that seed's id. No seed manifest currently wires a Rule-Seed
-    EDGE, so this is the provenance link `_ensure_acting_rule_provenance`
-    needs for the adoption denylist (reflective_faculty.perform_adoptions) —
-    a re-parse of files already on disk, not a re-installation, and not a
-    decision (the mapping is exactly what each manifest already declares). A
-    substrate with no SeedSummary nodes at all (a bare lexicon-only test
-    fixture that `load_seed_manifest`'d a seed directly, bypassing
-    `load_all_seeds`) yields an empty map — every rule reads as unknown
-    provenance, which is the conservative, correct default for the denylist."""
+    """Read provider identity from installed slots, independent of file order.
+
+    Older checkpoints only have SeedSummary. Their manifests can supply a
+    missing provider if exactly one declares the name. An ambiguous name
+    cannot identify a single target for a name-based edit.
+    """
+    from collections import Counter
+    from substrate.seed_installation import rule_slot_owners
     from substrate.seed_loader import manifest_for
-    out: dict = {}
-    for n in sub.nodes("SeedSummary"):
-        sid = sub.node(n)["attrs"].get("seed_id")
-        if not sid:
+
+    rules = rule_names(getattr(sub, "_inner", sub))
+    counts = Counter(rules)
+    out = {rules[i]: sid for i, sid in rule_slot_owners(sub, rules).items()
+           if counts[rules[i]] == 1}
+    legacy = {}
+    for node in sub.nodes("SeedSummary"):
+        attrs = sub.node(node)["attrs"]
+        sid = attrs.get("seed_id")
+        if not sid or attrs.get("manifest_digest"):
             continue
         try:
-            d = manifest_for(sid)
-        except Exception:
+            manifest = manifest_for(sid)
+        except (OSError, ValueError, KeyError):
             continue
-        for r in (d.get("rules") or []):
-            if isinstance(r, dict) and r.get("name"):
-                out.setdefault(r["name"], sid)
+        for rule in manifest.get("rules") or []:
+            name = rule.get("name") if isinstance(rule, dict) else None
+            if name and counts[name] == 1 and name not in out:
+                if legacy.setdefault(name, sid) != sid:
+                    legacy[name] = ""
+    out.update(legacy)
     return out
+
+
+def _unique_active_rule_targets(sub, rules):
+    """Keep name-based edits tied to a single live slot between full mirrors.
+
+    Direct installs, removals and branch replacements can outlive the lazy
+    summaries that a previous selector created. A tombstone still owns its
+    slot, just as it does in the full self-model mirror.
+    """
+    from collections import Counter
+
+    counts = Counter(r.get("name") for r in rules if isinstance(r, dict))
+    inactive = {r.get("name") for r in rules if isinstance(r, dict) and not r.get("active", True)}
+    ambiguous = {name for name, count in counts.items() if count > 1}
+    if inactive or ambiguous:
+        for node in sub.nodes("RuleSummary"):
+            attrs = sub.node(node)["attrs"]
+            name = attrs.get("name")
+            if name in ambiguous:
+                key, value = "ambiguous_name", 1.0
+            elif name in inactive:
+                key, value = "active", 0.0
+            else:
+                continue
+            if attrs.get(key) != value:
+                sub.set_attr(node, key, value)
+            if attrs.get("skippable") != 0.0:
+                sub.set_attr(node, "skippable", 0.0)
+    for rule in rules:
+        if (isinstance(rule, dict) and rule.get("active", True) and rule.get("name")
+                and rule["name"] not in ambiguous):
+            yield rule
 
 
 def _ensure_acting_rule_provenance(sub, native) -> None:
@@ -2753,7 +2768,7 @@ def _ensure_acting_rule_provenance(sub, native) -> None:
     of what a threshold MEANS, only how many exist; `rule_json` carries the
     exact structure a later compose call would need to shift, so the variant
     is built from what THIS rule actually says, not a re-derived guess."""
-    have = {sub.node(n)["attrs"].get("name") for n in sub.nodes("RuleSummary")}
+    have = {sub.node(n)["attrs"].get("name"): n for n in sub.nodes("RuleSummary")}
     try:
         rules = native.export_rules()
     except Exception:
@@ -2762,11 +2777,11 @@ def _ensure_acting_rule_provenance(sub, native) -> None:
     seed_map = None      # built lazily, only if there is a new rule to mirror
     frozen_ids = None    # ditto -- the dependency-closed frozen seed set
     frozen_computed = False
-    for r in rules:
-        if not isinstance(r, dict) or not r.get("active", True):
-            continue
-        name = r.get("name")
-        if not name or name in have:
+    for r in _unique_active_rule_targets(sub, rules):
+        name = r["name"]
+        existing = have.get(name)
+        attrs = sub.node(existing)["attrs"] if existing is not None else {}
+        if existing is not None and ("skippable" in attrs or attrs.get("ambiguous_name")):
             continue
         effects = r.get("effects") or []
         writes_action = any(isinstance(e, list) and len(e) >= 3 and e[0] == "set_attr"
@@ -2774,7 +2789,7 @@ def _ensure_acting_rule_provenance(sub, native) -> None:
         if not writes_action:
             continue
         thresholds = _find_threshold_lits(effects)
-        if seed_map is None:
+        if "from_seed" not in attrs and seed_map is None:
             seed_map = _rule_seed_map(sub)
         if not frozen_computed:
             try:
@@ -2783,10 +2798,13 @@ def _ensure_acting_rule_provenance(sub, native) -> None:
             except Exception:
                 frozen_ids = None    # fail safe -- see 'skippable' below
             frozen_computed = True
-        from_seed = seed_map.get(name, "")
+        from_seed = attrs["from_seed"] if "from_seed" in attrs else seed_map.get(name, "")
         skippable = 0.0 if (frozen_ids is None or from_seed in frozen_ids) else 1.0
+        if existing is not None:
+            sub.set_attr(existing, "skippable", skippable)
+            continue
         try:
-            sub.add_node("RuleSummary", {
+            have[name] = sub.add_node("RuleSummary", {
                 "name": name,
                 "keywords_text": name.replace("_", " "),
                 "writes_chosen_action": 1.0,
@@ -2798,7 +2816,6 @@ def _ensure_acting_rule_provenance(sub, native) -> None:
             })
         except Exception:
             continue
-        have.add(name)
 
 
 def _ensure_general_rule_provenance(sub, native) -> None:
@@ -2819,18 +2836,18 @@ def _ensure_general_rule_provenance(sub, native) -> None:
         return
     import json as _json
     from domains import edit_ops as _eo
-    for rule in rules:
-        if not isinstance(rule, dict) or not rule.get("active", True):
-            continue
-        name = rule.get("name")
-        if not name:
-            continue
+    for rule in _unique_active_rule_targets(sub, rules):
+        name = rule["name"]
         effects = rule.get("effects") or []
         writes_action = any(isinstance(e, list) and len(e) >= 3 and
                             e[0] == "set_attr" and e[2] == "chosen_action" for e in effects)
         if writes_action:
             continue
-        from_seed = seed_map.get(name, "")
+        existing = summaries.get(name)
+        prior = sub.node(existing)["attrs"] if existing is not None else {}
+        if prior.get("ambiguous_name") or prior.get("active") == 0.0:
+            continue
+        from_seed = seed_map.get(name, prior.get("from_seed", ""))
         try:
             applicable = _editop_applicable_kinds(rule, _eo)
             attrs = {
@@ -2841,17 +2858,39 @@ def _ensure_general_rule_provenance(sub, native) -> None:
                 **{attr: 1.0 if kind in applicable else 0.0
                    for kind, attr in _APPLICABLE_ATTR.items()},
             }
-            existing = summaries.get(name)
             if existing is None:
                 summaries[name] = sub.add_node("RuleSummary", attrs)
             else:
                 # Existing summaries can be placeholders installed by a
                 # task adapter. Upgrade those records in place so they become
                 # genuine rule candidates instead of silently hiding a target.
+                if prior.get("rule_json") != attrs["rule_json"]:
+                    from domains.self_model import invalidate_rule_annotations
+                    invalidate_rule_annotations(prior, attrs)
                 for key, value in attrs.items():
                     sub.set_attr(existing, key, value)
         except Exception:
             continue
+
+
+def _acting_rule_candidates(rule_scope="acting"):
+    """Use the selector's own native filter for structural indexing as well."""
+    from substrate_rs import And, Attr, Eq, Filter, Lit, Not, Term, Var
+
+    row = Var("s")
+    eligible = And([Eq(Attr(row, "skippable"), Lit(1.0)),
+                    Not(Eq(Attr(row, "ambiguous_name"), Lit(1.0))),
+                    Not(Eq(Attr(row, "active"), Lit(0.0)))])
+    if rule_scope == "acting":
+        eligible = And([Eq(Attr(row, "writes_chosen_action"), Lit(1.0)), eligible])
+    return Filter(Term("NodesOfType", node_type="RuleSummary"), "s", eligible).to_dict()
+
+
+def _index_rule_candidates(sub, native, candidates):
+    from domains.rule_signature import ensure_where_signature
+
+    selected = native.evaluate(candidates, {})
+    ensure_where_signature(sub, summaries=sorted(selected, key=lambda node: node.value))
 
 
 def _pick_acting_rule(agent, axis_preds, *, rule_scope="acting") -> dict:
@@ -2908,8 +2947,6 @@ def _pick_acting_rule(agent, axis_preds, *, rule_scope="acting") -> dict:
     _ensure_acting_rule_provenance(sub0, native0)
     if rule_scope == "all_mutable_rules":
         _ensure_general_rule_provenance(sub0, native0)
-    from domains import rule_signature as _rsig
-    _rsig.ensure_where_signature(sub0)
 
     V = lambda n: {"type": "Var", "name": n}
     L = lambda v: {"type": "Lit", "value": v}
@@ -2920,10 +2957,8 @@ def _pick_acting_rule(agent, axis_preds, *, rule_scope="acting") -> dict:
     Gt = lambda a, b: {"type": "Gt", "a": a, "b": b}
     Gte = lambda a, b: {"type": "Gte", "a": a, "b": b}
     Ite = lambda c, t, o: {"type": "IfThenElse", "cond": c, "then": t, "other": o}
-    Filter = lambda src, var, pred: {"type": "Filter", "source": src, "var_name": var, "predicate": pred}
     Argmax = lambda src, var, val, default: {"type": "Argmax", "source": src, "var_name": var,
                                               "value": val, "default": default}
-    NodesOfType = lambda t: {"type": "NodesOfType", "node_type": t}
     Sum = lambda src, var, val: {"type": "Sum", "source": src, "var_name": var, "value": val}
     StrIdx = lambda h, n: {"type": "StringIndexOf", "haystack": h, "needle": n}
     LetT = lambda nm, val, body: {"type": "Let", "name": nm, "value": val, "body": body}
@@ -2933,10 +2968,8 @@ def _pick_acting_rule(agent, axis_preds, *, rule_scope="acting") -> dict:
         Ite(Gte(StrIdx(Attr(node_t, "keywords_text"), V("w")), L(0)), L(1), L(0)))
     struct_overlap = lambda node_t: Sum(words, "w",
         Ite(Gte(StrIdx(Attr(node_t, "where_signature_json"), V("w")), L(0)), L(1), L(0)))
-    candidate_filter = Eq(Attr(V("s"), "skippable"), L(1.0))
-    if rule_scope == "acting":
-        candidate_filter = And(Eq(Attr(V("s"), "writes_chosen_action"), L(1.0)), candidate_filter)
-    candidates = Filter(NodesOfType("RuleSummary"), "s", candidate_filter)
+    candidates = _acting_rule_candidates(rule_scope)
+    _index_rule_candidates(sub0, native0, candidates)
     best = Argmax(candidates, "s", overlap(V("s")), None)
     struct_best = Argmax(candidates, "s2", struct_overlap(V("s2")), None)
     struct_fallback = LetT("sbest", struct_best,
@@ -3093,12 +3126,8 @@ def _ensure_reply_rule_provenance(sub, native) -> None:
     seed_map = None
     frozen_ids = None
     frozen_computed = False
-    for r in rules:
-        if not isinstance(r, dict) or not r.get("active", True):
-            continue
-        name = r.get("name")
-        if not name:
-            continue
+    for r in _unique_active_rule_targets(sub, rules):
+        name = r["name"]
         if not _reply_minting_effects(r.get("effects")):
             continue
         node = existing.get(name)
@@ -3163,8 +3192,6 @@ def _pick_reply_rule(agent, axis_preds) -> dict:
     `where_signature_json`, inside the SAME evaluated Term."""
     sub0, native0, _ag0 = _resolve_agent(agent)
     _ensure_reply_rule_provenance(sub0, native0)
-    from domains import rule_signature as _rsig
-    _rsig.ensure_where_signature(sub0)
 
     V = lambda n: {"type": "Var", "name": n}
     L = lambda v: {"type": "Lit", "value": v}
@@ -3190,6 +3217,7 @@ def _pick_reply_rule(agent, axis_preds) -> dict:
         Ite(Gte(StrIdx(Attr(node_t, "where_signature_json"), V("w")), L(0)), L(1), L(0)))
     candidates = Filter(NodesOfType("RuleSummary"), "s",
         And(Eq(Attr(V("s"), "writes_reply"), L(1.0)), Eq(Attr(V("s"), "skippable"), L(1.0))))
+    _index_rule_candidates(sub0, native0, candidates)
     best = Argmax(candidates, "s", overlap(V("s")), None)
     struct_best = Argmax(candidates, "s2", struct_overlap(V("s2")), None)
     struct_fallback = LetT("sbest", struct_best,
@@ -4033,12 +4061,8 @@ def _ensure_where_literal_rule_provenance(sub, native) -> None:
     seed_map = None
     frozen_ids = None
     frozen_computed = False
-    for r in rules:
-        if not isinstance(r, dict) or not r.get("active", True):
-            continue
-        name = r.get("name")
-        if not name:
-            continue
+    for r in _unique_active_rule_targets(sub, rules):
+        name = r["name"]
         cands = _find_where_lits(r.get("where"))
         if not cands:
             continue
@@ -4091,6 +4115,66 @@ def _ensure_where_literal_rule_provenance(sub, native) -> None:
             continue
 
 
+def _literal_identifier_words(field, value):
+    """Match whole identifier components in rule data, excluding operators and binders."""
+    if (field in ("key", "node_type", "edge_type", "value")
+            and isinstance(value, str) and value.isidentifier()):
+        yield from value.lower().split("_")
+
+
+def _literal_clause_identifiers(node):
+    """Cheap upper bound on the words a held structural signature can attest."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if isinstance(value, (dict, list)):
+                yield from _literal_clause_identifiers(value)
+            else:
+                yield from _literal_identifier_words(key, value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _literal_clause_identifiers(item)
+
+
+def _literal_signature_identifiers(signature):
+    from domains.rule_signature import _rows_from_jsonable
+
+    return {word for row in _rows_from_jsonable(signature)
+            if len(row) == 4 and row[0] == "ra"
+            for word in _literal_identifier_words(row[2], row[3])}
+
+
+def _best_literal_rules(sub, candidates, cues):
+    """Use clause words as an upper bound, then let the held signatures decide.
+
+    A lower bound on the winning score is available after each batch. Even
+    a very large clause can be skipped if it cannot reach that score. Include
+    all possible ties, including when the leading signature missed or trapped.
+    """
+    from domains.rule_signature import ensure_where_signature
+
+    batches = {}
+    for node, name, rule in candidates:
+        possible = cues.intersection(_literal_clause_identifiers(rule.get("where")))
+        if len(possible) >= 2:
+            batches.setdefault(len(possible), []).append((node, name, rule, possible))
+    floor = 2
+    winners = []
+    for bound in sorted(batches, reverse=True):
+        if bound < floor:
+            break
+        batch = batches[bound]
+        ensure_where_signature(sub, summaries=(row[0] for row in batch))
+        for node, name, rule, possible in batch:
+            signature = sub.node(node)["attrs"].get("where_signature_json")
+            score = len(possible & _literal_signature_identifiers(signature))
+            if score > floor:
+                floor = score
+                winners = []
+            if score == floor:
+                winners.append((score, name, rule))
+    return winners
+
+
 def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
     """WHICH rule + WHICH literal: Argmax over EVERY (RuleSummary, where-
     literal-candidate) pair — restricted to `writes_where_literal==1.0` AND
@@ -4115,21 +4199,11 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
     routinely carries non-numeric-literal `Eq`/`Not`/`Exists` guard
     conditions alongside its numeric threshold(s) — e.g.
     `escalate_narrative_shape`'s `spine_stage`/`reading_report` guards,
-    reachable from NEITHER of its two where-lit candidates). `RuleSummary.
-    where_signature_json` (`domains.rule_signature`, minted for this SAME
-    `writes_where_literal` pool — `ensure_where_signature` keys only on
-    `rule_json` being present, not on `writes_chosen_action`/`writes_reply`,
-    so no new signature machinery is needed) covers the WHOLE `where` clause,
-    siblings included. The primary is UNCHANGED and tried first; only when it
-    genuinely abstains SYSTEM-WIDE (no (rule, candidate) pair anywhere scores
-    >= 2) does a two-tier fallback run: (1) score each CANDIDATE RULE by
-    substring overlap between the content words and its own
-    `where_signature_json` blob (the SAME >=2-word floor, the SAME substring
-    semantics A1/A2's own `where_signature_json` fallback uses); (2) within
-    the structurally-picked rule, choose WHICH `_find_where_lits` candidate
-    via the SAME local vocab scorer, WITHOUT the 2-word floor (already
-    discharged at the rule level) — ties broken by first discovery order,
-    matching the primary's own tie convention."""
+    reachable from NEITHER of its two where-lit candidates). On a system-wide
+    miss, require two distinct identifiers or identifier parts attested by
+    the held full-clause signature. Generic syntax like And and DictGet can
+    otherwise satisfy the whole threshold. Use local overlap to identify a
+    literal within the winning rule. Abstain on tied structural targets."""
     sub0, native0, ag0 = _resolve_agent(agent)
     key = str(keys[0]) if keys else ""
     standing = None
@@ -4154,6 +4228,7 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
     words = [w for w in words if len(w) > 2]
     if not words:
         return {"built": False, "wall": "the promoting SelfConcern carries no content to steer a literal pick"}
+    cues = set(words)
 
     op_at = None
     for n in sub0.nodes("VariationOp"):
@@ -4187,7 +4262,7 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
                     tried_rules.add(str(dat.get("act_rule_varied")))
         except Exception:  # noqa: BLE001
             pass
-    candidate_rows = []   # [(rule_name, rule_json)] -- the pool, gathered once
+    candidate_rows = []   # Keep each node paired with its own clause, even for duplicate names.
     best = None   # (overlap, rule_name, rule_json, cand_index, cand_node)
     for n in sub0.nodes("RuleSummary"):
         at = sub0.node(n)["attrs"]
@@ -4201,11 +4276,11 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
             rule_json = _json.loads(at.get("rule_json") or "{}")
         except Exception:
             continue
-        candidate_rows.append((at.get("name"), rule_json))
+        candidate_rows.append((n, at.get("name"), rule_json))
         cands = _find_where_lits(rule_json.get("where"))
         for i, cand in enumerate(cands):
             vocab = _collect_vocab_tokens(cand)
-            overlap = sum(1 for w in words if w in vocab)
+            overlap = len(cues & vocab)
             if overlap < 2:
                 continue
             if best is None or overlap > best[0]:
@@ -4215,36 +4290,27 @@ def _compose_rule_literal_variant(agent, keys, tag: str) -> dict[str, Any]:
         # STRUCTURAL FALLBACK (see docstring): only reached when the LOCAL
         # per-candidate vocab scorer genuinely abstains system-wide. Tier 1:
         # pick the RULE whose FULL where-clause signature is genuinely named.
-        from domains import rule_signature as _rsig
-        _rsig.ensure_where_signature(sub0)
-        # where_signature_json may have just been minted -- re-read fresh.
-        sig_by_name = {}
-        for n in sub0.nodes("RuleSummary"):
-            at = sub0.node(n)["attrs"]
-            if at.get("writes_where_literal") == 1.0 and at.get("skippable") == 1.0:
-                sig_by_name[at.get("name")] = at.get("where_signature_json") or ""
-        struct_best = None   # (overlap, rule_name, rule_json)
-        for rule_name0, rule_json0 in candidate_rows:
-            sig_json = (sig_by_name.get(rule_name0) or "").lower()
-            if not sig_json:
-                continue
-            overlap = sum(1 for w in words if w in sig_json)
-            if overlap < 2:
-                continue
-            if struct_best is None or overlap > struct_best[0]:
-                struct_best = (overlap, rule_name0, rule_json0)
-        if struct_best is not None:
-            _s_overlap, s_rule_name, s_rule_json = struct_best
+        winners = _best_literal_rules(sub0, candidate_rows, cues)
+        if len(winners) > 1:
+            return {"built": False, "wall": "ambiguous structural rule target — honest abstain"}
+        if winners:
+            _s_overlap, s_rule_name, s_rule_json = winners[0]
             # Tier 2: within the structurally-picked rule, choose WHICH
             # where-lit candidate by the SAME local vocab scorer, no floor
             # (the floor's job was already discharged at the rule level).
             cands = _find_where_lits(s_rule_json.get("where"))
             local_best = None   # (overlap, cand_index, cand_node)
+            tied = False
             for i, cand in enumerate(cands):
                 vocab = _collect_vocab_tokens(cand)
-                overlap = sum(1 for w in words if w in vocab)
+                overlap = len(cues & vocab)
                 if local_best is None or overlap > local_best[0]:
                     local_best = (overlap, i, cand)
+                    tied = False
+                elif overlap == local_best[0]:
+                    tied = True
+            if tied:
+                return {"built": False, "wall": "ambiguous literal in the matched rule — honest abstain"}
             if local_best is not None:
                 _l_overlap, l_idx, l_cand = local_best
                 best = (_s_overlap, s_rule_name, s_rule_json, l_idx, l_cand)
@@ -5323,9 +5389,8 @@ def _compose_structural_variant(agent, keys, tag: str, *, rule_scope="acting") -
     except Exception as e:
         return {"built": False, "wall": f"edit-op pick failed: {type(e).__name__}: {e}"}
     if op_node is None or not sub0.has_node(op_node):
-        return {"built": False, "wall": (f"no APPLICABLE EditOp genuinely overlaps this axis's residual "
-                f"predicates (candidates restricted to {applicable_kinds!r} by structural applicability; "
-                "abstained — not a random pick)")}
+        return {"built": False, "applicable_kinds": applicable_kinds,
+                "wall": "abstained because no applicable EditOp matched the residual predicates"}
     kind = sub0.node(op_node)["attrs"].get("kind")
     new_name = rule_name + "_structvariant_" + tag
     edit_selection_wall = None
@@ -5434,6 +5499,47 @@ def compose_general_structural_variant(agent, keys, tag: str = "general") -> dic
     return _compose_structural_variant(agent, keys, tag, rule_scope="all_mutable_rules")
 
 
+def _experiment_axis_guards(requested, *, external, conversation=False):
+    """Terms shared by the fallback builder and the daemon's restored-rule check.
+
+    The graph composer emits equivalent terms. Accept both literal lists and
+    the engine's exported tuple representation of a list of requested keys.
+    """
+    from substrate_rs import (And, Attr, Eq, Exists, Gt, IfThenElse, In, Lit,
+                              Not, Or, Sum, Term, Var)
+
+    targets = Attr(Var("axis"), "capability_keys")
+    predicates = Attr(Var("axis"), "residual_predicates")
+    if conversation:
+        # A replay changes the reply policy for a specific concern.
+        return [
+            *[In(Lit(key), targets).to_dict() for key in requested],
+            Gt(Sum(predicates, "p", IfThenElse(Eq(Var("p"), Lit("test")),
+                                               Lit(1), Lit(0))), Lit(0.0)).to_dict(),
+        ]
+    ordinary = Not(In(Lit("replay"), predicates))
+    send = In(Lit("send"), predicates)
+    if not external:
+        # A counterfactual may consume a later observation, but cannot take
+        # a world experiment or conversation replay away from its author.
+        return [ordinary.to_dict(), Not(send).to_dict()]
+
+    # The offline experiment demos also test later unexplained observations.
+    # These must be unclaimed on both ends. A standing request always needs
+    # its own keys and an explicit request for the world test.
+    keys = Lit(requested)
+    test = In(Lit("test"), predicates)
+    owns = Not(Exists(keys, "_required_key", Not(In(Var("_required_key"), targets))))
+    name = Attr(Var("_owner"), "name")
+    unowned = Not(Exists(Term("NodesOfType", node_type="StandingConcern"), "_owner",
+                         Or([In(name, keys), In(name, targets)])))
+    return [
+        ordinary.to_dict(),
+        Exists(keys, "_named", Lit(True)).to_dict(),
+        Or([And([test, send, owns]), And([Not(test), Not(send), unowned])]).to_dict(),
+    ]
+
+
 def _compose_experiment_rule(agent, keys, rels) -> dict[str, Any]:
     """COMPOSE THE SELF-EXPERIMENT RULES from the grounded relations — the composer's
     METASCIENCE path (twin of _compose_control_rule/_compose_grouping_rule: builds
@@ -5534,44 +5640,17 @@ def _compose_experiment_rule(agent, keys, rels) -> dict[str, Any]:
         match = [["ag", "observed", "obs"], ["obs", "minted", "axis"]]
         where_items = [
             Eq(Attr(V("axis"), "is_axis"), L(1.0)),
-            # The framed self-experiment concern authors a standing consumer for a
-            # later unexplained residual. The rule already requires the observed
-            # axis to be induced and untested; constraining it to the bootstrap
-            # concern key would make that standing consumer unreachable.
+            # Later observations and standing requests have different ownership
+            # rules below. Both still require a fresh, described axis.
             Not(Exists(Nb(V("axis"), "tested_by"), "_i", L(True))),   # fixpoint guard
             # induce_concern writes `description` in PYTHON, right after the SAME run_rules()
             # call that can mint this axis returns — so a freshly-minted axis has no
             # description yet WITHIN that call. Wait for it (a later run_rules() call, once
             # induce_concern has returned) so the hypothesis text is never a premature None.
             Not(Eq(Attr(V("axis"), "description"), L(None))),
-            # The standing experiment capability consumes a later induced residual;
-            # it is not limited to duplicating the bootstrap concern's predicate set.
         ]
-        if conversation:
-            # EXCEPT the conversation-replay family: its delta is CONCERN-SPECIFIC
-            # (it ablates/edits the reply rule picked for THIS concern), so binding
-            # it to another induced axis replays an unrelated hypothesis with this
-            # concern's delta -- the cross-contamination the axis-scoping guard
-            # prevents, and the shape the daemon's _scrub_stale_author_rules /
-            # _cancel_unscoped_experiments still enforce. Restored for this family
-            # only (tranche 3; the 3529fe4d standing-consumer intent is kept for
-            # the others).
-            where_items += [
-                # Membership per key, not list Eq: a rule Lit list round-trips as
-                # a Tuple while the axis attr is a List, and Tuple != List.
-                *[{"type": "In", "member": L(str(k)), "container": Attr(V("axis"), "capability_keys")}
-                  for k in keys],
-                Gt(Sum(Attr(V("axis"), "residual_predicates"), "p",
-                       Ite(Eq(V("p"), L("test")), L(1), L(0))), L(0.0)),
-            ]
-        else:
-            # A standing (non-replay) consumer must not take a CONVERSATION-replay
-            # axis: its hypothesis can only be tested by replaying a conversation,
-            # and taking it (tested_by) starves that concern's own author rule
-            # (measured: standing_self_improvement's ARC rule bound the promoted
-            # reply_fix axis first, so the conversation experiment never minted).
-            where_items.append(Not({"type": "In", "member": L("replay"),
-                                    "container": Attr(V("axis"), "residual_predicates")}))
+        where_items.extend(_experiment_axis_guards(
+            [str(k) for k in keys], external=external_test, conversation=conversation))
         hyp_term = Attr(V("axis"), "description")     # the hypothesis IS the axis's own residual description
         game_term = L("")
         if "send" in rp:                    # DISPATCH needs to know WHICH world to send the variant to —
@@ -6185,7 +6264,7 @@ def _rule_names_protected_type(rule, types) -> bool:
     return rule_names_protected_type(rule, types)
 
 
-_INTEGRITY_CACHE: dict = {}
+_INTEGRITY_CACHE = GraphCache()
 
 
 def _ensure_improvement_integrity(sub, native) -> set:
@@ -6197,18 +6276,18 @@ def _ensure_improvement_integrity(sub, native) -> set:
     types = _improvement_protected_types(sub)
     if not types:
         return set()
-    try:
-        rules = native.export_rules()
-    except Exception:  # noqa: BLE001
-        return set()
-    key = (id(sub), len(rules), types)
-    names = _INTEGRITY_CACHE.get(key)
+    revision = getattr(native, "experiment_graph_rule_revision", None)
+    version = (revision()[1:], types) if callable(revision) else None
+    names = _INTEGRITY_CACHE.get(sub, version)
     if names is None:
+        try:
+            rules = native.export_rules()
+        except Exception:  # noqa: BLE001
+            return set()
         names = {r.get("name") for r in rules
                  if isinstance(r, dict) and r.get("active", True) and r.get("name")
                  and _rule_names_protected_type(r, types)}
-        _INTEGRITY_CACHE.clear()
-        _INTEGRITY_CACHE[key] = names
+        _INTEGRITY_CACHE.put(sub, version, names)
     for n in sub.nodes("RuleSummary"):
         at = sub.node(n)["attrs"]
         if at.get("name") in names:
@@ -6257,22 +6336,48 @@ def _rule_denylisted(sub, rule_name: str) -> tuple:
     RuleSummary is stamped improvement_machinery, or its rule JSON names a
     held protected node type) is DENIED regardless of its seed."""
     from_seed = None
+    body = None
     types = _improvement_protected_types(sub)
     for n in sub.nodes("RuleSummary"):
         at = sub.node(n)["attrs"]
         if at.get("name") == rule_name:
+            if at.get("ambiguous_name") or from_seed is not None:
+                return True, f"ambiguous rule name {rule_name!r} cannot identify a single target"
             if at.get("improvement_machinery") == 1.0 or (
                     at.get("rule_json") and _rule_names_protected_type(str(at.get("rule_json")), types)):
                 return True, (f"{rule_name!r} is self-improvement-loop machinery "
                               "(seeds/improvement_integrity.json) — the loop may not change itself")
             if from_seed is None:
                 from_seed = at.get("from_seed") or ""
+                body = at.get("rule_json")
     if not from_seed:
         return True, f"unknown provenance for {rule_name!r} (no RuleSummary.from_seed) — DENY by default"
+    try:
+        from domains.frozen_core import frozen_seed_ids_closed
+        if from_seed in frozen_seed_ids_closed():
+            return True, f"{rule_name!r} is from non-skippable seed {from_seed!r}"
+    except Exception:
+        return True, f"could not establish the frozen dependencies of {rule_name!r}"
     for n in sub.nodes("SeedSummary"):
         at = sub.node(n)["attrs"]
         if at.get("seed_id") == from_seed:
             if at.get("skippable") == 1.0:
+                # An adoption can be queued before a direct store edit. Recheck
+                # the target independently of when a selector last refreshed.
+                native = getattr(sub, "_inner", sub)
+                try:
+                    if rule_names(native).count(rule_name) > 1:
+                        return True, f"ambiguous rule name {rule_name!r} cannot identify a single target"
+                    current = active_rule_slots(native, [rule_name])
+                    if len(current) != 1:
+                        return True, f"no single active target for {rule_name!r}"
+                    if body:
+                        import json
+                        from substrate.rule_ir import rules_semantically_equal
+                        if not rules_semantically_equal(json.loads(body), current[0][1]):
+                            return True, f"rule body changed for {rule_name!r}"
+                except Exception:
+                    return True, f"could not verify the active target for {rule_name!r}"
                 return False, ""
             return True, f"{rule_name!r} is from non-skippable (alignment/core-frozen) seed {from_seed!r}"
     return True, f"{rule_name!r} names seed {from_seed!r} but no SeedSummary exists for it — DENY"
@@ -7515,7 +7620,7 @@ def _ensure_graph_composer_seed(sub, native, ag_node, seed_id: str) -> None:
     names = [str(row["id"]) for row in rule_rows]
     if not rule_rows or len(names) != len(set(names)):
         raise ValueError(f"{seed_id}: expected uniquely named graph-authored composer Rules")
-    exported = [row for row in native.export_rules() if isinstance(row, dict)]
+    exported = [row for _, row in active_rule_slots(native, names)]
     for rule_attrs in rule_rows:
         rule_name = str(rule_attrs["id"])
         effects = rule_attrs.get("effect", rule_attrs.get("effects"))
@@ -7561,6 +7666,26 @@ def _decode_surface_wire(v):
     return v
 
 
+def _settle_composer_request(sub, native, ag_node, trigger_edge, cr, budget):
+    """Complete the graph writer's pending effects within the firing budget."""
+    native.add_edge_unchecked(ag_node, trigger_edge, cr)
+    try:
+        steps = native.run_rules(budget)
+        if not sub.node(cr)["attrs"].get("composed"):
+            return False
+        if steps >= budget:
+            # A final-step set_rule_clause queues the authored rule for the
+            # next pass. An empty area selection drains the effects without
+            # firing another rule or consuming another area's dirty work.
+            native.run_rules_settle_selected([], max_rounds=1)
+        return True
+    finally:
+        if not sub.node(cr)["attrs"].get("composed"):
+            # The fallback now owns the request. A future unrelated tick
+            # must not complete a second copy of the abandoned graph request.
+            native.remove_edge(ag_node, trigger_edge, cr)
+
+
 def _ground_via_graph_meta(agent, seed_id: str, trigger_edge: str, tag: str,
                             extra_attrs: dict, expected_names: list[str],
                             *, max_ticks: int = 10) -> Optional[dict]:
@@ -7586,27 +7711,23 @@ def _ground_via_graph_meta(agent, seed_id: str, trigger_edge: str, tag: str,
     attrs.update(extra_attrs or {})
     try:
         cr = sub.add_node("ComposeRequest", attrs)
-        native.add_edge_unchecked(ag_node, trigger_edge, cr)
-        # `tick()` follows the cognitive-cycle plan and does not guarantee
-        # custom meta-rule work. Run bounded rule closure so the authored
-        # composer fires and its `set_rule_clause` effect installs the
-        # generated Rule into the executable store.
-        native.run_rules(max_ticks)
+        if not _settle_composer_request(sub, native, ag_node, trigger_edge, cr, max_ticks):
+            return None
     except Exception:
         return None
     try:
-        exported = [r for r in native.export_rules() if isinstance(r, dict)]
+        slots = active_rule_slots(native, expected_names)
     except Exception:
         return None
-    by_name = {r.get("name"): r for r in exported}
-    if not all(n in by_name for n in expected_names):
+    by_name = {r.get("name"): r for _, r in slots}
+    if len(by_name) != len(slots) or not all(n in by_name for n in expected_names):
         return None
     try:
         sub.set_attr(cr, "served_by", "graph")
     except Exception:
         pass
     ordered = [_decode_surface_wire(by_name[n]) for n in expected_names]
-    idxs = [i for i, r in enumerate(exported) if r.get("name") in expected_names]
+    idxs = [slot for slot, _ in slots]
     return {"rules": ordered, "rule_idx": idxs, "compose_request": cr}
 
 
@@ -7656,16 +7777,10 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
     gives. Covers the FULL no-'test' family (any combination of judge/adopt,
     with any of the refine-only relations vary/send/gradient/structure/embed
     along for the ride — see the `"test" not in rp` branch below for why
-    those are safe to ignore) PLUS the FULL 'test'-anchored family: EVERY
-    grounded-relation combination that includes 'test' now routes through
-    ONE parametric meta-rule (`compose_experiment_mint_parametric` in
-    `seeds/composer_experiment_graph.json`, driven by has_send/has_vary/
-    has_judge/has_gradient/has_structure/has_embed flags on the triggering
-    ComposeRequest) — not just the 5 exact combos former per-combo meta-
-    rules (now retired) hard-coded. `ground_concern` only falls through to
-    `_compose_experiment_rule` any more when NEITHER test, judge, NOR adopt
-    grounded — the same genuine no-authoring wall `_compose_experiment_rule`
-    itself reports (see its own `if not rules:` message)."""
+    those are safe to ignore). The parametric mint rule supports seed
+    variation, embedding, threshold shifts and structural edits. The held
+    variation_pick program chooses the intervention. Conversation replays
+    and other selected families retain their own fallback builders."""
     tag = "_".join(str(k) for k in keys)
     common = {"grounded": True, "concern": list(keys), "grounded_relations": rels, "served_by": "graph",
               "path": "compose_experiment_rule", "form": "experiment_rule"}
@@ -7748,11 +7863,19 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
         if at0.get("induced") and list(at0.get("capability_keys") or []) == [str(k) for k in keys]:
             preds = list(at0.get("residual_predicates") or [])
             break
-    want_gradient = "gradient" in rp
-    want_structure = "structure" in rp
+    # Use the same held program as the fallback. Its priority edits and
+    # per-concern exclusions must affect the actual variant, not just the
+    # credit recorded afterwards. Leave other families to their builders.
+    concern_key = str(keys[0]) if keys else ""
+    variation_op = _pick_variation_op(agent, rp, concern_key)
+    if variation_op not in (None, "threshold_shift", "structural_edit"):
+        return None
+    want_gradient = variation_op == "threshold_shift"
+    want_structure = variation_op == "structural_edit"
     if want_gradient or want_structure:
         try:
             _ensure_acting_rule_provenance(sub0, native0)
+            _index_rule_candidates(sub0, native0, _acting_rule_candidates())
         except Exception:
             pass
     if want_structure:
@@ -7773,6 +7896,9 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
 
     flags = {
         "has_send": 1.0 if "send" in rp else 0.0,
+        "requested_capability_keys": [str(k) for k in keys],
+        "variation_op": variation_op or "",
+        "concern_key": concern_key,
         "has_vary": 1.0 if "vary" in rp else 0.0,
         "has_judge": 1.0 if "judge" in rp else 0.0,
         "has_gradient": 1.0 if want_gradient else 0.0,
@@ -7860,8 +7986,8 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
                                                 "pairing, not fabricated")}
             else:
                 structural_variant = {"built": False,
-                                       "wall": "the graph-native RuleSummary or EditOp Argmax abstained "
-                                               "(no genuine overlap) — an honest null, not a random pick"}
+                                       "wall": delta_attrs.get("abstain_wall")
+                                               or "the graph abstained before selecting an edit"}
         elif want_gradient and "judge" in rp:
             act_rule_varied = delta_attrs.get("act_rule_varied") or ""
             if act_rule_varied:
@@ -7880,6 +8006,7 @@ def _route_experiment_composer(agent, keys, rels, rp: set) -> Optional[dict]:
 
     return {**common, "rules": rules, "rule_idx": rule_idx,
             "acting_variant": acting_variant, "structural_variant": structural_variant,
+            "variation_op": variation_op,
             "how": "I GROUND the 'test'-anchored self-experiment concern via the GRAPH-RESIDENT "
                    "compose_experiment_mint_parametric meta-rule (seeds/composer_experiment_graph.json) — "
                    "ONE rule mints author_experiment_from_residual_<tag> for this exact grounded-relation "
@@ -7924,11 +8051,8 @@ def _route_self_correct_composer(agent, keys, rels, rp: set) -> Optional[dict]:
         return None
     try:
         cr = sub0.add_node("ComposeRequest", {"tag": tag, "composed": 0.0})
-        native0.add_edge_unchecked(ag0, "wants_self_correct_rule", cr)
-        # The composer also materializes its attempt-gate Rule, which is
-        # compiled by the ordinary rule closure after the graph meta-rule
-        # authors the Rule node.
-        native0.run_rules(10)
+        if not _settle_composer_request(sub0, native0, ag0, "wants_self_correct_rule", cr, 10):
+            return None
     except Exception:
         return None
 
@@ -8264,27 +8388,9 @@ _COMPOSER_REGISTRY = {
 
 
 def _ensure_seed_chain(sub, native, ag_node, seed_ids):
-    """Idempotently load each of `seed_ids` (in order) onto `sub`, guarded by a
-    graph-resident `Seed{id}` node OR a `SeedSummary{seed_id}` node per seed
-    (`_installed_seed_ids` — Wave 3 fix: a `load_all_seeds` full boot already
-    installs e.g. `literary_analysis_driving`'s closure under the SeedSummary
-    convention with no `Seed` node, so checking only `Seed` re-installed a
-    full duplicate copy of the reading-flow rule family on this function's
-    first post-boot call — measured: la_* rules 18->36 on `run_reading_flow`'s
-    first call via `_ensure_seed_chain(..., ("literary_analysis_driving",))`)
-    — same idempotency pattern as `_ensure_shape_decode_loop` /
-    `substrate.boot_core.load_seeds_into`. Shared by every seeded-Program
-    consumer in this module (composer_dispatch, escalation_rungs, ...) AND by
-    `domains.reading_drive.run_reading_flow`. Mechanical seed I/O, not a
-    decision."""
-    from substrate.seed_loader import manifest_for
-    have = _installed_seed_ids(sub)
-    for sid in seed_ids:
-        if sid in have:
-            continue
-        native.load_seed_manifest(manifest_for(sid), ag_node)
-        sub.add_node("Seed", {"id": sid, "version": "1.0.0"})
-        have.add(sid)
+    """Install the reader's ordered selection through the shared boot resolver."""
+    from substrate.boot_core import ensure_native_seeds
+    ensure_native_seeds(sub, ag_node, seed_ids, include_dependencies=False)
 
 
 def _pick_composer(sub, native, ag_node, heads) -> Optional[str]:
@@ -9026,7 +9132,7 @@ def author_signature(substrate, concept_name: str):
     return (sig if sig else None), defn, cname
 
 
-_RELATION_CUE_INDEX_CACHE: dict = {}
+_RELATION_CUE_INDEX_CACHE = GraphCache()
 
 
 def _relation_cue_index(substrate) -> dict:
@@ -9035,12 +9141,10 @@ def _relation_cue_index(substrate) -> dict:
     (author_signature's keyword scan, the hand-authored seeds/math_capability_shapes.json
     rows) emits relation tuples copied verbatim from a RelationCue.relation, so this
     index is how `_shared_shape` recognises WHICH axis a row is, independent of the
-    row's position in whatever list it arrived in. Cached like
-    `analogical_thinking._vocabulary_keys` (same pattern, own cache — no cross-import)."""
+    row's position in whatever list it arrived in."""
     sub = getattr(substrate, "s", substrate)
-    cues = _load_relation_cues(substrate)
-    key = (id(sub), len(cues))
-    cached = _RELATION_CUE_INDEX_CACHE.get(key)
+    version = graph_revision(sub)
+    cached = _RELATION_CUE_INDEX_CACHE.get(sub, version)
     if cached is not None:
         return cached
     idx = {}
@@ -9055,7 +9159,7 @@ def _relation_cue_index(substrate) -> dict:
         except Exception:
             continue
         idx[tuple(rel)] = nm
-    _RELATION_CUE_INDEX_CACHE[key] = idx
+    _RELATION_CUE_INDEX_CACHE.put(sub, version, idx)
     return idx
 
 
@@ -10127,6 +10231,11 @@ def reflect(meta_target: str, meta_arg: Optional[str], substrate) -> dict[str, A
     rides the elevator for a world question. SEQUENCES the held faculty; adds no
     reflective reasoning. An unknown meta-target returns an honest unwired dict."""
     fn = _DISPATCH.get(meta_target)
+    if fn is None and meta_target == "code_capabilities":
+        # A conversation may handle code requests without preloading the
+        # curriculum. Resolve its read-only self-account on explicit inquiry.
+        from domains.code_curriculum import run_code_capabilities
+        fn = run_code_capabilities
     if fn is None:
         return {"unwired": (f"meta_target {meta_target!r} has no reflective faculty "
                             f"wired (the routing target exists, the faculty is "

@@ -99,11 +99,11 @@ def _ensure_seed(agent) -> None:
     nodes are held (seeds/gap_prioritization.json). Guarded on gap_priority being
     present, so a boot that already auto-loaded the seed never double-loads. Loading
     vocabulary is admissible adapter work, not a decision."""
-    sub, native, ag_node = _resolve(agent)
+    sub, _, ag_node = _resolve(agent)
     if rf._load_program(sub, "gap_priority") is not None:
         return
-    from substrate.seed_loader import manifest_for
-    native.load_seed_manifest(manifest_for("gap_prioritization"), ag_node)
+    from substrate.boot_core import ensure_native_seeds
+    ensure_native_seeds(sub, ag_node, ("gap_prioritization",), include_dependencies=False)
 
 
 # ===========================================================================

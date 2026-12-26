@@ -750,10 +750,18 @@ def test_conceptualizer_candidate_monitor_settlement_is_native(monkeypatch):
             self.created.append((node, node_type, attrs))
             return node
 
-        def nodes(self, _node_type):
+    class FakeNative:
+        def __init__(self):
+            self.index = self.lookup = None
+
+        def declare_attr_index(self, node_type, key):
+            self.index = (node_type, key)
+
+        def nodes_where(self, node_type, key, value):
+            assert self.index == (node_type, key)
+            self.lookup = (node_type, key, value)
             return []
 
-    class FakeNative:
         def run_rules(self, _budget):
             return 13
 
@@ -764,7 +772,7 @@ def test_conceptualizer_candidate_monitor_settlement_is_native(monkeypatch):
             return []
 
     sub = FakeSub()
-    agent = SimpleNamespace(s=sub, inner=FakeNative())
+    agent = SimpleNamespace(s=sub, inner=FakeNative(), agent="agent")
     monkeypatch.setattr(conceptualizer, "_ensure_output_candidate_commit_rule",
                         lambda _native: None)
     monkeypatch.setattr(
@@ -777,6 +785,7 @@ def test_conceptualizer_candidate_monitor_settlement_is_native(monkeypatch):
     result = conceptualizer.scan_and_monitor(
         agent, [], candidate="A grounded sentence.",
         intended_concepts=["concept"])
+    assert agent.inner.lookup == ("MonitorRequest", "status", "requested")
     assert len(result) == 1
     receipts = [attrs for _node, node_type, attrs in sub.created
                 if node_type == "NativeConceptualizerReceipt" and

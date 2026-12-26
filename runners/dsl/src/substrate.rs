@@ -4644,7 +4644,7 @@ impl Substrate {
                     // Preserve endpoint identity constraints before seeding:
                     // a repeated variable requires a self-edge, while two
                     // distinct variables must bind distinct nodes.
-                    if (drive_me.src_var == drive_me.tgt_var) != (e_src == e_tgt) {
+                    if !drive_me.accepts_endpoints(e_src, e_tgt) {
                         continue;
                     }
                     let mut initial: crate::rewrite::Binding = rustc_hash::FxHashMap::default();
@@ -4898,7 +4898,7 @@ impl Substrate {
                 // Preserve endpoint identity constraints before seeding: a
                 // repeated variable requires a self-edge, while distinct
                 // variables must bind distinct nodes.
-                if (drive_me.src_var == drive_me.tgt_var) != (e_src == e_tgt) {
+                if !drive_me.accepts_endpoints(e_src, e_tgt) {
                     continue;
                 }
                 let mut initial: crate::rewrite::Binding = FxHashMap::default();

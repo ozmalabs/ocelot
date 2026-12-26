@@ -403,6 +403,42 @@ fn unrelated_calls_or_collisions_do_not_supply_a_flag() {
     refuse(&FLAG.replace("429", "999"), &[("f.js", JS)]);
 }
 
+#[test]
+fn callback_and_view_bindings_must_survive_local_shadowing_and_assignment_checks() {
+    let command = format!("{FLAG}\n{NOTICE}");
+    for input in [
+        JS.replace("hide() { render", "hide() { const render = other; render"),
+        JS.replace(
+            "hide() { render",
+            "hide() { const { render } = other; render",
+        ),
+        JS.replace("hide() { render", "hide() { let [render] = other; render"),
+        JS.replace("function load()", "function load(hide)"),
+        JS.replace("catch (error)", "catch (hide)"),
+        JS.replace("{ hide(); }", "{ let hide = other; hide(); }"),
+        JS.replace("{ hide(); }", "{ error = previous; hide(); }"),
+        JS.replace("function hide", "render = other;\n  function hide"),
+        JS.replace(
+            "function hide",
+            "({ sink: render } = other);\n  function hide",
+        ),
+        JS.replace("cards.hidden", "const cards = other;\n    cards.hidden"),
+        JS.replace("cards.hidden", "let { cards } = state;\n    cards.hidden"),
+    ] {
+        refuse(&command, &[("view.js", &input)]);
+    }
+    // Reading a callback or writing a property does not rebind its name.
+    let working = JS.replace("function hide", "record(render);\n  function hide");
+    let done = change("view.js", &working, &command);
+    for changed in [
+        done.replace("if (offline) hide()", "if (offline) hide(true)"),
+        done.replace("render([], busy)", "busy = false; render([], busy)"),
+        done.replace("cards.hidden", "busy = false;\n    cards.hidden"),
+    ] {
+        refuse(&command, &[("view.js", &changed)]);
+    }
+}
+
 const REPORT: &str = r#"def quota(conn, who):
     return 3
 
@@ -734,6 +770,125 @@ fn preserves_a_relay_and_repairs_a_dropped_flag_in_a_transparent_arrow() {
     let out = change("app.js", &renamed, task);
     assert!(out.contains("send([], busy)"));
     assert!(out.contains("const render = (items, busy = false)"));
+}
+
+fn report(input: &str, seen: &[bool]) -> String {
+    let data = serde_json::json!({
+        "source_sha256":digest(input), "notice":"Try again.",
+        "observations":[{"status":429,"flags":seen,"text":""},
+                        {"status":500,"flags":vec![false; seen.len()],"text":""}]
+    });
+    format!("Repair HTTP 429 in load from `{data}`.")
+}
+
+#[test]
+fn recover_only_the_first_lost_argument_in_an_observed_path() {
+    let task = format!("{FLAG}\n{NOTICE}");
+    let wrapped = JS.replace(
+        "poll(render);",
+        "poll((rows, local) => render(rows, local));",
+    );
+    let whole = change("ui.js", &wrapped, &task);
+    for (remove, replacement, flags, loss) in [
+        (
+            "hide(error.status === 429)",
+            "hide()",
+            [false, false, false],
+            "sender",
+        ),
+        (
+            "render([], busy)",
+            "render([])",
+            [true, false, false],
+            "wrapper",
+        ),
+        (
+            "render(rows, local)",
+            "render(rows)",
+            [true, true, false],
+            "renderer",
+        ),
+    ] {
+        let broken = whole.replace(remove, replacement);
+        let command = report(&broken, &flags);
+        assert_eq!(change("ui.js", &broken, &command), whole);
+        let out = run(&command, &[("ui.js", &broken)]);
+        let stages = out.native_graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|n| n["type"] == "CodeStatusPropagation")
+            .map(|n| (&n["attrs"]["first_missing_at"], &n["attrs"]["state"]))
+            .collect::<Vec<_>>();
+        assert_eq!(stages.len(), 2);
+        assert!(stages.iter().all(|(stage, _)| **stage == loss));
+        assert!(stages
+            .iter()
+            .any(|(_, state)| **state == "argument_present"));
+        refuse(&command, &[("ui.js", &format!("// moved\n{broken}"))]);
+        refuse(&command, &[("ui.js", &format!("// moved\n{whole}"))]);
+        refuse(&report(&whole, &flags), &[("ui.js", &whole)]);
+    }
+    let whole = change("ui.js", JS, &task)
+        .replace(
+            "hint.className",
+            "// Only after an explicit status.\n    hint.className",
+        )
+        .replace('\n', "\r\n");
+    let broken = whole.replace("render([], busy)", "render([])");
+    assert_eq!(
+        change("ui.js", &broken, &report(&broken, &[true, false])),
+        whole
+    );
+    refuse(
+        &report(&broken, &[true, false]),
+        &[("ui.js", &broken.replace("\r\n", "\n"))],
+    );
+}
+
+#[test]
+fn unsupported_or_ambiguous_observations_cannot_authorise_a_repair() {
+    let whole = change("ui.js", JS, &format!("{FLAG}\n{NOTICE}"));
+    let broken = whole.replace("render([], busy)", "render([])");
+    for flags in [
+        &[false, false][..],
+        &[true, true],
+        &[false, true],
+        &[true, false, false],
+        &[],
+        &[true],
+    ] {
+        refuse(&report(&broken, flags), &[("ui.js", &broken)]);
+    }
+    let command = report(&broken, &[true, false]);
+    for invalid in [
+        command.replace("Try again.", "Something else."),
+        command.replace("\"status\":500", "\"status\":429"),
+        command.replace("[false,false]", "[true,false]"),
+        command.replace("\"text\":\"\"", "\"text\":\"Already displayed\""),
+        command.replace("\"flags\"", "\"observation\""),
+        command.replace("HTTP 429", "HTTP 503"),
+        command.replace("in load", "in hide"),
+    ] {
+        refuse(&invalid, &[("ui.js", &broken)]);
+    }
+    for broken_again in [
+        broken.replace("error.status === 429", "false"),
+        broken.replace("error.status === 429", ""),
+        broken.replace("hint.textContent", "elsewhere.textContent"),
+        broken.replace("decorate(items);", "hint.textContent = \"\";"),
+        broken.replace("hint.className", "// hint.className"),
+        broken.replace("render([])", "render([], false)"),
+        broken.replace("render([])", "render([]); render([])"),
+        broken.replace("render([])", "const render = elsewhere; render([])"),
+        broken.replace("poll(render)", "poll(rows => render(rows))"),
+        broken.replace("busy = false", "busy = true"),
+    ] {
+        refuse(
+            &report(&broken_again, &[true, false]),
+            &[("ui.js", &broken_again)],
+        );
+    }
 }
 
 #[test]
@@ -1423,5 +1578,275 @@ fn pin_whole_instructions_only_after_every_demonstration_contributed_an_edit() {
             assert!(attrs.get("plan_sha256").is_none());
             assert!(attrs.get("plan_lessons").is_none());
         }
+    }
+}
+
+const TRIGGERS: &str = r#"name: Tunnel
+on:
+  push:
+    paths:
+      - "**/*.txt"
+      - "checks/old.rs"
+      - "end"
+  pull_request:
+    paths:
+      - checks/old.rs
+jobs:
+  paths:
+    - "checks/old.rs"
+"#;
+const PATTERN_GROUP: &str =
+    "Watch patterns checks/speed_*.rs and tools/new.js after checks/old.rs on push and pull_request.";
+
+#[test]
+fn explicit_trigger_patterns_keep_order_quoting_and_the_literal_file_boundary() {
+    let expected = TRIGGERS
+        .replace(
+            "      - \"checks/old.rs\"",
+            "      - \"checks/old.rs\"\n      - \"checks/speed_*.rs\"\n      - \"tools/new.js\"",
+        )
+        .replace(
+            "      - checks/old.rs",
+            "      - checks/old.rs\n      - 'checks/speed_*.rs'\n      - 'tools/new.js'",
+        );
+    for eol in ["\n", "\r\n"] {
+        assert_eq!(
+            change("ci.yaml", &TRIGGERS.replace('\n', eol), PATTERN_GROUP),
+            expected.replace('\n', eol)
+        );
+    }
+    let partial = TRIGGERS.replace(
+        "      - checks/old.rs",
+        "      - checks/old.rs\n      - 'checks/speed_*.rs'\n      - 'tools/new.js'",
+    );
+    assert_eq!(change("ci.yaml", &partial, PATTERN_GROUP), expected);
+    refuse("Watch checks/speed_*.rs on push.", &[("ci.yaml", TRIGGERS)]);
+    refuse(PATTERN_GROUP, &[("checks/f*.yaml", TRIGGERS)]);
+    // The existing literal-only command can still name a file called patterns.
+    assert!(change("ci.yaml", TRIGGERS, "Watch patterns on push.").contains("- 'patterns'"));
+}
+
+#[test]
+fn decline_broad_or_conflicting_patterns_without_partial_workflow_edits() {
+    for invalid in [
+        "../bad",
+        "checks/**.rs",
+        "checks/*",
+        "*/tests/ok",
+        "checks/*.rs",
+        "tools/*x.js",
+        "bad+name",
+        "!something",
+        "*",
+        "**",
+        ".git/f*.rs",
+        "d*/a.rs",
+        "tools/new.js",
+        "checks/old.rs",
+        "a*/b",
+        "x'y",
+        "x?y",
+        "abc\\x",
+    ] {
+        refuse(
+            &PATTERN_GROUP.replace("checks/speed_*.rs", invalid),
+            &[("ci.yaml", TRIGGERS)],
+        );
+    }
+    for changed in [
+        TRIGGERS.replace("  push:", "  push:\n    paths-ignore: ['skip']"),
+        TRIGGERS.replace("      - checks/old.rs", "      - checks/new.rs"),
+        TRIGGERS.replace(
+            "      - checks/old.rs",
+            "      - checks/old.rs\n      - checks/old.rs",
+        ),
+        TRIGGERS.replace(
+            "      - checks/old.rs",
+            "      - tools/new.js\n      - checks/old.rs",
+        ),
+        TRIGGERS.replace(
+            "      - checks/old.rs",
+            "      - checks/old.rs\n      - 'checks/speed_*.rs'",
+        ),
+        TRIGGERS.replace("\"end\"", "'!tools/new.js'"),
+        TRIGGERS.replace("\"end\"", "*files"),
+        TRIGGERS.replace("\"end\"", "[tools/new.js]"),
+        TRIGGERS.replace("\"end\"", "&key tools/new.js"),
+        TRIGGERS.replace("\"end\"", "true"),
+    ] {
+        refuse(PATTERN_GROUP, &[("ci.yaml", &changed)]);
+    }
+}
+
+const METER: &str = r#"class Meter:
+    def __init__(self):
+        self.level = 0
+
+    def clear(self):
+        self.level = 0
+
+    def step(self, delta):
+        if delta:
+            self.level += delta
+        self.level -= 2
+        self.level += 1
+
+
+class Gauge:
+    current = None
+
+    def start(self):
+        self.current = Meter()
+
+    def reading(self):
+        return self.current.level if self.current is not None else None
+
+    def stop(self):
+        self.current = None
+"#;
+const TRACK: &str = "Track maximum of level after += as highest in Meter.";
+const OPTIONAL_FIELD: &str = "Report highest of optional current as peak after reading in Gauge.";
+
+#[test]
+fn sample_each_matching_update_and_follow_the_optional_owner() {
+    let command = format!("{TRACK}\n{OPTIONAL_FIELD}");
+    let input = format!("class Log:\n    def reset(self):\n        self.level = 0\n\n{METER}");
+    for eol in ["\n", "\r\n"] {
+        let revised = change("gauge.py", &input.replace('\n', eol), &command).replace("\r\n", "\n");
+        assert!(revised.starts_with("class Log:\n    def reset(self):\n        self.level = 0\n"));
+        assert_eq!(revised.matches("self.highest = 0").count(), 1);
+        assert_eq!(revised.matches("if self.level > self.highest:").count(), 2);
+        assert!(revised.contains("self.level += delta\n            if self.level > self.highest:\n                self.highest = self.level\n        self.level -= 2"));
+        assert!(revised.contains("def peak(self):\n        source = self.current\n        return source.highest if source is not None else None\n\n    def stop"));
+    }
+    let other = "Track minimum of level after -= as floor in Meter.";
+    let low = change("gauge.py", METER, other);
+    assert_eq!(low.matches("if self.level < self.floor:").count(), 1);
+    assert!(low.contains("self.level -= 2\n        if self.level < self.floor:"));
+    let measured = change("gauge.py", METER, TRACK);
+    let added = change("gauge.py", &measured, &command);
+    let planned = change("gauge.py", METER, &command);
+    assert_eq!(added, planned);
+    assert_eq!(
+        links(&run(&command, &[("gauge.py", METER)]), "agrees_with"),
+        2
+    );
+}
+
+#[test]
+fn counters_with_conflicting_writes_or_unsupported_scopes_are_refused() {
+    let ok = change("gauge.py", METER, TRACK);
+    for broken in [
+        METER.replace("class Meter:", "class Meter(Base):"),
+        METER.replace(
+            "    def clear",
+            "    @property\n    def level(self):\n        return 2\n\n    def clear",
+        ),
+        METER.replacen(
+            "self.level = 0",
+            "if disabled:\n            return\n        self.level = 0",
+            1,
+        ),
+        METER.replace(
+            "    def step",
+            "    def skip(self):\n        alias = self\n        alias.level += 2\n\n    def step",
+        ),
+        format!("{METER}\ndef reset(meter):\n    meter.highest = 0\n"),
+        METER.replace("self.current = None", "self.current.highest = 0"),
+        METER.replace("class Meter:", "class Meter:\n    __slots__ = ('level',)"),
+        METER.replace("class Meter:", "class Meter:\n    highest = 0"),
+        METER.replace(
+            "def clear(self):",
+            "def clear(self):\n        self.highest = 0",
+        ),
+        METER.replace("self.level = 0", "self.level = seed"),
+        METER.replace("self.level = 0", "if enabled:\n            self.level = 0"),
+        METER.replace("self.level += delta", "self.level = delta"),
+        METER.replace("self.level += delta", "self.level, other = values"),
+        METER.replace("self.level += delta", "del self.level"),
+        METER.replace("self.level += delta", "setattr(self, 'level', 1)"),
+        METER.replace("self.level += delta", "self.level *= 2"),
+        METER.replace(
+            "self.level += delta",
+            "self = other\n            self.level += delta",
+        ),
+        METER.replace(
+            "self.level += delta",
+            "def other(self):\n                self.level += delta",
+        ),
+        METER.replace(
+            "self.level += delta",
+            "return\n            self.level += delta",
+        ),
+        METER.replace("self.level += delta", "self.level += delta; log()"),
+        METER.replace("self.level += delta", "self.level += delta # existing note"),
+        METER.replace("self.level +=", "self.level -="),
+        ok.replace("self.highest = self.level", "self.highest = 1"),
+        ok.replace("if self.level >", "if self.level <"),
+        ok.replacen("self.highest = 0", "pass", 1),
+        ok.replace(
+            "def clear(self):",
+            "def clear(self):\n        self.highest = 0",
+        ),
+        format!("{METER}\nclass Meter:\n    pass\n"),
+    ] {
+        refuse(TRACK, &[("gauge.py", &broken)]);
+    }
+    for task in [
+        TRACK.replace("highest", "level"),
+        TRACK.replace("highest", "__private"),
+        TRACK.replace("highest", "false name"),
+        TRACK.replace("maximum", "average"),
+        TRACK.replace("+=", "*="),
+    ] {
+        refuse(&task, &[("gauge.py", METER)]);
+    }
+}
+
+#[test]
+fn optional_report_requires_a_unique_initialized_field_and_compatible_peer() {
+    let command = format!("{TRACK}\n{OPTIONAL_FIELD}");
+    let complete = change("gauge.py", METER, &command);
+    refuse(OPTIONAL_FIELD, &[("gauge.py", METER)]);
+    refuse(
+        &format!("{OPTIONAL_FIELD}\n{TRACK}"),
+        &[("gauge.py", METER)],
+    );
+    for broken in [
+        METER.replace(
+            "current = None\n\n    def start",
+            "other = None\n\n    def start",
+        ),
+        METER.replace("self.current = Meter()", "self.current = Other()"),
+        METER.replace("def start(self)", "def start(self, Meter)"),
+        METER.replace("self.current = Meter()", "self.current = load.Meter()"),
+        METER.replace(
+            "self.current = Meter()",
+            "self.current = Meter()\n        self.current = Meter()",
+        ),
+        METER.replace("def stop(self)", "def peak(self)"),
+        METER.replace("def stop(self)", "def reading(self)"),
+        METER.replace(
+            "return self.current.level if self.current is not None else None",
+            "return None",
+        ),
+        METER.replace("self.current = None", "self.current = fallback"),
+        METER.replace(
+            "self.current = None",
+            "other = self\n        other.current = fallback",
+        ),
+        METER.replace(
+            "    def reading",
+            "    @property\n    def current(self):\n        return None\n\n    def reading",
+        ),
+        format!("{METER}\ngauge = Gauge()\ngauge.peak = fallback\n"),
+        complete.replace(
+            "return source.highest if source is not None else None",
+            "return source.highest",
+        ),
+        complete.replace("source = self.current", "source = other"),
+        complete.replace("def stop(self):", "def stop(self):\n        self.peak = 0"),
+    ] {
+        refuse(&command, &[("gauge.py", &broken)]);
     }
 }

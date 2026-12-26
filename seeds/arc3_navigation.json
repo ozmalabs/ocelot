@@ -1,6 +1,6 @@
 {
  "id": "arc3_navigation",
- "version": "1.0.0",
+ "version": "1.0.1",
  "depends_on": [
   "spatial_map",
   "enact",
@@ -212,7 +212,7 @@
   },
   {
    "name": "unmark_non_floor",
-   "comment": "a changed cell that was marked SpatialLocation but is no longer in the floor (largest) region reverts to a plain Cell \u2014 corrects mark_floor's transient over-marking when a cell leaves the floor mid-tick. has_change-driven (O(changed)); self-terminating.",
+   "comment": "A changed cell reverts only when it has left every largest region. During a transition it may simultaneously belong to a smaller region.",
    "match": [
     [
      "game",
@@ -223,11 +223,6 @@
      "ce",
      "at_cell",
      "cell"
-    ],
-    [
-     "cell",
-     "within",
-     "region"
     ]
    ],
    "where": {
@@ -270,22 +265,55 @@
      {
       "type": "Not",
       "arg": {
-       "type": "Eq",
-       "a": {
-        "type": "Attr",
+       "type": "Exists",
+       "source": {
+        "type": "Neighbours",
         "node": {
          "type": "Var",
-         "name": "region"
+         "name": "cell"
         },
-        "key": "count"
+        "edge_type": "within",
+        "any_type": false
        },
-       "b": {
-        "type": "Attr",
-        "node": {
-         "type": "Var",
-         "name": "game"
-        },
-        "key": "max_region_count"
+       "var_name": "region",
+       "predicate": {
+        "type": "And",
+        "items": [
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "region"
+           },
+           "key": "count"
+          },
+          "b": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "game"
+           },
+           "key": "max_region_count"
+          }
+         },
+         {
+          "type": "Gt",
+          "a": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "game"
+           },
+           "key": "max_region_count"
+          },
+          "b": {
+           "type": "Lit",
+           "value": 0
+          }
+         }
+        ]
        }
       }
      }

@@ -90,6 +90,8 @@ def _mint_unit_actions(ad, unit_id, textbase) -> list:
         for p in tb.get("predications") or []:
             if not p or len(p) < 3:
                 continue
+            if not rc.is_bound_participant(p[1]) or not rc.is_bound_participant(p[2]):
+                continue
             rel, a0, a1 = str(p[0]), str(p[1]), str(p[2])
             if rel in _PROPERTY_RELS:
                 continue
@@ -228,7 +230,8 @@ def _span_token(ad, children: list) -> tuple:
             acts_i = _unit_actions(ad, children[ci])
             acts_j = _unit_actions(ad, children[cj])
             for (a, b) in acts_i:
-                if a is None or b is None or a == b:
+                # A saved unit from an older reader may contain passive placeholders.
+                if not rc.is_bound_participant(a) or not rc.is_bound_participant(b) or a == b:
                     continue
                 for (c, d) in acts_j:
                     if c == b and d == a:            # reversed: B acts on A

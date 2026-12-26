@@ -1,8 +1,8 @@
 {
   "id": "scientific_writing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The agent's vocabulary for the conventions of scientific prose — what definitions look like, how theorems are stated, how citations work, the IMRaD structure, hedging conventions. Foundational to extracting structured claims from research text.",
-  "depends_on": ["language_foundation", "comprehension"],
+  "depends_on": ["language_foundation", "text_comprehension"],
   "concepts": [
     {"name": "definitional_sentence", "definition": "A sentence introducing a term and stating what it refers to. In math, conventionally marked by 'Definition.', 'Define', 'Let X be ...', 'X is called a ...'. Body after the marker defines the term.", "category": "claim_kind"},
     {"name": "theorem_statement", "definition": "A sentence (or block) asserting a proved result. Marked by 'Theorem.', often with author/year. Body asserts a conditional or universal claim. Followed by a Proof. block.", "category": "claim_kind"},

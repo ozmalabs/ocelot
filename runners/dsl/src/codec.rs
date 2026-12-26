@@ -13,14 +13,14 @@
 //! merely calls `install_field_grammar_rules` and supplies the
 //! per-codec field grammar.
 //!
-//! Rule set (18 total):
+//! Rule set (20 total):
 //!   decode_ue / decode_se / decode_u   — linear ue/se/u(n)
 //!   decode_skip                         — conditional miss
-//!   loop_init / loop_iter_ue/se/u       — iteration
+//!   loop_init / loop_init_literal / loop_iter_ue/se/u       — iteration
 //!   loop_complete
 //!   encode_ue / encode_se / encode_u   — mirror of decode
 //!   encode_skip
-//!   encode_loop_init / encode_loop_iter_ue/se/u
+//!   encode_loop_init / encode_loop_init_literal / encode_loop_iter_ue/se/u
 //!   encode_loop_complete
 //!
 //! The rule data is embedded as a JSON string (built once from the

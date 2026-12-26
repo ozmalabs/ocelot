@@ -28,7 +28,9 @@ def T(x): return {"__term__": x}
 
 
 def build():
-    seed = json.loads((ROOT / "seeds/invention_operator_authorship.json").read_text())
+    # The loader installs the authorship dependency first. Copying its
+    # rules here also copied a second, stale candidate constructor.
+    seed = {}
     rels = [
         ("Agent", "has_recursive_improvement_policy", "RecursiveProcessImprovementPolicy"),
         ("Agent", "has_process_generation", "RecursiveProcessGeneration"),
@@ -41,8 +43,9 @@ def build():
         ("RecursiveProcessGeneration", "rollback_to_generation", "RecursiveProcessGeneration"),
     ]
     seed["id"] = "recursive_process_improvement"
-    seed["version"] = "1.0.0"
+    seed["version"] = "1.0.1"
     seed["depends_on"] = ["invention_operator_authorship"]
+    seed["self_load_only"] = True
     seed["area"] = AREA
     seed["description"] = "P15.04: graph-owned recursive operator generations with immutable ancestry, scoped approval, shared generation work ceilings and recorded rollback."
     seed["nodes"] = [{"local_id": 0, "type": "RecursiveProcessImprovementPolicy", "attrs": {
@@ -61,14 +64,14 @@ def build():
         {"src": {"role": "agent_root"}, "type": "has_recursive_improvement_policy", "tgt": {"local": 0}, "attrs": {}},
         {"src": {"role": "agent_root"}, "type": "has_process_generation", "tgt": {"local": 1}, "attrs": {}},
     ]
-    seed["productions"] += [{"provenance": f"seed:rpi:{edge}:{src}:{dst}",
+    seed["productions"] = [{"provenance": f"seed:rpi:{edge}:{src}:{dst}",
         "src": {"type": src, "var": "src"}, "edge_type": edge,
         "tgt": {"type": dst, "var": "tgt"}} for src, edge, dst in rels]
 
     policy = ["agent", "has_recursive_improvement_policy", "pol"]
     candidate = ["agent", "has_candidate_operator", "c"]
     generation = ["agent", "has_process_generation", "g"]
-    seed["rules"].append({"name": "rpi_reserve_one_shared_generation_budget", "area": AREA,
+    seed["rules"] = [{"name": "rpi_reserve_one_shared_generation_budget", "area": AREA,
         "order": 23, "latency_class": "hard_realtime", "batch": False,
         "comment": "Reserve one complete generation ceiling from the single shared ThinkingBudget before creating generation state.",
         "match": [policy, candidate, ["agent", "has_thinking_budget", "budget"]],
@@ -85,7 +88,7 @@ def build():
                 "cost": T(A("pol", "generation_work_cap")), "status": "pending"}],
             ["add_edge", "agent", "has_thinking_budget_request", "request", {}],
             ["add_edge", "agent", "has_recursive_generation_request", "request", {}],
-            ["add_edge", "request", "draws_on_thinking_budget", "budget", {}]]})
+            ["add_edge", "request", "draws_on_thinking_budget", "budget", {}]]}]
     # Record every qualified candidate as a pending immutable child generation.
     seed["rules"].append({"name": "rpi_record_candidate_generation_before_approval", "area": AREA,
         "order": 24, "latency_class": "background", "batch": False,

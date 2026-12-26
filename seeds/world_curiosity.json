@@ -1,6 +1,6 @@
 {
   "id": "world_curiosity",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "depends_on": ["autonomy"],
   "description": "RECOGNISE-AND-MINT: when the agent is placed in a world (a Game WorldInstance) it holds no understanding-capability for, it RECOGNISES that a new capability is required and MINTS a CapabilityAxis about that world -- graph-native, no Python decision. This is the missing coupling between the agent's standing curiosity (the `understand` Drive's frontier pick) and the world in front of it: its 22 boot axes are all speech/reading/general, so dropped into an ARC game (or snake/tetris/doom -- any Game world) nothing said 'understand THIS'. The minted axis carries a high shortfall, so the autonomy frontier pick reorients onto it; the existing investigate -> (no operator) -> escalation -> self_extend machinery then works it, minting further sub-capability axes as it discovers what understanding this world requires. Generic: the trigger is 'a world I cannot yet predict/understand', not anything maze- or score-specific. Understanding is the goal; the score is irrelevant.",
   "microtheory": {
@@ -61,13 +61,15 @@
     },
     {
       "name": "enact_forced_action",
-      "comment": "The graph-native BRIDGE the jabberwock decided on (jabberwock_decides_intrinsic_action: a DECISION left in host Python failed by its own law 0/4; making it intrinsic helped 6/6). action_effect.babble_interaction (and pursue_lead) DECIDE a probing action and write game.forced_action + game.babble_stamp=frame; previously NOTHING in the graph consumed it -- only scripts/play.py's Python turned it into an action. This rule makes the decision intrinsic: when the agent babbled THIS frame (babble_stamp==frame), copy forced_action into chosen_action, which the host reads + applies. Anchored on the singleton body--inhabits-->game (fires once). The repertoire it babbles + the world_signal it reacts to are published by the ADAPTER (worlds/arc.py build_world) -- legitimate affordance/signal I/O. So curiosity reaches the world through the GRAPH, not the script.",
+      "comment": "Navigation owns the action once the avatar cell is reachable or pocket escape is active. The graph-native BRIDGE the jabberwock decided on (jabberwock_decides_intrinsic_action: a DECISION left in host Python failed by its own law 0/4; making it intrinsic helped 6/6). action_effect.babble_interaction (and pursue_lead) DECIDE a probing action and write game.forced_action + game.babble_stamp=frame; previously NOTHING in the graph consumed it -- only scripts/play.py's Python turned it into an action. This rule makes the decision intrinsic: when the agent babbled THIS frame (babble_stamp==frame), copy forced_action into chosen_action, which the host reads + applies. Anchored on the singleton body--inhabits-->game (fires once). The repertoire it babbles + the world_signal it reacts to are published by the ADAPTER (worlds/arc.py build_world) -- legitimate affordance/signal I/O. So curiosity reaches the world through the GRAPH, not the script.",
       "match": [["body", "inhabits", "game"]],
       "where": {
         "type": "And",
         "items": [
           {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "world_type"}, "b": {"type": "Lit", "value": "Game"}},
-          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "babble_stamp"}, "b": {"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "frame"}},
+          {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "nav_mode"}, "b": {"type": "Lit", "value": "pocket_escape"}}},
+          {"type": "Not", "arg": {"type": "Exists", "source": {"type": "Neighbours", "node": {"type": "Var", "name": "game"}, "edge_type": "reached", "any_type": false}, "var_name": "cell", "predicate": {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "cell"}, "key": "is_avatar_cell"}, "b": {"type": "Lit", "value": 1.0}}}},
+          {"type": "Eq", "a": {"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "babble_stamp"}, "b": {"type": "Plus", "items": [{"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "frame"}, {"type": "Lit", "value": 0}]}},
           {"type": "Not", "arg": {"type": "Eq", "a": {"type": "Plus", "items": [{"type": "Attr", "node": {"type": "Var", "name": "game"}, "key": "control_known"}, {"type": "Lit", "value": 0}]}, "b": {"type": "Lit", "value": 1.0}}}
         ]
       },

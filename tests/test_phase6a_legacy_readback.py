@@ -1,6 +1,7 @@
 """Phase 6A: substantive legacy fact readback crosses the production gate."""
 from __future__ import annotations
 
+from contextlib import closing
 import json
 import os
 import sys
@@ -187,6 +188,40 @@ def test_audited_legacy_surface_routes_share_the_release_gate():
         )
         assert attrs["parse_back_mode"] == expected_mode, route
         assert "noted" not in attrs["surface"].lower(), route
+
+
+@pytest.mark.parametrize("item", _corpus(), ids=lambda item: item["subject"])
+def test_first_question_can_use_a_learned_relation_without_a_prior_direct_read(item):
+    with closing(WorldAdapter(seeds=())) as wa:
+        sign = item.get("sign")
+        if sign:
+            concept = next(key for key in item["meaning"] if key != "force")
+            wa.learn_sign(sign["form"], concept, sign.get("marker", ""))
+        wa.learn_fact(item["meaning"])
+        assert not wa.s.nodes("HeldAnswer")
+        reply = wa.converse(f"what is {item['subject']}?", "question")
+        assert reply == item["expected_surface"]
+        assert wa._has_topic_grounding_evidence(item["subject"])
+        receipt, = wa.s.nodes("ProductionGateReceipt")
+        attrs = wa.s.node(receipt)["attrs"]
+        assert attrs["parse_back_mode"] == "conversation_information_graph"
+        assert attrs["status"] == "released" and attrs["surface"] == reply
+
+
+@pytest.mark.parametrize("subject", ["graph", "structure"])
+def test_conversation_cannot_index_an_unrecoverable_or_reversed_relation(monkeypatch, subject):
+    from domains import production_gate
+
+    with closing(WorldAdapter(seeds=())) as wa:
+        wa.learn_fact({"is_a": {"left": "graph", "right": "structure"}})
+        if subject == "graph":
+            monkeypatch.setattr(production_gate, "legacy_readback_gate",
+                                lambda *args, **kwargs: {"recoverable": False})
+        assert wa.converse(f"what is {subject}?", "question") != "graph is_a structure"
+        assert not wa._has_topic_grounding_evidence(subject)
+        assert not wa.s.nodes("HeldAnswer")
+        assert all(wa.s.node(n)["attrs"].get("surface") != "graph is_a structure"
+                   for n in wa.s.nodes("ProductionGateReceipt"))
 
 
 def test_taught_fact_readback_is_not_a_cached_gate_bypass():

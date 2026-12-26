@@ -1,6 +1,6 @@
 # Coding with Ocelot
 
-26 December 2026
+27 December 2026
 
 Ocelot can search a committed repository and propose a supervised edit.
 It can follow named declarations, adapt worked examples, derive prerequisite
@@ -13,8 +13,11 @@ in Ocelot’s first ten leads nine times. **No ticket alone produced a
 patch.** With 55 worked lessons across two development groups, the editor
 later passed all 68 selected checks on the ten tasks. The instructor knew
 the solutions. The [comparison of plans and editors](ocelot-coding-pilot.md#how-much-did-the-editor-contribute-on-the-other-five-tickets)
-shows where both needed changes. Developer time savings and independent
-agent performance remain unmeasured.
+shows where both needed changes. There is no measured time saving yet.
+In the [latest review](ocelot-utilisation-review.md), 13 short commit
+subjects all needed clarification. The reviewed editor reproduced the
+known guided proposals after a restart. A fresh, independently scored
+set of tickets remains open.
 
 For a practical comparison, start with a programmable refactoring tool
 such as [ast-grep](https://ast-grep.github.io/guide/rewrite-code.html).
@@ -93,6 +96,82 @@ terms and remains in the evidence. Check the proposed change against the
 entire ticket. Ticket mode is preview only. Use the explicit file interface
 for a reviewed write against current bytes.
 
+### Search from a running agent
+
+After building the editor, run this from the repository root with
+`PYTHONPATH=.:runners/dsl/python`. The caller controls which committed
+snapshots enter the search. The agent retains the ticket, corpus digest,
+search leads and outcome in its graph. It can ask for clarification
+without producing a partial change.
+
+```python
+from contextlib import closing
+from pathlib import Path
+
+from domains.repository_snapshot import read_commit
+from substrate.world_adapter import WorldAdapter
+
+parent, sources, _ = read_commit(Path("../ozma-sdk"), "336f697f6ed4da615a789aac1112a0226d85ab91")
+ticket = "Run Live projections when the Office browser check itself changes"
+steps = 'Watch "tools/check_office_browser.py" on push and pull_request.'
+with closing(WorldAdapter(seeds=())) as agent:
+    first = agent.discover_code_change(ticket, sources, instructions=steps)
+    print(parent, first["status"], first["reason"])
+    scoped = agent.clarify_code_change(
+        first["request_id"], sources,
+        instructions='In workflow named "Live projections".', prepend=True,
+    )
+    print(scoped["patch"])
+```
+
+The first request matches several workflows. The second names the
+workflow as part of the instructions. Only a literal top-level YAML
+`name` can select it. A job name or a comment cannot, and two workflows
+with that name require clarification. The editor will also decline a
+multi-document input or unsupported name syntax during this lookup.
+
+Use `lessons=...` with explicit instructions to reuse demonstrations.
+Use `replay_code_change` on selected snapshots to repeat the resolved
+plan after restart. Run discovery again to search a larger corpus.
+The agent rechecks declarations on every proposal. Search results,
+demonstrations and reported tests grant no write permission.
+
+### Answer a saved question
+
+Each command starts a new process. Run from Ocelot with the sibling
+SDK checkout available. The first command exits with status 2 because
+more than one workflow could fit. It still saves a request ID and its
+search evidence. The second process uses that ID and the one missing
+piece of information.
+
+```bash
+session=$(mktemp -d)
+snapshot=(--root ../ozma-sdk --revision 336f697f6ed4da615a789aac1112a0226d85ab91)
+python scripts/ocelot_code.py "${snapshot[@]}" --json \
+  --ticket 'Run Live projections when the Office browser check itself changes' \
+  --instruction 'Watch "tools/check_office_browser.py" on push and pull_request.' \
+  --save-session "$session/question.save" >"$session/question.json" || test "$?" = 2
+request=$(python -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' <"$session/question.json")
+python scripts/ocelot_code.py "${snapshot[@]}" \
+  --load-session "$session/question.save" --clarify "$request" \
+  --prepend --instruction 'In workflow named "Live projections".' \
+  --save-session "$session/proposal.save"
+```
+
+`--prepend` inserts the answer before the earlier explicit steps and
+keeps their lesson selection. Omit it to replace the steps, including
+when the first search had only a ticket. The agent checks every path
+and source digest in the original search. Start a fresh ticket if that
+corpus changes. The new request links to the earlier question through
+`clarifies`. In Python, use
+`agent.clarify_code_change(request_id, sources, instructions=answer, prepend=True)`.
+
+Session files contain private instructions, examples and evidence.
+Load only trusted local files. Save to a **new** file outside the source
+tree. Without `--save-session` the in-memory changes last for one command.
+Session operations only preview changes or record reported checks. A
+write requires the separate review described [below](#review-reuse-and-test).
+
 ## What counts as sufficient instruction
 
 Use the controlled forms below. The [operation definitions](../runners/coding/src/operations/mod.rs)
@@ -113,6 +192,9 @@ during proposal.
 | Close resources opened directly in named contexts | `Close direct handles from sqlite3.connect after use.` |
 | Limit the change to single-resource statements | `Close standalone handles from sqlite3.connect after use.` |
 | Register an additional CI input | `Watch tools/check.py on push and pull_request.` |
+| Add an ordered group of workflow paths | `Watch patterns "tools/check_*.py" and "checks/extra.py" after "checks/base.py" on push and pull_request.` |
+| Sample an instance counter | `Track maximum of level after += as highest in Meter.` |
+| Read a value through an optional owner | `Report highest of optional current as peak after reading in Gauge.` |
 | Trigger and run the supplied pytest files | `Run supplied tests alongside tests/test_grid.py in CI.` |
 | Restrict a dependency in `requirements.txt` | `Limit capture to Linux.` |
 
@@ -132,6 +214,27 @@ The CI operation follows a peer already present in both trigger lists and
 a standalone `python -m pytest -q` command. It can require a prior export
 with `requiring executable OZMA_CHROMIUM`. `Watch supplied files on push
 and pull_request.` includes every supplied path, including the workflow.
+
+The [workflow editor](../runners/coding/src/operations/lists.rs) accepts
+one star inside a filename with a literal prefix and suffix. The pattern
+is a string in the workflow. It never expands the set of files Ocelot can
+read or edit. Each trigger needs one copy of the specified preceding path.
+Use `In workflow named "Android E2E".` to disambiguate workflows.
+
+The [counter editor](../runners/coding/src/operations/counters.rs)
+supports `maximum` or `minimum` after `+=` or `-=`. Supply a zero-initialised
+Python instance field and one to 64 direct updates of the chosen kind.
+It samples immediately after each of those updates. Resetting the counter
+to zero leaves the statistic intact. A change through the other operator
+is unsampled, even if the operand is negative. Review that assumption.
+
+For the last two examples in the table that refer to classes, issue the
+two lines together. `Gauge.current` must be traceable to a local `Meter`
+constructor and `Gauge.reading(self)` must already use it. The new
+`Gauge.peak()` returns `None` when the meter is absent. It preserves a
+measured zero. Conflicting fields, multiple possible classes or incomplete
+measurements block the patch. The agent stores the checked updates and
+the accessor as separate evidence for each revision.
 
 `Fit` accepts a top-level synchronous Python function with one return
 expression and one to four positional integer inputs. Rows give the
@@ -160,6 +263,38 @@ calls wrapped in other context managers. It leaves these alone. The
 broader `direct` form asks for clarification when it encounters an
 unsupported combination. Both require a named binding and decline to
 overwrite an existing temporary or a shadowed `closing` import.
+
+### Repair a lost status argument
+
+When the expected notice already exists, supply observations at each
+callback boundary. Each Boolean records whether the flag was true at
+the sender, at a forwarding arrow if present, and at the renderer, in
+that order. For example, a 403 reaches the sender but disappears before
+the renderer. A 404 leaves the flag off throughout.
+
+```python
+import hashlib
+import json
+
+# `source` contains the unmodified bytes of the file that failed.
+report = {
+    "notice": "Access to linked values was denied.",
+    "source_sha256": hashlib.sha256(source).hexdigest(),
+    "observations": [
+        {"status": 403, "flags": [True, False], "text": ""},
+        {"status": 404, "flags": [False, False], "text": ""},
+    ],
+}
+request = f"Repair HTTP 403 in refresh from `{json.dumps(report)}`."
+result = agent.propose_code_change(request, {"suite.js": source.decode()})
+```
+
+Provide two to 32 observations including a different status as a negative
+control. The editor requires an empty notice and one consistent point of
+loss. It derives one missing argument from the source and rechecks the
+completed callback path. A conflicting control, changed source, second
+gap or reassigned binding blocks the edit. The report is supplied evidence.
+Ocelot does not instrument an arbitrary application or run it for you.
 
 ## Teach a sequence of statements
 
@@ -238,6 +373,15 @@ the captured name, including after a line moves.
   its exact content and indentation. Keep multiline strings out of
   `after` and paired demonstrations. The JSON file can be up to 64 KiB. Its compact
   instructions still need to fit in 16 KiB and 64 lines.
+* Use `"scope": "top_level"` for a file setup lesson. With `Adapt setup.`
+  or `Achieve setup.` the editor checks only direct children of the
+  source file, including when it checks the result and any exclusions.
+  The default `"any"` allows nested matches. A function-specific request
+  conflicts with a top-level lesson. For Python, the editor also checks
+  simple import bindings and refuses to drop a top-level binding whose
+  name still occurs outside the match. This check is conservative. A
+  local variable of the same name can cause a refusal. Dynamic lookups
+  and references in other files still need review.
 * Use `also` for consistent identifier renaming across two examples.
   Operators, literals and field names stay fixed. Alternatively, use
   `vary` to specify variable names and `carry` for a subtree that occurs
@@ -430,6 +574,17 @@ preserved passes, regressions and remaining failures. The host is
 responsible for the truth of its observations. Audit evidence grants no
 permission to apply edits, adopt learned programs or roll out a worker.
 
+For CLI replay, combine `--load-session FILE` and `--replay ID` with
+one `--file` per current source. To use part of an earlier plan, combine
+`--load-session FILE` with `--lesson ID` for each demonstration and supply
+new instructions. To store results, supply `--load-session FILE`,
+`--record-checks ID`, `--observations checks.json` and
+`--save-session NEW_FILE`. The JSON object must have exactly two fields,
+`parent` and `candidate`, each in the observation format above. The
+command saves the comparison even on regression or incomplete results
+and exits with status 2 in those cases. Check the reported status to
+distinguish improvement from preservation alone.
+
 ## What the evaluation establishes
 
 The first sample uses ten [single-file cases](../evaluation/reports/ocelot_coding_ability_20261226.json)
@@ -465,6 +620,108 @@ Removing each primary instruction separately brought back a failure in
 instruction unresolved. Its independent behavior went unmeasured. Check
 counts include both broad browser scripts and individual assertions. They
 are not independent measures of the chance of solving a ticket.
+
+### Does the running agent find the same edits?
+
+The [agent search trial](../evaluation/ocelot_utilisation/repository_search.json)
+gave Ocelot every eligible file from the eleven pinned parents above.
+With just the subjects it found a target among its leads nine times
+and requested clarification eleven times. The recorded operations
+with file selection removed reproduced ten prior edits byte for byte.
+The SDK workflow request was ambiguous. After seeing that failure we
+supplied the workflow name as shown above. That extra instruction
+reproduced the eleventh edit.
+
+At `bd43a0bc`, the evaluator restarted the agent before each answer.
+All eleven searches retained their source digests and ranked leads. All
+twelve answers remained linked to the original questions after another
+restart. Replaying the ten guided plans and the additional scoped
+plan on the files they selected reproduced each patch. Repeating each
+plan on its own output made no further change. This trial measures
+search, persistence and repeatability on known examples. It did not
+rerun the 88 checks or measure independent task completion. Reproduce
+it with all five sibling histories present.
+
+```bash
+PYTHONPATH=.:runners/dsl/python python evaluation/repository_coding/agent_discovery.py \
+  --report /tmp/ocelot-agent-search.json
+```
+
+### Can an observed failure guide a repair?
+
+In the [SDK repair trial](../evaluation/ocelot_utilisation/status_repair.json),
+we separately removed the argument at the sender and at the renderer
+in the same working SDK revision. Chromium recorded the flag and notice
+for 403, 404 and 503 using intercepted requests. Both faults broke the
+unmodified upstream browser test. Given the file, handler, expected
+notice, status and observations, Ocelot restored the exact original
+bytes in both cases. The same test then passed without instrumentation.
+After restart each plan repeated without a second edit and rejected an
+unrelated one-line change. These are injected faults in one known case.
+
+Run from the Ocelot root with the trusted sibling SDK history, Playwright
+and Chromium available. Set `OZMA_CHROMIUM` for a non-default executable.
+
+```bash
+PYTHONPATH=.:runners/dsl/python python evaluation/repository_coding/status_repair.py \
+  --report /tmp/ocelot-status-repair.json
+```
+
+### Can the editor handle newer changes?
+
+We selected [two more requests](../evaluation/ocelot_utilisation/transfer_baseline.json)
+after inspecting new sibling commits. Both guided requests initially
+stopped without a patch. We added the counter and workflow operations
+above and [repeated the original inputs](../evaluation/ocelot_utilisation/later_changes.json)
+at `6ffbfac4`. Both commit subjects still needed clarification. A further
+run at `bd43a0bc` saved the questions and loaded each before supplying
+the instructions. Both proposals and all outcomes stayed the same. The
+workflow suite digest changed because it includes the evaluator itself.
+
+| Parent search | Result with instructions |
+| --- | --- |
+| Ozma `7a8828e7`, 2,474 files, target first | Added eight entries to each Android trigger list. Both ordered lists and all other settings matched. The workflow matched `ba71ceb9` byte for byte. No Android job ran. |
+| SDK `16f06bc0`, 952 files, target fifth | Fixed the one failing lifetime peak test and preserved 70 passing checks. The historical source at `04842cb` passed the same 71. The proposed production edit differs in initialiser placement, a local name and documentation. |
+
+Each case recovered its evidence after restart, reproduced the patch on
+the parent, proposed no further change on the result and declined a
+second matching target. The instructor supplied the eight patterns and
+named the fields, classes, update operation and adjacent method. These
+are development cases. The SDK proposal covers only the implementation.
+The tests came from the historical commit.
+
+Run with the trusted Ozma and SDK histories, PyYAML and pytest installed.
+
+```bash
+PYTHONPATH=.:runners/dsl/python python evaluation/repository_coding/later_changes.py \
+  --report /tmp/ocelot-later-changes.json
+```
+
+### Can a setup edit transfer between files?
+
+In the [checkout trial](../evaluation/reports/ocelot_coding_checkout_transfer_20261226.json)
+Ocelot reproduced six worked edits exactly. The evaluator read both
+sides of each change to teach those six examples. It then used the
+`enriched_hvpt_accept.py` example with two literal quote spellings to
+propose a change in 77 other scripts at `203f6dd8`. Two of the 77 also
+appear in the worked set. The file list came from an exact text search.
+
+The first instruction produced 47 exact edits and 30 refusals. A revised
+instruction using private names for the import and root directory produced
+76 exact edits and one refusal. The remaining file shared the target line
+with another statement. Each exact result matched a specified substitution
+byte for byte, compiled, and produced an empty patch on a second request.
+This measures transfer with a located pattern and explicit instructions.
+The evaluator never ran the scripts or changed the source files. The
+separate [world test](../tests/test_repository_coding.py) checks that a
+saved lesson retains its scope after restart.
+
+After building the editor, reproduce the comparison with the two
+historical commits available locally.
+
+```bash
+python evaluation/repository_coding/checkout_transfer.py
+```
 
 ### How much help mattered
 
@@ -608,6 +865,21 @@ The [sequence tests](../tests/test_program_synthesis_grounding_migrated.py)
 also compare native and Python behavior on 484 cases covering permutations,
 ties and empty inputs. First encounters win ties. Empty inputs return `None`.
 
+The [subsequent run](../evaluation/ocelot_utilisation/synthesis.json) compared
+`7168d93e` with `f2ebc9d8`. Both synthetic measures remained at 91/125.
+The test split gained one correct minimum-product answer and kept all
+89 previous passes. Five wrong test answers and two wrong synthetic
+answers became explicit gaps. The broader mixed split reached 140/420.
+
+Two older passing cases failed additional probes. Positive examples did
+not show whether to take the magnitude of a signed product. Lists of
+different values did not show whether to count duplicates. The revised
+search can require a complete composition of operations named by the
+request. In [three inspected cases](../evaluation/ocelot_utilisation/collection_witnesses.json)
+the native programs went from 707/2,031 to 2,031/2,031 on extra inputs.
+The new Python functions passed the same checks. The additional inputs
+are development diagnostics outside the fixed counts.
+
 ### Wider regression checks
 
 The [19-module comparison](../evaluation/reports/ocelot_coding_regressions_20261226.json)
@@ -630,6 +902,23 @@ report. They were not copied into the project. Eleven checks still failed,
 including five search-result comparisons, four rejection and repair checks,
 one construction choice and one nested sweep. Some accepted programs still
 fail unseen examples. Preserve these failures when comparing a new version.
+
+The [component review](../evaluation/ocelot_utilisation/verification.json)
+repeated the 19-module sweep with two sets of inputs. Each run skipped
+one module with unavailable historical revisions.
+
+| Input condition | `85d954b5` passed / failed | `f2ebc9d8` passed / failed |
+| --- | ---: | ---: |
+| Ten archived files and the tracked chunk data | 427 / 11 | 428 / 10 |
+| All eleven archived files | 426 / 12 | 427 / 11 |
+
+Each comparison recovered the same rejection check, with no lost passes.
+The tracked condition still has five historical search differences,
+three rejection and repair differences, one construction mismatch and
+one nested historical comparison. The older chunk data adds a difference
+in the selected construction for `br_19_pick_or_boost`. Three additional
+modules covering programs, properties and the operator grammar passed
+122 checks and failed one nested comparison.
 
 The tracked corpus inputs support a different set of live checks. The
 coverage, baseline and construction artifacts were generated against

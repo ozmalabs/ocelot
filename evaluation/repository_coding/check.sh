@@ -32,6 +32,9 @@ suite=(
     tests/test_prog_read_python_migrated.py
     tests/test_program_synthesis_migrated.py
     tests/test_program_synthesis_grounding_migrated.py
+    tests/test_program_self_modification_migrated.py
+    tests/test_faculty_autogenesis_migrated.py
+    tests/test_self_change_reasoning_migrated.py
     tests/test_prog_read_gap_migrated.py
     tests/test_prog_read_selfimprove_migrated.py
     tests/test_code_writing_migrated.py
@@ -39,6 +42,8 @@ suite=(
     tests/test_code_semantics_migrated.py
     tests/test_code_writing_cortex_migrated.py
     tests/test_qwen_program_replay_migrated.py
+    tests/test_verified_coding_lesson.py
+    tests/test_code_growth_migrated.py::test_code_lesson_is_bound_to_prior_request_and_released_once
     tests/test_code_growth_migrated.py::test_floor_division_cannot_be_taught_as_true_division
     tests/test_prog_read_rust_lua_migrated.py
     tests/test_render_python_migrated.py

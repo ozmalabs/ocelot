@@ -3,6 +3,8 @@
 use crate::{evidence::Evidence, source::*};
 use tree_sitter::Node;
 
+pub(super) mod repair;
+
 fn function<'a>(s: &'a Source<'_>, g: &mut Evidence, name: &str) -> Result<Node<'a>> {
     g.one(
         &format!("function {name}"),
@@ -14,9 +16,57 @@ fn owner(n: Node<'_>) -> Option<Node<'_>> {
     std::iter::successors(n.parent(), |p| p.parent()).find(|p| {
         matches!(
             p.kind(),
-            "function_declaration" | "function_expression" | "arrow_function" | "method_definition"
+            "function_declaration"
+                | "function_expression"
+                | "arrow_function"
+                | "method_definition"
+                | "generator_function"
+                | "generator_function_declaration"
         )
     })
+}
+
+/// Follow the target part of a binding pattern. Property access and the
+/// right hand side of a default read the name without rebinding it.
+fn binds_or_writes(mut node: Node<'_>) -> bool {
+    while let Some(parent) = node.parent() {
+        let target = |key| parent.child_by_field_name(key) == Some(node);
+        match parent.kind() {
+            "formal_parameters" | "update_expression" => return true,
+            "class"
+            | "class_declaration"
+            | "function_declaration"
+            | "function_expression"
+            | "generator_function"
+            | "generator_function_declaration"
+            | "variable_declarator" => {
+                return target("name");
+            }
+            "arrow_function" | "catch_clause" => return target("parameter"),
+            "assignment_expression" | "augmented_assignment_expression" | "for_in_statement" => {
+                return target("left");
+            }
+            "array_pattern" | "object_pattern" | "rest_pattern" | "parenthesized_expression" => {}
+            "pair_pattern" if target("value") => {}
+            "assignment_pattern" | "object_assignment_pattern" if target("left") => {}
+            _ => return false,
+        }
+        node = parent;
+    }
+    false
+}
+
+/// Conservatively require one stable binding in the scope carrying the
+/// flag. A matching callee spelling alone can select a different function.
+fn stable(s: &Source<'_>, scope: Node<'_>, declaration: Node<'_>) -> Result<()> {
+    let name = s.get(declaration);
+    if nodes(scope, "identifier")
+        .chain(nodes(scope, "shorthand_property_identifier_pattern"))
+        .any(|id| id != declaration && s.get(id) == name && binds_or_writes(id))
+    {
+        return Err(format!("shadowed or reassigned JavaScript binding {name}"));
+    }
+    Ok(())
 }
 
 /// Require a simple list of the requested arity. The extra argument must
@@ -97,21 +147,19 @@ fn receiver<'a>(s: &Source<'_>, input: Node<'a>, flag: &str) -> Result<(Node<'a>
     ))
 }
 
-/// Link a callback parameter to the caller's actual argument. Matching
-/// names at the ends cannot prove that a wrapper forwards a new flag.
-fn binding<'s>(
-    s: &Source<'s>,
+fn callback_site<'a>(
+    s: &'a Source<'_>,
     g: &mut Evidence,
-    parent: Node<'_>,
+    parent: Node<'a>,
     callback: &str,
-    flag: &str,
-) -> Result<(&'s str, Vec<Edit>)> {
+) -> Result<(Node<'a>, Node<'a>)> {
     let name = s.get(field(parent, "name")?);
     let params = children(field(parent, "parameters")?);
     let formal = g.one(
         &format!("outer callback parameter {callback}"),
         params.iter().copied().filter(|n| s.get(*n) == callback),
     )?;
+    stable(s, parent, formal)?;
     let index = params
         .iter()
         .position(|&n| n == formal)
@@ -133,14 +181,29 @@ fn binding<'s>(
         &format!("argument {} of {name}", index + 1),
         args.get(index).copied(),
     )?;
+    let uses = nodes(scope, "identifier").filter(|n| s.get(*n) == name);
+    if uses.count() != 2 {
+        return Err(format!("unresolved alias or shadowing of {name}"));
+    }
+    Ok((call, input))
+}
+
+/// Link a callback parameter to the caller's actual argument. Matching
+/// names at the ends cannot prove that a wrapper forwards a new flag.
+fn binding<'s>(
+    s: &Source<'s>,
+    g: &mut Evidence,
+    parent: Node<'_>,
+    callback: &str,
+    flag: &str,
+) -> Result<(&'s str, Vec<Edit>)> {
+    let name = s.get(field(parent, "name")?);
+    let scope = parent.parent().ok_or("missing caller scope")?;
+    let (call, input) = callback_site(s, g, parent, callback)?;
     let (target, edits) = receiver(s, input, flag)?;
     let callback = identifier(s.get(target))?;
     if callback == flag {
         return Err("callback name conflicts with the flag".into());
-    }
-    let uses = nodes(scope, "identifier").filter(|n| s.get(*n) == name);
-    if uses.count() != 2 {
-        return Err(format!("unresolved alias or shadowing of {name}"));
     }
     let render = g.one(
         &format!("binding of argument {callback} in the caller of {name}"),
@@ -152,6 +215,8 @@ fn binding<'s>(
                 })
         }),
     )?;
+    let block = enclosing(render, "statement_block").ok_or("missing view scope")?;
+    stable(s, block, field(render, "name")?)?;
     if render.end_byte() >= call.start_byte()
         || field(render, "value")?.kind() != "arrow_function"
         || render
@@ -176,31 +241,34 @@ pub(super) struct Reaction<'a> {
     pub flag: &'a str,
 }
 
+/// Work back from a local catch to a unique call to an enclosing callback.
+fn callback_call<'a>(s: &'a Source<'_>, g: &mut Evidence, caller: &str) -> Result<Node<'a>> {
+    let handler = function(s, g, caller)?;
+    let parent = owner(handler).ok_or("expected a local handler")?;
+    let params = children(field(parent, "parameters")?);
+    let caught = nodes(handler, "call_expression")
+        .filter(|&n| owner(n) == Some(handler) && enclosing(n, "catch_clause").is_some())
+        .filter_map(|n| n.child_by_field_name("function").map(|n| s.get(n)))
+        .collect::<Vec<_>>();
+    g.one(
+        "callback reached from a local error handler",
+        nodes(parent, "call_expression").filter(|&n| {
+            let Some(relay) = owner(n) else {
+                return false;
+            };
+            relay.parent() == handler.parent()
+                && relay != handler
+                && relay
+                    .child_by_field_name("name")
+                    .is_some_and(|v| caught.contains(&s.get(v)))
+                && params.iter().any(|&p| s.is(n, "function", s.get(p)))
+        }),
+    )
+}
+
 impl Reaction<'_> {
-    /// Work back from a visible result to a unique sender in the catch
-    /// block that invokes a callback parameter of their common parent.
     pub fn plan(&self, s: &Source<'_>, g: &mut Evidence) -> Result<Vec<Edit>> {
-        let handler = function(s, g, self.caller)?;
-        let parent = owner(handler).ok_or("expected a local handler")?;
-        let params = children(field(parent, "parameters")?);
-        let caught = nodes(handler, "call_expression")
-            .filter(|&n| owner(n) == Some(handler) && enclosing(n, "catch_clause").is_some())
-            .filter_map(|n| n.child_by_field_name("function").map(|n| s.get(n)))
-            .collect::<Vec<_>>();
-        let call = g.one(
-            "callback reached from a local error handler",
-            nodes(parent, "call_expression").filter(|&n| {
-                let Some(relay) = owner(n) else {
-                    return false;
-                };
-                relay.parent() == handler.parent()
-                    && relay != handler
-                    && relay
-                        .child_by_field_name("name")
-                        .is_some_and(|v| caught.contains(&s.get(v)))
-                    && params.iter().any(|&p| s.is(n, "function", s.get(p)))
-            }),
-        )?;
+        let call = callback_call(s, g, self.caller)?;
         let relay = owner(call).ok_or("missing callback sender")?;
         let sender = s.get(field(relay, "name")?);
         let callback = s.get(field(call, "function")?);
@@ -217,6 +285,34 @@ impl Reaction<'_> {
         edits.extend(notice.plan(s, g)?);
         Ok(edits)
     }
+}
+
+fn caught_status<'a>(
+    s: &Source<'_>,
+    g: &mut Evidence,
+    handler: Node<'a>,
+    sender: &str,
+    caller: &str,
+    code: &str,
+) -> Result<(Node<'a>, String)> {
+    let caught = g.one(
+        &format!("call to {sender} in a catch block of {caller}"),
+        nodes(handler, "call_expression").filter(|n| {
+            owner(*n) == Some(handler)
+                && s.is(*n, "function", sender)
+                && enclosing(*n, "catch_clause").is_some()
+        }),
+    )?;
+    let catch = enclosing(caught, "catch_clause").ok_or("expected catch")?;
+    if owner(catch) != Some(handler) {
+        return Err("catch belongs to another scope".into());
+    }
+    s.check_reachable(caught)?;
+    let error = field(catch, "parameter")?;
+    identifier(s.get(error))?;
+    stable(s, catch, error)?;
+    let condition = format!("{}.status === {code}", s.get(error));
+    Ok((caught, condition))
 }
 
 pub(super) fn forward<'s>(
@@ -240,29 +336,15 @@ pub(super) fn forward<'s>(
     if relay.parent() != handler.parent() || owner(handler) != Some(parent) {
         return Err("the sender and caller must share a scope".into());
     }
+    stable(s, parent, field(relay, "name")?)?;
     let (renderer, mut path) = binding(s, g, parent, callback, flag)?;
     let call = g.one(
         &format!("call to {callback} in {sender}"),
         nodes(relay, "call_expression")
             .filter(|n| owner(*n) == Some(relay) && s.is(*n, "function", callback)),
     )?;
-    let caught = g.one(
-        &format!("call to {sender} in a catch block of {caller}"),
-        nodes(handler, "call_expression").filter(|n| {
-            owner(*n) == Some(handler)
-                && s.is(*n, "function", sender)
-                && enclosing(*n, "catch_clause").is_some()
-        }),
-    )?;
-    let catch = enclosing(caught, "catch_clause").ok_or("expected catch")?;
-    if owner(catch) != Some(handler) {
-        return Err("catch belongs to another scope".into());
-    }
     s.check_reachable(call)?;
-    s.check_reachable(caught)?;
-    let error = field(catch, "parameter")?;
-    identifier(s.get(error))?;
-    let condition = format!("{}.status === {code}", s.get(error));
+    let (caught, condition) = caught_status(s, g, handler, sender, caller, code)?;
     let params = field(relay, "parameters")?;
     let args = field(call, "arguments")?;
     let edits = [
@@ -275,14 +357,16 @@ pub(super) fn forward<'s>(
         {
             return Err("partially forwarded or conflicting flag".into());
         }
-        if nodes(parent, "call_expression").any(|n| {
-            s.is(n, "function", sender)
-                && n != caught
-                && n.child_by_field_name("arguments")
-                    .is_some_and(|a| a.named_child_count() != 0)
-        }) {
-            return Err("another caller already passes arguments to the sender".into());
-        }
+    } else {
+        stable(s, relay, field(children(params)[0], "left")?)?;
+    }
+    if nodes(parent, "call_expression").any(|n| {
+        s.is(n, "function", sender)
+            && n != caught
+            && n.child_by_field_name("arguments")
+                .is_some_and(|a| a.named_child_count() != 0)
+    }) {
+        return Err("another caller already passes arguments to the sender".into());
     }
     path.extend(edits.into_iter().flatten());
     Ok((renderer, path))
@@ -295,6 +379,26 @@ pub(super) struct Notice<'a> {
     pub element: &'a str,
     pub flag: &'a str,
     pub callback: &'a str,
+}
+
+/// Permit explanatory comments between statements without treating the
+/// contents of a comment as executable evidence.
+fn statements_follow(s: &Source<'_>, mut at: Node<'_>, expected: &str) -> bool {
+    for line in expected.trim().lines() {
+        loop {
+            let Some(next) = at.next_named_sibling() else {
+                return false;
+            };
+            at = next;
+            if at.kind() != "comment" {
+                break;
+            }
+        }
+        if s.get(at) != line.trim_start() {
+            return false;
+        }
+    }
+    true
 }
 
 impl Notice<'_> {
@@ -334,6 +438,7 @@ impl Notice<'_> {
                     && n.end_byte() < definition.start_byte()
             }),
         )?;
+        stable(s, scope, field(view, "name")?)?;
         let factory = field(field(view, "value")?, "function")?;
         let make = identifier(s.get(factory))?;
         let visibility = g.one(
@@ -387,10 +492,10 @@ impl Notice<'_> {
         )?;
         let sibling = extend(s, field(append, "arguments")?, 1, name)?;
         let mut edits = vec![];
-        if !s.text[anchor.end_byte()..].starts_with(&init) {
+        if !statements_follow(s, anchor, &init) {
             edits.push(Edit::insert(anchor.end_byte(), init));
         }
-        if !s.text[assignment.end_byte()..].starts_with(&update) {
+        if !statements_follow(s, assignment, &update) {
             edits.push(Edit::insert(assignment.end_byte(), update));
         }
         edits.extend(parameter);
@@ -404,6 +509,18 @@ impl Notice<'_> {
             }
             s.line(assignment)?;
             s.line(anchor)?;
+        } else {
+            let params = children(field(render, "parameters")?);
+            stable(s, render, field(params[1], "left")?)?;
+            // The declaration, role, class, text and append account for all
+            // five uses. A later overwrite can invalidate a correct transfer.
+            if nodes(scope, "identifier")
+                .filter(|&n| s.get(n) == name)
+                .count()
+                != 5
+            {
+                return Err("unexpected use of the status element".into());
+            }
         }
         Ok(edits)
     }

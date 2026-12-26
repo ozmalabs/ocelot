@@ -1,5 +1,6 @@
 // Web Worker cognitive loop harness for OCELOT Substrate (substrate-wasm)
 import init, { WasmSubstrate } from '../pkg/substrate_wasm.js';
+import { EXPERIMENTS } from './experiments.js';
 
 let substrate = null;
 let loopInterval = null;
@@ -11,13 +12,29 @@ self.onmessage = async (e) => {
   try {
     switch (type) {
       case 'init': {
-        if (payload?.wasmModuleOrPath) {
-          await init(payload.wasmModuleOrPath);
-        } else {
-          await init();
+        const experiment = EXPERIMENTS.find(exp => exp.id === payload?.experimentId);
+        const preset = experiment?.presets[payload?.presetIndex ?? 0];
+        if (payload?.experimentId != null && !preset) {
+          throw new Error('Unknown experiment or preset');
         }
-        substrate = new WasmSubstrate();
-        self.postMessage({ id, type: 'init_ok', result: { initialized: true } });
+        await init({ module_or_path: payload?.wasmModuleOrPath });
+        const next = new WasmSubstrate();
+        const result = { initialized: true };
+        if (experiment) {
+          result.logs = [];
+          try {
+            await experiment.setup(next, preset, (msg, level) => result.logs.push([msg, level]));
+          } catch (err) {
+            next.free();
+            throw err;
+          }
+        }
+        if (loopInterval) clearInterval(loopInterval);
+        loopInterval = null;
+        tickCount = 0;
+        substrate?.free();
+        substrate = next;
+        self.postMessage({ id, type: 'init_ok', result });
         break;
       }
 
@@ -140,7 +157,7 @@ self.onmessage = async (e) => {
       case 'counters': {
         if (!substrate) throw new Error('Substrate not initialized');
         const counters = substrate.counters();
-        self.postMessage({ id, type: 'counters_done', result: { counters } });
+        self.postMessage({ id, type: 'counters_done', result: { counters, rules: substrate.rule_count() } });
         break;
       }
 

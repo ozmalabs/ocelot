@@ -170,6 +170,8 @@ def test_path_and_input_boundaries(tmp_path):
     for invalid in (["x"], {1: ""}, {"a.py": b"wrong type"}):
         with pytest.raises(TypeError):
             coding.propose(REQUEST, invalid)
+        with pytest.raises(TypeError):
+            coding.discover("Check price", invalid)
 
 
 def test_engine_failures_are_explicit(tmp_path, monkeypatch):
@@ -302,7 +304,7 @@ def test_reject_unbound_or_partial_observations_without_mutating_graph(world):
     assert not list(world.s.nodes("CodeBehaviorComparison"))
 
 
-def test_status_flag_changes_observable_output_across_a_wrapper(native):
+def test_status_flag_changes_observable_output_across_a_wrapper(world, tmp_path):
     """Run only this local fixture. A lost argument parses and loses the notice."""
     from shutil import which
 
@@ -358,6 +360,37 @@ console.log(JSON.stringify(results));
     assert coding.discover(goal, {"views.js": updated})["status"] == "already_satisfied"
     missing_argument = revised.replace("draw(rows, limited)", "draw(rows)")
     assert observe(missing_argument) == [""] * 4
+    observations = {
+        "source_sha256": hashlib.sha256(missing_argument.encode()).hexdigest(),
+        "notice": "Slow down.",
+        "observations": [
+            {"status": 429, "flags": [True, True, False], "text": ""},
+            {"status": 404, "flags": [False, False, False], "text": ""},
+        ],
+    }
+    request = f'Repair HTTP 429 in refresh from `{json.dumps(observations)}`.'
+    tie = coding.discover(goal, {"views.js": missing_argument, "also.js": revised},
+                          instructions=request)
+    assert tie["status"] == "needs_clarification" and not tie["patch"]
+    assert "ambiguous source" in tie["reason"]
+    repair = world.discover_code_change(
+        goal, {"views.js": missing_argument, "stats.js": "function refresh() {}"},
+        instructions=request)
+    assert repair["status"] == "proposed", repair
+    change, = repair["revisions"]
+    assert change["path"] == "views.js" and change["updated"] == revised
+    assert observe(change["updated"]) == ["Slow down.", "", "Slow down.", ""]
+    checkpoint = tmp_path / "status.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        path = [restored.s.node(n)["attrs"] for n in restored.s.nodes("CodeStatusPropagation")]
+        assert sorted(row["state"] for row in path) == ["argument_present", "missing_argument"]
+        assert all(row["first_missing_at"] == "renderer" for row in path)
+        replay = restored.replay_code_change(repair["request_id"], {"views.js": revised})
+        assert replay["status"] == "already_satisfied" and not replay["patch"]
+    finally:
+        restored.close()
 
 
 def test_requirements_review_preserves_source_bytes_and_marker_meaning(ozagia, tmp_path):
@@ -507,6 +540,81 @@ def test_ticket_reads_only_committed_regular_objects(native, tmp_path, capsys):
             cli.main([*args, *extra])
 
 
+def test_cli_saved_search_answer_replay_lessons_and_check_history(native, tmp_path, capsys):
+    from contextlib import closing
+    from substrate.world_adapter import WorldAdapter
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    head = _git_snapshot(root)
+    base = ["--root", str(root), "--json"]
+
+    def run(*args, status=0):
+        assert cli.main([*base, *map(str, args)]) == status
+        return json.loads(capsys.readouterr().out)
+
+    question, answer, checked = [tmp_path / name for name in ("q.save", "a.save", "checked.save")]
+    first = run("--ticket", "Update billing", "--save-session", question, status=2)
+    assert question.stat().st_mode & 0o777 == 0o600
+    question_bytes = question.read_bytes()
+    second = run("--load-session", question, "--clarify", first["request_id"],
+                 "--revision", head, "--instruction", REQUEST, "--save-session", answer)
+    assert question.read_bytes() == question_bytes
+    assert second["clarifies"] == first["request_id"]
+    assert second["corpus_sha256"] == first["corpus_sha256"]
+    assert second["revisions"][0]["updated"] == EXPECTED
+    assert "uncommitted" in (root / "bill.py").read_text()
+    plan = second["request_id"]
+    lesson, = second["lesson_ids"]
+    other = root / "another.py"
+    other.write_text(SOURCE)
+    saved = ("--load-session", answer)
+    replay = run(*saved, "--file", other.name, "--replay", plan)
+    assert replay["replayed_from"] == plan and replay["revisions"][0]["updated"] == EXPECTED
+    taught = run(*saved, "--file", other.name, "--lesson", lesson, "--instruction", APPLY)
+    assert taught["patch"] == replay["patch"] and taught["lesson_ids"] == [lesson]
+    assert other.read_text() == SOURCE
+    observations = tmp_path / "checks.json"
+    pair = {"parent": _observation(second, "before", ["stable"], ["amount"]),
+            "candidate": _observation(second, "after", ["amount", "stable"], [])}
+    observations.write_text(json.dumps(pair))
+    report = ("--observations", observations, "--record-checks", plan)
+    result = run(*saved, *report, "--save-session", checked)
+    assert result["fixed"] == ["amount"] and result["preserved"] == 1
+    with closing(WorldAdapter.load(checked)) as restored:
+        summary = coding.activity(restored)
+        assert summary["requests"] == 2 and summary["clarifications"] == 1
+        assert summary["reported_comparisons"]["improved"] == 1
+    pair["candidate"]["sources"]["bill.py"] = "0" * 64
+    observations.write_text(json.dumps(pair))
+    with pytest.raises(SystemExit):
+        run(*saved, *report, "--save-session", tmp_path / "stale.save")
+    assert not (tmp_path / "stale.save").exists()
+
+
+def test_cli_session_rejects_ambiguous_modes_and_never_replaces_a_file(native, tmp_path, capsys):
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "bill.py").write_text(SOURCE)
+    existing = tmp_path / "existing.save"
+    existing.write_text("held")
+    link = tmp_path / "alias.save"
+    link.symlink_to(existing)
+    new = tmp_path / "new.save"
+    args = ["--root", str(root), "--file", "bill.py", "--instruction", REQUEST]
+    for bad in (["--save-session", existing], ["--save-session", link],
+                ["--save-session", root / "other.py"], ["--load-session", existing],
+                ["--save-session", new, "--prepare"], ["--save-session", new, "--apply"],
+                ["--clarify", 0], ["--replay", 0], ["--lesson", 0], ["--prepend"],
+                ["--load-session", existing, "--replay", 0],
+                ["--load-session", existing, "--record-checks", 0], ["--observations", existing]):
+        with pytest.raises(SystemExit):
+            cli.main([*args, *map(str, bad)])
+        assert not capsys.readouterr().out
+    assert not new.exists() and existing.read_text() == "held" and link.is_symlink()
+    assert (root / "bill.py").read_text() == SOURCE and not (root / "other.py").exists()
+
+
 def test_git_search_does_not_escape_into_an_enclosing_checkout(tmp_path):
     _git_snapshot(tmp_path)
     sub = tmp_path / "empty"
@@ -531,6 +639,167 @@ def test_scoped_effects_lower_to_existing_edit_operations(native, ticket, name, 
     assert result["revisions"][0]["updated"] == after
     assert coding.propose(result["instructions"], {name: before})["patch"] == result["patch"]
     assert coding.discover(ticket, {name: after})["status"] == "already_satisfied"
+
+
+def test_world_retains_search_evidence_and_replays_the_lowered_plan(world, tmp_path):
+    from substrate_rs import NodeID
+
+    ticket = "Accept only explicit true for done in read."
+    source = "def read(msg):\n    if msg.get('done') is False:\n        return None\n"
+    inputs = {"transport.py": source, "other.py": "# read transport\nraise NeverExecuteThis()\n"}
+    result = world.discover_code_change(ticket, inputs)
+    assert result["status"] == "proposed" and result["instructions"] != ticket
+    assert [r["path"] for r in result["revisions"]] == ["transport.py"]
+    assert result["revisions"][0]["updated"] == source.replace("is False", "is not True")
+    assert inputs["transport.py"] == source
+    request = NodeID(result["request_id"])
+    search, = world.inner.neighbours(request, "investigates")
+    assert world.s.node(search)["attrs"]["corpus_sha256"] == result["corpus_sha256"]
+    assert {world.s.node(n)["attrs"]["path"] for n in world.inner.neighbours(request, "suggests")} == {
+        lead["path"] for lead in result["leads"]}
+    assert result["leads"]
+    checkpoint = tmp_path / "search.save"
+    world.save(checkpoint)
+    assert b"NeverExecuteThis" not in checkpoint.read_bytes()
+    restored = type(world).load(checkpoint)
+    try:
+        replay = restored.replay_code_change(result["request_id"], {"moved.py": source})
+        assert replay["status"] == "proposed"
+        assert replay["revisions"][0]["path"] == "moved.py"
+        assert not restored.inner.neighbours(NodeID(replay["request_id"]), "investigates")
+        parent = _observation(result, "before", ["stable"], ["missing"])
+        candidate = _observation(result, "after", ["stable", "missing"], [])
+        assert restored.record_code_checks(result["request_id"], parent=parent,
+                                           candidate=candidate)["status"] == "improved"
+        activity = coding.activity(restored)
+        assert activity["requests"] == 2 and activity["searches"] == activity["replays"] == 1
+        assert activity["reported_comparisons"]["improved"] == activity["without_reported_checks"] == 1
+    finally:
+        restored.close()
+
+
+def test_world_search_can_reuse_lessons_but_never_bind_a_lead_by_rank(world, tmp_path):
+    lesson, = world.propose_code_change(REQUEST, {"base.py": SOURCE})["lesson_ids"]
+    ticket = "Migrate invoice to net pricing in bill."
+    inputs = {"bill.py": SOURCE, "elsewhere.py": SOURCE}
+    ambiguous = world.discover_code_change(ticket, inputs, instructions=APPLY, lessons=[lesson])
+    assert ambiguous["leads"] and ambiguous["status"] == "needs_clarification"
+    assert "ambiguous" in ambiguous["reason"]
+    assert not ambiguous["patch"] and not ambiguous["revisions"]
+    with pytest.raises(ValueError, match="no unique proposal"):
+        world.replay_code_change(ambiguous["request_id"], {"bill.py": SOURCE})
+    inputs["elsewhere.py"] = "from bill import invoice\n"
+    bound = world.discover_code_change(ticket, inputs, instructions=APPLY, lessons=[lesson])
+    assert bound["status"] == "proposed" and bound["lesson_ids"] == [lesson]
+    assert bound["corpus_sha256"] != ambiguous["corpus_sha256"]
+    checkpoint = tmp_path / "search-with-lesson.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        assert len(restored.s.nodes("CodeDemonstration")) == 1
+        replay = restored.replay_code_change(bound["request_id"], {"new.py": SOURCE})
+        assert replay["revisions"][0]["updated"] == EXPECTED
+        assert replay["lesson_ids"] == [lesson]
+        assert coding.activity(restored)["searches"] == 2
+        assert coding.activity(restored)["clarifications"] == 1
+    finally:
+        restored.close()
+
+
+def test_answer_saved_search_reuses_its_guidance_and_lesson_only_on_the_same_corpus(world, tmp_path):
+    from contextlib import closing
+    from substrate_rs import NodeID
+
+    lesson, = world.propose_code_change(REQUEST, {"base.py": SOURCE})["lesson_ids"]
+    sources = {"bill.py": SOURCE, "archive.py": SOURCE}
+    first = world.discover_code_change("Use net pricing", sources, instructions=APPLY, lessons=[lesson])
+    assert first["status"] == "needs_clarification"
+    request = first["request_id"]
+    session = tmp_path / "which-bill.save"
+    world.save(session)
+    with closing(type(world).load(session)) as restored:
+        before = coding.activity(restored)
+        for changed in ({"bill.py": SOURCE}, {**sources, "archive.py": SOURCE + "\n"}):
+            with pytest.raises(ValueError, match="corpus changed"):
+                restored.clarify_code_change(request, changed, instructions="In bill.py", prepend=True)
+        with pytest.raises(ValueError, match="previous lesson"):
+            restored.clarify_code_change(request, sources, instructions=APPLY, lessons=[lesson], prepend=True)
+        assert coding.activity(restored) == before
+        clarified = restored.clarify_code_change(
+            request, dict(reversed(list(sources.items()))), instructions="In bill.py", prepend=True)
+        assert clarified["clarifies"] == request
+        assert clarified["lesson_ids"] == [lesson]
+        revision, = clarified["revisions"]
+        assert (revision["path"], revision["updated"]) == ("bill.py", EXPECTED)
+        assert len(restored.s.nodes("CodeDemonstration")) == 1
+        assert len(restored.s.nodes("CodeClarification")) == 1
+        restored.save(session)
+    with closing(type(world).load(session)) as restored:
+        plan = clarified["request_id"]
+        assert restored.inner.has_edge(NodeID(plan), "clarifies", NodeID(request))
+        assert restored.replay_code_change(plan, sources)["patch"] == clarified["patch"]
+        with pytest.raises(ValueError, match="needs clarification"):
+            restored.clarify_code_change(plan, sources, instructions="In bill.py")
+
+
+def test_clarification_requires_an_owned_search_and_explicit_steps(world):
+    from substrate_rs import NodeID
+
+    sources = {"bill.py": SOURCE}
+    direct = world.propose_code_change(APPLY, sources)
+    with pytest.raises(ValueError, match="repository search"):
+        world.clarify_code_change(direct["request_id"], sources, instructions=REQUEST)
+    question = world.discover_code_change("Update billing", sources)["request_id"]
+    with pytest.raises(ValueError, match="prior explicit instructions"):
+        world.clarify_code_change(question, sources, instructions="In bill.py", prepend=True)
+    with pytest.raises(ValueError, match="explicit instructions"):
+        world.clarify_code_change(question, sources, instructions=" ")
+    answer = world.clarify_code_change(question, sources, instructions=REQUEST)
+    assert answer["revisions"][0]["updated"] == EXPECTED
+    assert answer["clarifies"] == question
+    with pytest.raises(ValueError, match="unknown coding request"):
+        world.clarify_code_change(answer["lesson_ids"][0], sources, instructions=REQUEST)
+    other = world.discover_code_change("Other task", sources)["request_id"]
+    search, = world.inner.neighbours(NodeID(other), "investigates")
+    world.inner.add_edge_unchecked(NodeID(question), "investigates", search)
+    with pytest.raises(ValueError, match="needs clarification"):
+        world.clarify_code_change(other, sources, instructions=REQUEST)
+
+
+def test_invalid_search_cannot_leave_a_partial_request(world):
+    lesson, = world.propose_code_change(REQUEST, {"base.py": SOURCE})["lesson_ids"]
+    before = coding.activity(world)
+    with pytest.raises(ValueError, match="instructions"):
+        world.discover_code_change("Find the invoice", {"a.py": SOURCE}, lessons=[lesson])
+    with pytest.raises(TypeError, match="ticket"):
+        world.discover_code_change(None, {"a.py": SOURCE})
+    with pytest.raises(ValueError):
+        world.discover_code_change(REQUEST, {"../outside.py": SOURCE})
+    assert coding.activity(world) == before and not world.s.nodes("CodeRepositorySearch")
+
+
+def test_named_workflow_replay_checks_new_competitors_after_restart(world, tmp_path):
+    source = "name: Review changes\non:\n  push:\n    paths:\n      - 'lib/**'\n"
+    ticket = 'Watch "checks/format.py" on push.'
+    other = "name: Compile\njobs:\n  build:\n    name: Review changes\n"
+    inputs = {"a.yml": source, "b.yml": other}
+    first = world.discover_code_change(ticket, inputs)
+    assert first["status"] == "needs_clarification"
+    scoped = world.discover_code_change(
+        ticket, inputs, instructions='In workflow named "Review changes".\n' + ticket)
+    assert scoped["status"] == "proposed"
+    checkpoint = tmp_path / "named-workflow.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        replay = restored.replay_code_change(scoped["request_id"], {"moved.yml": source})
+        assert replay["revisions"][0]["updated"] == scoped["revisions"][0]["updated"]
+        duplicate = restored.replay_code_change(
+            scoped["request_id"], {"a.yml": source, "b.yml": "name: Review changes\n"})
+        assert duplicate["status"] == "needs_clarification" and not duplicate["patch"]
+        assert not duplicate["revisions"]
+    finally:
+        restored.close()
 
 
 def test_block_lessons_transfer_by_reference_and_retain_no_unseen_source(world, tmp_path):
@@ -830,3 +1099,144 @@ def test_complete_plan_without_lessons_is_rechecked_and_never_reuses_an_unfinish
     assert partial["status"] == "proposed" and len(partial["lesson_ids"]) == 1
     with pytest.raises(ValueError, match="no reusable whole plan"):
         world.replay_code_change(partial["request_id"], {"bill.py": SOURCE})
+
+
+def test_code_self_account_reads_only_bound_reported_comparisons(world, tmp_path, monkeypatch):
+    from domains import reflective_faculty as rf
+    # This is also the path for a conversation-only boot or a fresh restart.
+    monkeypatch.delitem(rf._DISPATCH, "code_capabilities", raising=False)
+    edit = world.propose_code_change(REQUEST, {"bill.py": SOURCE})
+    world.propose_code_change("Unclear change", {"unknown.py": SOURCE})
+    parent = _observation(edit, "before", ["passing"], ["private-test-name"])
+    candidate = _observation(edit, "after", ["passing", "private-test-name"], [])
+    comparison = world.record_code_checks(edit["request_id"], parent=parent, candidate=candidate)
+    assert comparison["status"] == "improved"
+    world.replay_code_change(edit["request_id"], {"other.py": SOURCE})
+    world.replay_code_change(edit["request_id"], {"other.py": EXPECTED})
+    world.s.add_node("CodeProposal", {"structural_checks": "satisfied"})
+    world.s.add_node("CodeCheckOutcome", {"status": "improved"})
+
+    def check(agent):
+        reply = rf.reflect("code_capabilities", None, agent)
+        stats = reply["report"]["repository_coding"]
+        assert stats == {
+            "requests": 4, "searches": 0, "replays": 2, "clarifications": 1, "proposals": 2,
+            "already_satisfied": 1, "without_reported_checks": 1,
+            "reported_comparisons": {"improved": 1, "regressed": 0,
+                                     "incomplete": 0, "preservation_only": 0},
+        }
+        assert "caller-reported" in reply["note"]
+        assert "private-test-name" not in str(reply) and "bill.py" not in str(reply)
+        assert "only the starter" not in reply["note"]
+    check(world)
+    checkpoint = tmp_path / "reported.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        check(restored.s)
+        node, = restored.s.nodes("CodeBehaviorComparison")
+        restored.inner.set_attr(node, "patch_sha256", "mismatch")
+        report = rf.reflect("code_capabilities", None, restored)["report"]["repository_coding"]
+        assert report["without_reported_checks"] == 2
+        assert not any(report["reported_comparisons"].values())
+    finally:
+        restored.close()
+
+
+def test_file_scope_survives_world_lesson_reuse_and_refuses_a_nested_lookalike(world, tmp_path):
+    request = coding.plan_text({
+        "lessons": {"setup": {"language": "python", "scope": "top_level",
+                              "before": "start()", "after": "if enabled:\n    start()"}},
+        "steps": ["Achieve setup."],
+    })
+    result = world.propose_code_change(request, {"config.py": "start()\n"})
+    assert result["status"] == "proposed"
+    lesson, = result["lesson_ids"]
+    snapshot = tmp_path / "scoped.save"
+    world.save(snapshot)
+    restored = type(world).load(snapshot)
+    try:
+        nested = "def restart():\n    start()\n"
+        for text, status in [
+            (nested, "needs_clarification"),
+            ("start()\n" + nested, "proposed"),
+            ("if enabled:\n    start()\n" + nested, "already_satisfied"),
+        ]:
+            reply = restored.propose_code_change("Achieve setup.", {"other.py": text},
+                                                 lessons=[lesson])
+            assert reply["status"] == status
+            if status == "proposed":
+                assert reply["revisions"][0]["updated"] == "if enabled:\n    start()\n" + nested
+            else:
+                assert not reply["patch"]
+        rules = [restored.s.node(n)["attrs"] for n in restored.s.nodes("BlockRule")]
+        assert rules and all(r["scope"] == "top_level" for r in rules)
+    finally:
+        restored.close()
+
+
+def test_counter_and_optional_reader_replay_after_restart(world, tmp_path):
+    import sys
+
+    original = """class Depth:
+    def __init__(self):
+        self.balance = 0
+
+    def adjust(self, amount):
+        self.balance -= amount
+        self.balance += 1
+
+    def clear(self):
+        self.balance = 0
+
+class Window:
+    def __init__(self):
+        self.depth = None
+
+    def open(self):
+        self.depth = Depth()
+
+    def amount(self):
+        return self.depth.balance if self.depth is not None else None
+"""
+    instructions = (
+        "Track minimum of balance after -= as low in Depth.\n"
+        "Report low of optional depth as floor after amount in Window."
+    )
+    sources = {"dashboard.py": original, "other.py": "class Window:\n    pass\n"}
+    task = "Record the largest deficit and report it when a window is open."
+    conflict = world.discover_code_change(task, {**sources, "copy.py": original},
+                                         instructions=instructions)
+    assert conflict["status"] == "needs_clarification" and not conflict["patch"]
+    proposal = world.discover_code_change(task, sources, instructions=instructions)
+    assert proposal["status"] == "proposed", proposal
+    revision, = proposal["revisions"]
+    assert revision["path"] == "dashboard.py"
+    # Only the local fixture runs here. Sample between the decrement and increment.
+    checks = """
+a, b = Window(), Window()
+assert a.floor() is None
+a.open()
+b.open()
+assert a.floor() == b.floor() == 0
+a.depth.adjust(7)
+assert (a.amount(), a.floor(), b.floor()) == (-6, -7, 0)
+a.depth.clear()
+assert a.amount() == 0 and a.floor() == -7
+a.open()
+assert a.floor() == 0
+"""
+    subprocess.run([sys.executable, "-I", "-c", revision["updated"] + checks],
+                   timeout=10, check=True, cwd=tmp_path)
+    checkpoint = tmp_path / "counter.save"
+    world.save(checkpoint)
+    restored = type(world).load(checkpoint)
+    try:
+        for kind in ("CodeCounterMeasurement", "CodeOptionalAccessor"):
+            events = [restored.s.node(n)["attrs"] for n in restored.s.nodes(kind)]
+            assert sorted(ev["state"] for ev in events) == ["absent", "present"]
+        recovered = restored.replay_code_change(
+            proposal["request_id"], {"dashboard.py": original})
+        assert recovered["patch"] == proposal["patch"]
+    finally:
+        restored.close()

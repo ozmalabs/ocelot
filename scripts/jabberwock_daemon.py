@@ -176,6 +176,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from queue import Empty, Queue
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -183,8 +184,10 @@ sys.path.insert(0, str(ROOT / "runners" / "dsl" / "python"))
 sys.path.insert(0, str(ROOT / "scripts"))  # arc_run / arc3_env / worlds.arc (standing-world hook)
 
 from substrate.world_adapter import CheckpointGrammarError, WorldAdapter  # noqa: E402
-from substrate.boot_all import load_all_seeds              # noqa: E402
-from substrate.boot_profiles import prepass_conversation_turn  # noqa: E402
+from substrate.boot_all import load_all_seeds, install_seed_capkeys  # noqa: E402
+from substrate.boot_profiles import (                         # noqa: E402
+    CHAT_SEEDS, EMBODIED_SEEDS, boot_chat, prepass_conversation_turn,
+)
 from substrate.seed_loader import manifest_for              # noqa: E402
 import substrate_rs as srs                                  # noqa: E402
 from domains import self_extend_rust as ser                 # noqa: E402
@@ -192,12 +195,6 @@ from domains.proposal_install import (install_proposal,     # noqa: E402
                                        _spec_dict_from_node)
 from domains import auto_approve as auto_appr                # noqa: E402
 
-# The small fast-boot seed set (mirrors scripts/converse_demo.py's CHAT_SEEDS) —
-# for --seeds chat: a quick conversational agent for iteration/smoke-testing,
-# layered on top of WorldAdapter()'s default CORE_SEEDS.
-CHAT_SEEDS = ["relations", "intent", "conversation", "discourse", "conversation_reply",
-              "reference_resolution", "language_foundation", "lang_production",
-              "communication_concepts", "grounding"]
 DEFAULT_SEED_PROFILE = "conversation"
 
 WEB_DIR = ROOT / "web"
@@ -579,16 +576,7 @@ def boot(ckpt_dir: Path, seeds: str, *, strict_profile: bool = False,
             "Refusing to replace saved knowledge with a fresh graph.")
     if adapter is None:
         if seeds == "chat":
-            adapter = WorldAdapter()
-            for sid in CHAT_SEEDS:
-                try:
-                    adapter.inner.load_seed_manifest(manifest_for(sid), adapter.agent)
-                except Exception as e:  # noqa: BLE001 -- one bad seed shouldn't block boot
-                    log(f"  seed '{sid}' skipped: {e}")
-            try:
-                adapter.install_register_lexicon()
-            except Exception as e:  # noqa: BLE001
-                log(f"  register lexicon skipped: {e}")
+            adapter = boot_chat()
             log(f"fresh CHAT boot ({adapter.s.node_count()} nodes)")
         elif seeds == "conversation":
             # Production conversation boot uses the cached dependency/content
@@ -627,18 +615,7 @@ def boot(ckpt_dir: Path, seeds: str, *, strict_profile: bool = False,
             # Dependency-closed real-body profile. It loads the same
             # instruction, developmental, supervision, and motor graph used
             # by the real-PyBullet tests, without unrelated library fan-out.
-            adapter = WorldAdapter(seeds=(
-                "embodied_motor_bootstrap", "embodied_instruction_goal",
-                "comprehend_instruction", "learned_lexicon",
-                # The energy ledger and the surprise/authority layer: without
-                # these an attached body publishes readings nothing consumes.
-                "energy_ledger", "surprise_promotion",
-                # Without this the imagination trace is unbounded and quadratic
-                # in the graph it records: growth7 reached 960,663
-                # ImaginedConclusion nodes (96.1% of the graph) and was killed
-                # by the kernel OOM killer at 8.4 GB.
-                "imagination_trace_retention",
-            ))
+            adapter = WorldAdapter(seeds=EMBODIED_SEEDS)
             log(f"fresh EMBODIED boot ({adapter.s.node_count()} nodes)")
         else:
             adapter = WorldAdapter(seeds=())
@@ -666,125 +643,11 @@ def boot(ckpt_dir: Path, seeds: str, *, strict_profile: bool = False,
         reconcile_seed_ids = ({str(seed_id) for seed_id in loaded_seed_ids}
                               | set(CONVERSATION_SEED_ANCHORS))
 
-    # SEED-ON-RESUME RECONCILIATION: a checkpoint captures the seed RULES that
-    # existed when it was saved; seed edits made since (a new seed file, or a
-    # new rule added to an existing one) are absent on resume, so the resumed
-    # agent silently runs stale rules. A fresh boot loads current seeds via
-    # load_all_seeds; a resume must reconcile. This installs any current-seed
-    # executable RULE (by name) missing from the resumed graph -- rule-only and
-    # name-guarded, so it never duplicates an existing rule and never touches
-    # nodes/edges (which load_seed_manifest adds non-idempotently). New NODES on
-    # resume stay out of scope (a fresh boot handles those).
+    elif booted_from == "checkpoint" and seeds in ("chat", "embodied"):
+        reconcile_seed_ids = _native_checkpoint_scope(adapter, seeds)
+
     if booted_from == "checkpoint":
-        try:
-            n = _reconcile_seed_rules(
-                adapter, seed_ids=reconcile_seed_ids)
-            if n:
-                log(f"seed-reconcile: installed {n} seed rule(s) missing from the resumed checkpoint")
-        except Exception as e:  # noqa: BLE001 -- never let reconciliation block boot
-            log(f"seed-reconcile skipped ({type(e).__name__}: {e})")
-        try:
-            nc = _reconcile_seed_concepts(
-                adapter, seed_ids=reconcile_seed_ids)
-            if nc:
-                log(f"seed-reconcile: installed {nc} seed Concept(s) missing from the resumed checkpoint")
-        except Exception as e:  # noqa: BLE001 -- never let reconciliation block boot
-            log(f"seed-reconcile (concepts) skipped ({type(e).__name__}: {e})")
-        try:
-            nsp = _reconcile_seed_typed_nodes(
-                adapter, "SelfProcess", "process", seed_ids=reconcile_seed_ids)
-            if nsp:
-                log(f"seed-reconcile: installed {nsp} seed SelfProcess account(s) missing from the resumed checkpoint")
-        except Exception as e:  # noqa: BLE001 -- never let reconciliation block boot
-            log(f"seed-reconcile (self-processes) skipped ({type(e).__name__}: {e})")
-        try:
-            nrc = _reconcile_seed_typed_nodes(
-                adapter, "RelationCue", "name", seed_ids=reconcile_seed_ids)
-            if nrc:
-                log(f"seed-reconcile: installed {nrc} seed RelationCue(s) missing from the resumed checkpoint")
-        except Exception as e:  # noqa: BLE001 -- never let reconciliation block boot
-            log(f"seed-reconcile (relation-cues) skipped ({type(e).__name__}: {e})")
-        try:
-            nvo = _reconcile_seed_typed_nodes(
-                adapter, "VariationOp", "name", seed_ids=reconcile_seed_ids)
-            if nvo:
-                log(f"seed-reconcile: installed {nvo} seed VariationOp(s) missing from the resumed checkpoint")
-        except Exception as e:  # noqa: BLE001 -- never let reconciliation block boot
-            log(f"seed-reconcile (variation-ops) skipped ({type(e).__name__}: {e})")
-        try:
-            # Wave 2 (Deep-Reader): a new register (e.g. `conversational`, the
-            # aperture-as-graph-data register the chat shadow-read gateway looks
-            # up by name) is a NODE, not a rule -- `_reconcile_seed_rules` never
-            # installs it, so a resumed-from-checkpoint daemon booted before the
-            # register existed would otherwise never see it.
-            nrg = _reconcile_seed_typed_nodes(
-                adapter, "ShapeSignatureRegister", "name",
-                seed_ids=reconcile_seed_ids)
-            if nrg:
-                log(f"seed-reconcile: installed {nrg} seed ShapeSignatureRegister(s) missing from the resumed checkpoint")
-        except Exception as e:  # noqa: BLE001 -- never let reconciliation block boot
-            log(f"seed-reconcile (registers) skipped ({type(e).__name__}: {e})")
-        try:
-            # SELF-OPTIMISATION (Wave: 2026-07-10): the HealthNorm{metric, ceiling}
-            # belief seeds/comprehension_health.json's note_comprehension_latency_gap
-            # reads (via NodesOfType, not an edge — see that rule's own comment) is a
-            # NODE, so `_reconcile_seed_rules` never installs it on a resumed
-            # checkpoint older than this seed.
-            nhn = _reconcile_seed_typed_nodes(
-                adapter, "HealthNorm", "metric", seed_ids=reconcile_seed_ids)
-            if nhn:
-                log(f"seed-reconcile: installed {nhn} seed HealthNorm(s) missing from the resumed checkpoint")
-        except Exception as e:  # noqa: BLE001 -- never let reconciliation block boot
-            log(f"seed-reconcile (health-norms) skipped ({type(e).__name__}: {e})")
-        try:
-            # FOVEATION-AS-HINT (2026-07-11): the ApertureBudget{register,
-            # max_escalations, max_stage_count, fallback_ratio_threshold}
-            # belief seeds/reading_aperture.json's escalate_* rules read
-            # (via NodesOfType, the SAME Argmax-by-key pattern as HealthNorm
-            # above) is a NODE, so `_reconcile_seed_rules` never installs it
-            # on a resumed checkpoint older than this seed.
-            nab = _reconcile_seed_typed_nodes(
-                adapter, "ApertureBudget", "register",
-                seed_ids=reconcile_seed_ids)
-            if nab:
-                log(f"seed-reconcile: installed {nab} seed ApertureBudget(s) missing from the resumed checkpoint")
-        except Exception as e:  # noqa: BLE001 -- never let reconciliation block boot
-            log(f"seed-reconcile (aperture-budgets) skipped ({type(e).__name__}: {e})")
-        try:
-            # DYNAMIC-THRESHOLDS (Wave: 2026-07-11): the two held derivation
-            # Programs (reading_derive_trace_capacity / reading_derive_max_order,
-            # seeds/reading_aperture.json) are NODES read by domains/reading_norms
-            # via _load_program-by-name, so `_reconcile_seed_rules` never installs
-            # them on a resumed checkpoint older than this seed — without this the
-            # resumed daemon silently falls back to the static base values
-            # (graceful, but not dynamic). Key-guarded by `name`, idempotent —
-            # the same treatment every other seed-shipped node type above gets.
-            npr = _reconcile_seed_typed_nodes(
-                adapter, "Program", "name", seed_ids=reconcile_seed_ids)
-            if npr:
-                log(f"seed-reconcile: installed {npr} seed Program(s) missing from the resumed checkpoint")
-        except Exception as e:  # noqa: BLE001 -- never let reconciliation block boot
-            log(f"seed-reconcile (programs) skipped ({type(e).__name__}: {e})")
-        try:
-            # INTERLOCUTOR-AS-MODELED-PARTICIPANT (Wave 2026-07-11): the
-            # InterlocutorShape codebook (seeds/interlocutor_shapes.json,
-            # priors-by-shape-matching for self-report reliability) ships
-            # NODES only, so `_reconcile_seed_rules` never installs it on a
-            # resumed checkpoint older than this wave.
-            nis = _reconcile_seed_typed_nodes(
-                adapter, "InterlocutorShape", "name",
-                seed_ids=reconcile_seed_ids)
-            if nis:
-                log(f"seed-reconcile: installed {nis} seed InterlocutorShape(s) missing from the resumed checkpoint")
-        except Exception as e:  # noqa: BLE001 -- never let reconciliation block boot
-            log(f"seed-reconcile (interlocutor-shapes) skipped ({type(e).__name__}: {e})")
-        try:
-            nck = _reconcile_seed_capkeys(
-                adapter, seed_ids=reconcile_seed_ids)
-            if nck:
-                log(f"seed-reconcile: backfilled {nck} seed CapKey edge(s) missing from the resumed checkpoint")
-        except Exception as e:  # noqa: BLE001 -- never let reconciliation block boot
-            log(f"seed-reconcile (capkeys) skipped ({type(e).__name__}: {e})")
+        _reconcile_checkpoint_seeds(adapter, reconcile_seed_ids)
         try:
             ns = _scrub_stale_author_rules(adapter)
             if ns:
@@ -802,7 +665,6 @@ def boot(ckpt_dir: Path, seeds: str, *, strict_profile: bool = False,
         # eligibility must follow the current seed on checkpoint resume.
         # Preserve counters while applying only authored policy fields.
         try:
-            from substrate.seed_loader import manifest_for
             policy_manifest = manifest_for("self_promotion")
             authored = next((row.get("attrs", {}) for row in
                              policy_manifest.get("nodes", [])
@@ -928,6 +790,95 @@ _REFRESHABLE_SEEDS = frozenset({
 })
 
 
+def _native_checkpoint_scope(adapter, profile):
+    """Keep small profiles within their recorded native providers on resume."""
+    from substrate.boot_core import CORE_SEEDS, ensure_native_seeds
+    from substrate.seed_installation import agent_installs
+
+    installed = set(agent_installs(adapter.s, adapter.agent))
+    if profile == "chat":
+        # Some older daemon builds silently skipped the chat layer. A
+        # subsequent turn may have installed a subset of the providers.
+        # Never overlay older direct loads with no receipt for their rules.
+        missing = [sid for sid in CHAT_SEEDS if sid not in installed]
+        if missing:
+            chat_rules = {rule["name"] for sid in missing
+                          for rule in manifest_for(sid).get("rules", ()) if rule.get("name")}
+            if chat_rules.isdisjoint(adapter.inner.rule_names()):
+                ensure_native_seeds(adapter.s, adapter.agent, missing)
+                installed = set(agent_installs(adapter.s, adapter.agent))
+                log("restored missing chat providers on a legacy checkpoint")
+            else:
+                log("preserving legacy chat rules without installation receipts")
+        adapter.install_register_lexicon()
+        return installed | set(CORE_SEEDS) | set(CHAT_SEEDS)
+    return installed | set(EMBODIED_SEEDS)
+
+
+# Each node family has a stable key. Reconcile the register and its
+# aperture and health beliefs, the programs that read those beliefs and
+# the interlocutor model alongside the older concept and process families.
+_RESUMED_NODE_KEYS = {
+    "Concept": "name", "SelfProcess": "process", "RelationCue": "name",
+    "VariationOp": "name", "ShapeSignatureRegister": "name", "HealthNorm": "metric",
+    "ApertureBudget": "register", "Program": "name", "InterlocutorShape": "name",
+}
+
+
+def _seed_sources(seed_ids, *, generated=False):
+    """Stream each matching manifest once, preserving top-level priority."""
+    from substrate.seed_loader import SEED_DIR
+    root = Path(SEED_DIR)
+    allowed = None if seed_ids is None else set(map(str, seed_ids))
+    if allowed is not None and not allowed:
+        return
+    for directory in ((root, root / "generated") if generated else (root,)):
+        for path in sorted(directory.glob("*.json")):
+            try:
+                data = json.loads(path.read_bytes())
+            except (OSError, ValueError):
+                continue
+            if isinstance(data, dict):
+                sid = str(data.get("id") or path.stem)
+                if allowed is None or sid in allowed:
+                    yield sid, data, directory == root
+
+
+def _reconcile_checkpoint_seeds(adapter, seed_ids):
+    """Take one view of the files, retaining only fields used during resume."""
+    rules, capabilities = [], []
+    nodes = {kind: [] for kind in _RESUMED_NODE_KEYS}
+    for sid, manifest, top_level in _seed_sources(seed_ids, generated=True):
+        # Opt-in providers own their upgrades, including any deliberately
+        # disabled slots. A bulk scan must not resurrect their rules.
+        if manifest.get("self_load_only"):
+            continue
+        if isinstance(manifest.get("rules"), list) and manifest["rules"]:
+            rules.append({"id": sid, "rules": manifest["rules"]})
+        if not top_level:
+            continue
+        if manifest.get("capability_keys"):
+            capabilities.append((sid, manifest))
+        if isinstance(manifest.get("nodes"), list):
+            for node in manifest["nodes"]:
+                kind = node.get("type") if isinstance(node, dict) else None
+                if isinstance(kind, str) and kind in nodes:
+                    nodes[kind].append(node)
+
+    def reconcile(label, fn, *args):
+        try:
+            count = fn(adapter, *args)
+            if count:
+                log(f"seed-reconcile: updated {count} {label} on the resumed checkpoint")
+        except Exception as exc:  # A failed migration must not hide other missing families.
+            log(f"seed-reconcile ({label}) skipped ({type(exc).__name__}: {exc})")
+
+    reconcile("rules", _install_seed_rules, rules)
+    for kind, key in _RESUMED_NODE_KEYS.items():
+        reconcile(kind, _install_seed_nodes, kind, key, nodes[kind])
+    reconcile("capability edges", install_seed_capkeys, capabilities)
+
+
 def _reconcile_seed_rules(adapter: WorldAdapter, *,
                           seed_ids: set[str] | None = None) -> int:
     """Reconcile the resumed graph's executable rules (match + effect(s)) with the
@@ -944,10 +895,11 @@ def _reconcile_seed_rules(adapter: WorldAdapter, *,
     Nodes/edges are still never touched here (see _reconcile_seed_concepts for
     Concept nodes). Encyclopedic prose 'rules' (no match/effect) are ignored.
     Returns the count installed + refreshed."""
-    import glob as _glob
-    import json as _json
-    import os as _os
-    from substrate.seed_loader import SEED_DIR
+    return _install_seed_rules(adapter, (
+        data for _, data, _ in _seed_sources(seed_ids, generated=True)))
+
+
+def _install_seed_rules(adapter, manifests):
     try:
         live = list(adapter.inner.export_rules())
     except Exception:  # noqa: BLE001
@@ -967,19 +919,7 @@ def _reconcile_seed_rules(adapter: WorldAdapter, *,
     present = set(live_by_name)
     changed = 0
     added = 0
-    allowed = None if seed_ids is None else {str(seed_id) for seed_id in seed_ids}
-    paths = sorted(_glob.glob(_os.path.join(str(SEED_DIR), "*.json"))) \
-        + sorted(_glob.glob(_os.path.join(str(SEED_DIR), "generated", "*.json")))
-    for f in paths:
-        try:
-            d = _json.load(open(f))
-        except Exception:  # noqa: BLE001
-            continue
-        if not isinstance(d, dict):
-            continue
-        seed_id = str(d.get("id") or _os.path.basename(f)[:-5])
-        if allowed is not None and seed_id not in allowed:
-            continue
+    for d in manifests:
         execu = [
             r for r in (d.get("rules") or [])
             if isinstance(r, dict) and r.get("name")
@@ -1055,40 +995,30 @@ def _reconcile_seed_typed_nodes(adapter: WorldAdapter, node_type: str,
     idempotent, never duplicates. Scoped to top-level `seeds/*.json` (the giant
     `seeds/acquired/**` sets are out of scope). Mechanical seed loading, no
     decision. Returns the count installed."""
-    import glob as _glob
-    import json as _json
-    import os as _os
-    from substrate.seed_loader import SEED_DIR
+    return _install_seed_nodes(adapter, node_type, key_attr, (
+        node for _, data, _ in _seed_sources(seed_ids)
+        for node in (data.get("nodes") or ())
+        if isinstance(node, dict) and node.get("type") == node_type))
+
+
+def _install_seed_nodes(adapter, node_type, key_attr, nodes):
     try:
         held = {adapter.s.node(n)["attrs"].get(key_attr)
                 for n in adapter.s.nodes(node_type)}
     except Exception:  # noqa: BLE001
         return 0
     added = 0
-    allowed = None if seed_ids is None else {str(seed_id) for seed_id in seed_ids}
-    for f in sorted(_glob.glob(_os.path.join(str(SEED_DIR), "*.json"))):
+    for node in nodes:
+        attrs = node.get("attrs") or {}
+        key = attrs.get(key_attr)
+        if not key or key in held:
+            continue
         try:
-            d = _json.load(open(f))
-        except Exception:  # noqa: BLE001
-            continue
-        if not isinstance(d, dict):
-            continue
-        seed_id = str(d.get("id") or _os.path.basename(f)[:-5])
-        if allowed is not None and seed_id not in allowed:
-            continue
-        for node in (d.get("nodes") or []):
-            if not isinstance(node, dict) or node.get("type") != node_type:
-                continue
-            attrs = node.get("attrs") or {}
-            key = attrs.get(key_attr)
-            if not key or key in held:
-                continue
-            try:
-                adapter.s.add_node(node_type, dict(attrs))
-                held.add(key)
-                added += 1
-            except Exception:  # noqa: BLE001 -- one bad node shouldn't block the rest
-                pass
+            adapter.s.add_node(node_type, dict(attrs))
+            held.add(key)
+            added += 1
+        except Exception:  # noqa: BLE001 -- one bad node shouldn't block the rest
+            pass
     return added
 
 
@@ -1102,29 +1032,9 @@ def _reconcile_seed_capkeys(adapter: WorldAdapter, *,
     CapKey{name} + SeedSummary -provides_key-> CapKey, edge-once) so a resumed
     daemon holds the same join a fresh boot mints at load time. Mechanical,
     idempotent; returns the number of provides_key edges added."""
-    import glob as _glob
-    import json as _json
-    import os as _os
-    from substrate.seed_loader import SEED_DIR
-    from substrate.boot_all import _backfill_seed_capkeys, _mint_seed_summary
-    added = 0
-    allowed = None if seed_ids is None else {str(seed_id) for seed_id in seed_ids}
-    for f in sorted(_glob.glob(_os.path.join(str(SEED_DIR), "*.json"))):
-        try:
-            d = _json.load(open(f))
-        except Exception:  # noqa: BLE001
-            continue
-        if not isinstance(d, dict) or not d.get("capability_keys"):
-            continue
-        sid = d.get("id") or _os.path.basename(f)[:-5]
-        if allowed is not None and str(sid) not in allowed:
-            continue
-        try:
-            _mint_seed_summary(adapter, sid, d)          # idempotent find-or-create
-            added += _backfill_seed_capkeys(adapter, sid, d)
-        except Exception:  # noqa: BLE001 -- one bad seed shouldn't block the rest
-            continue
-    return added
+    return install_seed_capkeys(adapter, (
+        (sid, data) for sid, data, _ in _seed_sources(seed_ids)
+        if data.get("capability_keys")))
 
 
 def _reconcile_seed_concepts(adapter: WorldAdapter, *,
@@ -1143,16 +1053,26 @@ def _ensure_supervisory_scheduler(adapter: WorldAdapter) -> int:
     missing rule names makes it safe for a restored checkpoint and avoids
     loading the scheduler's optional native-worker fixtures into a chat graph.
     """
-    manifest = manifest_for("cognitive_scheduler")
-    installed = adapter.inner.export_rules()
-    live = {str(r.get("name")) for r in installed if r.get("name")}
+    from substrate.boot_core import ensure_native_seeds
+    from substrate.seed_installation import active_rule_slots, check_native_install, rule_names
+
+    sid = "cognitive_scheduler"
+    manifest = manifest_for(sid)
+    live = set(rule_names(adapter.inner))
+    # A fresh scheduler has no worker fixtures. Install its declared
+    # productions together with the rules and retain a native receipt.
+    # Older or deliberately edited graphs still use the selective path.
+    if (not any(manifest.get(k) for k in ("nodes", "edges", "reflexes"))
+            and live.isdisjoint(r["name"] for r in manifest["rules"])):
+        loaded = ensure_native_seeds(adapter.s, adapter.agent, (sid,), include_dependencies=False)
+        return len(manifest["rules"]) if sid in loaded else 0
     # Migrate only the known pre-index body from 13adbb53. Never overwrite a
     # learner revision or resurrect an ablated rule. Install before retiring.
     import hashlib
     target = 'supervise_release_after_host_receipt_v2'
     old_digest = 'e530627ea08c39ab637ce6810eb8370bb8c3ca954ba8150945085b5030ff62e2'
     replacement = next((r for r in manifest['rules'] if r.get('name') == target), None)
-    for idx, rule in enumerate(installed):
+    for idx, rule in active_rule_slots(adapter.inner, {target}):
         if (replacement and replacement.get('index_hints') and rule.get('active')
                 and rule.get('name') == target
                 and hashlib.sha256(_canon_rule_body(rule).encode()).hexdigest() == old_digest):
@@ -1162,11 +1082,12 @@ def _ensure_supervisory_scheduler(adapter: WorldAdapter) -> int:
     missing = [r for r in manifest.get("rules", []) if r.get("name") not in live]
     if not missing:
         return 0
-    adapter.inner.load_seed_manifest({
-        "id": "cognitive_scheduler",
+    patch = {
+        "id": sid,
         "depends_on": manifest.get("depends_on", []),
         "rules": missing,
-    }, adapter.agent)
+    }
+    check_native_install(patch, adapter.inner.load_seed_manifest(patch, adapter.agent))
     return len(missing)
 
 
@@ -2027,14 +1948,47 @@ def _remove_promoted_rules(adapter: WorldAdapter, key: str) -> int:
 
 
 def _author_rule_has_axis_guards(rule: dict) -> bool:
-    """True if an author_experiment rule scopes to its own capability_keys AND
-    requires 'test' in residual_predicates (the post-cross-contamination guard)."""
-    import json as _json
-    try:
-        blob = _json.dumps(rule.get("where") or {})
-    except Exception:  # noqa: BLE001
+    """Recognise current author scopes by their actual top-level guard terms."""
+    from domains.reflective_faculty import _experiment_axis_guards
+
+    where = rule.get("where") or {}
+    if not isinstance(where, dict) or where.get("type") != "And":
         return False
-    return "capability_keys" in blob and "residual_predicates" in blob and '"test"' in blob
+    items = where.get("items")
+    if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+        return False
+    experiments = [effect[3] for effect in rule.get("effects") or ()
+                   if isinstance(effect, (list, tuple)) and len(effect) == 4
+                   and effect[0] == "add_node" and effect[2] == "Experiment"]
+    if len(experiments) != 1 or not isinstance(experiments[0], dict):
+        return False
+    attrs = experiments[0]
+    scope = attrs.get("epistemic_scope")
+    if scope == "graph_counterfactual" and attrs.get("status") == "counterfactual_requested":
+        guards = _experiment_axis_guards([], external=False)
+    elif scope == "external" and attrs.get("status") == "requested":
+        # A world experiment binds a list of keys. Replays use one literal
+        # membership test per key. Never recover keys by splitting a tag.
+        requested = next((item["source"].get("value") for item in items
+                          if item.get("type") == "Exists" and item.get("var_name") == "_named"
+                          and isinstance(item.get("source"), dict)), None)
+        if requested is None:
+            requested = [item["member"].get("value") for item in items
+                         if item.get("type") == "In" and isinstance(item.get("member"), dict)
+                         and item.get("container") == {"type": "Attr", "key": "capability_keys",
+                                                       "node": {"type": "Var", "name": "axis"}}]
+            conversation = True
+        else:
+            conversation = False
+        keys = requested.get("__tuple__") if isinstance(requested, dict) else requested
+        if not isinstance(keys, list) or not keys or not all(isinstance(k, str) and k for k in keys):
+            return False
+        if "_".join(keys) != attrs.get("axis_tag"):
+            return False
+        guards = _experiment_axis_guards(requested, external=True, conversation=conversation)
+    else:
+        return False
+    return all(guard in items for guard in guards)
 
 
 def _scrub_stale_author_rules(adapter: WorldAdapter) -> int:
@@ -3072,6 +3026,10 @@ def _auto_approve_tick(adapter: WorldAdapter) -> None:
 # --- dispatch hook (best-effort; the module is built in parallel) ------------
 
 def _dispatch_tick(adapter: WorldAdapter, runs_dir: str):
+    # Only a configured daemon owns a directory for experiment children.
+    # A transient ingress probe must never dispatch into its working tree.
+    if not runs_dir:
+        return
     try:
         from domains.experiment_dispatch import scan_and_dispatch
     except ImportError:
@@ -4204,7 +4162,8 @@ def _start_voice_capture(adapter: WorldAdapter, device, speak: bool, voice_varia
     import queue as _queue
     import threading as _threading
     import domains.voice_world as voice_world
-    vw = voice_world.VoiceWorld(adapter, lexicon_name="default")
+    from domains.speech_enrollment import open_enrolled_voice
+    vw = open_enrolled_voice(adapter)
     q: _queue.Queue = _queue.Queue()
     stop = _threading.Event()
     started = _threading.Event()
@@ -6019,9 +5978,10 @@ class Handler(BaseHTTPRequestHandler):
                 os.unlink(tmp_path)
             except OSError:
                 pass
-        state.publish_event({"type": "enrolled", "word": label,
-                             "n_exemplars": result["n_exemplars"]})
-        return self._json({"ok": True, "word": label, "n_exemplars": result["n_exemplars"]})
+        receipt = {"word": label, "n_exemplars": result["n_exemplars"],
+                   "persisted": result["persisted"]}
+        state.publish_event({"type": "enrolled", **receipt})
+        return self._json({"ok": True, **receipt})
 
     def _ingest(self, state: DaemonState) -> None:
         """File upload ingest: {"filename", "data_b64", "mime"?, "caption"?} ->

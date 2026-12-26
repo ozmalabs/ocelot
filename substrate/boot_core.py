@@ -13,8 +13,14 @@ Rust. That is the whole point of the migration.
 """
 from __future__ import annotations
 
+import json
+
 import substrate_rs as srs
-from substrate.seed_loader import manifest_for
+from substrate.seed_loader import normalize_declarative, raw_manifest_for
+from substrate.seed_installation import (
+    agent_installs, available_summaries, check_native_install, fingerprint,
+    record_install, verify_install,
+)
 
 # The migrated genuine-cognition seeds — the curiosity agent's decision core.
 CORE_SEEDS = ("decision_core", "learning_core", "perception_core",
@@ -55,31 +61,7 @@ def boot_core(seeds=CORE_SEEDS):
     # agent --is_a--> Agent, so Rules matching [agent, is_a, Agent] can fire.
     cls = s.add_node("Agent", {"is_class": True})
     _add_edge(inner, agent, "is_a", cls)
-    ordered_manifests = []
-    installed = set()
-    resolving = set()
-
-    def resolve(seed_id):
-        # `core` is the built-in substrate root, not a manifest under seeds/.
-        # Several opt-in seeds declare it as their dependency boundary.
-        if seed_id == "core":
-            return
-        if seed_id in installed:
-            return
-        if seed_id in resolving:
-            raise ValueError(f"cyclic seed dependency involving {seed_id!r}")
-        resolving.add(seed_id)
-        manifest = manifest_for(seed_id)
-        for dependency in manifest.get("depends_on", ()):
-            resolve(str(dependency))
-        resolving.remove(seed_id)
-        installed.add(seed_id)
-        ordered_manifests.append(manifest)
-
-    for sid in seeds:
-        resolve(sid)
-    for manifest in ordered_manifests:
-        inner.load_seed_manifest(manifest, agent)
+    _install(s, agent, seeds)
     return s, agent
 
 
@@ -94,75 +76,230 @@ def register_seed_concepts(agent, seed_id: str) -> list:
     Atoms are listed before the composites that `Holds`-reference them, though
     resolution is at eval time so order is not load-bearing. Returns the names.
     """
-    from substrate.seed_loader import manifest_for
-    seed = manifest_for(seed_id)
+    seed = raw_manifest_for(seed_id)
     names = []
     for c in seed.get("concepts", []):
+        if not isinstance(c.get("definition"), dict):
+            continue
         agent.register_concept(c["name"], c["definition"])
         names.append(c["name"])
     return names
 
 
 def installed_seeds(s) -> dict:
-    """Map seed-id -> Seed NodeID for every graph-resident Seed node.
-
-    Pure query over the graph (no decisions): the seed system is graph
-    modularity, so "which seeds are installed" is read straight off the
-    Seed{id,version} nodes that `load_seeds_into` records.
-    """
+    """Inventory complete native and profile installs, excluding catalogue data."""
     out = {}
-    # Query the native type index directly. Walking every graph node here is
-    # quadratic work in the live conversation lifecycle: receive_utterance
-    # asks for installed seed evidence repeatedly, while the graph contains
-    # many unrelated event/mention/receipt nodes. The typed query returns the
-    # same graph-resident Seed records without materializing unrelated nodes.
-    for n in s.nodes("Seed"):
-        out[s.node(n)["attrs"]["id"]] = n
+    for kind, field in (("Seed", "id"), ("SeedSummary", "seed_id")):
+        for node in s.nodes(kind):
+            attrs = s.node(node)["attrs"]
+            if attrs.get("install_mode") in ("native", "full") and attrs.get(field):
+                out[attrs[field]] = node
     return out
 
 
-def load_seeds_into(s, agent, seed_ids):
-    """Load `seed_ids` (+ their dependency closure) onto an existing substrate
-    and record each as a graph-resident Seed{id,version} node with depends_on
-    edges — the architecture's "a seed is a graph-resident manifest".
+def _manifest(sid):
+    if not isinstance(sid, str) or not sid or "/" in sid or "\\" in sid:
+        raise ValueError(f"invalid seed id {sid!r}")
+    try:
+        data = raw_manifest_for(sid)
+    except FileNotFoundError:
+        # A registry-only bundle names a closure and has no executable body.
+        from substrate.seeds import REGISTRY
+        import domains.seed_registry  # noqa: F401
+        if sid not in REGISTRY.known() or REGISTRY.get(sid).installer is not None:
+            raise
+        bundle = REGISTRY.get(sid)
+        data = {"id": sid, "version": bundle.version, "depends_on": list(bundle.depends_on)}
+    if not isinstance(data, dict):
+        raise ValueError(f"invalid seed manifest for {sid!r}")
+    return data
 
-    Mechanical only: the registry walks declared deps (graph data) to a topo
-    order, the Rust loader installs each manifest, and this records WHAT was
-    loaded. Idempotent — a seed whose Seed node already exists is skipped, so
-    re-loading or extending the set never duplicates. Returns {id: NodeID}.
 
-    Wave 3 (deep-reader latency lever) FIX: a seed already installed by
-    `substrate.boot_all.load_all_seeds` (a full boot) is recorded under the
-    `SeedSummary{seed_id}` provenance convention, NOT as a `Seed{id}` node —
-    so this function's Seed-only check re-installed the whole requested
-    closure on such an agent. Measured on a full-seed conversation turn:
-    `receive_utterance._ensure_intent_seeds` → `load_seeds_into(["intent"])`
-    re-installed intent + conversation + psychology + relations on the FIRST
-    turn (+16 duplicate rules, including a second copy of
-    `rule_mention_resolves_to_concept` — the single most expensive rule in
-    the tick profile, so every subsequent rule pass paid it twice). The
-    SeedSummary ids are honoured as install evidence for the SKIP check only;
-    `present`/depends_on wiring still uses real Seed nodes exclusively (a
-    summary-installed dep simply records no depends_on edge — same as any
-    other absent dep node, and purely provenance either way). Mechanical
-    bookkeeping, no decision.
-    """
-    from substrate.seeds import REGISTRY  # the live seed registry (graph data)
-    import domains.seed_registry  # noqa: F401  -- populates REGISTRY on import
-    inner = s._inner
-    present = installed_seeds(s)
-    summary_installed = set()
-    for n in s.nodes("SeedSummary"):
-        sid = s.node(n)["attrs"].get("seed_id")
-        if sid:
-            summary_installed.add(sid)
-    for seed in REGISTRY.resolve(list(seed_ids)):  # dependency-closure, topo
-        if seed.id in present or seed.id in summary_installed:
+def _install(s, agent, requested, *, include_dependencies=True):
+    """Resolve the manifest closure before mutation, sharing installs by agent."""
+    inner = getattr(s, "_inner", s)
+    order, seen, visiting = [], set(), set()
+
+    def visit(name):
+        if name == "core" or name in seen:
+            return
+        data = _manifest(name)
+        sid = data.get("id") or name
+        if sid in visiting:
+            raise ValueError(f"cyclic seed dependency involving {sid!r}")
+        if sid in seen:
+            return
+        visiting.add(sid)
+        if include_dependencies:
+            for dep in data.get("depends_on", ()):
+                visit(dep)
+        visiting.remove(sid)
+        seen.add(sid)
+        order.append((sid, data))
+
+    for name in requested:
+        visit(name)
+
+    present = agent_installs(s, agent)
+    rules = None
+    pending = []
+    for sid, data in order:
+        digest = fingerprint(data)
+        native = normalize_declarative(data)
+        if sid in present:
+            node = present[sid]
+            mode = s.node(node)["attrs"]["install_mode"]
+            if mode == "slice":
+                raise ValueError(f"partial content for {sid!r} requires profile loading")
+            if rules is None:
+                rules = inner.rule_names()
+            # Encyclopedic loads materialize concepts outside the native loader.
+            if mode == "full":
+                native = dict(native, nodes=data.get("nodes", []))
+            verify_install(s, node, sid, digest, native, rules)
             continue
-        inner.load_seed_manifest(manifest_for(seed.id), agent)
-        nid = s.add_node("Seed", {"id": seed.id, "version": seed.version})
-        present[seed.id] = nid
-        for dep in seed.depends_on:
-            if dep in present:
-                _add_edge(inner, nid, "depends_on", present[dep])
+        pending.append((sid, data, native, digest))
+
+    # Check every existing provider before mutating the graph. Defer the
+    # receipts to preserve allocation order, even on the first cold boot.
+    # If a later manifest fails, successfully installed dependencies still
+    # need receipts so the next attempt can reuse them.
+    summaries = available_summaries(s, present) if pending else {}
+    loaded = []
+    try:
+        for sid, data, native, digest in pending:
+            result = inner.load_seed_manifest(native, agent)
+            check_native_install(native, result)
+            result["first_rule"] = inner.rule_count() - result["rules"]
+            loaded.append((sid, data, result, digest))
+    finally:
+        for sid, data, result, digest in loaded:
+            node = summaries.get(sid)
+            if node is None:
+                node = s.add_node("Seed", {"id": sid})
+            else:
+                inner.set_attr(node, "id", sid)
+            record_install(s, agent, node, version=data.get("version"),
+                           digest=digest, result=result, mode="native")
+            present[sid] = node
+            for dep in data.get("depends_on", ()):
+                if dep in present:
+                    _add_edge(inner, node, "depends_on", present[dep])
+    # A profile can be extended by an opt-in controller after the initial
+    # mirror was built. Keep that existing mirror complete. Bare substrates
+    # and data-only additions do not need to export the rule store.
+    if any(result.get("rules") or any(
+            n.get("type") in ("Program", "Rule") for n in data.get("nodes", ()))
+            for _, data, result, _ in loaded):
+        if s.nodes("RuleSummary") or s.nodes("ProgramSummary"):
+            from domains.self_model import ensure_self_model
+            ensure_self_model(s)
     return present
+
+
+def load_seeds_into(s, agent, seed_ids):
+    """Extend a running graph through the same resolver as a cold boot."""
+    return _install(s, agent, seed_ids)
+
+
+def native_seed_record(s, agent, sid):
+    """Find the local record for a complete provider or a legacy reader."""
+    inner = getattr(s, "_inner", s)
+    for kind, key in (("SeedSummary", "seed_id"), ("Seed", "id")):
+        if hasattr(inner, "nodes_where"):
+            if not inner.has_attr_index(kind, key):
+                inner.declare_attr_index(kind, key)
+            nodes = inner.nodes_where(kind, key, sid)
+        else:
+            nodes = s.nodes(kind)
+        for node in nodes:
+            attrs = s.node(node)["attrs"]
+            if attrs.get(key) != sid:
+                continue
+            if attrs.get("manifest_digest"):
+                if (agent is not None and attrs.get("install_mode") in ("native", "full")
+                        and inner.has_edge(agent, "has_seed_install", node)):
+                    return node
+            elif kind == "Seed":
+                # Older standalone readers kept only a Seed marker. Never
+                # promote a catalogue entry into an installation receipt.
+                if agent is None or [n for n in s.nodes("Agent")
+                                     if not s.node(n)["attrs"].get("is_class")] == [agent]:
+                    return node
+    return None
+
+
+def ensure_native_seeds(s, agent, seed_ids, *, include_dependencies=True):
+    """Report newly requested manifests and their native node counts.
+
+    Agent-backed installs share the boot resolver. A bounded profile
+    can provide an explicit sequence without also loading every reference
+    of each manifest. Standalone readers may use an unowned substrate.
+    """
+    missing = [sid for sid in dict.fromkeys(seed_ids)
+               if native_seed_record(s, agent, sid) is None]
+    if not missing:
+        return {}
+    inner = getattr(s, "_inner", s)
+    if agent is not None and hasattr(inner, "load_seed_manifest"):
+        receipts = _install(s, agent, missing, include_dependencies=include_dependencies)
+        return {sid: len(json.loads(s.node(receipts[sid])["attrs"]["installed_nodes"]))
+                for sid in missing}
+    loaded = {}
+    for sid in missing:
+        data = normalize_declarative(_manifest(sid))
+        if hasattr(inner, "load_seed_manifest"):
+            check_native_install(data, inner.load_seed_manifest(data, None))
+        else:
+            if any(data.get(k) for k in ("edges", "rules", "reflexes", "productions")):
+                raise ValueError(f"native loader required for {sid}")
+            for node in data.get("nodes", ()):
+                s.add_node(node["type"], dict(node.get("attrs", {})))
+        s.add_node("Seed", {"id": sid, "version": data.get("version", "1.0.0")})
+        loaded[sid] = len(data.get("nodes", ()))
+    return loaded
+
+
+def ensure_rule_providers(s, agent, seed_ids):
+    """Share a bounded set of on-demand rules with later profile loads.
+
+    Older standalone graphs may have installed rules directly. Check every
+    such provider before adding anything. Never reactivate a recorded rule
+    just because it was later disabled. Callers supply the exact set, as for
+    a solver that does not need the rest of its training curriculum.
+    """
+    from substrate.seed_installation import matching_rule_set
+    from substrate.seed_loader import manifest_for
+
+    inner = getattr(s, "_inner", s)
+    missing = []
+    for sid in dict.fromkeys(seed_ids):
+        receipt = native_seed_record(s, agent, sid)
+        if receipt is not None and s.node(receipt)["attrs"].get("manifest_digest"):
+            continue
+        if matching_rule_set(inner, manifest_for(sid)):
+            continue
+        if receipt is not None:
+            raise ValueError(f"legacy marker without rules for {sid!r}")
+        missing.append(sid)
+    return ensure_native_seeds(s, agent, missing, include_dependencies=False)
+
+
+def ensure_seed_materialization(s, agent, sid, marker, materialize):
+    """Run a reader's extra graph writes once, including after profile boot.
+
+    A previous standalone reader wrote its bare Seed marker after completing
+    those writes. The native loader only covers standard manifest fields.
+    On a modern receipt mark the additional work after it succeeds, so a
+    checkpoint or in-place upgrade retains that state.
+    """
+    node = native_seed_record(s, agent, sid)
+    if node is None:
+        ensure_native_seeds(s, agent, (sid,))
+        node = native_seed_record(s, agent, sid)
+    else:
+        attrs = s.node(node)["attrs"]
+        if not attrs.get("manifest_digest") or attrs.get(marker):
+            return
+    materialize()
+    s.set_attr(node, marker, True)

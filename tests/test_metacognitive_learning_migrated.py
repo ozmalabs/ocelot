@@ -198,6 +198,25 @@ def test_failed_revision_lazily_materializes_next_meta_order():
     ) == higher
 
 
+def test_learning_only_restore_still_refuses_body_rows_or_ambiguous_episodes():
+    from contextlib import closing
+    import pytest
+    from scripts.jabberwock_humanoid_walk import _motor_library_snapshot, _restore_motor_library
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=("embodied_development",))) as agent:
+        snapshot = _motor_library_snapshot(agent)
+        before = len(agent.s.nodes("EmbodiedMotorPlanHint"))
+        for field in ("caregiver_support_models", "program_trajectory_shapes", "body_shapes"):
+            with pytest.raises(ValueError, match="one humanoid episode"):
+                _restore_motor_library(agent, {**snapshot, field: [{}]})
+        assert len(agent.s.nodes("EmbodiedMotorPlanHint")) == before
+        agent.s.add_node("HumanoidEpisode", {})
+        agent.s.add_node("HumanoidEpisode", {})
+        with pytest.raises(ValueError, match="one humanoid episode"):
+            _restore_motor_library(agent, snapshot)
+
+
 def test_output_null_revision_memory_survives_motor_library_round_trip():
     from scripts.jabberwock_humanoid_walk import (
         MOTOR_LIBRARY_VERSION,

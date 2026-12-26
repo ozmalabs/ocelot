@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 from time import monotonic
-from typing import Mapping
+from typing import Any, Mapping
 
 import requests
 

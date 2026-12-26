@@ -55,7 +55,7 @@ def main() -> int:
         world_play.declare_affordances(a, g, CONTROLS)
 
     def chain():
-        cells = [c for c in S.nodes("WorldInstance") if S.node(c)["attrs"].get("world_type") == "Cell"]
+        cells = list(a.grid_cell_index().values())
         av = list(S.nodes("AvatarCandidate"))
         latched = [n for n in av if S.node(n)["attrs"].get("is_avatar")]
         mot = list(S.nodes("AvatarMotion"))

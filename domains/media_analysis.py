@@ -60,6 +60,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from substrate.boot_core import ensure_rule_providers
 from domains import reading_collapse as rc
 from domains import reflective_faculty as rf
 
@@ -163,15 +164,8 @@ def ensure_media_analysis_seed(agent) -> None:
     `official_statement` register into register_source's own codebook, and
     reconcile-wire every held codebook row (seeded or taught since) to the
     agent root. Mechanical seed I/O, not a decision."""
-    sub, native, ag_node = _resolve(agent)
-    try:
-        names = {r.get("name") for r in native.export_rules()}
-    except Exception:
-        names = set()
-    if ("mint_agent_deletion" not in names or "mint_unsaid_role" not in names
-            or "mint_intent_attribution_strategic" not in names):
-        from substrate.seed_loader import manifest_for
-        native.load_seed_manifest(manifest_for(_SEED_ID), ag_node)
+    sub, _, ag_node = _resolve(agent)
+    ensure_rule_providers(sub, ag_node, (_SEED_ID,))
     _wire_agentive_verbs_to_agent(sub, ag_node)
     _wire_relational_nouns_to_agent(sub, ag_node)
     _wire_strategic_registers_to_agent(sub, ag_node)

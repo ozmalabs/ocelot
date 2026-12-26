@@ -29,7 +29,6 @@ class SubstrateApp {
     this._initVisualizer();
     this._renderExperimentTabs();
     this._renderLegend();
-    this.initEngine('main');
   }
 
   _cacheDom() {
@@ -241,10 +240,10 @@ class SubstrateApp {
     // Cognitive Loop
     this.btnSingleTick.onclick = () => this.tick();
     this.btnToggleLoop.onclick = () => this.toggleLoop();
-    this.selectHz.onchange = () => {
+    this.selectHz.onchange = async () => {
       this.tickHz = parseInt(this.selectHz.value, 10);
       if (this.loopInterval) {
-        this.stopLoop();
+        await this.stopLoop();
         this.startLoop();
       }
     };
@@ -271,39 +270,19 @@ class SubstrateApp {
   }
 
   // --- Substrate Engine Lifecycle (Dual-Mode) ---
-  async initEngine(mode = 'main') {
-    this.stopLoop();
-    this.mode = mode;
-    this.statStatus.textContent = 'Initializing...';
-    this.totalTicks = 0;
-
-    if (mode === 'main') {
-      if (this.worker) {
-        this.worker.terminate();
-        this.worker = null;
-      }
-      await init();
-      this.mainSubstrate = new WasmSubstrate();
-      this.log('WasmSubstrate initialized on Main Thread (Glass Box Active)', 'success');
-    } else {
-      this.mainSubstrate = null;
-      this.setupWorker();
-      await this.sendWorker('init');
-      this.log('WasmSubstrate initialized in dedicated Web Worker', 'success');
-    }
-
-    this.statStatus.textContent = `Active (${mode === 'main' ? 'Main' : 'Worker'})`;
-    await this.refreshState();
-  }
-
   async switchMode(newMode) {
-    if (this.mode === newMode) return;
+    if (this.mode === newMode && this.statStatus.textContent !== 'Unavailable') return;
     this.elModeMain.classList.toggle('active', newMode === 'main');
     this.elModeWorker.classList.toggle('active', newMode === 'worker');
     this.log(`Switched engine execution target to: ${newMode.toUpperCase()}`, 'warn');
-    await this.initEngine(newMode);
-    // Reload current experiment
-    await this.setupCurrentExperiment();
+    await this.setupCurrentExperiment(newMode);
+  }
+
+  closeWorker(reason) {
+    this.worker?.terminate();
+    this.worker = null;
+    for (const { reject } of this.workerPromises.values()) reject(new Error(reason));
+    this.workerPromises.clear();
   }
 
   setupWorker() {
@@ -328,11 +307,16 @@ class SubstrateApp {
         }
       }
     };
-    this.worker.onerror = (err) => this.log(`Web Worker error: ${err.message}`, 'error');
+    this.worker.onerror = (err) => {
+      this.closeWorker(err.message);
+      this.statStatus.textContent = 'Unavailable';
+      this.log(`Web Worker error: ${err.message}`, 'error');
+    };
   }
 
   sendWorker(type, payload = {}) {
     return new Promise((resolve, reject) => {
+      if (!this.worker) throw new Error('Worker unavailable');
       const id = ++this.workerMsgId;
       this.workerPromises.set(id, { resolve, reject });
       this.worker.postMessage({ id, type, payload });
@@ -341,24 +325,19 @@ class SubstrateApp {
 
   async refreshState() {
     await this.refreshGraphSnapshot();
-    if (this.mode === 'main') {
-      this.statNodes.textContent = this.mainSubstrate.node_count();
-      this.statEdges.textContent = this.mainSubstrate.edge_count();
-      this.statRules.textContent = this.mainSubstrate.rule_count();
-      this.statTicks.textContent = this.totalTicks;
-    } else {
-      const res = await this.sendWorker('counters');
-      this.statTicks.textContent = this.totalTicks;
-    }
+    this.statRules.textContent = this.mode === 'main'
+      ? this.mainSubstrate.rule_count()
+      : (await this.sendWorker('counters')).rules;
+    this.statTicks.textContent = this.totalTicks;
+    this.renderRuleList();
+  }
+
+  graphSnapshot() {
+    return this.mode === 'main' ? this.mainSubstrate.graph_snapshot() : this.sendWorker('graph_snapshot');
   }
 
   async refreshGraphSnapshot() {
-    let snapshot;
-    if (this.mode === 'main') {
-      snapshot = this.mainSubstrate.graph_snapshot();
-    } else {
-      snapshot = await this.sendWorker('graph_snapshot');
-    }
+    const snapshot = await this.graphSnapshot();
     this.visualizer.setSnapshot(snapshot);
     if (this.visualizer3D) {
       this.visualizer3D.setSnapshot(snapshot);
@@ -419,12 +398,12 @@ class SubstrateApp {
     }
   }
 
-  stopLoop() {
+  async stopLoop() {
     if (!this.loopInterval) return;
     if (this.mode === 'main') {
       clearInterval(this.loopInterval);
-    } else {
-      this.sendWorker('stop_loop');
+    } else if (this.worker) {
+      await this.sendWorker('stop_loop');
     }
     this.loopInterval = null;
     this.btnToggleLoop.textContent = '▶ Run Loop';
@@ -479,26 +458,46 @@ class SubstrateApp {
     this.setupCurrentExperiment();
   }
 
-  async setupCurrentExperiment() {
-    // Clear and create clean substrate
-    await this.initEngine(this.mode);
+  async setupCurrentExperiment(mode = this.mode) {
     const exp = this.activeExperiment;
-    const preset = exp.presets[parseInt(this.expPresetsSelect.value, 10) || 0];
-
-    let context;
-    if (this.mode === 'main') {
-      context = await exp.setup(this.mainSubstrate, preset, (msg, type) => this.log(msg, type));
-    } else {
-      // In worker mode, serialize rules and initial nodes
-      // For rich interactive demos, main thread provides immediate visualization
-      context = await exp.setup(this.mainSubstrate || new WasmSubstrate(), preset, (msg, type) => this.log(msg, type));
-    }
-
-    this._renderExperimentPreview(exp.id, preset);
-    await this.refreshState();
-    this.visualizer.resetView();
-    if (this.visualizer3D) {
-      this.visualizer3D.resetView();
+    const presetIndex = Number(this.expPresetsSelect.value);
+    const preset = exp.presets[presetIndex];
+    // Set up exactly one graph. Controls must wait until its rules are loaded.
+    this.statStatus.textContent = 'Initializing...';
+    document.body.inert = true;
+    try {
+      await this.stopLoop();
+      this.mode = mode;
+      this.totalTicks = 0;
+      this.mainSubstrate?.free();
+      this.mainSubstrate = null;
+      if (mode === 'main') {
+        this.closeWorker('Switched to main thread');
+        await init();
+        this.mainSubstrate = new WasmSubstrate();
+        await exp.setup(this.mainSubstrate, preset, (msg, level) => this.log(msg, level));
+      } else {
+        if (!this.worker) this.setupWorker();
+        const { logs } = await this.sendWorker('init', { experimentId: exp.id, presetIndex });
+        for (const [msg, level] of logs) this.log(msg, level);
+      }
+      for (const button of [this.btnTestTools, this.btnRegisterAudioTool, this.btnRegisterCanvasTool]) {
+        button.disabled = mode !== 'main';
+      }
+      this.termResultBox.textContent = 'Result: -';
+      this.telemetryContent.textContent = '';
+      this.statLatency.textContent = '-';
+      this._renderExperimentPreview(exp.id, preset);
+      await this.refreshState();
+      if (this.activeTab === 'telemetry') await this.refreshTelemetry();
+      this.visualizer.resetView();
+      this.visualizer3D?.resetView();
+      this.statStatus.textContent = `Active (${mode === 'main' ? 'Main' : 'Worker'})`;
+    } catch (e) {
+      this.statStatus.textContent = 'Unavailable';
+      this.log(`Engine initialization failed: ${e.message || e}`, 'error');
+    } finally {
+      document.body.inert = false;
     }
   }
 
@@ -664,7 +663,7 @@ class SubstrateApp {
   }
 
   // --- Graph Explorer Actions ---
-  addNodeAction() {
+  async addNodeAction() {
     const type = this.inNodeType.value.trim() || 'Concept';
     const attrsRaw = this.inNodeAttrs.value.trim();
     let attrs = {};
@@ -678,17 +677,17 @@ class SubstrateApp {
     }
 
     try {
-      if (this.mode === 'main') {
-        const id = this.mainSubstrate.add_node(type, JSON.stringify(attrs));
-        this.log(`Added node #${id} (${type})`, 'success');
-      }
-      this.refreshState();
+      const id = this.mode === 'main'
+        ? this.mainSubstrate.add_node(type, JSON.stringify(attrs))
+        : (await this.sendWorker('add_node', { nodeType: type, attrs })).nodeId;
+      this.log(`Added node #${id} (${type})`, 'success');
+      await this.refreshState();
     } catch (e) {
       this.log(`Failed to add node: ${e.message}`, 'error');
     }
   }
 
-  addEdgeAction() {
+  async addEdgeAction() {
     const src = parseInt(this.inEdgeSrc.value, 10);
     const type = this.inEdgeType.value.trim();
     const tgt = parseInt(this.inEdgeTgt.value, 10);
@@ -701,20 +700,19 @@ class SubstrateApp {
     try {
       if (this.mode === 'main') {
         this.mainSubstrate.add_edge(BigInt(src), type, BigInt(tgt), null);
-        this.log(`Connected #${src} -[${type}]-> #${tgt} (Admissibility C Verified)`, 'success');
+      } else {
+        await this.sendWorker('add_edge', { src, edgeType: type, dst: tgt });
       }
-      this.refreshState();
+      this.log(`Connected #${src} -[${type}]-> #${tgt} (Admissibility C Verified)`, 'success');
+      await this.refreshState();
     } catch (e) {
       this.log(`Admissibility check rejected edge insertion: ${e.message || e}`, 'error');
     }
   }
 
-  exportSnapshotAction() {
+  async exportSnapshotAction() {
     try {
-      let snapshot;
-      if (this.mode === 'main') {
-        snapshot = this.mainSubstrate.graph_snapshot();
-      }
+      const snapshot = await this.graphSnapshot();
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(snapshot, null, 2));
       const a = document.createElement('a');
       a.href = dataStr;
@@ -727,16 +725,15 @@ class SubstrateApp {
   }
 
   // --- Rule IDE Actions ---
-  addRuleAction() {
+  async addRuleAction() {
     const raw = this.inRuleJson.value.trim();
     try {
       const parsed = JSON.parse(raw);
-      if (this.mode === 'main') {
-        const idx = this.mainSubstrate.add_rule(raw);
-        this.log(`Compiled rewrite rule #${idx}: '${parsed.name}'`, 'success');
-      }
-      this.refreshState();
-      this.renderRuleList();
+      const idx = this.mode === 'main'
+        ? this.mainSubstrate.add_rule(raw)
+        : (await this.sendWorker('add_rule', { ruleJson: raw })).ruleIdx;
+      this.log(`Compiled rewrite rule #${idx}: '${parsed.name}'`, 'success');
+      await this.refreshState();
     } catch (e) {
       this.log(`Rule parse error: ${e.message || e}`, 'error');
     }
@@ -744,17 +741,16 @@ class SubstrateApp {
 
   renderRuleList() {
     // Show registered rules count
-    this.rulesList.innerHTML = `<div style="font-size: 0.8rem; color: var(--text-muted);">Registered rules in substrate: <b>${this.mainSubstrate ? this.mainSubstrate.rule_count() : 0}</b></div>`;
+    this.rulesList.innerHTML = `<div style="font-size: 0.8rem; color: var(--text-muted);">Registered rules in substrate: <b>${this.statRules.textContent}</b></div>`;
   }
 
   // --- IR Term Evaluator Actions ---
-  evalTermAction() {
+  async evalTermAction() {
     const raw = this.inTermJson.value.trim();
     try {
-      let result;
-      if (this.mode === 'main') {
-        result = this.mainSubstrate.evaluate(raw, null);
-      }
+      const result = this.mode === 'main'
+        ? this.mainSubstrate.evaluate(raw, null)
+        : (await this.sendWorker('evaluate', { termJson: raw })).value;
       this.termResultBox.textContent = `Result: ${JSON.stringify(result, null, 2)}`;
       this.log(`Evaluated IR Term -> ${JSON.stringify(result)}`, 'success');
     } catch (e) {
@@ -863,9 +859,10 @@ class SubstrateApp {
 
   // --- Telemetry Dashboard ---
   async refreshTelemetry() {
-    if (!this.mainSubstrate) return;
     try {
-      const counters = this.mainSubstrate.counters();
+      const counters = this.mode === 'main'
+        ? this.mainSubstrate.counters()
+        : (await this.sendWorker('counters')).counters;
       this.telemetryContent.textContent = JSON.stringify(counters, null, 2);
     } catch (e) {
       this.telemetryContent.textContent = `Telemetry error: ${e.message}`;

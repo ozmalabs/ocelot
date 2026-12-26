@@ -57,7 +57,9 @@ def work_on_knowledge_gap(agent, about_text: str) -> dict[str, Any]:
                 "reason": "agent carries no answer_about reader -- cannot check "
                          "or re-check grounding for %r" % topic}
 
-    existing = answer_about(topic)
+    # A background concern may index an answer. Only the conversation that
+    # asked for it may commit and release the resulting utterance.
+    existing = answer_about(topic, release=False)
     if existing is not None:
         # Already grounded (a race, or grounded via some OTHER path since
         # the gap was filed) -- genuine progress, report it honestly rather
@@ -78,15 +80,13 @@ def work_on_knowledge_gap(agent, about_text: str) -> dict[str, Any]:
                          "%r; the teacher still returned no payload -- still "
                          "ungrounded" % topic}
 
-    ans = answer_about(topic)
+    ans = answer_about(topic, release=False)
     if ans is None:
-        # The teacher grounded SOME word(s) in the topic phrase (ground_unknowns
-        # grounds per-word), but answer_about's own subject-match still finds
-        # no fact for the topic AS A WHOLE -- name this precisely rather than
-        # claim success.
+        # A learned sign alone does not establish a recoverable answer about
+        # the selected topic. Keep the gap open if parse-back fails.
         return {"ok": False, "topic": topic, "learnt": learnt,
-                "reason": "self-teacher grounded %r but answer_about still finds "
-                         "no fact for the topic %r as a whole" % (learnt, topic)}
+                "reason": "self-teacher taught %r but answer_about finds "
+                         "no recoverable answer for topic %r" % (learnt, topic)}
 
     return {"ok": True, "topic": topic, "learnt": learnt, "answer": ans,
             "reason": "re-attempting the self-teacher chain grounded %r" % learnt}

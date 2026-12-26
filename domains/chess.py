@@ -219,7 +219,9 @@ def encode_fen(s: Substrate, fen: str) -> dict:
 
     gs = g._insert_node(GAME_STATE, {
         "white_to_move": board.turn == pc.WHITE,
-        "castling": board.castling_rights,
+        # H8 sets bit 63. The unsigned bitboard then exceeds the graph's
+        # signed integer range and a float would lose the white rook bits.
+        "castling": str(board.castling_rights),
         "ep_square": board.ep_square,
         "halfmove_clock": board.halfmove_clock,
         "fullmove_number": board.fullmove_number,
@@ -297,7 +299,10 @@ def decode_fen(s: Substrate) -> str:
 
     gs = next(iter(g.nodes(GAME_STATE)))
     side = "w" if gs.attrs["white_to_move"] else "b"
-    castling = _castling_fen(gs.attrs.get("castling", 0))
+    rights = gs.attrs.get("castling", 0)
+    if isinstance(rights, float) and (not rights.is_integer() or rights >= 2**53):
+        raise ValueError("Ambiguous legacy castling rights. Re-encode from the original FEN.")
+    castling = _castling_fen(int(rights))
     ep = pc.square_name(gs.attrs["ep_square"]) if gs.attrs.get("ep_square") is not None else "-"
     hm = gs.attrs.get("halfmove_clock", 0)
     fm = gs.attrs.get("fullmove_number", 1)

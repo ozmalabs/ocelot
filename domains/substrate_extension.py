@@ -92,19 +92,11 @@ def _resolve(agent):
 
 
 def _ensure_pipeline_vocab(agent) -> None:
-    """Idempotently load the faculty-pipeline composer vocabulary + dispatch
-    (seeds/composer_faculty_pipeline.json: the stage RelationCues + the 'classify'
-    -> 'pipeline' ComposerCue) onto the graph, guarded by a Seed node — the SAME
-    idempotency pattern reflective_faculty._ensure_seed_chain uses. Mechanical seed
-    I/O; the composer needs these cues in the graph to ground + dispatch a pipeline
-    gap. Loading vocabulary is admissible adapter work, not a decision."""
-    from substrate.seed_loader import manifest_for
-    sub, native, ag_node = _resolve(agent)
-    have = {sub.node(n)["attrs"].get("id") for n in sub.nodes("Seed")}
-    if "composer_faculty_pipeline" in have:
-        return
-    native.load_seed_manifest(manifest_for("composer_faculty_pipeline"), ag_node)
-    sub.add_node("Seed", {"id": "composer_faculty_pipeline", "version": "1.0.0"})
+    """Load the stage RelationCues and pipeline ComposerCue once per agent."""
+    from substrate.boot_core import ensure_native_seeds
+
+    sub, _, ag_node = _resolve(agent)
+    ensure_native_seeds(sub, ag_node, ("composer_faculty_pipeline",))
 
 
 # ---------------------------------------------------------------------------

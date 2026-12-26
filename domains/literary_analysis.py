@@ -95,6 +95,7 @@ from typing import Any, Optional
 from domains import comprehend_text as ct
 from domains import comprehension_reader as cr
 from domains import narrative_structure as ns
+from domains import reading_collapse as rc
 from domains import situation_model_reader as smr
 from domains import trope_theme as tt
 
@@ -259,6 +260,7 @@ def _select_pred(sub, preds_order: list, entity: str) -> Optional[list]:
     already-parsed predications, keyed on the already-decided protagonist."""
     cand = [p for p in preds_order
             if len(p) >= 2 and str(p[0]) not in _PROPERTY_RELS
+            and rc.is_bound_participant(p[1])
             and _sm_entity_node(sub, str(p[0]).lower()) is None]
     if not cand:
         return None
@@ -658,7 +660,16 @@ def _resolution_clause(sub, entity: str, roles_by: dict, produced: dict, frames:
     if res_clause is not None:
         ptrs += list(frames.get("resolution", {}).get("_pointers") or [])
         if goal_clause is not None:
-            ptrs += list(frames.get("goal", {}).get("_pointers") or [])
+            goal = frames.get("goal", {})
+            observed = frames.get("resolution", {})
+            ptrs += list(goal.get("_pointers") or [])
+            # The same agent and action can supply both frames. Render the
+            # more specific observation once, retaining both sets of pointers.
+            if (goal.get("event") and goal.get("agent")
+                    and goal["event"] == observed.get("event")
+                    and goal["agent"] == observed.get("agent")
+                    and goal.get("patient") in (None, observed.get("patient"))):
+                goal_clause = None
         return res_clause, goal_clause, ptrs
     if goal_clause is not None:                # resolution unusable -> goal stands in
         ptrs += list(frames.get("goal", {}).get("_pointers") or [])

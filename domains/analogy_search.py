@@ -38,6 +38,7 @@ import json
 from typing import Any, Optional
 
 import domains.analogical_thinking as at
+from domains.graph_cache import GraphCache, graph_revision
 
 #: Node/edge vocabulary the `ap_*` rules match on — mirrors
 #: `meta_shape.py`'s `OBSERVATION_TYPE`/`OBSERVED_EDGE`.
@@ -197,9 +198,7 @@ _DEFAULT_REL_EDGES = (
     "isa",
 )
 
-#: Cache of the qualia-space codebook read (pure read over unchanging seed
-#: data; CLAUDE.md permits caching, the substrate stays source of truth).
-_QUALIA_SCHEMA_CACHE: dict = {}
+_QUALIA_SCHEMA_CACHE = GraphCache()
 
 
 def _qualia_schema(substrate) -> dict:
@@ -210,15 +209,15 @@ def _qualia_schema(substrate) -> dict:
     `have` is False when seeds/qualia_space.json is not installed — the builder
     then falls back to untyped tagging. Mechanical read, no decision."""
     sub = _sub(substrate)
+    version = graph_revision(sub)
+    cached = _QUALIA_SCHEMA_CACHE.get(sub, version)
+    if cached is not None:
+        return cached
     try:
         dims = list(sub.nodes("QualiaDimension"))
         roles = list(sub.nodes("DimensionEdgeRole"))
     except Exception:
         return {"edge_role": {}, "field_axes": [], "have": False}
-    key = (id(sub), len(dims), len(roles))
-    cached = _QUALIA_SCHEMA_CACHE.get(key)
-    if cached is not None:
-        return cached
     edge_role: dict = {}
     for n in roles:
         a = sub.node(n)["attrs"]
@@ -237,7 +236,7 @@ def _qualia_schema(substrate) -> dict:
                            bool(a.get("overlay"))))
     out = {"edge_role": edge_role, "field_axes": field_axes,
            "have": bool(dims)}
-    _QUALIA_SCHEMA_CACHE[key] = out
+    _QUALIA_SCHEMA_CACHE.put(sub, version, out)
     return out
 
 
@@ -591,37 +590,19 @@ def _installed_seed_ids(sub) -> set:
 
 #: The seed chain this faculty needs, in dependency order (analogy_search
 #: depends_on shape_vocabulary). Mirrors reflective_faculty's own seed chains.
-_SEED_CHAIN = ("shape_vocabulary", "qualia_space", "analogy_search")
+ANALOGY_SEEDS = ("shape_vocabulary", "qualia_space", "analogy_search")
 
 
 def _ensure_seed(agent) -> None:
-    """Idempotently load `shape_vocabulary` + `analogy_search` onto the
-    substrate, guarded per-seed by a `Seed`/`SeedSummary` marker — the same
-    mechanical seed I/O `reflective_faculty._ensure_seed_chain` /
-    `_ensure_shape_decode_loop` do. No decision; a held seed is left alone."""
+    """Install the vocabulary, qualia and search rules once per agent."""
+    from substrate.boot_core import ensure_native_seeds
+
     sub = _sub(agent)
-    if sub is None:
-        return
-    native = getattr(sub, "_inner", sub)
-    if not hasattr(native, "load_seed_manifest"):
+    if sub is None or not hasattr(getattr(sub, "_inner", sub), "load_seed_manifest"):
         return
     ag = _agent_node(agent)
-    if ag is None:
-        return
-    try:
-        from substrate.seed_loader import manifest_for
-    except Exception:
-        return
-    have = _installed_seed_ids(sub)
-    for sid in _SEED_CHAIN:
-        if sid in have:
-            continue
-        try:
-            native.load_seed_manifest(manifest_for(sid), ag)
-            sub.add_node("Seed", {"id": sid, "version": "1.0.0"})
-            have.add(sid)
-        except Exception:
-            continue
+    if ag is not None:
+        ensure_native_seeds(sub, ag, ANALOGY_SEEDS)
 
 
 def observe(agent, source_mt_name: str, target_mt_names: list,
@@ -1345,8 +1326,7 @@ def crystallize(agent, *, run: bool = True) -> bool:
     """Tick the CAN identity dynamics so sustained felt state settles into the
     crystallised qualia axes (`identity_field` → `dynamical:commitment`).
     Idempotently installs the CAN base seed + `can_decay_identity` (via the
-    established `can_self_worth_bridge.ensure_can_seed` + `engine_rules_only`
-    entry points — NOT a bespoke loader). Returns True if the dynamics were
+    shared `can_self_worth_bridge.ensure_can_seed` entry point). Returns True if the dynamics were
     ticked, False on a non-live substrate (honest no-op, no raise).
 
     Mechanical: the DECISION (how much identity moves, in which direction,
@@ -1360,14 +1340,8 @@ def crystallize(agent, *, run: bool = True) -> bool:
     if not hasattr(native, "run_rules"):
         return False
     try:
-        import json as _json
-        from substrate.seed_loader import engine_rules_only, manifest_for
         from domains.can_self_worth_bridge import ensure_can_seed
         ensure_can_seed(native)
-        if not _has_seed_sentinel(sub, "can_decay_identity"):
-            native.load_seed_manifest(
-                engine_rules_only(manifest_for("can_decay_identity")))
-            sub.add_node("Seed", {"id": "can_decay_identity", "version": "1.0.0"})
     except Exception:
         return False
     if run:
@@ -1385,16 +1359,6 @@ def crystallize(agent, *, run: bool = True) -> bool:
         except Exception:
             return False
     return True
-
-
-def _has_seed_sentinel(sub, seed_id: str) -> bool:
-    try:
-        for n in sub.nodes("Seed"):
-            if sub.node(n)["attrs"].get("id") == seed_id:
-                return True
-    except Exception:
-        pass
-    return False
 
 
 __all__ = [

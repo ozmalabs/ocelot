@@ -1,8 +1,18 @@
 {
   "id": "code_authoring_targets",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "depends_on": ["design_patterns", "programming_languages"],
   "description": "The cortex's catalogue of code paths it knows how to author replacements for. Each entry is a CodeTarget graph node carrying source path, requirements (consumed by language picker), design_tags (consumed by pattern picker), and bench spec (consumed by perf comparison). Extending the cortex to a new target = adding an entry here; no Python edit.",
+  "library_seeds": [
+    "neural_networks", "gadgets", "video_coding_theory",
+    "audio_coding_theory", "computer_architecture", "network_protocols",
+    "data_structures_algorithms", "compilers", "operating_systems",
+    "databases_and_storage", "machine_learning", "security_and_cryptography",
+    "distributed_systems", "cloud_infrastructure", "embedded_iot_realtime",
+    "engineering", "materials_chemistry", "philosophy",
+    "art_design_drawing", "mathematics", "grounding_theory",
+    "causal_attitude_networks", "mt_target_equilibria", "self_improvement_dynamics"
+  ],
   "targets": [
     {
       "op_name": "evaluate_term",

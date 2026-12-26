@@ -1,6 +1,6 @@
 {
  "id": "render_python_statements",
- "version": "1.2.0",
+ "version": "1.3.0",
  "language": "python",
  "comment": "P5 track A: statement-grain python RenderRules \u2014 hub Program-IR -> runnable source. Installed by domains.render_python.install_python_statement_renderer.",
  "render_rules": [
@@ -6075,6 +6075,251 @@
       "type": "Surface",
       "kind": "text",
       "payload": "]"
+     }
+    ]
+   }
+  },
+  {
+   "head": "MapSet",
+   "binding_pattern": [
+    "source",
+    "var_name",
+    "value"
+   ],
+   "template": {
+    "type": "Cat",
+    "items": [
+     {
+      "type": "Surface",
+      "kind": "text",
+      "payload": "{"
+     },
+     {
+      "type": "Let",
+      "name": "__sh",
+      "value": {
+       "type": "Slot",
+       "name": "value"
+      },
+      "body": {
+       "type": "Let",
+       "name": "parts",
+       "value": {
+        "type": "Lit",
+        "value": null
+       },
+       "body": {
+        "type": "Let",
+        "name": "items",
+        "value": {
+         "type": "Lit",
+         "value": null
+        },
+        "body": {
+         "type": "Let",
+         "name": "stmts",
+         "value": {
+          "type": "Lit",
+          "value": null
+         },
+         "body": {
+          "type": "Let",
+          "name": "args",
+          "value": {
+           "type": "Lit",
+           "value": null
+          },
+          "body": {
+           "type": "Let",
+           "name": "cond",
+           "value": {
+            "type": "Lit",
+            "value": null
+           },
+           "body": {
+            "type": "Let",
+            "name": "recv",
+            "value": {
+             "type": "Lit",
+             "value": null
+            },
+            "body": {
+             "type": "Let",
+             "name": "default",
+             "value": {
+              "type": "Lit",
+              "value": null
+             },
+             "body": {
+              "type": "Let",
+              "name": "handler",
+              "value": {
+               "type": "Lit",
+               "value": null
+              },
+              "body": {
+               "type": "Let",
+               "name": "exc",
+               "value": {
+                "type": "Lit",
+                "value": null
+               },
+               "body": {
+                "type": "Let",
+                "name": "value",
+                "value": {
+                 "type": "Lit",
+                 "value": null
+                },
+                "body": {
+                 "type": "Let",
+                 "name": "orelse",
+                 "value": {
+                  "type": "Lit",
+                  "value": null
+                 },
+                 "body": {
+                  "type": "Render",
+                  "term": {
+                   "type": "Var",
+                   "name": "__sh"
+                  },
+                  "lang": null
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "type": "Surface",
+      "kind": "text",
+      "payload": " for "
+     },
+     {
+      "type": "Slot",
+      "name": "var_name"
+     },
+     {
+      "type": "Surface",
+      "kind": "text",
+      "payload": " in "
+     },
+     {
+      "type": "Let",
+      "name": "__sh",
+      "value": {
+       "type": "Slot",
+       "name": "source"
+      },
+      "body": {
+       "type": "Let",
+       "name": "parts",
+       "value": {
+        "type": "Lit",
+        "value": null
+       },
+       "body": {
+        "type": "Let",
+        "name": "items",
+        "value": {
+         "type": "Lit",
+         "value": null
+        },
+        "body": {
+         "type": "Let",
+         "name": "stmts",
+         "value": {
+          "type": "Lit",
+          "value": null
+         },
+         "body": {
+          "type": "Let",
+          "name": "args",
+          "value": {
+           "type": "Lit",
+           "value": null
+          },
+          "body": {
+           "type": "Let",
+           "name": "cond",
+           "value": {
+            "type": "Lit",
+            "value": null
+           },
+           "body": {
+            "type": "Let",
+            "name": "recv",
+            "value": {
+             "type": "Lit",
+             "value": null
+            },
+            "body": {
+             "type": "Let",
+             "name": "default",
+             "value": {
+              "type": "Lit",
+              "value": null
+             },
+             "body": {
+              "type": "Let",
+              "name": "handler",
+              "value": {
+               "type": "Lit",
+               "value": null
+              },
+              "body": {
+               "type": "Let",
+               "name": "exc",
+               "value": {
+                "type": "Lit",
+                "value": null
+               },
+               "body": {
+                "type": "Let",
+                "name": "value",
+                "value": {
+                 "type": "Lit",
+                 "value": null
+                },
+                "body": {
+                 "type": "Let",
+                 "name": "orelse",
+                 "value": {
+                  "type": "Lit",
+                  "value": null
+                 },
+                 "body": {
+                  "type": "Render",
+                  "term": {
+                   "type": "Var",
+                   "name": "__sh"
+                  },
+                  "lang": null
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "type": "Surface",
+      "kind": "text",
+      "payload": "}"
      }
     ]
    }

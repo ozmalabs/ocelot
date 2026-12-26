@@ -68,8 +68,10 @@ from domains import reading_collapse as rc
 from domains import reflective_faculty as rf
 from domains import stopping_policy as sp
 
-_REVIEW_SEEDS = ("gap_prioritization", "stopping_policy", "escalation_rungs",
-                 "reading_review")
+_REVIEW_SEEDS = {
+    "gap_prioritization": "gap_priority", "stopping_policy": "should_continue",
+    "escalation_rungs": "cascade_pick", "reading_review": "review_escalate",
+}
 
 # Closed-class personal/demonstrative/relative pronouns — an event/copula argument
 # slot legitimately holds one of these (a nominal that WordNet does not enumerate as a
@@ -97,15 +99,15 @@ def _resolve(agent):
 
 
 def ensure_review_seed(agent) -> None:
-    """Idempotently install the reading-review Programs + per-domain adjacency
-    structures (seeds/reading_review.json + its deps). Guarded on review_escalate
-    being present, the SAME idiom gap_prioritization._ensure_seed uses. Also arms the
-    reading construction codebook so read_clause can decode. Mechanical seed I/O."""
-    sub, native, ag_node = _resolve(agent)
-    if rf._load_program(sub, "review_escalate") is None:
-        from substrate.seed_loader import manifest_for
-        for sid in _REVIEW_SEEDS:
-            native.load_seed_manifest(manifest_for(sid), ag_node)
+    """Reuse each policy independently, including older directly loaded programs."""
+    from substrate.boot_core import ensure_native_seeds, native_seed_record
+
+    sub, _, ag_node = _resolve(agent)
+    missing = [sid for sid, program in _REVIEW_SEEDS.items()
+               if native_seed_record(sub, ag_node, sid) is None
+               and rf._load_program(sub, program) is None]
+    if missing:
+        ensure_native_seeds(sub, ag_node, missing, include_dependencies=False)
     rc.ensure_codebook(agent)
 
 
@@ -131,12 +133,18 @@ def _groundable_noun(word: str) -> bool:
 
 
 def _real_word(word: str) -> bool:
-    """Is `word` an English word at all? Reads the held Wiktionary reference. A
-    non-word arg (tai1 / gaot) is the strongest incoherence signal."""
+    """Screen generated neighbours against the available English lexicon.
+
+    An installed Wiktionary index owns its misses. In its absence the
+    local WordNet index can still license a candidate for re-reading.
+    """
     from domains import wiktionary_reference as wr
+    from domains import wordnet_membership
     try:
-        return bool(wr.wiktionary_has_en(word))
-    except Exception:
+        if wr.slab.open_slab("wikt_pos_en") is not None:
+            return wr.wiktionary_has_en(word)
+        return wordnet_membership.has_synset(word) is True
+    except (ValueError, OSError):
         return False
 
 

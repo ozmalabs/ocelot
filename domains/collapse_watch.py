@@ -22,7 +22,7 @@ already-computed `GroundingGap` flag to the rule engine ("mechanical
 exposure of an already-flagged node to the rule engine, not a re-decision").
 
 THROTTLING. `scan_and_predict(agent, *, every_n=1)` is safe to call every
-tick: an in-process call counter, keyed by `id(agent)`, throttles the actual
+tick: an in-process call counter, tied to the live agent, throttles the actual
 (non-trivial: a bounded forward-look) `predict_collapse` call to once every
 `every_n` calls -- host BOOKKEEPING ONLY, never the source of truth (the
 SAME "cache, not truth" convention `domains/experiment_dispatch.py`'s
@@ -39,13 +39,10 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from domains.collapse_model import CollapseModelResult, predict_collapse
+from domains.graph_cache import GraphCache
 
-# Host bookkeeping cache ONLY (never the source of truth -- the graph is):
-# id(agent) -> number of scan_and_predict calls seen so far. Mirrors
-# domains/experiment_dispatch.py's `_INFLIGHT` comment verbatim on this
-# point -- an in-memory cache a fresh process starts empty, never persisted,
-# never read as agent state.
-_CALL_COUNT: dict[int, int] = {}
+# The cadence lasts for one agent lifetime, across graph revisions.
+_CALL_COUNT = GraphCache()
 
 
 def _resolve(agent):
@@ -74,11 +71,12 @@ def scan_and_predict(agent, *, every_n: int = 1, **predict_kwargs) -> Optional[C
     WHAT to do with a predicted divergence is entirely the agent's own
     `predict_intervene_<tag>` rule's concern, not this function's."""
     sub, native, ag_node = _resolve(agent)
-    key = id(agent)
-    n = _CALL_COUNT.get(key, 0) + 1
-    _CALL_COUNT[key] = n
-    if every_n > 1 and (n % every_n) != 0:
-        return None
+    for owner in (agent, sub):
+        n = (_CALL_COUNT.get(owner, "lifetime") or 0) + 1
+        if _CALL_COUNT.put(owner, "lifetime", n):
+            if every_n > 1 and (n % every_n) != 0:
+                return None
+            break
     res = predict_collapse(agent, **predict_kwargs)
     if ag_node is not None and native is not None:
         try:

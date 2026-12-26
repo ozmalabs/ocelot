@@ -37,10 +37,13 @@ TURNS = ["That would be fun!", "The sky is blue.", "That sounds great!", "I like
 @pytest.fixture(scope="module")
 def st():
     s = E.boot(True, promote=False)
-    E.say(s, "Hello.")
-    for t in TURNS:
-        E.say(s, t)
-    return s
+    try:
+        E.say(s, "Hello.")
+        for t in TURNS:
+            E.say(s, t)
+        yield s
+    finally:
+        s.adapter.close()
 
 
 def _inbound(a, edge):
@@ -70,10 +73,34 @@ def test_attended_set_is_bounded_and_archive_keeps_the_turn(st):
 
 def test_unanswered_shape_files_one_concern_per_class(st):
     a = st.adapter
+    # The production register can acknowledge every statement in TURNS.
+    # Keep those genuine releases as controls and simulate a failed delivery
+    # at the terminal outcome boundary on three new, interpreted turns.
+    released = {m for edge in ("received", "remembers") for m in _inbound(a, edge)
+                if a.s.node(m)["attrs"].get("turn_outcome") == "reply_released"}
+    assert released
+    failed = []
+    for colour in ("blue", "green", "gray"):
+        m = a.ingest_turn(f"The bay is {colour}.", speech_act="statement")
+        a.tick()
+        a.comprehend()
+        assert a.inner.in_neighbours(m, "interprets")
+        assert a.record_turn_outcome(m, "explicit_error")
+        failed.append(m)
+        a.tick()
+        shape, = [n for n in a.inner.neighbours(m, "member_of")
+                  if a.s.node(n)["attrs"].get("shape_kind") == "unanswered"]
+        assert set(a.inner.neighbours(shape, "has_member")) == set(failed)
+        first = failed[0]
+        filed = [n for n in a.inner.in_neighbours(first, "about_message")
+                 if a.s.node(n)["attrs"].get("kind") == "unanswered"]
+        assert len(filed) == (0 if len(failed) == 1 else 1)
     shapes = [sh for sh in a.s.nodes("TurnShape") if a.s.node(sh)["attrs"].get("shape_kind") == "unanswered"]
     assert shapes
     for sh in shapes:
         members = list(a.inner.neighbours(sh, "has_member"))
+        assert released.isdisjoint(members)
+        assert all(a.s.node(m)["attrs"].get("turn_outcome") == "explicit_error" for m in members)
         firsts = list(a.inner.neighbours(sh, "first_member"))
         assert len(firsts) == 1 and firsts[0] == min(members, key=lambda n: int(n.value))
     concerns = [n for n in a.s.nodes("SelfConcern") if a.s.node(n)["attrs"].get("kind") == "unanswered"]

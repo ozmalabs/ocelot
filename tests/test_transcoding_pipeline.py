@@ -31,6 +31,9 @@ def test_attach_loads_video_and_transcoding_seeds():
     sub = srs.Substrate()
     pipe = TranscodingPipeline()
     pipe.attach(sub)
+    before = (sub.node_count(), sub.edge_count(), sub.grammar_to_json())
+    TranscodingPipeline().attach(sub)
+    assert (sub.node_count(), sub.edge_count(), sub.grammar_to_json()) == before
     # Default ladder rungs are present.
     rungs = list(sub.nodes("LadderRung"))
     assert len(rungs) == 3
@@ -156,7 +159,7 @@ def test_dispatch_is_graph_resident():
     sub.add_edge(job, "output", out)
     assert "primitive" not in sub.node(job)["attrs"]
 
-    sub.tick()
+    pipe.dispatch(sub)
     job_attrs = sub.node(job)["attrs"]
     assert job_attrs.get("primitive") == "h264_area_average_2to1", (
         f"dispatch Rule didn't fire — primitive still "
@@ -169,7 +172,7 @@ def test_dispatch_is_graph_resident():
                           "status": "pending"})
     sub.add_edge(job2, "input", source)
     sub.add_edge(job2, "output", out)
-    sub.tick()
+    pipe.dispatch(sub)
     assert "primitive" not in sub.node(job2)["attrs"]
 
 

@@ -54,10 +54,42 @@ def test_group_operation_by_rewriting():
 
 # --- richer effects: CONSTRUCT nodes with computed attributes ---
 
+def test_shared_edge_reads_and_reversible_edits_use_the_native_store():
+    from substrate.persistence import graph_from_dict, graph_to_dict
+
+    writer = TypedGraph()
+    reader = TypedGraph(inner=writer._inner)
+    a = writer._insert_node("Item")
+    b = writer._insert_node("Item")
+    key = writer._insert_edge(a, "link", b, {"weight": 7})
+    loop = writer._insert_edge(b, "link", b)
+    assert reader.edge(key).attrs == {"weight": 7}
+    assert {e.key for e in reader.edges_of_type("link")} == {key, loop}
+    assert {e.key for e in reader.in_edges(b)} == {key, loop}
+    assert [e.key for e in reader.out_edges(b)] == [loop]
+    assert len(reader._inner.incident_edges(b)) == 2
+    assert reader.edge_pairs("missing") == []
+
+    rule = gr.make_rule(reader, "edit", [], None, [
+        ("add_edge", "a", "link", "b"),  # existing edge must survive undo
+        ("del_edge", "a", "link", "b"),
+        ("del_edge", "b", "absent", "a")])
+    undo = gr.apply_rule_recording(reader, rule, {"a": a, "b": b})
+    assert len(undo) == 1
+    assert writer.edge_pairs("link") == [(b, b)]
+    undo[0]()
+    restored = graph_from_dict(graph_to_dict(reader))
+    assert restored.edge(key).attrs == {"weight": 7}
+    assert [e.key for e in restored.out_edges(a)] == [key]
+    writer._delete_node(b)
+    assert list(reader.edges_of_type("link")) == []
+
+
 def test_transpose_constructs_entries_with_computed_attrs():
     # a rule that, per source Entry, builds a transposed Entry (row←col, col←row)
-    g = TypedGraph()
-    M = la.make_matrix(g, "M", [[1, 2, 3], [4, 5, 6]])
+    native = la.new_graph()
+    M = la.make_matrix(native, "M", [[1, 2, 3], [4, 5, 6]])
+    g = TypedGraph(inner=native)
     MT = g._insert_node("Matrix", {"id": "MT", "n_rows": 3, "n_cols": 2})
     g._insert_edge(M, "transpose_into", MT)
     rule = gr.make_rule(
@@ -70,15 +102,16 @@ def test_transpose_constructs_entries_with_computed_attrs():
                  ("add_edge", "T", "entry", "t"),
                  ("set_attr", "e", "done", 1)])
     assert gr.run(g, [rule]) == 6                  # one construction per entry
-    assert la.read(g, MT) == [[1, 4], [2, 5], [3, 6]]
+    assert la.read(native, MT) == [[1, 4], [2, 5], [3, 6]]
 
 
 def test_matmul_by_accumulation_rule():
     # matrix multiply as a graph-resident rule: c[i,j] += a[i,k]·b[k,j], each
     # (a,b) product consumed exactly once (marked by a used_with edge)
-    g = TypedGraph()
-    A = la.make_matrix(g, "A", [[1, 2], [3, 4]])
-    B = la.make_matrix(g, "B", [[5, 6], [7, 8]])
+    native = la.new_graph()
+    A = la.make_matrix(native, "A", [[1, 2], [3, 4]])
+    B = la.make_matrix(native, "B", [[5, 6], [7, 8]])
+    g = TypedGraph(inner=native)
     nr, nc = 2, 2
     C = g._insert_node("Matrix", {"id": "C", "n_rows": nr, "n_cols": nc})
     for i in range(nr):
@@ -103,7 +136,7 @@ def test_matmul_by_accumulation_rule():
                                            Attr(Var("b"), "value")))))),
                  ("add_edge", "a", "used_with", "b")])
     gr.run(g, [rule])
-    assert la.read(g, C) == [[19, 22], [43, 50]]
+    assert la.read(native, C) == [[19, 22], [43, 50]]
 
 
 # --- the search layer: graph-resident BACKTRACKING ---

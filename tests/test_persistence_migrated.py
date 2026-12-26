@@ -102,3 +102,45 @@ def test_seeded_concept_evaluates_after_load(tmp_path):
     inst = loaded._instances[("Rock", "rock_1")]
     # in_view is a seeded perception concept; it must still classify after load.
     assert loaded.concept_holds("in_view", inst) in (True, False)
+
+
+def test_restored_agent_continues_learning_from_same_action_and_event_records(tmp_path):
+    from contextlib import closing
+
+    path = tmp_path / "action-state.json"
+    with closing(WorldAdapter(seeds=())) as agent:
+        agent.record_action_outcome("turn", novelty_delta=3, failure_delta=1,
+                                    boredom_delta=2, frontier_after=4)
+        agent._record_action_type_attempt("Cell", "turn")
+        agent._record_action_type_outcome("Cell", "turn", 2, alpha=0.5)
+        resource = agent.ensure_resource("water", 5)
+        agent.set_frustration_window("turn", 3, 2)
+        agent.log_event("turn", ("Cell",))
+        counts = agent.s.node_count(), agent.s.edge_count()
+        agent.save(path)
+
+    with closing(WorldAdapter.load(path)) as resumed:
+        assert (resumed.s.node_count(), resumed.s.edge_count()) == counts
+        assert resumed.action_stat("turn")["novelty_sum"] == 3
+        assert resumed.action_frontier_estimate("turn") == 4
+        assert resumed.action_failure_estimate("turn") == 1
+        assert resumed.action_boredom_estimate("turn") == 2
+        assert resumed._action_type_freshening_ema("Cell", "turn") == 1
+        assert resumed.order_time_of_f("turn", 1, 1) == -1
+        resumed.record_action_outcome("turn", frontier_after=2, alpha=0.5)
+        assert resumed.action_stat("turn")["n"] == 2
+        assert resumed.action_frontier_estimate("turn") == 3
+        resumed._record_action_type_attempt("Cell", "turn")
+        assert resumed._action_type_attempts("Cell", "turn") == 2
+        assert resumed.ensure_resource("water", 3) == resource
+        assert resumed.s.node(resource)["attrs"]["observed_max"] == 5
+        assert (resumed.s.node_count(), resumed.s.edge_count()) == counts
+        resumed.log_event("move", ("Cell",))
+        assert [ev["timestamp"] for ev in resumed._event_log] == [1, 2]
+        assert resumed._pair_count[("turn", "Cell", "move", "Cell")] == 1
+        resumed.save(path)
+
+    with closing(WorldAdapter.load(path)) as again:
+        assert again._n_events == 2
+        assert again._pair_count[("turn", "Cell", "move", "Cell")] == 1
+        assert again.action_frontier_estimate("turn") == 3

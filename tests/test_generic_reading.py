@@ -106,6 +106,26 @@ def test_generic_event_is_idempotent_across_rereads():
     assert len(n) == 1, "a re-read duplicated the generic event"
 
 
+def test_agentless_events_cannot_supply_a_protagonist_or_reciprocity():
+    from domains import nested_reading as nr
+
+    ag = _fresh()
+    passive = ["freed", "_", "bird"]
+    smr.ingest_predication(ag, passive, t=1)
+    assert ag.s.nodes("SmEvent")
+    slices = [[{"predication": passive}], [{"predication": ["flew", "bird"]}]]
+    chains = cr._mint_event_sequence_enabling_chain(ag, ag.s, ag.inner, slices)
+    assert [(c["entity"], c["goal_sentence"]) for c in chains] == [("bird", 1)]
+    assert not nr._mint_unit_actions(ag, 1, [{"predications": [passive]}])
+    # Previously saved unknowns in different episodes cannot name a common actor.
+    ag.s.add_node("UnitAction", {"unit": 1, "agent": "_", "patient": "bird"})
+    ag.s.add_node("UnitAction", {"unit": 2, "agent": "bird", "patient": "_"})
+    assert nr._span_token(ag, [1, 2])[0] == "SPAN_NONE"
+    nr._mint_unit_actions(ag, 1, [{"predications": [["freed", "field_mouse", "bird"]]}])
+    nr._mint_unit_actions(ag, 2, [{"predications": [["helped", "bird", "field_mouse"]]}])
+    assert nr._span_token(ag, [1, 2])[0] == "RETURN_ACTION"
+
+
 # --------------------------------------------------------------------------- #
 #  1b. LION & MOUSE — the per-episode arcs FILL from the real events (VERBATIM).
 # --------------------------------------------------------------------------- #

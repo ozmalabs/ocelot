@@ -50,6 +50,7 @@ own concepts supplied the shape that produced it.
 """
 from __future__ import annotations
 
+from collections import Counter
 import re
 
 # ---------------------------------------------------------------------------
@@ -1287,7 +1288,6 @@ def _distinctive_terms(name: str, bodies: list[str], cap: int = 6) -> list[str]:
     most frequent non-generic nouns across the supplied definition bodies. Used to
     build a shape's anchor (so it fires only when a postulate frames its object as
     THIS thing, not on everything)."""
-    from collections import Counter
     terms: list[str] = []
     seen = set()
     # name tokens FIRST — the most distinctive identifier of the node, and the
@@ -1432,7 +1432,7 @@ def harvest_shapes_from_concept_graph(substrate,
 
     shapes: list = []
     seen_edges: set = set()
-    fanout: "Counter" = __import__("collections").Counter()
+    fanout = Counter()
     for e in g["edges"]:
         rel = e["type"]
         verb = _RELATION_EDGES.get(rel)

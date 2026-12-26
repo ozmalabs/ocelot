@@ -166,22 +166,8 @@ def _native_controller_graph(wa):
     agent = agents[0]
     policies = sub.nodes("ThoughtManifoldPolicy")
     if not policies:
-        from substrate.seed_loader import manifest_for
-        installed = {sub.node(seed)["attrs"].get("id") for seed in sub.nodes("Seed")}
-        resolving = set()
-        def install(seed_id):
-            if seed_id == "core" or seed_id in installed:
-                return
-            if seed_id in resolving:
-                raise ValueError(f"cyclic seed dependency involving {seed_id!r}")
-            resolving.add(seed_id)
-            manifest = manifest_for(seed_id)
-            for dependency in manifest.get("depends_on", ()):
-                install(str(dependency))
-            native.load_seed_manifest(manifest, agent)
-            resolving.remove(seed_id)
-            installed.add(seed_id)
-        install("thought_manifold")
+        from substrate.boot_core import ensure_native_seeds
+        ensure_native_seeds(sub, agent, ("thought_manifold",))
         policies = sub.nodes("ThoughtManifoldPolicy")
     return sub, native, agent, policies[0]
 

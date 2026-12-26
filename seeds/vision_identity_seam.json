@@ -1,6 +1,6 @@
 {
  "id": "vision_identity_seam",
- "version": "1.0.0",
+ "version": "1.0.1",
  "depends_on": [
   "shape_decode_loop"
  ],
@@ -17,9 +17,10 @@
  "edges": [],
  "productions": [
   {
-   "subject_type": "Observation",
+   "src": {"type": "Observation", "var": "obs"},
    "edge_type": "is_minted",
-   "object_type": "ShapeSignature"
+   "tgt": {"type": "ShapeSignature", "var": "shape"},
+   "provenance": "vision_identity_seam"
   }
  ],
  "rules": [

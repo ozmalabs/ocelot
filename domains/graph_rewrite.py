@@ -78,8 +78,7 @@ def _match(graph: TypedGraph, rule: object):
         elif tv in binding:
             cands = [(s.key.src, binding[tv]) for s in graph.in_edges(binding[tv], et)]
         else:
-            cands = [(e.key.src, e.key.tgt) for e in graph._edges.values()
-                     if e.key.edge_type == et]
+            cands = graph.edge_pairs(et)
         for s, t in cands:
             if sv in binding and binding[sv] != s:
                 continue
@@ -180,11 +179,16 @@ def apply_rule_recording(graph: TypedGraph, rule: object, binding: dict) -> list
         if kind == "add_edge":
             src, et, tgt = b[op[1]], op[2], b[op[3]]
             key = EdgeKey(src, et, tgt)
-            if key not in graph._edges:
+            if not graph.has_edge(src, et, tgt):
                 graph._insert_edge(src, et, tgt)
                 undo.append(lambda k=key: graph._delete_edge(k))
         elif kind == "del_edge":
-            graph._delete_edge(EdgeKey(b[op[1]], op[2], b[op[3]]))
+            key = EdgeKey(b[op[1]], op[2], b[op[3]])
+            if graph.has_edge(key.src, key.edge_type, key.tgt):
+                attrs = dict(graph.edge(key).attrs)
+                graph._delete_edge(key)
+                undo.append(lambda k=key, a=attrs: graph._insert_edge(
+                    k.src, k.edge_type, k.tgt, a))
         elif kind == "set_attr":
             node = graph.node(b[op[1]])
             k, old = op[2], graph.node(b[op[1]]).attrs.get(op[2], _MISSING)

@@ -59,6 +59,25 @@ def test_starting_position_round_trip():
     assert cg.decode_fen(s) == fen
 
 
+@pytest.mark.parametrize("mask", range(16))
+def test_castling_round_trip_keeps_both_high_and_low_bits(mask):
+    rights = "".join(c for i, c in enumerate("KQkq") if mask & (1 << i)) or "-"
+    fen = f"r3k2r/8/8/8/8/8/8/R3K2R b {rights} - 4 18"
+    s = cg.make_substrate()
+    cg.encode_fen(s, fen)
+    assert cg.decode_fen(s) == fen
+
+
+def test_legacy_exact_castling_bits_are_read_but_rounded_ones_are_ambiguous():
+    s = cg.make_substrate()
+    ctx = cg.encode_fen(s, pc.STARTING_FEN)
+    s.graph._set_attr(ctx["game_state"], "castling", pc.BB_H1 | pc.BB_A8)
+    assert cg.decode_fen(s).split()[2] == "Kq"
+    s.graph._set_attr(ctx["game_state"], "castling", float(pc.BB_H8 | pc.BB_H1))
+    with pytest.raises(ValueError, match="castling rights"):
+        cg.decode_fen(s)
+
+
 def test_mid_game_round_trip():
     fens = [
         "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2",
