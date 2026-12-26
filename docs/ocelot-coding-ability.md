@@ -53,6 +53,43 @@ instruction lines totalling 16 KiB. It preserves uniform CRLF or LF
 endings. The [CLI](../scripts/ocelot_code.py) rejects symlinks, absolute
 paths, parent traversal and Git or Ozagia metadata.
 
+## Start with a repository
+
+Use `--ticket` to search **committed** text. It defaults to `HEAD`.
+This example uses an earlier parent of an Ozagia change. The command
+prints search leads on standard error and the proposed patch on standard
+output. It reads neither the index nor the working copy.
+
+```bash
+python scripts/ocelot_code.py --root ../ozagia --revision 3dfd3e67 \
+  --ticket 'Report reasoning_cost as reasoning_tokens alongside estimated_tokens in context.'
+```
+
+The [snapshot reader](../domains/repository_snapshot.py) reads regular
+Git blobs in supported formats, including committed tests. It counts
+ineligible paths, oversize files and binary or non-UTF-8 sources
+separately. Use `--json` for the resolved commit, omissions, corpus
+digest, up to ten leads and structural evidence. The limits are 8,192
+files, 128 MiB total and 4 MiB per file. Repeating `--file` restricts
+the Git input to the paths named. A unique result is relative to this
+input. The final edit plan still has the smaller limits above.
+
+[Search](../runners/coding/src/discovery/mod.rs) uses matching words
+in paths, declarations and text. Each term counts once per location
+type. Terms shared across many files carry less weight. The editor
+checks declarations across the full eligible input even if a candidate
+did not rank in the top ten. If more than 512 possible matches need
+parsing, narrow the scope. A search lead carries no edit authority.
+
+Some complete requests can be translated directly, including
+`Install capture only on Linux.`, `Accept only explicit true for ok in read.`
+and `Show "Try again." beside cards with class "retry" on HTTP 429 in load.`
+For other tickets add the controlled operations below with `--instruction`.
+That guidance supplies the edit plan. The original ticket provides search
+terms and remains in the evidence. Check the proposed change against the
+entire ticket. Ticket mode is preview only. Use the explicit file interface
+for a reviewed write against current bytes.
+
 ## What counts as sufficient instruction
 
 Use the controlled forms below. The [operation definitions](../runners/coding/src/operations/mod.rs)
@@ -217,6 +254,12 @@ search was refined after examining its first four failures.
 
 Eight workflows could match one trigger request. Naming the file resolved
 the tie. This exercise leaves repository-wide retrieval untested.
+
+In a [repository-wide development replay](../evaluation/reports/ocelot_coding_discovery_20261226.json),
+the same explicit operations without file scopes reproduced ten of the
+eleven earlier changes. Each successful proposal was already satisfied
+on a second run. The SDK workflow needed a path to disambiguate several
+workflows. The new selector used these cases during development.
 
 ### What transferred to later commits
 

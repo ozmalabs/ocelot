@@ -134,17 +134,30 @@ fn unconditional_exit(statement: Node<'_>) -> bool {
     )
 }
 
-impl<'s> Source<'s> {
-    pub fn parse(path: &str, text: &'s str) -> Result<Self> {
-        let (language, grammar) = match path.rsplit_once('.').map(|(_, ext)| ext) {
-            Some("py") => (Language::Python, tree_sitter_python::LANGUAGE),
-            Some("js" | "mjs" | "cjs") => (Language::JavaScript, tree_sitter_javascript::LANGUAGE),
-            Some("rs") => (Language::Rust, tree_sitter_rust::LANGUAGE),
-            Some("yml" | "yaml") => (Language::Yaml, tree_sitter_yaml::LANGUAGE),
+impl Language {
+    pub fn of(path: &str) -> Result<Self> {
+        Ok(match path.rsplit_once('.').map(|(_, ext)| ext) {
+            Some("py") => Self::Python,
+            Some("js" | "mjs" | "cjs") => Self::JavaScript,
+            Some("rs") => Self::Rust,
+            Some("yml" | "yaml") => Self::Yaml,
             Some("txt") if path.rsplit('/').next() == Some("requirements.txt") => {
-                (Language::Requirements, tree_sitter_requirements::LANGUAGE)
+                Self::Requirements
             }
             _ => return Err(format!("unsupported source language in {path}")),
+        })
+    }
+}
+
+impl<'s> Source<'s> {
+    pub fn parse(path: &str, text: &'s str) -> Result<Self> {
+        let language = Language::of(path)?;
+        let grammar = match language {
+            Language::Python => tree_sitter_python::LANGUAGE,
+            Language::JavaScript => tree_sitter_javascript::LANGUAGE,
+            Language::Rust => tree_sitter_rust::LANGUAGE,
+            Language::Yaml => tree_sitter_yaml::LANGUAGE,
+            Language::Requirements => tree_sitter_requirements::LANGUAGE,
         };
         let mut parser = Parser::new();
         parser

@@ -1,6 +1,7 @@
 //! Source-bound programming through Ocelot. Input is an instruction and an
 //! explicit set of text snapshots. No repository, network or execution access.
 pub mod assessment;
+pub mod discovery;
 mod evidence;
 mod operations;
 mod source;
@@ -19,7 +20,7 @@ pub struct Request {
     pub sources: Vec<Snapshot>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Snapshot {
     pub path: String,
@@ -94,7 +95,10 @@ fn words(line: &str) -> Result<Vec<String>> {
 }
 
 pub fn propose(request: &Request) -> Proposal {
-    let mut graph = Evidence::new(&request.instructions);
+    propose_with(request, Evidence::new(&request.instructions))
+}
+
+fn propose_with(request: &Request, mut graph: Evidence) -> Proposal {
     let mut result = Proposal {
         engine: "ocelot:code/1",
         status: "needs_clarification",

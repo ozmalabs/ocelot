@@ -9,10 +9,8 @@ from pathlib import Path
 if __name__ == "__main__" and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from domains.repository_coding import propose
-
-MAX_BYTES = 4 * 1024**2
-SUFFIXES = (".py", ".rs", ".js", ".mjs", ".cjs", ".yml", ".yaml")
+from domains.repository_coding import discover, propose
+from domains.repository_snapshot import MAX_BYTES, SUFFIXES, read_commit
 
 
 def source_path(root: Path, name: str) -> Path:
@@ -110,8 +108,10 @@ def reviewed_edit(root, file, instructions, *, base_sha256=None, review=None, ap
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--file", dest="files", action="append", required=True)
-    instruction = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument("--file", dest="files", action="append")
+    parser.add_argument("--ticket", help="search eligible committed sources and preview a change")
+    parser.add_argument("--revision", help="HEAD or a commit ID for --ticket (default HEAD)")
+    instruction = parser.add_mutually_exclusive_group()
     instruction.add_argument("--instruction", action="append")
     instruction.add_argument("--instructions-file", type=Path)
     parser.add_argument("--json", action="store_true")
@@ -121,6 +121,11 @@ def main(argv=None):
     parser.add_argument("--base-sha256")
     parser.add_argument("--review")
     args = parser.parse_args(argv)
+    if args.ticket is not None:
+        if args.prepare or args.apply:
+            parser.error("--ticket only previews committed sources")
+    elif not args.files or not (args.instruction or args.instructions_file) or args.revision:
+        parser.error("supply --file and instructions, or use --ticket with an optional --revision")
     if (args.prepare or args.apply) and len(args.files) != 1:
         parser.error("prepare or apply exactly one file per reviewed transaction")
     if args.apply and not (args.base_sha256 and args.review):
@@ -128,9 +133,14 @@ def main(argv=None):
     if not args.apply and (args.base_sha256 or args.review):
         parser.error("review pins only apply to --apply")
     try:
-        instructions = ("\n".join(args.instruction) if args.instruction
-                        else args.instructions_file.read_text(encoding="utf-8"))
-        if args.prepare or args.apply:
+        instructions = "\n".join(args.instruction) if args.instruction else None
+        if args.instructions_file:
+            instructions = args.instructions_file.read_text(encoding="utf-8")
+        if args.ticket is not None:
+            commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files)
+            result = discover(args.ticket, sources, instructions=instructions)
+            result.update(commit=commit, omitted=omitted)
+        elif args.prepare or args.apply:
             result = reviewed_edit(args.root.resolve(), args.files[0], instructions,
                                    base_sha256=args.base_sha256, review=args.review,
                                    apply=args.apply)
@@ -140,6 +150,12 @@ def main(argv=None):
         parser.error(f"install Ozagia for --prepare and --apply ({exc})")
     except (OSError, ValueError, TimeoutError) as exc:
         parser.error(str(exc))
+    if args.ticket is not None and not args.json:
+        print(f"Commit {commit} · {result['files']} sources · {sum(omitted.values())} omitted",
+              file=sys.stderr)
+        for lead in result["leads"][:5]:
+            line = f":{lead['line']}" if lead["line"] else ""
+            print(f"  {lead['path']}{line}  {', '.join(lead['terms'])}", file=sys.stderr)
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
     elif result["status"] == "needs_clarification":

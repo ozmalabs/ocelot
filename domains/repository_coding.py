@@ -23,6 +23,14 @@ def propose(instructions: str, sources: Mapping[str, str]) -> dict:
     })
 
 
+def discover(ticket: str, sources: Mapping[str, str], *, instructions: str | None = None) -> dict:
+    """Ask the native planner to find source bindings and preview a ticket."""
+    return _run({
+        "ticket": ticket, "instructions": instructions,
+        "sources": [{"path": key, "text": value} for key, value in sources.items()],
+    }, "--discover")
+
+
 def _run(request, *args):
     if not _ENGINE.is_file():
         raise FileNotFoundError(

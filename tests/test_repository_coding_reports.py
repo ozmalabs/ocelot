@@ -284,3 +284,25 @@ def test_frozen_and_refined_rewrites_use_identical_targets_and_keep_abstentions(
     assert later["summary"]["raw_standalone"]["exact"] == 24
     assert first["controls_summary"]["ast_grep"]["exact"] == 3
     assert later["controls_summary"]["ast_grep_guarded"]["exact"] == 5
+
+
+def test_repository_discovery_replays_the_old_operations_with_no_path_hints():
+    trial = report("discovery")
+    earlier = {r["commit"]: r for r in report("localization")["cases"]}
+    assert len(trial["cases"]) == len(earlier) == 11
+    assert {r["commit"] for r in trial["cases"]} == earlier.keys()
+    assert trial["summary"] == {"reproduced": 10, "needs_clarification": 1}
+    for row in trial["cases"]:
+        previous = earlier[row["commit"]]
+        assert row["parent"] == previous["parent"]
+        assert row["expected"] == previous["expected"]
+        assert row["guidance"] == previous["instructions"]
+        assert row["files"] > len(previous["pool"])
+        assert not any(row["omitted"].values())
+        outcome = row["outcome"]
+        if row["case"] == "sdk-workflow":
+            assert outcome["status"] == "needs_clarification"
+            assert "ambiguous source" in outcome["reason"]
+        else:
+            assert outcome["idempotent"] and outcome["reproduced"]
+            assert outcome["changed"] == previous["expected"]

@@ -350,6 +350,12 @@ console.log(JSON.stringify(results));
 
     assert observe(source) == [""] * 4
     assert observe(revised) == ["Slow down.", "", "Slow down.", ""]
+    goal = 'Show "Slow down." beside panel with class "alert" on HTTP 429 in refresh.'
+    inferred = coding.discover(goal, {"views.js": source, "stats.js": "function refresh() {}"})
+    assert inferred["status"] == "proposed", inferred
+    updated = inferred["revisions"][0]["updated"]
+    assert observe(updated) == observe(revised)
+    assert coding.discover(goal, {"views.js": updated})["status"] == "already_satisfied"
     missing_argument = revised.replace("draw(rows, limited)", "draw(rows)")
     assert observe(missing_argument) == [""] * 4
 
@@ -455,3 +461,73 @@ def test_handle_lifetime_preserves_transaction_and_releases_on_every_exit(world,
     kind = "CodeDirectHandle" if direct else "CodeHandleLifetime"
     evidence = [world.s.node(n)["attrs"] for n in world.s.nodes(kind)]
     assert {v["phase"] for v in evidence} == {"unprotected", "guarded"}
+
+
+def _git_snapshot(tmp_path):
+    def git(*args):
+        return subprocess.check_output(["git", "-C", tmp_path, *args]).decode().strip()
+
+    git("init", "-q")
+    (tmp_path / "bill.py").write_text(SOURCE)
+    (tmp_path / "notes.py").write_text("# invoice(order)\n")
+    (tmp_path / "not code.py").write_text(SOURCE)
+    (tmp_path / "link.py").symlink_to("bill.py")
+    (tmp_path / "binary.py").write_bytes(b"def invoice(\0")
+    (tmp_path / "bad.py").write_bytes(b"\xff")
+    (tmp_path / "ignore.md").write_text(SOURCE)
+    git("add", ".")
+    git("-c", "user.name=fixture", "-c", "user.email=fixture@example.org",
+        "-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
+    (tmp_path / "bill.py").write_text("raise RuntimeError('uncommitted')\n")
+    git("add", "bill.py")
+    (tmp_path / "untracked.py").write_text(SOURCE)
+    return git("rev-parse", "HEAD")
+
+
+def test_ticket_reads_only_committed_regular_objects(native, tmp_path, capsys):
+    head = _git_snapshot(tmp_path)
+    args = ["--root", str(tmp_path), "--ticket", "Migrate invoice to net pricing.", "--json"]
+    assert cli.main(args) == 2
+    first = json.loads(capsys.readouterr().out)
+    assert first["commit"] == head and first["files"] == 2
+    assert first["omitted"] == {"path_or_mode": 2, "binary_or_encoding": 2, "oversize": 0}
+    assert first["leads"][0]["path"] == "bill.py"
+    assert not first["patch"] and not first["revisions"]
+    assert cli.main([*args, "--revision", head[:12], "--instruction", REQUEST]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["corpus_sha256"] == first["corpus_sha256"]
+    assert result["revisions"][0]["updated"] == EXPECTED
+    assert "uncommitted" in (tmp_path / "bill.py").read_text()
+    assert cli.main([*args[:-1], "--file", "bill.py", "--instruction", REQUEST]) == 0
+    io = capsys.readouterr()
+    assert head in io.err and "bill.py:1" in io.err and "cost(order)" in io.out
+    for extra in (["--apply"], ["--prepare"], ["--file", "link.py"],
+                  ["--file", "bill.py", "--file", "untracked.py"], ["--revision", "--help"]):
+        with pytest.raises(SystemExit):
+            cli.main([*args, *extra])
+
+
+def test_git_search_does_not_escape_into_an_enclosing_checkout(tmp_path):
+    _git_snapshot(tmp_path)
+    sub = tmp_path / "empty"
+    sub.mkdir()
+    with pytest.raises(ValueError, match="root"):
+        cli.read_commit(sub)
+
+
+@pytest.mark.parametrize(("ticket", "name", "before", "after"), [
+    ("Install Sound_Device only on Linux.", "plugins/requirements.txt",
+     "sound-device==1.2\n", 'sound-device==1.2; sys_platform == "linux"\n'),
+    ('Mention "roads" after "rivers" when confirming exportMap.', "map.js",
+     'function exportMap() { confirm("rivers, parks"); }',
+     'function exportMap() { confirm("rivers, roads, parks"); }'),
+    ("Accept only explicit true for done in read.", "transport.py",
+     "def read(msg):\n    if msg.get('done') is False:\n        return None\n",
+     "def read(msg):\n    if msg.get('done') is not True:\n        return None\n"),
+])
+def test_scoped_effects_lower_to_existing_edit_operations(native, ticket, name, before, after):
+    result = coding.discover(ticket, {name: before, "else.py": "counter = 0\n"})
+    assert result["status"] == "proposed", result
+    assert result["revisions"][0]["updated"] == after
+    assert coding.propose(result["instructions"], {name: before})["patch"] == result["patch"]
+    assert coding.discover(ticket, {name: after})["status"] == "already_satisfied"

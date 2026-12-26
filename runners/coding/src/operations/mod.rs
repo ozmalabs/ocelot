@@ -5,7 +5,7 @@ mod javascript;
 mod lifetime;
 mod lists;
 mod location;
-pub(crate) use location::Catalog;
+pub(crate) use location::{declares, Catalog};
 mod methods;
 mod optional;
 mod python;
@@ -18,7 +18,7 @@ use crate::{
     source::{Edit, Language, Result, Source},
 };
 
-fn language(args: &[&str]) -> Option<Language> {
+pub(crate) fn language(args: &[&str]) -> Option<Language> {
     Some(match args.first().copied() {
         Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
         Some(

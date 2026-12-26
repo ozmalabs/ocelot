@@ -39,7 +39,7 @@ impl<'a> Catalog<'a> {
     }
 }
 
-fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
+pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
     let named =
         |kind: &'static str, name: &str| nodes(s.root(), kind).any(|n| s.is(n, "name", name));
     let function = |owner: &str| {
