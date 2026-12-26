@@ -50,6 +50,8 @@ from __future__ import annotations
 import json
 from typing import Any, Iterable
 
+from domains.graph_cache import GraphCache, graph_revision
+
 # The interned WILD marker string, matching `term.rs`'s own `"·?·"` sentinel
 # (see AntiUnify/Covers/FixedCount doc comments, term.rs:800-822). None of
 # this module's atoms are ever equal to this string, so its exact value is
@@ -240,11 +242,8 @@ SIGNATURE_PROGRAM_NAME = "where_signature_rows"
 # budget; the median rule costs ~2k steps.
 SIGNATURE_PROGRAM_FUEL = 200_000_000
 
-# id(inner) -> (ir, oracles). A pure performance cache over graph data the
-# substrate remains the source of truth for (CLAUDE.md: "Python may cache
-# for performance, but the substrate is the source of truth") — the IR is
-# re-read from the graph for every fresh substrate handle.
-_PROGRAM_CACHE: dict = {}
+# Reread the held program for each new world and after graph changes.
+_PROGRAM_CACHE = GraphCache()
 
 
 class SignatureProgramTrap(RuntimeError):
@@ -262,7 +261,8 @@ def signature_program(sub):
     subgraph — so what executes is what the graph holds, not what Python
     happened to emit. Idempotent: a second call finds the held node."""
     inner = _inner_of(sub)
-    hit = _PROGRAM_CACHE.get(id(inner))
+    version = graph_revision(sub)
+    hit = _PROGRAM_CACHE.get(sub, version)
     if hit is not None:
         return hit
 
@@ -290,10 +290,11 @@ def signature_program(sub):
                      {"name": SIGNATURE_PROGRAM_NAME,
                       "program_root": root,
                       "oracles_text": ",".join(oracles)})
+        version = graph_revision(sub)
 
     back = inner.term_subgraph_json(root)
     ir = json.loads(back) if isinstance(back, str) else back
-    _PROGRAM_CACHE[id(inner)] = (ir, oracles)
+    _PROGRAM_CACHE.put(sub, version, (ir, oracles))
     return ir, oracles
 
 

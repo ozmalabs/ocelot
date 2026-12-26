@@ -38,6 +38,7 @@ import json
 from typing import Any, Optional
 
 import domains.analogical_thinking as at
+from domains.graph_cache import GraphCache, graph_revision
 
 #: Node/edge vocabulary the `ap_*` rules match on — mirrors
 #: `meta_shape.py`'s `OBSERVATION_TYPE`/`OBSERVED_EDGE`.
@@ -197,9 +198,7 @@ _DEFAULT_REL_EDGES = (
     "isa",
 )
 
-#: Cache of the qualia-space codebook read (pure read over unchanging seed
-#: data; CLAUDE.md permits caching, the substrate stays source of truth).
-_QUALIA_SCHEMA_CACHE: dict = {}
+_QUALIA_SCHEMA_CACHE = GraphCache()
 
 
 def _qualia_schema(substrate) -> dict:
@@ -210,15 +209,15 @@ def _qualia_schema(substrate) -> dict:
     `have` is False when seeds/qualia_space.json is not installed — the builder
     then falls back to untyped tagging. Mechanical read, no decision."""
     sub = _sub(substrate)
+    version = graph_revision(sub)
+    cached = _QUALIA_SCHEMA_CACHE.get(sub, version)
+    if cached is not None:
+        return cached
     try:
         dims = list(sub.nodes("QualiaDimension"))
         roles = list(sub.nodes("DimensionEdgeRole"))
     except Exception:
         return {"edge_role": {}, "field_axes": [], "have": False}
-    key = (id(sub), len(dims), len(roles))
-    cached = _QUALIA_SCHEMA_CACHE.get(key)
-    if cached is not None:
-        return cached
     edge_role: dict = {}
     for n in roles:
         a = sub.node(n)["attrs"]
@@ -237,7 +236,7 @@ def _qualia_schema(substrate) -> dict:
                            bool(a.get("overlay"))))
     out = {"edge_role": edge_role, "field_axes": field_axes,
            "have": bool(dims)}
-    _QUALIA_SCHEMA_CACHE[key] = out
+    _QUALIA_SCHEMA_CACHE.put(sub, version, out)
     return out
 
 

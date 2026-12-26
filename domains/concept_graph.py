@@ -68,6 +68,8 @@ import math
 import re
 from typing import Optional
 
+from domains.graph_cache import GraphCache, graph_revision
+
 # --------------------------------------------------------------------------- #
 #  Labelled COARSE-REGION anchors — real, edge-bearing Microtheory NODES whose
 #  has_concept neighbourhoods seed the two top-level world regions. A concept's
@@ -129,8 +131,8 @@ _DESCEND_EPS = 0.02     # foveation: stop descending when the finer rung adds < 
 
 _STOP = frozenset("the and for with that this from into are was not you your one two per its via".split())
 
-# per-agent cache of the tf-idf model (keyed by id(agent)); mechanical, a performance cache only.
-_CACHE: dict = {}
+# Concepts, names and membership edges can change in an existing Microtheory.
+_CACHE = GraphCache()
 
 
 def _tok(x) -> list:
@@ -171,13 +173,11 @@ def _build_model(agent) -> dict:
 
 
 def _model(agent) -> dict:
-    key = id(agent)
-    m = _CACHE.get(key)
-    # invalidate if the graph grew (new microtheories taught) — cheap membership check.
-    if m is None or m.get("_mt_count") != len(agent.s.nodes("Microtheory")):
+    version = graph_revision(agent.s)
+    m = _CACHE.get(agent.s, version)
+    if m is None:
         m = _build_model(agent)
-        m["_mt_count"] = len(agent.s.nodes("Microtheory"))
-        _CACHE[key] = m
+        _CACHE.put(agent.s, version, m)
     return m
 
 

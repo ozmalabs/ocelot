@@ -41,6 +41,7 @@ import re
 from typing import Any, Optional
 
 from substrate.seed_installation import active_rule_slots, rule_names
+from domains.graph_cache import GraphCache, graph_revision
 from domains import elevator as _elev
 from domains import epistemic_access as _ea
 
@@ -6182,7 +6183,7 @@ def _rule_names_protected_type(rule, types) -> bool:
     return rule_names_protected_type(rule, types)
 
 
-_INTEGRITY_CACHE: dict = {}
+_INTEGRITY_CACHE = GraphCache()
 
 
 def _ensure_improvement_integrity(sub, native) -> set:
@@ -6194,18 +6195,18 @@ def _ensure_improvement_integrity(sub, native) -> set:
     types = _improvement_protected_types(sub)
     if not types:
         return set()
-    try:
-        rules = native.export_rules()
-    except Exception:  # noqa: BLE001
-        return set()
-    key = (id(sub), len(rules), types)
-    names = _INTEGRITY_CACHE.get(key)
+    revision = getattr(native, "experiment_graph_rule_revision", None)
+    version = (revision()[1:], types) if callable(revision) else None
+    names = _INTEGRITY_CACHE.get(sub, version)
     if names is None:
+        try:
+            rules = native.export_rules()
+        except Exception:  # noqa: BLE001
+            return set()
         names = {r.get("name") for r in rules
                  if isinstance(r, dict) and r.get("active", True) and r.get("name")
                  and _rule_names_protected_type(r, types)}
-        _INTEGRITY_CACHE.clear()
-        _INTEGRITY_CACHE[key] = names
+        _INTEGRITY_CACHE.put(sub, version, names)
     for n in sub.nodes("RuleSummary"):
         at = sub.node(n)["attrs"]
         if at.get("name") in names:
@@ -9013,7 +9014,7 @@ def author_signature(substrate, concept_name: str):
     return (sig if sig else None), defn, cname
 
 
-_RELATION_CUE_INDEX_CACHE: dict = {}
+_RELATION_CUE_INDEX_CACHE = GraphCache()
 
 
 def _relation_cue_index(substrate) -> dict:
@@ -9022,12 +9023,10 @@ def _relation_cue_index(substrate) -> dict:
     (author_signature's keyword scan, the hand-authored seeds/math_capability_shapes.json
     rows) emits relation tuples copied verbatim from a RelationCue.relation, so this
     index is how `_shared_shape` recognises WHICH axis a row is, independent of the
-    row's position in whatever list it arrived in. Cached like
-    `analogical_thinking._vocabulary_keys` (same pattern, own cache — no cross-import)."""
+    row's position in whatever list it arrived in."""
     sub = getattr(substrate, "s", substrate)
-    cues = _load_relation_cues(substrate)
-    key = (id(sub), len(cues))
-    cached = _RELATION_CUE_INDEX_CACHE.get(key)
+    version = graph_revision(sub)
+    cached = _RELATION_CUE_INDEX_CACHE.get(sub, version)
     if cached is not None:
         return cached
     idx = {}
@@ -9042,7 +9041,7 @@ def _relation_cue_index(substrate) -> dict:
         except Exception:
             continue
         idx[tuple(rel)] = nm
-    _RELATION_CUE_INDEX_CACHE[key] = idx
+    _RELATION_CUE_INDEX_CACHE.put(sub, version, idx)
     return idx
 
 
