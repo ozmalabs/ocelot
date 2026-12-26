@@ -475,6 +475,32 @@ instruction unresolved. Its independent behavior went unmeasured. Check
 counts include both broad browser scripts and individual assertions. They
 are not independent measures of the chance of solving a ticket.
 
+### Can a setup edit transfer between files?
+
+In the [checkout trial](../evaluation/reports/ocelot_coding_checkout_transfer_20261226.json)
+Ocelot reproduced six worked edits exactly. The evaluator read both
+sides of each change to teach those six examples. It then used the
+`enriched_hvpt_accept.py` example with two literal quote spellings to
+propose a change in 77 other scripts at `203f6dd8`. Two of the 77 also
+appear in the worked set. The file list came from an exact text search.
+
+The first instruction produced 47 exact edits and 30 refusals. A revised
+instruction using private names for the import and root directory produced
+76 exact edits and one refusal. The remaining file shared the target line
+with another statement. Each exact result matched a specified substitution
+byte for byte, compiled, and produced an empty patch on a second request.
+This measures transfer with a located pattern and explicit instructions.
+The evaluator never ran the scripts or changed the source files. The
+separate [world test](../tests/test_repository_coding.py) checks that a
+saved lesson retains its scope after restart.
+
+After building the editor, reproduce the comparison with the two
+historical commits available locally.
+
+```bash
+python evaluation/repository_coding/checkout_transfer.py
+```
+
 ### How much help mattered
 
 [File selection](../evaluation/reports/ocelot_coding_localization_20261226.json)

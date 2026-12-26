@@ -872,3 +872,35 @@ def test_code_self_account_reads_only_bound_reported_comparisons(world, tmp_path
         assert not any(report["reported_comparisons"].values())
     finally:
         restored.close()
+
+
+def test_file_scope_survives_world_lesson_reuse_and_refuses_a_nested_lookalike(world, tmp_path):
+    request = coding.plan_text({
+        "lessons": {"setup": {"language": "python", "scope": "top_level",
+                              "before": "start()", "after": "if enabled:\n    start()"}},
+        "steps": ["Achieve setup."],
+    })
+    result = world.propose_code_change(request, {"config.py": "start()\n"})
+    assert result["status"] == "proposed"
+    lesson, = result["lesson_ids"]
+    snapshot = tmp_path / "scoped.save"
+    world.save(snapshot)
+    restored = type(world).load(snapshot)
+    try:
+        nested = "def restart():\n    start()\n"
+        for text, status in [
+            (nested, "needs_clarification"),
+            ("start()\n" + nested, "proposed"),
+            ("if enabled:\n    start()\n" + nested, "already_satisfied"),
+        ]:
+            reply = restored.propose_code_change("Achieve setup.", {"other.py": text},
+                                                 lessons=[lesson])
+            assert reply["status"] == status
+            if status == "proposed":
+                assert reply["revisions"][0]["updated"] == "if enabled:\n    start()\n" + nested
+            else:
+                assert not reply["patch"]
+        rules = [restored.s.node(n)["attrs"] for n in restored.s.nodes("BlockRule")]
+        assert rules and all(r["scope"] == "top_level" for r in rules)
+    finally:
+        restored.close()
