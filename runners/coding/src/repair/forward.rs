@@ -487,8 +487,9 @@ pub(super) fn enumerate(
         ) else {
             continue;
         };
+        let multiline = args.end_position().row + 1 != line;
         if args.kind() != "argument_list"
-            || args.end_position().row + 1 != line
+            || args.start_position().row + 1 != line
             || src.get(args).len() > 384
             || src.get(callee).len() > 128
         {
@@ -498,7 +499,7 @@ pub(super) fn enumerate(
         if count > 1024 {
             return Err("too many possible forwarding sites".into());
         }
-        if let Some((_, v)) = observed {
+        if let Some((_, v)) = observed.filter(|_| !multiline) {
             for (replacement, key) in contextual(src, call, owner, args) {
                 out.push(Change {
                     path: path.to_owned(),
@@ -526,6 +527,11 @@ pub(super) fn enumerate(
         let Some(free) = unused(src, args, &target) else {
             continue;
         };
+        let actual = children(args);
+        let recursive = target.path == path
+            && target.line == owner.start_position().row + 1
+            && name == target.name
+            && free.len() == 1;
         for parameter in free {
             let opt = parameter.name.as_str();
             let argument = if inputs.iter().any(|p| p.name == opt) {
@@ -544,17 +550,47 @@ pub(super) fn enumerate(
             {
                 continue;
             }
-            let content = src.get(args)[..src.get(args).len() - 1].trim_end();
-            let sep = if content == "(" {
-                ""
-            } else if content.ends_with(',') {
-                " "
+            // Keep positional recursion positional only when the signature
+            // proves the exact trailing slot and all earlier slots are filled.
+            let positional = recursive
+                && !parameter.keyword_only
+                && actual.len() + 1 == target.params.len()
+                && actual.iter().all(|a| a.kind() != "keyword_argument");
+            let extra = if positional {
+                argument.clone()
             } else {
-                ", "
+                format!("{opt}={argument}")
             };
-            let replacement = format!("{content}{sep}{opt}={argument})");
+            let (site, replacement) = if multiline {
+                // Attach to the final argument and keep all existing line
+                // breaks, the closing delimiter and any trailing comma.
+                let Some(&last) = actual.last() else { continue };
+                if last.start_position().row != last.end_position().row
+                    || observed.is_some() && !active.contains_key(&(last.start_position().row + 1))
+                {
+                    continue;
+                }
+                (last, format!("{}, {extra}", src.get(last)))
+            } else {
+                let content = src.get(args)[..src.get(args).len() - 1].trim_end();
+                let sep = if content == "(" {
+                    ""
+                } else if content.ends_with(',') {
+                    " "
+                } else {
+                    ", "
+                };
+                (args, format!("{content}{sep}{extra})"))
+            };
+            let site_line = site.start_position().row + 1;
             let priority = observed.map_or(0, |(_, v)| {
-                active[&line]
+                active[&line].max(active[&site_line])
+                    + if recursive { 65 } else { 0 }
+                    + if opt.contains('_') && v.mentions(&opt.replace('_', "")) {
+                        48
+                    } else {
+                        0
+                    }
                     + if parameter.required { 95 } else { 38 }
                     + 3 * v.relevance(opt)
                     + if words.contains(opt) && words.contains(name) {
@@ -565,11 +601,15 @@ pub(super) fn enumerate(
             });
             out.push(Change {
                 path: path.to_owned(),
-                line,
-                start: args.start_byte(),
-                end: args.end_byte(),
+                line: site_line,
+                start: site.start_byte(),
+                end: site.end_byte(),
                 replacement,
-                operation: "forward_keyword",
+                operation: if positional {
+                    "forward_positional"
+                } else {
+                    "forward_keyword"
+                },
                 priority,
                 binding: Some(Box::new(Binding::Call {
                     caller: name.to_owned(),

@@ -1095,3 +1095,67 @@ fn member_changes_with_checks_still_require_failing_coverage() {
         }
     }
 }
+
+#[test]
+fn multiline_forwarding_changes_only_a_complete_final_argument() {
+    let code = WRAPPER
+        .replace("send(item)", "send(\n        item,\n    )")
+        .replace('\n', "\r\n");
+    let fixed = code.replace("item,\r\n", "item, compact=compact,\r\n");
+    let out = forwarding(&code, CALLEE);
+    assert_eq!(proposed(&out), fixed);
+    let call = out.proposal.native_graph["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["type"] == "CodeRepairCandidate")
+        .unwrap();
+    assert_eq!(call["attrs"]["line"], "5");
+    for bad in [
+        code.replace("item,\r\n", "item,  # note\r\n"),
+        code.replace("item,\r\n", "*item,\r\n"),
+        code.replace("item,\r\n", "produce(\r\n            item),\r\n"),
+        fixed,
+    ] {
+        refused(&forwarding(&bad, CALLEE));
+    }
+}
+
+#[test]
+fn use_the_exact_recursive_slot_and_require_coverage_at_both_ends() {
+    let code="class Walker:\n    def descend(self, node, depth, compact=False):\n        if node.child:\n            return self.descend(\n                node.child, depth + 1)\n        return format_leaf(node, compact)\n";
+    let issue = "Forward the compact option from descend to descend.";
+    let positional = code.replace("depth + 1)", "depth + 1, compact)");
+    assert_eq!(proposed(&preview(issue, code)), positional);
+    let named = code.replace("depth, compact", "depth, *, compact");
+    assert_eq!(
+        proposed(&preview(issue, &named)),
+        named.replace("depth + 1)", "depth + 1, compact=compact)")
+    );
+    refused(&preview(
+        issue,
+        &code.replace("if node.child:", "compact = True\n        if node.child:"),
+    ));
+    for lines in [vec![4, 5], vec![4], vec![5]] {
+        let out = repair(request(code, 12), |p| {
+            let mut seen = baseline(p, 4);
+            for t in &mut seen.traces {
+                t.lines = lines.clone();
+            }
+            if let Some(file) = p.revision {
+                if file.updated.as_ref() == Some(&positional) {
+                    assert_eq!(lines, [4, 5]);
+                    success(&mut seen);
+                }
+            }
+            Ok(seen)
+        })
+        .unwrap();
+        if lines.len() == 2 {
+            assert_eq!(out.proposal.status, "proposed");
+            assert_eq!(count(&out, "CodeCallBinding"), 1);
+        } else {
+            refused(&out);
+        }
+    }
+}
