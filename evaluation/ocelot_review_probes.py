@@ -6,7 +6,8 @@ checkpoint is needed. All conversation inputs are synthetic.
 from __future__ import annotations
 
 import argparse
-from contextlib import closing
+from contextlib import closing, redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ import resource
 import statistics
 import tempfile
 import time
+from unittest.mock import patch
 
 from domains.engine_provenance import assert_measuring_engine
 
@@ -98,6 +100,41 @@ def worker_cycle(root):
                 resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss}
 
 
+def repair_cycle(root):
+    # The trial resolves its two source paths at import. Use a private home
+    # and check both paths before initializing even a disposable parent.
+    home = root.resolve()
+    with patch.dict(os.environ, HOME=str(home), XDG_STATE_HOME=str(home / ".local/state"),
+                    XDG_CACHE_HOME=str(home / ".cache")):
+        from scripts import ocelot_autonomous_curiosity as curiosity
+        from scripts import ocelot_autonomous_self_repair_experiment as trial
+        from scripts import ocelot_independent_worker as worker
+        from scripts.ocelot_autonomous_curiosity_experiment import CASES, TrialServer
+
+        for path in (trial.LIVE_CURIOSITY, trial.LIVE_WORKER):
+            if home not in path.resolve().parents:
+                raise RuntimeError("repair probe requires a fresh, isolated interpreter")
+        paths = worker.Paths(trial.LIVE_WORKER)
+        paths.ensure()
+        worker.initialize_state(paths, worker.Config(state=paths.root))
+        with TrialServer([json.loads(CASES.read_bytes())["control_rows"][0]]) as server:
+            code, cycle = curiosity.run_cycle(curiosity.Config(
+                state=trial.LIVE_CURIOSITY, worker_state=paths.root, daemon_url=server.url))
+            assert code == 0 and cycle["counts"]["retained_knowledge"] == 1, cycle
+        output = home / "report.json"
+        with redirect_stdout(io.StringIO()):
+            code = trial.main(["--output", str(output)])
+        report = json.loads(output.read_bytes())
+        if code != 0 or not report["all_checks_pass"]:
+            raise RuntimeError(report["failures"])
+        return {key: report[key] for key in (
+            "checks_passed", "checks_total", "failures", "live_state_touched",
+            "worker_stop_untouched", "production_touched", "service_enabled",
+        )} | {"check_names": [row["name"] for row in report["checks"]],
+              "fault": report["fault_stop_rollback"]["fault_injection"],
+              "advanced_rollback_refused": report["worker_integration"]["advanced_rollback_refused"]}
+
+
 def boot_profile():
     from substrate.world_adapter import WorldAdapter
     from substrate.boot_profiles import load_conversation_seed_profile
@@ -123,6 +160,7 @@ def profile(root):
     turns = []
     with closing(resumed):
         restored_graph = _graph_stats(resumed)
+        assert restored_graph == graph
         for text in (
             "Maya says Julia lent the flute to David on Friday.",
             "Correction: Maya says Julia lent the flute to Helen, not David.",
@@ -137,10 +175,25 @@ def profile(root):
             reply, wall = timed(resumed.converse, text,
                                 speech_act=resumed.classify_speech_act(text))
             attrs = resumed.s.node(resumed._last_turn_inbound)["attrs"]
+            assert resumed.graph_turn_reply(resumed._last_turn_inbound) == reply
             turns.append({"text": text, "reply": reply, "seconds": wall,
                           "route": attrs.get("communication_route")})
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # Decompose the serialized data only after measuring the running profile.
+    # This diagnostic parse and re-encoding are not part of boot/save/reload.
+    checkpoint = json.loads(path.read_bytes())
+    sizes = {name: len(json.dumps(value).encode()) for name, value in checkpoint.items()}
+    rules = [(len(json.dumps(rule).encode()), rule["name"]) for rule in checkpoint["rules"]]
+    summary_bytes = sum(len(json.dumps(node["attrs"]["rule_json"]).encode())
+                        for node in checkpoint["graph"]["nodes"]
+                        if node["type"] == "RuleSummary" and "rule_json" in node["attrs"])
     return {"boot_s": boot, "save_s": save, "load_s": load, "graph": graph,
-            "bytes": path.stat().st_size, "restored": restored_graph, "turns": turns}
+            "bytes": path.stat().st_size, "restored": restored_graph, "turns": turns,
+            "profile_peak_kib": peak, "json_sections_bytes": sizes,
+            "rule_summary_json_bytes": summary_bytes,
+            "rule_family_bytes": {"sc_": sum(size for size, name in rules if name.startswith("sc_"))},
+            "largest_rules": [{"name": name, "json_bytes": size}
+                              for size, name in sorted(rules, reverse=True)[:12]]}
 
 
 def curriculum(agent):
@@ -213,7 +266,7 @@ def construction(agent, mode):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=(
-        "worker", "profile", "curriculum", "ordering", "reverse", "source"))
+        "worker", "repair", "profile", "curriculum", "ordering", "reverse", "source"))
     mode = parser.parse_args().mode
     os.environ["OZMA_SEED_PERSIST_DISABLED"] = "1"
     provenance = assert_measuring_engine()
@@ -222,6 +275,8 @@ def main():
         root = Path(directory)
         if mode == "worker":
             result = worker_cycle(root)
+        elif mode == "repair":
+            result = repair_cycle(root)
         elif mode == "profile":
             result = profile(root)
         else:
