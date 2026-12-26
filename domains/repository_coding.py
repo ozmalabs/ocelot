@@ -66,16 +66,20 @@ def repair(ticket: str, sources: Mapping[str, str], *, checks=None, budget=32, t
     original. An observer must measure that snapshot and enforce its own
     execution limits. The native process selects each experiment.
     """
+    return _repair(_ENGINE, ticket, sources, checks=checks, budget=budget, timeout=timeout)
+
+
+def _repair(engine, ticket, sources, *, checks, budget, timeout):
     if not isinstance(ticket, str):
         raise TypeError("expected a ticket as text")
     request = {"ticket": ticket, "sources": _snapshots(sources)}
     if checks is not None:
         request["checks"] = {"suite_sha256": checks.suite_sha256, "budget": budget,
                              "protected": list(checks.protected)}
-    if not _ENGINE.is_file():
+    if not engine.is_file():
         raise FileNotFoundError("build runners/coding before requesting a repair")
     with tempfile.TemporaryFile() as errors, subprocess.Popen(
-        [str(_ENGINE), "--repair"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
+        [str(engine), "--repair"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
     ) as proc:
         timer = threading.Timer(timeout, proc.kill)
         timer.start()
@@ -98,6 +102,11 @@ def repair(ticket: str, sources: Mapping[str, str], *, checks=None, budget=32, t
                 if checks is None or "token" not in reply:
                     raise ValueError("unexpected repair request")
                 message = checks(reply)
+        except BrokenPipeError as exc:
+            if proc.wait() < 0:
+                raise TimeoutError("native repair process stopped before returning a result") from exc
+            errors.seek(0)
+            raise ValueError(errors.read(512).decode(errors="replace") or "repair process closed early") from exc
         finally:
             timer.cancel()
             if proc.poll() is None:
