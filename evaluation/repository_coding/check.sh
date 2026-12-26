@@ -32,6 +32,9 @@ suite=(
     tests/test_prog_read_python_migrated.py
     tests/test_program_synthesis_migrated.py
     tests/test_program_synthesis_grounding_migrated.py
+    tests/test_program_self_modification_migrated.py
+    tests/test_faculty_autogenesis_migrated.py
+    tests/test_self_change_reasoning_migrated.py
     tests/test_prog_read_gap_migrated.py
     tests/test_prog_read_selfimprove_migrated.py
     tests/test_code_writing_migrated.py
