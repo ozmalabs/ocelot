@@ -3,11 +3,15 @@
 from contextlib import contextmanager
 import hashlib
 import json
+import keyword
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+
+from .repository_snapshot import MAX_BYTES
 
 
 RUNNER = Path(__file__).resolve().parents[1] / "scripts/ocelot_unittest.py"
@@ -75,15 +79,44 @@ class Observer:
                 "snapshot_sha256": snapshot}
 
 
+def _test_files(sources, names, files):
+    """Read explicit local modules once, separately from the Git snapshot."""
+    modules = {name.rsplit(".", 2)[0] for name in names}
+    occupied = {p.split("/", 1)[0].removesuffix(".py") for p in sources}
+    added = {}
+    remaining = MAX_BYTES
+    for file in files:
+        path = Path(file)
+        module = path.stem
+        if (path.suffix != ".py" or not re.fullmatch(r"[a-zA-Z_]\w*", module, re.ASCII)
+                or keyword.iskeyword(module) or module == "__init__" or module not in modules):
+            raise ValueError("each test file needs a selected top-level Python test module")
+        if module in occupied or module in sys.stdlib_module_names or path.name in added:
+            raise ValueError("test file would shadow a module, package or other test file")
+        if not path.is_file() or path.is_symlink():
+            raise ValueError("supply a regular trusted Python test file")
+        with path.open("rb") as stream:
+            data = stream.read(remaining + 1)
+        remaining -= len(data)
+        if remaining < 0 or b"\0" in data:
+            raise ValueError("supply up to 4 MiB of UTF-8 test files")
+        added[path.name] = data.decode("utf-8")
+    return added
+
+
 class UnittestChecks(Observer):
-    def __init__(self, sources, names, folder):
+    def __init__(self, sources, names, folder, *, test_files=()):
         if not 1 <= len(names) <= 128 or len(set(names)) != len(names):
             raise ValueError("supply 1–128 distinct unittest method IDs")
+        added = _test_files(sources, names, test_files)
+        self.extra = frozenset(added)
         protected = set()
         for name in names:
             if not re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){2,}", name):
                 raise ValueError("expected module.TestCase.test_method")
             module = name.rsplit(".", 2)[0].replace(".", "/")
+            if module + ".py" in added:
+                continue
             paths = {module + ".py", module + "/__init__.py"} & sources.keys()
             if len(paths) != 1:
                 raise ValueError("each test must identify one supplied Python module")
@@ -94,7 +127,7 @@ class UnittestChecks(Observer):
         self.names = list(names)
         self.runner = folder / "check.py"
         self.runner.write_bytes(RUNNER.read_bytes())
-        for path, text in sources.items():
+        for path, text in {**sources, **added}.items():
             if not path.endswith(".py"):
                 continue
             if not re.fullmatch(r"[a-zA-Z0-9_./+-]{1,512}", path) or any(
@@ -103,7 +136,10 @@ class UnittestChecks(Observer):
             target = self.root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(text.encode())
-        super().__init__(sources, self.runner.read_bytes() + json.dumps(self.names).encode(), sorted(protected))
+        suite = self.runner.read_bytes() + json.dumps(self.names).encode()
+        if added:
+            suite += b"\0" + corpus_id(added).encode()
+        super().__init__(sources, suite, sorted(protected))
 
     def run(self, revision):
         return self.measure(revision, trace=revision is None)
@@ -128,12 +164,15 @@ class UnittestChecks(Observer):
                 return {"passed": [], "failed": [], "invalid": "incomplete test run"}
             out.seek(0)
             data = json.load(out)
-            data["traces"] = observed_lines(self._sources, data["traces"])
+            # Only repository files participate in localization. Separate
+            # test modules are never sent to the editor as source or sites.
+            traces = (t for t in data["traces"] if t["path"] not in self.extra)
+            data["traces"] = observed_lines(self._sources, traces)
             return data
 
 
 @contextmanager
-def unittest_checks(sources, methods):
+def unittest_checks(sources, methods, *, test_files=()):
     """Materialize only the supplied Python files. Destroy them after the trial."""
     with tempfile.TemporaryDirectory(prefix="ocelot-tests-") as folder:
-        yield UnittestChecks(sources, methods, Path(folder))
+        yield UnittestChecks(sources, methods, Path(folder), test_files=test_files)

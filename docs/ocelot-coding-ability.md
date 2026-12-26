@@ -2,11 +2,20 @@
 
 27 December 2026
 
-Ocelot can search a committed repository and propose a supervised edit.
-It can follow named declarations, adapt worked examples, derive prerequisite
-edits, [infer integer conditions](#teach-an-integer-condition), fit small
-arithmetic functions and modify test workflows. A person supplies the
-missing logic, runs the checks and reviews the patch.
+Ocelot is useful for **supervised repository changes**. Start with a
+[ticket](#start-with-a-repository), a [failing Python check](#repair-a-python-expression)
+or a [worked plan](#what-counts-as-sufficient-instruction). It can follow
+declarations across files, adapt examples, plan prerequisites, infer
+integer conditions and try a bounded set of repairs. A person chooses
+trusted tests, checks the proposed behavior and reviews the diff.
+
+The [independent repair study](ocelot-independent-repair.md) used two
+separate sets of ten historical Python issues. **Neither frozen editor
+earned a first repair on its new set**, with or without a failing test.
+Six patches passed the public check. Four broke existing checks and two
+failed extra examples. After studying both sets, the revised editor
+recovered 8/20 from tickets and 13/20 with a check. Those are development
+results. We have no estimate of developer time saved.
 
 In the [ten-ticket pilot](ocelot-coding-pilot.md), a relevant file appeared
 in Ocelot’s first ten leads nine times. **No ticket alone produced a
@@ -15,11 +24,8 @@ later passed all 68 selected checks on the ten tasks. The instructor knew
 the solutions. The [comparison of plans and editors](ocelot-coding-pilot.md#how-much-did-the-editor-contribute-on-the-other-five-tickets)
 shows where both needed changes. A [repeat on the merged editor](ocelot-coding-pilot.md#recheck-on-the-merged-editor)
 confirmed 31 failing checks recovered and 37 existing passes preserved.
-There is no measured time saving yet.
-In the [latest review](ocelot-utilisation-review.md), 13 short commit
-subjects all needed clarification. The reviewed editor reproduced the
-known guided proposals after a restart. A fresh, independently scored
-set of tickets remains open.
+The [newer SDK example](#share-a-checked-helper-between-python-modules)
+shows how much information a two-file edit still needs.
 
 For a practical comparison, start with a programmable refactoring tool
 such as [ast-grep](https://ast-grep.github.io/guide/rewrite-code.html).
@@ -143,12 +149,39 @@ python scripts/ocelot_code.py --root "$lab" --repair --explain \
 Both commands should suggest `total <= limit` and leave the source intact.
 The second uses the checks to rule out a change that breaks an existing
 case. `--explain` shows the trial order and named regressions on stderr.
-A candidate must fix at least one public failure, preserve passing checks
-and repeat its result. The search tests equally ranked candidates and
+A candidate must fix **every** supplied public failure, preserve passing
+checks and repeat that result. The search tests equally ranked candidates and
 challenges a success at another plausible site when available. A conflict,
 incomplete evidence or an exhausted budget can lead to clarification.
-`improved_twice` can still leave failures. Review the diff and use additional
-checks before adopting a change.
+`improved_twice` covers only those named checks. Review the diff and use
+additional checks before adopting a change.
+
+Use `In eligible(),` or `In Orders.eligible(),` to restrict the edit to a
+function or method. A later clarification can supply that scope. If two
+edits both pass, `--explain` shows the replacement text for each. Supply
+a test on which they differ, including the original methods again.
+
+For a top-level integer function with a single return, one or two
+assertions can rule out an otherwise passing change. With 3–33 distinct
+examples Ocelot can synthesize an expression using addition, subtraction
+and multiplication. It holds the final assertion out of synthesis and
+rechecks the edited source. Supply decimal integers and 1–4 positional
+parameters. Keep intermediate values within signed 64-bit range. For
+example, the following ticket describes a missing adjustment to a total.
+
+```text
+Fix the adjustment.
+assert billed(2,5,1) == 9
+assert billed(3,4,2) == 10
+assert billed(1,7,0) == 7
+assert billed(6,8,4) == 44
+assert billed(0,8,2) == -2
+```
+
+For `def billed(boxes, price, damaged)` returning `boxes * price`, the
+preview subtracts `damaged`. If you also select tests, the return must
+be reached by a failure and the new expression must pass those tests.
+Assertions are parsed as data. Ticket text is never executed.
 
 * Use `--repair-test` only with **trusted** local Python code and tests.
   It requires Linux with bubblewrap and unprivileged namespaces, plus
@@ -162,12 +195,22 @@ checks before adopting a change.
   The baseline is extra. Challenges and confirmation cost trials. Neither
   test files nor the selected check modules can be edited in the run.
   A skipped method cannot establish a pass.
+* To add a new test without changing the committed source, pass
+  `--repair-test-file /tmp/extra_cases.py` and
+  `--repair-test extra_cases.Threshold.test_equal`. Use a trusted,
+  self-contained, top-level Python module. Each file needs a selected
+  method. The name must be distinct from packages, standard library
+  modules and supplied files. The combined limit is 4 MiB. Ocelot
+  snapshots the files for this run and includes their digests in the
+  suite identity. They stay outside the editable corpus. From Python,
+  pass `test_files=[path]` to `domains.repository_checks.unittest_checks`.
 * If Ocelot asks for clarification, preserve the original request with
   `--save-session` on that first command. With the same committed files,
   use `--load-session "$saved" --clarify "$id" --repair` and add
   `--detail 'In eligible(), make the upper limit inclusive.'` or supply the
   `--repair-test` options. The new request links to the old one. It starts
-  with a fresh baseline if tests are supplied. An existing explicit plan
+  with a fresh baseline if tests are supplied. Repeat all methods and
+  files you still want checked, including earlier controls. An explicit plan
   uses [the instruction path](#answer-a-saved-question) instead.
 * The corresponding methods on `WorldAdapter` are `repair_code_change`
   and `clarify_code_repair`. Pass a caller-owned observer with `checks=`.
@@ -274,6 +317,9 @@ during proposal.
 | Add an ordered group of workflow paths | `Watch patterns "tools/check_*.py" and "checks/extra.py" after "checks/base.py" on push and pull_request.` |
 | Sample an instance counter | `Track maximum of level after += as highest in Meter.` |
 | Read a value through an optional owner | `Report highest of optional current as peak after reading in Gauge.` |
+| Extract a tagged validation call | ``Extract check _require tagged `inconsistent measured traffic` as _check_traffic in compare_batches.`` |
+| Use an extracted sibling function | `Import extracted _check_traffic from .ozmapack_batch_comparison after _layouts.` |
+| Share a worker between public functions | `Split compare_cache_contexts as compare_cache_contexts_once via _evaluate switching reuse.` |
 | Trigger and run the supplied pytest files | `Run supplied tests alongside tests/test_grid.py in CI.` |
 | Restrict a dependency in `requirements.txt` | `Limit capture to Linux.` |
 
@@ -342,6 +388,35 @@ calls wrapped in other context managers. It leaves these alone. The
 broader `direct` form asks for clarification when it encounters an
 unsupported combination. Both require a named binding and decline to
 overwrite an existing temporary or a shadowed `closing` import.
+
+### Share a checked helper between Python modules
+
+Use the [cache comparison plan](../evaluation/repository_coding/repair/sdk-cache.json)
+at the parent of SDK change `497a5919`. From the Ocelot root, with an SDK
+clone next to it, preview the two existing production files.
+
+```bash
+python scripts/ocelot_code.py --root ../ozma-sdk \
+  --revision 4d487926d7bf1ed1b6d592a0b8ef56e27b6c07d8 \
+  --ticket 'Compare cache contexts with shared work' \
+  --plan evaluation/repository_coding/repair/sdk-cache.json --explain
+```
+
+The first three operations extract a validation helper, verify the
+relative import and place shared work behind two entry points. Four
+worked examples specify what to validate, which row to compute, how to
+reuse it and when to check the catalog. They use the names the earlier
+operations actually created. The command supplies 2,390 bytes of guided
+instructions. The operator author had already read the solution.
+
+In the [separate supervised check](../evaluation/reports/ocelot_repair_20261227/sdk-guided.json),
+the first result fixed one failure and kept nine passes. The renamed
+version did the same. A repeated request had no remaining edits. A
+missing definition, an incorrect package, a name collision and an
+unknown validation message each blocked the change. This exercise
+doesn't generate new files or the upstream tests. In the [subject-only
+screen](../evaluation/reports/ocelot_repair_20261227/sdk-grade.json),
+all 13 recent SDK subjects needed clarification.
 
 ### Repair a lost status argument
 
@@ -665,6 +740,11 @@ and exits with status 2 in those cases. Check the reported status to
 distinguish improvement from preservation alone.
 
 ## What the evaluation establishes
+
+The [independent repair results](ocelot-independent-repair.md#what-the-revised-editor-recovered)
+separate the original submissions from subsequent development, including
+the invalid controls. The earlier experiments below answer different
+questions about instruction, location and reuse.
 
 The first sample uses ten [single-file cases](../evaluation/reports/ocelot_coding_ability_20261226.json)
 and a [three-file SDK case](../evaluation/reports/ocelot_coding_office_20261226.json).
@@ -1006,6 +1086,11 @@ reusable idioms. These are historical inputs. The starter baseline and the
 paired synthesis experiment have different prompts, examples and scoring.
 
 ## Reproduce the measurements
+
+The [repair protocol](../evaluation/repository_coding/repair/README.md)
+shows how to run the two samples, grade the original answers again and
+replay the latest development cases. The published records can be
+checked offline with `tests/test_repository_repair_records.py`.
 
 From a disposable Ocelot checkout, run the [coding checks](../evaluation/repository_coding/check.sh).
 The script builds and tests the editor, then runs the selected Python

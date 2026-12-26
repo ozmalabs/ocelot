@@ -145,7 +145,7 @@ def _repair(args, sources, agent=None):
         return run()
     from domains.repository_checks import unittest_checks
 
-    with unittest_checks(sources, args.repair_test) as checks:
+    with unittest_checks(sources, args.repair_test, test_files=args.repair_test_file) as checks:
         return run(checks=checks, budget=args.trial_budget or 32)
 
 
@@ -276,6 +276,8 @@ def main(argv=None):
     parser.add_argument("--detail", help="add evidence to a saved unanswered ticket with --repair --clarify")
     parser.add_argument("--repair-test", action="append", metavar="MODULE.CLASS.METHOD",
                         help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
+    parser.add_argument("--repair-test-file", type=Path, action="append", default=[], metavar="PATH",
+                        help="add a trusted .py module for selected tests outside the Git snapshot (repeatable)")
     parser.add_argument("--trial-budget", type=int, help="maximum candidate checks, including confirmation (2–256)")
     instruction = parser.add_mutually_exclusive_group()
     instruction.add_argument("--instruction", action="append")
@@ -301,6 +303,8 @@ def main(argv=None):
         parser.error("clarifying a repair needs --detail or --repair-test")
     if args.repair_test and not args.repair:
         parser.error("test execution needs --repair")
+    if args.repair_test_file and not args.repair_test:
+        parser.error("--repair-test-file needs at least one --repair-test")
     if args.trial_budget is not None and (not args.repair_test or not 2 <= args.trial_budget <= 256):
         parser.error("--trial-budget needs --repair-test and a value from 2 to 256")
     if (args.prepare or args.apply) and (search or session):

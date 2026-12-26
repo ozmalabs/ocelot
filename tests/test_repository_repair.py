@@ -209,6 +209,7 @@ def test_bad_check_selection_fails_before_running(tests):
     ["--ticket", TICKET, "--repair", "--instruction", "x"],
     ["--repair", "--instruction", "x"],
     ["--repair", "--ticket", TICKET, "--trial-budget", "2"],
+    ["--ticket", TICKET, "--repair", "--repair-test-file", "extra.py"],
     ["--ticket", TICKET, "--repair-test", CHECKS[0]],
     ["--repair", "--ticket", TICKET, "--repair-test", CHECKS[0], "--trial-budget", "257"],
     ["--repair", "--ticket", TICKET, "--prepare"],
@@ -474,3 +475,69 @@ def test_checked_scope_does_not_follow_an_unrelated_failing_test():
         result = coding.repair("In audit(), make the limit inclusive.", sources, checks=checks)
     assert not result["patch"] and result["trials"] == 0
     assert "named function" in result["reason"]
+
+
+@native
+@guest
+def test_answer_a_saved_repair_with_a_new_external_control(tmp_path, capsys):
+    repo = tmp_path / "source"
+    committed_inputs(repo)
+    before = {p.name: p.read_bytes() for p in repo.glob("*.py")}
+    session = tmp_path / "question"
+    base = ["--root", str(repo), "--json", "--repair", "--repair-test", CHECKS[0]]
+    assert cli.main([*base, "--ticket", TICKET, "--save-session", str(session)]) == 2
+    initial = json.loads(capsys.readouterr().out)
+    assert initial["status"] == "needs_clarification"
+    checkpoint = session.read_bytes()
+    control = tmp_path / "extra_cases.py"
+    control.write_text("""import unittest
+from score import permitted
+
+class Threshold(unittest.TestCase):
+    def test_equal(self):
+        private_input = 29
+        self.assertFalse(permitted(private_input, private_input))
+""")
+    args = [*base, "--load-session", str(session), "--clarify", str(initial["request_id"]),
+            "--repair-test-file", str(control), "--repair-test", "extra_cases.Threshold.test_equal",
+            "--repair-test", CHECKS[2]]
+    assert cli.main(args) == 0
+    captured = capsys.readouterr().out
+    answer = json.loads(captured)
+    assert "private_input" not in captured and str(tmp_path) not in captured
+    assert answer["corpus_sha256"] == initial["corpus_sha256"] == corpus_id(INPUTS)
+    assert answer["public_checks"] == "improved_twice" and answer["clarifies"] == initial["request_id"]
+    assert answer["revisions"][0]["updated"] == SOURCE.replace("<", ">")
+    assert session.read_bytes() == checkpoint
+    assert before == {p.name: p.read_bytes() for p in repo.glob("*.py")}
+
+
+@guest
+def test_extra_modules_are_pinned_per_suite_and_never_editable(tmp_path):
+    check = tmp_path / "measure.py"
+    check.write_text(TESTS)
+    names = ["measure.Scores.test_above", CHECKS[1]]
+    with unittest_checks(INPUTS, names, test_files=[check]) as original:
+        check.write_text("raise AssertionError('changed after loading')")
+        parent = original.measure(trace=True)
+        assert parent["failed"] == names[:1] and parent["passed"] == names[1:]
+        assert {row["path"] for row in parent["traces"]} <= set(INPUTS)
+        assert original.protected == ("checks.py",)
+        with unittest_checks(INPUTS, names, test_files=[check]) as altered:
+            assert original.corpus == altered.corpus
+            assert original.suite_sha256 != altered.suite_sha256
+        with pytest.raises(ValueError, match="outside"):
+            original({"corpus_sha256": original.corpus, "suite_sha256": original.suite_sha256,
+                      "revision": {"path": "measure.py"}})
+
+
+@pytest.mark.parametrize("filename, module", [
+    ("score.py", "score"), ("json.py", "json"), ("unused.py", "different"),
+    ("pkg.py", "pkg"), ("match.js", "match"), ("__init__.py", "__init__"),
+])
+def test_external_modules_cannot_shadow_or_enter_without_a_named_method(tmp_path, filename, module):
+    extra = tmp_path / filename
+    extra.write_text("raise AssertionError('unexpected import')")
+    with pytest.raises(ValueError, match="test file"):
+        with unittest_checks({**INPUTS, "pkg/thing.py": ""}, [module + ".Test.method"], test_files=[extra]):
+            pytest.fail("unexpected module selection")
