@@ -135,21 +135,27 @@ impl<'a> Pattern<'a> {
     }
 }
 
+pub(super) fn owns_scope(n: Node<'_>) -> bool {
+    matches!(
+        n.kind(),
+        "function_definition"
+            | "function_declaration"
+            | "function_item"
+            | "function_expression"
+            | "arrow_function"
+            | "lambda"
+            | "method_definition"
+            | "class_definition"
+            | "closure_expression"
+    )
+}
+
+pub(super) fn enclosing(n: Node<'_>) -> Option<Node<'_>> {
+    std::iter::successors(n.parent(), |p| p.parent()).find(|v| owns_scope(*v))
+}
+
 pub(super) fn local(n: Node<'_>, owner: Node<'_>) -> bool {
-    std::iter::successors(n.parent(), |p| p.parent()).find(|v| {
-        matches!(
-            v.kind(),
-            "function_definition"
-                | "function_declaration"
-                | "function_item"
-                | "function_expression"
-                | "arrow_function"
-                | "lambda"
-                | "method_definition"
-                | "class_definition"
-                | "closure_expression"
-        )
-    }) == Some(owner)
+    enclosing(n) == Some(owner)
 }
 
 pub(super) fn apply(

@@ -1,7 +1,7 @@
 //! Transfer a change between corresponding statement sequences. Both
 //! sides of the example are syntax trees. A repeated input has to resolve
 //! to the same identifier throughout, including the postcondition.
-use super::examples::{self, local};
+use super::examples::{self, enclosing, local, owns_scope};
 use crate::{evidence::Evidence, source::*};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -162,6 +162,9 @@ fn infer(
                 return Err(error.into());
             }
         } else {
+            if a.kind() == "string_content" && source.get(a) != example.get(b) {
+                return Err(error.into());
+            }
             pending.extend(a.children(&mut a.walk()).zip(b.children(&mut b.walk())));
         }
     }
@@ -291,11 +294,39 @@ impl<'a> Pattern<'a> {
         })
     }
 
-    fn declarations(&self) -> BTreeSet<String> {
+    /// A function's name belongs to its enclosing scope. Its parameters
+    /// and locals are private to it. A nested Rust block also owns its
+    /// locals. Stop at the parent of the example, including the synthetic
+    /// Rust function body used to parse a statement sequence.
+    fn inner_scope(&self, n: Node<'a>) -> Option<Node<'a>> {
+        std::iter::successors(n.parent(), |p| p.parent())
+            .take_while(|p| Some(*p) != self.items[0].parent())
+            .find(|p| {
+                (owns_scope(*p) && p.child_by_field_name("name") != Some(n))
+                    || (self.source.language == Language::Rust && p.kind() == "block")
+            })
+    }
+
+    /// Only export declarations visible outside the demonstration. During
+    /// a collision check, also protect carried code and renamed identifiers
+    /// that could be shadowed by a new declaration inside the example.
+    fn declarations(&self, site: Option<&Bindings>) -> BTreeSet<String> {
         self.items
             .iter()
             .flat_map(|n| nodes(*n, "identifier"))
             .filter(|n| binds(*n))
+            .filter(|n| {
+                let Some(local) = self.inner_scope(*n) else {
+                    return true;
+                };
+                let Some(values) = site else { return false };
+                let key = self.source.get(*n);
+                let name = values.get(key).map_or(key, String::as_str);
+                self.markers.range(local.byte_range()).any(|(_, (_, arg))| {
+                    self.lesson.carry.contains_key(*arg)
+                        || (*arg != key && values.get(*arg).is_some_and(|value| value == name))
+                })
+            })
             .map(|n| self.source.get(n).to_owned())
             .collect()
     }
@@ -411,28 +442,6 @@ impl<'a> Pattern<'a> {
     }
 }
 
-fn scope(n: Node<'_>) -> Node<'_> {
-    let mut ancestor = n;
-    while let Some(parent) = ancestor.parent() {
-        if matches!(
-            parent.kind(),
-            "function_definition"
-                | "function_declaration"
-                | "function_item"
-                | "function_expression"
-                | "arrow_function"
-                | "lambda"
-                | "method_definition"
-                | "class_definition"
-                | "closure_expression"
-        ) {
-            return parent;
-        }
-        ancestor = parent;
-    }
-    ancestor
-}
-
 fn binds(n: Node<'_>) -> bool {
     n.parent().is_some_and(|p| match p.kind() {
         "assignment" | "named_expression" | "for_statement" => {
@@ -467,17 +476,32 @@ impl Site<'_> {
     fn check(&self, src: &Source<'_>, input: &Pattern<'_>, output: &Pattern<'_>) -> Result<()> {
         src.check_reachable(self.first)?;
         src.check_reachable(self.last)?;
-        let owner = scope(self.first);
-        let old = input.declarations();
-        for introduced in output.declarations().difference(&old) {
+        let owner = enclosing(self.first).unwrap_or_else(|| src.root());
+        let old = input.declarations(Some(&self.values));
+        for introduced in output.declarations(Some(&self.values)).difference(&old) {
             let name = self.values.get(introduced).unwrap_or(introduced);
-            if nodes(owner, "identifier").any(|n| {
-                src.get(n) == name
-                    && (!self.complete
-                        || binds(n)
-                            && (n.start_byte() < self.first.start_byte()
-                                || n.end_byte() > self.last.end_byte()))
-            }) {
+            // A reference supplied by a producer outside this function
+            // need not occur in its original source yet.
+            let aliases_input = self
+                .values
+                .iter()
+                .any(|(arg, value)| arg != introduced && value == name);
+            if aliases_input
+                || nodes(owner, "identifier").any(|n| {
+                    src.get(n) == name
+                        && !(src.language == Language::Python
+                            && n.parent().is_some_and(|p| {
+                                (p.kind() == "keyword_argument"
+                                    && p.child_by_field_name("name") == Some(n))
+                                    || (p.kind() == "attribute"
+                                        && p.child_by_field_name("attribute") == Some(n))
+                            }))
+                        && (!self.complete
+                            || binds(n)
+                                && (n.start_byte() < self.first.start_byte()
+                                    || n.end_byte() > self.last.end_byte()))
+                })
+            {
                 return Err(format!(
                     "new binding {name} conflicts with the surrounding scope"
                 ));
@@ -753,7 +777,7 @@ pub(super) fn apply(
     if let [site] = sites.as_slice() {
         // A reference to a lesson with multiple sites has no unique producer.
         // Export renamed operands and declarations, never a carried subtree.
-        let mut exported = output.declarations();
+        let mut exported = output.declarations(None);
         exported.extend(lesson.vary.iter().cloned());
         exported.extend(lesson.inputs.keys().cloned());
         for key in exported {
