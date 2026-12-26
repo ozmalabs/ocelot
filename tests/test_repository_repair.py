@@ -416,3 +416,61 @@ class Multiply(unittest.TestCase):
     with unittest_checks(files, ["tests.Multiply.test_" + k for k in ("product", "other_order", "wrong_type")]) as all_tests:
         assert all_tests.measure()["failed"] == ["tests.Multiply.test_product"]
         assert not all_tests.measure(result["revisions"][0])["failed"]
+
+
+@native
+@guest
+def test_numeric_ticket_examples_and_public_checks_both_have_a_veto(capsys):
+    source = "def billed(boxes, price, damaged):\n    return boxes * price\n"
+    issue = """Fix the adjustment.
+assert billed(2,5,1) == 9
+assert billed(3,4,2) == 10
+assert billed(1,7,0) == 7
+assert billed(6,8,4) == 44
+assert billed(0,8,2) == -2"""
+    tests = """from cost import billed
+import unittest
+
+class Cost(unittest.TestCase):
+    def test_adjustment(self):
+        self.assertEqual(billed(7,9,1),62)
+
+    def test_existing(self):
+        self.assertEqual(billed(4,7,0),28)
+
+    def test_counterexample(self):
+        self.assertEqual(billed(2,8,9),16)
+"""
+    inputs = {"cost.py": source, "checks.py": tests}
+    methods = ["checks.Cost.test_" + name for name in ("adjustment", "existing", "counterexample")]
+    unchecked = coding.repair(issue, inputs)
+    with unittest_checks(inputs, methods[:2]) as checks:
+        answer = coding.repair(issue, inputs, checks=checks)
+    assert unchecked["public_checks"] == "unmeasured" and unchecked["patch"] == answer["patch"]
+    assert answer["public_checks"] == "improved_twice" and answer["trials"] == 2
+    cli.explain(answer["native_graph"])
+    output = capsys.readouterr().err
+    assert "5 integer examples for billed in cost.py" in output
+    assert output.count("Replacement  ") == 1 and " - damaged" in output
+    with unittest_checks(inputs, methods) as checks:
+        rejected = coding.repair(issue, inputs, checks=checks)
+    assert rejected["status"] == "needs_clarification" and rejected["trials"] == 1
+    assert not rejected["patch"]
+    # A single operator change would pass the two public tests. The last
+    # integer assertion contradicts that change and must stop it before use.
+    inputs["cost.py"] = source.replace(" * price", " * price + damaged")
+    wrong = issue.replace("== -2", "== -1")
+    with unittest_checks(inputs, methods[:2]) as checks:
+        result = coding.repair(wrong, inputs, checks=checks)
+    assert not result["patch"] and result["trials"] == 0
+    assert "disagrees" in result["reason"]
+
+
+@native
+@guest
+def test_checked_scope_does_not_follow_an_unrelated_failing_test():
+    sources = {**INPUTS, "score.py": SOURCE + "\ndef audit(x, y):\n    return x <= y\n"}
+    with unittest_checks(sources, CHECKS) as checks:
+        result = coding.repair("In audit(), make the limit inclusive.", sources, checks=checks)
+    assert not result["patch"] and result["trials"] == 0
+    assert "named function" in result["reason"]

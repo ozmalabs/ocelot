@@ -183,6 +183,7 @@ pub(super) fn bind(ctx: &Context<'_>, paths: &[&str]) -> Result<Vec<Change>> {
     if effect == Effect::Forward {
         return super::forward::requested(ctx, paths);
     }
+    let scope = super::ticket::directive(ctx.ticket)?;
     let words: BTreeSet<_> = ctx
         .ticket
         .split(|c: char| !c.is_alphanumeric() && c != '_')
@@ -214,6 +215,9 @@ pub(super) fn bind(ctx: &Context<'_>, paths: &[&str]) -> Result<Vec<Change>> {
                 continue;
             }
             for (n, replacement) in targets(&src, f, effect)? {
+                if scope.is_some_and(|owner| !super::ticket::within(&src, n, owner)) {
+                    continue;
+                }
                 let edit = Change {
                     binding: None,
                     path: path.to_owned(),
@@ -231,6 +235,9 @@ pub(super) fn bind(ctx: &Context<'_>, paths: &[&str]) -> Result<Vec<Change>> {
                 }
             }
         }
+    }
+    if out.is_empty() && scope.is_some() {
+        return Err("the named function has no matching change in the requested direction".into());
     }
     Ok(out)
 }

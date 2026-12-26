@@ -1364,3 +1364,91 @@ fn keep_partial_application_metadata_only_with_existing_functors_and_a_live_func
         refused(&preview(issue, &bad));
     }
 }
+
+#[test]
+fn a_named_function_also_binds_later_details_and_assisted_trials() {
+    let text = "class Public:\n    def ready(self, x, y):\n        return x < y\nclass Audit:\n    def ready(self, x, y):\n        return x < y\n";
+    let ticket = "Off by one.\nIn Audit.ready(), make the boundary inclusive.";
+    let expected = format!("{}return x <= y\n", text.rsplit_once("return").unwrap().0);
+    assert_eq!(proposed(&preview(ticket, text)), expected);
+    for (mention, line, ok) in [
+        (ticket, 6, true),
+        (ticket, 3, false),
+        (
+            "In Public.ready().\nIn Audit.ready(), make the boundary inclusive.",
+            6,
+            false,
+        ),
+        ("Fix Unknown.ready()", 6, false),
+        ("The issue is reproducible.\nIn Public.ready().", 6, false),
+    ] {
+        let mut req = request(text, 10);
+        req.ticket = mention.into();
+        let answer = repair(req, |p| {
+            let mut r = baseline(p, line);
+            if let Some(revision) = p.revision {
+                assert!(ok);
+                assert_eq!(revision.updated.as_deref(), Some(expected.as_str()));
+                success(&mut r);
+            }
+            Ok(r)
+        })
+        .unwrap();
+        if ok {
+            assert_eq!(answer.public_checks, "improved_twice");
+            assert_eq!(
+                answer.proposal.revisions[0].updated.as_ref().unwrap(),
+                &expected
+            );
+            assert_eq!(answer.trials, 2);
+        } else {
+            refused(&answer);
+            assert_eq!(answer.trials, 0);
+        }
+    }
+}
+
+#[test]
+fn a_single_numeric_counterexample_filters_the_observed_candidates() {
+    let text = "def adjust(left, right):\n    return left + right\n";
+    for (example, expected) in [
+        ("assert adjust(3, 2) == 1", Some("-")),
+        ("assert adjust(3, 2) == 6", Some("*")),
+        ("assert adjust(3, 2) == 100", None),
+        ("assert adjust(3, 2, 1) == 1", None),
+        ("assert absent(3, 2) == 1", None),
+        ("assert adjust(3, 2) == 1\nassert adjust(3, 2) == 6", None),
+        (
+            "assert adjust(3, 2) == 1\nassert adjust(0, 2) == run()",
+            None,
+        ),
+    ] {
+        let mut req = request(text, 8);
+        req.ticket = format!("The adjustment is wrong.\n{example}");
+        let output = repair(req, |p| {
+            let mut r = baseline(p, 2);
+            if let Some(rev) = p.revision {
+                assert_eq!(rev.updated, Some(text.replace('+', expected.unwrap())));
+                success(&mut r);
+            }
+            Ok(r)
+        })
+        .unwrap();
+        if let Some(op) = expected {
+            assert_eq!(output.public_checks, "improved_twice");
+            assert_eq!(
+                output.proposal.revisions[0].updated,
+                Some(text.replace('+', op))
+            );
+            assert_eq!(count(&output, "CodeRepairExamples"), 1);
+            assert_eq!(output.trials, 2);
+        } else {
+            refused(&output);
+            assert_eq!(output.trials, 0);
+        }
+    }
+    refused(&preview(
+        "Replace `left + right` with `left * right`.\nassert adjust(3, 2) == 1",
+        text,
+    ));
+}

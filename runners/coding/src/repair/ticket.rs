@@ -17,7 +17,10 @@ pub(super) fn subject(ticket: &str) -> Option<(Option<&str>, &str)> {
         .unwrap_or(heading)
         .trim_start_matches('`')
         .split_once("()")?;
-    if rest.trim_matches(['`', ' ', '.']).is_empty() {
+    if rest.trim_matches(['`', ' ', '.']).is_empty()
+        && !heading.starts_with("In ")
+        && !heading.starts_with("Fix ")
+    {
         return None;
     }
     let (class, function) = match first.rsplit_once('.') {
@@ -34,6 +37,49 @@ pub(super) fn within(src: &Source<'_>, n: Node<'_>, (owner, name): (Option<&str>
                 enclosing(f, "class_definition").is_some_and(|c| src.is(c, "name", class))
             })
     })
+}
+
+/// A title can describe a caller even when the bug is in the callee.
+/// Only an imperative scope is binding across every operation. A detail
+/// appended to a saved request may also supply that scope.
+pub(super) fn directive(ticket: &str) -> Result<Option<(Option<&str>, &str)>> {
+    let mut scopes = ticket
+        .lines()
+        .map(str::trim_start)
+        .filter(|line| line.starts_with("In ") || line.starts_with("Fix "))
+        .filter_map(subject)
+        .collect::<BTreeSet<_>>();
+    if scopes.len() > 1 {
+        return Err("specify one function for this repair".into());
+    }
+    Ok(scopes.pop_first())
+}
+
+fn restrict_owner(ctx: &Context<'_>, changes: &mut Vec<Change>) -> Result<()> {
+    let Some(scope) = directive(ctx.ticket)? else {
+        return Ok(());
+    };
+    let paths = changes
+        .iter()
+        .map(|c| c.path.as_str())
+        .collect::<BTreeSet<_>>();
+    let mut keep = vec![false; changes.len()];
+    // Keep at most one syntax tree alive and preserve the ranked order.
+    for path in paths {
+        let src = Source::snapshot(path, ctx.files[path])?;
+        for (i, change) in changes.iter().enumerate().filter(|(_, c)| c.path == path) {
+            keep[i] = src
+                .root()
+                .descendant_for_byte_range(change.start, change.start + 1)
+                .is_some_and(|n| within(&src, n, scope));
+        }
+    }
+    let mut flags = keep.into_iter();
+    changes.retain(|_| flags.next() == Some(true));
+    if changes.is_empty() {
+        return Err("no supported edit in the requested function".into());
+    }
+    Ok(())
 }
 
 #[derive(Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -331,10 +377,11 @@ pub(super) fn preview(
 ) -> Result<(String, Revision)> {
     let pairs = pairs(ctx.ticket)?;
     let paths = paths(ctx)?;
-    let changes = if let Some(pair) = pairs.first() {
+    let examples = contracts::Examples::bind(ctx, graph, &paths)?;
+    let mut changes = if let Some(pair) = pairs.first() {
         matches(ctx, pair, &paths)?
-    } else if let Some(change) = contracts::from_examples(ctx, graph, &paths)? {
-        vec![change]
+    } else if let Some(contract) = &examples {
+        vec![contract.fit(ctx, graph)?]
     } else if let Some(change) = super::member::bind(ctx, &paths)? {
         vec![change]
     } else {
@@ -345,6 +392,10 @@ pub(super) fn preview(
             inferred
         }
     };
+    restrict_owner(ctx, &mut changes)?;
+    if let Some(contract) = examples {
+        contract.constrain(ctx, &mut changes)?;
+    }
     if changes.is_empty() {
         return Err(
             "provide a single live Python edit, distinguishing integer examples, or a trusted failing test".into(),
@@ -367,8 +418,16 @@ pub(super) fn constrain(
 ) -> Result<()> {
     let requested = pairs(ctx.ticket)?;
     let paths = paths(ctx)?;
+    let examples = contracts::Examples::bind(ctx, graph, &paths)?;
     let edits = if let Some(pair) = requested.first() {
         matches(ctx, pair, &paths)?
+    } else if let Some(contract) = examples.as_ref().filter(|c| c.can_fit()) {
+        // Synthesis only emits checked arithmetic over live parameters.
+        // The graph still requires failing execution and two public passes.
+        let change = contract.fit(ctx, graph)?;
+        changes.clear();
+        changes.push(change.clone());
+        vec![change]
     } else if let Some(change) = super::member::bind(ctx, &paths)? {
         // Both operands are independently verified source bindings.
         // repair_candidates still requires a failing trace at this site.
@@ -379,12 +438,15 @@ pub(super) fn constrain(
         // A reproducer can reach unrelated files. Explicit file scope
         // and directional requests still constrain those alternatives.
         changes.retain(|c| paths.binary_search(&c.path.as_str()).is_ok());
-        let grounded = super::intent::bind(ctx, &paths)?;
-        if grounded.is_empty() {
-            return Ok(());
-        }
-        grounded
+        super::intent::bind(ctx, &paths)?
     };
+    restrict_owner(ctx, changes)?;
+    if let Some(contract) = examples {
+        contract.constrain(ctx, changes)?;
+    }
+    if edits.is_empty() && requested.is_empty() {
+        return Ok(());
+    }
     let [goal] = edits.as_slice() else {
         return Err("specify one live site for the requested replacement".into());
     };

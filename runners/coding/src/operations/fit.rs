@@ -178,6 +178,22 @@ fn returned<'a>(function: Node<'a>) -> Result<Node<'a>> {
         .ok_or_else(|| "missing expression".into())
 }
 
+/// Recheck the actual Python expression, including edits from other
+/// operators. Use the same signature and checked arithmetic as synthesis.
+pub(crate) fn check_return(s: &Source<'_>, function: Node<'_>, rows: &[Vec<i64>]) -> Result<bool> {
+    let names = signature(s, function)?;
+    let expr = returned(function)?;
+    for row in rows {
+        if row.len() != names.len() + 1 {
+            return Err("integer examples must match the function's arity".into());
+        }
+        if read_integer(s, expr, &names, row, 0)? != row[names.len()] {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 pub(crate) fn plan(
     s: &Source<'_>,
     graph: &mut Evidence,

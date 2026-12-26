@@ -214,6 +214,10 @@ def _explain_repair(nodes, edges, goal):
         print(f"    {change['path']}:{change['line']}  {change['operation']}  "
               f"{evidence['phase']} {evidence['status']}  "
               f"({evidence['passed']} passed, {evidence['failed']} failed)", file=sys.stderr)
+        if evidence["phase"] == "candidate" and evidence["status"] == "improved":
+            # Two candidates can pass on the same line. Give the reviewer
+            # enough information to supply a distinguishing example.
+            print(f"      Replacement  {change['replacement']!r}", file=sys.stderr)
         for check in edges[receipt, "regresses"]:
             print(f"      Regressed  {nodes[check]['attrs']['name']}", file=sys.stderr)
 
@@ -225,6 +229,9 @@ def explain(graph):
     for edge in graph.get("edges", []):
         edges[edge["src"], edge["type"]].append(edge["tgt"])
     current = next((key for key, n in nodes.items() if n["type"] == "CodeChangeRequest"), None)
+    for contract in edges[current, "requires_examples"]:
+        facts = nodes[contract]["attrs"]
+        print(f"  {facts['count']} integer examples for {facts['function']} in {facts['path']}", file=sys.stderr)
     for goal in edges[current, "diagnoses"]:
         _explain_repair(nodes, edges, goal)
     positions = {}
