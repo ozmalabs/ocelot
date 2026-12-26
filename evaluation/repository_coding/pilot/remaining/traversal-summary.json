@@ -1,0 +1,62 @@
+{
+  "lessons": {
+    "counts": {
+      "language": "javascript",
+      "before": "const node=scene?.marks.find(m=>m.node.id===selected)?.node;",
+      "after": "const counts=new Map();\nfor(const v of visits)for(const key of new Set([v.source,v.target])){\n  const row=counts.get(key)??{total:0,gaps:0};\n  row.total++;if(v.missingPredecessors)row.gaps++;\n  counts.set(key,row);\n}\nfunction summary(key) {\n  const row=counts.get(key);\n  if(!row)return '';\n  return `${partial?'Partial':'Complete'} traversal · ${row.total} supplied visit${row.total===1?'':'s'} · ${row.gaps} with missing predecessors`;\n}\nconst node=scene?.marks.find(m=>m.node.id===selected)?.node;",
+      "vary": [
+        "node"
+      ]
+    },
+    "inspector": {
+      "language": "javascript",
+      "before": "el('inspector').textContent=node ? [node.label,node.kind,node.state,node.group,\n  `${scene.links.filter(l=>l.edge.source===selected||l.edge.target===selected).length} links`].filter(Boolean).join(' · ') : 'Select a record to inspect it.';",
+      "after": "el('inspector').textContent=node ? [node.label,node.kind,node.state,node.group,detail(node.id),\n  `${scene.links.filter(l=>l.edge.source===selected||l.edge.target===selected).length} links`].filter(Boolean).join(' · ') : 'Select a record to inspect it.';",
+      "vary": [
+        "node"
+      ],
+      "inputs": {
+        "detail": "counts.summary"
+      }
+    },
+    "row": {
+      "language": "javascript",
+      "before": "button.textContent=[n.label,n.state].filter(Boolean).join(' · '); button.setAttribute('aria-pressed',String(n.id===selected));",
+      "after": "button.textContent=[n.label,n.state,detail(n.id)].filter(Boolean).join(' · '); button.setAttribute('aria-pressed',String(n.id===selected));",
+      "vary": [
+        "button",
+        "n"
+      ],
+      "inputs": {
+        "detail": "counts.summary"
+      }
+    },
+    "totals": {
+      "language": "javascript",
+      "before": "if(list.length>100) records.append(`Showing 100 of ${list.length}. Narrow the search.`);",
+      "after": "let panel=el('recordSummary');\nif(!panel) {\n  panel=document.createElement('div');\n  panel.id='recordSummary';\n  panel.setAttribute('role','status');\n  records.before(panel);\n}\nconst shown=Math.min(list.length,100), filtered=(scene?.marks.length??0)-list.length;\npanel.textContent=scene?[\n  `${shown} of ${list.length} shown`,\n  list.length>shown?`${list.length-shown} omitted by list limit`:'',\n  filtered?`${filtered} filtered out`:''\n].filter(Boolean).join(' · '):'';",
+      "vary": [
+        "list"
+      ]
+    },
+    "reset": {
+      "language": "javascript",
+      "before": "visitRequest++;visitSnapshot=snapshot;visits=[];partial=false;",
+      "after": "visitRequest++;visitSnapshot=snapshot;visits=[];partial=false;\ninspect();"
+    },
+    "bind": {
+      "language": "javascript",
+      "before": "visits=bound.visits;partial=!bound.complete;",
+      "after": "visits=bound.visits;partial=!bound.complete;inspect();",
+      "vary": [
+        "bound"
+      ]
+    }
+  },
+  "steps": [
+    "In file declaring inspect and resetVisits.",
+    "Achieve inspector and row and totals in inspect.",
+    "Apply reset in resetVisits.",
+    "Adapt bind."
+  ]
+}

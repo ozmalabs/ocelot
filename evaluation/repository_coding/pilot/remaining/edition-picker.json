@@ -1,0 +1,75 @@
+{
+  "lessons": {
+    "editing": {
+      "language": "python",
+      "before": "self.catalog_busy = False\nself.resolving_edition = False",
+      "after": "self.catalog_busy = False\nself.updating_row = False\nself.resolving_edition = False"
+    },
+    "selection": {
+      "language": "python",
+      "before": "work = self.work_var.get().strip()\nedition = self.edition_var.get().strip()",
+      "after": "work = self.work_var.get().strip()\nedition = self.edition_var.get().strip()\nif self.error_var.get().startswith((\"select failed:\", \"Stale select\", \"Choose a row\")):\n    self.error_var.set(\"\")\nif not self.updating_row:\n    selection = self.results_list.curselection()\n    if selection:\n        ids = self.catalog_items[int(selection[0])].get(\"media_identity\") or {}\n        if (work, edition) != (ids.get(\"work_id\"), ids.get(\"edition_id\")):\n            self.results_list.selection_clear(0, tk.END)\n            self.offer_var.set(\"Selection edited. Press Alt+E to select this edition.\")\n    if self.resolving_edition:\n        self.offer_var.set(\"Selection changed. Press Alt+E to resolve the updated edition.\")\n        self._invalidate_tracks(\"Selection changed. Select the new edition to load tracks.\")",
+      "vary": [
+        "work",
+        "edition"
+      ]
+    },
+    "distinguish": {
+      "language": "python",
+      "before": "provider = str(item.get(\"provider\") or \"\")\nreturn (\n    f\"{index + 1}. {title}{year_text}{progress} — {media_type} · work {work_id or '?'} · \"\n    f\"edition {edition_id or '?'} · source {provider or '?'}\"\n)",
+      "after": "provider = str(item.get(\"provider\") or \"\")\nshort = edition_id if len(edition_id) <= 28 else edition_id[:10] + \"…\" + edition_id[-17:]\nreturn (\n    f\"{index + 1}. edition {short or '?'} · source {provider or '?'} · \"\n    f\"{title}{year_text}{progress} — {media_type} · work {work_id or '?'}\"\n)",
+      "vary": [
+        "provider",
+        "edition_id"
+      ]
+    },
+    "outdated": {
+      "language": "python",
+      "before": "self.resolving_edition = False",
+      "after": "self.resolving_edition = False\nif (self.work_var.get().strip(), self.edition_var.get().strip()) != (\n    request.get(\"work_id\"), request.get(\"edition_id\")\n):\n    self._set_catalog_busy(False)\n    if not self.closing and (not self.error_var.get() or self.error_var.get().startswith(\"Wait for\")):\n        self.error_var.set(\"Stale select result discarded. Select the new edition again.\")\n    return"
+    },
+    "replace_old_check": {
+      "language": "python",
+      "before": "requested_edition = str(request.get(\"edition_id\", \"\"))\nif (\n    self.work_var.get().strip() != requested_work\n    or self.edition_var.get().strip() != requested_edition\n):\n    self.selected_offer = None\n    self.offer_var.set(\"Selection changed. Select the new exact edition to load tracks.\")\n    self._invalidate_tracks(\n        \"Select result discarded because the exact edition selection changed.\"\n    )\n    self.error_var.set(\n        \"Stale select result discarded: the work/edition selection changed while the request was in flight.\"\n    )\n    self.activity_var.set(\n        \"Stale exact-edition result ignored; no offer or tracks were applied.\"\n    )\n    return",
+      "after": "requested_edition = str(request.get(\"edition_id\", \"\"))"
+    },
+    "select_row": {
+      "language": "python",
+      "before": "self.work_var.set(work_id)\nself.edition_var.set(edition_id)",
+      "after": "self.updating_row = True\ntry:\n    self.work_var.set(work_id)\n    self.edition_var.set(edition_id)\nfinally:\n    self.updating_row = False",
+      "vary": [
+        "work_id",
+        "edition_id"
+      ]
+    },
+    "full_label": {
+      "language": "python",
+      "before": "self.offer_var.set(\n    f\"Catalog item selected: {item.get('title', '(untitled)')} — work {work_id or '?'} · \"\n    f\"edition {edition_id or '?'}. Press Select exact edition to resolve the offer.\"\n)",
+      "after": "self.offer_var.set(\n    f\"Selected edition {edition_id or '?'} · work {work_id or '?'} · {item.get('title', '(untitled)')}\"\n)",
+      "vary": [
+        "work_id",
+        "edition_id",
+        "item"
+      ]
+    },
+    "enter": {
+      "language": "python",
+      "before": "if selection:\n    index = int(selection[0])\nelse:\n    active = self.results_list.index(tk.ACTIVE) if self.results_list.size() else -1\n    if active is None or active < 0:\n        active = 0 if self.results_list.size() else -1\n    if active >= 0:\n        self._select_result_index(active)\n        index = active\n    else:\n        index = -1\nif 0 <= index < len(self.catalog_items):\n    self._do_select()\nelse:\n    self.error_var.set(\"No catalog result is selected.\")",
+      "after": "if selection:\n    self._do_select()\nelif (len(self.catalog_items) == 1 and not self.work_var.get().strip()\n      and not self.edition_var.get().strip()):\n    self._select_result_index(0)\n    self._do_select()\nelse:\n    self.error_var.set(\"Choose a row with Up/Down or press Alt+E for edited IDs.\")",
+      "vary": [
+        "selection"
+      ]
+    }
+  },
+  "steps": [
+    "In file declaring _on_selection_text_changed and _on_result_activate.",
+    "Apply editing in __init__.",
+    "Apply selection in _on_selection_text_changed.",
+    "Apply distinguish in _item_label.",
+    "Apply outdated in _on_catalog_result.",
+    "Apply replace_old_check in _on_catalog_result.",
+    "Apply select_row in _apply_result_index.",
+    "Apply full_label in _apply_result_index.",
+    "Apply enter in _on_result_activate."
+  ]
+}

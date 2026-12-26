@@ -1,0 +1,81 @@
+{
+  "lessons": {
+    "movies": {
+      "language": "python",
+      "before": "(media / 'link.mp4').symlink_to(root / 'outside.mp4')",
+      "after": "(media / 'link.mp4').symlink_to(root / 'outside.mp4')\nif pages:\n    for key in 'bcde':\n        (media / f'{key}.mp4').write_bytes(movie.read_bytes())",
+      "vary": [
+        "root",
+        "media"
+      ],
+      "inputs": {
+        "pages": "prepare_sources.pages"
+      }
+    },
+    "catalog": {
+      "language": "python",
+      "before": "item = ProviderMediaItem('jellyfin', 'a' * 32, scope, 'Synthetic', 'movie',\n                         'revision-1', {}, release_year=2026, provider_ids={'Tmdb': '101'})\ntarget.sync('jellyfin', scope, [item], cursor='fixture', completed=True, full_scan=True)",
+      "after": "items = [\n    ProviderMediaItem('jellyfin', key * 32, scope,\n                      'Synthetic' if key == 'a' else 'Synthetic ' + key,\n                      'movie', 'revision-1', {}, release_year=2026,\n                      provider_ids={'Tmdb': str(101 + ord(key) - ord('a'))})\n    for key in ('edcba' if pages else 'a')\n]\nstale = 'af' * 16\nif pages:\n    items.append(ProviderMediaItem('jellyfin', stale, scope, 'Not fresh', 'movie',\n                                  'revision-1', {}, release_year=2026,\n                                  provider_ids={'Tmdb': '109'}))\ntarget.sync('jellyfin', scope, items, cursor='fixture', completed=True, full_scan=True)\nif pages:\n    with closing(target._connect()) as db, db:\n        db.execute(\"UPDATE provider_media_items SET freshness='stale' \"\n                   \"WHERE principal_scope=? AND provider_item_id=?\", (scope, stale))",
+      "vary": [
+        "scope",
+        "target"
+      ],
+      "inputs": {
+        "pages": "prepare_sources.pages"
+      }
+    },
+    "order": {
+      "language": "python",
+      "before": "rows = db.execute('SELECT principal_scope,offer_id,grant_id FROM media_offer_grants '\n                  'ORDER BY principal_scope,valid_from').fetchall()\npayloads = db.execute('SELECT payload FROM media_delivery_offers ORDER BY principal_scope').fetchall()\nrevisions = db.execute('SELECT principal_scope,source_revision FROM provider_media_items '\n                       'ORDER BY principal_scope').fetchall()",
+      "after": "rows = db.execute('SELECT principal_scope,offer_id,grant_id FROM media_offer_grants '\n                  'ORDER BY principal_scope,valid_from,offer_id').fetchall()\npayloads = db.execute('SELECT payload FROM media_delivery_offers ORDER BY principal_scope,offer_id').fetchall()\nrevisions = db.execute('SELECT principal_scope,source_revision FROM provider_media_items '\n                       'ORDER BY principal_scope,provider_item_id').fetchall()",
+      "vary": [
+        "db"
+      ]
+    },
+    "window": {
+      "language": "python",
+      "before": "with patch('controller.jellyfin_catalog.datetime', Clock):\n    published = asyncio.run(discover_jellyfin_source_offers(\n        reference, adapter, principal_scope='viewer:' + viewer,\n        allowed_source_roots=(root / 'media',), limit=1, at=now))\nreturn [len(published), offers(reference, now)]",
+      "after": "from controller.media_index import StaleCatalogCursor\nlimit = spec.get('limit', 1)\ntry:\n    with patch('controller.jellyfin_catalog.datetime', Clock):\n        published = asyncio.run(discover_jellyfin_source_offers(\n            reference, adapter, principal_scope='viewer:' + viewer,\n            allowed_source_roots=(root / 'media',), limit=limit, at=now))\n    result = len(published)\nexcept StaleCatalogCursor:\n    result = 'stale'\nexcept ValueError:\n    if 1 <= limit <= 20:\n        raise\n    result = 'limit'\nreturn [result, offers(reference, now)]",
+      "vary": [
+        "reference",
+        "adapter",
+        "viewer",
+        "root",
+        "now",
+        "published"
+      ]
+    },
+    "resume": {
+      "language": "python",
+      "before": "assert root.stat().st_mode & 0o777 == 0o700 and not any(root.iterdir())\nos.umask(0o077)\npath = root / 'sync.sqlite'\nindex = seed(path)\nrun_id = secrets.token_hex(32)\nwith closing(index._connect()) as db, db:\n    db.execute('CREATE TABLE ozma_parity_provider_sync(run_id TEXT PRIMARY KEY)')\n    db.execute('INSERT INTO ozma_parity_provider_sync VALUES(?)', (run_id,))\n    for action in ('INSERT', 'UPDATE', 'DELETE'):\n        db.execute(f\"CREATE TRIGGER forbid_native_{action} BEFORE {action} ON media_playback_progress \"\n                   \"BEGIN SELECT RAISE(ABORT, 'unexpected native progress mutation'); END\")\nidentity = path.stat().st_dev, path.stat().st_ino\nprint(run_id, flush=True)\nreference = None",
+      "after": "assert root.stat().st_mode & 0o777 == 0o700\nos.umask(0o077)\npath = root / 'sync.sqlite'\nreference = None\nresume = os.environ.pop('PARITY_RESUME', None)\nif resume is None:\n    assert not any(root.iterdir())\n    index = seed(path)\n    run_id = secrets.token_hex(32)\n    with closing(index._connect()) as db, db:\n        db.execute('CREATE TABLE ozma_parity_provider_sync(run_id TEXT PRIMARY KEY)')\n        db.execute('INSERT INTO ozma_parity_provider_sync VALUES(?)', (run_id,))\n        for action in ('INSERT', 'UPDATE', 'DELETE'):\n            db.execute(f\"CREATE TRIGGER forbid_native_{action} BEFORE {action} ON media_playback_progress \"\n                       \"BEGIN SELECT RAISE(ABORT, 'unexpected native progress mutation'); END\")\n    identity = path.stat().st_dev, path.stat().st_ino\n    print(run_id, flush=True)\nelse:\n    run_id, prior, Clock.offset = json.loads(resume)\n    identity = tuple(prior)\n    info = path.lstat()\n    assert (info.st_dev, info.st_ino) == identity and info.st_nlink == 1\n    index = MediaIndex(path)\n    with closing(index._connect()) as db:\n        assert db.execute('SELECT run_id FROM ozma_parity_provider_sync').fetchall() == [(run_id,)]\n    sys.path.append(str(Path(__file__).resolve().parents[2] / 'controller'))\n    reference = MediaIndex(root / 'reference.sqlite')\n    print(json.dumps(offers(index, Clock.now(timezone.utc))), flush=True)",
+      "vary": [
+        "path",
+        "index",
+        "run_id",
+        "identity"
+      ]
+    },
+    "requests": {
+      "language": "python",
+      "before": "if command == 'sources\\n' and reference is None:\n    reference = prepare_sources(root, index)\n    result = True\nelif command == 'read\\n':\n    result = {name: observe(index, 'viewer:' + name, []) for name in ('alice', 'bob')}\nelif command == 'offers\\n':\n    result = offers(index, Clock.now(timezone.utc))\nelse:\n    assert reference is not None\n    result = discover(root, reference, json.loads(command))",
+      "after": "if command == 'restart\\n' and reference is not None:\n    os.environ['PARITY_RESUME'] = json.dumps([run_id, identity, Clock.offset])\n    os.execv(sys.executable, [sys.executable, '-IB', __file__, 'readback'])\nif command in ('sources\\n', 'pages\\n') and reference is None:\n    reference = prepare_sources(root, index, pages=command == 'pages\\n')\n    result = True\nelif command == 'read\\n':\n    result = {name: observe(index, 'viewer:' + name, []) for name in ('alice', 'bob')}\nelif command == 'offers\\n':\n    result = offers(index, Clock.now(timezone.utc))\nelse:\n    assert reference is not None\n    result = discover(root, reference, json.loads(command))",
+      "vary": [
+        "command",
+        "reference",
+        "root",
+        "index"
+      ]
+    }
+  },
+  "steps": [
+    "In file declaring prepare_sources and discover and readback.",
+    "Add keyword pages default False to prepare_sources.",
+    "Apply movies in prepare_sources.",
+    "Apply catalog in prepare_sources.",
+    "Apply order in offers.",
+    "Apply window in discover.",
+    "Apply resume in readback.",
+    "Apply requests in readback."
+  ]
+}
