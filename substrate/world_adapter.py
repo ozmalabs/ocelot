@@ -3671,6 +3671,8 @@ class WorldAdapter:
             reply_attrs = self.s.node(reply_mid)["attrs"]
             if reply_attrs.get("from") != "agent":
                 return None
+            if reply_attrs.get("text") and reply_attrs["text"] != surface:
+                return None
             if inbound not in self.responds_to(reply_mid):
                 return None
             acts = list(self.inner.neighbours(reply_mid, "has_speech_act"))
@@ -3717,7 +3719,12 @@ class WorldAdapter:
         previous = getattr(self, "_last_turn_inbound", None)
         self._last_turn_inbound = inbound
         try:
-            return _pg.release_if_gated(self, frame, surface, gate, reply_mid)
+            released = _pg.release_if_gated(self, frame, surface, gate, reply_mid)
+            if released is not None:
+                # Both synchronous and queued delivery validate the exact
+                # message text against this turn's production receipt.
+                self.inner.set_attr(reply_mid, "text", str(released))
+            return released
         finally:
             self._last_turn_inbound = previous
 
@@ -9782,7 +9789,7 @@ class WorldAdapter:
         except Exception:  # noqa: BLE001 -- unsupported input uses normal fallback
             return None
 
-    def ingest_turn(self, text, speech_act="statement", speaker="user", context=None):
+    def ingest_turn(self, text, speech_act=None, speaker="user", context=None):
         """Mechanically publish one turn without settling cognition.
 
         Transport uses this asynchronous boundary: it writes the same inbound
@@ -9790,6 +9797,8 @@ class WorldAdapter:
         or selects a reply.  Daemon graph quanta subsequently decide, and a
         caller can poll ``graph_turn_reply`` for an explicit graph reply.
         """
+        if speech_act is None:
+            speech_act = self.classify_speech_act(text)
         self.enable_replies()
         self.install_register_lexicon()
         # Rehydrate the prior topic faculty's explicit graph commitment before
@@ -10694,7 +10703,6 @@ class WorldAdapter:
                 gate_mode="conversation_response_acknowledgement_graph")
             if released is None:
                 return None
-            self.inner.set_attr(reply, "text", str(released))
             self._finish_turn_reply(mid, released, source="agent")
             return released
         return None
@@ -10740,7 +10748,6 @@ class WorldAdapter:
                 gate_mode=gate_mode)
             if released is None:
                 return None
-            self.inner.set_attr(reply, "text", str(released))
             self._finish_turn_reply(mid, released, source="agent")
             return released
         return None
@@ -10772,7 +10779,6 @@ class WorldAdapter:
                 gate_mode="conversation_correction_graph")
             if released is None:
                 return None
-            self.inner.set_attr(reply, "text", str(released))
             self._finish_turn_reply(mid, released, source="agent")
             return released
         return None
@@ -10840,7 +10846,6 @@ class WorldAdapter:
             released = self._release_social_reply(mid, reply, surface)
             if released is None:
                 return None
-            self.inner.set_attr(reply, "text", str(released))
             self._finish_turn_reply(mid, released, source="agent")
             return released
         return None
@@ -12716,7 +12721,7 @@ class WorldAdapter:
             return None
 
     @_trim_after_completed_conversation
-    def converse(self, text, speech_act="statement", speaker="user", context=None,
+    def converse(self, text, speech_act=None, speaker="user", context=None,
                  code_example_evidence=None):
         """One full text-in -> text-out turn. Mechanical host I/O only:
 
@@ -12762,6 +12767,8 @@ class WorldAdapter:
         self._turn_production_receipt_baseline = {
             int(node.value) for node in self.s.nodes("ProductionGateReceipt")
         }
+        if speech_act is None:
+            speech_act = self.classify_speech_act(text)
         self.enable_replies()
         self.install_register_lexicon()
         self.note_register(text)

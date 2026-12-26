@@ -94,7 +94,7 @@ def test_social_receipt_cannot_be_applied_to_another_turn_or_an_uncommitted_plan
         world._last_turn_inbound = other
         assert world._release_social_reply(turn, reply, text) == text
         assert world._last_turn_inbound == other
-        inner.set_attr(reply, "text", text)
+        assert s.node(reply)["attrs"]["text"] == text
         world._bind_turn_production_receipts(turn)
         receipt, = s.nodes("ProductionGateReceipt")
         assert world._checked_turn_reply(turn, text) == text
@@ -107,5 +107,30 @@ def test_social_receipt_cannot_be_applied_to_another_turn_or_an_uncommitted_plan
         inner.remove_edge_unchecked(turn, "has_speech_act", incoming)
         assert world._checked_turn_reply(turn, text) == _CONVERSATION_ERROR_SURFACE
         assert world._release_social_reply(turn, reply, text) is None
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize("queued", [True, False])
+@pytest.mark.parametrize("specified", [True, False])
+def test_turn_boundaries_classify_only_when_the_caller_omits_the_act(queued, specified, monkeypatch):
+    world = WorldAdapter(seeds=())
+    try:
+        calls = []
+        monkeypatch.setattr(world, "classify_speech_act",
+                            lambda text: calls.append(text) or "thanks")
+        kwargs = {"speech_act": "greeting"} if specified else {}
+        if queued:
+            inbound = world.ingest_turn("Hello.", **kwargs)
+        else:
+            reply = world.converse("Hello.", **kwargs)
+            inbound = world._last_turn_inbound
+            receipt, = world.s.nodes("ProductionGateReceipt")
+            evidence = world.s.node(receipt)["attrs"]
+            assert evidence["status"] == "released"
+            assert evidence["surface"] == reply != _CONVERSATION_ERROR_SURFACE
+        act, = world.inner.neighbours(inbound, "has_speech_act")
+        assert world.s.node(act)["attrs"]["name"] == ("greeting" if specified else "thanks")
+        assert calls == ([] if specified else ["Hello."])
     finally:
         world.close()
