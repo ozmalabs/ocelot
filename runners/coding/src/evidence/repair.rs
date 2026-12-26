@@ -103,6 +103,24 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::Collection {
+                    line,
+                    original,
+                    filtered,
+                    removal,
+                }) => {
+                    let collection = self.node(
+                        "CodeCollectionBinding",
+                        &[
+                            ("path", &change.path),
+                            ("line", &line.to_string()),
+                            ("original", original),
+                            ("filtered", filtered),
+                            ("removal", &removal.to_string()),
+                        ],
+                    );
+                    self.link(alternative, "checks_against", collection)?;
+                }
                 Some(Binding::Protocol {
                     path,
                     line,

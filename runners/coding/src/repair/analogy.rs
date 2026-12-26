@@ -73,7 +73,95 @@ fn key<'t>(src: &Source<'_>, expr: Node<'t>, name: &str) -> Option<(Option<usize
     ))
 }
 
-pub(super) fn enumerate(path: &str, src: &Source<'_>, sites: &[Site], out: &mut Vec<Change>) {
+/// Distinguish a mutable checklist from the complete input that defined
+/// it. A filtered comprehension must preserve the original elements. A
+/// subsequent removal links the subset to this same incoming item.
+fn checklist(
+    src: &Source<'_>,
+    item: Node<'_>,
+    subset: Node<'_>,
+    words: &super::trace::Vocabulary,
+) -> Option<(String, Binding)> {
+    if item.kind() != "identifier" || subset.kind() != "identifier" {
+        return None;
+    }
+    let check = enclosing(subset, "if_statement")?;
+    let end = check.child_by_field_name("condition")?.end_byte();
+    if end < subset.end_byte()
+        || check
+            .child_by_field_name("consequence")?
+            .named_child(0)?
+            .kind()
+            != "raise_statement"
+    {
+        return None;
+    }
+    let source = origin(src, subset)?;
+    if source.kind() != "list_comprehension" {
+        return None;
+    }
+    let contents = children(source);
+    let [value, iteration, condition] = contents.as_slice() else {
+        return None;
+    };
+    let seq = iteration.child_by_field_name("right")?;
+    if seq.kind() != "identifier"
+        || value.kind() != "identifier"
+        || !src.is(*iteration, "left", src.get(*value))
+        || condition.kind() != "if_clause"
+    {
+        return None;
+    }
+    let relevant = nodes(*condition, "identifier").any(|name| {
+        src.get(name).split('_').any(|part| {
+            matches!(part, "default" | "defaults" | "optional" | "required") && words.mentions(part)
+        })
+    });
+    if !relevant {
+        return None;
+    }
+    let function = enclosing(check, "function_definition")?;
+    let original = src.get(seq);
+    if !children(function.child_by_field_name("parameters")?)
+        .into_iter()
+        .any(|p| src.get(p) == original || src.is(p, "name", original))
+        || nodes(function, "identifier").any(|id| {
+            id.start_byte() > source.end_byte()
+                && id.start_byte() < subset.start_byte()
+                && src.get(id) == original
+                && crate::operations::binds_name(id)
+        })
+    {
+        return None;
+    }
+    let filtered = src.get(subset);
+    let removable = format!("{filtered}.remove");
+    let corresponding = format!("({})", src.get(item));
+    let removal = nodes(function, "call").find(|&call| {
+        call.start_byte() > end
+            && src.is(call, "function", &removable)
+            && src.is(call, "arguments", &corresponding)
+            && enclosing(call, "function_definition") == Some(function)
+            && enclosing(call, "for_statement") == enclosing(check, "for_statement")
+    })?;
+    Some((
+        original.to_owned(),
+        Binding::Collection {
+            line: source.start_position().row + 1,
+            original: original.to_owned(),
+            filtered: filtered.to_owned(),
+            removal: removal.start_position().row + 1,
+        },
+    ))
+}
+
+pub(super) fn enumerate(
+    path: &str,
+    src: &Source<'_>,
+    sites: &[Site],
+    words: &super::trace::Vocabulary,
+    out: &mut Vec<Change>,
+) {
     let covered: BTreeMap<_, _> = sites.iter().map(|s| (s.line, s.priority)).collect();
     let mut examples = BTreeMap::new();
     let mut wanted = vec![];
@@ -90,6 +178,20 @@ pub(super) fn enumerate(path: &str, src: &Source<'_>, sites: &[Site], out: &mut 
             continue;
         };
         let op = src.text[left.end_byte()..right.start_byte()].trim();
+        if op == "not in" && covered.contains_key(&line) {
+            if let Some((replacement, binding)) = checklist(src, *left, *right, words) {
+                out.push(Change {
+                    path: path.to_owned(),
+                    line,
+                    start: right.start_byte(),
+                    end: right.end_byte(),
+                    replacement,
+                    operation: "membership_before_filtering",
+                    priority: covered[&line] + 120,
+                    binding: Some(Box::new(binding)),
+                });
+            }
+        }
         if matches!(op, "in" | "not in") && right.kind() == "attribute" {
             let (Some(obj), Some(value), Some(member)) = (
                 receiver(src, *right),

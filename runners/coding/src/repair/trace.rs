@@ -256,7 +256,7 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
         }
         cues.collect(path, &src, Some(&sites), &mut changes);
         super::protocol::enumerate(ctx, path, &src, &sites, reading, &mut changes);
-        super::analogy::enumerate(path, &src, &sites, &mut changes);
+        super::analogy::enumerate(path, &src, &sites, &words, &mut changes);
         edits::enumerate(path, &src, &sites, &words, &mut changes);
         super::forward::enumerate(
             ctx,

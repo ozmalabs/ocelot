@@ -3,42 +3,11 @@
 use super::{
     edits::replaceable,
     trace::{Site, Vocabulary},
-    Change, Context, Result,
+    Binding, Change, Context, Result,
 };
 use crate::source::{children, enclosing, nodes, Source};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum Binding {
-    Protocol {
-        path: String,
-        line: usize,
-        method: String,
-        flag: String,
-        operand: String,
-    },
-    Member {
-        path: String,
-        line: usize,
-        receiver: String,
-        example: String,
-    },
-    Call {
-        caller: String,
-        callee: String,
-        parameter: String,
-        argument: String,
-        declaration: String,
-        line: usize,
-    },
-    Example {
-        line: usize,
-        variable: String,
-        bound: String,
-        member: String,
-    },
-}
 
 #[derive(Clone)]
 struct Parameter {

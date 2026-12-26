@@ -1288,3 +1288,49 @@ fn do_not_reverse_state_updates_on_one_failing_path_without_a_control_or_directi
         }
     }
 }
+
+#[test]
+fn check_membership_against_the_input_only_if_a_filtered_list_tracks_remaining_values() {
+    let code="def submit(keys, optional, incoming):\n    waiting = [k for k in keys if k not in optional]\n    for name in incoming:\n        if name not in waiting:\n            raise ValueError('unknown')\n        if name in waiting:\n            waiting.remove(name)\n    return waiting\n";
+    for text in [
+        code.to_string(),
+        code.replace("k for", "k.lower() for"),
+        code.replace("waiting.remove(name)", "waiting.remove(other)"),
+        code.replace("waiting.remove(name)", "print(name)"),
+        code.replace("not in optional", "not in blocked"),
+        code.replace("    for name", "    keys = other\n    for name"),
+        code.replace("raise ValueError('unknown')", "continue"),
+    ] {
+        let line = text
+            .lines()
+            .position(|l| l.contains("if name not"))
+            .unwrap()
+            + 1;
+        let mut r = request(&text, 8);
+        r.ticket = "An optional field is incorrectly rejected".into();
+        let out = repair(r, |p| {
+            let mut obs = baseline(p, line);
+            obs.traces.retain(|t| t.check == "limit");
+            if let Some(file) = p.revision {
+                if file.updated.as_ref().unwrap().contains("name not in keys") {
+                    assert_eq!(text, code);
+                    success(&mut obs);
+                }
+            }
+            Ok(obs)
+        })
+        .unwrap();
+        if text == code {
+            assert_eq!(out.proposal.status, "proposed");
+            assert_eq!(count(&out, "CodeCollectionBinding"), 1);
+            assert!(out.proposal.revisions[0]
+                .updated
+                .as_ref()
+                .unwrap()
+                .contains("if name in waiting:"));
+        } else {
+            refused(&out);
+            assert_eq!(count(&out, "CodeCollectionBinding"), 0);
+        }
+    }
+}

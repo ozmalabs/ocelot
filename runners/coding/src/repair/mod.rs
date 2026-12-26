@@ -4,7 +4,6 @@ mod analogy;
 mod contracts;
 mod edits;
 mod forward;
-pub(crate) use forward::Binding;
 mod hierarchy;
 mod intent;
 mod mapping;
@@ -94,6 +93,43 @@ pub struct Outcome {
     pub bytes: usize,
     pub trials: usize,
     pub public_checks: &'static str,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum Binding {
+    Collection {
+        line: usize,
+        original: String,
+        filtered: String,
+        removal: usize,
+    },
+    Protocol {
+        path: String,
+        line: usize,
+        method: String,
+        flag: String,
+        operand: String,
+    },
+    Member {
+        path: String,
+        line: usize,
+        receiver: String,
+        example: String,
+    },
+    Call {
+        caller: String,
+        callee: String,
+        parameter: String,
+        argument: String,
+        declaration: String,
+        line: usize,
+    },
+    Example {
+        line: usize,
+        variable: String,
+        bound: String,
+        member: String,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
