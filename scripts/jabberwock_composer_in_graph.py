@@ -14,7 +14,7 @@ rests on, and seeds/composer_comprehension_graph.json for the seed itself.
 ZERO Python authoring happens at runtime here: this script only (1) loads the
 seed (mechanical I/O), (2) creates ComposeRequest trigger nodes (mechanical
 I/O -- the graph analogue of calling `_compose_comprehension_rule(agent, keys,
-rels)` with an already-grounded concern), (3) calls `tick()`, and (4) reads
+rels)` with an already-grounded concern), (3) calls `tick_graph_then_struct()`, and (4) reads
 the graph back out to print/assert. The authoring itself -- building the
 match/where/effect of the minted rule, splicing the trigger's values in, and
 compiling it live -- is 100% done BY THE GRAPH (the meta-rule's own effects),
@@ -110,7 +110,7 @@ def main() -> int:
     make_compose_request(a, "report", "report_intent", "comprehend_report_directive_graph")
 
     for _ in range(6):
-        a.s.tick()
+        a.s.tick_graph_then_struct()
 
     minted_ids = sorted(
         a.s.node(n)["attrs"].get("id") for n in a.s.nodes(type="Rule")
@@ -132,7 +132,7 @@ def main() -> int:
     make_message(a, "describe")
     make_message(a, "report")
     for _ in range(4):
-        a.s.tick()
+        a.s.tick_graph_then_struct()
 
     describe_goals = goals_of_kind(a, "describe_scene")
     report_goals = goals_of_kind(a, "report_intent")
