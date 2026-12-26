@@ -167,14 +167,17 @@ def test_agent_authors_gate_and_rank_via_graph_composer():
     ag = _fresh_agent()
     ind = rf.induce_concern(ag, [["correct", "DIVERGENCE", "by", "CANDIDATE"]], name_hint="sc_authors")
     key = ind["capability_key"]
-    before = ag.inner.rule_count()
+    before = ag.inner.rule_names()
     g = rf.ground_concern(ag, [key])
-    after = ag.inner.rule_count()
+    after = ag.inner.rule_names()
 
     assert g.get("grounded") is True, g.get("wall")
     assert g.get("served_by") == "graph"
     assert g.get("path") == "compose_self_correct_rule"
-    assert after - before == 1, "exactly one Rule authored (the Program is not a Rule)"
+    # Cold dispatch installs the composer itself before it authors one gate.
+    # No additional slot is needed for the rank program.
+    assert "compose_self_correct_graph" not in before
+    assert after == before + ["compose_self_correct_graph", "self_correct_gate_" + key]
 
     gate = g["rule"]
     assert gate["name"] == "self_correct_gate_" + key
