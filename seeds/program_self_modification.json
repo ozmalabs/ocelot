@@ -1,6 +1,6 @@
 {
  "id": "program_self_modification",
- "version": "1.0.0",
+ "version": "1.1.0",
  "depends_on": [
   "program_synthesis",
   "metacognitive_learning",
@@ -191,6 +191,54 @@
    "edge_type": "proposes_rule_patch",
    "tgt": {
     "type": "RulePatch",
+    "var": "tgt"
+   }
+  },
+  {
+   "provenance": "program_self_modification:plan_work",
+   "src": {
+    "type": "SelfConcern",
+    "var": "src"
+   },
+   "edge_type": "requests_program_work",
+   "tgt": {
+    "type": "SystemTwoEscalation",
+    "var": "tgt"
+   }
+  },
+  {
+   "provenance": "program_self_modification:probe_work",
+   "src": {
+    "type": "ProgramGapMeasurement",
+    "var": "src"
+   },
+   "edge_type": "requests_program_work",
+   "tgt": {
+    "type": "SystemTwoEscalation",
+    "var": "tgt"
+   }
+  },
+  {
+   "provenance": "program_self_modification:plan_context",
+   "src": {
+    "type": "SystemTwoEscalation",
+    "var": "src"
+   },
+   "edge_type": "about_context",
+   "tgt": {
+    "type": "SelfConcern",
+    "var": "tgt"
+   }
+  },
+  {
+   "provenance": "program_self_modification:probe_context",
+   "src": {
+    "type": "SystemTwoEscalation",
+    "var": "src"
+   },
+   "edge_type": "about_context",
+   "tgt": {
+    "type": "ProgramGapMeasurement",
     "var": "tgt"
    }
   }
@@ -1173,6 +1221,344 @@
      "concern",
      "self_change_status",
      "consolidated"
+    ]
+   ]
+  },
+  {
+   "name": "psm_request_program_gap_planning",
+   "area": "program_self_modification",
+   "latency_class": "hard_realtime",
+   "batch": false,
+   "match": [
+    [
+     "agent",
+     "has_self_concern",
+     "concern"
+    ],
+    [
+     "agent",
+     "has_dual_process_policy",
+     "policy"
+    ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "policy"
+       },
+       "key": "enabled"
+      },
+      "b": {
+       "type": "Lit",
+       "value": 1
+      }
+     },
+     {
+      "type": "And",
+      "items": [
+       {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "concern"
+         },
+         "key": "status"
+        },
+        "b": {
+         "type": "Lit",
+         "value": "noted"
+        }
+       },
+       {
+        "type": "Or",
+        "items": [
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "concern"
+           },
+           "key": "kind"
+          },
+          "b": {
+           "type": "Lit",
+           "value": "code_write"
+          }
+         },
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "concern"
+           },
+           "key": "kind"
+          },
+          "b": {
+           "type": "Lit",
+           "value": "prog_read"
+          }
+         }
+        ]
+       },
+       {
+        "type": "Eq",
+        "a": {
+         "type": "Count",
+         "source": {
+          "type": "Neighbours",
+          "node": {
+           "type": "Var",
+           "name": "concern"
+          },
+          "edge_type": "has_program_self_change_plan"
+         }
+        },
+        "b": {
+         "type": "Lit",
+         "value": 0
+        }
+       }
+      ]
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Count",
+       "source": {
+        "type": "Neighbours",
+        "node": {
+         "type": "Var",
+         "name": "concern"
+        },
+        "edge_type": "requests_program_work"
+       }
+      },
+      "b": {
+       "type": "Lit",
+       "value": 0
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "add_node",
+     "wake",
+     "SystemTwoEscalation",
+     {
+      "status": "requested",
+      "reason": "program_gap_planning",
+      "parallel_contexts": 1,
+      "output_authority": 0,
+      "integer_native": 1
+     }
+    ],
+    [
+     "add_node",
+     "task",
+     "SystemTwoTaskSet",
+     {
+      "area": "program_self_modification",
+      "enabled": 1,
+      "integer_native": 1
+     }
+    ],
+    [
+     "add_edge",
+     "concern",
+     "requests_program_work",
+     "wake"
+    ],
+    [
+     "add_edge",
+     "wake",
+     "about_context",
+     "concern"
+    ],
+    [
+     "add_edge",
+     "wake",
+     "recruits_task_set",
+     "task"
+    ]
+   ]
+  },
+  {
+   "name": "psm_request_program_gap_measurement",
+   "area": "program_self_modification",
+   "latency_class": "hard_realtime",
+   "batch": false,
+   "match": [
+    [
+     "agent",
+     "has_self_concern",
+     "concern"
+    ],
+    [
+     "concern",
+     "requests_program_self_change_probe",
+     "request"
+    ],
+    [
+     "request",
+     "has_program_gap_measurement",
+     "measurement"
+    ],
+    [
+     "agent",
+     "has_dual_process_policy",
+     "policy"
+    ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "policy"
+       },
+       "key": "enabled"
+      },
+      "b": {
+       "type": "Lit",
+       "value": 1
+      }
+     },
+     {
+      "type": "And",
+      "items": [
+       {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "request"
+         },
+         "key": "status"
+        },
+        "b": {
+         "type": "Lit",
+         "value": "requested"
+        }
+       },
+       {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "measurement"
+         },
+         "key": "status"
+        },
+        "b": {
+         "type": "Lit",
+         "value": "observed"
+        }
+       },
+       {
+        "type": "Eq",
+        "a": {
+         "type": "Plus",
+         "items": [
+          {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "measurement"
+           },
+           "key": "materialized"
+          },
+          {
+           "type": "Lit",
+           "value": 0
+          }
+         ]
+        },
+        "b": {
+         "type": "Lit",
+         "value": 0
+        }
+       }
+      ]
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Count",
+       "source": {
+        "type": "Neighbours",
+        "node": {
+         "type": "Var",
+         "name": "measurement"
+        },
+        "edge_type": "requests_program_work"
+       }
+      },
+      "b": {
+       "type": "Lit",
+       "value": 0
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "add_node",
+     "wake",
+     "SystemTwoEscalation",
+     {
+      "status": "requested",
+      "reason": "program_gap_measurement",
+      "parallel_contexts": 1,
+      "output_authority": 0,
+      "integer_native": 1
+     }
+    ],
+    [
+     "add_node",
+     "task",
+     "SystemTwoTaskSet",
+     {
+      "area": "program_self_modification",
+      "enabled": 1,
+      "integer_native": 1
+     }
+    ],
+    [
+     "add_edge",
+     "measurement",
+     "requests_program_work",
+     "wake"
+    ],
+    [
+     "add_edge",
+     "wake",
+     "about_context",
+     "measurement"
+    ],
+    [
+     "add_edge",
+     "wake",
+     "recruits_task_set",
+     "task"
     ]
    ]
   }

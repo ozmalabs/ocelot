@@ -265,7 +265,41 @@ def consolidate_rule():
     }
 
 
+def request_work_rule(work, context, reason):
+    """Schedule the soft rule from its input, including a later measurement.
+
+    A plan cannot request its own first cycle. The request for synthesis
+    and diagnosis made by the plan is separate and has a different scope.
+    """
+    return {
+        "name": "psm_request_" + reason,
+        "area": "program_self_modification",
+        "latency_class": "hard_realtime",
+        "batch": False,
+        "match": [*work["match"], ["agent", "has_dual_process_policy", "policy"]],
+        "where": And(
+            Eq(A("policy", "enabled"), L(1)),
+            work["where"],
+            Eq(Count(Neighbours(context, "requests_program_work")), L(0)),
+        ),
+        "effects": [
+            ["add_node", "wake", "SystemTwoEscalation", {
+                "status": "requested", "reason": reason, "parallel_contexts": 1,
+                "output_authority": 0, "integer_native": 1,
+            }],
+            ["add_node", "task", "SystemTwoTaskSet", {
+                "area": work["area"], "enabled": 1, "integer_native": 1,
+            }],
+            ["add_edge", context, "requests_program_work", "wake"],
+            ["add_edge", "wake", "about_context", context],
+            ["add_edge", "wake", "recruits_task_set", "task"],
+        ],
+    }
+
+
 def manifest():
+    plan = open_plan_rule()
+    measurement = materialize_probe_rule()
     productions = (
         ("agent_episode", "Agent", "has_self_directed_learning_episode", "SelfDirectedLearningEpisode"),
         ("episode_plan", "SelfDirectedLearningEpisode", "has_self_directed_learning_plan", "LearningPlan"),
@@ -282,10 +316,14 @@ def manifest():
         ("request_probe", "SelfChangeProbeRequest", "materialized_as_fault_probe", "FaultProbe"),
         ("plan_change", "LearningPlan", "has_program_self_change", "SelfChange"),
         ("revision_patch", "LearningPlanRevision", "proposes_rule_patch", "RulePatch"),
+        ("plan_work", "SelfConcern", "requests_program_work", "SystemTwoEscalation"),
+        ("probe_work", "ProgramGapMeasurement", "requests_program_work", "SystemTwoEscalation"),
+        ("plan_context", "SystemTwoEscalation", "about_context", "SelfConcern"),
+        ("probe_context", "SystemTwoEscalation", "about_context", "ProgramGapMeasurement"),
     )
     return {
         "id": "program_self_modification",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "depends_on": [
             "program_synthesis", "metacognitive_learning",
             "self_change_reasoning", "cognitive_pareto", "dual_process_core",
@@ -299,8 +337,10 @@ def manifest():
         "nodes": [], "edges": [],
         "productions": [production(*row) for row in productions],
         "rules": [
-            open_plan_rule(), materialize_probe_rule(), bind_diagnosis_rule(),
+            plan, measurement, bind_diagnosis_rule(),
             revision_rule(), consolidate_rule(),
+            request_work_rule(plan, "concern", "program_gap_planning"),
+            request_work_rule(measurement, "measurement", "program_gap_measurement"),
         ],
     }
 
