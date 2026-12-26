@@ -13,7 +13,7 @@ from domains.repository_snapshot import read_commit
 
 from .fixtures import apply, apps, checkout, public, sources, write
 from .observe import DjangoChecks, GuestError
-from .select_cases import EXCLUDE, rows, select, sha
+from .select_cases import EXCLUDE, cohort, rows, sha
 
 BUDGET = 256
 TIMEOUT = 600
@@ -42,7 +42,10 @@ def sdk(repo):
 
 
 def pinned(parquet, cases):
-    subset, _ = select(rows(parquet))
+    data = rows(parquet)
+    subset, _ = cohort(data)
+    if cases and cases[0]["id"] != subset[0]["instance_id"]:
+        subset, _ = cohort(data, 10)
     if len(cases) != len(subset):
         raise ValueError("incorrect selection size")
     for case, row in zip(subset, cases, strict=True):
@@ -152,6 +155,8 @@ def run(args):
         private = pinned(args.parquet, cases)
     else:
         config.update(original_revision=BASELINE, original_sha256=sha(args.original.read_bytes()))
+        if mode == "ticket" and args.previous:
+            config["previous_sha256"] = sha(args.previous.read_bytes())
     args.output.mkdir(parents=True, exist_ok=True)
     if (args.output / "seal.json").exists():
         raise FileExistsError("already sealed")
@@ -177,6 +182,8 @@ def run(args):
                         record["suite_sha256"] = tests.suite_sha256
                 else:
                     record["runs"]["original"] = attempt(args.original, ticket, files, legacy=True)
+                    if mode == "ticket" and args.previous:
+                        record["runs"]["previous"] = attempt(args.previous, ticket, files)
                     record["runs"]["ticket"] = attempt(args.editor, ticket, files)
             write(path, record)
         record = json.loads(path.read_bytes())

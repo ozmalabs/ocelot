@@ -24,6 +24,10 @@ def test_selection_is_deterministic_and_separates_editor_visible_files(tmp_path,
     chosen, audit = select_cases.select(rows)
     assert select_cases.select(rows[::-1]) == (chosen, audit)
     assert len(chosen) == len(audit) == 10
+    next_cases, log = select_cases.cohort(rows, 10)
+    assert len(next_cases) == 10 and not any(case in chosen for case in next_cases)
+    assert sum(item["reason"] == "previous_cohort" for item in log) == 10
+    assert select_cases.cohort(rows[::-1], 10) == (next_cases, log)
     monkeypatch.setattr(select_cases, "rows", lambda _: rows)
     folder = tmp_path / "tickets"
     select_cases.prepare(None, folder)

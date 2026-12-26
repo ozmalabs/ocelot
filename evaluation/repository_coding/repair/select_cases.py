@@ -72,8 +72,19 @@ def select(data, count=10):
     return selected, screening
 
 
-def prepare(parquet, directory):
-    chosen, screening = select(rows(parquet))
+def cohort(data, offset=0):
+    if offset not in {0, 10}:
+        raise ValueError("only the initial and prespecified next ten are available")
+    ordered, screening = select(data, offset + 10)
+    prior = {row["instance_id"] for row in ordered[:offset]}
+    for row in screening:
+        if row["id"] in prior:
+            row["reason"] = "previous_cohort"
+    return ordered[offset:], screening
+
+
+def prepare(parquet, directory, offset=0):
+    chosen, screening = cohort(rows(parquet), offset)
     directory.mkdir(parents=True, exist_ok=False)
     public = []
     for row in chosen:
@@ -83,6 +94,8 @@ def prepare(parquet, directory):
         public.append({"id": identity, "base": row["base_commit"], "issue_sha256": sha(path.read_bytes())})
     manifest = dict(dataset_sha256=DATASET, order=ORDER, project=PROJECT,
                     cases=public, screening=screening)
+    if offset:
+        manifest["offset"] = offset
     (directory / "selection.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 
