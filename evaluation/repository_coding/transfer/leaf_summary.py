@@ -32,13 +32,13 @@ def compare(parent, candidate):
                 failed_after=[n for n, v in after.items() if not v], **grade.outcome(before, after, list(before)))
 
 
-def verify(repo, row, ticket, answer):
+def verify(repo, row, ticket, answer, plan=PLAN):
     test, = row["tests"]
     paths = [SDK_ROOT + LAYOUTS, SDK_ROOT + ESTIMATES, test]
     with tempfile.TemporaryDirectory() as folder:
         saved, proposal, verified = [Path(folder) / name for name in ("first", "proposal.json", "verified")]
         reply = method_checks.cli(repo, "--revision", row["parent"], "--ticket", ticket,
-                                  "--instructions-file", str(PLAN), "--save-session", saved, "--json")
+                                  "--instructions-file", str(plan), "--save-session", saved, "--json")
         require(reply["patch"] == answer["patch"] and reply["corpus_sha256"] == answer["corpus_sha256"],
                 "session did not reproduce the preview")
         original = sha(saved.read_bytes())

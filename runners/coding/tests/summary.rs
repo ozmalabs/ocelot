@@ -121,3 +121,60 @@ fn decline_when_projection_would_require_effects_or_uncertain_bindings() {
         deny(&ROUTE.replace(from, to));
     }
 }
+
+#[test]
+fn interval_summaries_need_one_range_an_independent_limit_and_a_matching_measure() {
+    let source = ROUTE
+        .replace("for index in range(0, total, step):\n            stops.add(index)",
+                 "if total:\n            stops.update(range(1, total // step))\n            stops.add(0)")
+        .replace("total - index", "total - index * step");
+    let plan = INSTRUCTION.replace("Summarize ", "Summarize intervals of ");
+    let first = ask(&source, &plan);
+    assert_eq!(first.status, "proposed", "{:?}", first.reason);
+    let revised = first.revisions[0].updated.as_ref().unwrap();
+    assert!(revised.contains("_stops_range = range(1, total // step)"));
+    assert!(revised.contains("if index not in _stops_range:"));
+    assert_eq!(ask(revised, &plan).status, "already_satisfied");
+    for (old, new) in [
+        ("range(1, total // step)", "range(1, total // step, 2)"),
+        ("range(1, total // step)", "range(total)"),
+        ("stops.add(0)", "stops.update(range(1, 3))"),
+        ("stops.add(0)", "stops.add(len(stops))"),
+        ("stops.add(0)", "stops.add(stops.add)"),
+        ("if total:", "for more in (1, 2):"),
+        ("if total:", "if not stops:"),
+        ("index * step", "index + step"),
+        ("total - index", "index - index"),
+        ("checks = 0", "_stops_range = 0\n    checks = 0"),
+        ("checks = 0", "type = next_type()\n    checks = 0"),
+    ] {
+        let rejected = ask(&source.replace(old, new), &plan);
+        assert_eq!(rejected.status, "needs_clarification", "{old} -> {new}");
+        assert!(rejected.patch.is_empty());
+    }
+}
+
+#[test]
+fn guard_stale_inputs_and_replaced_dataclass_decorators() {
+    for (a, b) in [
+        (
+            "from dataclasses import dataclass",
+            "from somewhere import dataclass",
+        ),
+        ("@dataclass", "dataclass = custom\n@dataclass"),
+        ("    orders: int", "    orders: ClassVar[int]"),
+        (
+            "base = capacity",
+            "base = capacity\n    capacity = adjusted()",
+        ),
+        ("step = base * 2", "step = base * 2\n        step += 1"),
+        ("base = capacity", "factor = capacity\n    base = factor"),
+    ] {
+        let mut candidate = ROUTE.replace(a, b);
+        if b.contains("factor") {
+            candidate =
+                candidate.replace("checks += load", "checks += load\n            factor = 0");
+        }
+        deny(&candidate);
+    }
+}

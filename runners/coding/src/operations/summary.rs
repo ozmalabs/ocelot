@@ -2,6 +2,7 @@
 //! record returned by its factory. The factory and field layout stay
 //! unchanged. Recompute on access so a detached copy needs no cache.
 mod inputs;
+mod interval;
 
 use super::{python, tail};
 use crate::{evidence::Evidence, sha, source::*};
@@ -21,12 +22,25 @@ fn plain(s: &Source<'_>, n: Node<'_>) -> bool {
     n.kind() == "identifier" && identifier(s.get(n)).is_ok()
 }
 
+fn dataclass_import(s: &Source<'_>, name: &str, before: usize) -> bool {
+    let mut defs =
+        nodes(s.root(), "identifier").filter(|n| s.get(*n) == name && tail::declares(*n));
+    let Some(id) = defs.next() else { return false };
+    defs.next().is_none()
+        && id.start_byte() < before
+        && id.parent().is_some_and(|p| p.kind() == "dotted_name")
+        && enclosing(id, "import_from_statement").is_some_and(|stmt| {
+            stmt.parent() == Some(s.root()) && s.is(stmt, "module_name", "dataclasses")
+        })
+}
+
 fn result_record<'a>(
     s: &'a Source<'_>,
     graph: &mut Evidence,
     factory: Node<'_>,
 ) -> Result<(Node<'a>, Fields)> {
     let ret = graph.one("direct record return", nodes(factory, "return_statement"))?;
+    s.check_reachable(ret)?;
     if ret.parent() != Some(field(factory, "body")?) || ret.named_child_count() != 1 {
         return Err("expected a single top-level record return".into());
     }
@@ -42,6 +56,7 @@ fn result_record<'a>(
     )?;
     let wrapper = record.parent().ok_or("expected a frozen record")?;
     if wrapper.kind() != "decorated_definition"
+        || !dataclass_import(s, "dataclass", wrapper.start_byte())
         || wrapper.parent() != Some(s.root())
         || wrapper.named_child_count() != 2
         || record.child_by_field_name("superclasses").is_some()
@@ -73,6 +88,7 @@ fn result_record<'a>(
         let key = s.get(left);
         let annotation = s.get(field(assignment, "type")?);
         if !plain(s, left)
+            || key.starts_with("__")
             || !names.insert(key)
             || ["ClassVar", "InitVar", "KW_ONLY"]
                 .iter()
@@ -82,6 +98,7 @@ fn result_record<'a>(
         }
         if let Some(default) = assignment.child_by_field_name("right") {
             if default.kind() == "call"
+                && dataclass_import(s, "field", wrapper.start_byte())
                 && s.is(default, "function", "field")
                 && children(field(default, "arguments")?).iter().any(|n| {
                     n.kind() == "keyword_argument"
@@ -133,7 +150,12 @@ fn indent(block: &str) -> String {
 }
 
 pub(super) fn add(s: &Source<'_>, g: &mut Evidence, args: &[&str]) -> Result<Vec<Edit>> {
-    let ["summarize", value, "over", set, "at", param, "from", seed, "as", count, "and", total, "in", owner] =
+    let (compact, args) = match args {
+        ["summarize", "intervals", "of", rest @ ..] => (true, rest),
+        ["summarize", rest @ ..] => (false, rest),
+        _ => return Err("expected a summary request".into()),
+    };
+    let [value, "over", set, "at", param, "from", seed, "as", count, "and", total, "in", owner] =
         args
     else {
         return Err("specify the value, selection, varying parameter, initial input, two properties and factory".into());
@@ -175,7 +197,7 @@ pub(super) fn add(s: &Source<'_>, g: &mut Evidence, args: &[&str]) -> Result<Vec
         "fresh set in the outer loop",
         body.iter().copied().filter(|n| assign_to(s, *n, set)),
     )?;
-    let (left, initial) = tail::assignment(create).ok_or("missing set initialization")?;
+    let (_, initial) = tail::assignment(create).ok_or("missing set initialization")?;
     let selector = create
         .next_named_sibling()
         .filter(|n| matches!(n.kind(), "for_statement" | "if_statement"))
@@ -184,7 +206,6 @@ pub(super) fn add(s: &Source<'_>, g: &mut Evidence, args: &[&str]) -> Result<Vec
         || selector.end_byte() > consume.start_byte()
         || s.indent(create)? != "        "
         || s.indent(selector)? != s.indent(create)?
-        || s.get(left) != *set
     {
         return Err("expected an empty set followed by a single selection".into());
     }
@@ -194,6 +215,11 @@ pub(super) fn add(s: &Source<'_>, g: &mut Evidence, args: &[&str]) -> Result<Vec
     )?;
     if step.start_byte() > create.start_byte()
         || !nodes(step, "identifier").any(|n| s.get(n) == *seed)
+        || nodes(outer, "identifier").any(|n| {
+            s.get(n) == *param
+                && tail::declares(n)
+                && !(step.start_byte() <= n.start_byte() && n.end_byte() <= step.end_byte())
+        })
     {
         return Err(format!(
             "expected {param} to depend on {seed} before the selection"
@@ -215,6 +241,7 @@ pub(super) fn add(s: &Source<'_>, g: &mut Evidence, args: &[&str]) -> Result<Vec
             return Err("intervening update before consuming the selection".into());
         }
     }
+    s.check_reachable(consume)?;
     let assignment = g.one(
         "per-item measurement",
         statements(field(consume, "body")?)
@@ -232,7 +259,20 @@ pub(super) fn add(s: &Source<'_>, g: &mut Evidence, args: &[&str]) -> Result<Vec
     let (aliases, derived) = reads.resolve(s, outer, &fields, param, seed)?;
     let mut lines = aliases.clone();
     lines.extend(derived);
-    let selection = &s.text[create.start_byte()..selector.end_byte()];
+    let (selection, reduction) = if compact {
+        interval::Reduction {
+            set,
+            parameter: param,
+            item: s.get(item),
+            value,
+        }
+        .render(s, g, create, selector, expr)?
+    } else {
+        (
+            s.text[create.start_byte()..selector.end_byte()].to_owned(),
+            format!("return tuple({} for {} in {set})", s.get(expr), s.get(item)),
+        )
+    };
     for (i, line) in selection.lines().enumerate() {
         lines.push(
             if i == 0 || line.is_empty() {
@@ -244,14 +284,24 @@ pub(super) fn add(s: &Source<'_>, g: &mut Evidence, args: &[&str]) -> Result<Vec
             .into(),
         );
     }
-    lines.push(format!(
-        "return tuple({} for {} in {set})",
-        s.get(expr),
-        s.get(item)
-    ));
-    let helper = format!("_{value}_values");
-    let generated=format!(
-        "\n\n    def {helper}(self):\n{}\n\n    @property\n    def {count}(self):\n        return len(self.{helper}())\n\n    @property\n    def {total}(self):\n        return sum(self.{helper}())",
+    lines.push(reduction);
+    let (helper, first, second) = if compact {
+        let name = format!("_{value}_totals");
+        (
+            name.clone(),
+            format!("self.{name}()[0]"),
+            format!("self.{name}()[1]"),
+        )
+    } else {
+        let name = format!("_{value}_values");
+        (
+            name.clone(),
+            format!("len(self.{name}())"),
+            format!("sum(self.{name}())"),
+        )
+    };
+    let generated = format!(
+        "\n\n    def {helper}(self):\n{}\n\n    @property\n    def {count}(self):\n        return {first}\n\n    @property\n    def {total}(self):\n        return {second}",
         indent(&lines.join("\n")));
     let class = s.get(record);
     let original = class.strip_suffix(&generated).unwrap_or(class);

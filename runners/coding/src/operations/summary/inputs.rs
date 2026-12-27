@@ -237,14 +237,17 @@ impl Reads {
             if seen.len() > 32 || name == "self" || self.written.contains(&name) {
                 return Err("ambiguous or excessive summary dependencies".into());
             }
+            if name != seed
+                && definitions.iter().any(|n| {
+                    s.get(*n) == name
+                        && n.start_byte() >= outer.start_byte()
+                        && n.end_byte() <= body.end_byte()
+                })
+            {
+                return Err(format!("input {name} changes in or after the loop"));
+            }
             if let Some(attribute) = fields.get(&name) {
-                if name == seed
-                    || definitions.iter().any(|n| {
-                        s.get(*n) == name
-                            && n.start_byte() >= outer.start_byte()
-                            && n.end_byte() <= body.end_byte()
-                    })
-                {
+                if name == seed {
                     return Err(format!("changing or ambiguous result field {name}"));
                 }
                 aliases.push(format!("{name} = self.{attribute}"));
@@ -276,6 +279,15 @@ impl Reads {
                     "no unique stored field or prior definition for {name}"
                 ));
             };
+            if body
+                .parent()
+                .and_then(|f| f.child_by_field_name("parameters"))
+                .is_some_and(|p| {
+                    nodes(p, "identifier").any(|n| s.get(n) == name && tail::declares(n))
+                })
+            {
+                return Err(format!("cannot recover an earlier parameter {name}"));
+            }
             let output = if name == seed { parameter } else { &name };
             let mut fresh = Self::default();
             let code = fresh.definition(s, **stmt, &name, output)?;
@@ -292,10 +304,15 @@ impl Reads {
             produced.insert(name.clone(), stmt.end_byte());
             derived.insert((stmt.start_byte(), output.to_owned()), code);
         }
-        if consumer
-            .iter()
-            .any(|(name, use_at)| produced.get(name).is_some_and(|at| at > use_at))
-        {
+        if consumer.iter().any(|(name, use_at)| {
+            produced.get(name).is_some_and(|at| at > use_at)
+                || fields.contains_key(name)
+                    && definitions.iter().any(|n| {
+                        s.get(*n) == name
+                            && n.start_byte() >= *use_at
+                            && n.end_byte() <= body.end_byte()
+                    })
+        }) {
             return Err("summary inputs must be available before use".into());
         }
         Ok((aliases, derived.into_values().collect()))
