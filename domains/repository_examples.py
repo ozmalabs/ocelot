@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 
-from .repository_checks import RUNNER, SnapshotChecks, sha
+from .repository_checks import RUNNER, SnapshotChecks, python_view, sha
 
 
 def encoded(value):
@@ -62,16 +62,17 @@ def validate(contract, sources):
 class ExampleChecks(SnapshotChecks):
     """Run labelled cases or collect requested outputs. Only Rust chooses inputs."""
 
-    def __init__(self, sources, contract, folder):
-        validate(contract, sources)
+    def __init__(self, sources, contract, folder, *, python_root="."):
+        local = python_view(sources, python_root)
+        validate(contract, local)
         data = encoded(contract)
         self._contract = data
         self.names = [f"example_{i}" for i in range(len(contract["examples"]))]
-        self.stage(folder, sources)
+        self.stage(folder, local)
         self.example_runner = folder / "examples.py"
         self.example_runner.write_bytes(RUNNER.with_name("ocelot_examples.py").read_bytes())
         suite = self.runner.read_bytes() + b"\0" + self.example_runner.read_bytes() + b"\0" + data
-        super().__init__(sources, suite, ())
+        super().__init__(sources, suite, (), python_root=python_root)
 
     @property
     def contract(self):
@@ -119,7 +120,7 @@ class ExampleChecks(SnapshotChecks):
 
 
 @contextmanager
-def example_checks(sources, contract):
+def example_checks(sources, contract, *, python_root="."):
     """Explicit execution for trusted examples only. The source is read-only."""
     with tempfile.TemporaryDirectory(prefix="ocelot-examples-") as folder:
-        yield ExampleChecks(sources, contract, Path(folder))
+        yield ExampleChecks(sources, contract, Path(folder), python_root=python_root)

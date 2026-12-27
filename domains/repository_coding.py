@@ -85,6 +85,8 @@ def _repair(engine, ticket, sources, *, checks, budget, timeout, transfer=None):
     if checks is not None:
         request["checks"] = {"suite_sha256": checks.suite_sha256, "budget": budget,
                              "protected": list(checks.protected)}
+        if getattr(checks, "python_root", ".") != ".":
+            request["checks"]["python_root"] = checks.python_root
         if getattr(checks, "screen", None):
             request["checks"]["screen"] = list(checks.screen)
         if getattr(checks, "examples", None) is not None:
@@ -298,21 +300,28 @@ def read_clarification(world, request_id: int):
     return request, attrs
 
 
-def check_example_inputs(world, request, checks):
-    """Verify the caller supplied the saved labels before running a new application."""
+def check_repair_inputs(world, request, checks):
+    """Bind a clarification to its saved import location and any labelled examples."""
     graph = world.inner
     contracts = list(graph.neighbours(request, "tests_behavior"))
     questions = list(graph.neighbours(request, "asks_about"))
-    if not contracts and not questions:
-        return
-    from .repository_checks import sha
-    from .repository_examples import ExampleChecks, encoded
+    goals = list(graph.neighbours(request, "diagnoses"))
 
     def bound(ids, kind, relation):
         if (len(ids) != 1 or world.s.node(ids[0])["type"] != kind
                 or list(graph.in_neighbours(ids[0], relation)) != [request]):
-            raise ValueError("invalid saved example evidence")
+            raise ValueError("invalid saved repair evidence")
         return world.s.node(ids[0])["attrs"]
+
+    if goals or contracts or questions:
+        goal = bound(goals, "CodeRepairGoal", "diagnoses")
+        if ("python_root" in goal or contracts or questions) and (
+                goal.get("python_root", ".") != getattr(checks, "python_root", ".")):
+            raise ValueError("keep the original Python import root for this repair")
+    if not contracts and not questions:
+        return
+    from .repository_checks import sha
+    from .repository_examples import ExampleChecks, encoded
 
     if not isinstance(checks, ExampleChecks):
         raise ValueError("supply the original trusted examples with any new labels")

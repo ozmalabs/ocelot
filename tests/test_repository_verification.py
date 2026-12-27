@@ -8,8 +8,8 @@ import subprocess
 import pytest
 
 from domains import repository_coding as coding
-from domains.repository_checks import UnittestChecks, verify_proposal
-from domains.repository_examples import ExampleChecks
+from domains.repository_checks import UnittestChecks, corpus_id, unittest_checks, verify_proposal
+from domains.repository_examples import ExampleChecks, example_checks
 from scripts import ocelot_code as cli
 
 native = pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build runners/coding")
@@ -31,13 +31,76 @@ class Limit(unittest.TestCase):
 """
 
 
-def commit(repo):
+def commit(repo, path="limit.py"):
     repo.mkdir()
-    (repo / "limit.py").write_text("def accepts(x, y):\n    return x < y\n")
-    for cmd in (["init", "-q"], ["add", "limit.py"],
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    (repo / path).write_text("def accepts(x, y):\n    return x < y\n")
+    for cmd in (["init", "-q"], ["add", path],
                 ["-c", "user.name=Tester", "-c", "user.email=example@example.invalid",
                  "-c", "commit.gpgsign=false", "commit", "-qm", "parent"]):
         subprocess.run(["git", "-C", repo, *cmd], check=True)
+
+
+@native
+@guest
+def test_repair_cli_roots_imports_at_package_and_keeps_the_git_path(tmp_path, capsys):
+    repo = tmp_path / "source"
+    path = "packages/core/src/limit.py"
+    commit(repo, path)
+    external = tmp_path / "review.py"
+    external.write_text(CHECKS)
+    (repo / path).write_text("raise AssertionError('uncommitted')\n")
+    assert cli.main(["--root", str(repo), "--python-root", "packages/core/src", "--file", path,
+                     "--repair", "--ticket", "Keep the upper limit inclusive", "--json",
+                     "--repair-test-file", str(external), "--repair-test", "review.Limit.test_edge",
+                     "--repair-control", "review.Limit.test_lower",
+                     "--repair-control", "review.Limit.test_higher"]) == 0
+    reply = json.loads(capsys.readouterr().out)
+    assert reply["public_checks"] == "improved_twice" and reply["files"] == 1
+    assert reply["revisions"][0]["path"] == path
+    assert (repo / path).read_text() == "raise AssertionError('uncommitted')\n"
+
+
+@native
+@guest
+def test_nested_unit_checks_keep_git_paths_and_protect_the_selected_test(tmp_path):
+    text = "def accepts(x, y):\n    return x < y\n"
+    sources = {"src/limit.py": text, "src/checks.py": CHECKS, "src/docs.js": "void 0;",
+               "src2/limit.py": text, "src2/checks.py": CHECKS, "limit.py": text}
+    names = ["checks.Limit.test_" + k for k in ("edge", "lower", "higher")]
+    with unittest_checks(sources, names[:1], controls=names[1:], python_root="src") as checks:
+        assert {p.name for p in checks.root.iterdir()} == {"limit.py", "checks.py"}
+        assert checks.protected == ("src/checks.py",)
+        parent = checks.run(None)
+        assert {trace["path"] for trace in parent["traces"]} == {"src/checks.py", "src/limit.py"}
+        with pytest.raises(ValueError, match="outside"):
+            checks.command({"path": "src2/limit.py", "updated": text})
+        reply = coding.repair("Keep the upper limit inclusive", sources, checks=checks)
+        assert reply["public_checks"] == "improved_twice"
+        assert reply["revisions"][0]["path"] == "src/limit.py"
+        assert reply["corpus_sha256"] == corpus_id(sources) and reply["files"] == len(sources)
+        assert all(m["path"].startswith("src/") for m in reply["leads"])
+        suite = checks.suite_sha256
+    with unittest_checks(sources, names, python_root="src2") as other:
+        assert suite != other.suite_sha256
+    # An external test belongs to the observer. Its basename can occur
+    # outside the import root without shadowing a staged module.
+    extra = tmp_path / "extra.py"
+    extra.write_text(CHECKS)
+    with unittest_checks({**sources, "extra.py": "pass"}, ["extra.Limit.test_edge"],
+                         test_files=[extra], python_root="src") as checks:
+        assert {t["path"] for t in checks.run(None)["traces"]} == {"src/limit.py"}
+
+
+@pytest.mark.parametrize("root", ["..", "src/../src", "src//pkg", "src/", "/src", ".GIT", "", "absent"])
+def test_repair_rejects_invalid_or_empty_package_locations(root):
+    sources = {"src/limit.py": "def f(): return 1", "src/review.py": CHECKS}
+    with pytest.raises(ValueError, match="import root"), unittest_checks(
+            sources, ["review.Limit.test_edge"], python_root=root):
+        pytest.fail("invalid import location")
+    with pytest.raises(ValueError, match="import root"), example_checks(
+            sources, {"function": "limit.f", "examples": [{"args": [], "expected": 1}]}, python_root=root):
+        pytest.fail("invalid import location")
 
 
 @native

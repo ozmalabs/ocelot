@@ -63,13 +63,16 @@ fn identifiers(name: &str) -> bool {
 }
 
 impl Contract {
-    pub(super) fn validate(&self, ctx: &Context<'_>) -> Result<()> {
+    pub(super) fn validate(&self, ctx: &Context<'_>, prefix: &str) -> Result<()> {
         let (module, _) = self
             .function
             .rsplit_once('.')
             .ok_or("expected module.function")?;
         let module = module.replace('.', "/");
-        let files = [format!("{module}.py"), format!("{module}/__init__.py")];
+        let files = [
+            format!("{prefix}{module}.py"),
+            format!("{prefix}{module}/__init__.py"),
+        ];
         if self.function.len() > 255
             || !identifiers(&self.function)
             || files

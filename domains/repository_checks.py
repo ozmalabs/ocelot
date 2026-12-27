@@ -30,6 +30,26 @@ def corpus_id(sources):
     return digest.hexdigest()
 
 
+def _python_prefix(python_root):
+    if python_root == ".":
+        return ""
+    if (not isinstance(python_root, str) or not re.fullmatch(r"[a-zA-Z0-9_./+-]{1,512}", python_root)
+            or any(p.lower() in ("", ".", "..", ".git", ".ozagia") for p in python_root.split("/"))):
+        raise ValueError("supply a relative Python import root")
+    return python_root + "/"
+
+
+def python_view(sources, python_root):
+    """Keep the supplied Git inventory separate from the importable Python files."""
+    prefix = _python_prefix(python_root)
+    if not prefix:
+        return sources
+    files = {k[len(prefix):]: v for k, v in sources.items() if k.startswith(prefix) and k.endswith(".py")}
+    if not files:
+        raise ValueError("no Python sources within the import root")
+    return files
+
+
 def observed_lines(sources, traces):
     # CPython 3.10 can emit a virtual line 1 on importing an empty
     # module. It is not a statement. Leave all other validation to Rust.
@@ -114,6 +134,13 @@ class SnapshotChecks(Observer):
     """Materialize Python sources once and overlay a single measured revision."""
     extra = frozenset()
 
+    def __init__(self, sources, suite, protected, *, python_root="."):
+        self.python_root = python_root
+        self.prefix = _python_prefix(python_root)
+        if self.prefix:
+            suite += b"\0python_root\0" + self.prefix.encode()
+        super().__init__(sources, suite, [self.prefix + path for path in protected])
+
     def stage(self, folder, sources):
         self.folder = folder
         self.root = folder / "src"
@@ -133,9 +160,12 @@ class SnapshotChecks(Observer):
     def command(self, revision):
         overlay = None
         if revision is not None:
+            path = revision["path"]
+            if not path.startswith(self.prefix) or not path.endswith(".py"):
+                raise ValueError("revision outside the Python import root")
             file = self.folder / "overlay.py"
             file.write_bytes(revision["updated"].encode())
-            overlay = file, revision["path"]
+            overlay = file, path[len(self.prefix):]
         return isolated(self.root, overlay)
 
     def guest(self, command, revision):
@@ -155,20 +185,22 @@ class SnapshotChecks(Observer):
                 return data
             # Only repository files participate in localization. Separate
             # test modules are never sent to the editor as source or sites.
-            traces = (t for t in data["traces"] if t["path"] not in self.extra)
+            traces = ({**t, "path": self.prefix + t["path"]} for t in data["traces"]
+                      if t["path"] not in self.extra)
             data["traces"] = observed_lines(self._sources, traces)
             return data
 
 
 class UnittestChecks(SnapshotChecks):
-    def __init__(self, sources, names, folder, *, test_files=(), controls=()):
+    def __init__(self, sources, names, folder, *, test_files=(), controls=(), python_root="."):
         self.screen = list(names) if controls else []
         if controls and not self.screen:
             raise ValueError("controls need at least one initial method")
         names = [*names, *controls]
         if not 1 <= len(names) <= 128 or len(set(names)) != len(names):
             raise ValueError("supply 1–128 distinct unittest method IDs")
-        added = _test_files(sources, names, test_files)
+        local = python_view(sources, python_root)
+        added = _test_files(local, names, test_files)
         self.extra = frozenset(added)
         protected = set()
         for name in names:
@@ -177,16 +209,16 @@ class UnittestChecks(SnapshotChecks):
             module = name.rsplit(".", 2)[0].replace(".", "/")
             if module + ".py" in added:
                 continue
-            paths = {module + ".py", module + "/__init__.py"} & sources.keys()
+            paths = {module + ".py", module + "/__init__.py"} & local.keys()
             if len(paths) != 1:
                 raise ValueError("each test must identify one supplied Python module")
             protected.update(paths)
         self.names = list(names)
-        self.stage(folder, {**sources, **added})
+        self.stage(folder, {**local, **added})
         suite = self.runner.read_bytes() + json.dumps(self.names).encode()
         if added:
             suite += b"\0" + corpus_id(added).encode()
-        super().__init__(sources, suite, sorted(protected))
+        super().__init__(sources, suite, sorted(protected), python_root=python_root)
 
     def run(self, revision):
         return self.measure(revision, trace=revision is None)
@@ -211,10 +243,11 @@ class UnittestChecks(SnapshotChecks):
 
 
 @contextmanager
-def unittest_checks(sources, methods, *, test_files=(), controls=()):
+def unittest_checks(sources, methods, *, test_files=(), controls=(), python_root="."):
     """Materialize only the supplied Python files. Destroy them after the trial."""
     with tempfile.TemporaryDirectory(prefix="ocelot-tests-") as folder:
-        yield UnittestChecks(sources, methods, Path(folder), test_files=test_files, controls=controls)
+        yield UnittestChecks(sources, methods, Path(folder), test_files=test_files, controls=controls,
+                             python_root=python_root)
 
 
 def verify_proposal(world, request_id, answer, sources, methods=(), *, test_files=(), python_root=".",
@@ -223,10 +256,7 @@ def verify_proposal(world, request_id, answer, sources, methods=(), *, test_file
     from .repository_coding import reviewed_revisions
 
     updates = reviewed_revisions(world, request_id, answer, sources)
-    if python_root != "." and (not re.fullmatch(r"[a-zA-Z0-9_./+-]{1,512}", python_root)
-                               or any(p in ("", ".", "..") for p in python_root.split("/"))):
-        raise ValueError("supply a relative Python import root")
-    prefix = "" if python_root == "." else python_root + "/"
+    prefix = _python_prefix(python_root)
     if any(not k.startswith(prefix) or not k.endswith(".py") for k in updates):
         raise ValueError("all proposed revisions must be Python files within the import root")
     before = {k[len(prefix):]: v for k, v in sources.items() if k.startswith(prefix) and k.endswith(".py")}

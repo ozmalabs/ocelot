@@ -2137,3 +2137,56 @@ fn unsupported_parameter_scopes_never_become_reusable_return_patterns() {
         assert_eq!(count(&result, "CodeRepairPattern"), 0, "{prefix}");
     }
 }
+
+#[test]
+fn package_search_keeps_the_full_inventory_and_rejects_outside_traces() {
+    let scoped = |root: &str, other: &str| -> Repair {
+        serde_json::from_value(json!({
+            "ticket":"Keep the upper limit inclusive",
+            "sources":[
+                {"path":"lib.py","text":other},
+                {"path":"src/app/lib.py","text":CODE},
+                {"path":"src/application/lib.py","text":CODE}
+            ],
+            "checks":{"suite_sha256":"a".repeat(64),"budget":16,"python_root":root}
+        }))
+        .unwrap()
+    };
+    for bad in [
+        "..",
+        "",
+        "src/../src",
+        "src/",
+        "/src",
+        "src//app",
+        "absent",
+        ".git",
+    ] {
+        assert!(repair(scoped(bad, CODE), |_| panic!("ran out of scope")).is_err());
+    }
+    let mut seen = Vec::new();
+    for outside in [CODE, "pass\n"] {
+        let result = repair(scoped("src/app", outside), |p| {
+            let mut r = baseline(p, 2);
+            for row in &mut r.traces {
+                row.path = "src/app/lib.py".to_owned();
+            }
+            if let Some(revision) = &p.revision {
+                assert_eq!(revision.path, "src/app/lib.py");
+                if revision.updated.as_ref().unwrap().contains("age <= upper") {
+                    success(&mut r);
+                }
+            }
+            Ok(r)
+        })
+        .unwrap();
+        assert_eq!(result.files, 3);
+        assert_eq!(result.public_checks, "improved_twice");
+        assert!(result.proposal.patch.contains("+++ b/src/app/lib.py"));
+        seen.push(result.corpus_sha256);
+    }
+    assert_ne!(seen[0], seen[1]);
+    let outside = repair(scoped("src/app", CODE), |p| Ok(baseline(p, 2))).unwrap();
+    assert!(refused(&outside).contains("supplied source"));
+    assert_eq!(outside.trials, 0);
+}

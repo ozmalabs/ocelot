@@ -9,6 +9,7 @@ import subprocess
 import pytest
 
 from domains import repository_coding as coding
+from domains.repository_checks import corpus_id
 from domains.repository_examples import ExampleChecks, example_checks, validate
 from scripts import ocelot_code as cli
 
@@ -94,10 +95,17 @@ def test_json_types_are_strict_and_non_json_return_is_a_failure():
 
 @guest
 @native
-def test_saved_question_can_be_answered_after_restart(tmp_path, capsys):
+@pytest.mark.parametrize("root", [".", "client/python"])
+def test_saved_question_can_be_answered_after_restart(tmp_path, capsys, root):
     src = tmp_path / "checkout"
     src.mkdir()
-    (src / "shop.py").write_text(SOURCE["shop.py"])
+    target = src / root / "shop.py"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(SOURCE["shop.py"])
+    files = {target.relative_to(src).as_posix(): SOURCE["shop.py"]}
+    if root != ".":
+        (src / "shop.py").write_text(SOURCE["shop.py"])
+        files.update(SOURCE)
     for command in (["init", "-q"], ["add", "."], ["-c", "user.name=Example", "-c",
                     "user.email=example@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "parent"]):
         subprocess.run(["git", "-C", src, *command], check=True)
@@ -105,18 +113,25 @@ def test_saved_question_can_be_answered_after_restart(tmp_path, capsys):
     config.write_text(json.dumps(dict(BASE, questions=[[2, 3]])))
     state = tmp_path / "state"
     args = ["--root", str(src), "--repair", "--repair-examples", str(config), "--json"]
-    assert cli.main([*args, "--ticket", TICKET, "--save-session", str(state), "--explain"]) == 2
+    scoped = [*args, "--python-root", root]
+    assert cli.main([*scoped, "--ticket", TICKET, "--save-session", str(state), "--explain"]) == 2
     initial = state.read_bytes()
     out = capsys.readouterr()
     assert "repeat_contrast" in out.err
     first = json.loads(out.out)
     assert first["question"]["args"] == [2, 3]
+    assert first["corpus_sha256"] == corpus_id(files)
     config.write_text(json.dumps(dict(BASE, examples=[*LABELS, {"args": [2, 3], "expected": True}])))
-    assert cli.main([*args, "--load-session", str(state), "--clarify", str(first["request_id"]),
+    if root != ".":
+        with pytest.raises(SystemExit):
+            cli.main([*args, "--load-session", str(state), "--clarify", str(first["request_id"])])
+        assert "keep the original Python import root" in capsys.readouterr().err
+    assert cli.main([*scoped, "--load-session", str(state), "--clarify", str(first["request_id"]),
                      "--save-session", str(tmp_path / "new")]) == 0
     second = json.loads(capsys.readouterr().out)
     assert first["request_id"] == second["clarifies"]
     assert first["corpus_sha256"] == second["corpus_sha256"]
+    assert second["revisions"][0]["path"] == target.relative_to(src).as_posix()
     assert second["public_checks"] == "improved_twice" and "count <= supply" in second["patch"]
     assert state.read_bytes() == initial
     assert not subprocess.check_output(["git", "-C", src, "status", "--porcelain"])
