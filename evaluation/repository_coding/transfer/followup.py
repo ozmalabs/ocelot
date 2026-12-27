@@ -12,7 +12,7 @@ PRIOR = Path(__file__).resolve().parents[2] / "reports/ocelot_transfer_20261227/
 BASELINE = "031edfe7b469504ccbaa08b7e82999616165f5b7"
 CURRENT = "a3572c9c61097a7f7fe6fff59c9b922db9c798de"
 # Pin the repeatable preflight before running either editor.
-SELECTION = None
+SELECTION = "9319eda7dcf68f6047cd2791fa05bc49f4a8a257aad21364536f93b0c7d5840c"
 
 
 def previous():
