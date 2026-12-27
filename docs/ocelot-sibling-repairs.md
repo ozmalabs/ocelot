@@ -189,3 +189,45 @@ hundreds of alternatives, with no candidate for the required literal.
    examples, conflicting records, missing context, an unreached
    comparison, new positive and negative reports and fresh review.
    Keep the first scores fixed.
+
+## Development results on report fields
+
+[Try a repair from two Git revisions](ocelot-coding-ability.md#compare-a-failing-record-with-a-trusted-test).
+Each request used the original subject and import root, the same test
+file and all 246 original files. `--tests-at` separates the selected
+flat test from the parent. `--repair-records` gives the editor read access
+to that file. These are additional instructions. We picked this mode
+and built the operation after seeing the failures. All eight first
+answers above remain closed.
+
+| OzmaOS change | Failed before | Trials | Passing on repeat | Original passes preserved | Production match |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `3f493b0b` marker prefix | 25 | 2 | 46/46 | 21 | Exact |
+| `ffebf8fd` status | 26 | 2 | 46/46 | 20 | Exact |
+| `66e24f1a` multiple edits | 34 | 0 | No proposal | Unmeasured | No |
+
+The two repairs are consecutive revisions of **one validator**.
+They share the same rejection line and fixture structure. In both,
+six failing traces reached the exception. The last reached comparison
+in each trace matched the only differing field. Nine other fields
+agreed. The editor changed a single quoted token. Each proposal passed
+a complete candidate run and confirmation. The [replay program](../evaluation/repository_coding/transfer/record_checks.py)
+then applied the diff in a disposable directory, compared the result
+to the historical file and verified the saved proposal in a fresh
+process. The [record](../evaluation/reports/ocelot_transfer_20261227/history/records.json)
+retains the matches, tests, and withholding reason.
+
+Five extra methods per proposal were hidden from search. They used the
+upstream report builder and were written after inspection. A variation
+with a different process number failed on the original and passed on
+the edit. The validator still rejected a missing field, a suffix,
+a list in place of the string and a changed store revision. A separate
+check confirmed rejection of the former value. The status example
+already exercised that rejection in an upstream subtest.
+
+The graph records the test digest and evidence for each match. When
+the fixture contains competing full records, the condition shares its
+line with another term, or a failed trace continues past the suspected
+field, the editor has insufficient evidence for that match. It can
+still be misled by a coincidental example or incomplete tests. Review
+the proposed contract before using the patch.

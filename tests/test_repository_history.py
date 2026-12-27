@@ -93,3 +93,53 @@ def test_execution_failures_remain_in_the_denominator(monkeypatch, exc, status):
     monkeypatch.setattr(runs.coding, "_repair", fail)
     item = runs.attempt(None, "request", {}, None)
     assert item["status"] == status and runs.summary(item)["patch_sha256"] is None
+
+
+def test_first_answers_remain_separate_from_record_replays():
+    import json
+
+    from evaluation.repository_coding.transfer import record_checks as checks, sibling_runs as runs
+
+    root = history.ROOT / "evaluation/reports/ocelot_transfer_20261227/history"
+    selection = root / "selection.json"
+    rows = {r["id"]: r for r in runs.cases(selection)}
+    first = json.loads((root / "first.json").read_bytes())
+    grades = json.loads((root / "grade.json").read_bytes())
+    replay = json.loads((root / "records.json").read_bytes())
+    assert history.sha(selection.read_bytes()) == checks.SELECTION
+    assert all(r["selection_sha256"] == checks.SELECTION for r in (first, grades, replay))
+    assert history.sha((root / "first.json").read_bytes()) == grades["submission_sha256"]
+    assert first["engine_sha256"] == grades["engine_sha256"]
+    assert rows.keys() == first["entries"].keys() == grades["scores"].keys()
+    assert len(rows) == 8 and sum(r["methods"] for r in rows.values()) == 283
+    assert sum(r["failures"] for r in rows.values()) == 91
+    for mode, found in [("subject", 4), ("files", 6)]:
+        results = [g[mode] for g in grades["scores"].values()]
+        assert all(r["status"] == "needs_clarification" and r["patch_sha256"] is None for r in results)
+        assert sum(bool(r["rank"]) for r in results) == found
+        assert sum(r["trials"] for r in results) == (217 if mode == "files" else 0)
+    assert replay["inspected"] is True and replay["budget"] == first["budget"] == 32
+    assert [r["id"] for r in replay["cases"]] == [k for k, v in rows.items() if v["project"] == "ozmaos"]
+    for case in replay["cases"]:
+        key = case["id"][:8]
+        original = rows[case["id"]]
+        assert int(case["runs"][0]["failed"]) == original["failures"]
+        if key not in checks.CHANGES:
+            assert key == "66e24f1a" and case["status"] == "needs_clarification"
+            assert case["trials"] == 0 and case["patch_sha256"] is None
+            continue
+        assert case["trials"] == 2 and case["matches"]
+        assert case["production_sha256"] == original["reference_sha256"]
+        assert [r["phase"] for r in case["runs"]] == ["parent", "candidate", "confirmation"]
+        assert all(r["passed"] == "46" and r["failed"] == "0" for r in case["runs"][1:])
+        assert case["verification"]["fixed"] == original["failures"]
+        assert case["verification"]["preserved"] == original["methods"] - original["failures"]
+        assert case["verification"]["unseen"] == 0 and case["verification"]["all_passed"]
+        assert len(case["proof"]["agreements"].split(",")) == 9
+        field, previous = checks.CHANGES[key]
+        assert case["proof"]["field"] == field
+        extra = case["extra"]
+        assert extra["test_sha256"] == history.sha(checks.REVIEW.format(field=field, previous=previous).encode())
+        assert extra["previous_rejected"] and extra["previous_already_tested"] == (key == "ffebf8fd")
+        assert extra["variations"]["all_passed"] and extra["variations"]["unseen"] == 5
+        assert extra["variations"]["fixed"] == 1 and extra["variations"]["preserved"] == 4

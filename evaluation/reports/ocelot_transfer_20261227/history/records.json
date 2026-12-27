@@ -1,0 +1,148 @@
+{
+  "budget": 32,
+  "cases": [
+    {
+      "extra": {
+        "previous_already_tested": false,
+        "previous_rejected": true,
+        "test_sha256": "be093b43493d0ab751b8be4d1bf61e6a482fb2c31d3f0d09c44dfd13ed6a964a",
+        "variations": {
+          "all_passed": true,
+          "fixed": 1,
+          "outcomes_sha256": "02064fbde1d8b8b0c9ec31ce5f16a76cc1c40fe95b7472ffed2045ea534cde97",
+          "preserved": 4,
+          "public_failures": 0,
+          "regressed": 0,
+          "unresolved": 0,
+          "unseen": 5
+        }
+      },
+      "id": "3f493b0b98fe2fe43ef3007046b9d6304da461b8",
+      "matches": true,
+      "patch_sha256": "437a58b5a752c9def81b3c4411fc8beb1d2d14ad278ac0a89460a810084c06a7",
+      "production_sha256": "d7abaa85f5698543b208e47e9d5a08fcbccdb9676d7ed39408798f3f6b1e2b8c",
+      "proof": {
+        "agreements": "submit_store_revision,submit_workload_revision,process_limit_exit_marker,observed,failure,error,stop_workload_revision,stop_store_revision,restored_active_process_limit",
+        "example": "test_validate_windows_service_scm_report.py",
+        "failures": "6",
+        "field": "configured_readback_marker",
+        "line": "73",
+        "receiver": "resource_limits",
+        "rejection": "463"
+      },
+      "runs": [
+        {
+          "failed": "25",
+          "passed": "21",
+          "phase": "parent",
+          "status": "baseline"
+        },
+        {
+          "failed": "0",
+          "passed": "46",
+          "phase": "candidate",
+          "status": "improved"
+        },
+        {
+          "failed": "0",
+          "passed": "46",
+          "phase": "confirmation",
+          "status": "improved"
+        }
+      ],
+      "status": "proposed",
+      "trials": 2,
+      "verification": {
+        "all_passed": true,
+        "fixed": 25,
+        "outcomes_sha256": "1676915a3aa98ee9f815f8c2149dd8688cc2545a97960f97667d30692573bcf2",
+        "preserved": 21,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 0
+      }
+    },
+    {
+      "extra": {
+        "previous_already_tested": true,
+        "previous_rejected": true,
+        "test_sha256": "031a241f70d083ee7de4d3d533bad19da0556d390b23ceb7127eb937740f3677",
+        "variations": {
+          "all_passed": true,
+          "fixed": 1,
+          "outcomes_sha256": "02064fbde1d8b8b0c9ec31ce5f16a76cc1c40fe95b7472ffed2045ea534cde97",
+          "preserved": 4,
+          "public_failures": 0,
+          "regressed": 0,
+          "unresolved": 0,
+          "unseen": 5
+        }
+      },
+      "id": "ffebf8fd7358971206b170fd7b58da361f343bbf",
+      "matches": true,
+      "patch_sha256": "f6beef4585aca41cae630d376a5af5b5808c7ec73560de6f8b9a300e2f1f5e0d",
+      "production_sha256": "5cbf8fa2f3c959e6fd0af7c28633ee4e9d110975f984fa8eaed29d6f8cfd3b63",
+      "proof": {
+        "agreements": "submit_store_revision,submit_workload_revision,configured_readback_marker,process_limit_exit_marker,failure,error,stop_workload_revision,stop_store_revision,restored_active_process_limit",
+        "example": "test_validate_windows_service_scm_report.py",
+        "failures": "6",
+        "field": "observed",
+        "line": "73",
+        "receiver": "resource_limits",
+        "rejection": "463"
+      },
+      "runs": [
+        {
+          "failed": "26",
+          "passed": "20",
+          "phase": "parent",
+          "status": "baseline"
+        },
+        {
+          "failed": "0",
+          "passed": "46",
+          "phase": "candidate",
+          "status": "improved"
+        },
+        {
+          "failed": "0",
+          "passed": "46",
+          "phase": "confirmation",
+          "status": "improved"
+        }
+      ],
+      "status": "proposed",
+      "trials": 2,
+      "verification": {
+        "all_passed": true,
+        "fixed": 26,
+        "outcomes_sha256": "1676915a3aa98ee9f815f8c2149dd8688cc2545a97960f97667d30692573bcf2",
+        "preserved": 20,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 0
+      }
+    },
+    {
+      "id": "66e24f1a1ea1615286373a99a745baf636a71467",
+      "patch_sha256": null,
+      "reason": "expected one failed comparison with a single differing example field and two matching fields",
+      "runs": [
+        {
+          "failed": "34",
+          "passed": "24",
+          "phase": "parent",
+          "status": "baseline"
+        }
+      ],
+      "status": "needs_clarification",
+      "trials": 0
+    }
+  ],
+  "engine_sha256": "27a223fd0f3b223e1985ee0044d323209c720cd5375f59021f3f4648c414de9b",
+  "inspected": true,
+  "schema": "ocelot.sibling_history.records.v1",
+  "selection_sha256": "2d32873f59d2e1075c1f4980661eef22d9a4c0f40a6bef6b952404659108b42c"
+}

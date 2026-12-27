@@ -528,3 +528,25 @@ assessment tool](sibling_runs.py) checks the selected input and observer
 hashes, preserves the first answers, and rejects mismatched private
 files. The grader reads stored responses before opening the references.
 It never asks the editor for a replacement answer.
+
+### Recheck record edits
+
+The three inspected OzmaOS cases use the pinned original test files.
+Build the current native editor and substrate first. Run from Ocelot
+with trusted OzmaOS history, CPython and bubblewrap available. Use the
+same observer version as the [selection](../../reports/ocelot_transfer_20261227/history/selection.json).
+The program checks input identities and compares candidate bytes after
+applying each diff. It adds fresh report variations only at review.
+
+```bash
+out=$(mktemp -d)
+python -m evaluation.repository_coding.transfer.record_checks \
+  --siblings .. \
+  --selection evaluation/reports/ocelot_transfer_20261227/history/selection.json \
+  --output "$out/records.json"
+```
+
+The [development report](../../reports/ocelot_transfer_20261227/history/records.json)
+keeps the previous-value check separate from five extra variations.
+The editor hash can change on rebuild. Keep these replays separate
+from the initial [assessment](../../reports/ocelot_transfer_20261227/history/grade.json).
