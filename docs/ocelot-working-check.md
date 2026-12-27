@@ -113,6 +113,10 @@ below exclude the supplied edit and any further guidance.
 | Earlier review, 38 | 5 → 4 | 2 → 2 | 0 → 0 | 31 → 32 |
 | Further changes, 28 | 1 → 1 | 0 → 0 | 1 → 0 | 26 → 27 |
 
+Of the 62 additional requests, 60 kept the same status, suggested lines
+and patch and file digests. Only the two incorrect proposals changed.
+Both now return `needs_clarification` without a patch.
+
 The two sets of controls had 75 and 34 files. On replay the updated
 editor proposed no additional changes in either group. A refusal or
 an already satisfied pattern counts as withheld. On the 28 files with

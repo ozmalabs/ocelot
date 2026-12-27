@@ -1,4 +1,4 @@
-# Ocelot handoff, 27 December 2026
+# Ocelot handoff, 28 December 2026
 
 **Current status** — Use Ocelot for reviewed changes with a clear scope,
 examples or a trusted reproducer. [Try one edited line](ocelot-coding-ability.md#repeat-an-edit-from-one-line),
@@ -64,7 +64,7 @@ checks produced one plausible patch and **zero accepted repairs**.
 The five successes on ten earlier tasks came after studying them.
 Keep both samples closed. The latest tests above cover guided work.
 
-The [integration review](ocelot-integration-review.md) records the
+The [integration review](ocelot-integration-review.md#recheck-after-explicit-line-selection) records the
 coding checks, profile measurements and unresolved failures in the
 wider suite. See the [earlier reviews](ocelot-review-history.md) for
 the five sibling repositories, the original pilot and the component

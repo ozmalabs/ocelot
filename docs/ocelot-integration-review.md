@@ -7,6 +7,28 @@ Both are development examples. On the [independent library tasks](ocelot-coding-
 neither frozen editor earned credit on any of the ten tickets, even
 with public checks. We have no measurements of time saved by developers.
 
+## Recheck after explicit line selection
+
+The [scope comparison](ocelot-working-check.md) led to a new question
+about text changes across functions. The merge at `285d587d` passed
+1,060 Python coding tests, 153 Python component tests and 283 Rust
+editor tests in each of debug and release. All 72 changed Rust files
+passed formatting checks. A fresh Clippy build passed with warnings
+denied for the editor. The engine dependency still emitted 53 warnings.
+
+We repeated the [two traces and profile checks](../evaluation/ocelot_utilisation/README.md#repeating-the-checks).
+The inventory at this merge covered 22,563 tracked files and 8,826
+parsed Python files. The added Python module runs the new comparison.
+Both sets of called modules matched the earlier traces exactly.
+The nine profiles, engine hashes, Rust paths and service counts below
+also matched. The migration selection still had the same 11,853 IDs
+and the provenance module repeated all 1,564 passes.
+
+After correcting the explanation of a single pending edit, `631908ab`
+passed the full coding check again with 1,060 Python and 283 debug
+Rust passes. Counts overlap across runs. The [earlier migration
+failures](#wider-migration-run) remain open.
+
 ## What passed at `66f25444`
 
 The [integration record](../evaluation/reports/ocelot_transfer_20261227/integration.json)
