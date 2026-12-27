@@ -94,6 +94,10 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
     }
     match args {
         ["repeat", "line", number, "from", before, "to", after, rest @ ..] => {
+            let (scope, rest) = match rest {
+                ["in", "functions", "matching", word, tail @ ..] => (Some(*word), tail),
+                _ => (None, rest),
+            };
             let count = match rest {
                 [] => None,
                 ["at", n, "matches"] => Some(match_count(n)?),
@@ -103,7 +107,7 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
                     )
                 }
             };
-            worked::repeat(src, graph, number, before, after, count)
+            worked::repeat(src, graph, number, before, after, count, scope)
         }
         ["bound", original, "as", variant, "in", class, "using", raw] => {
             bounded::add(src, graph, class, original, variant, raw)

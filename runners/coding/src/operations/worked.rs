@@ -2,6 +2,7 @@
 //! both examples in situ, so a continuation is never treated as a new
 //! statement, and syntax inside a comment or string cannot be a match.
 mod records;
+mod scope;
 
 use crate::{
     evidence::Evidence,
@@ -32,6 +33,7 @@ struct Atom<'a> {
 struct Line<'a> {
     code: &'a str,
     offset: usize,
+    chain: Option<String>,
     tokens: Vec<Atom<'a>>,
     blocked: bool,
 }
@@ -54,6 +56,7 @@ fn lines<'a>(src: &Source<'a>) -> Vec<Line<'a>> {
             Line {
                 code,
                 offset: start,
+                chain: None,
                 tokens: Vec::new(),
                 blocked: code.is_empty() || code.len() > MAX_LINE || code.trim_end() != code,
             }
@@ -83,6 +86,10 @@ fn lines<'a>(src: &Source<'a>) -> Vec<Line<'a>> {
             let row = &mut rows[start];
             if !row.blocked && node.end_byte() > node.start_byte() {
                 if let Some(column) = node.start_byte().checked_sub(row.offset) {
+                    if column == 0 && kind == "." {
+                        row.chain = scope::receiver(src, node);
+                        row.blocked = row.chain.is_none();
+                    }
                     let parent = node.parent().map_or("", |n| n.kind());
                     let role = Role {
                         kind,
@@ -226,7 +233,7 @@ impl Rule<'_, '_> {
     // reach punctuation, comments or an arbitrary substring of a name.
     fn render(&self, row: &Line<'_>, complete: bool) -> Option<String> {
         let pattern = if complete { self.after } else { self.before };
-        if row.blocked || row.tokens.len() != pattern.tokens.len() {
+        if row.blocked || row.chain != pattern.chain || row.tokens.len() != pattern.tokens.len() {
             return None;
         }
         let mut bindings = BTreeMap::new();
@@ -290,6 +297,7 @@ pub(super) fn repeat(
     before: &str,
     after: &str,
     count: Option<usize>,
+    filter: Option<&str>,
 ) -> Result<Vec<Edit>> {
     let path = match src.language {
         Language::Python => "example.py",
@@ -345,6 +353,7 @@ pub(super) fn repeat(
             "expected a syntax change on a code line without comments or multiline literals".into(),
         );
     }
+    let scope = scope::Scope::new(src, example, old, new, filter)?;
     let family = prefix(old, new);
     let slots = if family.is_some() {
         BTreeSet::new()
@@ -375,6 +384,9 @@ pub(super) fn repeat(
         } else {
             (rule.render(row, false), rule.render(row, true))
         };
+        if (input.is_some() || output.is_some()) && !scope.includes(src, row, count.is_some())? {
+            continue;
+        }
         let expected = match (input, output) {
             (None, None) if i != index => continue,
             (Some(revised), None) if revised != row.code => {
@@ -392,7 +404,11 @@ pub(super) fn repeat(
             }
         };
         sites.push((i + 1).to_string());
-        outputs.push_str(&format!("{}\0{expected}\0", i + 1));
+        outputs.push_str(&format!(
+            "{}\0{}\0{expected}\0",
+            i + 1,
+            row.chain.as_deref().unwrap_or("")
+        ));
         if sites.len() > 64 {
             return Err("more than 64 matching lines, use a narrower example".into());
         }
@@ -411,6 +427,7 @@ pub(super) fn repeat(
         "CodeWorkedLine",
         &[
             ("line", number),
+            ("scope", filter.unwrap_or("")),
             ("sites", &sites.join(", ")),
             ("pending", &edits.len().to_string()),
             (

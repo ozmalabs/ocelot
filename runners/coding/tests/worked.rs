@@ -186,3 +186,64 @@ fn stale_invalid_or_unreplicated_requests_do_not_edit_the_example_in_isolation()
     }
     decline("code.py", &"emit(x)\n".repeat(65), rule);
 }
+
+#[test]
+fn do_not_change_a_local_binding_without_its_uses() {
+    for (name, line, new) in [
+        ("a.rs", "let tmp = collect();", "let first = collect();"),
+        ("b.py", "tmp = collect()", "first = collect()"),
+        ("c.mjs", "let tmp = collect();", "let first = collect();"),
+    ] {
+        let source = format!("{line}\n{line}\n");
+        let instruction = format!("Repeat line 1 from `{line}` to `{new}`.");
+        decline(name, &source, &instruction);
+    }
+}
+
+#[test]
+fn require_the_same_receiver_on_continued_operations() {
+    let source = r#"fn examples() {
+    reader
+        .open()
+        .expect("failure");
+    writer.open()
+        .expect("failure");
+    reader.close()
+        .expect("failure");
+    if test {
+        reader
+            .open()
+            .expect("failure");
+    }
+}
+"#;
+    let instruction = r#"Repeat line 4 from `.expect("failure");` to `.expect("reader open");`."#;
+    let result = apply("ports.rs", source, instruction);
+    assert_eq!(result.matches("reader open").count(), 2);
+    assert!(result.contains("writer.open()\n        .expect(\"failure\");"));
+    assert!(result.contains("reader.close()\n        .expect(\"failure\");"));
+}
+
+#[test]
+fn ask_when_the_new_word_only_matches_some_functions() {
+    let source = "def test_cold_storage():\n    mode = 'auto'\n\ndef test_colder():\n    mode = 'auto'\n\ndef test_start_cold():\n    mode = 'auto'\n";
+    let change = "Repeat line 2 from `mode = 'auto'` to `mode = 'cold'`";
+    let response = edit("checks.py", source, change);
+    assert!(response
+        .reason
+        .unwrap()
+        .contains("in functions matching cold"));
+    assert!(response.patch.is_empty());
+    let filtered = format!("{change} in functions matching cold at 2 matches.");
+    let revised = apply("checks.py", source, &filtered);
+    assert!(revised.contains("def test_colder():\n    mode = 'auto'"));
+    assert_eq!(revised.matches("mode = 'cold'").count(), 2);
+    decline(
+        "checks.py",
+        source,
+        &format!("{change} in functions matching start."),
+    );
+    decline("checks.py", source, &format!("{change} at 2 matches."));
+    let all = apply("checks.py", source, &format!("{change} at 3 matches."));
+    assert_eq!(all.matches("mode = 'cold'").count(), 3);
+}
