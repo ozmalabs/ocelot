@@ -2314,3 +2314,118 @@ fn a_sibling_condition_cannot_replace_a_control_or_override_an_execution() {
     let wrong = repair(request(&text, 4), |p| Ok(baseline(p, 10))).unwrap();
     assert_eq!(count(&wrong, "CodeLoopGuard"), 0);
 }
+
+const CHECKPOINT: &str = "\
+def watch(hub):
+    clock, queue = hub.clock, hub.channel
+
+    def read():
+        if queue is not None:
+            demand(queue.peek()[2] == queue.offset, 'stale')
+        return clock.now
+
+    before = read()
+    hub.run()
+    demand(read() == before, 'time changed')
+";
+
+fn checkpoint_outcome(
+    code: &str,
+    ticket: &str,
+    msg: &str,
+    covered: &[usize],
+    expected: Option<&str>,
+) -> Outcome {
+    let mut job = request(code, 32);
+    job.ticket = ticket.into();
+    repair(job, |probe| {
+        let mut r = baseline(probe, 6);
+        if probe.phase == "parent" {
+            r.traces[0].lines = covered.to_vec();
+            r.traces[1].lines = vec![2, 6, 9, 11];
+            r.diagnostics.insert("limit".into(), msg.into());
+        } else if let Some(file) = probe.revision {
+            if file.updated.as_deref() == expected {
+                success(&mut r);
+            }
+        }
+        Ok(r)
+    })
+    .unwrap()
+}
+
+#[test]
+fn a_single_failing_trace_must_reach_both_observations_and_the_specific_field() {
+    let code = CHECKPOINT.replace('\n', "\r\n");
+    let wanted = code
+        .replace(
+            "hub.channel\r\n",
+            "hub.channel\r\n    before_offset = queue.offset if queue is not None else None\r\n",
+        )
+        .replace("== queue.offset,", "== queue.offset == before_offset,");
+    let msg = "AssertionError: RuntimeError not raised";
+    let ticket = "Reject a change in the offset during a read";
+    let covered: &[usize] = &[2, 6, 9, 11];
+    let answer = checkpoint_outcome(&code, ticket, msg, covered, Some(&wanted));
+    assert_eq!(
+        answer.public_checks, "improved_twice",
+        "{:?}",
+        answer.proposal.reason
+    );
+    assert_eq!(count(&answer, "CodeRepairInvariant"), 1);
+    assert_eq!(count(&answer, "CodeRepairUse"), 2);
+    assert_eq!(
+        answer.proposal.revisions[0].updated.as_deref(),
+        Some(wanted.as_str())
+    );
+    for (subject, fault, hits) in [
+        ("Reject a change to the time", msg, covered),
+        (ticket, "AssertionError: 3 != 4", covered),
+        (ticket, "RuntimeError: not raised", covered),
+        (ticket, msg, &[2, 9, 11]),
+        (ticket, msg, &[2, 6, 11]),
+        (ticket, msg, &[2, 6, 9]),
+        (ticket, msg, &[6, 9, 11]),
+    ] {
+        let answer = checkpoint_outcome(&code, subject, fault, hits, None);
+        refused(&answer);
+        assert_eq!(count(&answer, "CodeRepairInvariant"), 0);
+    }
+}
+
+#[test]
+fn skip_conflicting_names_rebinding_and_mismatched_checkpoints() {
+    for bad in [
+        CHECKPOINT.replace("watch(hub)", "watch(hub, before_offset)"),
+        CHECKPOINT.replace("hub.channel", "other.channel"),
+        CHECKPOINT.replace("hub.channel", "hub.channel  # keep"),
+        CHECKPOINT.replace("def read():", "def read(queue=None):"),
+        CHECKPOINT.replace("def read():", "def read():\n        queue = another"),
+        CHECKPOINT.replace("def read():", "def read():\n        global before_offset"),
+        CHECKPOINT.replace("def read():", "def read():\n        nonlocal queue"),
+        CHECKPOINT.replace("def read():", "@cache\n    def read():"),
+        CHECKPOINT.replace("peek()", "peek(hub)"),
+        CHECKPOINT.replace("queue.offset", "clock.offset"),
+        CHECKPOINT.replace("== queue.offset", "== queue.offset == old"),
+        CHECKPOINT.replace("peek()[2]", "peek()[get_index()]"),
+        CHECKPOINT.replace("queue is not None", "queue is None"),
+        CHECKPOINT.replace("hub.run()", "queue = None"),
+        CHECKPOINT.replace("hub.run()", "(before := other)"),
+        CHECKPOINT.replace("hub.run()", "read = other"),
+        CHECKPOINT.replace("before = read()", "before = poll()"),
+        CHECKPOINT.replace("demand(read()", "log(read()"),
+        CHECKPOINT.replace("read() == before", "read() == latest"),
+        CHECKPOINT.replace("hub.run()", "return 1"),
+        CHECKPOINT.replace("hub.run()", "demand = other"),
+    ] {
+        let answer = checkpoint_outcome(
+            &bad,
+            "Keep the offset constant",
+            "AssertionError: RuntimeError not raised",
+            &(1..=bad.lines().count()).collect::<Vec<_>>(),
+            None,
+        );
+        refused(&answer);
+        assert_eq!(count(&answer, "CodeRepairInvariant"), 0, "{bad}");
+    }
+}

@@ -202,6 +202,22 @@ rm "$inputs"
 The [SDK and Ozagia replay](ocelot-coding-transfer.md#run-repairs-inside-a-package-directory)
 also exercises an injected error with a verified `--repair-from` example.
 
+#### Check a value across repeated observations
+
+When an object and its live reading advance together, a comparison
+between the two can miss the change. In a specific Python pattern
+Ocelot can capture the field once, then compare both readings with
+that initial value. Name the field in the ticket or failing check.
+Provide a test that expected an exception, plus stable and absent
+object controls. One failure must reach acquisition, the local
+observation's optional-object guard, the first result and a later
+check against that result. `--explain` shows the proposed local.
+
+This repair assumes a field can be read safely at acquisition and
+that its value stays meaningful when saved. Review descriptors,
+mutable values and concurrent changes separately. See the
+[SDK example](ocelot-fresh-siblings.md) for the scope and checks.
+
 #### Supply integer assertions in the ticket
 
 For a top-level integer function with a single return, one or two

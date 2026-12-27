@@ -259,6 +259,11 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "preserves_invariant"]:
+            facts = nodes[proof]["attrs"]
+            if facts["rule"] == "preserve_initial_field":
+                print(f"    Capture {facts['value']} in {facts['path']} and compare it at each checkpoint",
+                      file=sys.stderr)
         for proof in edges[owner, "transfers"]:
             if nodes[proof]["type"] == "CodeLoopGuard":
                 loop = nodes[proof]["attrs"]
