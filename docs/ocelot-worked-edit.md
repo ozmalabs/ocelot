@@ -126,3 +126,43 @@ The command is `Repeat line N from` followed by the original line in
 backticks, `to` and the replacement in backticks. The optional match
 count is never supplied. Preserve each result before checking the
 reference file. Keep these grades closed after review.
+
+## First results on the other 38 files
+
+[Answers](../evaluation/reports/ocelot_transfer_20261227/worked/review.json)
+were committed in `b13abd5b` before opening the
+[grades](../evaluation/reports/ocelot_transfer_20261227/worked/review-grade.json).
+All ten proposals applied to their parents and a second request made
+no further edits. Three of those proposals still changed wrong lines.
+
+| Method | Complete | Partial | Wrong | Abstained | Located of 71 | Correct | Wrong value | Extra |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ocelot | 5 | 2 | 3 | 28 | 16 | 15 | 1 | 10 |
+| Same stripped line | 4 | 2 | 4 | 28 | 18 | 14 | 4 | 16 |
+| Shortest literal | 1 | 2 | 12 | 23 | 24 | 14 | 10 | 1,771 |
+
+Of the ten test files, Ocelot and exact-line replacement each finished
+two and made one wrong proposal. In 28 other files Ocelot finished
+three, partially edited two and made two wrong proposals. The test
+category uses path components such as `tests` and `conformance`.
+Implementation files can also contain inline tests.
+
+All five complete reproductions fell in the 12 files where every
+line shared the same shortest literal change. Four were also exact
+line matches. Ocelot picked up one more in Ozma `343aef06` by carrying
+a different variable through a nested API call. On this sample that
+is a gain of one file over repeating the line. The small sample and
+the developer-supplied location do not support a general success rate.
+
+### Errors to prevent
+
+* In Ozma `fb7692a1` eight tests used the same setup line. The change
+  introduced a missing device in just two. Ocelot edited all eight.
+* In OzmaOS `f5554142` it reused one local variable name in other
+  declarations and missed the later uses. The change needed two
+  separate names.
+* In OzmaOS `6a91711f` it reused the message for opening a backend
+  at two other calls. Other messages depended on the operation.
+  A human must supply or check that wording.
+
+Keep this measurement separate from changes developed in response.

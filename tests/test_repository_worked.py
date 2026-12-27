@@ -112,3 +112,35 @@ def test_scoring_excludes_the_supplied_line_and_counts_errors():
     assert grade.compare(case, target.replace("wait()", "end()"), target)["grade"] == "partial"
     assert grade.literal(dict(case, new="say(12)"), False) is None
     assert grade.core("héllo()", "héllo(1)") == ("", "1")
+
+
+@pytest.mark.parametrize("part", ("development", "review"))
+def test_frozen_experiment_retains_scores_and_wrong_proposals(part):
+    from evaluation.repository_coding.transfer import worked, worked_grade
+
+    inputs = json.loads((REPORTS / "selection.json").read_bytes())
+    submitted = (REPORTS / f"{part}.json").read_bytes()
+    answer = json.loads(submitted)
+    graded = (REPORTS / f"{part}-grade.json").read_bytes()
+    report = json.loads(graded)
+    assert answer["selection_sha256"] == report["selection_sha256"] == worked.SELECTION
+    assert answer["seconds"] == worked.SECONDS and report["answers_sha256"] == sha(submitted)
+    assert answer["engine_sha256"] == "772a747cc4a390f9d7cb11cda9363be1d1c419d7a6933d676863d2e0727bfed0"
+    if part == "review":
+        assert sha(graded) == "6d9922f8ca8d115ae713328c9b3891994c496aa683a6b20cded302a13cb26bdb"
+    expected = [r for project in inputs["projects"].values() for r in project[part]]
+    for original, user, grade in zip(expected, answer["cases"], report["cases"], strict=True):
+        assert original["id"] == user["id"] == grade["id"] and original["test"] == grade["test"]
+        assert user["input_sha256"] == original["input_sha256"]
+        assert (user["status"] == "proposed") == bool(grade["production_sha256"])
+        assert (original["reference_sha256"] == grade["production_sha256"]) == (grade["editor"]["grade"] == "complete")
+        for name in worked_grade.METHODS:
+            score = grade[name]
+            assert score["grade"] in worked_grade.GRADES
+            assert score["located"] == score["correct"] + score["incorrect"]
+            assert score["required"] == score["located"] + score["missed"] == grade["editor"]["required"]
+            assert (score["grade"] == "wrong") == bool(score["incorrect"] + score["extra"])
+    for group, totals in report["totals"].items():
+        rows = [r for r in report["cases"] if {"all": True, "other": not r["test"], "tests": r["test"],
+                                              "common": r["common"]}[group]]
+        assert totals == {name: worked_grade.totals(rows, name) for name in worked_grade.METHODS}
