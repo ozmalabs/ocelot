@@ -10,7 +10,7 @@ from domains import repository_coding as coding
 from domains.repository_checks import sha
 from ..repair.fixtures import write
 from ..run import require
-from . import rollback, worked, worked_grade as grade, worked_inputs as inputs, working
+from . import rollback, sibling_history, supervision, worked, worked_grade as grade, worked_inputs as inputs, working
 from .inputs import digest, version
 
 BASE = "547c588e4c07c55b39ff56807d6d39382be5af57"
@@ -22,7 +22,7 @@ WINDOW, LIMIT = 2000, 50
 def previous():
     files, pairs, paths = set(), set(), set()
     for label, expected in [("selection", worked.SELECTION), ("controls", worked.CONTROLS)]:
-        raw = (inputs.supervision.REPORTS / "worked" / f"{label}.json").read_bytes()
+        raw = (supervision.REPORTS / "worked" / f"{label}.json").read_bytes()
         require(sha(raw) == expected, "earlier examples changed")
         for name, group in json.loads(raw)["projects"].items():
             for part in (*worked.PARTS, "controls"):
@@ -36,7 +36,7 @@ def previous():
 def select(siblings, folder):
     folder.mkdir(mode=0o700, exist_ok=False)
     files, pairs, paths = previous()
-    seen = inputs.history.prior(BASE)
+    seen = sibling_history.prior(BASE)
     cases, counts = [], {}
     for group, sizes in GROUPS.items():
         counts[group] = {}
@@ -155,10 +155,53 @@ def compare(siblings, folder):
                  multiple={name: grade.totals(scores, name) for name in grade.METHODS}))
 
 
+def confirm(siblings, folder, original):
+    """Two scoped answers chosen *after* inspecting the references."""
+    result = json.loads((folder / "grades.json").read_bytes())
+    seal = json.loads((folder / "seal.json").read_bytes())
+    earlier = json.loads((folder / "working.json").read_bytes())
+    engine = sha(coding._ENGINE.read_bytes())
+    prior = json.loads((supervision.REPORTS / "worked" / "release-seal.json").read_bytes())
+    require(seal["selection_sha256"] == prior["selection_sha256"] == result["selection_sha256"]
+            and result["answers_sha256"] == seal["answers_sha256"] and not result["errors"]
+            and earlier["selection_sha256"] == worked.SELECTION and earlier["controls_sha256"] == worked.CONTROLS
+            and engine == seal["engine_sha256"] == earlier["engine_sha256"], "inconsistent replay inputs")
+    answers = {
+        "a0d3d7befdee3ac04759801dc88318a7d41ad034": "At 4 matches.",
+        "97bb6f4dd647f6b1a29b0ddb202428ddfecdb3be": "At lines 1296, 1455, 1576.",
+    }
+    confirmed = {}
+    cases = [(row, case) for project, row, case in worked.inputs(original, "review") if project == "ozma"]
+    cases.extend((row, case) for row, case in load(folder) if row["project"] == "ozma")
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp) / "ozma"
+        subprocess.run(["git", "clone", "--shared", "--no-checkout", "--no-tags", "-q", "--",
+                        (siblings / "ozma").resolve(), repo], timeout=90, check=True)
+        for row, case in cases:
+            if row["id"] not in answers:
+                continue
+            answer = answers[row["id"]]
+            _, first = working.preview(repo, row, case)
+            updated, receipt = working.preview(repo, row, case, answer)
+            require(first["status"] == "needs_clarification" and receipt["status"] == "proposed"
+                    and receipt["production_sha256"] == row["reference_sha256"]
+                    and updated == version(repo, row["id"], row["path"]), "expected a confirmed file")
+            confirmed[row["id"]] = dict(answer=answer, example=case["line"], **receipt)
+    require(answers.keys() == confirmed.keys() and sha(coding._ENGINE.read_bytes()) == engine, "incomplete replay")
+    return write(folder / "followup.json", dict(schema="ocelot.transfer.working_check_followup.v1",
+                 earlier=earlier, replay=seal, grades=result, confirmed=confirmed))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["select", "submit", "compare"])
+    parser.add_argument("stage", choices=["select", "submit", "compare", "confirm"])
     parser.add_argument("--siblings", type=Path, required=True)
     parser.add_argument("--folder", type=Path, required=True)
+    parser.add_argument("--original", type=Path, help="earlier selection.json, only for confirm")
     args = parser.parse_args()
-    print({"select": select, "submit": submit, "compare": compare}[args.stage](args.siblings, args.folder))
+    if args.stage == "confirm" and args.original is not None:
+        print(confirm(args.siblings, args.folder, args.original))
+    elif args.stage == "confirm" or args.original is not None:
+        parser.error("use --original with confirm only")
+    else:
+        print({"select": select, "submit": submit, "compare": compare}[args.stage](args.siblings, args.folder))

@@ -407,3 +407,41 @@ def test_latest_subjects_are_a_separate_first_attempt():
     assert [r["id"] for r in answers["cases"]] == [r["id"] for r in review["cases"]]
     assert review["totals"]["ozma-sdk"] == update_review.totals(review["cases"])
     assert review["selected"]["ozma-sdk"]["id"] == answers["cases"][0]["id"]
+
+
+def test_new_attempt_keeps_initial_errors_separate_from_guided_answers():
+    from evaluation.repository_coding.transfer import working_check
+
+    sealed = (REPORTS / "release-seal.json").read_bytes()
+    graded = (REPORTS / "release-grade.json").read_bytes()
+    assert sha(sealed) == "2f1edcec5e7e2abba03396ed611fb95546b7b29f3e7be1fdcdd3f54f2e163673"
+    assert sha(graded) == "35604df8aefb69c5292d14bb9f58551710e0c1dc5021b2f2b8cf91f2e644544c"
+    first, grades = json.loads(sealed), json.loads(graded)
+    later = json.loads((REPORTS / "release-followup.json").read_bytes())
+    for run, results in [(first, grades), (later["replay"], later["grades"])]:
+        assert run["base"] == working_check.BASE and run["tips"] == working_check.TIPS
+        assert first["selection_sha256"] == run["selection_sha256"] == results["selection_sha256"]
+        assert not results["errors"] and run["answers_sha256"] == results["answers_sha256"]
+        assert sum(run["statuses"].values()) == 62 and run["statuses"]["proposed"] == len(results["suggestions"])
+        for key, n in [("multiple", 28), ("single", 34)]:
+            assert sum(run["counts"][key].values()) == results["groups"][key]["files"] == n
+        assert results["groups"] == grades["groups"] and results["groups"]["multiple"]["adjacent"] == 18
+        for metric in ("multiple", "unwanted"):
+            for baseline in ("line", "literal"):
+                assert results[metric][baseline] == grades[metric][baseline]
+    assert grades["unwanted"]["editor"] == {"files": 1, "lines": 2}
+    assert later["grades"]["unwanted"]["editor"] == {"files": 0, "lines": 0}
+    assert later["grades"]["suggestions"] == [r for r in grades["suggestions"] if r["result"] == "complete"]
+    assert [r["multiple"]["editor"]["wrong"] for r in (grades, later["grades"])] == [1, 0]
+    earlier = json.loads((REPORTS / "working-guard.json").read_bytes())
+    rechecked = later["earlier"]
+    assert rechecked["engine_sha256"] == later["replay"]["engine_sha256"]
+    assert rechecked["confirmed"] == earlier["confirmed"]
+    for group in ("controls", "development"):
+        assert rechecked["results"][group] == earlier["results"][group]
+    assert [r["results"]["review"]["totals"]["complete"] for r in (earlier, rechecked)] == [5, 4]
+    all_sites, subset = sorted(later["confirmed"].values(), key=lambda a: a["example"])
+    assert all_sites["answer"] == "At 4 matches." and len(all_sites["further_lines"]) == 3
+    assert subset["answer"] == "At lines 1296, 1455, 1576." and subset["further_lines"] == [1455, 1576]
+    assert all_sites["further_lines"] == [subset["example"], *subset["further_lines"]]
+    assert subset["id"] == next(r["id"] for r in grades["suggestions"] if r["result"] == "wrong")
