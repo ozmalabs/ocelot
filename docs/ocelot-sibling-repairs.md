@@ -123,3 +123,69 @@ graph checks. The 64 edge combinations caught the original fault and
 passed with the change. A disconnected graph still passed. Both
 checks had been used in earlier development. Neither took part in
 this search. No claim is made about new tasks from this example.
+
+## First answers
+
+The [selection](../evaluation/reports/ocelot_transfer_20261227/history/selection.json)
+ran twice and produced identical bytes. The program at `8ba8b288`
+identified 319 prior full revision IDs. The history scan applied the
+scope, size and domain exclusions before attempting these setups.
+After admitting three cases in a repository it stopped trying setups
+there. The untried 72 changes have no outcome.
+
+| Repository | Eligible | Tried | Unavailable | No prior pass | Reference incomplete | Admitted |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ozagia | 68 | 20 | 11 | 2 | 4 | 3 |
+| SDK | 10 | 10 | 8 | 0 | 0 | 2 |
+| Ozma | 1 | 1 | 1 | 0 | 0 | 0 |
+| OzmaOS | 32 | 8 | 4 | 0 | 1 | 3 |
+| Studio | 0 | 0 | 0 | 0 | 0 | 0 |
+| Total | 111 | 39 | 24 | 2 | 5 | 8 |
+
+Unavailable includes missing or failed imports, unavailable fixtures,
+skipped checks, suites outside the collection limits and incomplete
+executions. Reference incomplete means that replacing the one production
+file did not pass the same set of checks. All 283 methods across the
+eight admitted tasks ran on both snapshots. The original had 91
+failures. Five tasks used pytest and three used unittest.
+
+The [sixteen answer records](../evaluation/reports/ocelot_transfer_20261227/history/first.json)
+were committed at `15407aa3`. The [assessment](../evaluation/reports/ocelot_transfer_20261227/history/grade.json)
+uses that exact file. [Reproduction steps](../evaluation/repository_coding/transfer/README.md#five-sibling-histories)
+describe how to preserve the private answers.
+
+| Condition | Target first | Target in ten | Proposed | Exact production matches |
+| --- | ---: | ---: | ---: | ---: |
+| Subject | 0/8 | 4/8 | 0/8 | 0/8 |
+| Subject and full test files | 2/8 | 6/8 | 0/8 | 0/8 |
+
+The checked runs also used a Python import root, which restricts the
+search. Rank counts a file even if the suggested function is wrong.
+Seven checked requests reached candidates in the right file and used
+31 trials each. Of 217 attempts, 115 regressed a prior pass and 102
+left a failure unresolved. The remaining request needed an absent SDK
+entry point. Its failure reached no editable implementation statement.
+All first answers requested clarification.
+
+## Development plan after opening the answers
+
+Two OzmaOS changes update a string in a report validator. In one case
+the status changes. In the other a marker gets a prefix, and the rest
+of a split string must be preserved. Both original files offered
+hundreds of alternatives, with no candidate for the required literal.
+
+1. Add an explicit permission to read the supplied test files as
+   examples, with a narrower task of aligning one literal in a
+   rejection condition. Keep this separate from ordinary test
+   observation. Use the same files as before. Supply no key name,
+   suggested value, implementation path or changed line.
+2. In Rust match a literal dictionary to multiple checks of the same
+   receiver. Require two agreeing fields and one unambiguous string
+   difference. Locate the last comparison reached before the exception
+   in a failing check. Record the example, fields and failure evidence.
+   Keep all checks, receivers, statement structure and other strings.
+3. Probe both known changes with the original budget, alongside the
+   third OzmaOS case that needs multiple edits. Exercise renamed
+   examples, conflicting records, missing context, an unreached
+   comparison, new positive and negative reports and fresh review.
+   Keep the first scores fixed.
