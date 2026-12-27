@@ -72,7 +72,7 @@ def first(case, siblings):
     repo = siblings / case["repo"]
     # The candidate sees the ticket and Git parent only. The changed paths
     # are consulted after both whole-repository calls have returned.
-    parent, sources, omitted = read_commit(repo, case["parent"], include_html=False)
+    parent, sources, omitted = read_commit(repo, case["parent"])
     require(parent == case["parent"], "unresolved parent")
     row = {"id": case["id"], "parent": parent, "files": len(sources), "omitted": omitted,
            "corpus_sha256": snapshot_id(sources), "ticket_sha256": digest(case["ticket"].encode())}

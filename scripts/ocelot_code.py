@@ -15,14 +15,14 @@ if __name__ == "__main__" and not __package__:
     sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
 from domains.repository_coding import discover, plan_text, propose, repair
-from domains.repository_snapshot import MAX_BYTES, SUFFIXES, read_commit
+from domains.repository_snapshot import EDITOR_SUFFIXES, MAX_BYTES, read_commit
 
 
 def source_path(root: Path, name: str) -> Path:
     """Only ordinary files named relative to the requested workspace."""
     if (not name or Path(name).is_absolute() or name != Path(name).as_posix()
             or any(part.lower() in ("..", ".", ".git", ".ozagia") for part in name.split("/"))
-            or (Path(name).suffix not in SUFFIXES and Path(name).name != "requirements.txt")):
+            or (Path(name).suffix not in EDITOR_SUFFIXES and Path(name).name != "requirements.txt")):
         raise ValueError(f"expected a relative source path, got {name!r}")
     path = root / name
     if (path.resolve(strict=True) != path or not path.is_file()
@@ -69,7 +69,7 @@ def edit(root, script, *, write=False):
     source_path(root, file)
     if owned(root, file):
         raise CodeEditError("graph-owned files require Ozagia's native graph editor")
-    suffixes = (*SUFFIXES, ".txt") if Path(file).name == "requirements.txt" else SUFFIXES
+    suffixes = (*EDITOR_SUFFIXES, ".txt") if Path(file).name == "requirements.txt" else EDITOR_SUFFIXES
     src = txn.read_source(root, file, suffixes=suffixes, max_bytes=MAX_BYTES, error_cls=CodeEditError)
     txn.check_base(src, script.get("base_sha256"), CodeEditError)
     proposal = propose(ops[0]["instructions"], {file: src.raw.decode("utf-8")})
@@ -180,7 +180,7 @@ def _verify(args, agent):
     commit = answer.get("commit") if isinstance(answer, dict) else None
     if not isinstance(commit, str) or len(commit) not in (40, 64):
         raise ValueError("expected the full Git commit recorded in a ticket response")
-    revision, sources, _ = read_commit(args.root, commit, args.files)
+    revision, sources, _ = read_commit(args.root, commit, args.files, include_html=True)
     if revision != commit:
         raise ValueError("could not resolve the original Git commit")
     result = verify_proposal(agent, args.record_checks, answer, sources, args.verify_test,
@@ -215,7 +215,7 @@ def _session_preview(args, instructions):
         elif args.replay is not None:
             result = agent.replay_code_change(args.replay, _read_sources(args.root, args.files))
         elif args.ticket is not None or args.clarify is not None:
-            commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files)
+            commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files, include_html=True)
             if args.repair:
                 result = _repair(args, sources, agent)
             elif args.clarify is not None:
@@ -420,7 +420,7 @@ def main(argv=None):
         if session:
             result = _session_preview(args, instructions)
         elif args.ticket is not None:
-            commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files)
+            commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files, include_html=True)
             result = _repair(args, sources) if args.repair else discover(args.ticket, sources, instructions=instructions)
             result.update(commit=commit, omitted=omitted)
         elif args.prepare or args.apply:

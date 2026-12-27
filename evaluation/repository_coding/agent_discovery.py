@@ -68,7 +68,7 @@ def verify_history(agent, results):
 def trial(siblings, case, checkpoint):
     from substrate.world_adapter import WorldAdapter
 
-    parent, sources, omitted = read_commit(siblings / case["repo"], case["parent"], include_html=False)
+    parent, sources, omitted = read_commit(siblings / case["repo"], case["parent"])
     require(parent == case["parent"] and omitted == case["omitted"], "different snapshot")
     row = {k: case[k] for k in ("case", "repo", "parent", "files", "corpus_sha256")}
     with closing(WorldAdapter(seeds=())) as agent:

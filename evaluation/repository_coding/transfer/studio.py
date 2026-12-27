@@ -67,7 +67,7 @@ def checks(repo, patch, updated):
 
 def replay(repo):
     require(git(repo, "rev-parse", REVISION + "^").strip() == PARENT, "changed parent")
-    files = read_commit(repo, PARENT)[1]
+    files = read_commit(repo, PARENT, include_html=True)[1]
     instructions = coding.plan_text(json.loads(PLAN.read_bytes()))
     subject = git(repo, "log", "-1", "--format=%s", REVISION).strip()
     answer = coding.discover(subject, files, instructions=instructions)

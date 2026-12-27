@@ -174,7 +174,7 @@ def cache(repo, case, first, revised, prior):
 def trial(case, siblings, work):
     repo = siblings / case["repo"]
     name, path = case["id"], case["path"]
-    revision, files, _ = read_commit(repo, case["parent"], include_html=False)
+    revision, files, _ = read_commit(repo, case["parent"])
     require(revision == case["parent"], "wrong parent")
     source = files[path]
     saved, = [r for r in json.loads(probes.PLANS.read_bytes())["cases"] if r["contract"] == case]

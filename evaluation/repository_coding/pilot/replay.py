@@ -22,7 +22,7 @@ def archived(label):
 def run_one(task, expected, parent, siblings, work):
     label = task["id"]
     require(label == expected["id"], "changed order")
-    revision, files, _ = read_commit(siblings / task["repo"], task["parent"], include_html=False)
+    revision, files, _ = read_commit(siblings / task["repo"], task["parent"])
     require(revision == task["parent"], "changed revision")
     first, _, _ = d.generate(task, files)
     for key in ("status", "changed", "corpus_sha256", "patch_sha256"):

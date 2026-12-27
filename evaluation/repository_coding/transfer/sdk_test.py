@@ -60,7 +60,7 @@ def replay(repo):
             or git(repo, "diff", "--name-only", BASE, REFERENCE).splitlines() != [TARGET]):
         raise ValueError("expected one SDK test change")
     subject = git(repo, "log", "-1", "--format=%s", REFERENCE).strip()
-    files = read_commit(repo, BASE)[1]
+    files = read_commit(repo, BASE, include_html=True)[1]
     source = files[TARGET]
     reference = version(repo, REFERENCE, TARGET)
     plan = json.loads(HERE.read_bytes())

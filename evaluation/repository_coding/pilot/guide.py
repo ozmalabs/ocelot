@@ -19,7 +19,7 @@ from evaluation.repository_coding.run import digest, git, require
 
 def trial(case, hint, baseline, siblings, work):
     repo = siblings / case["repo"]
-    _, pool, _ = read_commit(repo, case["parent"], include_html=False)
+    _, pool, _ = read_commit(repo, case["parent"])
     focus = {p: pool[p] for p in case["paths"] if p in pool}
     result = {"id": case["id"], "component": list(focus)}
     ticket = case["ticket"]

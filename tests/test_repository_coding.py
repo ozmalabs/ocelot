@@ -1300,7 +1300,7 @@ class Stock(unittest.TestCase):
         assert sorted(observer.measure()["passed"]) == sorted(names)
 
 
-def test_static_html_snapshot_and_review_preserve_other_markup(ozagia, tmp_path):
+def test_static_html_snapshot_and_review_preserve_other_markup(ozagia, tmp_path, capsys):
     _git_snapshot(tmp_path)
     page = tmp_path / "index.html"
     original = "<!doctype html>\r\n<p id='note'>Frais</p>\r\n<button id='edit'>Éditer</button>\r\n".encode()
@@ -1309,12 +1309,17 @@ def test_static_html_snapshot_and_review_preserve_other_markup(ozagia, tmp_path)
     subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=test@example.org",
                     "commit", "-qm", "add page"], cwd=tmp_path, check=True)
     task = "Label button edit from Éditer to Modifier with help aide `Avant < après`."
-    _, files, _ = cli.read_commit(tmp_path)
+    _, files, _ = cli.read_commit(tmp_path, include_html=True)
     assert files["index.html"].encode() == original
-    assert "index.html" not in cli.read_commit(tmp_path, include_html=False)[1]
+    assert "index.html" not in cli.read_commit(tmp_path)[1]
     result = coding.discover("Explain editing.", files, instructions=task)
     assert result["status"] == "proposed"
     assert len(result["revisions"]) == 1
+    assert cli.main(["--root", str(tmp_path), "--ticket", "Explain editing.",
+                     "--instruction", task, "--json"]) == 0
+    preview = json.loads(capsys.readouterr().out)
+    assert preview["patch"] == result["patch"]
+    assert preview["corpus_sha256"] == result["corpus_sha256"]
     prepared = cli.reviewed_edit(tmp_path, page.name, task)
     assert not prepared["applied"] and page.read_bytes() == original
     applied = cli.reviewed_edit(tmp_path, page.name, task, base_sha256=prepared["base_sha256"],

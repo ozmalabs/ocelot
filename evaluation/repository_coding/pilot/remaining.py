@@ -59,7 +59,7 @@ def attempt(case, files, plan):
 
 def trial(case, siblings, work, prior):
     name, path = case["id"], case["paths"][0]
-    rev, files, _ = read_commit(siblings / case["repo"], case["parent"], include_html=False)
+    rev, files, _ = read_commit(siblings / case["repo"], case["parent"])
     require(rev == case["parent"] and all(p not in files for p in case["paths"][1:]), "incorrect scope")
     raw = (PLANS / f"{name}.json").read_bytes()
     plan = json.loads(raw)
