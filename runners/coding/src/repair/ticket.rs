@@ -424,7 +424,7 @@ pub(super) fn constrain(
     let paths = paths(ctx)?;
     let examples = contracts::Examples::bind(ctx, graph, &paths)?;
     let scoped = matches!(changes.as_slice(), [change] if matches!(
-        change.binding.as_deref(), Some(super::Binding::WholeMatch { .. })
+        change.binding.as_deref(), Some(super::Binding::WholeMatch { .. } | super::Binding::MeasuredRows(_))
     ));
     let edits = if scoped {
         if !requested.is_empty() || examples.is_some() {

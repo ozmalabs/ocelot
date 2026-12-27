@@ -16,6 +16,7 @@ mod patterns;
 mod protocol;
 mod questions;
 mod records;
+mod rows;
 mod screening;
 mod semantics;
 mod sequence;
@@ -127,6 +128,7 @@ pub struct Outcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    MeasuredRows(rows::Proof),
     WholeMatch {
         family: String,
         calls: Vec<patterns::Call>,

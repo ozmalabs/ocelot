@@ -1,5 +1,6 @@
 //! Join statement coverage to syntax sites before generating any edits.
-//! Execution evidence is required. Ticket overlap only orders the search.
+//! Ordinarily require execution. A preloaded row constant must instead
+//! agree with the full vector of lengths in a named failing assertion.
 use super::{edits, Change, Context, Lead, Reading, Result};
 use crate::source::{enclosing, Source};
 use std::collections::{BTreeMap, BTreeSet};
@@ -271,6 +272,9 @@ pub(super) fn derive(
     // Never substitute it for a separate example or transfer experiment.
     if ctx.records.is_none() && checks.transfer.is_none() && checks.examples.is_none() {
         if let Some(change) = super::patterns::requested(ctx, Some(reading))? {
+            return Ok(vec![change]);
+        }
+        if let Some(change) = super::rows::diagnosed(ctx, reading)? {
             return Ok(vec![change]);
         }
     }

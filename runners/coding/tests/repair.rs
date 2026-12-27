@@ -2554,3 +2554,176 @@ fn match_in_full_can_start_from_the_second_call_but_requires_a_reached_call_and_
         }
     }
 }
+
+const ROWS: &str = r#"LABEL_ROWS = [
+    "桜 ▖",
+    "界 ø   ",
+    "猫 ═",
+]
+OTHER_ROWS = ['one', 'two   ', 'six']
+
+def number():
+    return max(map(len, LABEL_ROWS))
+"#;
+const ROW_CHECK: &str = "test_layout.py::test_label_rows_are_aligned";
+const ROW_DIAG: &str = "AssertionError: Unequal row lengths: [3, 6, 3]";
+const ROW_TICKET: &str = "Align the label rows";
+
+fn lengths(p: &Probe<'_>, check: &str, message: &str) -> Reading {
+    let mut result = baseline(p, 2);
+    result.traces.clear();
+    result.failed[0] = check.into();
+    if p.phase == "parent" {
+        result.diagnostics.insert(check.into(), message.into());
+    }
+    result
+}
+
+#[test]
+fn row_alignment_records_the_diagnostic_separately_from_actual_coverage() {
+    refused(&preview(ROW_TICKET, ROWS));
+    let text = ROWS.replace('\n', "\r\n");
+    let mut req = request(&text, 2);
+    req.ticket = ROW_TICKET.into();
+    let result = repair(req, |p| {
+        let mut r = lengths(p, ROW_CHECK, ROW_DIAG);
+        if let Some(file) = p.revision {
+            assert_eq!(
+                file.updated.as_deref(),
+                Some(text.replace("ø   ", "ø").as_str())
+            );
+            success(&mut r);
+        }
+        Ok(r)
+    })
+    .unwrap();
+    assert_eq!(result.public_checks, "improved_twice");
+    assert_eq!(result.trials, 2);
+    assert_eq!(count(&result, "CodeRepairSite"), 0);
+    assert_eq!(count(&result, "CodeDiagnosticSite"), 1);
+    assert_eq!(count(&result, "CodeMeasuredRows"), 1);
+    let graph = &result.proposal.native_graph;
+    let attrs = |name: &str| {
+        &graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["type"] == name)
+            .unwrap()["attrs"]
+    };
+    assert_eq!(attrs("CodeDiagnosticSite")["failing_checks"], "0");
+    assert_eq!(attrs("CodeMeasuredRows")["symbol"], "LABEL_ROWS");
+    assert_eq!(attrs("CodeMeasuredRows")["row"], "2");
+    assert_eq!(attrs("CodeMeasuredRows")["removed"], "3");
+    assert_eq!(attrs("CodeMeasuredRows")["widths"], "3,6,3");
+    let edges = graph["edges"].as_array().unwrap();
+    assert!(edges.iter().any(|e| e["type"] == "reports_widths"));
+    assert!(!edges.iter().any(|e| e["type"] == "reaches"));
+}
+
+#[test]
+fn row_alignment_requires_the_named_constant_complete_vector_and_only_excess_spaces() {
+    for (ticket, check, diagnostic) in [
+        (ROW_TICKET, ROW_CHECK, "AssertionError: [3, 6, 3]"),
+        (
+            ROW_TICKET,
+            ROW_CHECK,
+            "AssertionError: Unequal row lengths: [3, 6, 3] and more",
+        ),
+        (
+            ROW_TICKET,
+            ROW_CHECK,
+            "AssertionError: Unequal row lengths: [3, 6, 3, 3]",
+        ),
+        (
+            ROW_TICKET,
+            ROW_CHECK,
+            "AssertionError: Unequal row lengths: [6, 3, 3]",
+        ),
+        (
+            ROW_TICKET,
+            ROW_CHECK,
+            "AssertionError: Unequal row lengths: [3, 7, 3]",
+        ),
+        (ROW_TICKET, "test_other_rows_are_aligned", ROW_DIAG),
+        ("Align other rows", ROW_CHECK, ROW_DIAG),
+        ("Align label rows except row two", ROW_CHECK, ROW_DIAG),
+        ("Never align label rows", ROW_CHECK, ROW_DIAG),
+    ] {
+        let mut req = request(ROWS, 2);
+        req.ticket = ticket.into();
+        let r = repair(req, |p| Ok(lengths(p, check, diagnostic))).unwrap();
+        refused(&r);
+        assert_eq!(r.trials, 0);
+    }
+    for (text, diagnostic) in [
+        (ROWS.replace("ø   ", "ø  x"), ROW_DIAG),
+        (ROWS.replace("ø   ", "ø  \t"), ROW_DIAG),
+        (ROWS.replace("ø   ", r"ø\ta "), ROW_DIAG),
+        (ROWS.replace("ø   ", "ø  \u{a0}"), ROW_DIAG),
+        (
+            ROWS.replace("猫 ═", "猫 ═   "),
+            "AssertionError: Unequal row widths: [3, 6, 6]",
+        ),
+        (
+            ROWS.replace("猫 ═", "猫 ═ "),
+            "AssertionError: Unequal row widths: [3, 6, 4]",
+        ),
+        (ROWS.replace("\"桜", "f\"桜"), ROW_DIAG),
+        (ROWS.replace("number()", "number(len)"), ROW_DIAG),
+        (format!("{ROWS}\nLABEL_ROWS[1] = 'ok'\n"), ROW_DIAG),
+        (format!("{ROWS}\nLABEL_ROWS.append('abc')\n"), ROW_DIAG),
+        (format!("{ROWS}\nLABEL_ROWS = OTHER_ROWS\n"), ROW_DIAG),
+    ] {
+        let mut req = request(&text, 2);
+        req.ticket = ROW_TICKET.into();
+        let r = repair(req, |p| Ok(lengths(p, ROW_CHECK, diagnostic))).unwrap();
+        refused(&r);
+        assert_eq!(r.trials, 0);
+    }
+}
+
+#[test]
+fn row_alignment_rejects_duplicate_targets_bad_traces_and_unrepeatable_success() {
+    for cause in [
+        "duplicate",
+        "trace",
+        "unstable",
+        "regression",
+        "second_failure",
+    ] {
+        let mut req = request(ROWS, 4);
+        req.ticket = ROW_TICKET.into();
+        if cause == "duplicate" {
+            req.sources
+                .push(serde_json::from_value(json!({"path":"other.py","text":ROWS})).unwrap());
+        }
+        let result = repair(req, |p| {
+            let mut r = lengths(p, ROW_CHECK, ROW_DIAG);
+            if p.phase == "parent" {
+                if cause == "trace" {
+                    r.traces = baseline(p, 999).traces;
+                    r.traces[0].check = ROW_CHECK.into();
+                } else if cause == "second_failure" {
+                    r.failed.push("another".into());
+                }
+            } else if p.phase == "candidate" {
+                success(&mut r);
+                if cause == "regression" {
+                    r.failed.push(r.passed.remove(0));
+                }
+            }
+            Ok(r)
+        })
+        .unwrap();
+        refused(&result);
+        assert_eq!(
+            result.trials,
+            match cause {
+                "unstable" => 2,
+                "regression" => 1,
+                _ => 0,
+            }
+        );
+    }
+}

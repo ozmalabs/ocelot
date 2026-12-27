@@ -72,6 +72,9 @@ pub(super) fn check_shape(
     if edit.operation == "parameter_default" {
         return super::semantics::check_default(before, after, edit);
     }
+    if let Some(super::Binding::MeasuredRows(proof)) = edit.binding.as_deref() {
+        super::rows::validate(before, edit, proof)?;
+    }
     if let Some(super::Binding::Linked(link)) = edit.binding.as_deref() {
         return super::records::validate(
             records.ok_or("missing examples")?,
