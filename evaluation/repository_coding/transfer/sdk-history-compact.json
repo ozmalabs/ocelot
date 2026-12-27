@@ -1,0 +1,22 @@
+{
+  "lessons": {},
+  "steps": [
+    "Index facts like pins using digest in assess.",
+    "Pair ref with facts via pins in assess.",
+    "Extract tail at previous as _record repeating head with status assessed in History.run.",
+    "Choose inputs by key else `append('ocelot-unavailable/1', {'status': status}, [head])` in _record.",
+    "Expose status as status after superseded in _record.",
+    {
+      "transition": "invalidate",
+      "in": "History",
+      "using": {
+        "from": "run",
+        "keep": ["graph"],
+        "clear": ["key"],
+        "empty": {"result": "findings"},
+        "error": "stale investigation or empty status",
+        "doc": "Keep the last projection for rediscovery, retiring all active findings."
+      }
+    }
+  ]
+}

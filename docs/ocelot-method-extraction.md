@@ -58,3 +58,36 @@ flowchart TD
    renamed case outside the SDK and require a repeat to be idempotent.
 4. Compare exact source bytes, supplied instruction bytes and preserved
    behavior. Keep all examples used to develop the operator visible.
+
+## Can a smaller request specify the same job?
+
+Before implementing shorter instructions, [the compact plan](../evaluation/repository_coding/transfer/sdk-history-compact.json)
+took 575 UTF-8 bytes. The editor at `f77484a8` refused its first operation.
+It could produce the full patch with the original 1,148 bytes. The smaller
+request names the index to follow, the record to enrich, the original
+method and the desired transition. It still supplies a fallback call,
+documentation and error text. Both conditions use the same subject.
+The compact instruction digest is
+`37a6c6e25e754a0596c728e131f55d0ab3b30625a43a6fa7b5a64fcfc276d42f`.
+
+[CODESTRUCT](https://arxiv.org/abs/2604.05407) describes selecting
+syntax entities by name. In this experiment existing source supplies
+the loop names, key projection and iteration order. Check the same
+declarations again after composing the edits. Require the exact same
+applied patch as the long plan and test a second domain with different
+names. Keep the graph evidence for each source choice.
+
+[Research on unnecessary edits](https://arxiv.org/abs/2611.34875)
+suggests replaying the tests without part of a patch. Here we omit
+groups of instructions and generate each variant afresh. This can
+reveal holes in the tests. A passing subset alone gives insufficient
+reason to discard a requested behavior.
+
+At `f77484a8` the two upstream checks still passed after omitting either
+the identity change or the choice of event for unavailable investigations.
+A check varying the type of a premise at fixed revisions caught the first
+omission. A separate read of the ledger feed caught the second. Leaving
+out the transition failed one upstream check and five additional ones.
+Omitting the stored status stopped the editor before release. The
+[replay](../evaluation/repository_coding/transfer/method_checks.py)
+keeps the two upstream checks separate from the nine added checks.
