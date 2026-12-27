@@ -133,7 +133,7 @@ pub(super) fn parameters<'s>(s: &Source<'s>, f: Node<'_>) -> Result<Vec<&'s str>
     Ok(names)
 }
 
-pub(super) fn declares(n: Node<'_>) -> bool {
+pub(crate) fn declares(n: Node<'_>) -> bool {
     binds(n)
         || n.parent().is_some_and(|p| {
             matches!(

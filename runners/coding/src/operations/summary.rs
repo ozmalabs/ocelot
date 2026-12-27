@@ -1,6 +1,8 @@
 //! Project a loop's selection and per-item value onto the immutable
 //! record returned by its factory. The factory and field layout stay
 //! unchanged. Recompute on access so a detached copy needs no cache.
+mod infer;
+pub(crate) use infer::infer;
 mod inputs;
 mod interval;
 

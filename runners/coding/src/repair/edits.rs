@@ -75,6 +75,15 @@ pub(super) fn check_shape(
     if let Some(super::Binding::MeasuredRows(proof)) = edit.binding.as_deref() {
         super::rows::validate(before, edit, proof)?;
     }
+    if let Some(super::Binding::Summary(proof)) = edit.binding.as_deref() {
+        return super::records::summary::validate(
+            records.ok_or("missing record examples")?,
+            before,
+            after,
+            edit,
+            proof,
+        );
+    }
     if let Some(super::Binding::Linked(link)) = edit.binding.as_deref() {
         return super::records::validate(
             records.ok_or("missing examples")?,

@@ -62,7 +62,7 @@ pub struct Checks {
     #[serde(default)]
     pub screen: Vec<String>,
     pub examples: Option<Contract>,
-    /// Explicit, non-editable examples for matching one validation literal.
+    /// Explicit, non-editable examples for validating or deriving record fields.
     pub records: Option<Vec<Snapshot>>,
     pub(crate) transfer: Option<memory::Transfer>,
 }
@@ -131,6 +131,7 @@ pub struct Outcome {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
     RecordSteps(Vec<records::Step>),
+    Summary(records::summary::Proof),
     MeasuredRows(rows::Proof),
     WholeMatch {
         family: String,

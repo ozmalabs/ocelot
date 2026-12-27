@@ -1,8 +1,10 @@
-//! Use literal dictionaries from explicitly supplied test files to compare
-//! report fields. No runtime locals, exception text or executable test terms
-//! become replacement code.
+//! Compare fields in literal dictionaries or infer a pair of properties
+//! from explicit test examples. No runtime locals, exception text or
+//! executable test terms become replacement code.
 mod linked;
+mod pair;
 mod structured;
+pub(super) mod summary;
 
 use super::{trace::Site, Binding, Change, Context, Reading, Result};
 use crate::{

@@ -178,3 +178,101 @@ fn guard_stale_inputs_and_replaced_dataclass_decorators() {
         deny(&candidate);
     }
 }
+
+#[test]
+fn a_record_example_can_request_the_same_non_interval_plan_but_cannot_confirm_it() {
+    use ocelot_code::repair::{repair, Repair};
+    use serde_json::json;
+    let example = r#"import unittest
+from route import schedule
+
+class Check(unittest.TestCase):
+    def example(self, expected):
+        route = schedule(6, 4)
+        self.assertEqual((route.deliveries, route.units), expected)
+        log = [('A', 4), ('B', 2)]
+        self.assertEqual((len(log), sum(value for key, value in log)), expected)
+
+    def test_result(self):
+        self.example((2, 6))
+"#;
+    let method = "test_route.Check.test_result";
+    let error = "AttributeError: 'Route' object has no attribute 'deliveries'";
+    let returned = ROUTE
+        .lines()
+        .position(|s| s.contains("return Route"))
+        .unwrap()
+        + 1;
+    let reference = ask(ROUTE, INSTRUCTION);
+    for (test, observed, message, attempts) in [
+        (example.to_owned(), returned, error, 2),
+        (example.to_owned(), returned - 1, error, 0),
+        (
+            example.to_owned(),
+            returned,
+            "AttributeError: 'Other' object has no attribute 'deliveries'",
+            0,
+        ),
+        (
+            example.replace("value for key", "typo for key"),
+            returned,
+            error,
+            0,
+        ),
+        (
+            example.replace("in log)", "in log if value)"),
+            returned,
+            error,
+            0,
+        ),
+        (
+            example.replace("self.example(", "other.example("),
+            returned,
+            error,
+            0,
+        ),
+        (
+            format!("{example}\n    def example(self, expected): pass\n"),
+            returned,
+            error,
+            0,
+        ),
+        (
+            format!("{example}\n    def assertEqual(self, a, b): pass\n"),
+            returned,
+            error,
+            0,
+        ),
+    ] {
+        let request: Repair = serde_json::from_value(json!({
+            "ticket":"Report deliveries and units on each route",
+            "sources":[{"path":"route.py","text":ROUTE}],
+            "checks":{"suite_sha256":"a".repeat(64),"budget":2,"records":[{"path":"test_route.py","text":test}]}
+        })).unwrap();
+        let outcome = repair(request, |probe| {
+            let mut reading = json!({"token":probe.token,"suite_sha256":probe.suite_sha256,
+                "snapshot_sha256":probe.revision.map_or(probe.corpus_sha256, |r| &r.after),
+                "failed":[method],"passed":["control"]});
+            if let Some(revision) = probe.revision {
+                assert_eq!(revision.updated, reference.revisions[0].updated);
+                assert!(!probe.trace_revision);
+                if probe.phase == "candidate" {
+                    reading["passed"] = json!([method, "control"]);
+                    reading["failed"] = json!([]);
+                }
+            } else {
+                reading["traces"] = json!([{"check":method,"path":"route.py","lines":[observed]}]);
+                reading["diagnostics"] = json!({method:message});
+            }
+            Ok(serde_json::from_value(reading).unwrap())
+        })
+        .unwrap();
+        assert_eq!(
+            outcome.trials, attempts,
+            "{test}: {:?}",
+            outcome.proposal.reason
+        );
+        assert_eq!(outcome.proposal.status, "needs_clarification");
+        assert!(outcome.proposal.patch.is_empty() && outcome.proposal.revisions.is_empty());
+    }
+}

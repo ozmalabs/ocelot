@@ -230,6 +230,9 @@ pub(super) fn derive(
     checks: &super::Checks,
 ) -> Result<Vec<Change>> {
     let hits = coverage(ctx, reading)?;
+    if let Some(change) = super::records::summary::diagnosed(ctx, reading, checks)? {
+        return Ok(vec![change]);
+    }
     let words = Vocabulary::new(ctx, reading);
     let mut sites = Vec::new();
     for (path, lines) in hits {

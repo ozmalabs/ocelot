@@ -813,3 +813,30 @@ updates.collect(Path(".."), editor, out / "seven.json", span)
 report = update_review.review(Path(".."), out / "seven.json", span)
 print(out, report["totals"])
 ```
+
+## Recheck the loop summary
+
+Use the same SDK history, trusted checks and local test environment
+as above. The [study](../../../docs/ocelot-loop-summary.md) describes
+the order of the original comparisons. Run from the Ocelot checkout.
+The commands write new reports and stage disposable guests.
+
+```bash
+suite=evaluation.repository_coding.transfer
+out=$(mktemp -d)
+python -m "$suite.leaf_summary" --siblings .. --output "$out/summary.json"
+python -m "$suite.leaf_summary" --siblings .. --reference "$out/summary.json" \
+    --output "$out/reference.json"
+python -m "$suite.leaf_cost" --siblings .. --output "$out/cost.json"
+python -m "$suite.leaf_repair" --siblings .. --output "$out/repair.json"
+```
+
+The last command uses the subject and two public modules. It runs a
+control with test text withheld, verifies the saved repair in a new
+process and checks the same source against 46 methods. It compares
+the patch, instruction and production bytes to the recorded interval
+result. To repeat the older-editor control in the
+[archived report](../../reports/ocelot_transfer_20261227/worked/leaf-repair.json),
+add `--previous-editor` with the path to a trusted local
+`runners/coding/target/debug/ocelot-code` built at `8517b663`.
+Binary hashes and peak allocations are machine dependent.

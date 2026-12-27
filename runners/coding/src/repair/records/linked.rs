@@ -517,7 +517,7 @@ pub(in crate::repair) fn confirm(
     let Some(Binding::Linked(link)) = change.binding.as_deref() else {
         if matches!(
             change.binding.as_deref(),
-            Some(Binding::Record { .. } | Binding::RecordSteps(_))
+            Some(Binding::Record { .. } | Binding::RecordSteps(_) | Binding::Summary(_))
         ) && answers.is_empty()
         {
             return Ok(());

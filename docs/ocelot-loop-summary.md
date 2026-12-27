@@ -59,3 +59,106 @@ Summarize span over positions at width from unit as writer_leaf_reads and writer
 * A guided success here is development on one known task. The
   unaided result stays at zero of seven. Keep any later correction
   separate from the first measured guided proposal.
+
+## Guided results
+
+The [first proposal](../evaluation/reports/ocelot_transfer_20261227/worked/leaf-proposal.json)
+preserved the 12 passing checks and fixed all four new ones in a
+saved review. A larger run including six new checks went from 36
+passing and ten failing to 46 passing. Only then did we open the
+[upstream version](../evaluation/reports/ocelot_transfer_20261227/worked/leaf-reference.json).
+Its 46 results agreed. The implementations differ. The editor made
+a tuple of every selected length and recomputes it on each access.
+
+After that comparison, we added a second form. It recognizes a range
+and a clipped final length and counts extra points outside the range
+once. It uses the original reduction for unsupported runtime values.
+
+```text
+Summarize intervals of span over positions at width from unit as writer_leaf_reads and writer_leaf_bytes in estimate_sparse_rebuild.
+```
+
+This [second proposal](../evaluation/reports/ocelot_transfer_20261227/worked/leaf-cost.json)
+also passed 46 checks. Both versions and upstream agreed on 3,204
+generated input combinations. For an 8 MiB edit crossing 2,049 pages,
+the median peak allocation measured with `tracemalloc` across five
+runs on a detached result was 223,848 bytes for the first proposal,
+928 for the interval form and 440 for upstream. These numbers describe
+that machine and input. The checks assume ordinary integer operations
+and stable stored inputs. The editor cannot prove purity of Python
+operators or that recomputing a selection is always cheap.
+
+## Recover the instruction from public checks
+
+On the same parent, `8517b663` with the subject, trusted layouts test
+and trusted leaf test, `--repair-records` and a two-trial budget had
+eight passes and four failures. Each failure reported the same missing
+attribute after executing the factory return. None had a failure frame
+inside the module. The editor tried zero changes. Both the source
+solution and the checks are now known. This is a development test of
+how much instruction the operator has to supply.
+
+```mermaid
+flowchart TD
+ A[Pin the parent and trusted public examples] --> B[Require one failed attribute and one expected pair]
+ A --> C[Find the factory return in every failing trace]
+ B --> D[Bind the count and sum to the same example]
+ C --> E[Find a unique selection and unit recurrence]
+ D --> F[Rebuild the existing checked instruction]
+ E --> F
+ F --> G[Exercise an unrelated case and deliberate mismatches]
+ G --> H[Run two fresh trials and inspect the evidence]
+ H --> I[Compare the patch and run the wider checks]
+```
+
+Keep the opt-in boundary for reading example source. Use the two
+attribute names and the relation between assertions. No expected
+numbers or test expressions should enter production. Preserve the
+original test-free baseline, include a run with test text withheld
+and reject ambiguous bindings before spending a trial.
+
+## Recovery results
+
+The [repair replay](../evaluation/reports/ocelot_transfer_20261227/worked/leaf-repair.json)
+uses the original subject, layout checks, four leaf checks and the same
+1,046 files. The operator chooses the import root and trusted test
+files. No source path, field identifier, loop variable, code example
+or edit instruction is supplied in the ticket.
+
+| Editor and test access | Candidate trials | Result |
+| --- | ---: | --- |
+| `8517b663` with examples | 0 | No editable frame |
+| `c1fdc97e` with outcomes, diagnostics and traces | 1 | Four failures remained |
+| `c1fdc97e` with the same checks and `--repair-records` | 2 | 12 passed twice |
+
+The [example reader](../runners/coding/src/repair/records/pair.rs)
+joins two assertions in the same test method or helper by their expected
+parameter. The missing attribute must agree with the first member of
+the pair. An unaliased import identifies the factory. Each failure
+must reach its return. The [native planner](../runners/coding/src/operations/summary/infer.rs)
+finds one loop over a named selection, its first measurement and
+the assignment that advances the unit. It runs the typed operation
+and checks the insertion again before each trial. Here the test lines
+were 21 and 26, the return was on line 91, and the inferred instruction
+and patch were byte-identical to the guided interval form.
+
+A fresh process loaded the saved result and confirmed the four fixes
+and eight passes. The wider run on that same change again passed all
+46 checks. The wider suite includes the original 12. The subject alone
+still supplies too little information.
+
+The [shipment tests](../tests/test_repository_summary.py) exercise other
+identifiers, both line endings, contradictory instructions, an unrelated
+failure, missing coverage, shadowing and multiple possible loops. They
+also show a candidate withheld when one of three failures remained.
+[Native checks](../runners/coding/tests/summary.rs) cover the case
+where a successful trial fails on confirmation.
+
+This is a narrow convention for `unittest.TestCase`. The example reader
+checks syntax and a direct call from a failed method. It cannot prove
+that every example statement ran or that the ticket specifies all
+desired behavior. An unrelated receiver, changed expected parameter,
+different measurement, ambiguous scope or unsupported recurrence can
+prevent a suggestion. A human still reviews the behavior on untested
+inputs. [Try the commands](ocelot-coding-ability.md#summarize-a-loop-on-a-frozen-record)
+or [replay the comparison](../evaluation/repository_coding/transfer/README.md#recheck-the-loop-summary).
