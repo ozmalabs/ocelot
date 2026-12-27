@@ -458,6 +458,42 @@ def test_short_sdk_insertions_rebind_the_sites_and_survive_unrelated_rounding_ch
         assert row["failed"] == [study.LIMITS[-1 if key == "call" else 0], study.ADDED]
 
 
+def test_sibling_condition_adds_one_alternative_and_the_question_eliminates_the_wrong_one():
+    from evaluation.repository_coding.transfer import portfolio as study
+
+    before, after = (json.loads((followup.PRIOR.parent / f"portfolio-{r}.json").read_bytes())
+                     for r in ("before", "after"))
+    def common(data):
+        return {k: v for k, v in data.items() if k not in ("first", "answered", "engine_sha256")}
+
+    assert common(before) == common(after) and before["engine_sha256"] != after["engine_sha256"]
+    assert after["schema"] == "ocelot.transfer.portfolio.v1"
+    assert (after["parent"], after["reference"], after["path"]) == (study.PARENT, study.REVISION, study.TARGET)
+    assert after["plain"] == "needs_clarification" and after["files"] == 1311
+    assert after["harness_sha256"] == sha(study.HARNESS.encode())
+    assert after["methods"] == study.NAMES and len(study.NAMES) == 8
+    for key in ("first", "answered"):
+        old, current = before[key], after[key]
+        assert old["contract_sha256"] == current["contract_sha256"] == digest(study.contract(key == "answered"))
+        assert old["suite_sha256"] == current["suite_sha256"]
+        assert old["status"] == "needs_clarification" and "question" not in old
+        assert old["candidates"] == 103 and current["candidates"] == 104
+        witness, = current["conditions"]
+        assert (witness["path"], witness["line"], witness["function"]) == (study.TARGET, "314", "_critical_path")
+        assert witness["collection"] == "edges" and witness["fields"] == "from,to"
+    assert before["first"]["predictions"] == 2 and before["first"]["trials"] == 6
+    assert before["answered"]["trials"] == 31
+    first, result = after["first"], after["answered"]
+    assert first["status"] == "needs_clarification" and first["trials"] == 8
+    assert first["predictions"] == 4 and first["reproduced"] == 2
+    assert first["question"] == {"function": study.FUNCTION, "args": study.contract(True)["examples"][-1]["args"]}
+    assert result["status"] == "proposed" and result["trials"] == 3 and result["public_checks"] == "improved_twice"
+    verified = result["verification"]
+    assert verified["identical"] and verified["status"] == "improved" and verified["path"] == study.TARGET
+    assert not verified["regressed"] and verified["preserved"] == 6
+    assert verified["fixed"] == after["original_failures"] == [study.NAMES[4], study.NAMES[5]]
+
+
 def test_latest_checks_remain_bound_to_references_and_detect_changed_results(tmp_path):
     from evaluation.repository_coding.transfer import compare
 

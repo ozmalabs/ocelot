@@ -733,3 +733,31 @@ in the separate review and preserves six passing methods.
    then compare with the historical patch. Check six upstream functions,
    a grid of 64 three-task graphs and a separate two-component example.
    Preserve controls and recheck the earlier SDK and Ozagia work.
+
+### Results on the Ozagia cycle change
+
+The [revised editor](../evaluation/reports/ocelot_transfer_20261227/portfolio-after.json)
+at `663dffc9` added one candidate. The graph records the source as
+`_critical_path` on line 314, the `edges` parameter and the `from` and
+`to` fields read by both loops. The [implementation](../runners/coding/src/repair/loop_guard.rs)
+can rebind a different loop variable. It preserves the existing
+comparison and the order of the demonstrated conditions. It requires
+a passing execution at the target site as well as a failing one.
+
+| Stage | Previous editor | With the sibling condition |
+| --- | --- | --- |
+| Commit subject | Withheld | Withheld |
+| Two labels, two permitted comparisons | No question in 6 trials | Asked about reciprocal dependencies in 8 trials |
+| After restart, three labels | Withheld after 31 trials | Exact patch in 3 trials |
+| Six upstream tests and two graph tests | No patch to check | Fixed 2, preserved 6 |
+
+The editor repeated the two candidate successes and compared them on
+the allowed inputs. On the disputed input it repeated their predictions
+in isolation. No patch was offered until a label was supplied. One
+competing operator change broke that new case. The surviving proposal
+matched the production file exactly. The fixed tests were the upstream
+impact cycle and the 64-case ring test. Two replays produced identical
+records. [Try the CLI](ocelot-coding-ability.md#answer-the-ozagia-cycle-question)
+or [reproduce the comparison](../evaluation/repository_coding/transfer/README.md#ozagia-cycle-question).
+This example demonstrates selection from a supplied set of questions.
+The developer designed the inputs after inspecting the change.

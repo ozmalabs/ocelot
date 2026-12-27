@@ -306,25 +306,13 @@ programs. Here both reject `[8, 1]`. They disagree on `[2, 3]`. It repeats
 that call alone on each version, then asks what should happen. Exit code
 2 means the request is unresolved. You get a question and an empty patch.
 
-Assume the shop accepts smaller orders too. Append the answer to the
-original examples, keep them in order and reopen that same request.
+Assume the shop accepts smaller orders too. Reopen the same request
+with the original example file and give just the expected JSON value.
 
 ```bash
 id=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["request_id"])' "$review/question.json")
-python - "$review" <<'PY'
-import json
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-examples = json.loads((path / "examples.json").read_text())
-question = json.loads((path / "question.json").read_text())["question"]
-assert question == {"function": "shop.allowed", "args": [2, 3]}
-examples["examples"].append({"args": question["args"], "expected": True})
-(path / "answered.json").write_text(json.dumps(examples))
-PY
 python scripts/ocelot_code.py --root "$shop" --repair --clarify "$id" \
-  --load-session "$review/before" --repair-examples "$review/answered.json" \
+  --load-session "$review/before" --repair-examples "$review/examples.json" --answer-json true \
   --save-session "$review/after"
 ```
 
@@ -347,16 +335,60 @@ Testing a hypothesis gives Ocelot no authority to write or teach it.
   inputs for constrained domains. Calls that fail to return comparable
   values supply no answer. A stable difference poses a question. A
   missing difference leaves the ambiguity open.
-* On `--clarify`, supply the complete example file again. A saved
-  question needs its own labelled input. The function, earlier labels
-  and committed corpus are checked before executing any code. This
-  interface keeps hashes of predictions, the selected argument list
-  and execution evidence. Keep sessions and responses private.
+* `--answer-json` pairs a JSON value with the arguments saved for this
+  question. It leaves the input file alone. Include JSON quotes for a
+  string, for example `--answer-json '"ready"'`. For private data or
+  multiple new labels, append the additional cases to a copy of the
+  file, including the question's arguments and expected result, and
+  omit `--answer-json`. Keep all previous examples in order. The function,
+  earlier labels, import root and committed corpus are checked before
+  execution. Keep checkpoints and responses private.
 * Python callers can use `domains.repository_examples.example_checks`
   as a context manager and pass it to `WorldAdapter.repair_code_change`
   or `clarify_code_repair`. The [native comparison](../runners/coding/src/repair/questions.rs)
   controls test selection. The [observer](../domains/repository_examples.py)
   transports the authorized inputs and outputs.
+
+#### Answer the Ozagia cycle question
+
+This [historical example](ocelot-coding-transfer.md#distinguish-a-real-cycle-from-a-false-alarm)
+uses the local Ozagia checkout, the native Python extension and a
+trusted Python package. The first run supplies a mutual impact link and
+a single dependency. Neither should form a cycle. It permits two further
+inputs for comparison. The editor finds an existing skip condition in
+a related loop and tests it against a competing change.
+
+```bash
+case_dir=$(mktemp -d)
+python -c 'import json
+from evaluation.repository_coding.transfer.portfolio import contract
+print(json.dumps(contract()))' > "$case_dir/inputs.json"
+python scripts/ocelot_code.py --root ../ozagia --revision 9a9508e7 \
+  --ticket 'fix: detect portfolio dependency cycles precisely' \
+  --repair --python-root src --repair-examples "$case_dir/inputs.json" --explain \
+  --save-session "$case_dir/before" --json > "$case_dir/first.json" || test "$?" = 2
+python -c 'import json,sys; print(json.load(open(sys.argv[1]))["question"])' "$case_dir/first.json"
+```
+
+Check that the question has two `depends_on` edges, A to B and B to A.
+The existing portfolio tests expect both tasks in the cycle. Supply
+the single cycle as a JSON list of lists.
+
+```bash
+id=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["request_id"])' "$case_dir/first.json")
+python scripts/ocelot_code.py --root ../ozagia --revision 9a9508e7 \
+  --repair --clarify "$id" --load-session "$case_dir/before" \
+  --python-root src --repair-examples "$case_dir/inputs.json" --answer-json '[["A","B"]]' \
+  --save-session "$case_dir/after" --explain
+```
+
+Expect a one-line diff in `src/ozagia/core/portfolio.py`. The explanation
+names `_critical_path` as the source of the condition. This transfer is
+limited to two top-level functions in the same file with matching
+collection parameters, record fields and initial `continue` checks.
+The editor can add a matching `or` comparison of a literal field with a
+string. Run the [independent checks](../evaluation/repository_coding/transfer/README.md#ozagia-cycle-question)
+before relying on the result.
 
 ### Try the cheaper checks first
 

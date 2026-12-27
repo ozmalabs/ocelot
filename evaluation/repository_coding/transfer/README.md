@@ -320,6 +320,32 @@ records include the source, demonstration and test digests. Check the
 ordinary attempts separately. The earlier editor already fixed the
 multiplication error.
 
+## Ozagia cycle question
+
+Use a trusted local Ozagia checkout with `65b8a906`. The [replay](portfolio.py)
+starts at that commit's parent, sends two labelled examples and two
+permitted inputs, then reloads the session and supplies the result of a
+positive dependency cycle. If the editor asks no question the driver
+still supplies the same third label, as a separate clarification.
+
+```bash
+python -m evaluation.repository_coding.transfer.portfolio \
+    --ozagia "$siblings/ozagia" --output "$out/portfolio.json"
+```
+
+The [starting result](../../reports/ocelot_transfer_20261227/portfolio-before.json)
+used `127e3b9c` and the
+[later result](../../reports/ocelot_transfer_20261227/portfolio-after.json)
+used `663dffc9`. To repeat the first run without changing your checkout,
+build the old editor with Cargo in a separate worktree and pass its
+trusted binary with `--editor "$old/target/debug/ocelot-code"` where
+`old` is that worktree's `runners/coding` directory. Keep local
+histories, inputs, method selectors and budgets
+fixed. The [CLI guide](../../../docs/ocelot-coding-ability.md#answer-the-ozagia-cycle-question)
+shows how a developer supplies the third label. A disposable test
+module contains the upstream test file followed by the local unittest
+adapter and extra graph checks. It runs after search.
+
 ## Compare an exposed rerun
 
 Use the [comparison tool](compare.py) to check a local result against

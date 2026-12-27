@@ -3,6 +3,7 @@ import argparse
 from contextlib import closing
 from pathlib import Path
 import tempfile
+from unittest.mock import patch as select_engine
 
 from domains import repository_coding as coding
 from domains.repository_checks import corpus_id, sha, unittest_checks, verify_proposal
@@ -104,6 +105,9 @@ def attempt(files, agent, ticket, *, answered=False, previous=None):
                    predictions=sum(n["type"] == "CodeBehaviorPrediction" for n in nodes),
                    reproduced=sum(n["type"] == "CodeRepairReproduction" for n in nodes),
                    candidates=sum(n["type"] == "CodeRepairCandidate" for n in nodes))
+        witnesses = [n["attrs"] for n in nodes if n["type"] == "CodeLoopGuard"]
+        if witnesses:
+            row["conditions"] = witnesses
         if row["status"] != "proposed":
             require(not patch(files, result), "unexpected changes")
         return result, row
@@ -150,9 +154,15 @@ def replay(repo):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ozagia", type=Path, required=True)
+    parser.add_argument("--editor", type=Path, default=coding._ENGINE)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    print(write(args.output, replay(args.ozagia)))
+    editor = args.editor.resolve(strict=True)
+    binary = sha(editor.read_bytes())
+    with select_engine.object(coding, "_ENGINE", editor):
+        record = replay(args.ozagia)
+    require(record["engine_sha256"] == binary == sha(editor.read_bytes()), "changed editor")
+    print(write(args.output, record))
 
 
 if __name__ == "__main__":
