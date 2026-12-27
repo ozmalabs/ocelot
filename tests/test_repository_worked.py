@@ -2,13 +2,14 @@
 import json
 from pathlib import Path
 import shutil
+import subprocess
 
 import pytest
 
 from domains import repository_coding as coding
 from domains.repository_checks import sha, suite_checks
 from evaluation.repository_coding.transfer import worked_inputs as inputs
-from scripts.ocelot_code import explain
+from scripts import ocelot_code as cli
 
 REPORTS = Path(__file__).resolve().parents[1] / "evaluation/reports/ocelot_transfer_20261227/worked"
 
@@ -72,7 +73,7 @@ def other(entry):
     revision, = result["revisions"]
     assert revision["path"] == "lib/queues.py"
     assert "submit(entry, urgent=True)" in revision["updated"]
-    explain(result["native_graph"])
+    cli.explain(result["native_graph"])
     trace = capsys.readouterr().err
     assert "matches lines 6, 10" in trace and "Carry the bindings for item" in trace
     test = tmp_path / "test_queues.py"
@@ -146,12 +147,8 @@ def test_frozen_experiment_retains_scores_and_wrong_proposals(part):
         assert totals == {name: worked_grade.totals(rows, name) for name in worked_grade.METHODS}
 
 
-@pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build editor")
-def test_confirm_a_list_position_from_a_saved_question(tmp_path, capsys):
-    import subprocess
-
-    from scripts import ocelot_code as cli
-
+@pytest.fixture
+def queues(tmp_path):
     source = """run([tool, 'mode', 'old'])
 args = [tool, 'mode', 'old', flag]
 other([tool, 'format', 'old'])
@@ -162,6 +159,12 @@ other([tool, 'format', 'old'])
     for args in [("init", "-q"), ("add", "queue.py"),
                  ("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "setup")]:
         subprocess.run(["git", *args], cwd=root, check=True)
+    return root, source
+
+
+@pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build editor")
+def test_confirm_a_list_position_from_a_saved_question(tmp_path, capsys, queues):
+    root, source = queues
     before, after = tmp_path / "first", tmp_path / "next"
     base = ["--root", str(root), "--file", "queue.py", "--json"]
     example = "Repeat line 1 from `run([tool, 'mode', 'old'])` to `run([tool, 'mode', 'new'])`."
@@ -182,6 +185,58 @@ other([tool, 'format', 'old'])
     assert result["instructions"] == f"In queue.py\n{example[:-1]} in matching lists at 2 matches."
     assert result["revisions"][0]["updated"] == source.replace("'old'", "'new'", 2)
     assert original == before.read_bytes() and after.is_file() and (root / "queue.py").read_text() == source
+
+
+@pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build editor")
+def test_repeat_only_the_remaining_work_and_replay_the_recorded_request(tmp_path, capsys, queues):
+    root, source = queues
+    path = root / "queue.py"
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    # Deliberately stage different bytes. Only the chosen commit and working file count.
+    path.write_text(source + "extra()\n")
+    subprocess.run(["git", "add", "queue.py"], cwd=root, check=True)
+    working = source.replace("'old'", "'new'", 1)
+    path.write_text(working)
+    base = ["--root", str(root), "--file", "queue.py", "--json"]
+    assert cli.main([*base, "--repeat-edit"]) == 2
+    question = json.loads(capsys.readouterr().out)
+    assert "in matching lists at 2 matches" in question["reason"]
+    assert question["example"]["commit"] == commit
+    saved = tmp_path / "proposal"
+    assert cli.main([*base, "--repeat-edit", "--instruction", "In matching lists at 2 matches.",
+                     "--revision", commit, "--save-session", str(saved)]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["example"] == dict(engine=result["engine"], path="queue.py", line=1, commit=commit,
+                                     original_sha256=sha(source.encode()), working_sha256=sha(working.encode()))
+    assert result["revisions"][0]["before"] == sha(working.encode())
+    assert result["revisions"][0]["updated"] == source.replace("'old'", "'new'", 2)
+    assert "+run(" not in result["patch"] and "+args = " in result["patch"]
+    assert cli.main([*base, "--load-session", str(saved), "--replay", str(result["request_id"])]) == 0
+    assert json.loads(capsys.readouterr().out)["patch"] == result["patch"]
+    assert path.read_text() == working
+    assert subprocess.check_output(["git", "show", ":queue.py"], cwd=root).decode() == source + "extra()\n"
+
+
+@pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build editor")
+def test_working_example_requires_one_concrete_change_and_one_regular_file(queues, capsys):
+    root, source = queues
+    path = root / "queue.py"
+    base = ["--root", str(root), "--repeat-edit", "--file", "queue.py"]
+    for extra in [[], ["--file", "another.py"], ["--ticket", "x"], ["--prepare"], ["--apply"],
+                  ["--instruction", "x", "--instruction", "y"], ["--instructions-file", "other"]]:
+        with pytest.raises(SystemExit) as exc:
+            cli.main([*base, *extra])
+        assert exc.value.code == 2
+    capsys.readouterr()
+    path.write_text(source.replace("old", "new"))
+    with pytest.raises(SystemExit):
+        cli.main(base)
+    assert "exactly one existing line" in capsys.readouterr().err
+    path.rename(root / "other.py")
+    path.symlink_to(root / "other.py")
+    with pytest.raises(SystemExit):
+        cli.main(base)
+    assert "regular, unlinked source" in capsys.readouterr().err
 
 
 @pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build editor")
