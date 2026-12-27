@@ -252,6 +252,28 @@ impl Evidence {
                     );
                     self.link(alternative, "forwards_to", decl)?;
                 }
+                Some(Binding::LoopGuard {
+                    line,
+                    function,
+                    collection,
+                    variable,
+                    bound,
+                    fields,
+                }) => {
+                    let donor = self.node(
+                        "CodeLoopGuard",
+                        &[
+                            ("path", &change.path),
+                            ("line", &line.to_string()),
+                            ("function", function),
+                            ("collection", collection),
+                            ("variable", variable),
+                            ("bound", bound),
+                            ("fields", fields),
+                        ],
+                    );
+                    self.link(alternative, "transfers", donor)?;
+                }
                 Some(Binding::Example {
                     line,
                     variable,
@@ -285,6 +307,7 @@ impl Evidence {
                         "call_absence" | "call_presence" => "call_result_needs_passing_coverage",
                         "change_accumulation" => "accumulator_needs_passing_coverage",
                         "compound_presence" => "compound_condition_needs_passing_coverage",
+                        "sibling_loop_guard" => "loop_guard_needs_passing_coverage",
                         "local_operand" | "instance_field" | "sibling_attribute" => {
                             "substitution_needs_passing_coverage"
                         }

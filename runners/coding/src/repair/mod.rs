@@ -7,6 +7,7 @@ mod forward;
 mod hierarchy;
 mod intent;
 mod invariants;
+mod loop_guard;
 mod mapping;
 mod member;
 mod memory;
@@ -146,6 +147,14 @@ pub(crate) enum Binding {
         original: String,
         filtered: String,
         removal: usize,
+    },
+    LoopGuard {
+        line: usize,
+        function: String,
+        collection: String,
+        variable: String,
+        bound: String,
+        fields: String,
     },
     Protocol {
         path: String,

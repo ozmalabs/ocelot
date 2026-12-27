@@ -251,6 +251,11 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "transfers"]:
+            if nodes[proof]["type"] == "CodeLoopGuard":
+                loop = nodes[proof]["attrs"]
+                print(f"    Skip condition from {loop['function']} in {loop['path']}:{loop['line']} "
+                      f"uses {loop['collection']} and fields {loop['fields']}", file=sys.stderr)
         for proof in edges[owner, "adapts_repair"]:
             prior = nodes[proof]["attrs"]
             print(f"    Testing the expression from verified request {prior['request_id']}", file=sys.stderr)
