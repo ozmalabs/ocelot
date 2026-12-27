@@ -1,12 +1,37 @@
 # Ocelot handoff, 27 December 2026
 
 **Current status** — Use Ocelot for reviewed changes with a clear scope,
-examples or a trusted reproducer. The [coding guide](ocelot-coding-ability.md)
-includes runnable commands. Read the [executed repair plan](ocelot-independent-repair.md)
-and the [validation record](../evaluation/reports/ocelot_repair_validation_20261227.json)
-before interpreting the results.
+examples or a trusted reproducer. Start with the [SDK and Studio previews](ocelot-coding-ability.md#preview-the-sdk-and-studio-plans).
+Read the [executed plan and evidence](ocelot-coding-transfer.md)
+before interpreting any counts.
 
-## Independent repair milestone
+## Latest milestone
+
+1. Both editors withheld all ten new library tickets. Given three public
+   checks, both proposed the same one repair. It passed all 555 methods
+   and seven additional checks, differed on a malformed iterator and
+   received no automatic credit. Preserve the [forty first answers](../evaluation/reports/ocelot_transfer_20261227/holdout)
+   and keep this sample closed. Five assisted successes on an earlier
+   set of ten were measured after development.
+2. The eight new sibling subjects gave no patches. With separately
+   authored instructions the editor added a regression test that caught
+   an incorrect SDK count and reproduced two Studio production files.
+   The SDK expectations and Studio wording were supplied. Follow the
+   [reproduction guide](../evaluation/repository_coding/transfer/README.md)
+   to check the behavior on disposable copies.
+3. The Rust editor can [compare competing changes](ocelot-coding-ability.md#ask-about-an-input-that-distinguishes-two-repairs),
+   [screen candidates](ocelot-coding-ability.md#try-the-cheaper-checks-first)
+   and [try a verified expression after a restart](ocelot-coding-ability.md#try-a-verified-expression-on-another-function).
+   The last option requires explicit selection and fresh evidence.
+   Demonstrations used deliberate errors. The direct examples produced
+   no questions on the algorithm exercises. The question mechanism
+   still needs evidence on a real ambiguous task.
+
+## Earlier independent repair milestone
+
+The [executed Django plan](ocelot-independent-repair.md) and the
+[original validation record](../evaluation/reports/ocelot_repair_validation_20261227.json)
+cover the following results.
 
 1. Two frozen editors, `906b3c0f` and `e11d199f`, each saw ten new
    historical issues. Each scored **0/10** from the ticket and **0/10**
@@ -199,13 +224,14 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
 
 ## What would demonstrate more progress
 
-1. Reduce the cost of the instruction. Test whether an independent
-   observation can distinguish two different edits that both fix a
-   symptom. Preserve the first miss, the additional evidence used for
-   repair and a distinct final test. Record instruction and review time.
+1. Reduce the cost of instruction. Measure where real requests stop
+   before a candidate is offered. For a request with two viable patches
+   check whether a question about one input resolves the choice. Keep
+   the first miss, additional evidence and a distinct final test.
 2. Keep all [ten contracts](../evaluation/repository_coding/pilot/contracts.json)
-   and both repair samples as regression cases. All have been used to
-   develop the operators.
+   and both Django samples as regression cases. The first library set
+   and exercises have also been used for development. Keep the final
+   library comparison closed.
    Keep edit selection in the Rust graph under
    the [architecture rule](../CLAUDE.md#architecture-rule--the-agent-is-rust).
 3. Before the next independent comparison freeze the engine, sampling
@@ -217,8 +243,8 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
    no new failures and an overall developer time saving. That last
    measure has no human observations yet.
 
-The latest reviewed tips are `79a23f6c` for OzmaOS, `b30eb280` for the SDK,
-`c10d1d44` for Ozma, `834a5dec` for Studio and `bf25ddf6` for Ozagia.
+The latest reviewed tips are `79a23f6c` for OzmaOS, `83fbca94` for the SDK,
+`c10d1d44` for Ozma, `805e3949` for Studio and `bf25ddf6` for Ozagia.
 The Ozma working branch has local-only work and an edited lockfile.
 Use the fetched history for that repository. Nothing in the pilot
 authorizes live execution or a change to the autonomous worker rollout.

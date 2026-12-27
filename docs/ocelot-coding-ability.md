@@ -9,6 +9,15 @@ declarations across files, adapt examples, plan prerequisites, infer
 integer conditions and try a bounded set of repairs. A person chooses
 trusted tests, checks the proposed behavior and reviews the diff.
 
+On the [latest ten library changes](ocelot-coding-transfer.md#results-on-the-next-ten),
+both frozen editors found the right module ten times in a three-file
+snapshot. Neither proposed a ticket-only patch. With three public checks
+each proposed the same one repair. It passed all 555 methods and seven
+extra probes. It differed from the reference on a malformed iterator
+and earned no automatic credit. There was **no measured improvement on
+new tickets**. For a practical starting point, try a [guided SDK test or
+Studio change](#preview-the-sdk-and-studio-plans).
+
 The [independent repair study](ocelot-independent-repair.md) used two
 separate sets of ten historical Python issues. **Neither frozen editor
 earned a first repair on its new set**, with or without a failing test.
@@ -80,7 +89,9 @@ python scripts/ocelot_code.py --root ../ozagia --revision 3dfd3e67 \
 ```
 
 The [snapshot reader](../domains/repository_snapshot.py) reads regular
-Git blobs in supported formats, including committed tests. It counts
+Git blobs in supported formats, including committed tests. The CLI
+includes HTML. Python callers use `read_commit(..., include_html=True)`
+for that inventory. The default preserves older recorded inputs. It counts
 ineligible paths, oversize files and binary or non-UTF-8 sources
 separately. Use `--json` for the resolved commit, omissions, corpus
 digest, up to ten leads and structural evidence. The limits are 8,192
@@ -597,6 +608,31 @@ an imported factory exists or prove that a generated test will detect
 the intended fault. Run the resulting test and a negative control.
 Only execute trusted local code.
 
+### Preview the SDK and Studio plans
+
+From the Ocelot root, use local histories that contain both commits and
+their parents. The commands pass just the subject and the reviewed plan
+to the editor. They leave both checkouts alone.
+
+```bash
+plans=evaluation/repository_coding/transfer
+python scripts/ocelot_code.py --root ../ozma-sdk --revision b05c3bd4 \
+  --ticket "$(git -C ../ozma-sdk log -1 --format=%s 83fbca94)" \
+  --plan "$plans/sdk-test.json"
+python scripts/ocelot_code.py --root ../ozmastudio --revision 834a5dec \
+  --ticket "$(git -C ../ozmastudio log -1 --format=%s 805e3949)" \
+  --plan "$plans/studio-scenes.json"
+```
+
+Expect a new test in the SDK's `Recovery` class and changes to the
+Studio page and event handler. Each plan supplies 554 bytes of
+instructions after serialization. The SDK plan gives all six expected
+values. The Studio plan gives the wording and specifies the behaviors
+on success and failure. The [separate checks](ocelot-coding-transfer.md#m-check-whether-the-instructions-affect-the-result)
+change each expectation or remove one effect at a time. Run the
+[replays](../evaluation/repository_coding/transfer/README.md#supervised-sdk-test)
+for the actual SDK and browser checks. A preview only produces a diff.
+
 ### Repair a lost status argument
 
 When the expected notice already exists, supply observations at each
@@ -997,7 +1033,12 @@ a trusted session. It must contain a simple Python repair with a single
 return, one to six ordinary parameters and all inputs used on both sides.
 The editor retains the arithmetic, comparisons and Boolean operators by
 argument position. It accepts small constants and excludes calls, member
-access, strings, defaults and unrelated statements.
+access, strings in the expression, defaults and unrelated statements.
+A plain docstring, comments, simple scalar annotations (`int`, `float`
+or `bool`) and simple validation guards that raise are allowed. Conflicting
+explicit types prevent reuse. The target keeps its original declarations
+and guards. See the [two measured examples](ocelot-coding-transfer.md#additional-measurements)
+for how much this helped on deliberately changed code.
 
 An executed verification must have fixed a failure and preserved at
 least one pass. Any recorded regression or incomplete comparison blocks
@@ -1009,6 +1050,14 @@ requested source. Check `--explain` for an actual `verified_expression`
 trial. No saved result is an instruction to write files.
 
 ## What the evaluation establishes
+
+The [transfer comparison](ocelot-coding-transfer.md) separates first
+answers on two sets of library changes from repeated work on known
+tasks, algorithm exercises and instructed changes. On the first ten
+library changes, two patches that passed every listed method both lost
+previously working behavior. After development, five assisted changes
+on that same set met the credit rule. That gain did not repeat on the
+next ten. No study measured developer time saved.
 
 The [independent repair results](ocelot-independent-repair.md#what-the-revised-editor-recovered)
 separate the original submissions from subsequent development, including
@@ -1355,6 +1404,11 @@ reusable idioms. These are historical inputs. The starter baseline and the
 paired synthesis experiment have different prompts, examples and scoring.
 
 ## Reproduce the measurements
+
+The [transfer guide](../evaluation/repository_coding/transfer/README.md)
+covers the frozen library comparison, supervised SDK and Studio trials
+and explicitly selected lessons on existing functions in the SDK, Ozma
+and Ozagia. Keep first submissions separate from replays.
 
 The [repair protocol](../evaluation/repository_coding/repair/README.md)
 shows how to run the two samples, grade the original answers again and

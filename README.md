@@ -53,7 +53,8 @@ The parallel command requires `pytest-xdist`. Use a scoped test for day-to-day c
 ## Where to go next
 
 - [Component review](docs/ocelot-utilisation-review.md) traces agent startup, scheduling, repository edits and restart through the running system. The [verification records](evaluation/ocelot_utilisation/README.md) include remaining failures.
-- [Coding with Ocelot](docs/ocelot-coding-ability.md) covers previewing an edit, teaching a transformation and trying a repair against trusted Python tests. The [ten-ticket pilot](docs/ocelot-coding-pilot.md) measures supervised changes. The [independent repair study](docs/ocelot-independent-repair.md) reports two unsuccessful blind trials and what the revised editor can now reproduce. The [research review](docs/ocelot-coding-research.md) examines when a passing check can hide a missing effect.
+- [Coding with Ocelot](docs/ocelot-coding-ability.md) covers planning an edit, testing a repair and reusing a verified example. [Preview the SDK and Studio changes](docs/ocelot-coding-ability.md#preview-the-sdk-and-studio-plans) from their parent commits.
+- The [latest comparison](docs/ocelot-coding-transfer.md) found better results on known tasks and no measurable gain on ten fresh library tickets. The [ten-ticket pilot](docs/ocelot-coding-pilot.md), [independent Django repairs](docs/ocelot-independent-repair.md) and [research review](docs/ocelot-coding-research.md) explain the limits of the evidence.
 - [Engineering and evidence plan](docs/features/DEVELOPMENT_PLAN.md) — current development priorities and integration checks; see the [cognition build plan](docs/research/engine_substrate/COGNITION_BUILD_PLAN_20261010.md) for scientific sequencing.
 - [Code map](docs/CODE_MAP.md) — repository layout and entry points.
 - [Seed development](docs/SEED_DEVELOPMENT.md) — author graph manifests, declare grammar productions, and test new capabilities.

@@ -1,5 +1,16 @@
 # Learning which repair is wanted
 
+**Outcome, 27 December 2026.** Keep Ocelot in supervised use. Both
+editors withheld all ten [fresh ticket-only changes](#results-on-the-next-ten).
+With three public checks each made the same plausible one-line repair.
+Neither earned automatic credit. On [previously studied changes](#results-on-exposed-tasks)
+the revised editor earned credit on five of ten with checks.
+
+For a working example, [preview the SDK and Studio plans](ocelot-coding-ability.md#preview-the-sdk-and-studio-plans)
+or [select a verified expression](ocelot-coding-ability.md#try-a-verified-expression-on-another-function).
+The [reproduction guide](../evaluation/repository_coding/transfer/README.md)
+separates the comparisons from these instructed examples.
+
 ## Decision and prior evidence
 
 27 December 2026. Start at `705a0960`. The previous [two frozen
