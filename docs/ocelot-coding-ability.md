@@ -9,6 +9,13 @@ declarations across files, adapt examples, plan prerequisites, infer
 integer conditions and try a bounded set of repairs. A person chooses
 trusted tests, checks the proposed behavior and reviews the diff.
 
+On [51 more SDK and Studio subjects](ocelot-fresh-siblings.md), all
+needed clarification. Where the input contained a changed production
+file, it appeared among the first ten leads in 18 of 26 cases. After
+studying two selected changes, the revised editor matched the production
+file for each. One needed three SDK checks. The other needed 318 bytes
+of Studio instructions. [Try both](#check-a-changing-value-and-a-cancelled-preview).
+
 On the [latest ten library changes](ocelot-coding-transfer.md#results-on-the-next-ten),
 both frozen editors found the right module ten times in a three-file
 snapshot. Neither proposed a ticket-only patch. With three public checks
@@ -744,6 +751,41 @@ on success and failure. The [separate checks](ocelot-coding-transfer.md#m-check-
 change each expectation or remove one effect at a time. Run the
 [replays](../evaluation/repository_coding/transfer/README.md#supervised-sdk-test)
 for the actual SDK and browser checks. A preview only produces a diff.
+
+### Check a changing value and a cancelled preview
+
+The SDK command runs three trusted tests from local Git history. Inspect
+them first. The subject and the observations from the tests are all the
+editor gets besides the eligible parent files. The Studio command
+previews two changes from a plan and runs no browser code.
+
+```bash
+(
+  set -eu
+  folder=$(mktemp -d)
+  trap 'rm -rf -- "$folder"' EXIT
+  args=()
+  for module in staging_divergence staging_maximum layouts; do
+    file=test_ozmapack_$module.py
+    git -C ../ozma-sdk show "e504a658:conformance/suites/python/$file" > "$folder/$file"
+    args+=(--repair-test-file "$folder/$file")
+  done
+  python scripts/ocelot_code.py --root ../ozma-sdk --revision 63a2cc34 \
+    --ticket "$(git -C ../ozma-sdk log -1 --format=%s e504a658)" \
+    --repair --python-root python --explain "${args[@]}" \
+    --repair-test test_ozmapack_staging_divergence.Divergence.test_same_handle_same_head_serial_advance \
+    --repair-test test_ozmapack_staging_maximum.MaximumStaging.test_empty_rotation_alone \
+    --repair-test test_ozmapack_layouts.Layouts.test_empty_ranges_do_not_load_blocks
+  python scripts/ocelot_code.py --root ../ozmastudio --revision 202f8f25 \
+    --ticket "$(git -C ../ozmastudio log -1 --format=%s d95aa38a)" \
+    --plan evaluation/repository_coding/transfer/studio-drag.json --explain
+)
+```
+
+Look for `initial_serial` in the Python diff and the identity check and
+field restoration in JavaScript. Both examples are development cases.
+The [independent checks](../evaluation/repository_coding/transfer/README.md#next-51-sdk-and-studio-subjects)
+also run the remaining upstream Python methods and Firefox with WebGL.
 
 ### Describe just the additions
 

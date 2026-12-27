@@ -147,3 +147,51 @@ assert.equal(draws, 5);
 """
     subprocess.run(["node", "--input-type=module", "-"], timeout=10, check=True,
                    input=before + revision["updated"] + checks, text=True)
+
+
+def test_same_supervised_inputs_led_to_two_checked_single_file_proposals():
+    from evaluation.repository_coding.transfer import supervision, update_checks
+
+    original = (REPORTS / "update-first.json").read_bytes()
+    after = (REPORTS / "update-after.json").read_bytes()
+    review_data = supervision.REVIEW.read_bytes()
+    first, revised, manifest = map(json.loads, (original, after, review_data))
+    verified = json.loads((REPORTS / "update-checks.json").read_bytes())
+    assert verified["answers_sha256"] == sha(after)
+    assert verified["first_sha256"] == sha(original)
+    assert first["review_sha256"] == revised["review_sha256"] == sha(review_data)
+    assert first["engine_sha256"] == json.loads((REPORTS / "update-answers.json").read_bytes())["engine_sha256"]
+    assert first["results"].keys() == revised["results"].keys() == verified["results"].keys() == updates.RANGES.keys()
+    for project, spec in manifest["selected"].items():
+        a, b = first["results"][project], revised["results"][project]
+        result = verified["results"][project]
+        assert update_checks.inputs(a) == update_checks.inputs(b)
+        assert (b["parent"], b["revision"]) == (spec["parent"], spec["id"])
+        assert b["request_bytes"] <= 1024
+        assert a["status"] == "needs_clarification" and a["reason"] and a["patch_sha256"] is None
+        assert b["status"] == "proposed" and b["reason"] is None and re.fullmatch("[0-9a-f]{64}", b["patch_sha256"])
+        assert result["exact"] and spec["source"] == [result["path"]]
+        assert re.fullmatch("[0-9a-f]{64}", result["production_sha256"])
+    sdk = revised["results"]["ozma-sdk"]
+    assert sdk["request_sha256"] == sdk["ticket_sha256"] and sdk["request_bytes"] == 65
+    assert sdk["checked"] == supervision.PUBLIC and sdk["budget"] == supervision.LIMIT
+    assert first["results"]["ozma-sdk"]["trials"] == 31 and sdk["trials"] == 4
+    checks = verified["results"]["ozma-sdk"]["checks"]
+    assert checks["all_passed"] and checks["fixed"] == 1 and checks["preserved"] == 21
+    assert checks["unseen"] == checks["methods"] - len(sdk["checked"]) == 19
+    assert not checks["regressed"] and not checks["unresolved"]
+    studio = revised["results"]["ozmastudio"]
+    assert studio["plan_sha256"] == sha(supervision.PLAN.read_bytes())
+    assert studio["instructions_bytes"] == len(supervision.instructions().encode()) == 318
+    checks = verified["results"]["ozmastudio"]["checks"]
+    assert checks["controls_sha256"] == sha(update_checks.CONTROL.read_bytes())
+    assert checks["second"] == "already_satisfied" and checks["parent_cancellation_failed"]
+    assert all(checks["webgl"].values()) and len(checks["webgl"]) == 5
+    assert (checks["unit_pass"], checks["unit_fail"], checks["unit_skipped"]) == (145, 0, 1)
+    assert checks["parent"] == dict(edited=True, detached=False, restored=False)
+    assert checks["proposal"] == dict.fromkeys(checks["parent"], True)
+    assert checks["withdrawn"] == {
+        "always_restore": dict(checks["proposal"], edited=False),
+        "recapture_on_move": dict(checks["proposal"], restored=False),
+        "keep_detached": dict(checks["proposal"], detached=False),
+    }

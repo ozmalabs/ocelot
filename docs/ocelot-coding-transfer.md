@@ -12,6 +12,11 @@ or [select a verified expression](ocelot-coding-ability.md#try-a-verified-expres
 The [reproduction guide](../evaluation/repository_coding/transfer/README.md)
 separates the comparisons from these instructed examples.
 
+The [second sibling survey](ocelot-fresh-siblings.md) records 51 more
+subjects and two new development examples. The guided editor can now
+preserve an initial Python reading across repeated checks and restore
+JavaScript preview fields while keeping later user edits.
+
 ## Decision and prior evidence
 
 27 December 2026. Start at `705a0960`. The previous [two frozen

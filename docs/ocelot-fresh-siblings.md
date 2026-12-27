@@ -118,3 +118,89 @@ the editor from here on are development work on known examples.
   including two comments verbatim. The instructions supply 318 bytes,
   396 with the subject and newline. The old editor could not interpret
   them. Browser tests are reserved for evaluation.
+
+## Results on the same requests
+
+The [revised answers](../evaluation/reports/ocelot_transfer_20261227/update-after.json)
+use `e7e745e5`. The [checks](../evaluation/reports/ocelot_transfer_20261227/update-checks.json)
+apply the displayed diffs to disposable copies of the parent files and
+require the resulting bytes to equal the editor's proposal and the
+upstream production file. [Run the commands](ocelot-coding-ability.md#check-a-changing-value-and-a-cancelled-preview)
+to see both edits.
+
+| Parent inputs | First supervised answer | Revised supervised answer | Separate checks |
+| --- | --- | --- | --- |
+| SDK, 1,015 files | Withheld after 31 trials | Exact Python file in four trials | One failure fixed, 21 passes preserved |
+| Studio, 138 files | Unsupported instruction | Exact JavaScript file without execution during search | Firefox WebGL workflow passed, Node 145 passed and one skipped |
+
+### SDK
+
+The [native rule](../runners/coding/src/repair/invariants/snapshot.rs)
+looks for a local function that compares two current readings on the
+same optional object. Its caller stores an initial observation, does
+some work and checks the observation again. Both readings can advance
+together without changing that comparison. The rule derives the name
+of a fresh local from the saved result and the field, saves the field
+at acquisition and extends the equality check. It needs a failing
+execution that reached the relevant statements and expected an
+exception, plus a matching field name in the evidence. It rebuilds
+the entire edit on the original syntax before admitting it.
+
+The first trial passed. Two rival changes to a different comparison
+failed. A fresh run confirmed the first change. All 22 methods from
+the three trusted modules then passed, including 19 that were absent
+from the search. This fixes the same-handle serial regression with an
+unchanged head. It offers no guarantee about a replaced pathname or
+an unrelated publication. The upstream prose and test were supplied
+separately. Ocelot did not write them.
+
+The [sensor example](../tests/test_repository_repair.py) changes the
+names and uses a single object, a scalar read and a returned baseline.
+Initially that last use was outside the editor's allowed syntax. The
+revised rule permits returning the stored value. The test exercises
+drift, a stable sensor, an absent sensor and an existing stale reading.
+[Native controls](../runners/coding/tests/repair.rs) also check a
+different list index, CRLF, incomplete traces, missing evidence,
+shadowing, reassignment and mismatched observations.
+
+### Studio
+
+The [interaction operations](../runners/coding/src/operations/javascript/gesture.rs)
+use the collection the function iterates over, the selected object and
+its backup, the existing display mapping, and the redraw and cleanup
+on cancellation. They infer the fields, case conversion and numeric
+precision. The plan names the storage and supplies both comments.
+Reapplying it gives an empty patch.
+
+The upstream browser test failed on the parent because the inputs
+kept the preview after cancellation. The unchanged test passed after
+the patch, including WebGL checks at 1440 and 390 pixels, independent
+display, workers and live subscription. The drag checks themselves run
+at 1440 pixels. The [additional browser test](../evaluation/repository_coding/transfer/drag_effects.mjs)
+uses multiple pointer moves, changes one input by hand, and replaces the
+dragged object while retaining its node ID. Each row below runs a fresh
+copy in Firefox.
+
+| Version | Kept a later edit | Restored untouched inputs | Stopped dragging a replaced object |
+| --- | --- | --- | --- |
+| Parent | Yes | No | No |
+| Applied proposal | Yes | Yes | Yes |
+| Always restore inputs | No | Yes | Yes |
+| Capture again on each move | Yes | No | Yes |
+| Omit the membership check | Yes | Yes | No |
+
+A separate [palette example](../runners/coding/tests/fixtures/palette.mjs)
+uses two fields, different precision, lower-case lookups and identifiers
+that collide with the editor's default locals. Node executes the result
+and checks cancellation, ordinary completion, repeated moves and object
+replacement. [Native controls](../runners/coding/tests/instructions.rs)
+check duplicate handlers, partial changes, incompatible lookups and
+occupied storage. Static selection cannot establish the behavior of
+every external event listener. Restoration compares displayed strings.
+An edit to the same string cannot be detected.
+
+Both supervised examples were selected and inspected before implementing
+the new rules. They establish specific mechanisms on known changes.
+The frozen subject-only result remains **zero proposals in 51**.
+There is no estimate of the share of future tickets these rules will
+solve, or of the human time saved by using them.
