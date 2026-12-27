@@ -588,3 +588,30 @@ checks the original file hash and the fields used to judge repeatability.
 Changes in build identifiers, raw response hashes and running times are
 reported separately or omitted. None of these repetitions earns new
 first-answer credit.
+
+
+## Run repairs inside a package directory
+
+At `87826468` a reviewed proposal accepts `--python-root`. Search still
+uses the repository root for imports. On SDK `83fbca94` and Ozagia
+`bf25ddf6` the public names for the alignment helper were rejected by
+the example reader. An external unittest using the same imports could
+not load its methods. Selecting just `python/` or `src/` and stripping
+that prefix in an experimental harness was enough to run the checks.
+
+Extend the option to repair search. Keep all Git paths and source pins
+in the editor, restrict execution and changes to the named import root,
+and distinguish identically named modules at different roots. Bind
+reopened example questions to the original import location. Keep
+unscoped requests and historical checks unchanged.
+
+Repeat the [alignment control](#where-a-saved-expression-helps) with
+all 986 eligible SDK files and all 1,992 eligible Ozagia files, including
+HTML. Introduce the same single rounding error in memory. Use the whole
+SDK correction as the demonstration. Verify it with new JSON labels.
+Try the Ozagia task with and without selecting that stored correction
+after a restart. Compare public examples against named Python tests,
+require patches against original Git paths, then use the separate 130
+boundary checks and one control. Include a no-error case on real Git
+commits. These are known controls for transport and transfer. All original
+implementations already work.
