@@ -185,19 +185,25 @@ def read_private(folder, entry, key):
     return record
 
 
-def editors(args):
+def editors(args, baseline=BASE):
     if not re.fullmatch("[0-9a-f]{40}", args.revision):
         raise ValueError("use a full Git revision")
     return {label: dict(revision=revision, binary_sha256=sha(path.read_bytes())) for label, revision, path in
-            [("baseline", BASE, args.baseline), ("current", args.revision, args.editor)]}
+            [("baseline", baseline, args.baseline), ("current", args.revision, args.editor)]}
 
 
 def seal(args):
     selection = selected(args.selection)
+    groups = dict(siblings=list(sibling_rows(args.siblings)), library=selection["library"],
+                  exercises=selection["exercises"])
+    return collect(args, groups, SELECTION, BASE, conditions)
+
+
+def collect(args, groups, selection_sha256, baseline, conditions_for):
     private = args.output.with_suffix(".private")
     private.mkdir(mode=0o700)
-    manifest = dict(schema="ocelot.transfer.submissions.v1", selection_sha256=SELECTION,
-                    editors=editors(args), budget=BUDGET, seconds=SECONDS,
+    manifest = dict(schema="ocelot.transfer.submissions.v1", selection_sha256=selection_sha256,
+                    editors=editors(args, baseline), budget=BUDGET, seconds=SECONDS,
                     runner_sha256=sha(RUNNER.read_bytes()), groups={})
     engines = {"baseline": args.baseline, "current": args.editor}
 
@@ -220,16 +226,15 @@ def seal(args):
         return dict(sealed_sha256=seal_sha, result=summary(record))
 
     # Do not begin a wider condition until both earlier conditions are sealed.
-    for group in ("siblings", "library", "exercises"):
-        inputs = list(sibling_rows(args.siblings)) if group == "siblings" else selection[group]
+    for group, inputs in groups.items():
         entries = [dict(id=row["id"], runs={}) for row in inputs]
-        for mode, label in conditions(group):
+        for mode, label in conditions_for(group):
             with ThreadPoolExecutor(max_workers=args.jobs) as pool:
                 results = pool.map(lambda r: submit(group, r, mode, label), inputs)
                 for entry, result in zip(entries, results, strict=True):
                     entry["runs"][mode + "_" + label] = result
             print(f"Sealed {group} {mode} {label}", flush=True)
         manifest["groups"][group] = entries
-    if editors(args) != manifest["editors"]:
+    if editors(args, baseline) != manifest["editors"]:
         raise ValueError("editor changed between conditions")
     return write(args.output, manifest)

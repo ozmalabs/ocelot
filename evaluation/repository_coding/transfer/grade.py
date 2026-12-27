@@ -63,11 +63,11 @@ def agreement(files, reference):
     return "different"
 
 
-def runs(entry, group, folder, ticket, files):
-    keys = [mode + "_" + editor for mode, editor in conditions(group)]
+def runs(entry, group, folder, ticket, files, conditions_for=conditions):
+    keys = [mode + "_" + editor for mode, editor in conditions_for(group)]
     if sorted(entry["runs"]) != sorted(keys):
         raise ValueError("expected one submission per condition")
-    for mode, label in conditions(group):
+    for mode, label in conditions_for(group):
         key = mode + "_" + label
         record = read_private(folder, entry, key)
         answer = record["answer"]
@@ -79,7 +79,7 @@ def runs(entry, group, folder, ticket, files):
         yield mode, key, answer
 
 
-def score(args, group, row, entry):
+def score(args, group, row, entry, conditions_for=conditions):
     folder = args.submissions.with_suffix(".private")
     held = {}
     if group == "siblings":
@@ -102,7 +102,7 @@ def score(args, group, row, entry):
     else:
         ticket, files, eligible, details = "", {}, [], dict(unavailable=row["unavailable"])
     results = {}
-    for mode, key, answer in runs(entry, group, folder, ticket, files):
+    for mode, key, answer in runs(entry, group, folder, ticket, files, conditions_for):
         result = dict(status=answer["status"], rank=rank(answer, eligible))
         results[key] = result
         revision = patch(files, answer)
@@ -150,19 +150,28 @@ def totals(entries, grades):
 
 def grade(args):
     inputs = selected(args.selection)
-    manifest = json.loads(args.submissions.read_bytes())
-    if (manifest["schema"] != "ocelot.transfer.submissions.v1" or manifest["selection_sha256"] != SELECTION
+    rows = dict(siblings=list(sibling_rows(args.siblings)), library=inputs["library"],
+                exercises=inputs["exercises"])
+    return evaluate(args, rows, SELECTION, conditions)
+
+
+def evaluate(args, inventory, selection_sha256, conditions_for, revisions=None):
+    raw = args.submissions.read_bytes()
+    manifest = json.loads(raw)
+    if (manifest["schema"] != "ocelot.transfer.submissions.v1" or manifest["selection_sha256"] != selection_sha256
             or manifest["runner_sha256"] != sha(RUNNER.read_bytes()) or manifest["budget"] != BUDGET
-            or manifest["seconds"] != SECONDS or set(manifest["groups"]) != {"library", "exercises", "siblings"}):
+            or manifest["seconds"] != SECONDS or manifest["groups"].keys() != inventory.keys()):
         raise ValueError("unexpected evaluation configuration")
+    if revisions and {name: d["revision"] for name, d in manifest["editors"].items()} != revisions:
+        raise ValueError("unexpected editor revisions")
     groups = {}
     for group, entries in manifest["groups"].items():
-        rows = list(sibling_rows(args.siblings)) if group == "siblings" else inputs[group]
+        rows = inventory[group]
         if [e["id"] for e in entries] != [r["id"] for r in rows]:
             raise ValueError("submitted the wrong tasks")
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            grades = list(pool.map(lambda row, entry: score(args, group, row, entry), rows, entries))
+            grades = list(pool.map(lambda row, entry: score(args, group, row, entry, conditions_for), rows, entries))
         groups[group] = dict(cases=grades, totals=totals(entries, grades))
         print("Measured", group, flush=True)
     return write(args.output, dict(schema="ocelot.transfer.grade.v1",
-                                   submissions_sha256=sha(args.submissions.read_bytes()), groups=groups))
+                                   submissions_sha256=sha(raw), groups=groups))

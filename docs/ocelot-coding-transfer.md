@@ -300,3 +300,21 @@ between histories of the same project. Changes can involve the same
 functions or even be visible in another revision. Keep the three previous
 samples, this final comparison and the supervised results separate. A
 review of developer effort remains necessary.
+
+### Frozen editors for the next ten
+
+Use these two builds for four conditions on the new input set. Each
+condition gets 128 trials and 300 seconds per case. Start from scratch
+without prior questions, expressions, extended controls or user examples.
+
+| Role | Revision | SHA-256 of local debug binary |
+| --- | --- | --- |
+| First library editor | `031edfe7b469504ccbaa08b7e82999616165f5b7` | `90e310abf71b3ac837c605bfc21bd80c912ab8595bd1af8421ec1896ffdc5a57` |
+| Revised editor | `a3572c9c61097a7f7fe6fff59c9b922db9c798de` | `53015b86e5d5a8bb5b28fd221e2e56ededf9f358c43e1e6b7029e0ae4af9b462` |
+
+[Follow-up protocol](../evaluation/repository_coding/transfer/followup.py)
+checks that the original twenty preflighted commits form a complete
+prefix of the order. Pin the next selection after two matching
+preflights. Seal both editors on subjects alone, followed by both with
+the same three methods exposed. Publish the hashes and scores, keeping
+the private responses and sources local.

@@ -51,11 +51,14 @@ def check(repo, row, six):
     return {**row, **rec}
 
 
-def prepare(repo, exercises, six, output):
+def choose(repo, six, *, previous=frozenset()):
     selected, skipped = [], []
     if six is not None and not six.is_file():
         raise ValueError("supply the six module")
-    for row in candidates(repo):
+    rows = candidates(repo)
+    if {r["id"] for r in rows[:len(previous)]} != previous:
+        raise ValueError("prior selection does not cover a complete prefix")
+    for row in rows[len(previous):]:
         try:
             result = check(repo, row, six)
         except (ValueError, SyntaxError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
@@ -69,6 +72,11 @@ def prepare(repo, exercises, six, output):
     print(len(selected), "eligible changes", dict(Counter(r for _, r in skipped)))
     if len(selected) != 10:
         raise ValueError("insufficient reproducible changes")
+    return selected, skipped
+
+
+def prepare(repo, exercises, six, output):
+    selected, skipped = choose(repo, six)
     tasks = []
     for name in PROGRAMS:
         try:
