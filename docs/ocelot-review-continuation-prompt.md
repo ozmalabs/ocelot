@@ -1,11 +1,27 @@
 # Ocelot handoff, 27 December 2026
 
 **Current status** — Use Ocelot for reviewed changes with a clear scope,
-examples or a trusted reproducer. Start with the [SDK and Studio previews](ocelot-coding-ability.md#preview-the-sdk-and-studio-plans).
-Read the [executed plan and evidence](ocelot-coding-transfer.md)
-before interpreting any counts.
+examples or a trusted reproducer. [Run the two newest examples](ocelot-coding-ability.md#check-a-changing-value-and-a-cancelled-preview)
+or read the [executed plan and evidence](ocelot-coding-transfer.md).
 
-## Latest milestone
+## Latest SDK and Studio work
+
+The [second sibling survey](ocelot-fresh-siblings.md) pinned 51 more
+changes. The frozen editor requested clarification on every subject.
+A changed production path appeared in ten leads for 18 of 26 changes
+with such a path in the input.
+
+We inspected two selected changes, fixed the guidance, kept both
+initial failures and developed new operations. On the same requests
+the revised editor matched both production files exactly. One SDK
+repair used the subject and three tests. The new exception check
+passed and all 21 prior passes held. The Studio change needed 318
+bytes of instructions. Firefox WebGL passed, with separate checks
+for replacement, repeated movement and manual edits. The Node run
+had 145 passes and one skip. These are development results. Neither
+the upstream tests nor the SDK specification were generated.
+
+## Earlier transfer milestone
 
 1. Both editors withheld all ten new library tickets. Given three public
    checks, both proposed the same one repair. It passed all 555 methods
@@ -269,8 +285,8 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
    no new failures and an overall developer time saving. That last
    measure has no human observations yet.
 
-The latest reviewed tips are `79a23f6c` for OzmaOS, `83fbca94` for the SDK,
-`c10d1d44` for Ozma, `805e3949` for Studio and `bf25ddf6` for Ozagia.
+The latest reviewed tips are `79a23f6c` for OzmaOS, `1b7fbe3f` for the SDK,
+`c10d1d44` for Ozma, `d95aa38a` for Studio and `bf25ddf6` for Ozagia.
 The Ozma working branch has local-only work and an edited lockfile.
 Use the fetched history for that repository. Nothing in the pilot
 authorizes live execution or a change to the autonomous worker rollout.

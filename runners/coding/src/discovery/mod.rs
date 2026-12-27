@@ -103,7 +103,8 @@ fn effect(line: &str) -> Result<String> {
 // whether the desired rewrite would succeed in this particular file.
 fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
     match args {
-        ["add", "parameter" | "keyword", .., "to", function]
+        ["end", _, "outside", _, "on", "entry", "to", function, ..]
+        | ["add", "parameter" | "keyword", .., "to", function]
         | ["require", "explicit", "true", "for", _, "in", function, ..]
         | ["let", _, "handle", _, "in", function, ..]
         | ["let", _, "handle", _, "after", _, "in", function, ..]
@@ -149,7 +150,8 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
     // A dictionary in a test double can have the same key and method
     // name. The source binding must be present even after the edit.
     let operand = match args {
-        ["expose", value, "as", _, "after", _, "in", _]
+        ["restore", "preview", "fields", "for", _, "on", value, ..]
+        | ["expose", value, "as", _, "after", _, "in", _]
         | ["expand", _, "before", "first", "click", "on", value, "in", ..]
         | ["include", _, "after", value, "in", _, "for", _] => Some(*value),
         ["on", "HTTP", _, "in", _, .., "beside", element, "using", _] => Some(*element),

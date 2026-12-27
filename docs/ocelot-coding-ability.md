@@ -9,6 +9,13 @@ declarations across files, adapt examples, plan prerequisites, infer
 integer conditions and try a bounded set of repairs. A person chooses
 trusted tests, checks the proposed behavior and reviews the diff.
 
+On [51 more SDK and Studio subjects](ocelot-fresh-siblings.md), all
+needed clarification. Where the input contained a changed production
+file, it appeared among the first ten leads in 18 of 26 cases. After
+studying two selected changes, the revised editor matched the production
+file for each. One needed three SDK checks. The other needed 318 bytes
+of Studio instructions. [Try both](#check-a-changing-value-and-a-cancelled-preview).
+
 On the [latest ten library changes](ocelot-coding-transfer.md#results-on-the-next-ten),
 both frozen editors found the right module ten times in a three-file
 snapshot. Neither proposed a ticket-only patch. With three public checks
@@ -201,6 +208,22 @@ rm "$inputs"
 
 The [SDK and Ozagia replay](ocelot-coding-transfer.md#run-repairs-inside-a-package-directory)
 also exercises an injected error with a verified `--repair-from` example.
+
+#### Check a value across repeated observations
+
+When an object and its live reading advance together, a comparison
+between the two can miss the change. In a specific Python pattern
+Ocelot can capture the field once, then compare both readings with
+that initial value. Name the field in the ticket or failing check.
+Provide a test that expected an exception, plus stable and absent
+object controls. One failure must reach acquisition, the local
+observation's optional-object guard, the first result and a later
+check against that result. `--explain` shows the proposed local.
+
+This repair assumes a field can be read safely at acquisition and
+that its value stays meaningful when saved. Review descriptors,
+mutable values and concurrent changes separately. See the
+[SDK example](ocelot-fresh-siblings.md) for the scope and checks.
 
 #### Supply integer assertions in the ticket
 
@@ -529,6 +552,8 @@ during proposal.
 | Update plain HTML text | `Change text of hint from "Temporary" to "Cleared on reload."` |
 | Add a button description | `Label button send from Send to Upload with help uploadHelp "Requires a file."` |
 | Report a JavaScript click result | `Report click on send via notify on failure from "Missing." to "Choose a file." on success "Sent."` |
+| Drop a selection removed from an array | `End stroke.tone outside swatches on entry to updateList.` |
+| Restore unedited inputs on pointer cancellation | `Restore preview fields for stroke.tone on board cancellation using stroke.inputs unless edited.` |
 | Defer an optional test library | `Defer optional playwright.sync_api as pw.` |
 | Close a resource acquired in a private factory | `Close handles from sqlite3.connect after use.` |
 | Close resources opened directly in named contexts | `Close direct handles from sqlite3.connect after use.` |
@@ -570,6 +595,21 @@ block handler with a single top-level try, a literal failure message and
 an immediate return in the catch. Success has to reach the end of the
 handler. Preview the whole plan together. The reviewed write command
 still handles one file at a time.
+
+The [pointer plan](../evaluation/repository_coding/transfer/studio-drag.json)
+addresses a different JavaScript pattern. The first step checks object
+identity on entry to the function that iterates over the array. The
+second follows direct pointer handlers on a DOM element. It needs a
+fresh interaction object, a shallow backup on selection, a preview
+using `Object.assign` and a loop that formats one to sixteen numeric
+fields with `toFixed`. The loop must use literal keys and a simple
+element ID prefix. Cancellation must already reset the object and
+redraw. The editor captures the original input strings on the first
+move and restores each only if its value still equals the formatted
+preview. A manual edit to that very same string is indistinguishable.
+Either instruction accepts an optional `because "Comment."` ending.
+Use `--explain` to inspect the inferred keys, precision and storage.
+Review and run your own browser tests before accepting a proposal.
 
 The [workflow editor](../runners/coding/src/operations/lists.rs) accepts
 one star inside a filename with a literal prefix and suffix. The pattern
@@ -716,6 +756,41 @@ on success and failure. The [separate checks](ocelot-coding-transfer.md#m-check-
 change each expectation or remove one effect at a time. Run the
 [replays](../evaluation/repository_coding/transfer/README.md#supervised-sdk-test)
 for the actual SDK and browser checks. A preview only produces a diff.
+
+### Check a changing value and a cancelled preview
+
+The SDK command runs three trusted tests from local Git history. Inspect
+them first. The subject and the observations from the tests are all the
+editor gets besides the eligible parent files. The Studio command
+previews two changes from a plan and runs no browser code.
+
+```bash
+(
+  set -eu
+  folder=$(mktemp -d)
+  trap 'rm -rf -- "$folder"' EXIT
+  args=()
+  for module in staging_divergence staging_maximum layouts; do
+    file=test_ozmapack_$module.py
+    git -C ../ozma-sdk show "e504a658:conformance/suites/python/$file" > "$folder/$file"
+    args+=(--repair-test-file "$folder/$file")
+  done
+  python scripts/ocelot_code.py --root ../ozma-sdk --revision 63a2cc34 \
+    --ticket "$(git -C ../ozma-sdk log -1 --format=%s e504a658)" \
+    --repair --python-root python --explain "${args[@]}" \
+    --repair-test test_ozmapack_staging_divergence.Divergence.test_same_handle_same_head_serial_advance \
+    --repair-test test_ozmapack_staging_maximum.MaximumStaging.test_empty_rotation_alone \
+    --repair-test test_ozmapack_layouts.Layouts.test_empty_ranges_do_not_load_blocks
+  python scripts/ocelot_code.py --root ../ozmastudio --revision 202f8f25 \
+    --ticket "$(git -C ../ozmastudio log -1 --format=%s d95aa38a)" \
+    --plan evaluation/repository_coding/transfer/studio-drag.json --explain
+)
+```
+
+Look for `initial_serial` in the Python diff and the identity check and
+field restoration in JavaScript. Both examples are development cases.
+The [independent checks](../evaluation/repository_coding/transfer/README.md#next-51-sdk-and-studio-subjects)
+also run the remaining upstream Python methods and Firefox with WebGL.
 
 ### Describe just the additions
 

@@ -395,3 +395,49 @@ git worktree remove "$out/base"
 git worktree remove "$out/trial"
 git worktree remove "$out/revised"
 ```
+
+## Next 51 SDK and Studio subjects
+
+The [second survey](../../../docs/ocelot-fresh-siblings.md) has separate
+inputs, responses and supervision. Use a local build at `11e3489a` for
+the old editor and a new private output directory. Run the two commands
+in order. The first command collects parent-only responses. The second
+uses the private files next to the manifest and opens the diffs. A local
+rebuild can have a different binary hash.
+
+```bash
+out=$(mktemp -d)
+siblings=$(cd .. && pwd)
+python -m evaluation.repository_coding.transfer.updates \
+  --siblings "$siblings" --editor "$old_editor" --output "$out/answers.json"
+python -m evaluation.repository_coding.transfer.update_review \
+  --siblings "$siblings" --answers "$out/answers.json" --output "$out/review.json"
+```
+
+The supervised replay uses the selected parent snapshots, the three
+SDK test methods and the [Studio plan](studio-drag.json). It needs
+the SDK histories and the Studio browser prerequisites above. Supply
+Xvfb, xauth, GLX and a working Mesa software WebGL2 driver as well.
+The measured run used Node 26.13.1, TypeScript 5.9.3 and Playwright
+1.65.1 with its Firefox build. The browser launches a temporary local
+server and runs trusted project code. Keep these inputs local.
+
+```bash
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+python -m evaluation.repository_coding.transfer.supervision \
+  --siblings "$siblings" --editor "$old_editor" --output "$out/first.json"
+python -m evaluation.repository_coding.transfer.supervision \
+  --siblings "$siblings" --editor runners/coding/target/debug/ocelot-code \
+  --output "$out/after.json"
+python -m evaluation.repository_coding.transfer.update_checks \
+  --siblings "$siblings" --answers "$out/after.json" --output "$out/checks.json"
+```
+
+`update_checks` requires the same request hashes, suites, parents and
+budgets as [the archived first run](../../reports/ocelot_transfer_20261227/update-first.json).
+It reads the new responses in `after.private` and checks the current
+executable digest. Compare the `results` objects of the check reports
+and the supervised rows apart from `answer_sha256`. Per-execution trial
+IDs change the raw Python graph digest. The production and patch hashes,
+behavior and number of trials should agree. The second request has zero
+search trials because JavaScript execution happens during review.

@@ -259,6 +259,11 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "preserves_invariant"]:
+            facts = nodes[proof]["attrs"]
+            if facts["rule"] == "preserve_initial_field":
+                print(f"    Capture {facts['value']} in {facts['path']} and compare it at each checkpoint",
+                      file=sys.stderr)
         for proof in edges[owner, "transfers"]:
             if nodes[proof]["type"] == "CodeLoopGuard":
                 loop = nodes[proof]["attrs"]
@@ -327,6 +332,14 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     Inferred {rule['name']} in the example  {rule['expression']}  "
                           f"[checks passed {rule['checks']}]", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeCollectionMembership":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Check {rule['selection']} by identity in {rule['collection']} "
+                          f"when {rule['function']} starts", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeFieldRollback":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Restore {rule['keys']} from {rule['storage']} only while the fields "
+                          f"match {rule['selection']} formatted with {rule['format']}", file=sys.stderr)
     for node in nodes.values():
         if node["type"] == "CodeReschedule":
             attrs = node["attrs"]

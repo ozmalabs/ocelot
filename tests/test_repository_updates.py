@@ -1,0 +1,197 @@
+"""Offline integrity and selection controls for the second sibling survey."""
+import json
+from pathlib import Path
+import re
+
+import pytest
+
+from domains.repository_checks import sha
+from evaluation.repository_coding.transfer import seal, updates, update_review as review
+
+
+REPORTS = Path(__file__).resolve().parents[1] / "evaluation/reports/ocelot_transfer_20261227"
+SDK = "python/ozma_sdk/api.py"
+RUST = "rust/src/parser.rs"
+STUDIO = "graph/studio/program.mjs"
+CHECK = "conformance/suites/python/test_example.py"
+
+
+def test_every_parent_is_accounted_for_in_order_and_ranked_only_when_present():
+    raw = (REPORTS / "update-answers.json").read_bytes()
+    answers = json.loads(raw)
+    grades = json.loads((REPORTS / "update-review.json").read_bytes())
+    assert grades["answers_sha256"] == sha(raw)
+    assert answers["seconds"] == seal.SECONDS
+    assert answers["totals"] == {"needs_clarification": 51}
+    assert answers["engine_sha256"] == "d0009bb04e8ffe48ef2d003f7c6c7711900fae1faf82d8807885ec060655538d"
+    assert len(answers["cases"]) == len(grades["cases"]) == 51
+    assert len({row["id"] for row in answers["cases"]}) == 51
+    for answer, row in zip(answers["cases"], grades["cases"], strict=True):
+        assert all(answer[k] == row[k] for k in ("id", "project", "status"))
+        assert re.fullmatch("[0-9a-f]{40}", row["id"])
+        for field in ("answer_sha256", "corpus_sha256", "ticket_sha256"):
+            assert re.fullmatch("[0-9a-f]{64}", answer[field])
+        assert "proposed" not in row
+        assert row["production"] <= row["visible"] <= min(row["changed"], answer["files"])
+        for field, count in (("rank", "visible"), ("production_rank", "production")):
+            if row[field] is not None:
+                assert row[count] and 1 <= row[field] <= 10
+        if row["production_rank"]:
+            assert row["rank"] <= row["production_rank"]
+    for project, (start, tip, count) in updates.RANGES.items():
+        assert start == seal.SIBLINGS[project][1]
+        series = [r for r in answers["cases"] if r["project"] == project]
+        assert len(series) == count
+        assert [r["parent"] for r in series] + [tip] == [start] + [r["id"] for r in series]
+        cases = [r for r in grades["cases"] if r["project"] == project]
+        assert review.totals(cases) == grades["totals"][project]
+        eligible = [r["id"] for r in cases if r["eligible"]]
+        assert len(eligible) == {"ozma-sdk": 10, "ozmastudio": 9}[project]
+        selection = grades["selected"][project]
+        assert eligible[-1] == selection["id"]
+        assert selection["parent"] == next(r["parent"] for r in series if r["id"] == eligible[-1])
+        assert 1 <= selection["lines"] <= 64 and selection["tests"]
+        assert all(review.production(project, p) for p in selection["source"])
+    assert [sum(row[k] for row in grades["totals"].values()) for k in
+            ("visible", "first", "found", "production", "production_first", "production_found")] == [
+                37, 16, 26, 26, 12, 18]
+
+
+def test_selection_uses_combined_production_churn_and_keeps_outside_files_separate():
+    changes = {SDK: 4, RUST: 60, "notes.md": 300, CHECK: 200}
+    assert review.candidate("ozma-sdk", changes, {SDK, RUST}, {SDK, RUST}) == {
+        "source": [SDK, RUST], "tests": [CHECK], "lines": 64, "other": ["notes.md"]}
+    paths = {STUDIO: 1, "graph/tests/test.mjs": 5}
+    assert review.candidate("ozmastudio", paths, {STUDIO}, {STUDIO})["source"] == [STUDIO]
+
+
+@pytest.mark.parametrize("changes", [
+    {SDK: 1}, {SDK: 0, CHECK: 2}, {SDK: None, CHECK: 1}, {SDK: 5, RUST: 60, CHECK: 1},
+    {STUDIO: 1, CHECK: 4}, {SDK: 1, RUST: 2, RUST + ".rs": 3, CHECK: 1},
+    {"python/ozma_sdk_extra/main.py": 1, CHECK: 1}, {"rust/src/notes.md": 1, CHECK: 1},
+])
+def test_outside_or_unmeasurable_changes_are_ineligible(changes):
+    assert review.candidate("ozma-sdk", changes, set(changes), set(changes)) is None
+
+
+def test_a_production_file_must_be_present_and_modified():
+    changes = {SDK: 1, RUST: 1, CHECK: 1}
+    assert review.candidate("ozma-sdk", changes, {SDK}, set(changes)) is None
+    assert review.candidate("ozma-sdk", changes, set(changes), {RUST}) is None
+
+
+def test_renamed_preview_behaviour_in_node(capsys):
+    import shutil
+    import subprocess
+
+    from domains import repository_coding as coding
+    from scripts import ocelot_code
+
+    if not coding._ENGINE.is_file() or not shutil.which("node"):
+        pytest.skip("requires Node and the native editor")
+    source = Path(__file__).resolve().parents[1] / "runners/coding/tests/fixtures/palette.mjs"
+    files = {"palette.mjs": source.read_text(encoding="utf-8"), "noise.js": "// board.onpointermove"}
+    plan = ("End stroke.tone outside swatches on entry to updateList\n"
+            "Restore preview fields for stroke.tone on board cancellation using stroke.inputs unless edited")
+    answer = coding.discover("Cancel colour previews and abandon obsolete selections.", files, instructions=plan)
+    assert answer["status"] == "proposed", answer["reason"]
+    revision, = answer["revisions"]
+    assert revision["path"] == "palette.mjs"
+    ocelot_code.explain(answer["native_graph"])
+    display = capsys.readouterr().err
+    assert "Check stroke.tone by identity in swatches" in display
+    assert 'Restore ["hue","gain"] from stroke.inputs' in display
+    before = """
+import assert from 'node:assert/strict';
+const controls = {palette: {}, 'tone-hue': {value: ''}, 'tone-gain': {value: '0.50'}};
+const document = {getElementById(key) {return controls[key]}};
+function show() {}
+let draws = 0;
+function refresh() {draws++}
+"""
+    checks = """
+const tone = {id: 'lake', hue: 4, gain: 0.5};
+swatches = [tone];
+const move = (hue, gain) => board.onpointermove({color: {hue, gain}});
+const start = () => board.onpointerdown({choice: tone});
+const fields = () => [controls['tone-hue'].value, controls['tone-gain'].value];
+board.onpointercancel();
+start();
+board.onpointercancel();
+assert.equal(draws, 0);
+start();
+move(6.75, 0.25);
+updateList();
+move(7.75, 0.75);
+assert.deepEqual(fields(), ['7.75', '0.75']);
+controls['tone-gain'].value = '1.5';
+board.onpointercancel();
+assert.deepEqual(fields(), ['', '1.5']);
+assert.deepEqual(tone, {id: 'lake', hue: 4, gain: 0.5});
+assert.equal(draws, 3);
+start();
+move(10, 0);
+board.onpointerup();
+board.onpointercancel();
+assert.deepEqual(fields(), ['10.00', '0.00']);
+assert.equal(tone.hue, 10);
+start();
+move(12, 0.25);
+swatches = [{...tone}];
+updateList();
+move(99, 0.65);
+board.onpointercancel();
+assert.deepEqual(fields(), ['12.00', '0.25']);
+assert.equal(tone.hue, 12);
+assert.equal(draws, 5);
+"""
+    subprocess.run(["node", "--input-type=module", "-"], timeout=10, check=True,
+                   input=before + revision["updated"] + checks, text=True)
+
+
+def test_same_supervised_inputs_led_to_two_checked_single_file_proposals():
+    from evaluation.repository_coding.transfer import supervision, update_checks
+
+    original = (REPORTS / "update-first.json").read_bytes()
+    after = (REPORTS / "update-after.json").read_bytes()
+    review_data = supervision.REVIEW.read_bytes()
+    first, revised, manifest = map(json.loads, (original, after, review_data))
+    verified = json.loads((REPORTS / "update-checks.json").read_bytes())
+    assert verified["answers_sha256"] == sha(after)
+    assert verified["first_sha256"] == sha(original)
+    assert first["review_sha256"] == revised["review_sha256"] == sha(review_data)
+    assert first["engine_sha256"] == json.loads((REPORTS / "update-answers.json").read_bytes())["engine_sha256"]
+    assert first["results"].keys() == revised["results"].keys() == verified["results"].keys() == updates.RANGES.keys()
+    for project, spec in manifest["selected"].items():
+        a, b = first["results"][project], revised["results"][project]
+        result = verified["results"][project]
+        assert update_checks.inputs(a) == update_checks.inputs(b)
+        assert (b["parent"], b["revision"]) == (spec["parent"], spec["id"])
+        assert b["request_bytes"] <= 1024
+        assert a["status"] == "needs_clarification" and a["reason"] and a["patch_sha256"] is None
+        assert b["status"] == "proposed" and b["reason"] is None and re.fullmatch("[0-9a-f]{64}", b["patch_sha256"])
+        assert result["exact"] and spec["source"] == [result["path"]]
+        assert re.fullmatch("[0-9a-f]{64}", result["production_sha256"])
+    sdk = revised["results"]["ozma-sdk"]
+    assert sdk["request_sha256"] == sdk["ticket_sha256"] and sdk["request_bytes"] == 65
+    assert sdk["checked"] == supervision.PUBLIC and sdk["budget"] == supervision.LIMIT
+    assert first["results"]["ozma-sdk"]["trials"] == 31 and sdk["trials"] == 4
+    checks = verified["results"]["ozma-sdk"]["checks"]
+    assert checks["all_passed"] and checks["fixed"] == 1 and checks["preserved"] == 21
+    assert checks["unseen"] == checks["methods"] - len(sdk["checked"]) == 19
+    assert not checks["regressed"] and not checks["unresolved"]
+    studio = revised["results"]["ozmastudio"]
+    assert studio["plan_sha256"] == sha(supervision.PLAN.read_bytes())
+    assert studio["instructions_bytes"] == len(supervision.instructions().encode()) == 318
+    checks = verified["results"]["ozmastudio"]["checks"]
+    assert checks["controls_sha256"] == sha(update_checks.CONTROL.read_bytes())
+    assert checks["second"] == "already_satisfied" and checks["parent_cancellation_failed"]
+    assert all(checks["webgl"].values()) and len(checks["webgl"]) == 5
+    assert (checks["unit_pass"], checks["unit_fail"], checks["unit_skipped"]) == (145, 0, 1)
+    assert checks["parent"] == dict(edited=True, detached=False, restored=False)
+    assert checks["proposal"] == dict.fromkeys(checks["parent"], True)
+    assert checks["withdrawn"] == {
+        "always_restore": dict(checks["proposal"], edited=False),
+        "recapture_on_move": dict(checks["proposal"], restored=False),
+        "keep_detached": dict(checks["proposal"], detached=False),
+    }

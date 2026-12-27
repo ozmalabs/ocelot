@@ -33,7 +33,9 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
         ["track", ..] | ["report", _, "of", "optional", ..] => return Some(Language::Python),
         ["repair", "HTTP", ..] => return Some(Language::JavaScript),
-        ["report", "click", ..] => return Some(Language::JavaScript),
+        ["report", "click", ..]
+        | ["end", _, "outside", ..]
+        | ["restore", "preview", "fields", ..] => return Some(Language::JavaScript),
         ["label", "button", ..] | ["change", "text", ..] => return Some(Language::Html),
         ["add", "keyword" | "regression", ..] | ["insert", ..] => return Some(Language::Python),
         ["add", "parameter", ..] => return Some(Language::JavaScript),
@@ -87,6 +89,12 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         }
         ["report", "click", "on", id, "via", notify, "on", "failure", "from", old, "to", new, "on", "success", success] => {
             javascript::click::report(src, graph, id, notify, old, new, success)
+        }
+        ["end", member, "outside", list, "on", "entry", "to", owner, note @ ..] => {
+            javascript::gesture::end(src, graph, member, list, owner, note)
+        }
+        ["restore", "preview", "fields", "for", member, "on", element, "cancellation", "using", storage, "unless", "edited", note @ ..] => {
+            javascript::gesture::restore(src, graph, member, element, storage, note)
         }
         ["add", "regression", name, "in", class, "using", scenario] => {
             regression::add(src, graph, class, name, scenario)

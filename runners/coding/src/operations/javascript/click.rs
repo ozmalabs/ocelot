@@ -43,8 +43,12 @@ fn buttons<'a>(src: &'a Source<'_>, id: &'a str) -> impl Iterator<Item = Node<'a
 
 /// Match a browser lookup, or a stable local shorthand for that lookup.
 /// A string passed to an arbitrary factory is not evidence of a DOM id.
-fn lookup(src: &Source<'_>, g: &mut Evidence, assignment: Node<'_>) -> Result<()> {
-    let call = field(field(assignment, "left")?, "object")?;
+pub(super) fn lookup(
+    src: &Source<'_>,
+    g: &mut Evidence,
+    context: Node<'_>,
+    call: Node<'_>,
+) -> Result<()> {
     let get = field(call, "function")?;
     if nodes(src.root(), "identifier")
         .any(|id| src.get(id) == "document" && super::binds_or_writes(id))
@@ -71,8 +75,8 @@ fn lookup(src: &Source<'_>, g: &mut Evidence, assignment: Node<'_>) -> Result<()
                 .and_then(|args| args.named_child(0))
         })
         .ok_or("expected one lookup parameter")?;
-    if owner(decl) != owner(assignment)
-        || decl.start_byte() > assignment.start_byte()
+    if owner(decl) != owner(context)
+        || decl.start_byte() > context.start_byte()
         || arrow.kind() != "arrow_function"
         || param.kind() != "identifier"
         || inner.kind() != "call_expression"
@@ -123,7 +127,12 @@ pub(in crate::operations) fn report(
         return Err("specify a button and distinct messages".into());
     }
     let assignment = g.one(&format!("onclick for #{id}"), buttons(src, id))?;
-    lookup(src, g, assignment)?;
+    lookup(
+        src,
+        g,
+        assignment,
+        field(field(assignment, "left")?, "object")?,
+    )?;
     let handler = field(assignment, "right")?;
     let body = field(handler, "body")?;
     if !matches!(handler.kind(), "arrow_function" | "function_expression")

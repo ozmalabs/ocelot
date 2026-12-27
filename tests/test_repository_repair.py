@@ -590,3 +590,74 @@ def test_control_names_are_scoped_and_screening_is_explicit():
         ]:
             with pytest.raises(ValueError, match="permitted subset"):
                 checks.observe({"phase": phase, "only": only}, {"path": "score.py"})
+
+
+@native
+@guest
+def test_repeated_readings_can_agree_after_both_drift(capsys):
+    code = """def ensure(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def monitor(feed):
+    probe = feed.sensor
+
+    def sample():
+        if probe is not None:
+            ensure(probe.measure() == probe.generation, 'sensor changed')
+        return feed.name
+
+    start = sample()
+    feed.tick()
+    ensure(sample() == start, 'name changed')
+    return start
+"""
+    tests = """from monitor import monitor
+import unittest
+
+class Feed(unittest.TestCase):
+    name = 'station'
+    generation = 5
+    stale = False
+    def setUp(self):
+        self.sensor = self
+    def measure(self):
+        return self.generation - int(self.stale)
+    def tick(self):
+        pass
+    def test_change(self):
+        self.tick = lambda: setattr(self, 'generation', 8)
+        with self.assertRaisesRegex(ValueError, 'sensor changed'):
+            monitor(self)
+    def test_poll(self):
+        self.assertEqual(monitor(self), 'station')
+    def test_offline(self):
+        self.sensor = None
+        self.assertEqual(monitor(self), 'station')
+    def test_stale(self):
+        self.stale = True
+        with self.assertRaisesRegex(ValueError, 'sensor changed'):
+            monitor(self)
+"""
+    files = {"monitor.py": code, "checks.py": tests}
+    ticket = "Reject a generation change while monitoring a feed."
+    ids = ["checks.Feed.test_" + x for x in ("change", "poll", "offline", "stale")]
+    with unittest_checks(files, ids) as checks:
+        answer = coding.repair(ticket, files, checks=checks)
+    assert answer["public_checks"] == "improved_twice", answer.get("reason")
+    revision, = answer["revisions"]
+    assert revision["updated"] == code.replace(
+        "    probe = feed.sensor\n",
+        "    probe = feed.sensor\n    start_generation = probe.generation if probe is not None else None\n",
+    ).replace("== probe.generation,", "== probe.generation == start_generation,")
+    graph = answer["native_graph"]
+    assert [n["attrs"]["value"] for n in graph["nodes"] if n["type"] == "CodeRepairInvariant"] == [
+        "start_generation"]
+    assert sum(e["type"] == "binds_use" for e in graph["edges"]) == 2
+    cli.explain(graph)
+    assert "Capture start_generation in monitor.py" in capsys.readouterr().err
+    revised = {**files, revision["path"]: revision["updated"]}
+    with unittest_checks(revised, ids) as checks:
+        second = coding.repair(ticket, revised, checks=checks)
+    assert second["reason"] == "no failing public check on this snapshot"
+    assert not second["patch"] and not second["trials"]

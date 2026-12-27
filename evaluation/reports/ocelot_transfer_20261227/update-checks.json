@@ -1,0 +1,72 @@
+{
+  "answers_sha256": "55a5c0c0a269282d5168417860397b04d52ff4c46d869bfcc644f6ca00a5f13e",
+  "first_sha256": "5098a074fecd81bc2d536da00bc5e59ba94b5d7351ee60e4056771dfbd35a899",
+  "results": {
+    "ozma-sdk": {
+      "checks": {
+        "all_passed": true,
+        "fixed": 1,
+        "methods": 22,
+        "outcomes_sha256": "115fe8b1958b186e812d9cb15ffef94731d402f1c4223f5b1818faa11b3647cb",
+        "preserved": 21,
+        "public_failures": 0,
+        "regressed": 0,
+        "suite_sha256": "acafbde4798e470a3deb1f5cdc38bbf0f4c69861170aaee5c54a8c4099b230cc",
+        "unresolved": 0,
+        "unseen": 19
+      },
+      "exact": true,
+      "path": "python/ozma_sdk/ozmapack_staging_divergence.py",
+      "production_sha256": "f194118f2f452953a9424de3078880cf6cfe0d6623645853f402d412680c77b6"
+    },
+    "ozmastudio": {
+      "checks": {
+        "browser_sha256": "eeb7c59e276537dd8bbc28e3bcb12d7a3fb699eab9d7adf2f4b71535026d1ef0",
+        "controls_sha256": "84978d0b1264ba6d48e62255142526f0910835082a19eb23e77bcff8f4baa7fa",
+        "parent": {
+          "detached": false,
+          "edited": true,
+          "restored": false
+        },
+        "parent_cancellation_failed": true,
+        "proposal": {
+          "detached": true,
+          "edited": true,
+          "restored": true
+        },
+        "second": "already_satisfied",
+        "unit_fail": 0,
+        "unit_pass": 145,
+        "unit_skipped": 1,
+        "webgl": {
+          "desktop": true,
+          "mobile": true,
+          "multiple_workers": true,
+          "separate_display": true,
+          "subscription": true
+        },
+        "withdrawn": {
+          "always_restore": {
+            "detached": true,
+            "edited": false,
+            "restored": true
+          },
+          "keep_detached": {
+            "detached": false,
+            "edited": true,
+            "restored": true
+          },
+          "recapture_on_move": {
+            "detached": true,
+            "edited": true,
+            "restored": false
+          }
+        }
+      },
+      "exact": true,
+      "path": "graph/studio/studio.mjs",
+      "production_sha256": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14"
+    }
+  },
+  "schema": "ocelot.transfer.update_checks.v1"
+}

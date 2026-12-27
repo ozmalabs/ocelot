@@ -25,6 +25,10 @@ def browser(tree, env, *, expect_failure=False):
     if expect_failure:
         require(code and "AssertionError" in log and "Scene added" in log, log[-900:])
         return {"parent_rejects_missing_feedback": True}
+    return browser_outcomes(code, log)
+
+
+def browser_outcomes(code, log):
     outcomes = {
         "desktop": "passed at 1440px",
         "mobile": "passed at 390px",
@@ -34,6 +38,19 @@ def browser(tree, env, *, expect_failure=False):
     }
     require(not code and all(s in log for s in outcomes.values()), log[-1400:])
     return dict.fromkeys(outcomes, True)
+
+
+def unit_checks(root, env):
+    paths = sorted(str(p.relative_to(root / "graph")) for p in (root / "graph/tests").glob("*.test.mjs"))
+    require(paths, "no Studio test files")
+    _, summary = execute(root / "graph", env, ["node", "--test", "--test-concurrency=2", *paths])
+    result = {}
+    for field in ("pass", "fail", "skipped"):
+        value = re.search(rf"(?:#|ℹ) {field} (\d+)", summary)
+        require(value, summary[-600:])
+        result["unit_" + field] = int(value.group(1))
+    require(result["unit_pass"] and not result["unit_fail"], "unit tests failed")
+    return result
 
 
 def checks(repo, patch, updated):
@@ -53,13 +70,7 @@ def checks(repo, patch, updated):
         require((root / BROWSER).read_bytes() == version(repo, REVISION, BROWSER).encode(), "test changed")
         result["proposal"] = browser(root, env)
         print("Proposal passed", flush=True)
-        paths = sorted(str(p.relative_to(root / "graph")) for p in (root / "graph/tests").glob("*.test.mjs"))
-        _, summary = execute(root / "graph", env, ["node", "--test", "--test-concurrency=2", *paths])
-        for field in ("pass", "fail", "skipped"):
-            value = re.search(rf"(?:#|ℹ) {field} (\d+)", summary)
-            require(value, summary[-600:])
-            result["unit_" + field] = int(value.group(1))
-        require(result["unit_pass"] and not result["unit_fail"], "unit tests failed")
+        result.update(unit_checks(root, env))
         unpack(repo, root, REVISION, [PAGE, HANDLER])
         result["reference"] = browser(root, env)
         return result
