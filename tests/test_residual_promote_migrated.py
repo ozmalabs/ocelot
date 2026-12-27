@@ -34,7 +34,7 @@ assert engine_provenance(_ROOT).get("source_match") in ("own", "shared"), proven
 
 import substrate_rs as srs  # noqa: E402
 from substrate_rs import Term  # noqa: E402
-from substrate_rs.ext import run_rules  # noqa: E402
+from substrate_rs.ext import run_rules, run_rules_report  # noqa: E402
 
 RP = json.load(open(os.path.join(_ROOT, "seeds", "residual_promote.json")))
 RR = json.load(open(os.path.join(_ROOT, "seeds", "refusal_representable.json")))
@@ -82,7 +82,7 @@ def _refusal(scores):
     for i, v in enumerate(scores):
         c = s.add_node("RefusalCandidate", {"score": float(v), "idx": i})
         s.add_edge_unchecked(q, "refusal_cand", c)
-    run_rules(s)
+    assert run_rules_report(s, max_steps=16)["status"] == "fixed_point"
     return s
 
 
@@ -145,7 +145,7 @@ def test_both_sources_reach_one_promote_rule():
     for i in range(5):
         c = s.add_node("RefusalCandidate", {"score": 7.0, "idx": i})
         s.add_edge_unchecked(q, "refusal_cand", c)
-    run_rules(s)
+    assert run_rules_report(s, max_steps=16)["status"] == "fixed_point"
     kinds = sorted(a["residual_kind"] for a in _active_selfconcerns(s))
     assert kinds == ["no_unique_extremum", "uncarved_hole"]
 

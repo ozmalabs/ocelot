@@ -68,6 +68,35 @@ example, during the small coding exercise the engine processed 113 slots
 and 12 made progress. Other rules need different evidence, a different
 event or an explicit task.
 
+### Does a tied choice settle?
+
+The December 27 migration run exposed a loop in the
+[refusal rule](../seeds/refusal_representable.json). A tied choice
+kept satisfying the rule after it had created a record of the tie.
+With that seed alone on both `705a0960` and `7196590c`, one query
+with five equal scores produced 128 records in 128 steps. Running
+another 128 steps left 256. With promotion enabled the first run
+produced 127 records and one concern.
+
+Version 1.0.1 checks the query's linked records for a `Residual` of
+kind `no_unique_extremum`. Several probes can match the same query
+before effects run. The native `add_node_if_absent` effect now includes
+the query identity, so those matches share one new record. Two queries
+with the same scores still receive separate records. Existing linked
+records count even after promotion. This change leaves old duplicates
+in saved graphs untouched.
+
+The [bounded checks](../tests/test_refusal_representable_migrated.py)
+require a fixed point and check the actual nodes. In the same experiment
+the rule now produces one record and a repeat takes zero steps. A unique
+minimum and an empty choice produce none. The
+[promotion tests](../tests/test_residual_promote_migrated.py) also
+require convergence. The consumer inventory now checks the refusal rule
+and the four existing `ArgminRefusal` bindings in
+[dual process arbitration](../seeds/dual_process_core.json). The prior
+assertion that only one seed consumed that term already failed at
+`705a0960`. These are graph checks, separate from the coding scores.
+
 ### Boot, scheduling and restart
 
 - Cold startup, incremental extension and restored sessions now share

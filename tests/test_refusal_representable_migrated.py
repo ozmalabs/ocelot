@@ -33,7 +33,7 @@ engine_preamble()
 import substrate_rs as srs  # noqa: E402
 from substrate_rs import (Term, Var, Attr, Eq, Gt, Not, And, Count, Pick,  # noqa: E402
                           Lit, Argmin)
-from substrate_rs.ext import add_rule, run_rules, SetAttr, AddNode  # noqa: E402
+from substrate_rs.ext import add_rule, run_rules, run_rules_report, SetAttr, AddNode  # noqa: E402
 
 CAND, MARK, PROBE, ROOTT = "TRCand", "TRMark", "TRProbe", "TRRoot"
 SD_KW = dict(codebook_type="ShapeSignature", beam=4, max_steps=4, cand_k=4, wild="?")
@@ -221,12 +221,47 @@ def test_seed_hears_a_refusal_and_mints_a_residual():
         for i, v in enumerate(scores):
             c = s.add_node("RefusalCandidate", {"score": float(v), "idx": i})
             s.add_edge_unchecked(q, "refusal_cand", c)
-        run_rules(s)
+        assert run_rules_report(s, max_steps=8)["status"] == "fixed_point"
         return len(s.evaluate(NodesOfType("Residual")))
 
     assert scenario([7.0] * 5) == 1        # REFUSED -> mint
     assert scenario([7.0, 7.0, 3.0]) == 0  # REAL -> no mint
     assert scenario([]) == 0               # NOTHING -> no mint (not a refusal)
+
+
+def test_one_tie_record_per_query_even_with_two_probes_and_prior_evidence():
+    s = srs.Substrate()
+    with open(os.path.join(_ROOT, "seeds", "refusal_representable.json")) as stream:
+        s.load_seed_manifest(json.load(stream))
+    queries = []
+    for _ in range(3):
+        q = s.add_node("RefusalQuery", {})
+        queries.append(q)
+        for i in range(2):
+            s.add_edge_unchecked(q, "refusal_probe", s.add_node("RefusalProbe", {}))
+            row = s.add_node("RefusalCandidate", {"score": 4.0, "idx": i})
+            s.add_edge_unchecked(q, "refusal_cand", row)
+    # A different kind and a non-residual with the same kind do not settle a tie.
+    other = s.add_node("Residual", {"kind": "uncarved_hole"})
+    unrelated = s.add_node("Note", {"kind": "no_unique_extremum"})
+    prior = s.add_node("Residual", {"kind": "no_unique_extremum", "promoted": 1.0})
+    for q, evidence in zip(queries, [other, unrelated, prior], strict=True):
+        s.add_edge_unchecked(q, "has_residual", evidence)
+    first = run_rules_report(s, max_steps=8)
+    assert first["status"] == "fixed_point" and first["progress_steps"] > 0, first
+    existing = [list(s.neighbours(q, "has_residual")) for q in queries]
+    assert existing[2] == [prior]
+    new = []
+    for q, links, old in zip(queries[:2], existing[:2], [other, unrelated], strict=True):
+        assert len(links) == 2 and old in links
+        created, = [nid for nid in links if nid != old]
+        assert s.node(created)["type"] == "Residual"
+        assert s.node(created)["attrs"]["kind"] == "no_unique_extremum"
+        assert s.node(created)["attrs"]["query"] == q
+        new.append(created)
+    assert new[0] != new[1]
+    assert run_rules_report(s, max_steps=8)["progress_steps"] == 0
+    assert [list(s.neighbours(q, "has_residual")) for q in queries] == existing
 
 
 def test_persistence_roundtrip_with_and_without_a_refusal():
@@ -249,7 +284,7 @@ def test_persistence_roundtrip_with_and_without_a_refusal():
     for i, v in enumerate([7.0] * 5):
         c = s.add_node("RefusalCandidate", {"score": float(v), "idx": i})
         s.add_edge_unchecked(q, "refusal_cand", c)
-    run_rules(s)
+    assert run_rules_report(s, max_steps=8)["status"] == "fixed_point"
     assert len(s.evaluate(NodesOfType("Residual"))) == 1
     assert roundtrip_identical(s)
 
@@ -257,15 +292,36 @@ def test_persistence_roundtrip_with_and_without_a_refusal():
     assert roundtrip_identical(s2)
 
 
-def test_ArgminRefusal_is_bound_by_no_OTHER_committed_seed():
-    """§9: ArgminRefusal is additive — this rung's seed is the ONLY committed
-    seed that binds it, so every committed result reproduces byte-identically."""
+def test_ArgminRefusal_consumers_are_accounted_for():
+    """Audit the refusal rule and the four dual-process consumers."""
+    def bindings(item):
+        if isinstance(item, list):
+            return sum(map(bindings, item))
+        if isinstance(item, dict):
+            return int(item.get("type") == "ArgminRefusal") + sum(map(bindings, item.values()))
+        return 0
+
     seed_dir = os.path.join(_ROOT, "seeds")
-    offenders = []
+    users = {}
     for fn in os.listdir(seed_dir):
         if not fn.endswith(".json"):
             continue
-        text = open(os.path.join(seed_dir, fn)).read()
-        if "ArgminRefusal" in text and fn != "refusal_representable.json":
-            offenders.append(fn)
-    assert offenders == []
+        with open(os.path.join(seed_dir, fn)) as stream:
+            text = stream.read()
+        if "ArgminRefusal" not in text:
+            continue
+        manifest = json.loads(text)
+        rules = manifest.pop("rules", [])
+        assert not bindings(manifest), fn
+        names = sorted(rule["name"] for rule in rules for _ in range(bindings(rule)))
+        if names:
+            users[fn] = names
+    assert users == {
+        "refusal_representable.json": ["refusal_query_mints_residual"],
+        "dual_process_core.json": [
+            "dual_process_commit_arbitrated_default",
+            "dual_process_commit_unique_default",
+            "dual_process_derive_controller_arbitration",
+            "dual_process_escalate_instinct_conflict",
+        ],
+    }
