@@ -231,7 +231,9 @@ pub(super) fn derive(
         {
             return Err("coverage line outside the source snapshot".into());
         }
-        if !ctx.editable(path) {
+        if !ctx.editable(path)
+            || (ctx.records.is_some() && !lines.values().any(|hit| hit.stack > 0))
+        {
             continue;
         }
         let mut offset = 0;
@@ -268,6 +270,12 @@ pub(super) fn derive(
     if sites.is_empty() {
         return Err("no editable Python statement observed in a failing check".into());
     }
+    // A ranked subset cannot demonstrate that a record match is unique.
+    if ctx.records.is_some()
+        && (sites.len() > 1024 || sites.iter().map(|(p, _)| p).collect::<BTreeSet<_>>().len() > 48)
+    {
+        return Err("narrow the failing coverage before matching example records".into());
+    }
     sites.sort_by_key(|(p, s)| (std::cmp::Reverse(s.priority), *p, s.line));
     let mut by_file = BTreeMap::<_, Vec<Site>>::new();
     for (path, site) in sites.into_iter().take(1024) {
@@ -298,6 +306,10 @@ pub(super) fn derive(
                 }
             }
         }
+        if let Some(records) = &ctx.records {
+            records.enumerate(path, &src, &sites, reading, &mut changes);
+            continue;
+        }
         cues.collect(path, &src, Some(&sites), &mut changes);
         if let Some(pattern) = transfer {
             pattern.offer(path, &src, &sites, reading, &mut changes)?;
@@ -327,6 +339,9 @@ pub(super) fn derive(
     });
     let mut distinct = BTreeSet::new();
     changes.retain(|c| distinct.insert((c.path.clone(), c.start, c.end, c.replacement.clone())));
+    if ctx.records.is_some() {
+        return Ok(changes);
+    }
     // Never split the last tie across the graph's candidate limit.
     if let Some(cut) = changes.get(512).map(|x| x.priority) {
         changes.retain(|c| c.priority > cut);

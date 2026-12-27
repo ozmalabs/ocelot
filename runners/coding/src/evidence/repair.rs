@@ -20,7 +20,11 @@ impl Evidence {
         Ok(self.symbols.resolve(*value))
     }
 
-    pub(crate) fn repair_goal(&mut self, checks: Option<&Checks>) -> Result<NodeID> {
+    pub(crate) fn repair_goal(
+        &mut self,
+        checks: Option<&Checks>,
+        records: Option<&str>,
+    ) -> Result<NodeID> {
         let budget = checks.map_or(0, |s| s.budget).to_string();
         let mut attrs = vec![
             ("budget", budget.as_str()),
@@ -31,6 +35,9 @@ impl Evidence {
         ];
         if let Some(root) = checks.and_then(|s| s.python_root.as_deref()) {
             attrs.push(("python_root", root));
+        }
+        if let Some(digest) = records {
+            attrs.push(("records_sha256", digest));
         }
         let goal = self.node("CodeRepairGoal", &attrs);
         self.link(self.request, "diagnoses", goal)?;
@@ -108,6 +115,29 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::Record {
+                    example,
+                    line,
+                    receiver,
+                    field,
+                    agreements,
+                    rejection,
+                    failures,
+                }) => {
+                    let proof = self.node(
+                        "CodeRecordMatch",
+                        &[
+                            ("example", example),
+                            ("line", &line.to_string()),
+                            ("receiver", receiver),
+                            ("field", field),
+                            ("agreements", &agreements.join(",")),
+                            ("rejection", &rejection.to_string()),
+                            ("failures", &failures.to_string()),
+                        ],
+                    );
+                    self.link(alternative, "matches_record", proof)?;
+                }
                 Some(Binding::Transfer {
                     origin,
                     pattern,

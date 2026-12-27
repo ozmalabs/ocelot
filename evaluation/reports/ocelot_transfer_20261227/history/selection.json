@@ -1,0 +1,306 @@
+{
+  "base": "be41d9c7f6b0d01052689c187f61b5cd97673ae2",
+  "editor": "5c54029bd75e373f56f9d0e50a9d091d7b58da4e",
+  "order": "ocelot-sibling-modules-1/",
+  "previous_sha256": "33f4bde253bce2d65f82c3e55da4bb2766654982429ec54a15bcec39b33f64cc",
+  "projects": {
+    "ozagia": {
+      "cases": [
+        {
+          "added": 40,
+          "corpus_sha256": "b9aafa39b380fc5ec65884407cd278a9db5e48028abd7ec73c3874afe334dced",
+          "deleted": 6,
+          "failures": 2,
+          "files": 673,
+          "framework": "pytest",
+          "id": "393107764dcf9a18c746158e6ff881528bbd31bd",
+          "methods": 50,
+          "outcomes_sha256": "ab8bc0d0011da4c626b5676d85e978a3b7f043a7d30fef53183439620b201018",
+          "outside": 2,
+          "parent": "2ccdb44b34c33118cc1f1fc5406ec37bd1c06b0a",
+          "project": "ozagia",
+          "python_root": "src",
+          "reference_sha256": "685f47b4f3430fa3562179c0605ad13ec824b3bccac505ad8b4db3d3f3c91df6",
+          "source": "src/ozagia/core/deep_review/analyzers/local_advisories.py",
+          "suite_sha256": "e28669f3959c6ffa66e861bf0c889a930cecc436511cd1555d063b842eb257da",
+          "test_sha256": "cb0364a7cda5eb8246bfc5b9dbce705741706f5218a324006cfcd73fdaba675e",
+          "tests": [
+            "tests/test_deep_review_local_advisories.py"
+          ],
+          "ticket_sha256": "98bed890a498ddc384d905978a263a893d7803ff9eee04c890023910e17cc0fe"
+        },
+        {
+          "added": 15,
+          "corpus_sha256": "850ff4e586aacd9f121f523909712cc0ec2d8d63987e97a7bc210f71ef8fc5f6",
+          "deleted": 1,
+          "failures": 1,
+          "files": 677,
+          "framework": "pytest",
+          "id": "866fcafad4870245ae3f748c2f65e151f007718b",
+          "methods": 74,
+          "outcomes_sha256": "9dcf65b89f352a7a9d6846a34fd5203070285e1fc622ce7aba55425133d9022a",
+          "outside": 0,
+          "parent": "d8d02ce301abe25ae640ecf2147179be628f53e9",
+          "project": "ozagia",
+          "python_root": "src",
+          "reference_sha256": "36e4424eea010d4cc989636ec52887e59bedbbe7d0cea665e7de7153c2468993",
+          "source": "src/ozagia/core/deep_review/analyzers/static.py",
+          "suite_sha256": "ab590481774e612e050074258279a2d91d1cd3da97273a9cf0ee55f0efc30f99",
+          "test_sha256": "e8bb0fb27da66d78a9277cc386a822f66f027177b78889d125c48c8e2379580f",
+          "tests": [
+            "tests/test_deep_review.py"
+          ],
+          "ticket_sha256": "e6d0a6ea512f89c04a595ed2e5cf887b491b4480a815fad25ba33f741cbcb1f0"
+        },
+        {
+          "added": 20,
+          "corpus_sha256": "c11e7a281f554671837de8c41b8fcd2f20b049411dd40777e603932572a4594e",
+          "deleted": 1,
+          "failures": 1,
+          "files": 677,
+          "framework": "pytest",
+          "id": "f61408e9af2b9b9c394902548038cd956fb1bef2",
+          "methods": 4,
+          "outcomes_sha256": "a604a5544f806c73f7f6572f33f41a3d839cef95280f6ae89a8391d1bb65f0b2",
+          "outside": 0,
+          "parent": "e1d368c49f5f8310c5d937df41c1d7978e3376b1",
+          "project": "ozagia",
+          "python_root": "src",
+          "reference_sha256": "c9828042b544d9a802f766f24e6514090e39c00c38d2167f80f745875bfa5d69",
+          "source": "src/ozagia/core/deep_review/analyzers/static.py",
+          "suite_sha256": "a983845f2923c9d4dbf1b83dea4bd36ab910cc8ca5d341ba92b59215fa9890d1",
+          "test_sha256": "f78c399a527cdfda619267b1562f84515a04119ec1d573398712ce644480901a",
+          "tests": [
+            "tests/test_deep_review_static_scalability.py"
+          ],
+          "ticket_sha256": "64e3a9bbcd063ef741cc29645cf64981a51866e6694cf816d78be2bac2156d7d"
+        }
+      ],
+      "inventory": {
+        "eligible": 68,
+        "excluded_domain": 38,
+        "previous_id": 10,
+        "root_or_merge": 111,
+        "scope": 406,
+        "size": 55
+      },
+      "setup": {
+        "no_passing_control": 2,
+        "reference_incomplete": 4,
+        "unavailable": 11
+      },
+      "styles": {
+        "direct_unittest": 1,
+        "files": 660,
+        "functions": 659,
+        "imports_pytest": 544
+      },
+      "tip": "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53",
+      "untried": 48
+    },
+    "ozma": {
+      "cases": [],
+      "inventory": {
+        "eligible": 1,
+        "excluded_domain": 55,
+        "previous_id": 35,
+        "root_or_merge": 93,
+        "scope": 1552,
+        "size": 43
+      },
+      "setup": {
+        "unavailable": 1
+      },
+      "styles": {
+        "direct_unittest": 22,
+        "files": 234,
+        "functions": 148,
+        "imports_pytest": 188
+      },
+      "tip": "c10d1d44d5b36ccde29fcd6f56e7b0472c78b48e",
+      "untried": 0
+    },
+    "ozma-sdk": {
+      "cases": [
+        {
+          "added": 18,
+          "corpus_sha256": "4b577c629956d93d095561995617e7e4d1e57bb5f9c9d05b7a0d3e3cd2dd2cfc",
+          "deleted": 3,
+          "failures": 1,
+          "files": 468,
+          "framework": "pytest",
+          "id": "5f1e49658363a380d74917c738f4306fccc8ccf2",
+          "methods": 2,
+          "outcomes_sha256": "a4e8df4afef98259942b59b18a918c6a2e1884f6185b3c9ae8482c78cbea4550",
+          "outside": 0,
+          "parent": "ac802121960c7ec1793ed4da3c3926f1f13d258a",
+          "project": "ozma-sdk",
+          "python_root": "python",
+          "reference_sha256": "04ffad057961dbb9948975fc2dcf5eb8a7785a059388de0ac96720b8aac8093d",
+          "source": "python/ozma_sdk/reasoning.py",
+          "suite_sha256": "5cad43407f95d40b8c5401ed139565d13a7130bbb114286de4268b8f0a96f766",
+          "test_sha256": "667b1bcfb4aac0f553a63fdf312eaba1b989c735f3aafbb8d2fd95b143244e09",
+          "tests": [
+            "conformance/suites/python/test_reasoning.py"
+          ],
+          "ticket_sha256": "2ee9b4426e65c83204572a6c5781164c4dd122df9baed4b6908261d7cb132958"
+        },
+        {
+          "added": 59,
+          "corpus_sha256": "df6481a1cd5c7ac2d50276ad708d772fcf7cb0de1f4e6276379280d4d8ac6bd9",
+          "deleted": 5,
+          "failures": 1,
+          "files": 468,
+          "framework": "pytest",
+          "id": "4c2fd6eb5abb055388657032b6aef505e6123dd0",
+          "methods": 3,
+          "outcomes_sha256": "b7e4458e826e3826f2efaa585dc05b8d7f17b6008256b9afe6438a223a864f0c",
+          "outside": 0,
+          "parent": "372a49951492f200df2cc8f2aeff0ad6b56d3341",
+          "project": "ozma-sdk",
+          "python_root": "python",
+          "reference_sha256": "c63e2376e61a264a83580415509da8c25ea8947f20c9cf20c0dddd2dd2140a87",
+          "source": "python/ozma_sdk/reasoning.py",
+          "suite_sha256": "3713de3c78d671ff8e2f828854de1ae538c93dbaf89e75ddb00d932c510af0e8",
+          "test_sha256": "18041d4d619ee82efeb630f6ad53fbfaded122e7f9023df4dec9e3ba6ae80bf4",
+          "tests": [
+            "conformance/suites/python/test_reasoning.py"
+          ],
+          "ticket_sha256": "92c16148a8bbfd302b60a47258cbbe1a2deffcc43db2944681340c5aa2da0703"
+        }
+      ],
+      "inventory": {
+        "eligible": 10,
+        "excluded_domain": 4,
+        "previous_id": 89,
+        "root_or_merge": 56,
+        "scope": 343,
+        "size": 33
+      },
+      "setup": {
+        "unavailable": 8
+      },
+      "styles": {
+        "direct_unittest": 212,
+        "files": 338,
+        "functions": 127,
+        "imports_pytest": 122
+      },
+      "tip": "1b7fbe3f85a761b1271b1e9d7bedf9be6e263891",
+      "untried": 0
+    },
+    "ozmaos": {
+      "cases": [
+        {
+          "added": 1,
+          "corpus_sha256": "7936fb979594ce87206277719310a37ff38eff6c95b6ddebcf7e70ed12e87b81",
+          "deleted": 1,
+          "failures": 25,
+          "files": 246,
+          "framework": "unittest",
+          "id": "3f493b0b98fe2fe43ef3007046b9d6304da461b8",
+          "methods": 46,
+          "outcomes_sha256": "3fbdcfd5d597274ec3c8b2a10ea918030a8c9b65affd30c38cb567caa5de17b0",
+          "outside": 4,
+          "parent": "ffebf8fd7358971206b170fd7b58da361f343bbf",
+          "project": "ozmaos",
+          "python_root": "scripts",
+          "reference_sha256": "d7abaa85f5698543b208e47e9d5a08fcbccdb9676d7ed39408798f3f6b1e2b8c",
+          "source": "scripts/validate-windows-service-scm-report.py",
+          "suite_sha256": "1591f60773fcd78764041280d417b37e0d348665c0329f8d62776fdc70946417",
+          "test_sha256": "1b4c31732ec64bbb3343bfe5990cd848f75413019d5cbf0523746d677e3db32d",
+          "tests": [
+            "scripts/test_validate_windows_service_scm_report.py"
+          ],
+          "ticket_sha256": "2291b86e4f207e99eb4fef152ff8f4acce42b55464f9e54d5b0a26bd2099ba9f"
+        },
+        {
+          "added": 1,
+          "corpus_sha256": "a780b933c30bfd4ee0f9abed1ccc8555f3f0fc8b0dbfc2b649a908d8c6ae2cbf",
+          "deleted": 1,
+          "failures": 26,
+          "files": 246,
+          "framework": "unittest",
+          "id": "ffebf8fd7358971206b170fd7b58da361f343bbf",
+          "methods": 46,
+          "outcomes_sha256": "d068b9a3779850f0425e43b7b41e0f4c7f8e5fc615132fe5934f6d31dacb7fa6",
+          "outside": 6,
+          "parent": "55b3d4d870758e86e805b95759788ddd8be80a27",
+          "project": "ozmaos",
+          "python_root": "scripts",
+          "reference_sha256": "5cbf8fa2f3c959e6fd0af7c28633ee4e9d110975f984fa8eaed29d6f8cfd3b63",
+          "source": "scripts/validate-windows-service-scm-report.py",
+          "suite_sha256": "d850dc367ad380565f5d6f43b1f1bcd3c9b19dc9797b080a0d4979cc29afe27e",
+          "test_sha256": "ad9263ebe37551f144cf6419b2108ebdd4da0b7abb14e5631b666f78190a15cc",
+          "tests": [
+            "scripts/test_validate_windows_service_scm_report.py"
+          ],
+          "ticket_sha256": "65184f3e81dc25b2f1755f34e8d3f5601f85f0a2a7b2a76cff5f81d9729fa956"
+        },
+        {
+          "added": 12,
+          "corpus_sha256": "eaab3614fdf006b3a63bef6bd4a3c72737df03404d2d8cb2cfb9ccb6e1870fcb",
+          "deleted": 6,
+          "failures": 34,
+          "files": 246,
+          "framework": "unittest",
+          "id": "66e24f1a1ea1615286373a99a745baf636a71467",
+          "methods": 58,
+          "outcomes_sha256": "8c45b820458ae66081790434d34da062b776c55897afaa46ec2024a74d3e8e56",
+          "outside": 5,
+          "parent": "b6ef7c88d018c3a8da9fad549a7afa8a2cf3307b",
+          "project": "ozmaos",
+          "python_root": "scripts",
+          "reference_sha256": "673eca6111bf68ba80db5f3f1ec1cec44f1319dbfe9f49cd2212a5b5c1beb245",
+          "source": "scripts/validate-windows-service-scm-report.py",
+          "suite_sha256": "804240310fd93952c56ba13720f4fb76fea269e76f2e7e2d6b80ce9429470f44",
+          "test_sha256": "b830b0bc26b780045cc6ec59fb0ee1b9232fb4682c50f74ae650bc9e3040b66e",
+          "tests": [
+            "scripts/test_validate_windows_service_scm_report.py"
+          ],
+          "ticket_sha256": "3983b286b3551e6e2846a55bda4760539f5b5b244a5c925bedc9bd7f60bce516"
+        }
+      ],
+      "inventory": {
+        "eligible": 32,
+        "excluded_domain": 23,
+        "previous_id": 15,
+        "root_or_merge": 12,
+        "scope": 880,
+        "size": 66
+      },
+      "setup": {
+        "reference_incomplete": 1,
+        "unavailable": 4
+      },
+      "styles": {
+        "direct_unittest": 63,
+        "files": 64,
+        "functions": 1,
+        "imports_pytest": 1
+      },
+      "tip": "79a23f6cc4f7800079b5ab4be22eba131f2309a5",
+      "untried": 24
+    },
+    "ozmastudio": {
+      "cases": [],
+      "inventory": {
+        "eligible": 0,
+        "previous_id": 18,
+        "root_or_merge": 2,
+        "scope": 43,
+        "size": 2
+      },
+      "setup": {},
+      "styles": {
+        "direct_unittest": 4,
+        "files": 4,
+        "functions": 0,
+        "imports_pytest": 0
+      },
+      "tip": "d95aa38a6561f064ea1bacdba1b0de3108298541",
+      "untried": 0
+    }
+  },
+  "schema": "ocelot.sibling_history.selection.v1"
+}

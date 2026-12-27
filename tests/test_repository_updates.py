@@ -222,3 +222,22 @@ def test_whole_module_costs_and_saved_verification_match_the_prior_sdk_change():
     review = result["verification"]
     assert review["fixed"] == earlier["checked"][:1] and review["preserved"] == 21
     assert review["unseen"] == 0 and not review["regressed"]
+
+
+def test_ozagia_pytest_file_reproduces_the_saved_cycle_repair_without_labels():
+    prior = json.loads((REPORTS / "portfolio-after.json").read_bytes())
+    current = json.loads((REPORTS / "pytest-portfolio.json").read_bytes())
+    assert current["schema"] == "ocelot.transfer.pytest_portfolio.v1"
+    assert current["ticket_only"] == "needs_clarification"
+    for k in ("ticket", "files", "parent", "corpus_sha256"):
+        assert prior[k] == current[k]
+    assert current["test_sha256"] == prior["tests_sha256"]
+    assert current["revision"] == prior["reference"]
+    assert current["patch_sha256"] == prior["answered"]["verification"]["patch_sha256"]
+    assert current["production_sha256"] == prior["expected_sha256"] and current["matches"]
+    assert current["public_checks"] == "improved_twice" and current["trials"] == 3
+    assert [int(s["passed"]) for s in current["runs"]] == [14, 15, 13, 15]
+    for group, count in (("verification", 15), ("extra", 2)):
+        r = current[group]
+        assert r["methods"] == count and r["preserved"] == count - 1
+        assert not r["regressed"] and len(r["fixed"]) == 1

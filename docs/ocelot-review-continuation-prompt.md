@@ -4,7 +4,24 @@
 examples or a trusted reproducer. [Try the SDK and Studio examples](ocelot-coding-ability.md#check-a-changing-value-and-a-cancelled-preview)
 or read the [executed plan and evidence](ocelot-coding-transfer.md).
 
-## Latest SDK and Studio work
+## Latest coding milestone
+
+The [whole-file study](ocelot-sibling-repairs.md) attempted 39 setups
+across five histories. Eight changes qualified. Neither the subject
+alone nor the subject with the upstream test suite produced a patch
+on any of the eight. Leave the [first results](ocelot-sibling-repairs.md#first-answers)
+closed. The editor can now use [pytest](ocelot-coding-ability.md#run-a-pytest-file)
+as well as unittest. The known Ozagia cycle fix matched in three trials
+using all 15 original pytest functions.
+
+[Try a trusted test from another revision](ocelot-coding-ability.md#compare-a-failing-record-with-a-trusted-test).
+After inspecting the failures, two consecutive edits to one OzmaOS
+validator matched exactly. Each required the subject, import root,
+one test file and record matching. All 46 upstream methods and five
+extra report variations passed per change. A multi-edit case remained
+unanswered. These are development checks.
+
+## SDK and Studio work
 
 The [second sibling survey](ocelot-fresh-siblings.md) pinned 51 more
 changes. The frozen editor requested clarification on every subject.

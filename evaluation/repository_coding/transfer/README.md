@@ -465,3 +465,88 @@ applied diff and reference bytes in temporary storage. Compare the
 `result`, input and suite hashes with the [record](../../reports/ocelot_transfer_20261227/modules.json).
 The timing rows, interpreter and executable digest depend on the build
 and machine. The named trace may finish on other hardware.
+
+## Original Ozagia pytest file
+
+The [portfolio replay](pytest_portfolio.py) uses the same extension,
+trusted inputs and local history as the earlier Ozagia comparison. It
+also needs pytest and its standard Python dependencies. Use the CLI
+environment described in the [guide](../../../docs/ocelot-coding-ability.md#run-a-pytest-file).
+
+```bash
+out=$(mktemp -d)
+PYTHONPATH="$PWD:$PWD/runners/dsl/python" \
+  python -m evaluation.repository_coding.transfer.pytest_portfolio \
+    --ozagia ../ozagia --output "$out/pytest-portfolio.json"
+```
+
+The driver starts a new process for each review, using the same
+checkpoint. Compare the [archived result](../../reports/ocelot_transfer_20261227/pytest-portfolio.json)
+on production and patch digests, executed trials and verification
+outcomes. Changing pytest or the installed support files changes the
+suite digest. No sibling code is stored in the report.
+
+## Five sibling histories
+
+See the [selection rules](../../../docs/ocelot-sibling-repairs.md).
+The sampling program is frozen at `8ba8b288`. The submission program
+and [case inventory](../../reports/ocelot_transfer_20261227/history/selection.json)
+are at `ab7a6182`. Use that checkout to rebuild the original editor
+from `5c54029b`. Run with full local Git histories at the five pinned
+tips. Use only trusted code. Each new directory for private answers
+will contain original and replacement source text.
+
+```bash
+set -eu
+out=$(mktemp -d)
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+driver=evaluation.repository_coding.transfer
+inputs=(--siblings "$(cd .. && pwd)")
+python -m "$driver.sibling_history" "${inputs[@]}" --output "$out/selection.json"
+selection=evaluation/reports/ocelot_transfer_20261227/history/selection.json
+cmp "$selection" "$out/selection.json"
+python -m "$driver.sibling_runs" "${inputs[@]}" --selection "$selection" \
+  --editor runners/coding/target/debug/ocelot-code --output "$out/answers.json"
+python -m "$driver.sibling_runs" "${inputs[@]}" --selection "$selection" \
+  --submission "$out/answers.json" --output "$out/grade.json"
+```
+
+The [selection tool](sibling_history.py) uses only local Git objects,
+including a scan of earlier Ocelot material at `be41d9c7`. The direct
+test directories and implementation roots are listed in `PROJECTS`.
+For flat script layouts, tests importing the directory itself use
+the repository root. The other tests import from the implementation
+directory. For packages the import root is `src` or `python`. Files
+that directly declare unittest classes and use neither top-level
+test functions nor pytest imports run with unittest. Other sets
+use pytest. Failed setup, a failed reference and a lack of passing
+controls have separate counts.
+
+Package or interpreter differences can change a suite or its ability
+to run. Keep a different local selection separate. The [submission and
+assessment tool](sibling_runs.py) checks the selected input and observer
+hashes, preserves the first answers, and rejects mismatched private
+files. The grader reads stored responses before opening the references.
+It never asks the editor for a replacement answer.
+
+### Recheck record edits
+
+The three inspected OzmaOS cases use the pinned original test files.
+Build the current native editor and substrate first. Run from Ocelot
+with trusted OzmaOS history, CPython and bubblewrap available. Use the
+same observer version as the [selection](../../reports/ocelot_transfer_20261227/history/selection.json).
+The program checks input identities and compares candidate bytes after
+applying each diff. It adds fresh report variations only at review.
+
+```bash
+out=$(mktemp -d)
+python -m evaluation.repository_coding.transfer.record_checks \
+  --siblings .. \
+  --selection evaluation/reports/ocelot_transfer_20261227/history/selection.json \
+  --output "$out/records.json"
+```
+
+The [development report](../../reports/ocelot_transfer_20261227/history/records.json)
+keeps the previous-value check separate from five extra variations.
+The editor hash can change on rebuild. Keep these replays separate
+from the initial [assessment](../../reports/ocelot_transfer_20261227/history/grade.json).

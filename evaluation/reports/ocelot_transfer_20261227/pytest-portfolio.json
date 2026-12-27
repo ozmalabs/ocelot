@@ -1,0 +1,65 @@
+{
+  "budget": 32,
+  "controls_sha256": "290cc8e9b25db5104351331b6357c75d08918cf028f227265c6236243a332066",
+  "corpus_sha256": "20a74a4f1361bbddf6e083fd2d77f86c34cc3828954a2c9a1051db1c229525f4",
+  "engine_sha256": "d81cb40930238df2dbf9876031383d84ad43902622614fe67158042b38ee3cbb",
+  "extra": {
+    "fixed": [
+      "graph_checks.Review.test_rings"
+    ],
+    "methods": 2,
+    "preserved": 1,
+    "regressed": [],
+    "suite_sha256": "f6c18ee119fbc3be0bb8046b450674c316c89eb6ec2e411bce1991b37f38b5ce"
+  },
+  "files": 1311,
+  "matches": true,
+  "parent": "9a9508e79618e45865e429ffbf4c0ca3bfa2ab12",
+  "patch_sha256": "22d141596f62bb932c20cfcb62233384fb92eb79b07fb530f07ddf8c28295db7",
+  "production_sha256": "2a402af604280d213b0a673d617d7a6a6248ec56f899f75d710c26c52440b20b",
+  "public_checks": "improved_twice",
+  "revision": "65b8a9063293435b70aa41d08381cbad10e4e11e",
+  "runs": [
+    {
+      "failed": "1",
+      "passed": "14",
+      "phase": "parent",
+      "status": "baseline"
+    },
+    {
+      "failed": "0",
+      "passed": "15",
+      "phase": "candidate",
+      "status": "improved"
+    },
+    {
+      "failed": "2",
+      "passed": "13",
+      "phase": "candidate",
+      "status": "regressed"
+    },
+    {
+      "failed": "0",
+      "passed": "15",
+      "phase": "confirmation",
+      "status": "improved"
+    }
+  ],
+  "schema": "ocelot.transfer.pytest_portfolio.v1",
+  "source": "src/ozagia/core/portfolio.py",
+  "suite_sha256": "24b7ba6b0b9bfb495177143f2ed834574b5966d425693ec608d4c9abfa767dbc",
+  "test_sha256": "58835ff54e567503a5c09ca0fe7de0af97b5afd6917c6b78b8e67b727efafbf3",
+  "tests": "tests/test_portfolio.py",
+  "ticket": "fix: detect portfolio dependency cycles precisely",
+  "ticket_only": "needs_clarification",
+  "trials": 3,
+  "verification": {
+    "fixed": [
+      "test_portfolio.py::test_impact_relation_cycle_does_not_make_dependency_cycle"
+    ],
+    "methods": 15,
+    "preserved": 14,
+    "regressed": [],
+    "suite_sha256": "b1c36353e952e593f323a7ecc33715ee55792ff3568313a876030aa2334121ab"
+  }
+}

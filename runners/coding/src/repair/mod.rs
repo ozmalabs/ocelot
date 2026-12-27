@@ -14,6 +14,7 @@ mod memory;
 mod metadata;
 mod protocol;
 mod questions;
+mod records;
 mod screening;
 mod semantics;
 mod sequence;
@@ -59,6 +60,8 @@ pub struct Checks {
     #[serde(default)]
     pub screen: Vec<String>,
     pub examples: Option<Contract>,
+    /// Explicit, non-editable examples for matching one validation literal.
+    pub records: Option<Vec<Snapshot>>,
     pub(crate) transfer: Option<memory::Transfer>,
 }
 
@@ -123,6 +126,15 @@ pub struct Outcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    Record {
+        example: String,
+        line: usize,
+        receiver: String,
+        field: String,
+        agreements: Vec<String>,
+        rejection: usize,
+        failures: usize,
+    },
     Transfer {
         origin: u32,
         pattern: String,
@@ -212,6 +224,7 @@ struct Context<'a> {
     files: BTreeMap<&'a str, &'a str>,
     corpus: &'a str,
     protected: BTreeSet<&'a str>,
+    records: Option<records::Catalog>,
 }
 
 impl Context<'_> {
@@ -385,6 +398,12 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         let mut screen = screening::Screen::from_parent(self.checks, &parent, graph, goal)?;
         let mut changes = trace::derive(self.ctx, &parent, leads, self.checks.transfer.as_ref())?;
         ticket::constrain(self.ctx, &mut changes, graph)?;
+        if self.ctx.records.is_some()
+            && (changes.len() != 1
+                || !matches!(changes[0].binding.as_deref(), Some(Binding::Record { .. })))
+        {
+            return Err("expected one failed comparison with a single differing example field and two matching fields".into());
+        }
         graph.repair_candidates(goal, &changes, Some(&parent))?;
         loop {
             let action = graph.next_repair(goal)?;
@@ -495,7 +514,20 @@ where
             .map(|s| (s.path.as_str(), s.text.as_str()))
             .collect(),
         protected: BTreeSet::new(),
+        records: None,
     };
+    if let Some(checks) = &mut request.checks {
+        if let Some(files) = &mut checks.records {
+            if checks.transfer.is_some()
+                || checks.examples.is_some()
+                || !checks.screen.is_empty()
+                || !checks.protected.is_empty()
+            {
+                return Err("record matching requires a complete, separate test suite".into());
+            }
+            ctx.records = Some(records::Catalog::read(files, &prefix, &ctx)?);
+        }
+    }
     if let Some(checks) = &request.checks {
         if let Some(transfer) = &checks.transfer {
             transfer.validate()?;
@@ -526,7 +558,10 @@ where
             ("guidance", ""),
         ],
     )?;
-    let goal = graph.repair_goal(request.checks.as_ref())?;
+    let goal = graph.repair_goal(
+        request.checks.as_ref(),
+        ctx.records.as_ref().map(|r| r.digest.as_str()),
+    )?;
     let mut trials = 0;
     let mut question = None;
     let result = if let Some(checks) = &request.checks {

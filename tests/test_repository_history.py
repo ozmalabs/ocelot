@@ -1,0 +1,145 @@
+"""Controls for sampling and sealing the whole-file comparison."""
+import subprocess
+
+import pytest
+
+from evaluation.repository_coding.transfer import sibling_history as history
+
+
+def test_only_one_edited_implementation_and_direct_test_modules_qualify():
+    source = "src/ozagia/maps.py"
+    test = "tests/test_maps.py"
+    rows = {source: (3, 2), test: (1, 0), "README.md": (9, 0)}
+    assert history.classify("ozagia", rows) == dict(source=source, tests=[test], added=3, deleted=2, outside=1)
+    for sizes in [(0, 1), (1, 0), (50, 15), None]:
+        assert history.classify("ozagia", {**rows, source: sizes}) == "size"
+    for changes in ({**rows, test: (0, 2)}, {**rows, "src/ozagia/more.py": (4, 1)},
+                    {source: (2, 1), "tests/nested/test_cases.py": (12, 0)}):
+        assert history.classify("ozagia", changes) == "scope"
+    pair = {"scripts/measure.py": (1, 63), "scripts/test_measure.py": (12, 0)}
+    assert history.classify("ozmaos", pair)["source"] == "scripts/measure.py"
+    assert history.classify("ozma", pair) == "scope"
+
+
+def test_style_and_inventory_reject_duplicates_and_incomplete_observations():
+    source = "import pytest\nfrom unittest import TestCase\nclass T(TestCase): pass\ndef test_f(): pass"
+    assert history.style(history.tree(source))[:3] == (True, True, True)
+    assert history.results({"passed": ["a"], "failed": ["b"]}) == {"a": True, "b": False}
+    for row in [{"invalid": "timeout"}, {"passed": [], "failed": []}, {"passed": ["x"], "failed": ["x"]}]:
+        with pytest.raises(ValueError):
+            history.results(row)
+
+
+def test_counts_earlier_revisions_and_exclusions_before_deterministic_order(tmp_path, monkeypatch):
+    def git(*args):
+        return subprocess.check_output(
+            ["git", "-C", tmp_path, "-c", "user.name=Example", "-c", "user.email=example@example.invalid",
+             "-c", "commit.gpgsign=false", *args], text=True).strip()
+
+    git("init", "-q")
+    (tmp_path / "scripts").mkdir()
+
+    def commit(k, label):
+        (tmp_path / "scripts" / "measure.py").write_text(f"limit = {k}\n")
+        (tmp_path / "scripts" / "test_measure.py").write_text(f"def test_value(): assert {k}\n")
+        git("add", "scripts")
+        git("commit", "-qm", label)
+        return git("rev-parse", "HEAD")
+
+    commit(1, "Create")
+    prior = commit(2, "A prior case")
+    wanted = [commit(3, "Increase"), commit(4, "Another increase")]
+    tip = commit(5, "Change authentication")
+    monkeypatch.setitem(history.TIPS, "ozmaos", tip)
+    cases, counts = history.inventory(tmp_path, "ozmaos", {prior})
+    assert counts == dict(root_or_merge=1, eligible=2, previous_id=1, excluded_domain=1)
+    assert [c["id"] for c in cases] == sorted(wanted, key=lambda v: history.sha((history.ORDER + v).encode()))
+    files, tests, mode, root = history.load(tmp_path, cases[0])
+    assert list(files) == ["scripts/measure.py"] and list(tests) == ["test_measure.py"]
+    assert mode == "pytest" and root == "scripts"
+
+
+def test_private_submissions_bind_each_condition_and_source(tmp_path):
+    from evaluation.repository_coding.repair.fixtures import write
+    from evaluation.repository_coding.transfer import sibling_runs as runs
+
+    saved = tmp_path / "first.json"
+    folder = saved.with_suffix(".private")
+    folder.mkdir()
+    row = dict(id="42" * 20, ticket_sha256="a" * 64, corpus_sha256="b" * 64, suite_sha256="c" * 64)
+    response = {"status": "needs_clarification", "trials": 2}
+    for mode in runs.CONDITIONS:
+        file = folder / f"{row['id']}-{mode}.json"
+        key = write(file, runs.record(row, mode, response))
+        item = dict(answer_sha256=key, **runs.summary(response))
+        assert runs.sealed(saved, item, row, mode) == response
+        with pytest.raises(RuntimeError, match="mismatched"):
+            runs.sealed(saved, item, {**row, "corpus_sha256": "e" * 64}, mode)
+        with pytest.raises(RuntimeError, match="summary"):
+            runs.sealed(saved, {**item, "trials": 1}, row, mode)
+        file.write_bytes(file.read_bytes() + b"\n")
+        with pytest.raises(RuntimeError, match="bytes"):
+            runs.sealed(saved, item, row, mode)
+
+
+@pytest.mark.parametrize("exc,status", [(TimeoutError("late"), "timeout"), (ValueError("bad"), "error")])
+def test_execution_failures_remain_in_the_denominator(monkeypatch, exc, status):
+    from evaluation.repository_coding.transfer import sibling_runs as runs
+
+    def fail(*args, **kwargs):
+        assert kwargs["timeout"] == 300 and kwargs["budget"] == 32
+        raise exc
+
+    monkeypatch.setattr(runs.coding, "_repair", fail)
+    item = runs.attempt(None, "request", {}, None)
+    assert item["status"] == status and runs.summary(item)["patch_sha256"] is None
+
+
+def test_first_answers_remain_separate_from_record_replays():
+    import json
+
+    from evaluation.repository_coding.transfer import record_checks as checks, sibling_runs as runs
+
+    root = history.ROOT / "evaluation/reports/ocelot_transfer_20261227/history"
+    selection = root / "selection.json"
+    rows = {r["id"]: r for r in runs.cases(selection)}
+    first = json.loads((root / "first.json").read_bytes())
+    grades = json.loads((root / "grade.json").read_bytes())
+    replay = json.loads((root / "records.json").read_bytes())
+    assert history.sha(selection.read_bytes()) == checks.SELECTION
+    assert all(r["selection_sha256"] == checks.SELECTION for r in (first, grades, replay))
+    assert history.sha((root / "first.json").read_bytes()) == grades["submission_sha256"]
+    assert first["engine_sha256"] == grades["engine_sha256"]
+    assert rows.keys() == first["entries"].keys() == grades["scores"].keys()
+    assert len(rows) == 8 and sum(r["methods"] for r in rows.values()) == 283
+    assert sum(r["failures"] for r in rows.values()) == 91
+    for mode, found in [("subject", 4), ("files", 6)]:
+        results = [g[mode] for g in grades["scores"].values()]
+        assert all(r["status"] == "needs_clarification" and r["patch_sha256"] is None for r in results)
+        assert sum(bool(r["rank"]) for r in results) == found
+        assert sum(r["trials"] for r in results) == (217 if mode == "files" else 0)
+    assert replay["inspected"] is True and replay["budget"] == first["budget"] == 32
+    assert [r["id"] for r in replay["cases"]] == [k for k, v in rows.items() if v["project"] == "ozmaos"]
+    for case in replay["cases"]:
+        key = case["id"][:8]
+        original = rows[case["id"]]
+        assert int(case["runs"][0]["failed"]) == original["failures"]
+        if key not in checks.CHANGES:
+            assert key == "66e24f1a" and case["status"] == "needs_clarification"
+            assert case["trials"] == 0 and case["patch_sha256"] is None
+            continue
+        assert case["trials"] == 2 and case["matches"]
+        assert case["production_sha256"] == original["reference_sha256"]
+        assert [r["phase"] for r in case["runs"]] == ["parent", "candidate", "confirmation"]
+        assert all(r["passed"] == "46" and r["failed"] == "0" for r in case["runs"][1:])
+        assert case["verification"]["fixed"] == original["failures"]
+        assert case["verification"]["preserved"] == original["methods"] - original["failures"]
+        assert case["verification"]["unseen"] == 0 and case["verification"]["all_passed"]
+        assert len(case["proof"]["agreements"].split(",")) == 9
+        field, previous = checks.CHANGES[key]
+        assert case["proof"]["field"] == field
+        extra = case["extra"]
+        assert extra["test_sha256"] == history.sha(checks.REVIEW.format(field=field, previous=previous).encode())
+        assert extra["previous_rejected"] and extra["previous_already_tested"] == (key == "ffebf8fd")
+        assert extra["variations"]["all_passed"] and extra["variations"]["unseen"] == 5
+        assert extra["variations"]["fixed"] == 1 and extra["variations"]["preserved"] == 4

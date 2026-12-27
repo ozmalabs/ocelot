@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from types import MappingProxyType
 
 from .repository_snapshot import MAX_BYTES
 
@@ -130,7 +131,7 @@ def _test_files(sources, names, files):
             raise ValueError("supply up to 4 MiB of UTF-8 test files")
         added[path.name] = data.decode("utf-8")
         if names is None and len(added) > 128:
-            raise ValueError("supply at most 128 unittest modules")
+            raise ValueError("supply at most 128 test modules")
     return added
 
 
@@ -256,56 +257,73 @@ def unittest_checks(sources, methods, *, test_files=(), controls=(), python_root
 
 class SuiteChecks(SnapshotChecks):
     """Observe all local unittest methods in explicit, separately staged files."""
+    framework = "unittest"
 
-    def __init__(self, sources, added, folder, *, python_root="."):
+    def __init__(self, sources, added, folder, *, python_root=".", records=False):
         if not added:
-            raise ValueError("supply at least one trusted unittest file")
+            raise ValueError(f"supply at least one trusted {self.framework} file")
+        if type(records) is not bool:
+            raise ValueError("record matching requires an explicit boolean")
+        self.records = MappingProxyType(dict(added)) if records else None
         self.extra = frozenset(added)
         self.modules = [Path(name).stem for name in added]
         self.names = None
         self.stage(folder, {**python_view(sources, python_root), **added})
         self.suite_runner = folder / "suite.py"
         self.suite_runner.write_bytes(SUITE_RUNNER.read_bytes())
-        suite = b"\0".join([b"unittest modules", self.runner.read_bytes(), self.suite_runner.read_bytes(),
+        suite = b"\0".join([self.framework.encode() + b" modules", self.runner.read_bytes(), self.suite_runner.read_bytes(),
                             json.dumps(self.modules).encode(), corpus_id(added).encode()])
         super().__init__(sources, suite, (), python_root=python_root)
 
     def run(self, revision):
         return self.measure(revision, trace=revision is None)
 
+    def invocation(self):
+        return ["/usr/bin/python3", "-IBS", "/suite.py"]
+
+    def module(self, name):
+        if re.fullmatch(r"[A-Za-z_]\w*\.[^.]+\.test\w*", name):
+            return name.partition(".")[0] + ".py"
+        return None
+
     def measure(self, revision=None, *, trace=False):
         command = [*self.command(revision), "--ro-bind", str(self.runner), "/check.py",
-                   "--ro-bind", str(self.suite_runner), "/suite.py", "/usr/bin/python3", "-IBS",
-                   "/suite.py", "trace" if trace else "run", *self.modules]
+                   "--ro-bind", str(self.suite_runner), "/suite.py", *self.invocation(),
+                   "trace" if trace else "run", *self.modules]
         data = self.guest(command, revision)
         if "invalid" in data:
             return data
         names = data.pop("names")
         if (not isinstance(names, list) or not 1 <= len(names) <= 128
-                or not all(isinstance(k, str) and re.fullmatch(r"[A-Za-z_]\w*\.[^.]+\.test\w*", k) for k in names)
-                or len(set(names)) != len(names) or {k.split(".")[0] for k in names} != set(self.modules)
+                or not all(isinstance(k, str) for k in names) or len(set(names)) != len(names)
+                or {self.module(k) for k in names} != self.extra
                 or sorted(names) != sorted(data["passed"] + data["failed"])
                 or (self.names is not None and names != self.names)):
-            return {"passed": [], "failed": [], "invalid": "incomplete or changed unittest inventory"}
+            return {"passed": [], "failed": [], "invalid": f"incomplete or changed {self.framework} inventory"}
         self.names = names
         return data
 
 
 @contextmanager
-def _pinned_suite(sources, added, *, python_root="."):
+def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False):
     with tempfile.TemporaryDirectory(prefix="ocelot-suite-") as folder:
-        yield SuiteChecks(sources, added, Path(folder), python_root=python_root)
+        if runtime is None:
+            yield SuiteChecks(sources, added, Path(folder), python_root=python_root, records=records)
+        else:
+            from .repository_pytest import PytestChecks
+
+            yield PytestChecks(sources, added, Path(folder), runtime=runtime, python_root=python_root, records=records)
 
 
-def suite_checks(sources, files, *, python_root="."):
+def suite_checks(sources, files, *, python_root=".", records=False):
     """Stage only explicitly supplied trusted test files. Collect inside the guest."""
     added = _test_files(python_view(sources, python_root), None, files)
-    return _pinned_suite(sources, added, python_root=python_root)
+    return _pinned_suite(sources, added, python_root=python_root, records=records)
 
 
 def verify_proposal(world, request_id, answer, sources, methods=(), *, test_files=(), python_root=".",
-                    examples=None, suite_files=()):
-    """Observe a reviewed change with unittest methods, modules or labelled examples."""
+                    examples=None, suite_files=(), pytest_files=()):
+    """Observe a reviewed change with named tests, explicit files or labelled examples."""
     from .repository_coding import reviewed_revisions
 
     updates = reviewed_revisions(world, request_id, answer, sources)
@@ -319,17 +337,22 @@ def verify_proposal(world, request_id, answer, sources, methods=(), *, test_file
     if examples is not None:
         from .repository_examples import encoded, example_checks, validate
 
-        if methods or test_files or suite_files:
+        if methods or test_files or suite_files or pytest_files:
             raise ValueError("verify with either Python test methods or labelled examples")
         validate(examples, before)
         labels = json.loads(encoded({"function": examples["function"], "examples": examples["examples"]}))
         extras = {}
         checks = partial(example_checks, contract=labels)
-    elif suite_files:
-        if methods or test_files:
-            raise ValueError("verify with either unittest modules or named methods")
-        extras = _test_files(before, None, suite_files)
-        checks = partial(_pinned_suite, added=extras)
+    elif suite_files or pytest_files:
+        if methods or test_files or (suite_files and pytest_files):
+            raise ValueError("verify with either one test framework or named methods")
+        extras = _test_files(before, None, suite_files or pytest_files)
+        runtime = None
+        if pytest_files:
+            from .repository_pytest import framework
+
+            runtime = framework()
+        checks = partial(_pinned_suite, added=extras, runtime=runtime)
     else:
         methods = tuple(methods)
         extras = _test_files(before, methods, test_files)

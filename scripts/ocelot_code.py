@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
-from contextlib import closing
+from contextlib import closing, contextmanager
 import json
 import os
 import sys
@@ -150,14 +150,48 @@ def _load_examples(path):
     return contract
 
 
+@contextmanager
+def _suite_inputs(args, sources, selected):
+    """Stage only named, trusted Git blobs. Keep tests out of a flat import root."""
+    if args.tests_at is None:
+        yield sources, selected, {}
+        return
+    paths = [p.as_posix() for p in selected]
+    if (len(paths) > 128 or any(p.suffix != ".py" for p in selected)
+            or len({p.name for p in selected}) != len(paths)):
+        raise ValueError("select up to 128 Python tests with distinct module names")
+    commit, tests, _ = read_commit(args.root, args.tests_at, paths)
+    if sum(len(text.encode()) for text in tests.values()) > MAX_BYTES:
+        raise ValueError("supply up to 4 MiB of UTF-8 test files")
+    root = Path(args.python_root or ".")
+    separate = []
+    for file in selected:
+        path = file.as_posix()
+        if file.parent == root and path in sources:
+            if (args.files or not (file.name.startswith("test_") or file.name.endswith("_test.py")
+                                   or file.name in ("test.py", "tests.py"))):
+                raise ValueError(f"test would shadow a selected source or production module: {path}")
+            separate.append(path)
+    inventory = {path: text for path, text in sources.items() if path not in separate}
+    if not inventory:
+        raise ValueError("no production sources remain after separating selected tests")
+    with TemporaryDirectory(prefix="ocelot-tests-") as tmp:
+        files = []
+        for path in selected:
+            target = Path(tmp) / path.name
+            target.write_bytes(tests[path.as_posix()].encode())
+            files.append(target)
+        yield inventory, files, dict(test_commit=commit, test_files=paths, separated_tests=separate)
+
+
 def _repair(args, sources, agent=None):
-    def run(**kwargs):
+    def run(inventory=sources, **kwargs):
         if args.repair_from is not None:
             kwargs["repair_from"] = args.repair_from
         if args.clarify is not None:
-            return agent.clarify_code_repair(args.clarify, sources, detail=args.detail, **kwargs)
+            return agent.clarify_code_repair(args.clarify, inventory, detail=args.detail, **kwargs)
         request = agent.repair_code_change if agent is not None else repair
-        return request(args.ticket, sources, **kwargs)
+        return request(args.ticket, inventory, **kwargs)
 
     if args.repair_examples:
         from domains.repository_examples import example_checks
@@ -173,11 +207,15 @@ def _repair(args, sources, agent=None):
             inputs = answer_example(agent, args.clarify, inputs, label)
         with example_checks(sources, inputs, python_root=args.python_root or ".") as checks:
             return run(checks=checks, budget=args.trial_budget or 32)
-    if args.repair_suite:
-        from domains.repository_checks import suite_checks
+    if args.repair_suite or args.repair_pytest:
+        if args.repair_pytest:
+            from domains.repository_pytest import pytest_checks as observe
+        else:
+            from domains.repository_checks import suite_checks as observe
 
-        with suite_checks(sources, args.repair_suite, python_root=args.python_root or ".") as checks:
-            return run(checks=checks, budget=args.trial_budget or 32)
+        with _suite_inputs(args, sources, args.repair_suite or args.repair_pytest) as (inventory, files, pins):
+            with observe(inventory, files, python_root=args.python_root or ".", records=args.repair_records) as checks:
+                return {**run(inventory, checks=checks, budget=args.trial_budget or 32), **pins}
     if not args.repair_test:
         return run()
     from domains.repository_checks import unittest_checks
@@ -203,11 +241,12 @@ def _verify(args, agent):
     revision, sources, _ = read_commit(args.root, commit, args.files, include_html=True)
     if revision != commit:
         raise ValueError("could not resolve the original Git commit")
-    result = verify_proposal(agent, args.record_checks, answer, sources, args.verify_test or (),
-                             examples=_load_examples(args.verify_examples) if args.verify_examples else None,
-                             test_files=args.verify_test_file, suite_files=args.verify_suite,
-                             python_root=args.python_root or ".")
-    return {**result, "commit": commit}
+    with _suite_inputs(args, sources, args.verify_suite or args.verify_pytest) as (inventory, files, pins):
+        result = verify_proposal(agent, args.record_checks, answer, inventory, args.verify_test or (),
+                                 examples=_load_examples(args.verify_examples) if args.verify_examples else None,
+                                 test_files=args.verify_test_file, suite_files=files if args.verify_suite else (),
+                                 pytest_files=files if args.verify_pytest else (), python_root=args.python_root or ".")
+        return {**result, "commit": commit, **pins}
 
 
 def _session_preview(args, instructions):
@@ -265,6 +304,14 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "matches_record"]:
+            facts = nodes[proof]["attrs"]
+            checks = "check" if facts["failures"] == "1" else "checks"
+            fields = ", ".join(facts["agreements"].split(","))
+            print(f"    Compare {facts['receiver']}.{facts['field']} with "
+                  f"{facts['example']}:{facts['line']} after matching {fields}. "
+                  f"{facts['failures']} failing {checks} reached rejection at line {facts['rejection']}.",
+                  file=sys.stderr)
         for proof in edges[owner, "preserves_invariant"]:
             facts = nodes[proof]["attrs"]
             if facts["rule"] == "preserve_initial_field":
@@ -369,6 +416,8 @@ def main(argv=None):
                               help="run a trusted unittest after reviewing a saved proposal (repeatable, Linux only)")
     verification.add_argument("--verify-suite", type=Path, action="append", default=[], metavar="FILE.py",
                               help="verify with all local unittest methods in this trusted file (repeatable, Linux)")
+    verification.add_argument("--verify-pytest", type=Path, action="append", default=[], metavar="FILE.py",
+                              help="verify with this trusted pytest file (repeatable, Linux)")
     verification.add_argument("--verify-examples", type=Path, metavar="PATH",
                               help="check a reviewed proposal with trusted labelled JSON examples (Linux only)")
     parser.add_argument("--verify-test-file", action="append", type=Path, default=[], metavar="PATH",
@@ -389,6 +438,12 @@ def main(argv=None):
                           help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
     evidence.add_argument("--repair-suite", type=Path, action="append", metavar="FILE.py",
                           help="run all local unittest methods in this trusted file (repeatable, Linux)")
+    evidence.add_argument("--repair-pytest", type=Path, action="append", metavar="FILE.py",
+                          help="run this trusted pytest file using the installed pytest package (repeatable, Linux)")
+    parser.add_argument("--repair-records", action="store_true",
+                        help="let the editor read supplied test files to align one rejected string with a record")
+    parser.add_argument("--tests-at", metavar="REV",
+                        help="read explicitly named trusted suite or pytest files from this Git commit")
     evidence.add_argument("--repair-examples", type=Path, metavar="PATH",
                           help="run trusted JSON examples of a Python function (Linux only)")
     parser.add_argument("--answer-json", metavar="VALUE",
@@ -414,8 +469,8 @@ def main(argv=None):
     search = args.ticket is not None or args.clarify is not None
     session = args.load_session or args.save_session
     guided = args.instruction or args.instructions_file or args.plan
-    checks = args.repair_test or args.repair_examples or args.repair_suite
-    verify_checks = args.verify_test or args.verify_examples or args.verify_suite
+    checks = args.repair_test or args.repair_examples or args.repair_suite or args.repair_pytest
+    verify_checks = args.verify_test or args.verify_examples or args.verify_suite or args.verify_pytest
     if args.repair and (not search or guided or args.lesson or args.prepend):
         parser.error("--repair needs --ticket or --clarify without instructions, lessons or --prepend")
     if args.repair_from is not None and (not args.load_session or not args.repair or not checks):
@@ -424,6 +479,11 @@ def main(argv=None):
         parser.error("--detail needs --repair --clarify and nonempty evidence")
     if checks and not args.repair:
         parser.error("repair checks need --repair")
+    if args.repair_records and (not (args.repair_suite or args.repair_pytest) or args.repair_from is not None):
+        parser.error("--repair-records needs --repair-suite or --repair-pytest without --repair-from")
+    if args.tests_at is not None and not (args.repair_suite or args.repair_pytest
+                                          or args.verify_suite or args.verify_pytest):
+        parser.error("--tests-at needs explicit suite or pytest files")
     if args.answer_json is not None and (args.clarify is None or not args.repair_examples):
         parser.error("--answer-json needs --clarify and the original --repair-examples")
     if args.repair and args.clarify is not None and not (args.detail or checks):
@@ -449,7 +509,7 @@ def main(argv=None):
         parser.error("--python-root needs repair checks or a reviewed --proposal-json")
     if args.proposal_json is not None:
         if args.record_checks is None or not verify_checks or args.observations is not None:
-            parser.error("--proposal-json needs --record-checks with --verify-test, --verify-suite or --verify-examples")
+            parser.error("--proposal-json needs --record-checks and one form of local verification")
     elif verify_checks:
         parser.error("local verification needs --proposal-json")
     elif (args.observations is not None) != (args.record_checks is not None):
@@ -504,6 +564,9 @@ def main(argv=None):
     if search and not args.json:
         print(f"Commit {result['commit']} · {result['files']} sources · {sum(result['omitted'].values())} omitted",
               file=sys.stderr)
+        if "test_commit" in result:
+            print(f"Tests at {result['test_commit']} · {len(result['separated_tests'])} separated from sources",
+                  file=sys.stderr)
         if args.repair:
             print(f"Public checks  {result['public_checks']}  ({result['trials']} candidate runs)", file=sys.stderr)
         for lead in result["leads"][:5]:

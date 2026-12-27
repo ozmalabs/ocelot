@@ -9,6 +9,13 @@ declarations across files, adapt examples, plan prerequisites, infer
 integer conditions and try a bounded set of repairs. A person chooses
 trusted tests, checks the proposed behavior and reviews the diff.
 
+On [eight other changes](ocelot-sibling-repairs.md#first-answers), all
+first requests needed clarification even with the upstream test files.
+After inspecting the changes, we added a way to [compare a failed
+check with a literal record](#compare-a-failing-record-with-a-trusted-test).
+It reproduced two consecutive edits to one OzmaOS validator. A more
+complex request remained unanswered.
+
 On [51 more SDK and Studio subjects](ocelot-fresh-siblings.md), all
 needed clarification. Where the input contained a changed production
 file, it appeared among the first ten leads in 18 of 26 cases. After
@@ -184,7 +191,7 @@ a test on which they differ, including the original methods again.
 #### Import from a package directory
 
 For repositories that import Python from `src` or `python`, pass
-`--python-root` with `--repair-test`, `--repair-suite` or `--repair-examples`. Use dotted
+`--python-root` with `--repair-test`, `--repair-suite`, `--repair-pytest` or `--repair-examples`. Use dotted
 names relative to that directory. Keep Git paths for `--file`. The
 editor searches Python files under the import root and keeps the full
 supplied inventory in the snapshot digest. Tests from elsewhere can be
@@ -251,7 +258,7 @@ preview subtracts `damaged`. If you also select tests, the return must
 be reached by a failure and the new expression must pass those tests.
 Assertions are parsed as data. Ticket text is never executed.
 
-* Use `--repair-test` and `--repair-suite` only with **trusted** local Python code and tests.
+* Use `--repair-test`, `--repair-suite` and `--repair-pytest` only with **trusted** Python code and tests.
   It requires Linux with bubblewrap and unprivileged namespaces, plus
   `/usr/bin/python3`. It runs the exact `unittest` methods in fresh processes
   with no network, a read-only copy of the supplied Python files and at most
@@ -852,6 +859,100 @@ the test modules and both JSON responses.
   and pass `suite_files=` to `verify_proposal`. The [timing comparison](ocelot-suite-observation.md)
   covers CPython 3.14. On older systems without `sys.monitoring` the
   fallback tracer can exceed the four-second CPU budget.
+
+### Run a pytest file
+
+From the Ocelot root, inspect the Ozagia file and the committed sources
+first. This command runs trusted local code. It takes the subject and
+one file with 15 tests. It needs no wrapper around `tmp_path`,
+`capsys` or `monkeypatch`.
+
+```bash
+(
+  set -eu
+  folder=$(mktemp -d)
+  trap 'rm -rf -- "$folder"' EXIT
+  git -C ../ozagia show 65b8a906:tests/test_portfolio.py > "$folder/test_portfolio.py"
+  python scripts/ocelot_code.py --root ../ozagia --revision 9a9508e7 \
+    --ticket "$(git -C ../ozagia log -1 --format=%s 65b8a906)" \
+    --repair --python-root src --repair-pytest "$folder/test_portfolio.py" --explain
+)
+```
+
+Expect a change to the edge filter in `_cycles`, one original
+failure and two successful runs of the chosen edit. To review a saved
+proposal, use `--verify-pytest FILE.py` in the [preceding workflow](#run-the-tests-in-supplied-files).
+Both file flags are repeatable. For Python use
+`domains.repository_pytest.pytest_checks` and `verify_proposal` with
+`pytest_files=`.
+
+* Use the same Linux and Bubblewrap environment as for named tests.
+  This mode also needs a compatible local installation of pytest in the
+  Python environment running the CLI. The [measured run](ocelot-sibling-repairs.md#ozagia-portfolio-result)
+  used pytest 9.0.2 with CPython 3.14.10. The guest receives the Python
+  sources of pytest, pluggy, iniconfig, packaging and Pygments.
+  The observer includes those bytes in the suite identity and does
+  not install packages or mount the host's site directory.
+* Files use their basenames. Keep them distinct from existing top-level
+  modules. Project configuration, automatic plugin loading and
+  `conftest.py` are disabled. Put any extra fixtures in the selected
+  files. Project dependencies outside the staged sources and standard
+  library can prevent collection.
+* Supply 1–128 cases in total after parametrization. A skipped or
+  expected failure, a fixture error or a change to the collected cases
+  prevents a successful observation. Only a failure during a test call
+  can serve as a reproducer.
+
+### Compare a failing record with a trusted test
+
+For a validator that rejects an updated record, try the following
+from Ocelot with the trusted OzmaOS history. The Git source and test
+revisions can differ. The command shows a proposed diff and an
+explanation. It leaves both repositories unchanged.
+
+```bash
+(
+  set -eu
+  repo=../ozmaos
+  tests=3f493b0b98fe2fe43ef3007046b9d6304da461b8
+  python -m scripts.ocelot_code --root "$repo" \
+    --revision "$(git -C "$repo" rev-parse "$tests^")" \
+    --ticket "$(git -C "$repo" log -1 --format=%s "$tests")" \
+    --repair --python-root scripts --tests-at "$tests" \
+    --repair-suite scripts/test_validate_windows_service_scm_report.py \
+    --repair-records --explain
+)
+```
+
+The [measured result](ocelot-sibling-repairs.md#development-results-on-report-fields)
+matched one differing field after nine others agreed. Check the
+example location, the reached comparison and the rejection line.
+Only one token in a split string changed. All 46 methods passed on
+both candidate runs.
+
+* `--tests-at REV` reads the named trusted unittest or pytest files
+  from one commit in `--root`. Use repository-relative paths. If a
+  selected test is also tracked directly in the Python import root,
+  the CLI separates that test from the implementation inventory.
+  Its filename must start with `test_`, end with `_test.py` or be
+  `test.py` or `tests.py`. Avoid naming it with `--file`. The JSON
+  reports `test_commit`, `test_files` and `separated_tests`. For a
+  [review after restart](#run-the-tests-in-supplied-files), repeat
+  `--tests-at` and use the same paths with `--verify-suite` or
+  `--verify-pytest`. Without `--tests-at`, the CLI reads local test files.
+* `--repair-records` lets the editor parse the trusted files supplied
+  via `--repair-suite` or `--repair-pytest`. In Python, set `records=True`
+  on `suite_checks` or `pytest_checks`. This selects only record edits.
+  Ordinarily the observer reports outcomes, traces and diagnostics
+  without passing the separately staged files to the editor.
+* Look for a simple rejection raising `ValueError` or `AssertionError`,
+  with direct `get` or subscript reads from the same name. A literal
+  dictionary must match at least two other string or integer fields.
+  Only one unambiguous plain ASCII string edit is eligible. Escaped
+  strings, computed keys and changes across two tokens are outside
+  this operation. A later comparison reached by a failing trace
+  rules the edit out. The editor reads at most 512 eligible example
+  records within the 4 MiB suite limit.
 
 ### Describe just the additions
 
