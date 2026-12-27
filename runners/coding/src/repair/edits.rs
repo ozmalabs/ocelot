@@ -67,6 +67,12 @@ pub(super) fn check_shape(before: &Source<'_>, after: &Source<'_>, edit: &Change
     if edit.operation == "parameter_default" {
         return super::semantics::check_default(before, after, edit);
     }
+    if matches!(
+        edit.binding.as_deref(),
+        Some(super::Binding::Invariant { .. })
+    ) {
+        return super::invariants::validate(before, after, edit);
+    }
     let filter = (edit.operation == "omit_missing_entries"
         && edit.replacement == super::mapping::filter(&before.text[edit.start..edit.end]))
     .then_some((edit.start, edit.start + edit.replacement.len()));

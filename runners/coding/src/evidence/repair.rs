@@ -106,6 +106,29 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::Invariant {
+                    anchor,
+                    syntax,
+                    value,
+                    sites,
+                }) => {
+                    let proof = self.node(
+                        "CodeRepairInvariant",
+                        &[
+                            ("path", &change.path),
+                            ("rule", change.operation),
+                            ("syntax", syntax),
+                            ("anchor_byte", &anchor.to_string()),
+                            ("value", value),
+                        ],
+                    );
+                    self.link(alternative, "preserves_invariant", proof)?;
+                    for start in sites {
+                        let point =
+                            self.node("CodeRepairUse", &[("start_byte", &start.to_string())]);
+                        self.link(proof, "binds_use", point)?;
+                    }
+                }
                 Some(Binding::Default {
                     function,
                     parameter,

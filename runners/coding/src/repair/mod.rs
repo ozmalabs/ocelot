@@ -6,6 +6,7 @@ mod edits;
 mod forward;
 mod hierarchy;
 mod intent;
+mod invariants;
 mod mapping;
 mod member;
 mod metadata;
@@ -114,6 +115,12 @@ pub struct Outcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    Invariant {
+        anchor: usize,
+        syntax: &'static str,
+        value: String,
+        sites: Vec<usize>,
+    },
     Default {
         function: String,
         parameter: String,

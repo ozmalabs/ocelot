@@ -122,6 +122,10 @@ pub(super) struct Faults {
     pub recursion: bool,
     pub exhausted: bool,
     pub type_error: bool,
+    pub no_length: bool,
+    pub duration: bool,
+    pub slice_limit: bool,
+    pub assertion: bool,
 }
 
 #[derive(Clone)]
@@ -162,6 +166,10 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
             let spot = file.entry(line).or_default();
             if bad {
                 spot.fail += 1;
+                spot.faults.assertion |= reading
+                    .diagnostics
+                    .get(&trace.check)
+                    .is_some_and(|msg| msg.starts_with("AssertionError:"));
             } else {
                 spot.pass += 1;
             }
@@ -181,6 +189,14 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
                         spot.faults.exhausted |= msg.starts_with("StopIteration:")
                             || msg.starts_with("RuntimeError: generator raised StopIteration");
                         spot.faults.type_error |= msg.starts_with("TypeError:");
+                        spot.faults.no_length |= msg.starts_with("TypeError: object of type ")
+                            && msg.ends_with("has no len()");
+                        spot.faults.duration |= msg.starts_with("TypeError:")
+                            && msg.contains(
+                                "not supported between instances of 'datetime.timedelta' and 'int'",
+                            );
+                        spot.faults.slice_limit |=
+                            msg.starts_with("ValueError: Indices for islice()");
                     }
                 }
             }
@@ -281,6 +297,7 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
         super::protocol::enumerate(ctx, path, &src, &sites, reading, &mut changes);
         super::analogy::enumerate(path, &src, &sites, &words, &mut changes);
         super::sequence::enumerate(path, &src, &sites, &words, &mut changes);
+        super::invariants::enumerate(path, &src, &sites, &words, &mut changes);
         edits::enumerate(path, &src, &sites, &words, &mut changes);
         super::forward::enumerate(
             ctx,

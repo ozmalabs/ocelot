@@ -297,7 +297,7 @@ fn stream(src: &Source<'_>, call: Node<'_>) -> Option<String> {
     ))
 }
 
-fn imported(src: &Source<'_>, name: Node<'_>, module: &str, symbol: &str) -> bool {
+pub(super) fn imported(src: &Source<'_>, name: Node<'_>, module: &str, symbol: &str) -> bool {
     if nodes(src.root(), "wildcard_import").next().is_some() {
         return false;
     }

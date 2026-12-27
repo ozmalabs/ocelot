@@ -1943,3 +1943,119 @@ fn lazy_flattening_requires_a_single_unshadowed_starred_source() {
         refused(&preview(issue, &altered));
     }
 }
+
+fn grouped(code: &str, line: usize, diagnostic: &str, expect: Option<&str>) {
+    let mut job = request(code, 64);
+    job.ticket = "Check negative inputs and numeric stability.".into();
+    let answer = repair(job, |probe| {
+        let mut r = baseline(probe, line);
+        if probe.phase == "parent" {
+            r.traces[0].frames.push(line);
+            r.diagnostics.insert("limit".into(), diagnostic.into());
+        } else if let Some(file) = probe.revision {
+            if file.updated.as_deref() == expect {
+                success(&mut r);
+            }
+        }
+        Ok(r)
+    })
+    .unwrap();
+    if let Some(wanted) = expect {
+        assert_eq!(
+            answer.public_checks, "improved_twice",
+            "{:?}",
+            answer.proposal.reason
+        );
+        assert_eq!(
+            answer.proposal.revisions[0].updated.as_deref(),
+            Some(wanted)
+        );
+        assert_eq!(count(&answer, "CodeRepairInvariant"), 1);
+    } else {
+        refused(&answer);
+        assert_eq!(count(&answer, "CodeRepairInvariant"), 0);
+    }
+}
+
+#[test]
+fn use_a_fresh_consumed_counter_total_at_both_reads_or_neither() {
+    let msg = "TypeError: object of type 'list_iterator' has no len()";
+    let code="from collections import Counter as Tally\r\ndef widths(events):\r\n    freq = Tally(events)\r\n    return freq, len(events), len(events) - 2\r\n";
+    let expected = code
+        .replace(
+            "    return",
+            "    length = sum(freq.values())\r\n    return",
+        )
+        .replace("len(events)", "length");
+    grouped(code, 4, msg, Some(&expected));
+    grouped(code, 4, "TypeError: unrelated", None);
+    for changed in [
+        code.replace("Tally(events)", "Tally(previous)"),
+        code.replace("collections", "local"),
+        code.replace("widths(events)", "widths(events, length)"),
+        code.replace("widths(events)", "widths(events, Tally)"),
+        code.replace("widths(events)", "widths(events, sum)"),
+        code.replace("return freq", "return events"),
+        code.replace("Tally(events)", "Tally(events) # keep this"),
+    ] {
+        grouped(&changed, 4, msg, None);
+    }
+}
+
+#[test]
+fn typed_zero_needs_both_branches_and_the_affected_operand() {
+    let msg = "TypeError: '<' not supported between instances of 'datetime.timedelta' and 'int'";
+    let code="def sign(interval):\n    if interval < 0:\n        return -1\n    elif interval > 0:\n        return 1\n    return 0\n";
+    let expected = code
+        .replace(
+            "    if interval",
+            "    zero = type(interval)(0)\n    if interval",
+        )
+        .replace(" 0:", " zero:");
+    grouped(code, 2, msg, Some(&expected));
+    for changed in [
+        code.replace("elif interval", "elif other"),
+        code.replace("> 0", "> 1"),
+        code.replace("sign(interval)", "sign(interval, zero)"),
+        code.replace("sign(interval)", "sign(interval, type)"),
+    ] {
+        grouped(&changed, 2, msg, None);
+    }
+}
+
+#[test]
+fn a_bounded_count_must_actually_count_elements() {
+    let msg = "ValueError: Indices for islice() must be integers";
+    let code="from itertools import islice as cap\ndef measure(it):\n    return sum(1 for _ in it)\n\ndef fits(items, limit):\n    return measure(cap(items, limit + 1)) == limit\n";
+    let expected = code.replace("return measure", "return limit >= 0 and measure");
+    grouped(code, 6, msg, Some(&expected));
+    for changed in [
+        code.replace("sum(1 ", "sum(2 "),
+        code.replace("sum(1 ", "sum(-1 "),
+        code.replace("itertools", "local"),
+        code.replace("== limit", "== extra"),
+        code.replace("limit + 1", "limit - 1"),
+    ] {
+        grouped(&changed, 6, msg, None);
+    }
+}
+
+#[test]
+fn reorder_only_adjacent_pure_accumulator_updates() {
+    let msg = "AssertionError: floating point discrepancy";
+    let add = "        balance += amount\n";
+    let trim = "        if len(recent) > width:\n            balance -= recent.popleft()\n";
+    let code=format!("from collections import deque\ndef rolling(bills, width):\n    recent = deque()\n    balance = 0\n    for amount in bills:\n        recent.append(amount)\n{add}{trim}        yield balance\n");
+    let expected = code.replace(&format!("{add}{trim}"), &format!("{trim}{add}"));
+    grouped(&code, 7, msg, Some(&expected));
+    for changed in [
+        code.replace("append(amount)", "append(previous)"),
+        code.replace("+= amount", "+= debit(amount)"),
+        code.replace("recent.popleft()", "other.popleft()"),
+        code.replace("balance -=", "saving -="),
+        code.replace("+= amount", "+= amount  # keep"),
+        code.replace("recent = deque()", "recent = deque(maxlen=3)"),
+    ] {
+        grouped(&changed, 7, msg, None);
+    }
+}
