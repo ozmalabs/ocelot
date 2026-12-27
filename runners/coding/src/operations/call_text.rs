@@ -195,3 +195,83 @@ pub(super) fn set(
         render(s, keyword, value, quote, text),
     )])
 }
+
+/// Replace prose only. The old words do not select the call or its owner.
+pub(super) fn comment(
+    s: &Source<'_>,
+    g: &mut Evidence,
+    owner: &str,
+    callee: &str,
+    before: &str,
+    after: &str,
+) -> Result<Vec<Edit>> {
+    if before == after || callee.split('.').any(|n| identifier(n).is_err()) {
+        return Err("specify one named call and two different comments".into());
+    }
+    for line in [before, after] {
+        let lower = line.to_ascii_lowercase();
+        if !(4..=240).contains(&line.len())
+            || line.trim() != line
+            || !line
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b" _-/(),.?!'".contains(&b))
+            || !line.starts_with(|c: char| c.is_ascii_alphabetic())
+            || [
+                "noqa", "pragma", "nosec", "pylint", "pyright", "isort", "fmt", "ruff", "mypy",
+            ]
+            .iter()
+            .any(|key| lower.starts_with(key))
+        {
+            return Err("expected a single plain prose line without a directive".into());
+        }
+    }
+    let function = python::function(s, g, owner)?;
+    let call = g.one("call with an attached comment", calls(s, function, callee))?;
+    s.check_reachable(call)?;
+    let statement = call
+        .parent()
+        .filter(|n| n.kind() == "expression_statement")
+        .ok_or("the comment must precede a standalone call")?;
+    let indent = s.indent(statement)?;
+    let end = s.line(statement)?.start;
+    let mut start = end;
+    for line in s.text[..end].split_inclusive('\n').rev().take(8) {
+        if !line
+            .strip_prefix(indent)
+            .is_some_and(|text| text.starts_with("# "))
+        {
+            break;
+        }
+        start -= line.len();
+    }
+    let note = g.one(
+        "matching line in the attached comment",
+        nodes(function, "comment").filter(|n| {
+            (start..end).contains(&n.start_byte())
+                && s.get(*n)
+                    .strip_prefix("# ")
+                    .is_some_and(|text| [before, after].contains(&text))
+        }),
+    )?;
+    let replaced = s.get(note) == format!("# {after}");
+    let stable = format!(
+        "{}\0{}\0{}",
+        &s.text[start..note.start_byte()],
+        &s.text[note.end_byte()..end],
+        s.get(call)
+    );
+    g.operands(&sha(&stable), None)?;
+    g.observe(
+        "CodeCallComment",
+        &[
+            ("call", callee),
+            ("owner", owner),
+            ("line", &(note.start_position().row + 1).to_string()),
+        ],
+    )?;
+    Ok(if replaced {
+        vec![]
+    } else {
+        vec![Edit::replace(note, format!("# {after}"))]
+    })
+}

@@ -330,9 +330,13 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
     Ok((patch, revisions))
 }
 
+// The live revisions selected for this plan. A test may need to check
+// an API on a second source, including earlier steps in this same pass.
+type Contents<'a> = BTreeMap<u32, (&'a Snapshot, String, bool)>;
+
 fn compose(
     graph: &mut Evidence,
-    files: &mut BTreeMap<u32, (&Snapshot, String, bool)>,
+    files: &mut Contents<'_>,
     located: &[(NodeID, &str)],
 ) -> Result<()> {
     // Compose changes in memory, then re-run every constraint on the final
@@ -346,7 +350,7 @@ fn compose(
             }
         }
         for (step, id, instruction) in graph.program()? {
-            let (file, text, crlf) = files.get_mut(&id.0).ok_or("missing source")?;
+            let (file, text, crlf) = files.get(&id.0).ok_or("missing source")?;
             let digest = if *crlf {
                 sha(&text.replace('\n', "\r\n"))
             } else {
@@ -363,7 +367,7 @@ fn compose(
                     return Err("select a Python test module for this regression".into());
                 }
             }
-            let edits = operations::resolve(&source, graph, &words)
+            let edits = operations::resolve(&source, graph, &words, files)
                 .map_err(|why| format!("{}: {why}", file.path))?;
             if verifying {
                 if !edits.is_empty() {
@@ -379,7 +383,7 @@ fn compose(
                     return Err("change exceeds file growth budget".into());
                 }
                 graph.edited(id)?;
-                *text = revised;
+                files.get_mut(&id.0).ok_or("missing source")?.1 = revised;
             }
         }
     }

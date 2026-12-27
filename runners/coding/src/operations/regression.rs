@@ -1,6 +1,7 @@
 //! Add a unittest method from a fixture change and user-supplied observations.
 //! The scenario has no expression or statement escape. Resolve every fixture
 //! and method in the chosen class before constructing a patch.
+mod rollback;
 use crate::{evidence::Evidence, source::*};
 use serde::Deserialize;
 use serde_json::Value;
@@ -12,7 +13,9 @@ use tree_sitter::Node;
 struct Scenario {
     #[serde(default)]
     given: Vec<Update>,
+    #[serde(default)]
     checks: Vec<Check>,
+    rollback: Option<rollback::Spec>,
 }
 
 #[derive(Deserialize)]
@@ -360,19 +363,63 @@ impl Fixture<'_, '_> {
     }
 }
 
+/// Include the imported API for validation even when a ticket only
+/// changes a test. The ordinary setUp-based scenario needs no other file.
+pub(crate) fn supporting_api<'a>(
+    sources: &'a [crate::Snapshot],
+    target: &str,
+    owner: &str,
+    raw: &str,
+    budget: &mut usize,
+) -> Result<Option<&'a str>> {
+    let Ok(Scenario {
+        rollback: Some(spec),
+        ..
+    }) = serde_json::from_str(raw)
+    else {
+        return Ok(None);
+    };
+    let test = sources
+        .iter()
+        .find(|file| file.path == target)
+        .ok_or("missing target test")?;
+    let src = Source::snapshot(target, &test.text)?;
+    let mut graph = Evidence::new("identify transaction API");
+    let class = graph.one(
+        "test class",
+        nodes(src.root(), "class_definition").filter(|n| src.is(*n, "name", owner)),
+    )?;
+    let fixture = spec.setup(&src, &mut graph, class)?;
+    let (path, _) = fixture.locate(
+        &src,
+        &mut graph,
+        class,
+        sources.iter().map(|f| (f.path.as_str(), f.text.as_str())),
+        budget,
+    )?;
+    Ok(Some(path))
+}
+
 pub(super) fn add(
     src: &Source<'_>,
     g: &mut Evidence,
     class: &str,
     name: &str,
     raw: &str,
+    files: &crate::Contents<'_>,
 ) -> Result<Vec<Edit>> {
     let scenario: Scenario =
         serde_json::from_str(raw).map_err(|e| format!("invalid regression scenario: {e}"))?;
-    if scenario.given.len() > 8
-        || !(1..=8).contains(&scenario.checks.len())
-        || !public(name)?.starts_with("test_")
-    {
+    if !public(name)?.starts_with("test_") {
+        return Err("provide a test_ method name".into());
+    }
+    if scenario.rollback.is_some() {
+        if !scenario.given.is_empty() || !scenario.checks.is_empty() {
+            return Err(
+                "use a rollback scenario without additional calls or fixture changes".into(),
+            );
+        }
+    } else if scenario.given.len() > 8 || !(1..=8).contains(&scenario.checks.len()) {
         return Err(
             "provide a test_ name, up to eight changes and one to eight checked calls".into(),
         );
@@ -414,6 +461,10 @@ pub(super) fn add(
         }
     }
     let body = field(owner, "body")?;
+    if let Some(spec) = scenario.rollback {
+        let text = spec.render(src, g, owner, name, files)?;
+        return insert(src, owner, name, "    ", &text);
+    }
     let setup = g.one(
         "unittest setup",
         children(body).into_iter().filter(|&f| {
@@ -444,6 +495,17 @@ pub(super) fn add(
     for line in &lines {
         text.push_str(&format!("\n{inside}{line}"));
     }
+    insert(src, owner, name, indent, &text)
+}
+
+fn insert(
+    src: &Source<'_>,
+    owner: Node<'_>,
+    name: &str,
+    indent: &str,
+    text: &str,
+) -> Result<Vec<Edit>> {
+    let body = field(owner, "body")?;
     let mut same =
         nodes(owner, "identifier").filter(|&id| src.get(id) == name && super::binds_name(id));
     if let Some(id) = same.next() {
