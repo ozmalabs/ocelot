@@ -16,6 +16,7 @@ from .repository_snapshot import MAX_BYTES
 
 
 RUNNER = Path(__file__).resolve().parents[1] / "scripts/ocelot_unittest.py"
+SUITE_RUNNER = RUNNER.with_name("ocelot_suite.py")
 
 
 def sha(data):
@@ -106,8 +107,8 @@ class Observer:
 
 
 def _test_files(sources, names, files):
-    """Read explicit local modules once, separately from the Git snapshot."""
-    modules = {name.rsplit(".", 2)[0] for name in names}
+    """Read explicit local modules once. None selects all local unittest methods."""
+    modules = None if names is None else {name.rsplit(".", 2)[0] for name in names}
     occupied = {p.split("/", 1)[0].removesuffix(".py") for p in sources}
     added = {}
     remaining = MAX_BYTES
@@ -115,7 +116,8 @@ def _test_files(sources, names, files):
         path = Path(file)
         module = path.stem
         if (path.suffix != ".py" or not re.fullmatch(r"[a-zA-Z_]\w*", module, re.ASCII)
-                or keyword.iskeyword(module) or module == "__init__" or module not in modules):
+                or keyword.iskeyword(module) or module == "__init__"
+                or (modules is not None and module not in modules)):
             raise ValueError("each test file needs a selected top-level Python test module")
         if module in occupied or module in sys.stdlib_module_names or path.name in added:
             raise ValueError("test file would shadow a module, package or other test file")
@@ -127,6 +129,8 @@ def _test_files(sources, names, files):
         if remaining < 0 or b"\0" in data:
             raise ValueError("supply up to 4 MiB of UTF-8 test files")
         added[path.name] = data.decode("utf-8")
+        if names is None and len(added) > 128:
+            raise ValueError("supply at most 128 unittest modules")
     return added
 
 
@@ -250,9 +254,58 @@ def unittest_checks(sources, methods, *, test_files=(), controls=(), python_root
                              python_root=python_root)
 
 
+class SuiteChecks(SnapshotChecks):
+    """Observe all local unittest methods in explicit, separately staged files."""
+
+    def __init__(self, sources, added, folder, *, python_root="."):
+        if not added:
+            raise ValueError("supply at least one trusted unittest file")
+        self.extra = frozenset(added)
+        self.modules = [Path(name).stem for name in added]
+        self.names = None
+        self.stage(folder, {**python_view(sources, python_root), **added})
+        self.suite_runner = folder / "suite.py"
+        self.suite_runner.write_bytes(SUITE_RUNNER.read_bytes())
+        suite = b"\0".join([b"unittest modules", self.runner.read_bytes(), self.suite_runner.read_bytes(),
+                            json.dumps(self.modules).encode(), corpus_id(added).encode()])
+        super().__init__(sources, suite, (), python_root=python_root)
+
+    def run(self, revision):
+        return self.measure(revision, trace=revision is None)
+
+    def measure(self, revision=None, *, trace=False):
+        command = [*self.command(revision), "--ro-bind", str(self.runner), "/check.py",
+                   "--ro-bind", str(self.suite_runner), "/suite.py", "/usr/bin/python3", "-IBS",
+                   "/suite.py", "trace" if trace else "run", *self.modules]
+        data = self.guest(command, revision)
+        if "invalid" in data:
+            return data
+        names = data.pop("names")
+        if (not isinstance(names, list) or not 1 <= len(names) <= 128
+                or not all(isinstance(k, str) and re.fullmatch(r"[A-Za-z_]\w*\.[^.]+\.test\w*", k) for k in names)
+                or len(set(names)) != len(names) or {k.split(".")[0] for k in names} != set(self.modules)
+                or sorted(names) != sorted(data["passed"] + data["failed"])
+                or (self.names is not None and names != self.names)):
+            return {"passed": [], "failed": [], "invalid": "incomplete or changed unittest inventory"}
+        self.names = names
+        return data
+
+
+@contextmanager
+def _pinned_suite(sources, added, *, python_root="."):
+    with tempfile.TemporaryDirectory(prefix="ocelot-suite-") as folder:
+        yield SuiteChecks(sources, added, Path(folder), python_root=python_root)
+
+
+def suite_checks(sources, files, *, python_root="."):
+    """Stage only explicitly supplied trusted test files. Collect inside the guest."""
+    added = _test_files(python_view(sources, python_root), None, files)
+    return _pinned_suite(sources, added, python_root=python_root)
+
+
 def verify_proposal(world, request_id, answer, sources, methods=(), *, test_files=(), python_root=".",
-                    examples=None):
-    """Observe a reviewed change with either unittest methods or labelled examples."""
+                    examples=None, suite_files=()):
+    """Observe a reviewed change with unittest methods, modules or labelled examples."""
     from .repository_coding import reviewed_revisions
 
     updates = reviewed_revisions(world, request_id, answer, sources)
@@ -266,12 +319,17 @@ def verify_proposal(world, request_id, answer, sources, methods=(), *, test_file
     if examples is not None:
         from .repository_examples import encoded, example_checks, validate
 
-        if methods or test_files:
+        if methods or test_files or suite_files:
             raise ValueError("verify with either Python test methods or labelled examples")
         validate(examples, before)
         labels = json.loads(encoded({"function": examples["function"], "examples": examples["examples"]}))
         extras = {}
         checks = partial(example_checks, contract=labels)
+    elif suite_files:
+        if methods or test_files:
+            raise ValueError("verify with either unittest modules or named methods")
+        extras = _test_files(before, None, suite_files)
+        checks = partial(_pinned_suite, added=extras)
     else:
         methods = tuple(methods)
         extras = _test_files(before, methods, test_files)

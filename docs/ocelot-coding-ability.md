@@ -13,8 +13,10 @@ On [51 more SDK and Studio subjects](ocelot-fresh-siblings.md), all
 needed clarification. Where the input contained a changed production
 file, it appeared among the first ten leads in 18 of 26 cases. After
 studying two selected changes, the revised editor matched the production
-file for each. One needed three SDK checks. The other needed 318 bytes
-of Studio instructions. [Try both](#check-a-changing-value-and-a-cancelled-preview).
+file for each. The SDK example used three named checks. You can now
+[supply the three test files](#run-the-tests-in-supplied-files) and
+run all 22 methods. The other change needed 318 bytes of Studio
+instructions. [Try both](#check-a-changing-value-and-a-cancelled-preview).
 
 On the [latest ten library changes](ocelot-coding-transfer.md#results-on-the-next-ten),
 both frozen editors found the right module ten times in a three-file
@@ -182,7 +184,7 @@ a test on which they differ, including the original methods again.
 #### Import from a package directory
 
 For repositories that import Python from `src` or `python`, pass
-`--python-root` with `--repair-test` or `--repair-examples`. Use dotted
+`--python-root` with `--repair-test`, `--repair-suite` or `--repair-examples`. Use dotted
 names relative to that directory. Keep Git paths for `--file`. The
 editor searches Python files under the import root and keeps the full
 supplied inventory in the snapshot digest. Tests from elsewhere can be
@@ -249,7 +251,7 @@ preview subtracts `damaged`. If you also select tests, the return must
 be reached by a failure and the new expression must pass those tests.
 Assertions are parsed as data. Ticket text is never executed.
 
-* Use `--repair-test` only with **trusted** local Python code and tests.
+* Use `--repair-test` and `--repair-suite` only with **trusted** local Python code and tests.
   It requires Linux with bubblewrap and unprivileged namespaces, plus
   `/usr/bin/python3`. It runs the exact `unittest` methods in fresh processes
   with no network, a read-only copy of the supplied Python files and at most
@@ -791,6 +793,65 @@ Look for `initial_serial` in the Python diff and the identity check and
 field restoration in JavaScript. Both examples are development cases.
 The [independent checks](../evaluation/repository_coding/transfer/README.md#next-51-sdk-and-studio-subjects)
 also run the remaining upstream Python methods and Firefox with WebGL.
+
+### Run the tests in supplied files
+
+Use `--repair-suite` once per trusted external unittest file. The
+following SDK example replaces the method list above. Inspect the
+files and the committed code before executing them. Run from the
+Ocelot root with the editor and Python substrate built.
+
+```bash
+review=$(mktemp -d)
+repair=()
+verify=()
+for name in staging_divergence staging_maximum layouts; do
+  file=test_ozmapack_$name.py
+  git -C ../ozma-sdk show "e504a658:conformance/suites/python/$file" > "$review/$file"
+  repair+=(--repair-suite "$review/$file")
+  verify+=(--verify-suite "$review/$file")
+done
+python scripts/ocelot_code.py --root ../ozma-sdk --revision 63a2cc34 \
+  --ticket "$(git -C ../ozma-sdk log -1 --format=%s e504a658)" \
+  --repair --python-root python "${repair[@]}" --explain --json \
+  --save-session "$review/first" > "$review/proposal.json"
+python -c 'import json, sys; print(json.load(sys.stdin)["patch"])' < "$review/proposal.json"
+```
+
+Read the patch. To check it again from the saved session, continue in
+the same Bash shell. This example repeats the same 22 checks. Use
+other reviewed files for independent evidence.
+
+```bash
+id=$(python -c 'import json, sys; print(json.load(sys.stdin)["request_id"])' < "$review/proposal.json")
+python scripts/ocelot_code.py --root ../ozma-sdk --python-root python \
+  --load-session "$review/first" --record-checks "$id" --proposal-json "$review/proposal.json" \
+  "${verify[@]}" --save-session "$review/verified" > "$review/result.json"
+python -c 'import json, sys; d=json.load(sys.stdin); print(d["status"], d["fixed"], d["preserved"])' \
+  < "$review/result.json"
+```
+
+Expect `improved`, one fixed method and 21 preserved. The original
+checkout stays unchanged. The private directory holds two checkpoints,
+the test modules and both JSON responses.
+
+* Use self-contained top-level modules with distinct names outside the
+  committed import tree. The combined limit is 4 MiB. There is no
+  directory discovery. Each file must contribute at least one method.
+  Ocelot collects up to 128 `test*` methods on local `unittest.TestCase`
+  classes, including inherited methods. Imported classes are ignored.
+  Functions written only for pytest are outside this selection.
+* Methods run together in a fresh interpreter for each snapshot. Module
+  and class fixtures run once per suite group. Coverage includes method
+  setup and teardown. Shared fixtures run outside individual method
+  traces. Module `load_tests` hooks, skips, expected failures, incomplete
+  results or a changing method inventory prevent a successful check.
+* Use the named options for subsets, cheap initial tests with
+  `--repair-control` or tests already in the committed source. Choose
+  one mode per run. In Python use `domains.repository_checks.suite_checks`
+  and pass `suite_files=` to `verify_proposal`. The [timing comparison](ocelot-suite-observation.md)
+  covers CPython 3.14. On older systems without `sys.monitoring` the
+  fallback tracer can exceed the four-second CPU budget.
 
 ### Describe just the additions
 

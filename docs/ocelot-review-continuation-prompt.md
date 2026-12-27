@@ -1,7 +1,7 @@
 # Ocelot handoff, 27 December 2026
 
 **Current status** — Use Ocelot for reviewed changes with a clear scope,
-examples or a trusted reproducer. [Run the two newest examples](ocelot-coding-ability.md#check-a-changing-value-and-a-cancelled-preview)
+examples or a trusted reproducer. [Try the SDK and Studio examples](ocelot-coding-ability.md#check-a-changing-value-and-a-cancelled-preview)
 or read the [executed plan and evidence](ocelot-coding-transfer.md).
 
 ## Latest SDK and Studio work
@@ -20,6 +20,12 @@ bytes of instructions. Firefox WebGL passed, with separate checks
 for replacement, repeated movement and manual edits. The Node run
 had 145 passes and one skip. These are development results. Neither
 the upstream tests nor the SDK specification were generated.
+
+You can also [supply trusted unittest files](ocelot-coding-ability.md#run-the-tests-in-supplied-files)
+instead of method names. On the same SDK task, all 22 methods now
+fit in the [original observation budget](ocelot-suite-observation.md).
+The patch matched after three trials. A new process verified the saved
+proposal. All these checks were visible to the editor during search.
 
 ## Earlier transfer milestone
 

@@ -173,6 +173,11 @@ def _repair(args, sources, agent=None):
             inputs = answer_example(agent, args.clarify, inputs, label)
         with example_checks(sources, inputs, python_root=args.python_root or ".") as checks:
             return run(checks=checks, budget=args.trial_budget or 32)
+    if args.repair_suite:
+        from domains.repository_checks import suite_checks
+
+        with suite_checks(sources, args.repair_suite, python_root=args.python_root or ".") as checks:
+            return run(checks=checks, budget=args.trial_budget or 32)
     if not args.repair_test:
         return run()
     from domains.repository_checks import unittest_checks
@@ -200,7 +205,8 @@ def _verify(args, agent):
         raise ValueError("could not resolve the original Git commit")
     result = verify_proposal(agent, args.record_checks, answer, sources, args.verify_test or (),
                              examples=_load_examples(args.verify_examples) if args.verify_examples else None,
-                             test_files=args.verify_test_file, python_root=args.python_root or ".")
+                             test_files=args.verify_test_file, suite_files=args.verify_suite,
+                             python_root=args.python_root or ".")
     return {**result, "commit": commit}
 
 
@@ -361,6 +367,8 @@ def main(argv=None):
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
                               help="run a trusted unittest after reviewing a saved proposal (repeatable, Linux only)")
+    verification.add_argument("--verify-suite", type=Path, action="append", default=[], metavar="FILE.py",
+                              help="verify with all local unittest methods in this trusted file (repeatable, Linux)")
     verification.add_argument("--verify-examples", type=Path, metavar="PATH",
                               help="check a reviewed proposal with trusted labelled JSON examples (Linux only)")
     parser.add_argument("--verify-test-file", action="append", type=Path, default=[], metavar="PATH",
@@ -376,10 +384,13 @@ def main(argv=None):
     parser.add_argument("--repair-from", type=int, metavar="ID",
                         help="consider a verified return expression on new failing checks")
     parser.add_argument("--detail", help="add evidence to a saved unanswered ticket with --repair --clarify")
-    parser.add_argument("--repair-test", action="append", metavar="MODULE.CLASS.METHOD",
-                        help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
-    parser.add_argument("--repair-examples", type=Path, metavar="PATH",
-                        help="run trusted JSON examples of a Python function (Linux only)")
+    evidence = parser.add_mutually_exclusive_group()
+    evidence.add_argument("--repair-test", action="append", metavar="MODULE.CLASS.METHOD",
+                          help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
+    evidence.add_argument("--repair-suite", type=Path, action="append", metavar="FILE.py",
+                          help="run all local unittest methods in this trusted file (repeatable, Linux)")
+    evidence.add_argument("--repair-examples", type=Path, metavar="PATH",
+                          help="run trusted JSON examples of a Python function (Linux only)")
     parser.add_argument("--answer-json", metavar="VALUE",
                         help="label the input in a saved question using this expected JSON result")
     parser.add_argument("--repair-control", action="append", default=[], metavar="MODULE.CLASS.METHOD",
@@ -403,27 +414,25 @@ def main(argv=None):
     search = args.ticket is not None or args.clarify is not None
     session = args.load_session or args.save_session
     guided = args.instruction or args.instructions_file or args.plan
+    checks = args.repair_test or args.repair_examples or args.repair_suite
+    verify_checks = args.verify_test or args.verify_examples or args.verify_suite
     if args.repair and (not search or guided or args.lesson or args.prepend):
         parser.error("--repair needs --ticket or --clarify without instructions, lessons or --prepend")
-    if args.repair_from is not None and (not args.load_session or not args.repair
-                                        or not (args.repair_test or args.repair_examples)):
+    if args.repair_from is not None and (not args.load_session or not args.repair or not checks):
         parser.error("--repair-from needs --load-session, --repair and fresh tests or examples")
     if args.detail is not None and (not args.repair or args.clarify is None or not args.detail.strip()):
         parser.error("--detail needs --repair --clarify and nonempty evidence")
-    if args.repair_examples and (not args.repair or args.repair_test):
-        parser.error("--repair-examples needs --repair without --repair-test")
+    if checks and not args.repair:
+        parser.error("repair checks need --repair")
     if args.answer_json is not None and (args.clarify is None or not args.repair_examples):
         parser.error("--answer-json needs --clarify and the original --repair-examples")
-    if args.repair and args.clarify is not None and not (args.detail or args.repair_test or args.repair_examples):
-        parser.error("clarifying a repair needs --detail, --repair-test or --repair-examples")
-    if args.repair_test and not args.repair:
-        parser.error("test execution needs --repair")
+    if args.repair and args.clarify is not None and not (args.detail or checks):
+        parser.error("clarifying a repair needs --detail or fresh repair checks")
     if args.repair_test_file and not args.repair_test:
         parser.error("--repair-test-file needs at least one --repair-test")
     if args.repair_control and not args.repair_test:
         parser.error("--repair-control needs at least one --repair-test")
-    if args.trial_budget is not None and (not (args.repair_test or args.repair_examples)
-                                          or not 2 <= args.trial_budget <= 256):
+    if args.trial_budget is not None and (not checks or not 2 <= args.trial_budget <= 256):
         parser.error("--trial-budget needs a trusted check and a value from 2 to 256")
     if (args.prepare or args.apply) and (search or session):
         parser.error("repository searches and sessions cannot prepare or apply writes")
@@ -436,13 +445,12 @@ def main(argv=None):
         parser.error("--revision needs --ticket or --clarify")
     if args.verify_test_file and not args.verify_test:
         parser.error("--verify-test-file needs at least one --verify-test")
-    if args.python_root is not None and (not args.python_root or not (
-            args.proposal_json or args.repair_test or args.repair_examples)):
+    if args.python_root is not None and (not args.python_root or not (args.proposal_json or checks)):
         parser.error("--python-root needs repair checks or a reviewed --proposal-json")
     if args.proposal_json is not None:
-        if args.record_checks is None or not (args.verify_test or args.verify_examples) or args.observations is not None:
-            parser.error("--proposal-json needs --record-checks and either --verify-test or --verify-examples")
-    elif args.verify_test or args.verify_examples:
+        if args.record_checks is None or not verify_checks or args.observations is not None:
+            parser.error("--proposal-json needs --record-checks with --verify-test, --verify-suite or --verify-examples")
+    elif verify_checks:
         parser.error("local verification needs --proposal-json")
     elif (args.observations is not None) != (args.record_checks is not None):
         parser.error("use --record-checks with --observations or a reviewed --proposal-json")

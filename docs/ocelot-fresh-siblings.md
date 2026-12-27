@@ -82,8 +82,8 @@ No change was excluded or unavailable.
 
 A lead counts if its path matches any visible changed file in that
 column, even if the named function or line is wrong. Fourteen SDK
-commits had no changed path in the snapshot. The ten leads can include
-multiple lines in the same file. This measures navigation. It gives no
+commits had no changed path in the snapshot. The editor returns at most
+one lead per file. This measures navigation. It gives no
 credit for implementing a change.
 
 The selection rule admitted ten SDK changes and nine Studio changes.

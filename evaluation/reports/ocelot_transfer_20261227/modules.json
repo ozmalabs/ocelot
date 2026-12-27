@@ -1,0 +1,157 @@
+{
+  "budget": 32,
+  "corpus_sha256": "50a8f1cb8cf796bf503443ea31ee4a999356c6ee97b16a442f05c7a3049cf6e9",
+  "cost": {
+    "modules_sha256": "05aa4f31bc15f0760539d99b331a7b7926b20c64423874b382faa1b48faa5c49",
+    "named_sha256": "acafbde4798e470a3deb1f5cdc38bbf0f4c69861170aaee5c54a8c4099b230cc",
+    "samples": {
+      "modules": [
+        {
+          "cpu_ms": 1100,
+          "status": "complete",
+          "traced": 0,
+          "wall_ms": 1122
+        },
+        {
+          "cpu_ms": 1074,
+          "status": "complete",
+          "traced": 0,
+          "wall_ms": 1095
+        },
+        {
+          "cpu_ms": 1084,
+          "status": "complete",
+          "traced": 0,
+          "wall_ms": 1102
+        }
+      ],
+      "modules_trace": [
+        {
+          "cpu_ms": 1461,
+          "status": "complete",
+          "traced": 22,
+          "wall_ms": 1483
+        },
+        {
+          "cpu_ms": 1425,
+          "status": "complete",
+          "traced": 22,
+          "wall_ms": 1457
+        },
+        {
+          "cpu_ms": 1447,
+          "status": "complete",
+          "traced": 22,
+          "wall_ms": 1467
+        }
+      ],
+      "named": [
+        {
+          "cpu_ms": 1087,
+          "status": "complete",
+          "traced": 0,
+          "wall_ms": 1124
+        },
+        {
+          "cpu_ms": 1083,
+          "status": "complete",
+          "traced": 0,
+          "wall_ms": 1119
+        },
+        {
+          "cpu_ms": 1081,
+          "status": "complete",
+          "traced": 0,
+          "wall_ms": 1100
+        }
+      ],
+      "named_trace": [
+        {
+          "cpu_ms": 4010,
+          "status": "SIGXCPU",
+          "wall_ms": 4101
+        },
+        {
+          "cpu_ms": 4005,
+          "status": "SIGXCPU",
+          "wall_ms": 4057
+        },
+        {
+          "cpu_ms": 4009,
+          "status": "SIGXCPU",
+          "wall_ms": 4069
+        }
+      ]
+    }
+  },
+  "engine_sha256": "d81cb40930238df2dbf9876031383d84ad43902622614fe67158042b38ee3cbb",
+  "files": 1015,
+  "guest_python": "Python 3.14.10",
+  "methods": 22,
+  "methods_sha256": "66986834616624b493b888dba96f1200d5a217b73c6fe557bb879674e5a6038a",
+  "observers": {
+    "ocelot_suite.py": "9c06218f6e78a1b176eb57e8cb138d777924c2eb90517c05eaafa08f3252bb28",
+    "ocelot_unittest.py": "cea14cb92401707368ae2c360482efe9bddb3579546dab1b7db29ab437dc0533"
+  },
+  "parent": "63a2cc343ee95b57a11644a241c18e5913fd2eac",
+  "result": {
+    "patch_sha256": "9ec83ea1c3ea27a837f7f7e50821044d0725daa43f3179cd000db9ce4de049ea",
+    "production_matches": true,
+    "production_sha256": "f194118f2f452953a9424de3078880cf6cfe0d6623645853f402d412680c77b6",
+    "public_checks": "improved_twice",
+    "runs": [
+      {
+        "failed": "1",
+        "passed": "21",
+        "phase": "parent",
+        "status": "baseline"
+      },
+      {
+        "failed": "0",
+        "passed": "22",
+        "phase": "candidate",
+        "status": "improved"
+      },
+      {
+        "failed": "1",
+        "passed": "21",
+        "phase": "candidate",
+        "status": "incomplete"
+      },
+      {
+        "failed": "0",
+        "passed": "22",
+        "phase": "confirmation",
+        "status": "improved"
+      }
+    ],
+    "trials": 3,
+    "verification": {
+      "fixed": [
+        "test_ozmapack_staging_divergence.Divergence.test_same_handle_same_head_serial_advance"
+      ],
+      "preserved": 21,
+      "regressed": [],
+      "suite_sha256": "660fd3c67d33c5f0c10bf922ef930fcb44ca1007f3f5fcd5e22b8536d338fc77",
+      "unseen": 0
+    }
+  },
+  "revision": "e504a658b3313ed4dd9f221291dd596f0f32b4ee",
+  "schema": "ocelot.transfer.modules.v1",
+  "supplied": [
+    {
+      "name": "test_ozmapack_staging_divergence.py",
+      "sha256": "1c2af37b0d471bbf02b6d81143d33b529f97565603cdc92e866d314169fdd34e"
+    },
+    {
+      "name": "test_ozmapack_staging_maximum.py",
+      "sha256": "b1858415e8f07832789f06487df51f4a3771bb688bdde0b101659932e0af2cf6"
+    },
+    {
+      "name": "test_ozmapack_layouts.py",
+      "sha256": "bc262c1607320d0137ece26975dc53ef2be68362130b5dcdf7da1bd9f306eddc"
+    }
+  ],
+  "ticket_bytes": 65,
+  "ticket_sha256": "7b6ec1f43ebf7eae7942110c8be015fdda74229a403e4608539f81a8dd76c3cc"
+}

@@ -441,3 +441,27 @@ and the supervised rows apart from `answer_sha256`. Per-execution trial
 IDs change the raw Python graph digest. The production and patch hashes,
 behavior and number of trials should agree. The second request has zero
 search trials because JavaScript execution happens during review.
+
+## Whole unittest modules
+
+The [module experiment](../../../docs/ocelot-suite-observation.md)
+needs a built editor, the Python substrate extension for saved sessions,
+Linux, Bubblewrap and the pinned SDK history. Run on trusted sources.
+CPython 3.12 and newer provide the monitoring interface used here.
+The fallback on older versions has the original tracing overhead.
+
+```bash
+out=$(mktemp -d)
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+PYTHONPATH="$PWD:$PWD/runners/dsl/python" \
+  python -m evaluation.repository_coding.transfer.modules \
+    --sdk ../ozma-sdk --output "$out/modules.json"
+```
+
+The [driver](modules.py) times the four conditions three times in
+rotating order. It then calls the CLI twice, first to save a proposal
+and again in a new process to verify the reviewed bytes. It checks the
+applied diff and reference bytes in temporary storage. Compare the
+`result`, input and suite hashes with the [record](../../reports/ocelot_transfer_20261227/modules.json).
+The timing rows, interpreter and executable digest depend on the build
+and machine. The named trace may finish on other hardware.
