@@ -35,7 +35,7 @@ fn check_unpack(s: &Source<'_>, n: Node<'_>, reserved: [&str; 2]) -> Result<()> 
 /// Require a parameter or an earlier unconditional assignment in this
 /// function or a lexically enclosing function. A local assignment later
 /// in the function can hide an outer name, including on an untaken path.
-fn binding<'a>(s: &Source<'_>, at: Node<'a>, name: &str) -> Result<Node<'a>> {
+pub(super) fn binding<'a>(s: &Source<'_>, at: Node<'a>, name: &str) -> Result<Node<'a>> {
     let mut site = at;
     while let Some(owner) = enclosing(site, "function_definition") {
         let params = children(field(owner, "parameters")?);

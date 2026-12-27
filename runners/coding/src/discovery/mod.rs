@@ -105,6 +105,7 @@ fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
     match args {
         ["extract", "tail", .., "in", owner] => owner.split_once('.').map(|(_, method)| method),
         ["end", _, "outside", _, "on", "entry", "to", function, ..]
+        | ["index" | "pair" | "choose", .., "in", function]
         | ["add", "parameter" | "keyword", .., "to", function]
         | ["require", "explicit", "true", "for", _, "in", function, ..]
         | ["let", _, "handle", _, "in", function, ..]

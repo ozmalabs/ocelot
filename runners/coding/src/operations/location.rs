@@ -16,7 +16,10 @@ pub(crate) struct Extracted<'a>(BTreeMap<String, &'a str>);
 impl<'a> Extracted<'a> {
     pub fn resolve(&self, args: &[&str]) -> Option<&'a str> {
         match args {
-            ["apply", _, "in", name, ..] | ["expose", .., "in", name] => self.0.get(*name).copied(),
+            ["apply", _, "in", name, ..]
+            | ["index" | "pair" | "choose" | "expose", .., "in", name] => {
+                self.0.get(*name).copied()
+            }
             _ => None,
         }
     }
@@ -68,6 +71,13 @@ impl<'a> Catalog<'a> {
 pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
     let named =
         |kind: &'static str, name: &str| nodes(s.root(), kind).any(|n| s.is(n, "name", name));
+    let has_method = |class: &str, method: &str| {
+        nodes(s.root(), "class_definition").any(|c| {
+            s.is(c, "name", class)
+                && nodes(c, "function_definition")
+                    .any(|m| s.is(m, "name", method) && enclosing(m, "class_definition") == Some(c))
+        })
+    };
     let function = |owner: &str| {
         let kind = match s.language {
             Language::Python => "function_definition",
@@ -104,7 +114,10 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
             lifetime::direct_calls(s, acquire, *kind == "standalone").next().is_some()
         }
         ["limit", package, "to", _] => requirements::find(s, package)?.next().is_some(),
-        ["keep" | "share", .., "in", class] | ["add", "regression" | "transition", _, "in", class, "using", _] => {
+        ["add", "transition", _, "in", class, "using", raw] => {
+            has_method(class, &super::transition::entry(raw)?)
+        }
+        ["keep" | "share", .., "in", class] | ["add", "regression", _, "in", class, "using", _] => {
             named("class_definition", class)
         }
         ["include", .., "for", owner] => {
@@ -153,10 +166,10 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         }
         ["extract", "tail", .., "in", owner] => {
             let (class, method) = owner.split_once('.').ok_or("name the method as Class.method")?;
-            nodes(s.root(), "class_definition").any(|c| s.is(c, "name", class)
-                && nodes(c,"function_definition").any(|m| s.is(m,"name", method)))
+            has_method(class, method)
         }
-        ["add", "parameter" | "keyword", .., "to", owner]
+        ["index" | "pair" | "choose", .., "in", owner]
+        | ["add", "parameter" | "keyword", .., "to", owner]
         | ["insert", _, _, "after", _, "in", owner, ..]
         | ["show", _, "on", _, "in", owner, ..]
         | ["expand", _, "before", "first", "click", "on", _, "in", owner, ..]

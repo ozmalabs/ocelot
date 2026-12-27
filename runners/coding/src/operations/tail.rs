@@ -2,6 +2,7 @@
 //! the same interface again after any subsequent changes to that method.
 use super::{
     blocks::{binds, python_label},
+    fields::key,
     regression::public,
 };
 use crate::{evidence::Evidence, sha, source::*};
@@ -256,6 +257,31 @@ struct Interface<'a> {
     repeated: Option<&'a str>,
 }
 
+/// Put context arguments first. If the method assembles one record from
+/// multiple inputs, use the order already visible in that record for them.
+/// Ties, duplicate fields and arbitrary expressions retain first-use order.
+fn record_order(s: &Source<'_>, tail: &[Node<'_>], args: &mut [&str]) {
+    let mut records = tail
+        .iter()
+        .flat_map(|&stmt| nodes(stmt, "dictionary"))
+        .filter_map(|map| {
+            let mut names = vec![];
+            for pair in children(map) {
+                let name = key(s, pair).ok()?;
+                if args.contains(&name) && s.is(pair, "value", name) {
+                    if names.contains(&name) {
+                        return None;
+                    }
+                    names.push(name);
+                }
+            }
+            (names.len() >= 2).then_some(names)
+        });
+    if let (Some(fields), None) = (records.next(), records.next()) {
+        args.sort_by_key(|k| fields.iter().position(|name| name == k));
+    }
+}
+
 fn captures<'s>(
     s: &Source<'s>,
     method: Node<'_>,
@@ -326,6 +352,8 @@ fn captures<'s>(
             ));
         }
         args.sort_by_key(|k| order.iter().position(|n| n == k));
+    } else {
+        record_order(s, tail, &mut args);
     }
     if args.len() > 16 {
         return Err("pass at most 16 inputs to the extracted method".into());

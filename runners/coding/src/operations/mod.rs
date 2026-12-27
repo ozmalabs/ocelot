@@ -1,4 +1,5 @@
 mod blocks;
+mod choice;
 pub(crate) use blocks::binds as binds_name;
 mod counters;
 mod examples;
@@ -7,6 +8,7 @@ mod fit;
 pub(crate) use fit::{check_return, plan as fit_from_examples};
 mod guards;
 mod html;
+mod indexes;
 mod insert;
 mod javascript;
 mod lifetime;
@@ -50,7 +52,7 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
         Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
         Some(
             "defer" | "expand" | "fit" | "expose" | "require" | "let" | "extend" | "share" | "show"
-            | "keep" | "extract" | "close" | "split" | "import",
+            | "keep" | "extract" | "close" | "split" | "import" | "index" | "pair" | "choose",
         ) => Language::Python,
         Some("watch" | "run") => Language::Yaml,
         Some("limit") => Language::Requirements,
@@ -85,6 +87,15 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["index", name, "like", original, "using", projector, "in", owner] => {
+            indexes::add(src, graph, name, original, projector, owner)
+        }
+        ["pair", record, "with", name, "via", original, "in", owner] => {
+            indexes::pair(src, graph, record, name, original, owner)
+        }
+        ["choose", assigned, "by", guard, "else", fallback, "in", owner] => {
+            choice::add(src, graph, assigned, guard, fallback, owner)
+        }
         ["change", "text", "of", id, "from", old, "to", new] => {
             html::text(src, graph, id, old, new)
         }

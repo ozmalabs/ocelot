@@ -26,6 +26,17 @@ struct Transition {
     doc: Option<String>,
 }
 
+fn scenario(raw: &str) -> Result<Transition> {
+    if raw.len() > 4096 {
+        return Err("transition scenario exceeds 4 KiB".into());
+    }
+    serde_json::from_str(raw).map_err(|err| format!("invalid transition: {err}"))
+}
+
+pub(super) fn entry(raw: &str) -> Result<String> {
+    Ok(scenario(raw)?.from)
+}
+
 fn text(value: &str) -> Result<&str> {
     if !(1..=256).contains(&value.len())
         || value.trim() != value
@@ -373,11 +384,7 @@ pub(super) fn add(
     name: &str,
     raw: &str,
 ) -> Result<Vec<Edit>> {
-    if raw.len() > 4096 {
-        return Err("transition scenario exceeds 4 KiB".into());
-    }
-    let rule: Transition =
-        serde_json::from_str(raw).map_err(|err| format!("invalid transition: {err}"))?;
+    let rule = scenario(raw)?;
     public(name)?;
     let c = owner(s, g, class)?;
     let entry = method(s, g, c, &rule.from)?;

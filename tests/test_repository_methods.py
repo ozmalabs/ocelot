@@ -123,3 +123,63 @@ def test_transition_reloads_and_reuses_original_writer_on_new_inputs(tmp_path, c
     assert report["status"] == "improved" and report["preserved"] == 1
     assert len(report["fixed"]) == 1 and report["fixed"][0].endswith("test_pause")
     assert not report["regressed"] and verified.is_file() and tracked.read_bytes() == SOURCE.read_bytes()
+
+
+@pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build runners/coding")
+def test_method_context_uses_the_named_entry_and_refuses_two_real_definitions():
+    files = {"store.py": SOURCE.read_text(), "demo.py": "class Shelf:\n    def test_stock(self): pass\n"}
+    plan = coding.plan_text(PLAN).replace(" taking old,payload,label,sheet", "")
+    result = coding.discover("Share the writer", files, instructions=plan)
+    assert result["status"] == "proposed"
+    revision, = result["revisions"]
+    assert revision["path"] == "store.py"
+    assert "def _store(self, old, payload, label, sheet, state):" in revision["updated"]
+    files["demo.py"] = "class Shelf:\n    def publish(self): pass\n"
+    result = coding.discover("Share the writer", files, instructions=plan)
+    assert result["status"] == "needs_clarification" and "ambiguous" in result["reason"]
+    assert not result["patch"]
+
+
+@pytest.mark.skipif(not coding._ENGINE.is_file() or not shutil.which("bwrap")
+                    or not Path("/usr/bin/python3").exists(), reason="requires editor and isolated guest")
+def test_two_indexes_preserve_key_order_repetition_and_the_alternative(tmp_path, capsys):
+    from domains.repository_checks import suite_checks
+
+    files = {"basket.py": SOURCE.with_name("basket.py").read_text()}
+    plan = """Index prices like names using cost in assemble.
+Pair block with prices via names in assemble.
+Choose receipt by confirmed else `save('quote', {'keys': keys})` in assemble."""
+    answer = coding.discover("Include ordered totals on sales", files, instructions=plan)
+    assert answer["status"] == "proposed"
+    cli.explain(answer["native_graph"])
+    details = capsys.readouterr().err
+    assert "Build prices with cost using item.code for item in stock" in details
+    assert "in the order of names before calling prepare" in details
+    assert "when confirmed is truthy" in details
+    tests = tmp_path / "receipts.py"
+    tests.write_text("""from types import SimpleNamespace as Item
+import unittest
+from basket import assemble
+
+stock = [Item(code=1, title='flour', price=4, count=2), Item(code=2, title='rye', price=5, count=5)]
+
+class Receipts(unittest.TestCase):
+    def test_duplicate(self):
+        self.assertEqual(assemble(stock, [2, 1, 2], True),
+                         ('sale', [{'rows': {2: 'rye', 1: 'flour'}}, [25, 8, 25]]))
+
+    def test_no_lines(self):
+        self.assertEqual(assemble([], [], True), ('sale', [{'rows': {}}, []]))
+
+    def test_quote(self):
+        self.assertEqual(assemble(stock, [1], False), ('quote', {'keys': [1]}))
+
+    def test_unknown(self):
+        with self.assertRaises(KeyError):
+            assemble(stock, [4], True)
+""")
+    with suite_checks(files, [tests]) as checks:
+        before = checks.measure()
+        after = checks.measure(answer["revisions"][0])
+    assert len(before["failed"]) == 3 and len(before["passed"]) == 1
+    assert not after["failed"] and len(after["passed"]) == 4
