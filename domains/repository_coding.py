@@ -78,7 +78,7 @@ def repair(ticket: str, sources: Mapping[str, str], *, checks=None, budget=32, t
     return _repair(_ENGINE, ticket, sources, checks=checks, budget=budget, timeout=timeout)
 
 
-def _repair(engine, ticket, sources, *, checks, budget, timeout):
+def _repair(engine, ticket, sources, *, checks, budget, timeout, transfer=None):
     if not isinstance(ticket, str):
         raise TypeError("expected a ticket as text")
     request = {"ticket": ticket, "sources": _snapshots(sources)}
@@ -89,6 +89,10 @@ def _repair(engine, ticket, sources, *, checks, budget, timeout):
             request["checks"]["screen"] = list(checks.screen)
         if getattr(checks, "examples", None) is not None:
             request["checks"]["examples"] = checks.examples
+        if transfer is not None:
+            request["checks"]["transfer"] = transfer
+    elif transfer is not None:
+        raise ValueError("repair transfer needs fresh checks")
     if not engine.is_file():
         raise FileNotFoundError("build runners/coding before requesting a repair")
     with tempfile.TemporaryFile() as errors, subprocess.Popen(
@@ -179,6 +183,54 @@ def _request_proposal(world, request_id: int):
     if len(proposals) != 1 or world.s.node(proposals[0])["type"] != "CodeProposal":
         raise ValueError("this request has no unique proposal")
     return request, proposals[0]
+
+
+def repair_from(world, request_id, ticket, sources, *, checks, budget):
+    """Transport one request's expression and linked comparisons to the native search."""
+    request, proposal = _request_proposal(world, request_id)
+    graph = world.inner
+    proof = world.s.node(proposal)["attrs"]
+
+    def unique(node, relation, kind):
+        rows = list(graph.neighbours(node, relation))
+        if (len(rows) != 1 or world.s.node(rows[0])["type"] != kind
+                or list(graph.in_neighbours(rows[0], relation)) != [node]):
+            raise ValueError(f"expected one {kind} bound to the earlier repair")
+        return world.s.node(rows[0])["attrs"]
+
+    pattern = unique(request, "illustrates", "CodeRepairPattern")
+    unique(request, "diagnoses", "CodeRepairGoal")
+    if (proof.get("structural_checks") != "satisfied"
+            or pattern.get("patch_sha256") != proof.get("patch_sha256")
+            or list(graph.in_neighbours(proposal, "proposes")) != [request]):
+        raise ValueError("repair pattern differs from the saved proposal")
+    receipts = []
+    for record in graph.neighbours(proposal, "assessed_by"):
+        comparison = world.s.node(record)
+        attrs = comparison["attrs"]
+        if (comparison["type"] != "CodeBehaviorComparison"
+                or attrs.get("patch_sha256") != proof.get("patch_sha256")
+                or list(graph.in_neighbours(record, "assessed_by")) != [proposal]):
+            raise ValueError("comparison belongs to another proposal")
+        before = unique(record, "before_change", "CodeCheckRun")
+        after = unique(record, "after_change", "CodeCheckRun")
+        conclusion = unique(record, "concludes", "CodeCheckOutcome")
+        fixed = len(list(graph.neighbours(record, "fixes")))
+        previous = before.get("passed")
+        if (not isinstance(previous, str) or not previous.isdecimal() or len(previous) > 8
+                or not before.get("count") or before["count"] != after.get("count")
+                or conclusion.get("status") == "improved" and (
+                    str(int(previous) + fixed) != after.get("passed") or after["passed"] != after["count"]
+                    or list(graph.neighbours(record, "regresses")) or list(graph.neighbours(record, "still_fails")))):
+            raise ValueError("inconsistent saved comparison")
+        executed = list(graph.in_neighbours(record, "executed_verification"))
+        if executed and executed != [request]:
+            raise ValueError("verification belongs to a different request")
+        receipts.append(dict(comparison_sha256=attrs.get("comparison_sha256"), executed=bool(executed),
+                             status=conclusion.get("status"), preserved=int(previous), fixed=fixed))
+    result = _repair(_ENGINE, ticket, sources, checks=checks, budget=budget, timeout=600,
+                     transfer={**pattern, "request_id": request_id, "observations": receipts})
+    return result, request
 
 
 def reviewed_revisions(world, request_id, answer, sources):

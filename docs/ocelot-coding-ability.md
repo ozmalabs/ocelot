@@ -968,6 +968,46 @@ regression or incomplete fix is recorded and returns exit code 2.
   dependencies or custom test runners. A stored result only establishes
   the measured behavior of the supplied suite.
 
+### Try a verified expression on another function
+
+Use the checked request above as one additional candidate. This example
+has renamed arguments and a fresh set of checks on a new repository.
+
+```bash
+next_repo=$(mktemp -d)
+git init -q "$next_repo"
+printf 'def fits(size, capacity):\n    return size < capacity\n' > "$next_repo/load.py"
+git -C "$next_repo" add load.py
+git -C "$next_repo" -c user.name=Example -c user.email=example@example.invalid \
+    -c commit.gpgsign=false commit -qm "Reproduce a capacity error"
+cat > "$review/capacity.json" <<'JSON'
+{"function":"load.fits","examples":[
+  {"args":[3,3],"expected":true},
+  {"args":[2,3],"expected":true},
+  {"args":[4,3],"expected":false}]}
+JSON
+python scripts/ocelot_code.py --root "$next_repo" --repair --explain \
+  --ticket 'Handle a load that exactly fills the container.' \
+  --load-session "$review/checked" --repair-from "$id" \
+  --repair-examples "$review/capacity.json"
+```
+
+Expect `return size <= capacity`. The numeric ID selects one request in
+a trusted session. It must contain a simple Python repair with a single
+return, one to six ordinary parameters and all inputs used on both sides.
+The editor retains the arithmetic, comparisons and Boolean operators by
+argument position. It accepts small constants and excludes calls, member
+access, strings, defaults and unrelated statements.
+
+An executed verification must have fixed a failure and preserved at
+least one pass. Any recorded regression or incomplete comparison blocks
+reuse. A caller-supplied `--observations` report alone cannot authorize
+it. The target expression must be covered by both a failure and a passing
+control. The old expression competes with fresh proposals. All still
+need two successful checks. The `consulted_repair` field records the
+requested source. Check `--explain` for an actual `verified_expression`
+trial. No saved result is an instruction to write files.
+
 ## What the evaluation establishes
 
 The [independent repair results](ocelot-independent-repair.md#what-the-revised-editor-recovered)

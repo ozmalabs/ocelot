@@ -136,6 +136,8 @@ def _publish_session(world, destination: Path, root: Path):
 
 def _repair(args, sources, agent=None):
     def run(**kwargs):
+        if args.repair_from is not None:
+            kwargs["repair_from"] = args.repair_from
         if args.clarify is not None:
             return agent.clarify_code_repair(args.clarify, sources, detail=args.detail, **kwargs)
         request = agent.repair_code_change if agent is not None else repair
@@ -241,6 +243,9 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "adapts_repair"]:
+            prior = nodes[proof]["attrs"]
+            print(f"    Testing the expression from verified request {prior['request_id']}", file=sys.stderr)
         for receipt in edges[owner, "predicts"]:
             prediction = nodes[receipt]["attrs"]
             print(f"    {prediction['phase']}  {prediction['inputs']} unlabelled inputs", file=sys.stderr)
@@ -324,6 +329,8 @@ def main(argv=None):
     parser.add_argument("--revision", help="HEAD or a commit ID for repository searches (default HEAD)")
     parser.add_argument("--repair", action="store_true",
                         help="preview one Python repair from the requested ticket")
+    parser.add_argument("--repair-from", type=int, metavar="ID",
+                        help="consider a verified return expression on new failing checks")
     parser.add_argument("--detail", help="add evidence to a saved unanswered ticket with --repair --clarify")
     parser.add_argument("--repair-test", action="append", metavar="MODULE.CLASS.METHOD",
                         help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
@@ -352,6 +359,9 @@ def main(argv=None):
     guided = args.instruction or args.instructions_file or args.plan
     if args.repair and (not search or guided or args.lesson or args.prepend):
         parser.error("--repair needs --ticket or --clarify without instructions, lessons or --prepend")
+    if args.repair_from is not None and (not args.load_session or not args.repair
+                                        or not (args.repair_test or args.repair_examples)):
+        parser.error("--repair-from needs --load-session, --repair and fresh tests or examples")
     if args.detail is not None and (not args.repair or args.clarify is None or not args.detail.strip()):
         parser.error("--detail needs --repair --clarify and nonempty evidence")
     if args.repair_examples and (not args.repair or args.repair_test):

@@ -2059,3 +2059,26 @@ fn reorder_only_adjacent_pure_accumulator_updates() {
         grouped(&changed, 7, msg, None);
     }
 }
+
+#[test]
+fn only_closed_parameter_expressions_can_form_repair_patterns() {
+    let code = "def occupied(units, capacity):\n    return units // capacity\n";
+    let example = preview(
+        "Replace `units // capacity` with `(units + capacity - 1) // capacity`.",
+        code,
+    );
+    assert_eq!(count(&example, "CodeRepairPattern"), 1);
+    for expr in [
+        "units",
+        "units // other",
+        "units // capacity + 1000",
+        "units(count=capacity)",
+        "units + capacity.size",
+        "units + capacity + 'extra'",
+        "units[capacity]",
+        "units ** capacity",
+    ] {
+        let result = preview(&format!("Replace `units // capacity` with `{expr}`."), code);
+        assert_eq!(count(&result, "CodeRepairPattern"), 0, "{expr}");
+    }
+}

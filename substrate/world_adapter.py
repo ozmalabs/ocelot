@@ -9187,15 +9187,22 @@ class WorldAdapter:
             result["clarifies"] = int(previous[0].value)
         return result
 
-    def repair_code_change(self, ticket, sources, *, checks=None, budget=32):
+    def repair_code_change(self, ticket, sources, *, checks=None, budget=32, repair_from=None):
         """Preview one repair and retain its trials. Observers are never saved."""
         from domains import repository_coding
 
-        result = repository_coding.repair(ticket, sources, checks=checks, budget=budget)
+        if repair_from is None:
+            result = repository_coding.repair(ticket, sources, checks=checks, budget=budget)
+        else:
+            result, origin = repository_coding.repair_from(
+                self, repair_from, ticket, sources, checks=checks, budget=budget)
         result.update(repository_coding.attach(self, result, ticket))
+        if repair_from is not None:
+            self.inner.add_edge_unchecked(NodeID(result["request_id"]), "consulted_repair", origin)
+            result["consulted_repair"] = repair_from
         return result
 
-    def clarify_code_repair(self, request_id, sources, *, detail=None, checks=None, budget=32):
+    def clarify_code_repair(self, request_id, sources, *, detail=None, checks=None, budget=32, repair_from=None):
         """Reopen an unanswered ticket with new evidence on the same sources."""
         from domains import repository_coding
         from domains.repository_checks import corpus_id
@@ -9214,7 +9221,7 @@ class WorldAdapter:
             raise ValueError("search corpus changed. Start a new ticket for this snapshot")
         repository_coding.check_example_inputs(self, request, checks)
         ticket = prior["ticket"] if detail is None else prior["ticket"] + "\n" + detail
-        result = self.repair_code_change(ticket, sources, checks=checks, budget=budget)
+        result = self.repair_code_change(ticket, sources, checks=checks, budget=budget, repair_from=repair_from)
         self.inner.add_edge_unchecked(NodeID(result["request_id"]), "clarifies", request)
         result["clarifies"] = int(request.value)
         return result

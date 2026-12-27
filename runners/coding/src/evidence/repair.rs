@@ -106,6 +106,21 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::Transfer {
+                    origin,
+                    pattern,
+                    comparison,
+                }) => {
+                    let proof = self.node(
+                        "CodePriorRepair",
+                        &[
+                            ("request_id", &origin.to_string()),
+                            ("pattern_sha256", pattern),
+                            ("comparison_sha256", comparison),
+                        ],
+                    );
+                    self.link(alternative, "adapts_repair", proof)?;
+                }
                 Some(Binding::Invariant {
                     anchor,
                     syntax,

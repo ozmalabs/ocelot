@@ -249,4 +249,11 @@ def verify_proposal(world, request_id, answer, sources, methods, *, test_files=(
     parent = measure(before, {path: sources[path] for path in updates})
     candidate = measure({**before, **edits}, updates)
     comparison = world.record_code_checks(request_id, parent=parent, candidate=candidate)
+    # A caller-reported comparison may have the very same digest. Only
+    # these freshly completed executions can add the local receipt.
+    from substrate_rs import NodeID
+    request = NodeID(request_id)
+    receipt = NodeID(comparison["comparison_id"])
+    if not world.inner.has_edge(request, "executed_verification", receipt):
+        world.inner.add_edge_unchecked(request, "executed_verification", receipt)
     return {**comparison, "request_id": request_id, "observations": {"parent": parent, "candidate": candidate}}

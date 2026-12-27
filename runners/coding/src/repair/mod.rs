@@ -9,6 +9,7 @@ mod intent;
 mod invariants;
 mod mapping;
 mod member;
+mod memory;
 mod metadata;
 mod protocol;
 mod questions;
@@ -54,6 +55,7 @@ pub struct Checks {
     #[serde(default)]
     pub screen: Vec<String>,
     pub examples: Option<Contract>,
+    pub(crate) transfer: Option<memory::Transfer>,
 }
 
 /// Every request describes either the original corpus or one overlay on it.
@@ -115,6 +117,11 @@ pub struct Outcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    Transfer {
+        origin: u32,
+        pattern: String,
+        comparison: String,
+    },
     Invariant {
         anchor: usize,
         syntax: &'static str,
@@ -352,7 +359,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             return Err("no failing public check on this snapshot".into());
         }
         let mut screen = screening::Screen::from_parent(self.checks, &parent, graph, goal)?;
-        let mut changes = trace::derive(self.ctx, &parent, leads)?;
+        let mut changes = trace::derive(self.ctx, &parent, leads, self.checks.transfer.as_ref())?;
         ticket::constrain(self.ctx, &mut changes, graph)?;
         graph.repair_candidates(goal, &changes, Some(&parent))?;
         loop {
@@ -418,6 +425,7 @@ fn release(
     graph.focus(step, &revision.after, true)?;
     graph.satisfy(step)?;
     graph.release(ctx.ticket, &patch, std::slice::from_ref(&revision))?;
+    memory::record(ctx, change, &revision, &patch, graph)?;
     Ok((patch, revision))
 }
 
@@ -447,6 +455,9 @@ where
         protected: BTreeSet::new(),
     };
     if let Some(checks) = &request.checks {
+        if let Some(transfer) = &checks.transfer {
+            transfer.validate()?;
+        }
         if let Some(contract) = &checks.examples {
             if !checks.screen.is_empty() {
                 return Err("example checks must be observed together".into());
