@@ -268,3 +268,240 @@ fn record_input_must_be_bounded_separate_and_unambiguous_before_execution() {
         .is_err());
     }
 }
+
+const CHECK: &str = "\
+def ensure(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+def catalogue(data):
+    shelf = data.get('shelf', {})
+    ensure(set(shelf.get('tags', [])) == {'oak', 'elm'}, 'tags')
+    ensure(shelf.get('colour') == 'green', 'colour')
+    ensure(shelf.get('count') == 2, 'count')
+    label = data.get('label', {})
+    ensure(label == {'zone_id': 3, 'side': 'east', 'ready': False, 'group': 17}, 'label')
+    ensure(data.get('index') == {'names': ['a', 'd'], 'active': True}, 'index')
+";
+const FIXTURE: &str = "\
+def packet():
+    return {
+        'shelf': {'tags': ['elm', 'fir', 'oak'], 'colour': 'green', 'count': 2},
+        'label': {'zone_name': 'west', 'side': 'east', 'ready': False, 'group': 17},
+        'index': {'names': ['a', 'b', 'd'], 'active': True},
+    }
+";
+
+fn target(depth: usize) -> String {
+    [
+        ("'oak', 'elm'", "'oak', 'elm', 'fir'"),
+        ("'zone_id': 3", "'zone_name': 'west'"),
+        ("['a', 'd']", "['a', 'b', 'd']"),
+    ]
+    .iter()
+    .take(depth)
+    .fold(CHECK.to_string(), |text, (a, b)| text.replace(a, b))
+}
+
+fn stage(probe: &Probe<'_>, failures: &[&str], line: usize) -> Reading {
+    let snapshot = probe.revision.map_or(probe.corpus_sha256, |r| &r.after);
+    let passed = ["order", "latest", "index", "bin", "mixed", "other"]
+        .into_iter()
+        .filter(|id| !failures.contains(id))
+        .collect::<Vec<_>>();
+    let traces = failures
+        .iter()
+        .map(|check| {
+            json!({
+                "check":check, "path":"lib.py", "lines":[2,3,6,line], "frames":[line,3]
+            })
+        })
+        .collect::<Vec<_>>();
+    serde_json::from_value(json!({
+        "token":probe.token,"suite_sha256":probe.suite_sha256,"snapshot_sha256":snapshot,
+        "failed":failures,"passed":passed,
+        "traces":if probe.revision.is_none() || probe.trace_revision { traces } else { vec![] },
+    }))
+    .unwrap()
+}
+
+fn walk(cause: &str, budget: usize) -> Outcome {
+    let mut data = spec(CHECK, FIXTURE);
+    data["checks"]["budget"] = json!(budget);
+    let mut step: usize = 0;
+    repair(serde_json::from_value(data).unwrap(), |p| {
+        let all = ["order", "latest", "index", "bin", "mixed"];
+        if p.revision.is_none() {
+            assert!(!p.trace_revision);
+            return Ok(stage(p, &all, 7));
+        }
+        step += 1;
+        assert_eq!(
+            p.revision.unwrap().updated.as_ref().unwrap(),
+            &target(step.min(3))
+        );
+        if p.phase == "confirmation" {
+            assert_eq!(step, 4);
+            assert!(!p.trace_revision);
+            return Ok(if cause == "unstable" {
+                stage(p, &all, 7)
+            } else {
+                stage(p, &[], 0)
+            });
+        }
+        assert_eq!(p.trace_revision, budget >= step + 2);
+        Ok(match (cause, step) {
+            ("stalled", 1) => stage(p, &all, 11),
+            ("original_pass_lost", 1) => stage(p, &["other"], 11),
+            ("earlier_fix_lost", 2) => stage(p, &["order"], 12),
+            ("repeated", 1) => stage(p, &all[2..], 7),
+            ("missing", 1) => {
+                let mut r = stage(p, &all[2..], 11);
+                r.traces.clear();
+                r
+            }
+            ("bad_line", 2) => stage(p, &all[4..], 91),
+            ("wrong_stack", 2) => stage(p, &all[4..], 8),
+            (_, 1) => stage(p, &all[2..], 11),
+            (_, 2) => stage(p, &all[4..], 12),
+            (_, 3) => stage(p, &[], 0),
+            _ => panic!("unexpected trial {step}"),
+        })
+    })
+    .unwrap()
+}
+
+#[test]
+fn repeated_localization_binds_each_site_to_the_trial_that_reached_it() {
+    for budget in [4, 12] {
+        let result = walk("complete", budget);
+        assert_eq!(
+            result.proposal.status, "proposed",
+            "{:?}",
+            result.proposal.reason
+        );
+        assert_eq!(result.public_checks, "improved_twice");
+        assert_eq!(result.trials, 4);
+        assert_eq!(
+            result.proposal.revisions[0].updated.as_ref(),
+            Some(&target(3))
+        );
+        let graph = result.proposal.native_graph;
+        let nodes = graph["nodes"].as_array().unwrap();
+        let attrs = |kind, key: &str| {
+            nodes
+                .iter()
+                .filter(|n| n["type"] == kind)
+                .map(|n| n["attrs"][key].as_str().unwrap())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            attrs("CodeRecordComparison", "rule"),
+            ["extend_set", "replace_pair", "extend_list"]
+        );
+        assert_eq!(
+            attrs("CodeRepairObservation", "failed"),
+            ["5", "3", "1", "0", "0"]
+        );
+        assert_eq!(attrs("CodeRepairSite", "failing_checks"), ["5", "3", "1"]);
+        assert_eq!(
+            graph["edges"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|e| e["type"] == "extends_repair")
+                .count(),
+            2
+        );
+    }
+}
+
+#[test]
+fn never_release_a_prefix_or_trade_previously_fixed_checks_for_a_better_count() {
+    for (cause, budget, trials) in [
+        ("stalled", 5, 1),
+        ("repeated", 5, 1),
+        ("missing", 5, 1),
+        ("original_pass_lost", 5, 1),
+        ("earlier_fix_lost", 5, 2),
+        ("wrong_stack", 5, 2),
+        ("bad_line", 5, 2),
+        ("unstable", 5, 4),
+        ("short", 2, 1),
+        ("short", 3, 2),
+    ] {
+        let result = walk(cause, budget);
+        assert_eq!(result.proposal.status, "needs_clarification", "{cause}");
+        assert!(result.proposal.patch.is_empty() && result.proposal.revisions.is_empty());
+        assert_eq!(result.trials, trials, "{cause}");
+    }
+}
+
+#[test]
+fn reject_ambiguous_records_incomplete_evidence_and_nonliteral_terms() {
+    let evaluate = |code: &str, source: &str, line, evidence| {
+        let data = spec(code, source);
+        repair(serde_json::from_value(data).unwrap(), |p| {
+            assert!(p.revision.is_none());
+            let mut r = stage(p, &["order", "latest"], line);
+            match evidence {
+                "not_reached" => r.traces[1].lines.pop().unwrap(),
+                "no_raise" => {
+                    for t in &mut r.traces {
+                        t.frames.pop();
+                    }
+                    0
+                }
+                _ => 0,
+            };
+            Ok(r)
+        })
+        .unwrap()
+    };
+    for (line, before, after) in [
+        (7, "'elm', 'fir', 'oak'", "'oak', 'elm', 'oak'"),
+        (7, "'elm', 'fir', 'oak'", "'oak', 'elm', 'ash', 'beech'"),
+        (7, "'fir'", "kind()"),
+        (7, "'fir'", "f'{extra}'"),
+        (7, "'count': 2", "'count': 9"),
+        (7, "'colour': 'green'", "'hue': 'green'"),
+        (7, "'count': 2", "'count': 2, **newer"),
+        (7, "return {", "return {**older, "),
+        (7, "return {", "return {'shelf': {}, "),
+        (7, "'shelf': {", "'shelf': {'tags': [], "),
+        (11, "'zone_name'", "'label_name'"),
+        (11, "'west'", r"'we\x73t'"),
+        (11, "'ready': False", "'ready': True"),
+        (11, "'west'", "lookup()"),
+        (12, "'a', 'b', 'd'", "'d', 'b', 'a'"),
+        (12, "'active': True", "'active': False"),
+    ] {
+        refused(evaluate(CHECK, &FIXTURE.replace(before, after), line, ""));
+    }
+    refused(evaluate(
+        CHECK,
+        &format!("{FIXTURE}{}", FIXTURE.replace("packet", "alternate")),
+        7,
+        "",
+    ));
+    refused(evaluate(
+        CHECK,
+        &FIXTURE.replace("packet", "test_packet"),
+        7,
+        "",
+    ));
+    refused(evaluate(CHECK, FIXTURE, 7, "not_reached"));
+    refused(evaluate(CHECK, FIXTURE, 7, "no_raise"));
+    for (old, new) in [
+        ("def catalogue(data)", "def catalogue(data, set)"),
+        ("if not ok:", "if not ok or quiet:"),
+        ("raise ValueError(why)", "return False"),
+        ("ensure(set", "ensure = other\n    ensure(set"),
+        ("shelf = data", "shelf = {}\n    shelf = data"),
+        ("catalogue(data)", "catalogue(data, shelf)"),
+        ("label = data", "shelf.update(data)\n    label = data"),
+        ("'oak', 'elm'", "'oak', 'elm', 'elm'"),
+    ] {
+        refused(evaluate(&CHECK.replace(old, new), FIXTURE, 7, ""));
+    }
+}

@@ -137,12 +137,10 @@ pub(super) struct Site {
     pub faults: Faults,
 }
 
-pub(super) fn derive(
+fn coverage<'a>(
     ctx: &Context<'_>,
-    reading: &Reading,
-    leads: &[Lead],
-    checks: &super::Checks,
-) -> Result<Vec<Change>> {
+    reading: &'a Reading,
+) -> Result<BTreeMap<&'a str, BTreeMap<usize, Hits>>> {
     let failed = reading.failed.iter().collect::<BTreeSet<_>>();
     let passed = reading.passed.iter().collect::<BTreeSet<_>>();
     if reading
@@ -208,6 +206,30 @@ pub(super) fn derive(
             }
         }
     }
+    for (&path, lines) in &hits {
+        if lines.contains_key(&0)
+            || lines
+                .keys()
+                .next_back()
+                .is_some_and(|&n| n > ctx.files[path].lines().count())
+        {
+            return Err("coverage line outside the source snapshot".into());
+        }
+    }
+    Ok(hits)
+}
+
+pub(super) fn validate(ctx: &Context<'_>, reading: &Reading) -> Result<()> {
+    coverage(ctx, reading).map(|_| ())
+}
+
+pub(super) fn derive(
+    ctx: &Context<'_>,
+    reading: &Reading,
+    leads: &[Lead],
+    checks: &super::Checks,
+) -> Result<Vec<Change>> {
+    let hits = coverage(ctx, reading)?;
     let words = Vocabulary::new(ctx, reading);
     let mut sites = Vec::new();
     for (path, lines) in hits {
@@ -224,14 +246,6 @@ pub(super) fn derive(
                 .position(|l| l.path == path)
                 .map_or(0, |p| 12 - p as i32)
         };
-        if lines.contains_key(&0)
-            || lines
-                .keys()
-                .next_back()
-                .is_some_and(|&n| n > text.lines().count())
-        {
-            return Err("coverage line outside the source snapshot".into());
-        }
         if !ctx.editable(path)
             || (ctx.records.is_some() && !lines.values().any(|hit| hit.stack > 0))
         {

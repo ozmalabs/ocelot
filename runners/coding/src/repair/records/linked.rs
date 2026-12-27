@@ -515,7 +515,11 @@ pub(in crate::repair) fn confirm(
         .filter(|s| s.starts_with("Require a positive integer "))
         .collect();
     let Some(Binding::Linked(link)) = change.binding.as_deref() else {
-        if matches!(change.binding.as_deref(), Some(Binding::Record { .. })) && answers.is_empty() {
+        if matches!(
+            change.binding.as_deref(),
+            Some(Binding::Record { .. } | Binding::RecordSteps(_))
+        ) && answers.is_empty()
+        {
             return Ok(());
         }
         return Err("record matching cannot apply another kind of edit".into());

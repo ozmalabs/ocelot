@@ -304,6 +304,13 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "checks_record"]:
+            step = nodes[proof]["attrs"]
+            action = {"extend_set": "add a set member", "extend_list": "insert a list item",
+                      "replace_pair": "replace a field and its value"}[step["rule"]]
+            print(f"    Step {step['step']} would {action} in {step['record']}.{step['field']}. "
+                  f"The check at line {step['caller']} raised at {step['rejection']}.", file=sys.stderr)
+            print(f"      Matched {step['agreements']} in {step['example']}:{step['line']}.", file=sys.stderr)
         for proof in edges[owner, "aligns_rows"]:
             facts = nodes[proof]["attrs"]
             print(f"    {facts['check']} reported lengths {facts['widths']} for {facts['symbol']}. "

@@ -49,12 +49,20 @@ impl Evidence {
         goal: NodeID,
         changes: &[Change],
         parent: Option<&Reading>,
+        previous: Option<NodeID>,
     ) -> Result<()> {
+        let first = self.related(goal, "considers").len();
+        if previous.is_some() && (changes.len() != 1 || parent.is_none()) {
+            return Err("one measured predecessor must identify one next comparison".into());
+        }
         let mut sites = BTreeMap::new();
         if let Some(parent) = parent {
-            let [baseline] = self.related(goal, "measured_by")[..] else {
+            let [baseline] = self.related(previous.unwrap_or(goal), "measured_by")[..] else {
                 return Err("missing baseline for repair".into());
             };
+            if self.repair_attr(baseline, "sha256")? != parent.snapshot_sha256 {
+                return Err("the trace belongs to a different repair snapshot".into());
+            }
             let failed: BTreeSet<_> = parent.failed.iter().collect();
             let mut coverage = BTreeMap::new();
             for c in changes {
@@ -115,12 +123,35 @@ impl Evidence {
                     ("end_byte", &change.end.to_string()),
                     ("replacement", &change.replacement),
                     ("operation", change.operation),
-                    ("index", &i.to_string()),
+                    ("index", &(first + i).to_string()),
                     ("priority", &change.priority.to_string()),
                 ],
             );
             self.link(goal, "considers", alternative)?;
+            if let Some(prior) = previous {
+                self.link(alternative, "extends_repair", prior)?;
+            }
             match change.binding.as_deref() {
+                Some(Binding::RecordSteps(steps)) => {
+                    let step = steps.last().ok_or("missing record comparison")?;
+                    let proof = self.node(
+                        "CodeRecordComparison",
+                        &[
+                            ("step", &steps.len().to_string()),
+                            ("example", &step.example),
+                            ("line", &step.example_line.to_string()),
+                            ("builder", &step.builder.to_string()),
+                            ("record", &step.record),
+                            ("field", &step.field),
+                            ("agreements", &step.agrees.join(",")),
+                            ("rule", step.rule),
+                            ("caller", &step.caller.to_string()),
+                            ("rejection", &step.rejection.to_string()),
+                            ("failures", &step.failures.to_string()),
+                        ],
+                    );
+                    self.link(alternative, "checks_record", proof)?;
+                }
                 Some(Binding::MeasuredRows(proof)) => {
                     let widths = proof
                         .widths
@@ -492,7 +523,13 @@ impl Evidence {
                     if names.is_empty() {
                         continue;
                     }
-                    let examples: BTreeSet<_> = names.iter().map(String::as_str).take(32).collect();
+                    let limit = if self.related(owner, "checks_record").is_empty() {
+                        32
+                    } else {
+                        128
+                    };
+                    let examples: BTreeSet<_> =
+                        names.iter().map(String::as_str).take(limit).collect();
                     for id in self.related(baseline, prior) {
                         if examples.contains(self.repair_attr(id, "name")?) {
                             self.link(receipt, rel, id)?;
@@ -505,6 +542,36 @@ impl Evidence {
             }
         }
         Ok(())
+    }
+
+    /// A rejected partial candidate can guide another comparison only
+    /// when the new failure set is a strict subset of its predecessor's.
+    /// Counts alone could hide losing a previously fixed check.
+    pub(crate) fn advances(&mut self, goal: NodeID, owner: NodeID) -> Result<bool> {
+        let [trial] = self.related(owner, "measured_by")[..] else {
+            return Ok(false);
+        };
+        if self.repair_attr(trial, "phase")? != "candidate"
+            || self.repair_attr(trial, "status")? != "incomplete"
+            || self.related(owner, "checks_record").len() != 1
+        {
+            return Ok(false);
+        }
+        let failed = self.related(trial, "still_fails");
+        let (source, edge) = match self.related(owner, "extends_repair").as_slice() {
+            [] => (goal, "reproduces"),
+            [prior] => (*prior, "still_fails"),
+            _ => return Err("ambiguous partial repair".into()),
+        };
+        let [prior] = self.related(source, "measured_by")[..] else {
+            return Err("missing previous checks".into());
+        };
+        let previous = self.related(prior, edge);
+        Ok(!failed.is_empty()
+            && failed.len() < previous.len()
+            && self.repair_attr(trial, "failed")? == failed.len().to_string()
+            && self.repair_attr(prior, "failed")? == previous.len().to_string()
+            && failed.iter().all(|id| previous.contains(id)))
     }
 
     fn improved_at(&mut self, alternative: NodeID, suite: &str) -> Result<String> {
