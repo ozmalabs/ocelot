@@ -34,7 +34,7 @@ def subjects(siblings):
 
 def predict(siblings, task):
     repo = siblings / task["repo"]
-    revision, files, _ = read_commit(repo, task["parent"])
+    revision, files, _ = read_commit(repo, task["parent"], include_html=False)
     require(revision == task["parent"], "incorrect parent")
     result = coding.discover(task["title"], files)
     require(snapshot_id(files) == result["corpus_sha256"], "corpus mismatch")
@@ -68,7 +68,7 @@ def score(siblings):
     for task, answer in zip(subjects(siblings), batch["cases"], strict=True):
         require(all(answer[k] == v for k, v in task.items()), "changed case")
         repo = siblings / task["repo"]
-        _, files, _ = read_commit(repo, task["parent"])
+        _, files, _ = read_commit(repo, task["parent"], include_html=False)
         require(snapshot_id(files) == answer["corpus_sha256"], "changed corpus")
         names = git(repo, "diff", "--no-ext-diff", "--name-only", "--diff-filter=M", "-z",
                     task["parent"], task["commit"])

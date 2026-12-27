@@ -42,7 +42,7 @@ def run(siblings, before):
         name, path = case["id"], case["paths"][0]
         plans = {"initial": plan_at(first["revision"], name, original),
                  "revised": plan_at(latest["revision"], name, verified)}
-        rev, files, _ = read_commit(siblings / case["repo"], case["parent"])
+        rev, files, _ = read_commit(siblings / case["repo"], case["parent"], include_html=False)
         require(rev == original["parent"] == verified["parent"], "wrong revision")
         renamed, _ = remaining.variants(name, files[path])
         row = {"id": name, "plan_changed": plans["initial"] != plans["revised"]}

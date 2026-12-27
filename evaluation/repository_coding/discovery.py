@@ -33,7 +33,7 @@ def run(siblings):
         repo, commit = siblings / case["repo"], case["commit"]
         parent = git(repo, "rev-parse", commit + "^").decode().strip()
         subject = git(repo, "show", "-s", "--format=%s", commit).decode().strip()
-        _, sources, omitted = read_commit(repo, parent)
+        _, sources, omitted = read_commit(repo, parent, include_html=False)
         lines = [line for line in case["instructions"] if not line.startswith("In ")]
         guidance = "\n".join(lines)
         result = discover(subject, sources, instructions=guidance)

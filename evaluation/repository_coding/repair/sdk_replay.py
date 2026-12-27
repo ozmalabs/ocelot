@@ -66,8 +66,8 @@ def replay(repo):
     if git(repo, "rev-parse", REVISION + "^") != BASE:
         raise ValueError("wrong SDK parent")
     subject = git(repo, "show", "-s", "--format=%s", REVISION)
-    files = read_commit(repo, BASE)[1]
-    reference = read_commit(repo, REVISION)[1]
+    files = read_commit(repo, BASE, include_html=False)[1]
+    reference = read_commit(repo, REVISION, include_html=False)[1]
     tests, names = contract(repo)
     plan = json.loads(PLAN.read_bytes())
     instructions = coding.plan_text(plan)

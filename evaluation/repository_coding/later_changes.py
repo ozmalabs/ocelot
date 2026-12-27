@@ -90,7 +90,7 @@ def attempt(siblings, record, temp):
 
     repo = siblings / record["repo"]
     path = record["target"]
-    parent, sources, omitted = read_commit(repo, record["parent"])
+    parent, sources, omitted = read_commit(repo, record["parent"], include_html=False)
     require(git(repo, "rev-parse", record["commit"] + "^").decode().strip() == parent and
             omitted == record["omitted"] and len(sources) == record["source_count"],
             "the corpus does not match the recorded parent")

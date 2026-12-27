@@ -44,7 +44,7 @@ def trace(result):
 
 def trial(task, steps, reference, siblings):
     name = task["id"]
-    revision, files, _ = read_commit(siblings / task["repo"], task["parent"])
+    revision, files, _ = read_commit(siblings / task["repo"], task["parent"], include_html=False)
     require(revision == reference["parent"] == task["parent"], "parent mismatch")
     raw = (LINKED / f"{name}.json").read_bytes()
     require(digest(raw) == reference["plan_sha256"], "changed lessons")

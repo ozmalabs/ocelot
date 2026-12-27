@@ -110,7 +110,7 @@ def measure(case, siblings, work, variant, control, original):
 
 def trial(case, siblings, work, baseline, plans):
     name = case["id"]
-    revision, pool, _ = read_commit(siblings / case["repo"], case["parent"])
+    revision, pool, _ = read_commit(siblings / case["repo"], case["parent"], include_html=False)
     require(revision == case["parent"], "different commit")
     first, _, _ = generate(case, pool)
     row = {"id": name, "parent": revision, "ticket_only": first}

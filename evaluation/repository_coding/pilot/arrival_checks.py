@@ -66,7 +66,7 @@ def check(repo, case, code, log):
 
 
 def previews(case, repo, plans):
-    commit, files, _ = read_commit(repo, case["parent"])
+    commit, files, _ = read_commit(repo, case["parent"], include_html=False)
     require(commit == case["parent"], "wrong parent")
     rows = []
     for path in sorted(plans.glob(f"{case['id']}.*.json")):
