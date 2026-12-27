@@ -10,7 +10,7 @@ import pytest
 from domains import repository_coding as coding
 from domains.repository_checks import corpus_id, sha
 from evaluation.repository_coding.repair.fixtures import write
-from evaluation.repository_coding.transfer import grade, prepare, seal
+from evaluation.repository_coding.transfer import counterchecks, grade, prepare, seal
 from evaluation.repository_coding.transfer.inputs import Case, digest, discover, executable, methods
 
 
@@ -130,3 +130,41 @@ def test_one_measured_answer_is_sealed_and_preserves_unseen_results(tmp_path):
         with pytest.raises(ValueError, match="summary"):
             seal.read_private(tmp_path, entry, key)
     assert digest(prior) == row["parent_sha256"]
+
+
+def test_extra_body_comparison_only_ignores_trailing_metadata():
+    code = "def f():\n    return 'x'\n"
+    assert counterchecks.body(code + "'task description'\n") == counterchecks.body(code)
+    for changed in (code.replace("'x'", "'y'"), "'docs'\n" + code, code + "print('x')\n"):
+        assert counterchecks.body(code) != counterchecks.body(changed)
+
+
+def test_first_transfer_outcomes_are_recomputable_without_private_sources():
+    root = Path(__file__).resolve().parents[1] / "evaluation/reports/ocelot_transfer_20261227"
+    selection = seal.selected(root / "selection.json")
+    assert sum(c["methods"] for c in selection["library"]) == 3521
+    attempts = (root / "submissions.json").read_bytes()
+    submitted = json.loads(attempts)
+    assert submitted["selection_sha256"] == seal.SELECTION
+    assert submitted["editors"]["current"]["revision"].startswith("031edfe7")
+    scores = json.loads((root / "grade.json").read_bytes())
+    review = json.loads((root / "probes.json").read_bytes())
+    assert scores["submissions_sha256"] == review["submissions_sha256"] == sha(attempts)
+    count = 0
+    for group, data in scores["groups"].items():
+        trials = submitted["groups"][group]
+        assert [a["id"] for a in trials] == [c["id"] for c in data["cases"]]
+        assert data["totals"] == grade.totals(trials, data["cases"])
+        for attempt in trials:
+            assert set(attempt["runs"]) == {m + "_" + e for m, e in seal.conditions(group)}
+            count += len(attempt["runs"])
+    assert count == 206
+    lib = scores["groups"]["library"]["totals"]
+    assert lib["ticket_current"].get("proposed", 0) == 0
+    assert lib["extended_current"]["all_passed"] == 2 and lib["extended_current"]["credited"] == 0
+    assert sum(len(c["reference"]) for c in review["cases"]) == 36
+    assert all(all(c["reference"].values()) for c in review["cases"])
+    for prefix in ("de5ba0e9", "7de169f7"):
+        case, = (c for c in review["cases"] if c["id"].startswith(prefix))
+        candidate, = case["candidates"].values()
+        assert grade.outcome(case["parent"], candidate["outcomes"], [])["regressed"] > 0

@@ -107,3 +107,16 @@ return to the original Ocelot checkout and run the following commands.
 git worktree remove "$out/base"
 git worktree remove "$out/trial"
 ```
+
+## Additional review
+
+After grading, run the separately recorded checks on the same private
+submissions. They compare the parent, each distinct proposal and the
+reference on 36 additional methods. A separate syntax comparison ignores
+one trailing standalone string in an exercise. Neither changes a grade.
+Run from Ocelot with the same arguments and use a fresh output path.
+
+```bash
+"${protocol[@]}" review "${repos[@]}" "${run[@]}" \
+    --submissions "$out/submissions.json" --output "$out/probes.json"
+```

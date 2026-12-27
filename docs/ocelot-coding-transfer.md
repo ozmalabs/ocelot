@@ -196,3 +196,54 @@ attempts or explicit unavailable entries. The input conditions are fixed.
   Python syntax excluding docstrings and formatting. List any different
   but test-passing changes separately for review. Report divergent edits,
   regressions and all withheld changes. Preserve all first attempts.
+
+## First answers and independent review
+
+[Inputs](../evaluation/reports/ocelot_transfer_20261227/selection.json),
+[sealed digests](../evaluation/reports/ocelot_transfer_20261227/submissions.json),
+[grades](../evaluation/reports/ocelot_transfer_20261227/grade.json) and
+[additional checks](../evaluation/reports/ocelot_transfer_20261227/probes.json)
+are separate records. Both versions gave the same first decisions on the
+shared conditions. The primary goal was missed. File rank helped with
+navigation. It did not translate into an accepted change.
+
+| Request | Cases | Proposals | Passed all listed methods | Regressed | Automatic credit |
+|---|---:|---:|---:|---:|---:|
+| Library ticket | 10 | 0 | 0 | 0 | 0 |
+| Library, small or wider checks | 10 | 2 | 2 | 0 | 0 |
+| Exercise, small checks | 20 | 7 | 3 | 2 | 0 |
+| Exercise, wider checks | 20 | 3 | 3 | 0 | 0 |
+| Exercise, direct examples on new editor | 20 | 5 | 2 | 1 | 0 |
+
+* The right module ranked first on nine library tickets and in the
+  first ten on all ten. There were just three files per library snapshot.
+  On eight sibling subjects there was one first place and two top-ten
+  hits on existing files. Both editors withheld all eight changes.
+* The ordinary wider and staged runs made identical proposals. Staging
+  reduced labelled method calls from 1,188 to 642 on the library and
+  3,193 to 2,665 on exercises. Their summed durations went from 50.5 to
+  50.9 seconds and 33.7 to 36.2 seconds respectively. Starting extra
+  processes has a cost. These data show no time saving.
+* One exercise was unavailable at preflight. Direct examples had an
+  additional incompatible floating-point case and raised no questions.
+  The question mechanism has development coverage only.
+* In both library proposals the editor used an optional fallback where
+  the input belonged. Passing all 328 or 544 methods hid the errors.
+  With a list as the fallback, the first patch returned its last item
+  even on a nonempty input. The second patch failed on a reverse-only
+  object and on an iterable with reverse iteration disabled. Extra tests
+  gave the two patches 1/4 and 1/3, their parents 2/4 and 2/3, and the
+  references 4/4 and 3/3. Both edits lose previously working behavior.
+* In two exercises the remaining syntax difference was a trailing
+  standalone description. Ignoring just that string shows matching
+  bodies for bucket sort and Pascal's triangle. The RPN calculator
+  reversed arguments in a nested helper instead of its only caller.
+  It passed additional subtraction, division and nested-expression
+  checks. These three are plausible on review. The automatic score
+  remains zero under the original definition.
+
+The 36 extra checks across 17 cases were written **after** seeing the
+answers. All passed on the references. They demonstrate specific
+mistakes and provide regression coverage. All tasks and observations
+here are now development data. A future decision on independent success
+requires another unseen set and separate measurements of human effort.
