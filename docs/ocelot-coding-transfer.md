@@ -247,3 +247,28 @@ answers. All passed on the references. They demonstrate specific
 mistakes and provide regression coverage. All tasks and observations
 here are now development data. A future decision on independent success
 requires another unseen set and separate measurements of human effort.
+
+## K. Supervised changes from the sibling update
+
+The original eight subjects produced no patches. After reviewing their
+diffs, two new kinds of instruction were exercised against their parents.
+Each plan is 554 bytes when serialized. The expected values and prose
+came from the instructor. All program execution was in disposable copies.
+
+* [SDK 83fbca94](../evaluation/reports/ocelot_transfer_20261227/sdk-test.json).
+  From 982 parent sources the editor selected the test class, reused its
+  setup, bound helpers and generated six assertions. The seven original
+  tests passed with a deliberately wrong accounting figure. The new test
+  and upstream test each rejected it. Both eight-test suites passed on
+  the unchanged SDK. The generated method differs from the upstream one.
+* [Studio 805e3949](../evaluation/reports/ocelot_transfer_20261227/studio.json).
+  Three instructions selected the two production files out of 138
+  sources, including HTML. Both resulting files matched upstream bytes.
+  The evaluator supplied the upstream browser test. It failed on the
+  parent and passed on the proposal and reference, including 1440 and
+  390 pixel layouts. Two Firefox runs agreed. Node reported 141 passes,
+  zero failures and five skips.
+* Both plans made no changes when repeated. Each withheld its patch on
+  six missing, stale or conflicting inputs. The full comparisons retain
+  their original corpus without HTML to preserve editor parity. Neither
+  result establishes performance on an unseen issue or a time saving.

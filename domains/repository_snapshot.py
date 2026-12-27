@@ -8,7 +8,7 @@ import re
 import subprocess
 
 MAX_BYTES = 4 * 1024**2
-SUFFIXES = (".py", ".rs", ".js", ".mjs", ".cjs", ".yml", ".yaml")
+SUFFIXES = (".py", ".rs", ".js", ".mjs", ".cjs", ".yml", ".yaml", ".html")
 
 
 def _git(root, *args, data=None):
@@ -25,7 +25,7 @@ def _git(root, *args, data=None):
         raise TimeoutError("local Git read exceeded 60 seconds") from exc
 
 
-def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = None):
+def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = None, *, include_html=True):
     """Return the commit, eligible snapshots and counts of omitted sources."""
     if _git(root, "rev-parse", "--show-prefix").strip():
         raise ValueError("use the root of a Git repository")
@@ -45,6 +45,8 @@ def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = No
         meta, raw_path = row.split(b"\t", 1)
         path = raw_path.decode(errors="replace")
         if requested is not None and path not in requested:
+            continue
+        if not include_html and path.endswith(".html"):
             continue
         if not (path.endswith(SUFFIXES) or path.split("/")[-1] == "requirements.txt"):
             continue

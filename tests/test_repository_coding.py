@@ -1298,3 +1298,28 @@ class Stock(unittest.TestCase):
     names = ["test_stock.Stock.test_initial", "test_stock.Stock.test_after_purchase"]
     with unittest_checks({path.name: revised}, names) as observer:
         assert sorted(observer.measure()["passed"]) == sorted(names)
+
+
+def test_static_html_snapshot_and_review_preserve_other_markup(ozagia, tmp_path):
+    _git_snapshot(tmp_path)
+    page = tmp_path / "index.html"
+    original = "<!doctype html>\r\n<p id='note'>Frais</p>\r\n<button id='edit'>Éditer</button>\r\n".encode()
+    page.write_bytes(original)
+    subprocess.run(["git", "add", "index.html"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=test@example.org",
+                    "commit", "-qm", "add page"], cwd=tmp_path, check=True)
+    task = "Label button edit from Éditer to Modifier with help aide `Avant < après`."
+    _, files, _ = cli.read_commit(tmp_path)
+    assert files["index.html"].encode() == original
+    assert "index.html" not in cli.read_commit(tmp_path, include_html=False)[1]
+    result = coding.discover("Explain editing.", files, instructions=task)
+    assert result["status"] == "proposed"
+    assert len(result["revisions"]) == 1
+    prepared = cli.reviewed_edit(tmp_path, page.name, task)
+    assert not prepared["applied"] and page.read_bytes() == original
+    applied = cli.reviewed_edit(tmp_path, page.name, task, base_sha256=prepared["base_sha256"],
+                                review=prepared["review"], apply=True)
+    assert applied["verified"] and (tmp_path / applied["backup"]).read_bytes() == original
+    assert page.read_bytes() == result["revisions"][0]["updated"].encode()
+    assert b"<p id='note'>Frais</p>\r\n" in page.read_bytes()
+    assert "Avant &lt; après" in page.read_text()

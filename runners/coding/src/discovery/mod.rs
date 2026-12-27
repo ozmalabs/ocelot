@@ -168,7 +168,7 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
             || operand.is_some_and(|s| !file.text.contains(s))
             || context.is_some_and(|names| names.iter().step_by(2).any(|n| !file.text.contains(n)))
             || (context.is_some() || args.first() == Some(&"apply") || scoped_goal)
-                && matches!(lang, Language::Yaml | Language::Requirements)
+                && matches!(lang, Language::Yaml | Language::Requirements | Language::Html)
         {
             continue;
         }

@@ -139,3 +139,21 @@ second run, six negative controls, existing and upstream tests, and an
 intentional counting error confined to a disposable copy. Inspect the
 [record](../../reports/ocelot_transfer_20261227/sdk-test.json) to see
 which tests reject the incorrect byte total.
+
+## Supervised Studio change
+
+Use a trusted local Studio history containing `805e3949`. Install TypeScript
+5.9.3 and Playwright for Node, with its matching Firefox binary. Make
+`tsc` available on PATH and the package available through NODE_PATH.
+The [plan](studio-scenes.json) provides the wording. The browser test
+comes from the target commit and stays outside the editor's instructions.
+
+```bash
+python -m evaluation.repository_coding.transfer.studio \
+    --repo ../ozmastudio --output "$out/studio.json"
+```
+
+The replay requires two identical production files after applying the
+emitted patch to a temporary parent, an unchanged browser test, a failure
+on the parent, successful browser checks on both implementations and
+passing Studio unit tests. See the [record](../../reports/ocelot_transfer_20261227/studio.json).

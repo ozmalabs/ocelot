@@ -168,3 +168,28 @@ def test_first_transfer_outcomes_are_recomputable_without_private_sources():
         case, = (c for c in review["cases"] if c["id"].startswith(prefix))
         candidate, = case["candidates"].values()
         assert grade.outcome(case["parent"], candidate["outcomes"], [])["regressed"] > 0
+
+
+def test_supervised_plans_remain_bound_to_different_evidence():
+    directory = Path(__file__).resolve().parents[1] / "evaluation"
+    def recorded(name, plan):
+        data = json.loads((directory / f"reports/ocelot_transfer_20261227/{name}.json").read_bytes())
+        spec = (directory / f"repository_coding/transfer/{plan}.json").read_bytes()
+        assert data["plan_sha256"] == sha(spec)
+        assert data["instructions_bytes"] == len(coding.plan_text(json.loads(spec)).encode())
+        assert data["second"] == "already_satisfied"
+        return data
+    sdk = recorded("sdk-test", "sdk-test")
+    assert len(sdk["control"]) == 6 and all(sdk["control"].values()) and sdk["repeated"]
+    assert sdk["results"]["prior"]["rejected"] == []
+    assert len({r["alternate_sha256"] for r in sdk["results"].values()}) == 1
+    for key in ["generated", "upstream"]:
+        r = sdk["results"][key]
+        assert r["passed"] == 8 and len(r["rejected"]) == 1 and r["alternate_passed"] == 7
+    studio = recorded("studio", "studio-scenes")
+    assert len(studio["refused"]) == 6 and all(studio["refused"].values())
+    assert len(studio["exact_production_files"]) == 2
+    outcome = studio["results"]
+    assert outcome["parent_rejects_missing_feedback"] and all(outcome["proposal"].values())
+    assert outcome["proposal"] == outcome["reference"]
+    assert (outcome["unit_pass"], outcome["unit_fail"], outcome["unit_skipped"]) == (141, 0, 5)

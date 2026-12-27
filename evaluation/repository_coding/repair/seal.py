@@ -173,7 +173,7 @@ def run(args):
         if not path.exists():
             record = dict(input=row, config_sha256=hashed(config), runs={})
             if not row.get("excluded"):
-                files = (read_commit(args.repo, row["base"])[1] if mode == "sdk"
+                files = (read_commit(args.repo, row["base"], include_html=False)[1] if mode == "sdk"
                          else sources(args.repo, row["base"]))
                 record.update(corpus_sha256=corpus_id(files), sources=len(files))
                 if mode == "assisted":

@@ -191,7 +191,7 @@ pub(super) fn apply(
         Language::Python => ("example.py", "function_definition", "", ""),
         Language::JavaScript => ("example.js", "function_declaration", "", ""),
         Language::Rust => ("example.rs", "function_item", "fn example() { ", "; }"),
-        Language::Yaml | Language::Requirements => {
+        Language::Yaml | Language::Requirements | Language::Html => {
             return Err("examples require Python, JavaScript or Rust".into())
         }
     };

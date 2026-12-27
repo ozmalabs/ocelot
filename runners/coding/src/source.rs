@@ -66,6 +66,7 @@ pub(crate) struct Source<'s> {
 pub(crate) enum Language {
     Python,
     JavaScript,
+    Html,
     Rust,
     Yaml,
     Requirements,
@@ -235,6 +236,7 @@ impl Language {
         Ok(match path.rsplit_once('.').map(|(_, ext)| ext) {
             Some("py") => Self::Python,
             Some("js" | "mjs" | "cjs") => Self::JavaScript,
+            Some("html") => Self::Html,
             Some("rs") => Self::Rust,
             Some("yml" | "yaml") => Self::Yaml,
             Some("txt") if path.rsplit('/').next() == Some("requirements.txt") => {
@@ -269,6 +271,7 @@ impl<'s> Source<'s> {
         let grammar = match language {
             Language::Python => tree_sitter_python::LANGUAGE,
             Language::JavaScript => tree_sitter_javascript::LANGUAGE,
+            Language::Html => tree_sitter_html::LANGUAGE,
             Language::Rust => tree_sitter_rust::LANGUAGE,
             Language::Yaml => tree_sitter_yaml::LANGUAGE,
             Language::Requirements => tree_sitter_requirements::LANGUAGE,
@@ -284,7 +287,12 @@ impl<'s> Source<'s> {
                 .parse(text, None)
                 .ok_or("source could not be parsed")?
         };
-        if tree.root_node().has_error() {
+        if tree.root_node().has_error()
+            || language == Language::Html
+                && nodes(tree.root_node(), "erroneous_end_tag")
+                    .next()
+                    .is_some()
+        {
             return Err(format!("syntax error in {path}"));
         }
         if language == Language::Python {

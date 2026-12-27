@@ -1899,3 +1899,78 @@ fn deny_ambiguous_tests_or_executable_fragments_in_scenarios() {
     }
     refuse(TEST_ORDER, &[("library.py", FIXTURE)]);
 }
+
+const FORM: &str = "<main>\n  <p id='notes'>One</p>\n  <button type='button' id='upload'>Upload</button>\n</main>\n";
+const LABEL: &str =
+    "Label button upload from Upload to `Send now` with help details `One < two & three > four.`";
+const CLICK: &str = "Report click on upload via announce on failure from `Missing.` to `Can't send.` on success `Sent!`";
+const SAVE_JS: &str = "const find = (key) => document.getElementById(key);\nfunction announce(message) { show(message); }\nfind('upload').onclick = () => {\n  if (!file) { announce('Choose file'); return; }\n  try { send(file); }\n  catch { announce('Missing.'); return; }\n  update(); clear();\n};\n";
+
+#[test]
+fn a_button_description_is_text_and_uses_one_existing_button() {
+    let request = format!("Change text of notes from One to `More details`\n{LABEL}");
+    let result = change("page.html", &FORM.replace('\n', "\r\n"), &request);
+    assert!(result.contains("<p id='notes'>More details</p>\r\n"));
+    assert!(result.contains("<small id=\"details\">One &lt; two &amp; three &gt; four.</small>\r\n  <button type='button' id='upload' aria-describedby=\"details\">Send now</button>"));
+    for wrong in [
+        FORM.replace("Upload", "<span>Upload</span>"),
+        FORM.replace("Upload", "<!-- note -->Upload"),
+        FORM.replace("Upload", "Send"),
+        FORM.replace("'upload'", "'upload' ID='other'"),
+        FORM.replace("type=", "aria-labelledby='notes' type="),
+        FORM.replace("type=", "aria-describedby='notes' type="),
+        format!("{FORM}<div id='details'>Something else</div>"),
+        format!("{FORM}<input id=upload>"),
+        format!("<template>{FORM}</template>"),
+        FORM.replace("button", "span"),
+    ] {
+        refuse(LABEL, &[("test.html", &wrong)]);
+    }
+}
+
+#[test]
+fn report_click_distinguishes_a_success_from_early_exit_and_prior_status() {
+    for script in [
+        SAVE_JS.to_string(),
+        SAVE_JS.replace("find('upload')", "document.getElementById('upload')"),
+    ] {
+        let result = change("test.mjs", &script, CLICK);
+        assert_eq!(
+            result,
+            script
+                .replace("Missing.", "Can\\'t send.")
+                .replace("clear();", "clear();\n  announce('Sent!');")
+        );
+    }
+    for bad in [
+        SAVE_JS.replace("return; }", "}"),
+        SAVE_JS.replace("send(file);", "return send(file);"),
+        SAVE_JS.replace("send(file);", "send(file); announce('Ok');"),
+        SAVE_JS.replace("getElementById(key)", "getElementById('fixed')"),
+        SAVE_JS.replace("getElementById", "getElementsByName"),
+        SAVE_JS.replace("clear();", "clear(); announce('Already done');"),
+        SAVE_JS.replace("clear();", "if (!ok) return;"),
+        SAVE_JS.replace("Missing.", "Changed."),
+        format!("{SAVE_JS}find('upload').onclick=run;\n"),
+        format!("{SAVE_JS}announce = other;\n"),
+    ] {
+        refuse(CLICK, &[("script.js", &bad)]);
+    }
+}
+
+#[test]
+fn a_failed_callback_change_withholds_the_entire_html_edit() {
+    let request = format!("In matching file\n{LABEL}\n{CLICK}");
+    let files = [("page.html", FORM), ("send.js", SAVE_JS)];
+    let result = run(&request, &files);
+    assert_eq!(result.status, "proposed", "{:?}", result.reason);
+    assert_eq!(result.revisions.len(), 2);
+    refuse(
+        &request,
+        &[
+            ("page.html", FORM),
+            ("send.js", &SAVE_JS.replace("Missing.", "Stale.")),
+        ],
+    );
+    refuse(&request, &[files[0], files[1], ("duplicate.html", FORM)]);
+}

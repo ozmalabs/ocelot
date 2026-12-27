@@ -50,7 +50,7 @@ def fetch(folder, repo):
 
 
 def sources(repo, base):
-    revision, files, _ = read_commit(repo, base)
+    revision, files, _ = read_commit(repo, base, include_html=False)
     if revision != base:
         raise ValueError("not the requested parent")
     # The public editor sees the implementation only, in both conditions.

@@ -431,6 +431,9 @@ during proposal.
 | Reuse one demonstration twice | `Apply charge in invoice to 2 matches.` |
 | Fit a Python return expression | ``Fit return of area from `[[0,0],[1,1],[2,4]]` check `[[5,25]]`.`` |
 | Change a JavaScript prompt list | `Include "regions" after "landmarks" in confirm for save.` |
+| Update plain HTML text | `Change text of hint from "Temporary" to "Cleared on reload."` |
+| Add a button description | `Label button send from Send to Upload with help uploadHelp "Requires a file."` |
+| Report a JavaScript click result | `Report click on send via notify on failure from "Missing." to "Choose a file." on success "Sent."` |
 | Defer an optional test library | `Defer optional playwright.sync_api as pw.` |
 | Close a resource acquired in a private factory | `Close handles from sqlite3.connect after use.` |
 | Close resources opened directly in named contexts | `Close direct handles from sqlite3.connect after use.` |
@@ -452,7 +455,7 @@ targets require an explicit `In <path>`. The editor repeats selection and
 all postconditions on the final files before releasing a patch. New
 bindings introduced by another edit can invalidate the first selection.
 
-Python, JavaScript, Rust, workflow YAML and `requirements.txt` have
+Python, JavaScript, HTML, Rust, workflow YAML and `requirements.txt` have
 different capabilities. For example, the editor can trace an HTTP status
 across a direct callback or a transparent forwarding arrow and update the
 notice at the other end. It declines a wrapper that transforms arguments.
@@ -461,6 +464,17 @@ The CI operation follows a peer already present in both trigger lists and
 a standalone `python -m pytest -q` command. It can require a prior export
 with `requiring executable OZMA_CHROMIUM`. `Watch supplied files on push
 and pull_request.` includes every supplied path, including the workflow.
+
+The [Studio plan](../evaluation/repository_coding/transfer/studio-scenes.json)
+uses the HTML and click instructions together. The editor selects static
+HTML IDs in the [parsed document](https://docs.rs/tree-sitter-html/latest/tree_sitter_html/),
+escapes supplied text and declines nested markup or conflicting accessible
+names. The click operation expects a direct DOM id lookup or a local
+arrow function that delegates to `document.getElementById`. It needs a
+block handler with a single top-level try, a literal failure message and
+an immediate return in the catch. Success has to reach the end of the
+handler. Preview the whole plan together. The reviewed write command
+still handles one file at a time.
 
 The [workflow editor](../runners/coding/src/operations/lists.rs) accepts
 one star inside a filename with a literal prefix and suffix. The pattern

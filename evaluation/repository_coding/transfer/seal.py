@@ -66,7 +66,8 @@ def sibling(root, row):
     ticket = git(repo, "log", "-1", "--format=%s", row["id"]).strip()
     if SKIP.search(ticket) or EXCLUDE.search(ticket):
         raise ValueError("out-of-scope subject")
-    commit, files, _ = read_commit(repo, row["parent"])
+    # Both editors get the file types available at the initial freeze.
+    commit, files, _ = read_commit(repo, row["parent"], include_html=False)
     if commit != row["parent"]:
         raise ValueError("wrong sibling revision")
     return ticket, files
