@@ -47,8 +47,8 @@ def conditions(group):
             (("current",) if mode in ("staged", "dialogue") else ("baseline", "current"))]
 
 
-def sibling_rows(root):
-    for name, (start, tip, count) in SIBLINGS.items():
+def sibling_rows(root, ranges=SIBLINGS):
+    for name, (start, tip, count) in ranges.items():
         repo = root / name
         chain = git(repo, "rev-list", "--first-parent", "--reverse", start + ".." + tip).splitlines()
         if len(chain) != count or chain[-1] != tip:
