@@ -422,6 +422,23 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     Restore {rule['keys']} from {rule['storage']} only while the fields "
                           f"match {rule['selection']} formatted with {rule['format']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeMeteredRead":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Reuse {rule['example']} to check {rule['source']} before decoding. "
+                          f"Charge {rule['size']} bytes before reading a leaf.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeInspectionCost":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Keep the {rule['call']} ceiling {rule['ceiling']} and subtract "
+                          f"result {rule['cost_position']} from {rule['budget']}.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeReadBudget":
+                    rule = nodes[observation]["attrs"]
+                    unit = "site" if rule["reads"] == "1" else "sites"
+                    print(f"     Guard {rule['reads']} read {unit} for {rule['source']}.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeBoundedVariant":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Add {rule['class']}.{rule['bounded']} with {rule['edges']} and "
+                          f"{rule['leaf_bytes']}. Share {rule['worker']} with {rule['original']}.",
+                          file=sys.stderr)
                 elif nodes[observation]["type"] == "CodePointerOwner":
                     rule = nodes[observation]["attrs"]
                     print(f"     Keep {rule['pointer']} from {rule['element']} in "

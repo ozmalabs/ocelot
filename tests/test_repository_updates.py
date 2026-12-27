@@ -299,3 +299,86 @@ assert.equal(stroke, undefined);
 """
     subprocess.run(["node", "--input-type=module"], check=True, timeout=10, text=True,
                    input=prelude + revision["updated"] + checks)
+
+
+def test_next_41_subjects_and_the_two_guided_inputs_stay_frozen():
+    from evaluation.repository_coding.transfer import guidance
+
+    place = REPORTS / "latest"
+    raw = (place / "answers.json").read_bytes()
+    answers = json.loads(raw)
+    grades = json.loads((place / "review.json").read_bytes())
+    selected = guidance.selection()
+    first = json.loads((place / "first.json").read_bytes())
+    after = json.loads((place / "proposals.json").read_bytes())
+    assert grades["answers_sha256"] == sha(raw)
+    assert first["review_sha256"] == after["review_sha256"] == guidance.REVIEW_SHA
+    assert answers["engine_sha256"] == first["engine_sha256"] != after["engine_sha256"]
+    assert answers["totals"] == {"needs_clarification": 41}
+    assert answers["seconds"] == seal.SECONDS
+    assert len(answers["cases"]) == len(grades["cases"]) == 41
+    assert sum(r["eligible"] for r in grades["cases"]) == 11
+    for meta, measured in zip(answers["cases"], grades["cases"], strict=True):
+        assert all(meta[k] == measured[k] for k in ("project", "id", "status"))
+        assert re.fullmatch(r"[0-9a-f]{64}", meta["answer_sha256"])
+        assert "proposed" not in measured
+        assert bool(measured["production"]) == bool(measured["production_rank"])
+    for project, (start, tip, count) in updates.THIRD.items():
+        assert start == updates.RANGES[project][1]
+        series = [r for r in answers["cases"] if r["project"] == project]
+        assert len(series) == count
+        assert [r["parent"] for r in series] + [tip] == [start] + [r["id"] for r in series]
+        cases = [r for r in grades["cases"] if r["project"] == project]
+        assert review.totals(cases) == grades["totals"][project]
+        chosen = [r for r in cases if r["eligible"]][-1]
+        assert selected[project]["id"] == chosen["id"]
+        row, = [r for r in series if r["id"] == chosen["id"]]
+        before = first["results"][project]
+        now = after["results"][project]
+        assert before["status"] == "needs_clarification" and not before["patch_sha256"]
+        assert now["status"] == "proposed" and now["patch_sha256"]
+        assert all(row[k] == before[k] == now[k] for k in ("ticket_sha256", "parent", "corpus_sha256", "files"))
+        plan = Path(guidance.__file__).with_name(guidance.PLANS[project]).read_bytes()
+        assert len(plan) == before["instruction_bytes"] == now["instruction_bytes"] <= 1024
+        assert sha(plan) == before["instruction_sha256"] == now["instruction_sha256"]
+
+
+def test_guided_checks_bind_the_two_frozen_patches_and_controls():
+    from evaluation.repository_coding.transfer import guidance, guidance_checks as checks
+
+    sealed = (guidance.REPORTS / "proposals.json").read_bytes()
+    results = json.loads((guidance.REPORTS / "checks.json").read_bytes())
+    assert results["answers_sha256"] == sha(sealed)
+    assert results["engine_sha256"] == json.loads(sealed)["engine_sha256"]
+    for name, source in json.loads(sealed)["results"].items():
+        trial = results["results"][name]
+        assert trial["patch_sha256"] == source["patch_sha256"]
+        assert trial["repeat"] == "already_satisfied"
+        assert re.fullmatch("[0-9a-f]{64}", trial["production_sha256"])
+
+    sdk = results["results"]["ozma-sdk"]
+    assert [n["type"] for n in sdk["evidence"]] == [
+        "CodeMeteredRead", "CodeInspectionCost", "CodeReadBudget", "CodeBoundedVariant"] * 2
+    assert sdk["extra_sha256"] == sha(checks.CASES.read_bytes())
+    for label, fixed, stayed, failed in (("verification", 6, 8, 0), ("earlier", 0, 25, 1), ("additional", 7, 9, 0)):
+        summary = sdk[label]["checks"]
+        assert (summary["fixed"], summary["preserved"], summary["unresolved"]) == (fixed, stayed, failed)
+        assert sdk[label]["total"] == fixed + stayed + failed
+        assert summary["regressed"] == 0
+    diagnostic = sdk["file_limit"]
+    assert sdk["earlier"]["failed"] == [diagnostic["test"]] == [checks.LARGE]
+    assert diagnostic["control_sha256"] == sha(checks.CONTROL.encode())
+    assert diagnostic["exit_codes"] == {f"{name}_{limit}_mib": code for name in ("parent", "proposal")
+                                        for limit, code in ((8, 1), (32, 0))}
+
+    studio = results["results"]["ozmastudio"]
+    assert studio["extra_sha256"] == sha(checks.POINTER.read_bytes())
+    assert [n["guarded"] for n in studio["evidence"]] == ["0", "3"]
+    assert (studio["unit_pass"], studio["unit_fail"], studio["unit_skipped"]) == (145, 0, 1)
+    assert studio["parent_failed_line"] == 45
+    assert len(studio["webgl"]) == 5 and all(studio["webgl"].values())
+    assert len(studio["proposal"]) == 6 and all(studio["proposal"].values())
+    assert studio["parent"] == dict(studio["proposal"], unchanged=False, noErrors=False)
+    partial = studio["omitted_start"]
+    assert partial["webgl"] == studio["webgl"]
+    assert partial["additional"] == dict(studio["proposal"], noErrors=False)

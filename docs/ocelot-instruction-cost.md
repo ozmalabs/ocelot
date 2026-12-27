@@ -114,3 +114,70 @@ We will defer inspection of reference production code further, until
 both proposed edits and test observations are recorded. The editor
 developer has seen the selected parent code and new checks. This
 measures guided development using those requirements.
+
+## First proposals during development
+
+We postponed opening the implementations and developed both operations
+against the parent files and requirements. With the instructions
+unchanged, `f3d9a1d1` proposed both edits. The [proposal
+digests](../evaluation/reports/ocelot_transfer_20261227/latest/proposals.json)
+are in `986078d8`. The two programs were designed with these tasks in
+mind. Do not count them as two successes in the subject survey.
+
+| Proposal | Supplied bytes | After file selection | Added bytes | Added lines | Removed lines |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SDK | 500 | 516 | 2,254 | 40 | 5 |
+| Studio | 75 | 91 | 341 | 6 | 3 |
+
+The middle column counts the scheduled instructions including a file
+selection directive, with no final newline. The editor discovered both
+files without a path in the request. Added bytes include indentation
+and line endings, excluding diff markers. Generating more bytes than
+the request does not establish a saving in developer time. The editor
+needed new operations and the request writer had already studied the
+code and tests.
+
+The SDK proposal keeps the existing public signature, shares a worker
+between the two methods, charges strict inspection at its actual cost
+and guards two reads in the tail. The model reader comes from a
+different operation. A [renamed thumbnail example](../runners/coding/tests/fixtures/thumbnails.py)
+puts the level first and the size last, uses a different callback and
+returns its cost in position two. In the [executable
+test](../tests/test_repository_bounded.py) the original reader and
+ordinary entry point still work. Six more checks exercise the new
+interface. This is a constructed transfer test.
+
+The Studio proposal records the pointer at the original capture and
+blocks a second start. Moves, release and cancellation require the
+recorded identifier. It shares the existing cancellation handler with
+loss of capture. [A palette example](../runners/coding/tests/pointer.rs)
+also combines this instruction with field restoration in both orders.
+
+## Checks before seeing the implementations
+
+Both [first proposals](../evaluation/reports/ocelot_transfer_20261227/latest/checks.json)
+applied to their parents. Repeating the instruction in each resulting
+tree returned `already_satisfied` without another patch. We checked
+the proposed production files in isolation. Neither proposal supplied
+the tests or the rest of the commit.
+
+* SDK fixed six new cases and preserved eight layout tests. Seven of
+  the [eight additional cases](../evaluation/repository_coding/transfer/append_cases.py)
+  failed on the parent and passed on the proposal. The eighth checks
+  the ordinary signature. Of 18 other historical tests, 17 passed on
+  both. That gives 39 of 40 distinct tests on the proposal. The
+  runner repeats the eight layout tests with each suite.
+* The one exception, `AppendEstimates.test_boundaries_and_repeated_source`,
+  failed on both with the standard 8 MiB file size limit. Running it
+  separately with only the file size limit raised to 32 MiB passed on
+  both. The normal verification limit is unchanged.
+* Studio failed the desktop camera assertion on line 45 on the parent.
+  The proposal passed all five Firefox checks using software WebGL,
+  including desktop and mobile, and 145 Node tests with one skip.
+  All six [additional observations](../evaluation/repository_coding/transfer/pointer_effects.mjs)
+  passed. Removing just the guard on a second start still passed the
+  five browser checks but caused a page error in the additional run.
+* Two attempts at the combined replay timed out during navigation and
+  an unrelated UI click while the migration suite was busy. We paused
+  the two migration workers for the successful replay, then resumed
+  them. The editor, assertions and browser timeouts stayed the same.
