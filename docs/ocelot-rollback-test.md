@@ -66,14 +66,18 @@ flowchart TD
 
 ## Results
 
-The [704-byte instruction](../evaluation/repository_coding/transfer/rollback.json)
-includes a comment correction. The test step alone takes 486 bytes
-after conversion from JSON and generates the same test. The prior
-editor at `c10f2b9c` declined the combined request. With the new
-editor the full plan added one test method and changed one line of
-prose. Repeating it required no further edits. The comparison applied
+The [plan](../evaluation/repository_coding/transfer/rollback.json)
+takes 704 bytes after conversion from JSON to instructions, including
+a comment correction. The test step alone takes 486 bytes and
+generates the same test. The editor at `c10f2b9c` declined the
+combined request. The new editor added one test method and changed
+one line of prose. Repeating the plan required no further edits.
+The comparison applied
 both patches to temporary files, checked the resulting bytes, then
 compared Python syntax before and after removing the added method.
+Both plans [replayed after restart](../evaluation/repository_coding/transfer/README.md#replay-each-plan-on-two-files)
+with only the two parent files. In the test-only result, the production
+entry in `revisions` has equal hashes and no `updated` content.
 
 The [recorded results](../evaluation/reports/ocelot_transfer_20261227/worked/rollback.json)
 hold the implementation constant across the three test conditions.

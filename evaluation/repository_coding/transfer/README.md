@@ -884,3 +884,52 @@ same subject, `--repair`, `--python-root python`, `--trial-budget 2` and
 the later commit for `--tests-at`. The [saved controls](../../reports/ocelot_transfer_20261227/worked/nine-tests.json)
 include the test paths, commit IDs and both outcomes. Trial identifiers
 can differ across runs.
+
+### Replay each plan on two files
+
+Run this from Ocelot with the merged editor. It saves each proposal from
+the full repository, starts another process and gives it just the two
+original files. Each replay must reproduce the recorded diff. The test
+plan reads both files but changes only the test.
+
+```python
+import json
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from domains.repository_checks import sha
+from evaluation.repository_coding.transfer import rollback, updates
+
+repo = Path("../ozma-sdk")
+row, _ = rollback.selection()
+ticket = updates.subject(repo, row["id"])
+plan = json.loads(rollback.PLAN.read_bytes())
+expected = json.loads(Path("evaluation/reports/ocelot_transfer_20261227/worked/rollback.json").read_bytes())
+
+def preview(*args):
+    command = [sys.executable, "-m", "scripts.ocelot_code", "--json", *args]
+    return json.loads(subprocess.check_output(command))
+
+with TemporaryDirectory() as tmp:
+    root = Path(tmp) / "parent"
+    paths = row["tests"] + row["source"]
+    for path in paths:
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(subprocess.check_output(["git", "-C", repo, "show", row["parent"] + ":" + path]))
+    files = [arg for path in paths for arg in ("--file", path)]
+    test = Path(tmp) / "test.json"
+    test.write_text(json.dumps({**plan, "steps": plan["steps"][-1:]}))
+    for spec, report, changed in [(rollback.PLAN, expected, paths), (test, expected["test_only"], row["tests"])]:
+        saved = Path(tmp) / (spec.name + ".session")
+        first = preview("--root", repo, "--revision", row["parent"], "--ticket", ticket,
+                        "--plan", spec, "--save-session", saved)
+        second = preview("--root", root, *files, "--load-session", saved,
+                         "--replay", str(first["request_id"]))
+        assert first["patch"] == second["patch"]
+        assert sha(second["patch"].encode()) == report["patch_sha256"]
+        assert sorted(r["path"] for r in second["revisions"] if "updated" in r) == sorted(changed)
+        print(spec.name, changed)
+```

@@ -1,0 +1,297 @@
+{
+  "checks": {
+    "changed_rust_files_formatted": 72,
+    "coding_clippy": true,
+    "coding_debug": 280,
+    "coding_python": 1058,
+    "coding_release": 280,
+    "dependency_warnings": 53,
+    "review_python": 153
+  },
+  "coding_installations_agree": true,
+  "commit": "66f254448408d914783a5ac28ae1b73f510afaea",
+  "conversation_installations_agree": true,
+  "engine": {
+    "binary_sha256": "2192ef92887fe446f66f48023563130c423a18c5477c07a98dfc4bfafcf4f8b1",
+    "source_sha256": "4466b182175b2411a9477d00c0f9e6ce7c2a93afd37bc8f6fbbeacb969c54b25"
+  },
+  "inventory": {
+    "deployment": {
+      "commands": 18,
+      "timers": 10,
+      "unresolved": 0
+    },
+    "execution": {
+      "entered": 169,
+      "overlap_with_possible_paths": {
+        "agent_and_api": {
+          "entered_during_tests": 148,
+          "reachable": 336
+        },
+        "coding_cli": {
+          "entered_during_tests": 142,
+          "reachable": 308
+        },
+        "evaluation": {
+          "entered_during_tests": 159,
+          "reachable": 384
+        },
+        "seed_generator": {
+          "entered_during_tests": 147,
+          "reachable": 315
+        },
+        "service_entry": {
+          "entered_during_tests": 148,
+          "reachable": 341
+        },
+        "standalone": {
+          "entered_during_tests": 143,
+          "reachable": 326
+        },
+        "tool_or_scenario": {
+          "entered_during_tests": 169,
+          "reachable": 858
+        },
+        "verification": {
+          "entered_during_tests": 169,
+          "reachable": 751
+        }
+      },
+      "successful_runs": {
+        "editor": {
+          "commit": "66f254448408d914783a5ac28ae1b73f510afaea",
+          "entered": 134,
+          "start_commit": "66f254448408d914783a5ac28ae1b73f510afaea",
+          "suites": [
+            "tests/test_code_growth_migrated.py",
+            "tests/test_code_reading_migrated.py",
+            "tests/test_code_semantics_migrated.py",
+            "tests/test_code_synthesis_baseline_migrated.py",
+            "tests/test_code_writing_cortex_migrated.py",
+            "tests/test_code_writing_migrated.py",
+            "tests/test_engine_provenance_migrated.py",
+            "tests/test_faculty_autogenesis_migrated.py",
+            "tests/test_ir_edit_migrated.py",
+            "tests/test_ozagia_adapter_migrated.py",
+            "tests/test_prog_constructions_migrated.py",
+            "tests/test_prog_ir_migrated.py",
+            "tests/test_prog_read_gap_migrated.py",
+            "tests/test_prog_read_python_migrated.py",
+            "tests/test_prog_read_rust_lua_migrated.py",
+            "tests/test_prog_read_selfimprove_migrated.py",
+            "tests/test_prog_synthesis_selfimprove_migrated.py",
+            "tests/test_program_self_modification_migrated.py",
+            "tests/test_program_synthesis_grounding_migrated.py",
+            "tests/test_program_synthesis_migrated.py",
+            "tests/test_qwen_program_replay_migrated.py",
+            "tests/test_render_python_migrated.py",
+            "tests/test_render_rust_lua_migrated.py",
+            "tests/test_repository_boundaries.py",
+            "tests/test_repository_bounded.py",
+            "tests/test_repository_coding.py",
+            "tests/test_repository_coding_reports.py",
+            "tests/test_repository_examples.py",
+            "tests/test_repository_history.py",
+            "tests/test_repository_methods.py",
+            "tests/test_repository_pytest.py",
+            "tests/test_repository_records.py",
+            "tests/test_repository_repair.py",
+            "tests/test_repository_repair_records.py",
+            "tests/test_repository_repair_study.py",
+            "tests/test_repository_repair_transfer.py",
+            "tests/test_repository_rollback.py",
+            "tests/test_repository_suite.py",
+            "tests/test_repository_summary.py",
+            "tests/test_repository_transfer.py",
+            "tests/test_repository_updates.py",
+            "tests/test_repository_verification.py",
+            "tests/test_repository_worked.py",
+            "tests/test_self_change_reasoning_migrated.py",
+            "tests/test_synth_enumerate_migrated.py",
+            "tests/test_verified_coding_lesson.py"
+          ]
+        },
+        "review": {
+          "commit": "66f254448408d914783a5ac28ae1b73f510afaea",
+          "entered": 115,
+          "start_commit": "66f254448408d914783a5ac28ae1b73f510afaea",
+          "suites": [
+            "tests/test_boot_utilisation.py",
+            "tests/test_ocelot_utilisation_audit.py",
+            "tests/test_ocelot_utilisation_records.py",
+            "tests/test_profile_readers.py",
+            "tests/test_seed_installation.py",
+            "tests/test_teacher_construction_candidate_replay.py"
+          ]
+        }
+      }
+    },
+    "linked_areas_without_matching_rules": [],
+    "path_list_sha256": "ed873ffea12f8e76d0d3ba104b9340e62d34f1335c0ff430a5e4ad9aa67074ad",
+    "python": {
+      "archive_fixture_or_draft": 113,
+      "missing_agent_entries": [],
+      "no_static_path": [
+        "domains/enigma.py"
+      ],
+      "parse_errors": [],
+      "parsed": 8825,
+      "python_files": 8940,
+      "runtime_modules": 932,
+      "superseded_analyzers": {
+        "scripts/analyze_photon_retinal_join_order_v1.py": {
+          "parse_error": [
+            "IndentationError",
+            43
+          ],
+          "replacement": "scripts/analyze_photon_retinal_join_order_v1_1.py"
+        },
+        "scripts/analyze_substrate_live_describe_scene_operation_work_v2_7_locked_source.py": {
+          "parse_error": [
+            "IndentationError",
+            19
+          ],
+          "replacement": "scripts/analyze_substrate_live_describe_scene_operation_work_v2_7.py"
+        }
+      },
+      "test_only": 60
+    },
+    "rust": {
+      "runners/coding": {
+        "declared_path": 106,
+        "entry_files": 17,
+        "no_declaration_path": [],
+        "package": "ocelot-code",
+        "sources": 106
+      },
+      "runners/dsl": {
+        "declared_path": 143,
+        "entry_files": 39,
+        "no_declaration_path": [
+          "runners/dsl/runners/dsl/examples/term_arena_growth_probe.rs"
+        ],
+        "package": "substrate-rs",
+        "sources": 144
+      },
+      "runners/ozma": {
+        "declared_path": 1,
+        "entry_files": 1,
+        "no_declaration_path": [],
+        "package": "ocelot-ozma",
+        "sources": 1
+      },
+      "runners/rust": {
+        "declared_path": 1,
+        "entry_files": 1,
+        "no_declaration_path": [],
+        "package": "recognise_frame",
+        "sources": 1
+      },
+      "runners/wasm": {
+        "declared_path": 1,
+        "entry_files": 1,
+        "no_declaration_path": [],
+        "package": "substrate-wasm",
+        "sources": 1
+      }
+    },
+    "tracked_files": 22554
+  },
+  "profiles": {
+    "after_coding_readers": {
+      "installed": 18,
+      "passed": true,
+      "probe": "coding",
+      "processed_slots": 113,
+      "progressing_slots": 12,
+      "rule_slots": 113,
+      "selected": 18,
+      "unattributed_slots": 0,
+      "verified": 3
+    },
+    "after_readers": {
+      "installed": 111,
+      "passed": true,
+      "probe": "greeting",
+      "processed_slots": 711,
+      "progressing_slots": 13,
+      "rule_slots": 711,
+      "selected": 111,
+      "unattributed_slots": 0
+    },
+    "bulk": {
+      "installed": 774,
+      "passed": true,
+      "probe": null,
+      "processed_slots": null,
+      "progressing_slots": null,
+      "rule_slots": 3011,
+      "selected": 774,
+      "unattributed_slots": 0
+    },
+    "chat": {
+      "installed": 33,
+      "passed": true,
+      "probe": "greeting",
+      "processed_slots": 260,
+      "progressing_slots": 12,
+      "rule_slots": 260,
+      "selected": 33,
+      "unattributed_slots": 0
+    },
+    "coding": {
+      "installed": 18,
+      "passed": true,
+      "probe": "coding",
+      "processed_slots": 113,
+      "progressing_slots": 12,
+      "rule_slots": 113,
+      "selected": 18,
+      "unattributed_slots": 0,
+      "verified": 3
+    },
+    "cognition": {
+      "installed": 109,
+      "passed": true,
+      "probe": "one_goal_request",
+      "processed_slots": 940,
+      "progressing_slots": 4,
+      "rule_slots": 940,
+      "selected": 109,
+      "unattributed_slots": 0
+    },
+    "conversation": {
+      "installed": 111,
+      "passed": true,
+      "probe": "greeting",
+      "processed_slots": 711,
+      "progressing_slots": 13,
+      "rule_slots": 711,
+      "selected": 111,
+      "unattributed_slots": 0
+    },
+    "core": {
+      "installed": 16,
+      "passed": true,
+      "probe": "one_goal_request",
+      "processed_slots": 115,
+      "progressing_slots": 2,
+      "rule_slots": 115,
+      "selected": 16,
+      "unattributed_slots": 0
+    },
+    "extended_conversation": {
+      "installed": 111,
+      "passed": true,
+      "probe": "greeting",
+      "processed_slots": 711,
+      "progressing_slots": 13,
+      "rule_slots": 711,
+      "selected": 111,
+      "unattributed_slots": 0
+    }
+  },
+  "python": "3.14.10",
+  "schema": "ocelot.coding_integration.v1",
+  "tracked_changes": false
+}

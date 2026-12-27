@@ -3,9 +3,9 @@
 27 December 2026. The [latest SDK review](ocelot-working-example.md#a-later-sdk-sample)
 selected `d8e6a3f4` at parent `7421a910`. The subject found the right
 module first and produced no edit. Its change spans 45 added and
-removed lines in the production module. We have read the parent and
-the four new test methods. Keep the production diff closed until the
-guided proposal and behavioral checks are recorded.
+removed lines in the production module. We read the parent and
+the four new test methods, then recorded the guided proposal and
+behavioral checks before opening the production diff.
 
 ## Plan
 

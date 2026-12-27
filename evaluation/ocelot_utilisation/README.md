@@ -16,6 +16,10 @@ against a project.
 | [Repository search](repository_search.json) | Eleven earlier subjects, instructions, answers to saved clarifications and recovery of previous proposals. This comparison uses patch identity. |
 | [Status argument repair](status_repair.json) | Two injected omissions, instrumented local browser observations and the unchanged project test before and after each change. |
 
+The [later integration review](../../docs/ocelot-integration-review.md)
+uses the same two sets of tests below and reports the results separately
+from the historical sample.
+
 ## Repeating the checks
 
 Use an isolated checkout, the matching Rust toolchain and Python 3.12 or

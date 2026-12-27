@@ -24,6 +24,11 @@ invoking its optional backend.
 
 ### How much was exercised
 
+The [December 27 recheck](ocelot-integration-review.md) repeats the
+nine profiles, scans the merged editor and traces two selected test
+runs. Use the larger historical sample below for the wider set of
+entry points.
+
 The [inventory](../evaluation/ocelot_utilisation/inventory.json) classifies
 22,265 tracked files. All 18 configured service commands and ten timers
 resolved. The Python scanner parsed 8,737 files. It excluded 110 archive,

@@ -1,0 +1,134 @@
+# Coding and component checks on the merged editor
+
+27 December 2026. **Use Ocelot with review.** The merged editor can
+[derive two fields from failing checks](ocelot-loop-summary.md#recovery-results)
+and [write a regression test from a sibling fixture](ocelot-rollback-test.md#results).
+Both are development examples. On the [independent library tasks](ocelot-coding-transfer.md#results-on-the-next-ten),
+neither frozen editor earned credit on any of the ten tickets, even
+with public checks. We have no measurements of time saved by developers.
+
+## What passed at `66f25444`
+
+The [integration record](../evaluation/reports/ocelot_transfer_20261227/integration.json)
+pins the merged code, native engine and test selections. Later edits to
+this review and the reports are outside that inventory.
+
+| Check | Outcome |
+| --- | --- |
+| Rust editor | 280 tests passed in debug and the same 280 passed in release |
+| Coding, synthesis, replay and adapters | 1,058 Python tests passed |
+| Boot, readers, installation and audit | 153 Python tests passed with two warnings |
+| Fresh profiles | Nine passed, including installation after loading the readers |
+| Changed Rust files | All 72 passed formatting checks |
+| Clippy | Passed on `ocelot-code` with warnings denied. The `substrate-rs` dependency emitted 53 warnings. |
+
+The [component commands](../evaluation/ocelot_utilisation/README.md#repeating-the-checks)
+reproduce the two Python runs and profile checks. For release and Clippy,
+run the following from the same clean checkout.
+
+```bash
+cargo test --locked --manifest-path runners/coding/Cargo.toml --release
+cargo clippy --locked --manifest-path runners/coding/Cargo.toml --all-targets -- -D warnings
+```
+
+The [working edit](ocelot-working-example.md), [loop summary](ocelot-loop-summary.md)
+and [rollback](ocelot-rollback-test.md) comparisons reproduced the recorded
+outcomes on the merged editor. In the last case we also saved each plan,
+restarted the command, then supplied just the original production and
+test files. Both the full and test-only patch matched their respective
+[recorded hashes](../evaluation/reports/ocelot_transfer_20261227/worked/rollback.json).
+With the upstream tests as evidence for repair, all 15 methods already
+passed on the parent. The editor tried zero changes with either observer.
+
+## What ran
+
+A fresh inventory covered 22,554 tracked files. The scanner parsed 8,825
+Python files, set aside 113 fixtures, archives and drafts, and identified
+two superseded scripts with syntax errors. It found a declaration path for
+all 106 Rust editor sources and 143 of 144 engine sources. All 18 service
+commands and ten timers resolved. We did not start those services.
+
+| Python paths from | Runtime modules reachable | Also entered during either test run |
+| --- | ---: | ---: |
+| Agent and API | 336 | 148 |
+| Coding command | 308 | 142 |
+| Service launchers | 341 | 148 |
+| All runtime libraries | 932 | 169 |
+
+Counts overlap. The trace measures a Python function call inside pytest.
+It misses subprocesses and native execution and cannot say which entry
+point caused a particular call. Use the [earlier 141 runs](ocelot-utilisation-review.md#how-much-was-exercised)
+for broader historical coverage. Sixty libraries still have only a test
+path. One library has no static path and the second copy of the arena
+probe remains outside the engine crate. The record lists the files.
+
+All nine loads attributed every rule slot to a provider. Eight profiles
+also ran an activity probe. The bulk load checked installation only.
+The coding probe processed 113 slots, made progress in 12 and verified
+three held-out inputs, both before and after loading readers. The installation
+sets agreed for each of the coding and conversation pairs. A matching
+rule and a resolved service command alone cannot demonstrate useful
+behavior in production.
+
+## Wider migration run
+
+The [migration record](../evaluation/reports/ocelot_transfer_20261227/migration.json)
+covers an earlier integration point after the [tied-choice fix](ocelot-utilisation-review.md#does-a-tied-choice-settle).
+The wider suite **still fails**. We selected `tests/ -k migrated` with
+`--require-current-engine` at `11e3489a` and verified that all selected
+IDs ran at `3c6f9ee6`. That run had 11,842 cases in 786 modules.
+
+| Outcome | Count | Repeated on the starting revision `705a0960` |
+| --- | ---: | --- |
+| Passed | 10,834 | Outside the recheck |
+| Skipped | 343 | Outside the recheck |
+| Failed | 366 | All 366 failed |
+| Error | 299 | All 299 errored |
+
+We compared every failure and error by pytest ID. Exact status agreement
+does not establish a common cause. After normalizing temporary paths,
+addresses, whitespace and displayed set order, 655 messages matched.
+Ten differed. They include timings, nested test summaries, truncated
+assertions and dictionary order. One lexical test saw different imports
+depending on the preceding tests. In isolation both checkouts reported
+792 extra entries in that assertion.
+
+Messages mentioned missing files in 84 failures and 262 errors. Three
+errors mentioned network access. These are counts of text matches.
+The report preserves the remaining assertions and other outcomes by
+category and gives counts for all 140 affected modules.
+
+We collected again at `66f25444`. All prior IDs were present. The 11
+additions were checks on new test files in the
+[provenance module](../tests/test_provenance_endpoint_guard_migrated.py).
+All 1,564 cases in that module passed. We reran the coding and component
+groups above. **We did not repeat all 11,853 migration cases at this
+revision.** The totals in the table belong to the earlier run.
+
+### How to repeat the comparison
+
+Use disposable Git worktrees, local dependencies and a matching native
+build. Give each group a fresh home and temporary storage. Disable
+network access, seed persistence, live state and language model calls.
+Use the environment from the [component commands](../evaluation/ocelot_utilisation/README.md#repeating-the-checks)
+and append `$PWD/scripts` to `PYTHONPATH`. Collect once in file order.
+
+```bash
+python -m pytest --require-current-engine --collect-only -q tests/ -k migrated
+```
+
+Group successive whole modules, starting another group before a tenth
+module or when adding one would exceed 145 cases. Keep larger modules
+intact. Give `test_no_assistance_gate_migrated.py` and
+`test_comprehension_self_optimisation_migrated.py` their own groups.
+Run pytest with the same filter, `--continue-on-collection-errors`,
+`--tb=short` and separate JUnit output.
+Check the IDs against the selection before comparing counts. This gave
+104 groups and 76 groups with failures or errors. Repeat only those
+failing and error IDs on the starting revision in the same groups.
+
+For the report digests, remove checkout prefixes in parameter paths.
+Hash a sorted list of IDs for each selection and a mapping from ID to
+`.`, `s`, `F` or `E` for each outcome set. Use SHA-256 on UTF-8 JSON
+with sorted keys, literal Unicode, no whitespace between tokens and
+no trailing newline. The baseline mapping contains just the 665 rechecks.

@@ -898,8 +898,10 @@ python -m scripts.ocelot_code --root ../ozma-sdk \
 
 To request only the test, remove the first string from `steps` in
 a copy of the plan. Discovery follows the import and checks the
-method signatures even if the implementation stays unchanged. Review
-the diff before running the test. This command previews the change.
+method signatures even if the implementation stays unchanged. You can
+[replay either plan](../evaluation/repository_coding/transfer/README.md#replay-each-plan-on-two-files)
+from a saved session. Review the diff before running the test. The
+command previews the change.
 
 The `rollback` object names a sibling in `from`, extra arguments for
 the seed write in `seed`, and arguments for another write in `stage`.
@@ -2061,6 +2063,11 @@ The new Python functions passed the same checks. The additional inputs
 are development diagnostics outside the fixed counts.
 
 ### Wider regression checks
+
+The [integration review](ocelot-integration-review.md) covers the
+merged editor and a separate run of 11,842 migration checks. All
+665 failures and errors in that run also failed or errored at the
+starting revision. The selected coding checks passed.
 
 The [19-module comparison](../evaluation/reports/ocelot_coding_regressions_20261226.json)
 records the separate synthesis regression sweep at `d920dbe3` and
