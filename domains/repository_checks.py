@@ -1,6 +1,7 @@
 """I/O for opt-in, trusted local checks of Python source snapshots on Linux."""
 
 from contextlib import contextmanager
+from functools import partial
 import hashlib
 import json
 import keyword
@@ -216,8 +217,9 @@ def unittest_checks(sources, methods, *, test_files=(), controls=()):
         yield UnittestChecks(sources, methods, Path(folder), test_files=test_files, controls=controls)
 
 
-def verify_proposal(world, request_id, answer, sources, methods, *, test_files=(), python_root="."):
-    """Observe both sides of a reviewed change. The native graph compares them."""
+def verify_proposal(world, request_id, answer, sources, methods=(), *, test_files=(), python_root=".",
+                    examples=None):
+    """Observe a reviewed change with either unittest methods or labelled examples."""
     from .repository_coding import reviewed_revisions
 
     updates = reviewed_revisions(world, request_id, answer, sources)
@@ -229,17 +231,29 @@ def verify_proposal(world, request_id, answer, sources, methods, *, test_files=(
         raise ValueError("all proposed revisions must be Python files within the import root")
     before = {k[len(prefix):]: v for k, v in sources.items() if k.startswith(prefix) and k.endswith(".py")}
     edits = {k[len(prefix):]: v for k, v in updates.items()}
-    # Load attachments once. A change to a file on the host between runs
-    # cannot turn a different test into proof of a fix.
-    extras = _test_files(before, methods, test_files)
-    before.update(extras)
+    # Pin inputs once for both disposable runs. Verification never
+    # passes additional labels back to the editor.
+    if examples is not None:
+        from .repository_examples import encoded, example_checks, validate
+
+        if methods or test_files:
+            raise ValueError("verify with either Python test methods or labelled examples")
+        validate(examples, before)
+        labels = json.loads(encoded({"function": examples["function"], "examples": examples["examples"]}))
+        extras = {}
+        checks = partial(example_checks, contract=labels)
+    else:
+        methods = tuple(methods)
+        extras = _test_files(before, methods, test_files)
+        before.update(extras)
+        checks = partial(unittest_checks, methods=methods)
 
     def measure(files, revisions):
-        with unittest_checks(files, methods) as observer:
+        with checks(files) as observer:
             if edits.keys() & set(observer.protected):
                 raise ValueError("a selected check module is part of the proposed edit")
             result = observer.measure()
-            if "invalid" in result or sorted(result["passed"] + result["failed"]) != sorted(methods):
+            if "invalid" in result or sorted(result["passed"] + result["failed"]) != sorted(observer.names):
                 raise ValueError("incomplete verification")
             identity = [answer["corpus_sha256"], prefix, corpus_id(extras), observer.suite_sha256]
             return {"suite_sha256": sha(json.dumps(identity).encode()),

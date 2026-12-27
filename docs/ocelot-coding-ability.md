@@ -1004,10 +1004,40 @@ regression or incomplete fix is recorded and returns exit code 2.
   dependencies or custom test runners. A stored result only establishes
   the measured behavior of the supplied suite.
 
+#### Verify a reviewed proposal with examples
+
+For an ordinary Python function you can review the same proposal using
+new [labelled examples](#ask-about-an-input-that-distinguishes-two-repairs).
+Start from the original checkpoint. Choose inputs independently of the
+search and give the expected results yourself.
+
+```bash
+cat > "$review/order-checks.json" <<'JSON'
+{"function":"orders.eligible","examples":[
+  {"args":[10,10],"expected":true},
+  {"args":[0,10],"expected":true},
+  {"args":[12,10],"expected":false}]}
+JSON
+python scripts/ocelot_code.py --root "$lab" --load-session "$review/before" \
+  --record-checks "$id" --proposal-json "$review/proposal.json" \
+  --verify-examples "$review/order-checks.json" \
+  --save-session "$review/example-checked" > "$review/example-result.json"
+python -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["status"], r["fixed"], r["preserved"])' "$review/example-result.json"
+```
+
+Expect `improved`, a fix for `example_0` and two preserved passes. The
+verifier runs labelled cases in order on both snapshots. It ignores
+unlabelled `questions` and `nearby`. Choose one verification format per
+run. To add another comparison, load the last checked session, use
+the same reviewed proposal and save a new checkpoint. Repeated search
+examples only measure repeatability.
+
 ### Try a verified expression on another function
 
 Use the checked request above as one additional candidate. This example
 has renamed arguments and a fresh set of checks on a new repository.
+Either verified checkpoint works. Use `"$review/example-checked"` in
+place of `"$review/checked"` if you ran the JSON checks.
 
 ```bash
 next_repo=$(mktemp -d)

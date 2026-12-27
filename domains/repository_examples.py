@@ -66,6 +66,7 @@ class ExampleChecks(SnapshotChecks):
         validate(contract, sources)
         data = encoded(contract)
         self._contract = data
+        self.names = [f"example_{i}" for i in range(len(contract["examples"]))]
         self.stage(folder, sources)
         self.example_runner = folder / "examples.py"
         self.example_runner.write_bytes(RUNNER.with_name("ocelot_examples.py").read_bytes())
@@ -82,6 +83,12 @@ class ExampleChecks(SnapshotChecks):
         return dict(function=cfg["function"], known=[v["args"] for v in cfg["examples"]],
                     known_sha256=sha(encoded(cfg["examples"])), questions=cfg.get("questions", []),
                     nearby=cfg.get("nearby", False))
+
+    def measure(self):
+        """Run only the labelled cases on a reviewed snapshot."""
+        cfg = self.contract
+        return self._execute({"function": cfg["function"], "examples": cfg["examples"]},
+                             None, trace=False)
 
     def observe(self, probe, revision):
         cfg = self.contract
@@ -100,11 +107,14 @@ class ExampleChecks(SnapshotChecks):
             raise ValueError("unexpected question inputs")
         else:
             values["examples"] = cfg["examples"]
+        return self._execute(values, revision, trace=revision is None)
+
+    def _execute(self, values, revision, *, trace):
         payload = self.folder / "inputs.json"
         payload.write_bytes(encoded(values))
         command = [*self.command(revision), "--ro-bind", str(self.runner), "/check.py",
                    "--ro-bind", str(self.example_runner), "/examples.py", "--ro-bind", str(payload), "/inputs.json",
-                   "/usr/bin/python3", "-IBS", "/examples.py", "trace" if revision is None else "run"]
+                   "/usr/bin/python3", "-IBS", "/examples.py", "trace" if trace else "run"]
         return self.guest(command, revision)
 
 

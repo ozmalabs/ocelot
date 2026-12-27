@@ -167,6 +167,43 @@ def test_cli_transfer_through_two_restarts_requires_a_verified_request(tmp_path,
             attempt(restored, result["request_id"])
 
 
+def test_cli_labelled_review_permits_reuse_until_a_later_counterexample(tmp_path, capsys):
+    from substrate.world_adapter import WorldAdapter
+
+    repo = tmp_path / "source"
+    repo.mkdir()
+    (repo / "pages.py").write_text(ORIGINAL["pages.py"])
+    for args in (["init", "-q"], ["add", "pages.py"], ["-c", "user.name=Fixture",
+                 "-c", "user.email=fixture@example.org", "-c", "commit.gpgsign=false", "commit", "-qm", "pages"]):
+        subprocess.run(["git", "-C", repo, *args], check=True)
+    before, checked, blocked = (tmp_path / name for name in ("before", "checked", "blocked"))
+    root = ["--root", str(repo)]
+    assert cli.main([*root, "--ticket", TICKET, "--repair", "--save-session", str(before), "--json"]) == 0
+    proposal = tmp_path / "proposal.json"
+    proposal.write_text(capsys.readouterr().out)
+    result = json.loads(proposal.read_bytes())
+    request = result["request_id"]
+    spec = tmp_path / "review.json"
+    labels = [{"args": [8, 3], "expected": 3}, {"args": [6, 3], "expected": 2}]
+    review = ["--record-checks", str(request), "--proposal-json", str(proposal), "--verify-examples", str(spec)]
+    (repo / "pages.py").write_text("raise AssertionError('uncommitted')\n")
+    spec.write_text(json.dumps({"function": "pages.pages", "examples": labels}))
+    assert cli.main([*root, *review, "--load-session", str(before), "--save-session", str(checked)]) == 0
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt["status"] == "improved" and receipt["commit"] == result["commit"]
+    assert receipt["fixed"] == ["example_0"] and receipt["preserved"] == 1
+    with closing(WorldAdapter.load(checked)) as restored:
+        assert prior(attempt(restored, request))
+    labels.append({"args": [7, 3], "expected": 2})
+    spec.write_text(json.dumps({"function": "pages.pages", "examples": labels}))
+    assert cli.main([*root, *review, "--load-session", str(checked), "--save-session", str(blocked)]) == 2
+    receipt = json.loads(capsys.readouterr().out)
+    assert receipt["status"] == "regressed" and receipt["regressed"] == ["example_2"]
+    with closing(WorldAdapter.load(blocked)) as restored:
+        with pytest.raises(ValueError, match="conflicting"):
+            attempt(restored, request)
+
+
 def test_saved_types_and_guards_survive_a_restart_without_moving_the_prologue(tmp_path):
     from substrate.world_adapter import WorldAdapter
 

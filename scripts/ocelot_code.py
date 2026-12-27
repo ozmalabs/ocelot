@@ -134,6 +134,22 @@ def _publish_session(world, destination: Path, root: Path):
         os.link(saved, parent / destination.name)
 
 
+def _load_examples(path):
+    if not path.is_file() or path.is_symlink():
+        raise ValueError("supply a regular trusted example file")
+    with path.open("rb") as stream:
+        raw = stream.read(65537)
+    if len(raw) > 65536:
+        raise ValueError("example file exceeds 64 KiB")
+    try:
+        contract = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
+    except RecursionError as exc:
+        raise ValueError("example file is too deeply nested") from exc
+    if not isinstance(contract, dict):
+        raise ValueError("expected a JSON object with a function and examples")
+    return contract
+
+
 def _repair(args, sources, agent=None):
     def run(**kwargs):
         if args.repair_from is not None:
@@ -146,17 +162,7 @@ def _repair(args, sources, agent=None):
     if args.repair_examples:
         from domains.repository_examples import example_checks
 
-        if not args.repair_examples.is_file() or args.repair_examples.is_symlink():
-            raise ValueError("supply a regular trusted example file")
-        with args.repair_examples.open("rb") as stream:
-            raw = stream.read(65537)
-        if len(raw) > 65536:
-            raise ValueError("example file exceeds 64 KiB")
-        try:
-            contract = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
-        except RecursionError as exc:
-            raise ValueError("example file is too deeply nested") from exc
-        with example_checks(sources, contract) as checks:
+        with example_checks(sources, _load_examples(args.repair_examples)) as checks:
             return run(checks=checks, budget=args.trial_budget or 32)
     if not args.repair_test:
         return run()
@@ -183,7 +189,8 @@ def _verify(args, agent):
     revision, sources, _ = read_commit(args.root, commit, args.files, include_html=True)
     if revision != commit:
         raise ValueError("could not resolve the original Git commit")
-    result = verify_proposal(agent, args.record_checks, answer, sources, args.verify_test,
+    result = verify_proposal(agent, args.record_checks, answer, sources, args.verify_test or (),
+                             examples=_load_examples(args.verify_examples) if args.verify_examples else None,
                              test_files=args.verify_test_file, python_root=args.python_root or ".")
     return {**result, "commit": commit}
 
@@ -317,8 +324,11 @@ def main(argv=None):
     action.add_argument("--record-checks", type=int, metavar="ID", help="compare reported checks for a proposal")
     parser.add_argument("--observations", type=Path, help="JSON parent and candidate results for --record-checks")
     parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
-    parser.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
-                        help="run a trusted unittest after reviewing a saved proposal (repeatable, Linux only)")
+    verification = parser.add_mutually_exclusive_group()
+    verification.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
+                              help="run a trusted unittest after reviewing a saved proposal (repeatable, Linux only)")
+    verification.add_argument("--verify-examples", type=Path, metavar="PATH",
+                              help="check a reviewed proposal with trusted labelled JSON examples (Linux only)")
     parser.add_argument("--verify-test-file", action="append", type=Path, default=[], metavar="PATH",
                         help="load this trusted .py file for selected verification methods (repeatable)")
     parser.add_argument("--python-root", help="import from this relative directory when verifying a saved proposal")
@@ -386,10 +396,12 @@ def main(argv=None):
         parser.error("--prepend needs --clarify and keeps the previous lesson selection")
     if args.revision is not None and not search:
         parser.error("--revision needs --ticket or --clarify")
+    if args.verify_test_file and not args.verify_test:
+        parser.error("--verify-test-file needs at least one --verify-test")
     if args.proposal_json is not None:
-        if args.record_checks is None or not args.verify_test or args.observations is not None:
-            parser.error("--proposal-json needs --record-checks and --verify-test without --observations")
-    elif args.verify_test or args.verify_test_file or args.python_root is not None:
+        if args.record_checks is None or not (args.verify_test or args.verify_examples) or args.observations is not None:
+            parser.error("--proposal-json needs --record-checks and either --verify-test or --verify-examples")
+    elif args.verify_test or args.verify_examples or args.python_root is not None:
         parser.error("local verification needs --proposal-json")
     elif (args.observations is not None) != (args.record_checks is not None):
         parser.error("use --record-checks with --observations or a reviewed --proposal-json")
