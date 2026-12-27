@@ -435,6 +435,15 @@ pub(super) fn repeat(
             sites.len()
         ));
     }
+    if count.is_none() && !edits.is_empty() {
+        if let Some(reason) = scope::confirm(old, new) {
+            return Err(format!(
+                "{reason}. Check lines {} and add 'at {} matches' only if all are intended",
+                sites.join(", "),
+                sites.len()
+            ));
+        }
+    }
     graph.operands(&sha(&outputs), None)?;
     graph.observe(
         "CodeWorkedLine",

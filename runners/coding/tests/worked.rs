@@ -429,3 +429,62 @@ fn reject_ambiguous_examples_instead_of_guessing_the_developers_edit() {
         assert!(instruction(example).is_err());
     }
 }
+
+#[test]
+fn preserve_binding_mutability_and_confirm_mapping_entries_or_numeric_arguments() {
+    let file = "fn one() {\n    let mut x = next();\n    let mut x = next();\n}\n";
+    decline(
+        "a.rs",
+        file,
+        "Repeat line 2 from `let mut x = next();` to `let x = next();` at 2 matches.",
+    );
+    let file = "function one() {\n  let x = next();\n}\nfunction two() {\n  let x = next();\n}\n";
+    decline(
+        "a.js",
+        file,
+        "Repeat line 2 from `let x = next();` to `const x = next();` at 2 matches.",
+    );
+    for (file, code, old, new) in [
+        (
+            "a.py",
+            "a = {\n    'max': 5,\n}\nb = {\n    'max': 5,\n}\n",
+            "'max': 5,",
+            "'max': 7,",
+        ),
+        (
+            "a.js",
+            "open();\nwait(3);\nwait(3);\n",
+            "wait(3);",
+            "wait(5);",
+        ),
+        (
+            "a.rs",
+            "fn one() {\n    wait(3);\n    wait(3);\n}\n",
+            "wait(3);",
+            "wait(5);",
+        ),
+        (
+            "a.rs",
+            "fn a() { assert!(\n    wait(3),\n); assert!(\n    wait(3),\n); }\n",
+            "wait(3),",
+            "wait(5),",
+        ),
+        (
+            "a.py",
+            "start()\nwait(3.5)\nwait(3.5)\n",
+            "wait(3.5)",
+            "wait(5.5)",
+        ),
+    ] {
+        let edit_line = format!("Repeat line 2 from `{old}` to `{new}`");
+        let first = edit(file, code, &edit_line);
+        assert!(
+            first.reason.unwrap_or_default().contains("at 2 matches"),
+            "{file} {code}"
+        );
+        assert_eq!(
+            apply(file, code, &format!("{edit_line} at 2 matches.")),
+            code.replace(old, new)
+        );
+    }
+}

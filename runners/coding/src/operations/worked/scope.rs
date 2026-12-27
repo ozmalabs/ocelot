@@ -34,6 +34,12 @@ fn bindings<'a>(row: &Line<'a>) -> Vec<&'a str> {
         .iter()
         .filter(|atom| {
             let role = &atom.role;
+            if (role.parent == "let_declaration" && atom.text == "mut")
+                || (matches!(role.parent, "lexical_declaration" | "variable_declaration")
+                    && matches!(atom.text, "let" | "const" | "var"))
+            {
+                return true;
+            }
             role.kind == "identifier"
                 && matches!(
                     (role.parent, role.field),
@@ -52,6 +58,28 @@ fn bindings<'a>(row: &Line<'a>) -> Vec<&'a str> {
         })
         .map(|atom| atom.text)
         .collect()
+}
+
+// Identical keys can belong to unrelated tables. Numeric arguments
+// (timeouts, limits, etc.) are often chosen separately at each call.
+pub(super) fn confirm(old: &Line<'_>, new: &Line<'_>) -> Option<&'static str> {
+    if old.tokens.first()?.role.parent == "pair" {
+        return Some("a mapping key can occur in different records");
+    }
+    if old.tokens.len() == new.tokens.len()
+        && old.tokens.iter().zip(&new.tokens).all(|(a, b)| {
+            a.text == b.text
+                || (a.role == b.role
+                    && matches!(
+                        a.role.kind,
+                        "integer" | "float" | "number" | "integer_literal" | "float_literal"
+                    )
+                    && matches!(a.role.parent, "arguments" | "argument_list" | "token_tree"))
+        })
+    {
+        return Some("numeric arguments can differ by call");
+    }
+    None
 }
 
 fn enclosing_name<'s>(src: &Source<'s>, line: &Line<'_>) -> Option<&'s str> {
