@@ -162,14 +162,15 @@ def _repair(args, sources, agent=None):
     if args.repair_examples:
         from domains.repository_examples import example_checks
 
-        with example_checks(sources, _load_examples(args.repair_examples)) as checks:
+        with example_checks(sources, _load_examples(args.repair_examples),
+                            python_root=args.python_root or ".") as checks:
             return run(checks=checks, budget=args.trial_budget or 32)
     if not args.repair_test:
         return run()
     from domains.repository_checks import unittest_checks
 
     with unittest_checks(sources, args.repair_test, test_files=args.repair_test_file,
-                         controls=args.repair_control) as checks:
+                         controls=args.repair_control, python_root=args.python_root or ".") as checks:
         return run(checks=checks, budget=args.trial_budget or 32)
 
 
@@ -331,7 +332,7 @@ def main(argv=None):
                               help="check a reviewed proposal with trusted labelled JSON examples (Linux only)")
     parser.add_argument("--verify-test-file", action="append", type=Path, default=[], metavar="PATH",
                         help="load this trusted .py file for selected verification methods (repeatable)")
-    parser.add_argument("--python-root", help="import from this relative directory when verifying a saved proposal")
+    parser.add_argument("--python-root", help="import from this relative directory for Python repair or verification")
     parser.add_argument("--load-session", type=Path, help="read a trusted local Ocelot checkpoint")
     parser.add_argument("--save-session", type=Path, help="create a new private checkpoint outside --root")
     parser.add_argument("--prepend", action="store_true", help="place the answer before previous explicit guidance")
@@ -398,10 +399,13 @@ def main(argv=None):
         parser.error("--revision needs --ticket or --clarify")
     if args.verify_test_file and not args.verify_test:
         parser.error("--verify-test-file needs at least one --verify-test")
+    if args.python_root is not None and (not args.python_root or not (
+            args.proposal_json or args.repair_test or args.repair_examples)):
+        parser.error("--python-root needs repair checks or a reviewed --proposal-json")
     if args.proposal_json is not None:
         if args.record_checks is None or not (args.verify_test or args.verify_examples) or args.observations is not None:
             parser.error("--proposal-json needs --record-checks and either --verify-test or --verify-examples")
-    elif args.verify_test or args.verify_examples or args.python_root is not None:
+    elif args.verify_test or args.verify_examples:
         parser.error("local verification needs --proposal-json")
     elif (args.observations is not None) != (args.record_checks is not None):
         parser.error("use --record-checks with --observations or a reviewed --proposal-json")

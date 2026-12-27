@@ -1,0 +1,96 @@
+{
+  "cases": {
+    "examples": {
+      "ordinary": {
+        "prior": 0,
+        "public_checks": "unresolved",
+        "status": "needs_clarification",
+        "suite_sha256": "180c7163b7ec278a4a735f39f916a86f116fcb1924c232ddc9e42a621f114125",
+        "trials": 11
+      },
+      "selected": {
+        "prior": 1,
+        "public_checks": "improved_twice",
+        "status": "proposed",
+        "suite_sha256": "180c7163b7ec278a4a735f39f916a86f116fcb1924c232ddc9e42a621f114125",
+        "trials": 2,
+        "verification": {
+          "fixed": [
+            "limits.Boundaries.test_reservation"
+          ],
+          "identical": true,
+          "patch_sha256": "7e3022a6bf196c03556182df0047a2595f975ab166b4b21b7ee52a89e8ef1d7f",
+          "preserved": 1,
+          "status": "improved",
+          "suite_sha256": "a96f1b6ee429abe72c4b7988978439f3f0d8e06922d57d49d556388e3a26bb93"
+        }
+      }
+    },
+    "unittest": {
+      "ordinary": {
+        "prior": 0,
+        "public_checks": "unresolved",
+        "status": "needs_clarification",
+        "suite_sha256": "af5914bd59c0fb7ff1bfa88d8cb52486849859684224eae021fcdef0f9bc562d",
+        "trials": 11
+      },
+      "selected": {
+        "prior": 1,
+        "public_checks": "improved_twice",
+        "status": "proposed",
+        "suite_sha256": "af5914bd59c0fb7ff1bfa88d8cb52486849859684224eae021fcdef0f9bc562d",
+        "trials": 2,
+        "verification": {
+          "fixed": [
+            "limits.Boundaries.test_reservation"
+          ],
+          "identical": true,
+          "patch_sha256": "7e3022a6bf196c03556182df0047a2595f975ab166b4b21b7ee52a89e8ef1d7f",
+          "preserved": 1,
+          "status": "improved",
+          "suite_sha256": "a96f1b6ee429abe72c4b7988978439f3f0d8e06922d57d49d556388e3a26bb93"
+        }
+      }
+    }
+  },
+  "engine_sha256": "3792cb55c69c28a78fcd97aed6a18d8fd8c1c2d45ffc23ded5b9e5faa7ec5784",
+  "independent_sha256": "1917428f9948d8398ce480bf784379e2d9063081fa21355fa28fa8ad00611518",
+  "lesson_sha256": "5b9fbd403c982a0244f04a4885022a94b769534518d91fa3eff65b39fbba63ce",
+  "request_sha256": "0ac25ef6c9e1717139ddb804dd72bad0ec05a42ecd22de6ad424b44061286c98",
+  "schema": "ocelot.transfer.package.v1",
+  "source": {
+    "committed_sha256": "9895d6d05e44f0e3c7cc36f39e4bf8e2a3eac10cb5165ac5aeff39c3a1e85f96",
+    "files": 986,
+    "import_root": "python",
+    "labels_sha256": "1eff79471a9dc805947a77e26ebb6d6c0382a7abb4706ccf4098844fcebc7a20",
+    "modified_sha256": "d2eceece6cac0f7ad7ca939da2ac866f12b7bcb01dac3d063fb4a9f3d455b926",
+    "module": "ozma_sdk.ozmapack_disk",
+    "original": "no failing public check on this snapshot",
+    "path": "python/ozma_sdk/ozmapack_disk.py",
+    "python": 284,
+    "revision": "83fbca9419e943aa5746b320dc470bf4544e106b",
+    "verification": {
+      "fixed": [
+        "example_0"
+      ],
+      "identical": true,
+      "patch_sha256": "c09525000cc9796f14339820e8dc1fea65c3259b4e936e40d9304147b1b9c73f",
+      "preserved": 2,
+      "status": "improved",
+      "suite_sha256": "85f03c77c6a92f89271c043eb1bf1efca661005c7726b5b73efa7bb2f12a35c2"
+    }
+  },
+  "target": {
+    "committed_sha256": "199dd868bba84553ec6b7095952cc67a11a994dec1477437b1c47a699601acba",
+    "files": 1992,
+    "import_root": "src",
+    "labels_sha256": "f3063fb805f5c8dd700eb83e800a784ac0cc77d707bc08972ef487387e0d10ee",
+    "modified_sha256": "eedd8250cafa82ce0cae1af1f0884d6dedbcea0b0d9ad95d8a0cc4c2f24a036c",
+    "module": "ozagia.integrations.ozma._delta.ozmapack_disk",
+    "original": "no failing public check on this snapshot",
+    "path": "src/ozagia/integrations/ozma/_delta/ozmapack_disk.py",
+    "python": 812,
+    "revision": "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53"
+  },
+  "tests_sha256": "766a88f01e86de63ba973cb3a789a93f366f61a111308725240b1117d1b67ec7"
+}

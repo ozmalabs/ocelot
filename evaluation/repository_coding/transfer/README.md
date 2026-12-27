@@ -257,6 +257,24 @@ The [observations](../../reports/ocelot_transfer_20261227/alignment.json)
 include checkpoint size, trial counts, independent checks, the file
 inventory and the source of each task. The original files already work.
 
+### Repeat with the normal package imports
+
+Run the [package replay](packages.py) with the current editor and the
+same two Git histories. Both committed helpers are checked before the
+in-memory rounding error is introduced. Import from `python` in the SDK
+and `src` in Ozagia. No installed sibling package is needed.
+
+```bash
+python -m evaluation.repository_coding.transfer.packages \
+    --siblings "$siblings" --output "$out/packages.json"
+```
+
+Compare the [recorded outcomes](../../reports/ocelot_transfer_20261227/packages.json).
+The SDK demonstration supplies the whole expression. The target tests
+the same known repair with three labels or three named methods. Each
+search starts from the same saved session. Verification uses separate
+boundary cases. The two forms of evidence count as one task.
+
 ### Compare documented and typed definitions
 
 The [additional probe](documented.py) extracts a single top-level

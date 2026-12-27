@@ -21,16 +21,18 @@ impl Evidence {
     }
 
     pub(crate) fn repair_goal(&mut self, checks: Option<&Checks>) -> Result<NodeID> {
-        let goal = self.node(
-            "CodeRepairGoal",
-            &[
-                ("budget", &checks.map_or(0, |s| s.budget).to_string()),
-                (
-                    "suite_sha256",
-                    checks.map_or("", |s| s.suite_sha256.as_str()),
-                ),
-            ],
-        );
+        let budget = checks.map_or(0, |s| s.budget).to_string();
+        let mut attrs = vec![
+            ("budget", budget.as_str()),
+            (
+                "suite_sha256",
+                checks.map_or("", |s| s.suite_sha256.as_str()),
+            ),
+        ];
+        if let Some(root) = checks.and_then(|s| s.python_root.as_deref()) {
+            attrs.push(("python_root", root));
+        }
+        let goal = self.node("CodeRepairGoal", &attrs);
         self.link(self.request, "diagnoses", goal)?;
         Ok(goal)
     }

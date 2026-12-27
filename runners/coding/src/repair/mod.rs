@@ -49,6 +49,8 @@ pub struct Repair {
 pub struct Checks {
     pub suite_sha256: String,
     pub budget: usize,
+    /// Restrict executable inputs and repair sites while retaining Git paths.
+    pub python_root: Option<String>,
     #[serde(default)]
     pub protected: Vec<String>,
     /// Run these methods and all known failures before spending a full check.
@@ -443,6 +445,24 @@ where
         return Err("supply a nonempty ticket up to 64 KiB".into());
     }
     let (bytes, corpus) = discovery::index(&mut request.sources)?;
+    let files = request.sources.len();
+    // Pin the whole supplied inventory before restricting the search. A
+    // package import never rebases a path in a patch or a saved request.
+    let mut prefix = String::new();
+    if let Some(root) = request
+        .checks
+        .as_ref()
+        .and_then(|c| c.python_root.as_deref())
+    {
+        crate::check_path(root)?;
+        prefix = format!("{root}/");
+        request
+            .sources
+            .retain(|s| s.path.starts_with(&prefix) && s.path.ends_with(".py"));
+        if request.sources.is_empty() {
+            return Err("no Python sources within the import root".into());
+        }
+    }
     let leads = discovery::rank::rank(&request.sources, ticket)?;
     let mut ctx = Context {
         ticket,
@@ -462,7 +482,7 @@ where
             if !checks.screen.is_empty() {
                 return Err("example checks must be observed together".into());
             }
-            contract.validate(&ctx)?;
+            contract.validate(&ctx, &prefix)?;
         }
         if !(2..=256).contains(&checks.budget)
             || !assessment::digest_ok(&checks.suite_sha256)
@@ -536,7 +556,7 @@ where
         proposal,
         corpus_sha256: corpus,
         leads,
-        files: request.sources.len(),
+        files,
         bytes,
         trials,
         public_checks,

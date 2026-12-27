@@ -31,6 +31,12 @@ before interpreting any counts.
    JSON examples](ocelot-coding-ability.md#verify-a-reviewed-proposal-with-examples)
    and use the checked request after restart. Supply independent
    expected results. The search and verification runs are separate.
+5. [Package imports](ocelot-coding-ability.md#import-from-a-package-directory)
+   now work during checked repair. On the full SDK and Ozagia snapshots
+   a selected SDK example restored an injected error in two trials with
+   either examples or tests. The original commits needed no edits.
+   [Package measurements](ocelot-coding-transfer.md#package-results)
+   cover one shared formula.
 
 ## Earlier independent repair milestone
 
