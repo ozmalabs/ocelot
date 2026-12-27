@@ -696,3 +696,40 @@ The variations used both a saved plan after a restart and a fresh search
 of the modified snapshot. The observations cover a single supervised SDK
 change. The earlier ticket miss remains. [Preview the edit](ocelot-coding-ability.md#describe-just-the-additions)
 or [repeat the tests](../evaluation/repository_coding/transfer/README.md#supervised-sdk-routing-change).
+
+## Distinguish a real cycle from a false alarm
+
+A review of small Python changes in the five sibling histories identified
+Ozagia `65b8a906`. On its parent `9a9508e7` two tasks that affect each
+other can be reported as a dependency cycle. A neighbouring function
+already filters the same records more narrowly. The fix has been
+inspected. This is a development task.
+
+At `127e3b9c` the [pilot](../evaluation/repository_coding/transfer/portfolio.py)
+used all 1,311 eligible files and the real commit subject. The ticket
+alone yielded no change. Two labelled examples say that mutual impact
+is not a dependency cycle and a single dependency is acyclic. Two other
+inputs are permitted for comparison. Only a pair of reciprocal
+dependencies should produce the cycle. The parent has an existing
+positive test for that case.
+
+The [starting editor](../evaluation/reports/ocelot_transfer_20261227/portfolio-before.json)
+offered 103 candidates. Two of them satisfied both labels, but agreed on
+both comparison inputs. It withheld the patch without asking a question.
+After restart and a third label for reciprocal dependencies, it exhausted
+the budget after 31 trials. The upstream correction fixes two failures
+in the separate review and preserves six passing methods.
+
+1. Propose a stronger skip condition from another loop in the same file.
+   Require the same collection parameter, matching existing predicate
+   and shared uses of record fields. Bind the appropriate loop variable.
+   Limit the added predicate to comparisons of literal fields and data.
+   Reject shadowing, unavailable evidence and incompatible examples.
+2. Pass the candidate through existing execution, competition, question
+   and confirmation rules. The Rust graph must record the source of the
+   condition. No particular project name, field or output is a rule.
+3. Keep the inputs, checks and budget fixed. Require a question on the
+   original two labels and no proposed change yet. Answer after restart,
+   then compare with the historical patch. Check six upstream functions,
+   a grid of 64 three-task graphs and a separate two-component example.
+   Preserve controls and recheck the earlier SDK and Ozagia work.

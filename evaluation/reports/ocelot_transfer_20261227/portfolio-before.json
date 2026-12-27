@@ -1,0 +1,50 @@
+{
+  "answered": {
+    "candidates": 103,
+    "contract_sha256": "a7cb4d76d813518ac8d8ba3b589344ae0b4ae6798e16647cc4b46c2fa06be8d2",
+    "predictions": 0,
+    "public_checks": "unresolved",
+    "reason": "repair budget exhausted before identifying a repeatable change",
+    "reproduced": 0,
+    "status": "needs_clarification",
+    "suite_sha256": "0b376c84d386052bf9f9f72a61a3d800a51be97144a6f3bbce2f1e76b8fa70f4",
+    "trials": 31
+  },
+  "corpus_sha256": "20a74a4f1361bbddf6e083fd2d77f86c34cc3828954a2c9a1051db1c229525f4",
+  "engine_sha256": "fc7c6dbeb80b2d268e1fe5f78dbcdc62143e428d134a8f0944e164a0cdfe4f8b",
+  "expected_sha256": "2a402af604280d213b0a673d617d7a6a6248ec56f899f75d710c26c52440b20b",
+  "files": 1311,
+  "first": {
+    "candidates": 103,
+    "contract_sha256": "1c04f9e459ab5cebfb8fe25f2f0dffd4e562fca6af81d2430cb725a939c35721",
+    "predictions": 2,
+    "public_checks": "unresolved",
+    "reason": "two repairs pass. No permitted input produced distinct comparable results",
+    "reproduced": 2,
+    "status": "needs_clarification",
+    "suite_sha256": "7d72221cbdb417e120d57685ba68ef2adc9b4f6239638c1e71568f98a7d342ab",
+    "trials": 6
+  },
+  "harness_sha256": "1512a814b67acb9d722e77a123fa2d11e643bcb9173a391ab03673b8ab560ab0",
+  "methods": [
+    "portfolio_checks.Review.test_dependency_from_unpinned_source_remains_blocking",
+    "portfolio_checks.Review.test_graph_detects_cycles_and_does_not_infer_missing_members",
+    "portfolio_checks.Review.test_graph_ignores_non_task_tables_with_identifier_like_first_column",
+    "portfolio_checks.Review.test_graph_preserves_ids_unknown_dependencies_and_repeatability",
+    "portfolio_checks.Review.test_impact_relation_cycle_does_not_make_dependency_cycle",
+    "portfolio_checks.Review.test_rings",
+    "portfolio_checks.Review.test_separate_components",
+    "portfolio_checks.Review.test_tasks_from_partial_member_are_not_readiness_eligible"
+  ],
+  "original_failures": [
+    "portfolio_checks.Review.test_impact_relation_cycle_does_not_make_dependency_cycle",
+    "portfolio_checks.Review.test_rings"
+  ],
+  "parent": "9a9508e79618e45865e429ffbf4c0ca3bfa2ab12",
+  "path": "src/ozagia/core/portfolio.py",
+  "plain": "needs_clarification",
+  "reference": "65b8a9063293435b70aa41d08381cbad10e4e11e",
+  "schema": "ocelot.transfer.portfolio.v1",
+  "tests_sha256": "58835ff54e567503a5c09ca0fe7de0af97b5afd6917c6b78b8e67b727efafbf3",
+  "ticket": "fix: detect portfolio dependency cycles precisely"
+}
