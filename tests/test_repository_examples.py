@@ -156,3 +156,44 @@ def test_reject_bad_contract_before_execution(fields):
 def test_examples_are_an_explicit_repair_mode(arg):
     with pytest.raises(SystemExit):
         cli.main(["--ticket", TICKET, "--repair-examples", "missing.json", *arg])
+
+
+@native
+@guest
+@pytest.mark.parametrize("args,body,ticket,rows,old,new,role", [
+    ("lo, hi", "return list(range(lo, hi, -1))", "In steps(), make the range stop inclusive.",
+     [([4, 2], [4, 3, 2]), ([2, 4], [])], "hi, -1", "hi - 1, -1", "range_stop"),
+    ("xs, last", "return xs[:last]", "Include the cut.",
+     [([[4, 7, 3], 1], [4, 7]), ([[], 0], [])], ":last", ":last + 1", "slice_stop"),
+    ("xs, pos", "return xs[pos:]", "Skip the marker.",
+     [([[1, 2, 3], 1], [3]), ([[], 0], [])], "pos:", "pos + 1:", "slice_start"),
+    ("items", "pairs = []\nfor j in range(len(items)):\n    pairs.append([items[j-1], items[j]])\nreturn pairs",
+     "Use adjacent elements.", [([[8, 3, 4]], [[8, 3], [3, 4]]), ([[]], [])],
+     "range(len", "range(1, len", "previous_index"),
+    ("items", "if not items:\n    return []\nreturn steps(items) + [items[0]]", "Walk the sequence.",
+     [([[2, 3, 8]], [8, 3, 2]), ([[]], [])], "return steps(items)", "return steps(items[1:])", "consumed_first"),
+    ("items", "if not items:\n    return []\nreturn [items[-1]] + steps(items)", "Walk the sequence.",
+     [([[2, 3, 8]], [8, 3, 2]), ([[]], [])], "+ steps(items)", "+ steps(items[:-1])", "consumed_last"),
+    ("xs", "return next(xs)", "Accept lists.",
+     [([[3, 2]], 3), ([[9]], 9)], "next(xs)", "next(iter(xs))", "first_item"),
+    ("xs", "it = iter(xs)\nentry = next(it)\nif entry is None:\n    return 'empty'\nreturn entry",
+     "Handle empty input.", [([[]], "empty"), ([[0]], 0)], "next(it)", "next(it, None)", "checked_sentinel"),
+    ("ys", "out = []\nfor i in ys:\n    out.append(i)\nreturn out", "Return a flat list.",
+     [([[[8, 4], [7]]], [8, 4, 7]), ([[]], [])], "append", "extend", "local_list"),
+    ("ys", "out = []\nfor i in ys:\n    out.extend(i)\nreturn out", "Collect readings.",
+     [([[6, 7]], [6, 7]), ([[]], [])], "extend", "append", "local_list"),
+])
+def test_sequence_repairs_are_bound_to_the_right_role(args, body, ticket, rows, old, new, role):
+    src = f"def steps({args}):\n    " + body.replace("\n", "\n    ") + "\n"
+    files = {"cart.py": src}
+    contract = {"function": "cart.steps", "examples": [dict(args=x, expected=y) for x, y in rows]}
+    with example_checks(files, contract) as obs:
+        result = coding.repair(ticket, files, checks=obs)
+    assert result["status"] == "proposed", result.get("reason")
+    assert result["public_checks"] == "improved_twice"
+    assert result["revisions"][0]["updated"] == src.replace(old, new)
+    graph = result["native_graph"]
+    chosen, = [e["tgt"] for e in graph["edges"] if e["type"] == "implements_repair"]
+    proof, = [e["tgt"] for e in graph["edges"] if e["type"] == "uses_sequence" and e["src"] == chosen]
+    facts, = [n for n in graph["nodes"] if n["id"] == proof]
+    assert facts["attrs"]["role"] == role

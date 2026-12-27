@@ -106,6 +106,18 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::Sequence { role, source, line }) => {
+                    let proof = self.node(
+                        "CodeSequenceBinding",
+                        &[
+                            ("path", &change.path),
+                            ("role", role),
+                            ("source", source),
+                            ("line", &line.to_string()),
+                        ],
+                    );
+                    self.link(alternative, "uses_sequence", proof)?;
+                }
                 Some(Binding::Collection {
                     line,
                     original,

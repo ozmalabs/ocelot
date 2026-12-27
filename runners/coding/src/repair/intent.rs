@@ -9,6 +9,7 @@ use tree_sitter::Node;
 enum Effect {
     Forward,
     Boundary(bool),
+    RangeStop(bool),
     Builtin(&'static str, &'static str),
     Absent,
 }
@@ -81,11 +82,22 @@ fn requested(ticket: &str) -> Result<Option<Effect>> {
     {
         effects.push(Effect::Forward);
     }
+    let boundary = |include| {
+        if words.contains("range")
+            && ["end", "stop", "endpoint"]
+                .iter()
+                .any(|term| words.contains(term))
+        {
+            Effect::RangeStop(include)
+        } else {
+            Effect::Boundary(include)
+        }
+    };
     if words.contains("inclusive") || has("include the endpoint") || has("include the boundary") {
-        effects.push(Effect::Boundary(true));
+        effects.push(boundary(true));
     }
     if words.contains("exclusive") || has("exclude the endpoint") || has("exclude the boundary") {
-        effects.push(Effect::Boundary(false));
+        effects.push(boundary(false));
     }
     for (from, to, adjective) in [
         ("min", "max", "maximum"),
@@ -124,9 +136,11 @@ fn targets<'a>(
     effect: Effect,
 ) -> Result<Vec<(Node<'a>, String)>> {
     let mut changes = vec![];
+    let mut ranges = 0;
     let kind = match effect {
         Effect::Forward => return Err("forwarding needs a call site".into()),
         Effect::Boundary(_) => "comparison_operator",
+        Effect::RangeStop(_) => "call",
         Effect::Builtin(_, _) => "call",
         Effect::Absent => "if_statement",
     };
@@ -135,6 +149,18 @@ fn targets<'a>(
             continue;
         }
         match effect {
+            Effect::RangeStop(include) if src.is(n, "function", "range") => {
+                ranges += 1;
+                if ranges > 1 || enclosing(n, "lambda").is_some() {
+                    return Err("specify a single range with an unambiguous stop".into());
+                }
+                if !super::edits::builtin(src, "range") {
+                    return Err("range may be shadowed".into());
+                }
+                if let Some(edit) = super::sequence::endpoint(src, n, include) {
+                    changes.push(edit);
+                }
+            }
             Effect::Boundary(include) if n.child_count() == 3 => {
                 let op = n.child(1).ok_or("missing boundary operator")?;
                 let new = match (src.get(op), include) {

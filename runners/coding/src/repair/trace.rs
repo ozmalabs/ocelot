@@ -114,6 +114,14 @@ struct Hits {
     fail: i32,
     pass: i32,
     stack: i32,
+    faults: Faults,
+}
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct Faults {
+    pub recursion: bool,
+    pub exhausted: bool,
+    pub type_error: bool,
 }
 
 #[derive(Clone)]
@@ -121,6 +129,7 @@ pub(super) struct Site {
     pub line: usize,
     pub offset: usize,
     pub priority: i32,
+    pub faults: Faults,
 }
 
 pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Result<Vec<Change>> {
@@ -158,9 +167,22 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
             }
         }
         if bad {
+            let diagnostic = reading.diagnostics.get(&trace.check);
+            let recursion = diagnostic.is_some_and(|msg| msg.starts_with("RecursionError:"));
+            let mut recursive_frames = BTreeSet::new();
             for (depth, line) in trace.frames.iter().rev().enumerate() {
                 let spot = file.entry(*line).or_default();
                 spot.stack = spot.stack.max(20 - depth.min(16) as i32);
+                // CPython can stop at entry to the next frame, before
+                // the callee executes a single statement.
+                spot.faults.recursion |= recursion && !recursive_frames.insert(*line);
+                if depth == 0 {
+                    if let Some(msg) = diagnostic {
+                        spot.faults.exhausted |= msg.starts_with("StopIteration:")
+                            || msg.starts_with("RuntimeError: generator raised StopIteration");
+                        spot.faults.type_error |= msg.starts_with("TypeError:");
+                    }
+                }
             }
         }
     }
@@ -217,6 +239,7 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
                     line: i + 1,
                     offset: start,
                     priority,
+                    faults: hit.faults,
                 },
             ));
         }
@@ -257,6 +280,7 @@ pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Re
         cues.collect(path, &src, Some(&sites), &mut changes);
         super::protocol::enumerate(ctx, path, &src, &sites, reading, &mut changes);
         super::analogy::enumerate(path, &src, &sites, &words, &mut changes);
+        super::sequence::enumerate(path, &src, &sites, &words, &mut changes);
         edits::enumerate(path, &src, &sites, &words, &mut changes);
         super::forward::enumerate(
             ctx,

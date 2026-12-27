@@ -1732,3 +1732,65 @@ fn examples_require_a_unique_module_and_distinct_small_json_arguments() {
         assert!(repair(req, |_| panic!("invalid inputs reached execution")).is_err());
     }
 }
+
+#[test]
+fn named_range_endpoints_obey_the_stride_and_do_not_shift_again() {
+    for (source, expected) in [
+        ("range(last)", "range(last + 1)"),
+        ("range(first, last)", "range(first, last + 1)"),
+        ("range(first, last, 1)", "range(first, last + 1, 1)"),
+        ("range(first, last, -1)", "range(first, last - 1, -1)"),
+    ] {
+        let module = |expr: &str| format!("def ticks(first, last):\n    return list({expr})\n");
+        let add = "In ticks(), make the range stop inclusive.";
+        let remove = "In ticks(), make the range stop exclusive.";
+        assert_eq!(proposed(&preview(add, &module(source))), module(expected));
+        assert_eq!(
+            proposed(&preview(remove, &module(expected))),
+            module(source)
+        );
+        refused(&preview(add, &module(expected)));
+        refused(&preview(remove, &module(source)));
+    }
+    for source in [
+        "def ticks(last, range):\n    return range(last)\n",
+        "def ticks(last, step):\n    return range(0, last, step)\n",
+        "def ticks(last):\n    return range(0, last, 2)\n",
+        "def ticks(last):\n    return range(last), range(8)\n",
+        "def ticks(last):\n    return range(*last)\n",
+        "def ticks(last):\n    return range(last.end())\n",
+        "def ticks(last):\n    return range(last + 1)\n",
+    ] {
+        refused(&preview(
+            "In ticks(), make the range endpoint inclusive.",
+            source,
+        ));
+    }
+}
+
+#[test]
+fn sequence_evidence_is_local_to_the_observed_role_and_its_own_exception() {
+    for (text,line,forbidden) in [
+        ("def gather(out, values):\n    for x in values:\n        out.append(x)\n    return out\n",3,"list_accumulation"),
+        ("def gather(values):\n    out = []\n    for x, out in values:\n        out.append(x)\n    return out\n",4,"list_accumulation"),
+        ("def gather(values):\n    for i in range(len(values)):\n        if i:\n            yield values[i-1], values[i]\n",2,"window_start"),
+        ("def gather(values):\n    return next(values)\n",2,"iterator_input"),
+        ("def gather(values):\n    return gather(values) + [values[0]]\n",2,"recursive_remainder"),
+    ] {
+        let mut req=request(text,8);
+        req.ticket="Collect the nested sequence into a flat output.".into();
+        let outcome=repair(req,|p| {
+            let mut r=baseline(p,line);
+            r.failed.push("separate".into());
+            if p.revision.is_none() {
+                r.diagnostics.insert("limit".into(),"AssertionError: wrong".into());
+                r.diagnostics.insert("separate".into(),"TypeError: not an iterator".into());
+                r.traces[0].frames=vec![line];
+            }
+            Ok(r)
+        }).unwrap();
+        refused(&outcome);
+        assert!(!outcome.proposal.native_graph["nodes"].as_array().unwrap().iter()
+            .any(|n|n["attrs"]["operation"]==forbidden),"{text}");
+    }
+}

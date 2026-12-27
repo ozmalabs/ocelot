@@ -12,6 +12,7 @@ mod metadata;
 mod protocol;
 mod questions;
 mod screening;
+mod sequence;
 mod signals;
 mod suggestions;
 mod ticket;
@@ -112,6 +113,11 @@ pub struct Outcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    Sequence {
+        role: &'static str,
+        source: String,
+        line: usize,
+    },
     Collection {
         line: usize,
         original: String,
