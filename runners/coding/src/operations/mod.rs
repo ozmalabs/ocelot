@@ -40,6 +40,7 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
         ["track", ..] | ["report", _, "of", "optional", ..] => return Some(Language::Python),
         ["repair", "HTTP", ..] => return Some(Language::JavaScript),
         ["report", "click", ..]
+        | ["bind", _, "on", _, "to", "the", "first", "pointer", ..]
         | ["end", _, "outside", ..]
         | ["restore", "preview", "fields", ..] => return Some(Language::JavaScript),
         ["label", "button", ..] | ["change", "text", ..] => return Some(Language::Html),
@@ -112,6 +113,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         }
         ["end", member, "outside", list, "on", "entry", "to", owner, note @ ..] => {
             javascript::gesture::end(src, graph, member, list, owner, note)
+        }
+        ["bind", state, "on", element, "to", "the", "first", "pointer", "as", slot, "and", "cancel", "on", "lost", "capture"] => {
+            javascript::gesture::bind(src, graph, state, element, slot)
         }
         ["restore", "preview", "fields", "for", member, "on", element, "cancellation", "using", storage, "unless", "edited", note @ ..] => {
             javascript::gesture::restore(src, graph, member, element, storage, note)

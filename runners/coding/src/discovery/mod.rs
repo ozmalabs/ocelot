@@ -155,7 +155,8 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
     // name. The source binding must be present even after the edit.
     let operand = match args {
         ["set", _, "on", callee, "in", _, "to", _] => Some(*callee),
-        ["restore", "preview", "fields", "for", _, "on", value, ..]
+        ["bind", _, "on", value, "to", "the", "first", "pointer", ..]
+        | ["restore", "preview", "fields", "for", _, "on", value, ..]
         | ["expose", value, "as", _, "after", _, "in", _]
         | ["expand", _, "before", "first", "click", "on", value, "in", ..]
         | ["include", _, "after", value, "in", _, "for", _] => Some(*value),

@@ -241,3 +241,61 @@ def test_ozagia_pytest_file_reproduces_the_saved_cycle_repair_without_labels():
         r = current[group]
         assert r["methods"] == count and r["preserved"] == count - 1
         assert not r["regressed"] and len(r["fixed"]) == 1
+
+
+def test_first_pointer_keeps_the_palette_until_rollback_or_commit(capsys):
+    import shutil
+    import subprocess
+
+    from domains import repository_coding as coding
+    from scripts import ocelot_code
+
+    if not coding._ENGINE.is_file() or not shutil.which("node"):
+        pytest.skip("requires Node and the native editor")
+    source = Path(__file__).resolve().parents[1] / "runners/coding/tests/fixtures/palette.mjs"
+    original = source.read_text().replace("stroke={};", "board.setPointerCapture(event.pointerId);stroke={};")
+    request = ("Bind stroke on board to the first pointer as finger and cancel on lost capture.\n"
+               "Restore preview fields for stroke.tone on board cancellation using stroke.inputs unless edited.")
+    answer = coding.discover(request, {"board.mjs": original, "other.js": "// board.onpointermove"})
+    assert answer["status"] == "proposed", answer["reason"]
+    revision, = answer["revisions"]
+    assert revision["path"] == "board.mjs"
+    ocelot_code.explain(answer["native_graph"])
+    assert "Keep event.pointerId from board in stroke.finger" in capsys.readouterr().err
+    prelude = """
+import assert from 'node:assert/strict';
+const captures = [];
+const controls = {palette: {setPointerCapture(id) {captures.push(id)}},
+                  'tone-hue': {value: ''}, 'tone-gain': {value: '0.00'}};
+const document = {getElementById(key) {return controls[key]}};
+function refresh() {}
+"""
+    checks = """
+const tone = {hue: 2, gain: 0};
+const down = pointerId => board.onpointerdown({pointerId, choice: tone});
+const move = (pointerId, hue) => board.onpointermove({pointerId, color: {hue, gain: 1}});
+for (const id of [0, 91, 0]) {
+    const other = id + 1;
+    down(id);
+    move(id, 3);
+    down(other);
+    move(other, 5);
+    for (const name of ['onpointerup','onpointercancel','onlostpointercapture']) board[name]({pointerId: other});
+    assert.equal(tone.hue, 3);
+    move(id, 4);
+    assert.equal(tone.hue, 4);
+    controls['tone-gain'].value = '8';
+    board.onlostpointercapture({pointerId:id});
+    assert.equal(tone.hue, 2);
+    assert.equal(controls['tone-gain'].value, '8');
+}
+assert.deepEqual(captures, [0, 91, 0]);
+down(7);
+move(7, 6);
+board.onpointerup({pointerId:7});
+board.onlostpointercapture({pointerId:7});
+assert.equal(tone.hue, 6);
+assert.equal(stroke, undefined);
+"""
+    subprocess.run(["node", "--input-type=module"], check=True, timeout=10, text=True,
+                   input=prelude + revision["updated"] + checks)

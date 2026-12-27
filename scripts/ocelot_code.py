@@ -422,6 +422,11 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     Restore {rule['keys']} from {rule['storage']} only while the fields "
                           f"match {rule['selection']} formatted with {rule['format']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodePointerOwner":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Keep {rule['pointer']} from {rule['element']} in "
+                          f"{rule['state']}.{rule['field']} through move, release and cancellation. "
+                          f"On lost capture use the same cancellation handler.", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeCallText":
                     rule = nodes[observation]["attrs"]
                     unit = "segment" if rule["segments"] == "1" else "segments"

@@ -1,9 +1,11 @@
 //! End an interaction whose selected object has been removed. For a
 //! reversible pointer preview, use the move handler's fields and formatting
 //! to distinguish preview values from subsequent manual edits.
+mod pointer;
 mod preview;
 use super::{binds_or_writes, click, function, owner, stable};
 use crate::{evidence::Evidence, source::*};
+pub(in crate::operations) use pointer::bind;
 use tree_sitter::Node;
 
 fn member(path: &str) -> Result<(&str, &str)> {
@@ -236,7 +238,13 @@ fn handler<'a>(
             .filter(|&n| src.is(n, "object", element) && src.is(n, "property", event)),
     )?;
     let assignment = target.parent().ok_or("missing pointer handler")?;
-    let arrow = field(assignment, "right")?;
+    let mut arrow = field(assignment, "right")?;
+    if event == "onpointercancel"
+        && arrow.kind() == "assignment_expression"
+        && src.is(arrow, "left", &format!("{element}.onlostpointercapture"))
+    {
+        arrow = field(arrow, "right")?;
+    }
     let body = field(arrow, "body")?;
     if assignment.kind() != "assignment_expression"
         || assignment.child_by_field_name("left") != Some(target)
@@ -256,6 +264,27 @@ fn inside(outer: Node<'_>, inner: Node<'_>) -> bool {
     outer.start_byte() <= inner.start_byte() && inner.end_byte() <= outer.end_byte()
 }
 
+fn surface(src: &Source<'_>, g: &mut Evidence, element: &str) -> Result<()> {
+    let target = variable(src, g, element)?;
+    stable(src, src.root(), field(target, "name")?)?;
+    let lookup = field(target, "value")?;
+    if lookup.kind() != "call_expression"
+        || !matches!(children(field(lookup, "arguments")?).as_slice(), [n] if n.kind()=="string")
+    {
+        return Err("expected a DOM id for the pointer target".into());
+    }
+    click::lookup(src, g, target, lookup)?;
+    if nodes(src.root(), "subscript_expression").any(|n| src.is(n, "object", element))
+        || nodes(src.root(), "member_expression").any(|n| {
+            (src.is(n, "object", element) && src.is(n, "property", "addEventListener"))
+                || (src.get(n) == "document.getElementById" && binds_or_writes(n))
+        })
+    {
+        return Err("expected direct pointer handlers and a stable DOM lookup".into());
+    }
+    Ok(())
+}
+
 pub(in crate::operations) fn restore(
     src: &Source<'_>,
     g: &mut Evidence,
@@ -270,15 +299,7 @@ pub(in crate::operations) fn restore(
         return Err("store original fields separately on the same state".into());
     }
     let start = interaction(src, g, state)?;
-    let target = variable(src, g, element)?;
-    stable(src, src.root(), field(target, "name")?)?;
-    let lookup = field(target, "value")?;
-    if lookup.kind() != "call_expression"
-        || !matches!(children(field(lookup, "arguments")?).as_slice(), [n] if n.kind()=="string")
-    {
-        return Err("expected a DOM id for the pointer target".into());
-    }
-    click::lookup(src, g, target, lookup)?;
+    surface(src, g, element)?;
     let down = handler(src, g, element, "onpointerdown")?;
     let movement = handler(src, g, element, "onpointermove")?;
     let cancel = handler(src, g, element, "onpointercancel")?;
@@ -289,12 +310,8 @@ pub(in crate::operations) fn restore(
             .into_iter()
             .any(|n| key(src, n) == Ok(slot))
         || shadowed(src, &["Object", "document"])
-        || nodes(src.root(), "subscript_expression").any(|n| src.is(n, "object", element))
-        || nodes(src.root(), "member_expression").any(|n| {
-            (src.is(n, "object", element) && src.is(n, "property", "addEventListener"))
-                || (matches!(src.get(n), "Object.assign" | "document.getElementById")
-                    && binds_or_writes(n))
-        })
+        || nodes(src.root(), "member_expression")
+            .any(|n| src.get(n) == "Object.assign" && binds_or_writes(n))
     {
         return Err("need fresh storage and unshadowed pointer operations".into());
     }
