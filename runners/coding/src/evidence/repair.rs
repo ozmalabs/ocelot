@@ -106,6 +106,25 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::Default {
+                    function,
+                    parameter,
+                    original,
+                    line,
+                }) => {
+                    let proof = self.node(
+                        "CodeDefaultBinding",
+                        &[
+                            ("path", &change.path),
+                            ("function", function),
+                            ("parameter", parameter),
+                            ("original", original),
+                            ("declaration_line", &line.to_string()),
+                            ("use_line", &change.line.to_string()),
+                        ],
+                    );
+                    self.link(alternative, "uses_default", proof)?;
+                }
                 Some(Binding::Sequence { role, source, line }) => {
                     let proof = self.node(
                         "CodeSequenceBinding",

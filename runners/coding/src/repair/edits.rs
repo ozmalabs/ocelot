@@ -64,6 +64,9 @@ pub(super) fn check_shape(before: &Source<'_>, after: &Source<'_>, edit: &Change
     if before.text.contains('\r') && before.text.replace("\r\n", "").contains(['\r', '\n']) {
         return Err("mixed line endings".into());
     }
+    if edit.operation == "parameter_default" {
+        return super::semantics::check_default(before, after, edit);
+    }
     let filter = (edit.operation == "omit_missing_entries"
         && edit.replacement == super::mapping::filter(&before.text[edit.start..edit.end]))
     .then_some((edit.start, edit.start + edit.replacement.len()));
@@ -205,6 +208,16 @@ fn compound_condition(mut n: Node<'_>) -> bool {
 /// argument reads (e.g. isinstance(value, str)). Conservatively decline
 /// dynamic imports and unfamiliar binding forms.
 pub(super) fn builtin(src: &Source<'_>, name: &str) -> bool {
+    builtin_in(src, name, None)
+}
+
+/// A local in a disjoint function cannot shadow this use. Global and
+/// nonlocal declarations and function names still need a module check.
+pub(super) fn builtin_at(src: &Source<'_>, name: &str, site: Node<'_>) -> bool {
+    builtin_in(src, name, Some(site))
+}
+
+fn builtin_in(src: &Source<'_>, name: &str, site: Option<Node<'_>>) -> bool {
     nodes(src.root(), "wildcard_import").next().is_none()
         && nodes(src.root(), "identifier")
             .filter(|&id| src.get(id) == name)
@@ -213,7 +226,14 @@ pub(super) fn builtin(src: &Source<'_>, name: &str) -> bool {
                     "call" => p.child_by_field_name("function") == Some(id),
                     "attribute" => p.child_by_field_name("attribute") == Some(id),
                     "argument_list" | "keyword_argument" => true,
-                    _ => false,
+                    "global_statement" | "nonlocal_statement" => false,
+                    _ => site.is_some_and(|use_at| {
+                        enclosing(id, "function_definition").is_some_and(|owner| {
+                            owner.child_by_field_name("name") != Some(id)
+                                && (owner.end_byte() <= use_at.start_byte()
+                                    || owner.start_byte() >= use_at.end_byte())
+                        })
+                    }),
                 })
             })
 }

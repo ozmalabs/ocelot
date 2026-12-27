@@ -1826,3 +1826,120 @@ fn weak_public_checks_do_not_license_substituting_the_error_result() {
         refused(&result);
     }
 }
+
+#[test]
+fn fallback_default_has_a_declaration_and_a_covered_read() {
+    let code = "def other(items):\n    for next in items:\n        next()\n\ndef lookup(values, empty: object=False):\n    return next(iter(values), empty)\n";
+    let issue = "In lookup(), make the default return value be None.";
+    let expected = code.replace("object=False", "object=None");
+    let outcome = preview(issue, code);
+    assert_eq!(proposed(&outcome), expected);
+    assert_eq!(count(&outcome, "CodeDefaultBinding"), 1);
+    refused(&preview(issue, &expected));
+    for (line, ok) in [(6, true), (3, false)] {
+        let mut job = request(code, 8);
+        job.ticket = issue.into();
+        let outcome = repair(job, |probe| {
+            let mut r = baseline(probe, line);
+            if let Some(rev) = probe.revision {
+                assert!(ok);
+                assert_eq!(rev.updated.as_deref(), Some(expected.as_str()));
+                success(&mut r);
+            }
+            Ok(r)
+        })
+        .unwrap();
+        if ok {
+            assert_eq!(outcome.public_checks, "improved_twice");
+            assert_eq!(outcome.trials, 2);
+        } else {
+            refused(&outcome);
+        }
+    }
+}
+
+#[test]
+fn optional_argument_requires_a_specific_positive_literal_and_a_live_fallback() {
+    let code = "def lookup(data, empty=None):\n    return data.get('item', empty)\n";
+    let issue = "In lookup(), set the empty default to True.";
+    assert_eq!(
+        proposed(&preview(issue, code)),
+        code.replace("=None", "=True")
+    );
+    for text in [
+        "In lookup(), do not set the empty default to True.",
+        "In lookup(), set the empty default to True or False.",
+        "In lookup(), set the alternate default to True.",
+        "In lookup(), set the empty default to callable().",
+        "Replace `empty=None` with `empty=False`.",
+    ] {
+        refused(&preview(text, code));
+    }
+    for body in [
+        "return empty + data",
+        "empty = data\n    return empty",
+        "return 0\n    return empty",
+        "return lambda: data.get('item', empty)",
+        "return data.get(empty, 3)",
+    ] {
+        refused(&preview(
+            issue,
+            &format!("def lookup(data, empty=None):\n    {body}\n"),
+        ));
+    }
+    for binding in [
+        "next = alt\n",
+        "def setup():\n    global next\n    next = alt\n",
+        "from stuff import *\n",
+    ] {
+        refused(&preview(
+            issue,
+            &format!(
+                "{binding}def lookup(data, empty=None):\n    return next(iter(data), empty)\n"
+            ),
+        ));
+    }
+}
+
+#[test]
+fn disabled_protocol_is_grounded_in_the_receiver_that_uses_it() {
+    let issue = "Fix measure() when __len__ is None.";
+    let code="def measure(sample):\n    if hasattr(sample, '__len__'):\n        return len(sample)\n    return 0\n";
+    let expected = code.replace(
+        "hasattr(sample, '__len__')",
+        "getattr(sample, '__len__', None) is not None",
+    );
+    assert_eq!(proposed(&preview(issue, code)), expected);
+    refused(&preview(issue, &expected));
+    refused(&preview("Fix measure() when __iter__ is None.", code));
+    for altered in [
+        code.replace("len(sample)", "len(other)"),
+        code.replace("len(sample)", "bool(sample)"),
+        code.replace("if hasattr", "if not hasattr"),
+        format!("getattr = helper\n{code}"),
+        format!("len = helper\n{code}"),
+    ] {
+        refused(&preview(issue, &altered));
+    }
+}
+
+#[test]
+fn lazy_flattening_requires_a_single_unshadowed_starred_source() {
+    let issue = "Allow collapse() to accept infinite inputs.";
+    let code = "from itertools import chain as combine\n\ndef collapse(stream):\n    return combine(*stream)\n";
+    assert_eq!(
+        proposed(&preview(issue, code)),
+        code.replace("combine(*stream)", "combine.from_iterable(stream)")
+    );
+    for altered in [
+        code.replace("itertools", "custom"),
+        code.replace("chain as", "product as"),
+        code.replace("*stream", "*stream, *stream"),
+        code.replace("collapse(stream)", "collapse(stream, combine)"),
+        code.replace("collapse(stream)", "collapse(stream, combine: object=None)"),
+        code.replace("    return", "    combine = custom\n    return"),
+        code.replace("    return", "    return []\n    return"),
+    ] {
+        refused(&preview(issue, &altered));
+    }
+}
