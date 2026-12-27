@@ -205,9 +205,11 @@ def test_repeat_only_the_remaining_work_and_replay_the_recorded_request(tmp_path
     assert "in matching lists at 2 matches" in question["reason"]
     assert question["example"]["commit"] == commit
     saved = tmp_path / "proposal"
-    assert cli.main([*base, "--repeat-edit", "--instruction", "In matching lists at 2 matches.",
+    assert cli.main([*base, "--repeat-edit", "--explain", "--instruction", "In matching lists at 2 matches.",
                      "--revision", commit, "--save-session", str(saved)]) == 0
-    result = json.loads(capsys.readouterr().out)
+    preview = capsys.readouterr()
+    assert "at lines 1, 2. 1 edit pending." in preview.err
+    result = json.loads(preview.out)
     assert result["example"] == dict(engine=result["engine"], path="queue.py", line=1, commit=commit,
                                      original_sha256=sha(source.encode()), working_sha256=sha(working.encode()))
     assert result["revisions"][0]["before"] == sha(working.encode())
@@ -304,7 +306,9 @@ def test_select_specific_matches_in_a_saved_question_and_in_the_working_file(que
     question, _ = invoke(2, "--repeat-edit")
     assert not question["patch"] and "2, 4, 6" in question["reason"]
     answered = tmp_path / "answer"
-    reply, _ = invoke(0, "--repeat-edit", "--instruction", "At lines 4 6.", "--save-session", str(answered))
+    reply, trace = invoke(0, "--repeat-edit", "--instruction", "At lines 4 6.", "--save-session", str(answered),
+                          "--explain")
+    assert "matches lines 4, 6. 1 edit pending." in trace
     assert reply["revisions"][0]["updated"] == target and path.read_text() == working
     assert reply["patch"].count("+    show('ready')") == 1
     replay = ["--load-session", str(answered), "--replay", str(reply["request_id"])]

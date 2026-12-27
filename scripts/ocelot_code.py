@@ -402,6 +402,11 @@ def _explain_repair(nodes, edges, goal):
             print(f"      Include in later screens  {nodes[check]['attrs']['name']}", file=sys.stderr)
 
 
+def _pending_edits(count):
+    noun = "edit" if str(count) == "1" else "edits"
+    return f"{count} {noun} pending."
+
+
 def explain(graph):
     """Display the native schedule as recorded, including a possible retry."""
     nodes = {n["id"]: n for n in graph.get("nodes", [])}
@@ -468,11 +473,11 @@ def explain(graph):
                 elif nodes[observation]["type"] == "CodeListPosition":
                     rule = nodes[observation]["attrs"]
                     print(f"     Match list item {rule['position']} from line {rule['line']} "
-                          f"at lines {rule['sites']}. {rule['pending']} edits pending.", file=sys.stderr)
+                          f"at lines {rule['sites']}. {_pending_edits(rule['pending'])}", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeWorkedLine":
                     rule = nodes[observation]["attrs"]
                     print(f"     Example on line {rule['line']} matches lines {rule['sites']}. "
-                          f"{rule['pending']} edits pending.", file=sys.stderr)
+                          f"{_pending_edits(rule['pending'])}", file=sys.stderr)
                     if rule["slots"]:
                         print(f"     Carry the bindings for {rule['slots']}.", file=sys.stderr)
                     if rule["family"]:
