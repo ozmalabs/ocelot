@@ -165,3 +165,47 @@ def test_cli_transfer_through_two_restarts_requires_a_verified_request(tmp_path,
         assert restored.inner.has_edge(NodeID(result["request_id"]), "consulted_repair", NodeID(key))
         with pytest.raises(ValueError, match="verify the reviewed repair"):
             attempt(restored, result["request_id"])
+
+
+def test_saved_types_and_guards_survive_a_restart_without_moving_the_prologue(tmp_path):
+    from substrate.world_adapter import WorldAdapter
+
+    typed = {"pages.py": """def pages(size: int, width: int) -> int:
+    "Number of pages, including the partial page."
+    if width < 1:
+        raise ValueError('width')
+    return size // width
+"""}
+    target = '''def bins(items: int, capacity: int) -> int:
+    """Length in bins.
+    The capacity is uniform."""
+    # Clients do their own validation too.
+    if capacity <= 0:
+        raise ValueError("empty")
+    if items < 0:
+        raise ValueError
+    return items // capacity
+'''
+    tests = tmp_path / "cases.py"
+    tests.write_text(TESTS)
+    checkpoint = tmp_path / "graph"
+    with closing(WorldAdapter(seeds=())) as author:
+        source = author.repair_code_change(TICKET, typed)
+        key = source["request_id"]
+        receipt = verify_proposal(author, key, source, typed, METHODS, test_files=[tests])
+        assert receipt["status"] == "improved"
+        author.save(checkpoint)
+    with closing(WorldAdapter.load(checkpoint)) as reader:
+        result = attempt(reader, key, {"bins.py": target})
+        assert len(prior(result)) == 1 and result["public_checks"] == "improved_twice"
+        assert result["revisions"][0]["updated"] == target.replace(
+            "items // capacity", "(items + capacity - 1) // capacity")
+        for variant in [
+            target.replace("capacity: int", "capacity: float"),
+            target.replace("-> int", "-> bool"),
+            target.replace("capacity: int", "capacity: int = 3"),
+            target.replace('raise ValueError("empty")', 'capacity = 1'),
+            target.replace("raise ValueError\n", "return 0\n"),
+            target.replace("if items < 0:", "if (items := items) < 0:"),
+        ]:
+            assert not prior(attempt(reader, key, {"bins.py": variant})), variant

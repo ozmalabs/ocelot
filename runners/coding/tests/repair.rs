@@ -2082,3 +2082,58 @@ fn only_closed_parameter_expressions_can_form_repair_patterns() {
         assert_eq!(count(&result, "CodeRepairPattern"), 0, "{expr}");
     }
 }
+
+#[test]
+fn return_patterns_keep_scalar_types_and_omit_documentation_and_guards() {
+    let code = "def bins(n: int, width: int) -> int:\n    \"\"\"Container count.\"\"\"\n    # No zero-width bins.\n    if width <= 0:\n        raise ValueError('invalid size')\n    return n // width\n";
+    let prompt = "Replace `n // width` with `(n + width - 1) // width`.";
+    let outcome = preview(prompt, code);
+    let nodes = outcome.proposal.native_graph["nodes"].as_array().unwrap();
+    let proof = nodes
+        .iter()
+        .find(|n| n["type"] == "CodeRepairPattern")
+        .unwrap();
+    let pattern: Value = serde_json::from_str(proof["attrs"]["pattern"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        pattern,
+        json!({
+            "arity":2,"types":["int","int","int"],
+            "before":["$0","//","$1"],
+            "after":["(","$0","+","$1","-","1",")","//","$1"]
+        })
+    );
+    let plain = preview(prompt, "def bins(n, width):\n    return n // width\n");
+    let evidence = plain.proposal.native_graph["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["type"] == "CodeRepairPattern")
+        .unwrap();
+    assert_eq!(
+        evidence["attrs"]["pattern"],
+        r#"{"arity":2,"before":["$0","//","$1"],"after":["(","$0","+","$1","-","1",")","//","$1"]}"#
+    );
+}
+
+#[test]
+fn unsupported_parameter_scopes_never_become_reusable_return_patterns() {
+    let prompt = "Replace `n // width` with `(n + width - 1) // width`.";
+    for prefix in [
+        "def bins(n: int, width: int = 1):",
+        "def bins(n: tuple[int], width: int):",
+        "def bins(n, width) -> str:",
+        "def bins(n, width):\n    f'order {n}'",
+        "def bins(n, width):\n    width += 1",
+        "def bins(n, width):\n    'doc'\n    'other'",
+        "def bins(n, width):\n    if n < 0:\n        return 0",
+        "def bins(n, width):\n    if width == 0:\n        width = 1",
+        "def bins(n, width):\n    if (width := n):\n        raise ValueError",
+        "def bins(n, width):\n    if check(width):\n        raise ValueError",
+        "def bins(n, width):\n    if width < 0:\n        raise ValueError\n    else:\n        width += 1",
+        "def bins(n, width):\n    if n < 0:\n        raise ValueError(f'bad {n}')",
+    ] {
+        let code = format!("{prefix}\n    return n // width\n");
+        let result = preview(prompt, &code);
+        assert_eq!(count(&result, "CodeRepairPattern"), 0, "{prefix}");
+    }
+}

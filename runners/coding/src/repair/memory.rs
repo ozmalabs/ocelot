@@ -36,6 +36,42 @@ struct Pattern {
     arity: usize,
     before: Vec<String>,
     after: Vec<String>,
+    // Parameter order, then the result. Untyped lessons retain their
+    // original serialized form and digest across engine upgrades.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    types: Vec<Option<Scalar>>,
+}
+
+#[derive(Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+enum Scalar {
+    Int,
+    Float,
+    Bool,
+}
+
+struct Expression<'a> {
+    names: Vec<&'a str>,
+    tokens: Vec<String>,
+    types: Vec<Option<Scalar>>,
+}
+
+fn scalar(text: &str) -> Option<Scalar> {
+    match text {
+        "int" => Some(Scalar::Int),
+        "float" => Some(Scalar::Float),
+        "bool" => Some(Scalar::Bool),
+        _ => None,
+    }
+}
+
+fn compatible(a: &[Option<Scalar>], b: &[Option<Scalar>]) -> bool {
+    a.is_empty()
+        || b.is_empty()
+        || (a.len() == b.len()
+            && a.iter()
+                .zip(b)
+                .all(|(x, y)| x.is_none() || y.is_none() || x == y))
 }
 
 fn terminal(word: &str) -> bool {
@@ -82,30 +118,8 @@ fn valid(words: &[String], arity: usize) -> bool {
         && (0..arity).all(|i| words.iter().any(|s| slot(s) == Some(i)))
 }
 
-/// Keep the declaration order, evaluation roles and repeated uses. A
-/// local assignment or a second return would need a different proof.
-fn shape<'s>(src: &Source<'s>, expr: Node<'_>) -> Option<(Vec<&'s str>, Vec<String>)> {
-    let statement = expr.parent()?;
-    let f = enclosing(statement, "function_definition")?;
-    let suite = children(f.child_by_field_name("body")?);
-    if statement.kind() != "return_statement"
-        || statement.named_child_count() != 1
-        || suite.as_slice() != [statement]
-        || src.get(expr).len() > 512
-        || expr.start_position().row != expr.end_position().row
-    {
-        return None;
-    }
-    let params = children(f.child_by_field_name("parameters")?);
-    if !(1..=6).contains(&params.len()) || params.iter().any(|p| p.kind() != "identifier") {
-        return None;
-    }
-    let names: Vec<_> = params.iter().map(|p| src.get(*p)).collect();
-    if names
-        .iter()
-        .enumerate()
-        .any(|(i, n)| names[..i].contains(n) || matches!(*n, "self" | "cls"))
-    {
+fn tokenize(src: &Source<'_>, expr: Node<'_>, names: &[&str]) -> Option<Vec<String>> {
+    if src.get(expr).len() > 512 || expr.start_position().row != expr.end_position().row {
         return None;
     }
     let mut pending = vec![expr];
@@ -127,7 +141,110 @@ fn shape<'s>(src: &Source<'s>, expr: Node<'_>) -> Option<(Vec<&'s str>, Vec<Stri
             _ => return None,
         }
     }
-    valid(&tokens, names.len()).then_some((names, tokens))
+    (tokens.len() <= 48).then_some(tokens)
+}
+
+fn plain_string(src: &Source<'_>, text: Node<'_>) -> bool {
+    text.kind() == "string" && src.get(text).starts_with(['\'', '"'])
+}
+
+/// Allow only validation that either raises or leaves the positional
+/// bindings alone. Keep the entire prefix in its original file.
+fn guard(src: &Source<'_>, stmt: Node<'_>, names: &[&str]) -> bool {
+    if stmt.kind() != "if_statement" || stmt.child_by_field_name("alternative").is_some() {
+        return false;
+    }
+    let Some(condition) = stmt.child_by_field_name("condition") else {
+        return false;
+    };
+    if tokenize(src, condition, names).is_none() {
+        return false;
+    }
+    let Some(block) = stmt.child_by_field_name("consequence") else {
+        return false;
+    };
+    let [raise] = children(block)[..] else {
+        return false;
+    };
+    if raise.kind() != "raise_statement" || raise.named_child_count() != 1 {
+        return false;
+    }
+    let Some(error) = raise.named_child(0) else {
+        return false;
+    };
+    error.kind() == "identifier"
+        || (error.kind() == "call"
+            && error
+                .child_by_field_name("function")
+                .is_some_and(|n| n.kind() == "identifier")
+            && error.child_by_field_name("arguments").is_some_and(|args| {
+                args.kind() == "argument_list"
+                    && children(args).into_iter().all(|s| plain_string(src, s))
+            }))
+}
+
+/// Keep the declaration order, evaluation roles and repeated uses.
+/// Never copy annotations, documentation or validation into a new file.
+fn shape<'s>(src: &Source<'s>, expr: Node<'_>) -> Option<Expression<'s>> {
+    let statement = expr.parent()?;
+    let f = enclosing(statement, "function_definition")?;
+    if statement.kind() != "return_statement" || statement.named_child_count() != 1 {
+        return None;
+    }
+    let params = children(f.child_by_field_name("parameters")?);
+    if !(1..=6).contains(&params.len()) {
+        return None;
+    }
+    let mut types = Vec::new();
+    let mut names = Vec::new();
+    for p in params {
+        let (name, ty) = match p.kind() {
+            "identifier" => (p, None),
+            "typed_parameter" => (
+                p.named_child(0)?,
+                Some(scalar(src.get(p.child_by_field_name("type")?))?),
+            ),
+            _ => return None,
+        };
+        if name.kind() != "identifier"
+            || names.contains(&src.get(name))
+            || matches!(src.get(name), "self" | "cls")
+        {
+            return None;
+        }
+        names.push(src.get(name));
+        types.push(ty);
+    }
+    types.push(match f.child_by_field_name("return_type") {
+        Some(ty) => Some(scalar(src.get(ty))?),
+        None => None,
+    });
+    if types.iter().all(Option::is_none) {
+        types.clear();
+    }
+    let mut body = children(f.child_by_field_name("body")?);
+    body.retain(|s| s.kind() != "comment");
+    if body.pop()? != statement || body.len() > 5 {
+        return None;
+    }
+    for (i, stmt) in body.into_iter().enumerate() {
+        if i == 0
+            && stmt.kind() == "expression_statement"
+            && stmt.named_child_count() == 1
+            && plain_string(src, stmt.named_child(0)?)
+        {
+            continue;
+        }
+        if !guard(src, stmt, &names) {
+            return None;
+        }
+    }
+    let tokens = tokenize(src, expr, &names)?;
+    valid(&tokens, names.len()).then_some(Expression {
+        names,
+        types,
+        tokens,
+    })
 }
 
 fn returned<'a>(src: &'a Source<'_>, at: usize) -> Option<Node<'a>> {
@@ -149,12 +266,13 @@ fn extract(ctx: &Context<'_>, change: &Change, revision: &Revision) -> Option<Pa
     {
         return None;
     }
-    let (names, a) = shape(&before, original)?;
-    let (other, b) = shape(&after, revised)?;
-    (names == other && a != b).then_some(Pattern {
-        arity: names.len(),
-        before: a,
-        after: b,
+    let a = shape(&before, original)?;
+    let b = shape(&after, revised)?;
+    (a.names == b.names && a.types == b.types && a.tokens != b.tokens).then_some(Pattern {
+        arity: a.names.len(),
+        before: a.tokens,
+        after: b.tokens,
+        types: a.types,
     })
 }
 
@@ -187,16 +305,23 @@ pub(super) fn record(
 
 fn render(tokens: &[String], names: &[&str]) -> Option<String> {
     let mut text = String::new();
+    let mut attach = true;
+    let mut operand = false;
     for token in tokens {
         let word = if let Some(index) = slot(token) {
             *names.get(index)?
         } else {
             token.as_str()
         };
-        if !text.is_empty() && !text.ends_with('(') && word != ")" {
+        if !attach && word != ")" {
             text.push(' ');
         }
         text.push_str(word);
+        // Keep unary signs against their operands, including nested
+        // signs such as -(-size // width). Space binary subtraction.
+        attach = word == "(" || (!operand && matches!(word, "+" | "-"));
+        operand = slot(token).is_some()
+            || matches!(word, ")" | "True" | "False" | "None" | "0" | "1" | "2");
     }
     Some(text)
 }
@@ -237,6 +362,7 @@ impl Transfer {
         let pattern = self.pattern()?;
         if !valid(&pattern.before, pattern.arity)
             || !valid(&pattern.after, pattern.arity)
+            || !pattern.types.is_empty() && pattern.types.len() != pattern.arity + 1
             || pattern.before == pattern.after
         {
             return Err("unsupported repair pattern".into());
@@ -266,12 +392,16 @@ impl Transfer {
             let Some(expr) = statement.named_child(0) else {
                 continue;
             };
-            let Some((names, actual)) = shape(src, expr) else {
+            let Some(actual) = shape(src, expr) else {
                 continue;
             };
-            if actual != wanted.before || names.len() != wanted.arity {
+            if actual.tokens != wanted.before
+                || actual.names.len() != wanted.arity
+                || !compatible(&actual.types, &wanted.types)
+            {
                 continue;
             }
+            let names = actual.names;
             let Some(text) = render(&wanted.after, &names) else {
                 continue;
             };
@@ -288,7 +418,7 @@ impl Transfer {
                 continue;
             };
             if example.get(value) != text
-                || shape(&example, value).is_none_or(|(_, v)| v != wanted.after)
+                || shape(&example, value).is_none_or(|v| v.tokens != wanted.after)
             {
                 continue;
             }
