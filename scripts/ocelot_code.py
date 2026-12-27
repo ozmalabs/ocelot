@@ -450,6 +450,15 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     unit = "site" if rule["reads"] == "1" else "sites"
                     print(f"     Guard {rule['reads']} read {unit} for {rule['source']}.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeIntervalSummary":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Count {rule['range']} once. Clip the final {rule['width']} "
+                          f"at {rule['limit']} and skip points inside the interval.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeLoopSummary":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Use {rule['seed']} for {rule['parameter']} in the selection of "
+                          f"{rule['collection']} on line {rule['line']}. Count and sum {rule['value']} "
+                          f"on {rule['record']} using {rule['fields']}.", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeListPosition":
                     rule = nodes[observation]["attrs"]
                     print(f"     Match list item {rule['position']} from line {rule['line']} "

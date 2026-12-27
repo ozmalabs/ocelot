@@ -1,0 +1,140 @@
+{
+  "candidate": {
+    "checks": {
+      "all_passed": true,
+      "failed_after": [],
+      "failed_before": [
+        "test_leaf_cases.OtherLeafChecks.test_overlapping_write_and_extension_do_not_duplicate_the_tail",
+        "test_leaf_cases.OtherLeafChecks.test_partially_punch_both_ends_across_a_whole_leaf",
+        "test_leaf_cases.OtherLeafChecks.test_punch_past_a_short_final_leaf",
+        "test_leaf_cases.OtherLeafChecks.test_recalculate_on_a_detached_replacement",
+        "test_leaf_cases.OtherLeafChecks.test_truncate_at_leaf_boundary",
+        "test_leaf_cases.OtherLeafChecks.test_write_beyond_aligned_end",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_detached_frozen_result",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_repeated_zero_digest",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_resize_and_gap",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_whole_and_partial"
+      ],
+      "fixed": 10,
+      "methods": 46,
+      "outcomes_sha256": "ba12ecdbd4b1259db80a3439b5d0fa4d2a9f6814ebe24e805ef4306ee0e83cbc",
+      "preserved": 36,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 0,
+      "unseen": 0
+    },
+    "suite_sha256": "702ed043f610b50f4837b2bfe80936ebb73fda3e954812ae168a401de76134ea"
+  },
+  "engine_sha256": "6d7395f1e3450e44ec61deea35a2d0037ea1651f489d1bff6715830bb81bbbd7",
+  "instruction_bytes": 132,
+  "instruction_sha256": "237155595f45d2c522617db7e53f1ca455897218c665696fe8a73edffed4fb6a",
+  "patch_sha256": "36c3c2861fafff15d581a878ee6077775c9ff4fb9a5201ff8a79be65404adcb7",
+  "probe_sha256": "4598163d52f958f6b6f123b42e112c5e28689c2cc898ab0d93664e25ba08e690",
+  "production_sha256": "0de289f083e14e25618fbcc9ac67907aa26ef5d73b29aaea6f48845e0e2f56b4",
+  "review_sha256": "9451c7bf8c7b94e4dfd402e9d37fd15fd44c5cb246ddc31ab608d64453f71643",
+  "samples": {
+    "intervals": {
+      "costs": [
+        {
+          "median_peak": 800,
+          "reads": 1,
+          "size": 4096
+        },
+        {
+          "median_peak": 800,
+          "reads": 17,
+          "size": 69632
+        },
+        {
+          "median_peak": 928,
+          "reads": 257,
+          "size": 1052672
+        },
+        {
+          "median_peak": 928,
+          "reads": 2049,
+          "size": 8392704
+        }
+      ],
+      "geometries": 3204,
+      "results_sha256": "9862c7b898a330a30d40b479571d22525b26a85783284f8b581de14561ceaf5a"
+    },
+    "original": {
+      "costs": [
+        {
+          "median_peak": 1328,
+          "reads": 1,
+          "size": 4096
+        },
+        {
+          "median_peak": 2160,
+          "reads": 17,
+          "size": 69632
+        },
+        {
+          "median_peak": 13256,
+          "reads": 257,
+          "size": 1052672
+        },
+        {
+          "median_peak": 223848,
+          "reads": 2049,
+          "size": 8392704
+        }
+      ],
+      "geometries": 3204,
+      "results_sha256": "9862c7b898a330a30d40b479571d22525b26a85783284f8b581de14561ceaf5a"
+    },
+    "upstream": {
+      "costs": [
+        {
+          "median_peak": 344,
+          "reads": 1,
+          "size": 4096
+        },
+        {
+          "median_peak": 344,
+          "reads": 17,
+          "size": 69632
+        },
+        {
+          "median_peak": 440,
+          "reads": 257,
+          "size": 1052672
+        },
+        {
+          "median_peak": 440,
+          "reads": 2049,
+          "size": 8392704
+        }
+      ],
+      "geometries": 3204,
+      "results_sha256": "9862c7b898a330a30d40b479571d22525b26a85783284f8b581de14561ceaf5a"
+    }
+  },
+  "schema": "ocelot.transfer.leaf_cost.v1",
+  "second_pass": "already_satisfied",
+  "verified": {
+    "checks": {
+      "all_passed": true,
+      "failed_after": [],
+      "failed_before": [
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_detached_frozen_result",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_repeated_zero_digest",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_resize_and_gap",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_whole_and_partial"
+      ],
+      "fixed": 4,
+      "methods": 16,
+      "outcomes_sha256": "207ebe9f1b26a8691c2d0fa110de4af33941a32aebbbb1db6f27e64d3ba05d46",
+      "preserved": 12,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 0,
+      "unseen": 0
+    },
+    "status": "improved",
+    "suite_sha256": "f93bdff98d4e205116fffa65a79b690eca451f05dca82da7b8e7a24c3e338633"
+  }
+}

@@ -114,7 +114,7 @@ fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
         | ["let", _, "handle", _, "after", _, "in", function, ..]
         | ["require", "one", _, "per", _, "in", function, ..]
         | ["include", .., "for", function]
-        | ["expose" | "keep" | "share" | "extract" | "derive" | "forward", .., "in", function]
+        | ["expose" | "keep" | "share" | "extract" | "derive" | "forward" | "summarize", .., "in", function]
         | ["expand", _, "before", "first", "click", "on", _, "in", function, ..]
         | ["apply", _, "in", function, ..]
         | ["achieve", .., "in", function]

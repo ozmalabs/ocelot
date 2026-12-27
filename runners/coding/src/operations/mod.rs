@@ -27,6 +27,7 @@ mod regression;
 mod report;
 mod requirements;
 mod rust;
+mod summary;
 mod tail;
 mod transition;
 mod view;
@@ -58,7 +59,8 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
         Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
         Some(
             "defer" | "expand" | "fit" | "expose" | "require" | "let" | "extend" | "share" | "show"
-            | "keep" | "extract" | "close" | "split" | "import" | "index" | "pair" | "choose",
+            | "keep" | "extract" | "close" | "split" | "import" | "index" | "pair" | "choose"
+            | "summarize",
         ) => Language::Python,
         Some("watch" | "run") => Language::Yaml,
         Some("limit") => Language::Requirements,
@@ -93,6 +95,7 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["summarize", ..] => summary::add(src, graph, args),
         ["repeat", "line", number, "from", before, "to", after, rest @ ..] => {
             worked::repeat(src, graph, number, before, after, rest)
         }
