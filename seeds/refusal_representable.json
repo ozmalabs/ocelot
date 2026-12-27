@@ -1,6 +1,6 @@
 {
   "id": "refusal_representable",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "depends_on": [
     "core"
   ],
@@ -21,7 +21,7 @@
   "rules": [
     {
       "name": "refusal_query_mints_residual",
-      "comment": "HEAR a refusal (ArgminRefusal tie == RefusalMark) and MINT a Residual node the promote/ground spine can carry. Empty candidate set -> sel is None (NOTHING), not the token, so this does NOT fire on emptiness.",
+      "comment": "One tied selection per query. Check existing linked records, including promoted ones from earlier versions. Multiple probes can match before effects run, so reuse the same query's record within that pass. Empty sets and unique winners do not return the marker.",
       "match_type": null,
       "match": [
         [
@@ -31,48 +31,108 @@
         ]
       ],
       "where": {
-        "type": "Eq",
-        "a": {
-          "type": "ArgminRefusal",
-          "source": {
-            "type": "Neighbours",
-            "node": {
-              "type": "Var",
-              "name": "q"
-            },
-            "edge_type": "refusal_cand"
+        "type": "And",
+        "items": [
+          {
+            "type": "Not",
+            "arg": {
+              "type": "Exists",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "q"
+                },
+                "edge_type": "has_residual"
+              },
+              "var_name": "existing",
+              "predicate": {
+                "type": "And",
+                "items": [
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "TypeOf",
+                      "node": {
+                        "type": "Var",
+                        "name": "existing"
+                      }
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "Residual"
+                    }
+                  },
+                  {
+                    "type": "Eq",
+                    "a": {
+                      "type": "Attr",
+                      "node": {
+                        "type": "Var",
+                        "name": "existing"
+                      },
+                      "key": "kind"
+                    },
+                    "b": {
+                      "type": "Lit",
+                      "value": "no_unique_extremum"
+                    }
+                  }
+                ]
+              }
+            }
           },
-          "var_name": "c",
-          "value": {
-            "type": "Attr",
-            "node": {
-              "type": "Var",
-              "name": "c"
+          {
+            "type": "Eq",
+            "a": {
+              "type": "ArgminRefusal",
+              "source": {
+                "type": "Neighbours",
+                "node": {
+                  "type": "Var",
+                  "name": "q"
+                },
+                "edge_type": "refusal_cand"
+              },
+              "var_name": "c",
+              "value": {
+                "type": "Attr",
+                "node": {
+                  "type": "Var",
+                  "name": "c"
+                },
+                "key": "score"
+              },
+              "refused": {
+                "type": "Pick",
+                "source": {
+                  "type": "NodesOfType",
+                  "node_type": "RefusalMark"
+                }
+              }
             },
-            "key": "score"
-          },
-          "refused": {
-            "type": "Pick",
-            "source": {
-              "type": "NodesOfType",
-              "node_type": "RefusalMark"
+            "b": {
+              "type": "Pick",
+              "source": {
+                "type": "NodesOfType",
+                "node_type": "RefusalMark"
+              }
             }
           }
-        },
-        "b": {
-          "type": "Pick",
-          "source": {
-            "type": "NodesOfType",
-            "node_type": "RefusalMark"
-          }
-        }
+        ]
       },
       "effects": [
         [
-          "add_node",
+          "add_node_if_absent",
           "res",
           "Residual",
           {
+            "query": {
+              "__term__": {
+                "type": "Var",
+                "name": "q"
+              }
+            },
             "source_count": {
               "__term__": {
                 "type": "Count",
