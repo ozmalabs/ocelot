@@ -141,6 +141,21 @@ def _repair(args, sources, agent=None):
         request = agent.repair_code_change if agent is not None else repair
         return request(args.ticket, sources, **kwargs)
 
+    if args.repair_examples:
+        from domains.repository_examples import example_checks
+
+        if not args.repair_examples.is_file() or args.repair_examples.is_symlink():
+            raise ValueError("supply a regular trusted example file")
+        with args.repair_examples.open("rb") as stream:
+            raw = stream.read(65537)
+        if len(raw) > 65536:
+            raise ValueError("example file exceeds 64 KiB")
+        try:
+            contract = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
+        except RecursionError as exc:
+            raise ValueError("example file is too deeply nested") from exc
+        with example_checks(sources, contract) as checks:
+            return run(checks=checks, budget=args.trial_budget or 32)
     if not args.repair_test:
         return run()
     from domains.repository_checks import unittest_checks
@@ -225,6 +240,10 @@ def _explain_repair(nodes, edges, goal):
         print(f"    Parent had {facts['passed']} passing and {facts['failed']} failing checks", file=sys.stderr)
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
+    for owner in candidates:
+        for receipt in edges[owner, "predicts"]:
+            prediction = nodes[receipt]["attrs"]
+            print(f"    {prediction['phase']}  {prediction['inputs']} unlabelled inputs", file=sys.stderr)
     reasons = Counter(nodes[r]["attrs"]["reason"] for c in candidates for r in edges[c, "rejected_by"]
                       if nodes[r]["type"] == "CodeRepairRejection")
     for reason, count in sorted(reasons.items()):
@@ -308,6 +327,8 @@ def main(argv=None):
     parser.add_argument("--detail", help="add evidence to a saved unanswered ticket with --repair --clarify")
     parser.add_argument("--repair-test", action="append", metavar="MODULE.CLASS.METHOD",
                         help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
+    parser.add_argument("--repair-examples", type=Path, metavar="PATH",
+                        help="run trusted JSON examples of a Python function (Linux only)")
     parser.add_argument("--repair-control", action="append", default=[], metavar="MODULE.CLASS.METHOD",
                         help="include this trusted control in full checks and promote failures (repeatable)")
     parser.add_argument("--repair-test-file", type=Path, action="append", default=[], metavar="PATH",
@@ -333,16 +354,19 @@ def main(argv=None):
         parser.error("--repair needs --ticket or --clarify without instructions, lessons or --prepend")
     if args.detail is not None and (not args.repair or args.clarify is None or not args.detail.strip()):
         parser.error("--detail needs --repair --clarify and nonempty evidence")
-    if args.repair and args.clarify is not None and not (args.detail or args.repair_test):
-        parser.error("clarifying a repair needs --detail or --repair-test")
+    if args.repair_examples and (not args.repair or args.repair_test):
+        parser.error("--repair-examples needs --repair without --repair-test")
+    if args.repair and args.clarify is not None and not (args.detail or args.repair_test or args.repair_examples):
+        parser.error("clarifying a repair needs --detail, --repair-test or --repair-examples")
     if args.repair_test and not args.repair:
         parser.error("test execution needs --repair")
     if args.repair_test_file and not args.repair_test:
         parser.error("--repair-test-file needs at least one --repair-test")
     if args.repair_control and not args.repair_test:
         parser.error("--repair-control needs at least one --repair-test")
-    if args.trial_budget is not None and (not args.repair_test or not 2 <= args.trial_budget <= 256):
-        parser.error("--trial-budget needs --repair-test and a value from 2 to 256")
+    if args.trial_budget is not None and (not (args.repair_test or args.repair_examples)
+                                          or not 2 <= args.trial_budget <= 256):
+        parser.error("--trial-budget needs a trusted check and a value from 2 to 256")
     if (args.prepare or args.apply) and (search or session):
         parser.error("repository searches and sessions cannot prepare or apply writes")
     if (args.clarify is not None or args.replay is not None or args.lesson

@@ -8,6 +8,7 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+mod questions;
 mod screening;
 
 impl Evidence {
@@ -358,6 +359,8 @@ impl Evidence {
         if pending.is_empty() {
             let (fails, passes, stack) = self.coverage_at(site)?;
             let mut high = i32::MIN;
+            let compare = self.has("tests_behavior");
+            let mut rivals = Vec::new();
             for node in self.related(goal, "considers") {
                 if !self.related(node, "measured_by").is_empty()
                     || !self.related(node, "rejected_by").is_empty()
@@ -368,6 +371,9 @@ impl Evidence {
                     continue;
                 };
                 if site == other {
+                    if compare && self.same_expression(winner, node)? {
+                        rivals.push(node);
+                    }
                     continue;
                 }
                 let (bad, good, frame) = self.coverage_at(other)?;
@@ -386,6 +392,7 @@ impl Evidence {
                     pending.push(node);
                 }
             }
+            pending.extend(rivals);
             for &other in &pending {
                 self.link(winner, "challenged_by", other)?;
             }
@@ -396,6 +403,9 @@ impl Evidence {
                 continue;
             }
             if !self.related(node, "measured_by").is_empty() {
+                if self.has("tests_behavior") {
+                    return Ok(Some(self.contrast(winner, node)?));
+                }
                 return Err(
                     "repairs at different sites both pass. Add a check that distinguishes them"
                         .into(),
@@ -470,7 +480,11 @@ impl Evidence {
                 ),
             };
         }
-        if group.iter().filter(|(_, _, n)| *n > 0).count() > 1 {
+        let mut passed = group.iter().filter(|(_, _, n)| *n > 0);
+        if let (Some(a), Some(b)) = (passed.next(), passed.next()) {
+            if self.has("tests_behavior") {
+                return self.contrast(a.0, b.0);
+            }
             return Err(
                 "two equally supported repairs pass. Add a check that distinguishes them".into(),
             );

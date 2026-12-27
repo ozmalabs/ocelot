@@ -9212,6 +9212,7 @@ class WorldAdapter:
         sources = dict(sources)
         if corpus_id(sources) != prior["corpus_sha256"]:
             raise ValueError("search corpus changed. Start a new ticket for this snapshot")
+        repository_coding.check_example_inputs(self, request, checks)
         ticket = prior["ticket"] if detail is None else prior["ticket"] + "\n" + detail
         result = self.repair_code_change(ticket, sources, checks=checks, budget=budget)
         self.inner.add_edge_unchecked(NodeID(result["request_id"]), "clarifies", request)

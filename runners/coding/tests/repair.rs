@@ -1590,3 +1590,145 @@ fn a_small_budget_is_still_enough_for_two_complete_successes() {
         assert_eq!(answer.trials, budget.min(3));
     }
 }
+
+fn contrast_request() -> Repair {
+    let mut req = request(CODE, 24);
+    req.ticket = "The wrong order was returned".into();
+    req.checks.as_mut().unwrap().examples = Some(
+        serde_json::from_value(json!({
+            "function":"lib.accepts", "known":[[3,3],[4,3]],
+            "known_sha256":"a".repeat(64), "questions":[[3,3],[8,1],[2,3]],
+        }))
+        .unwrap(),
+    );
+    req
+}
+
+fn contrast_result(p: &Probe<'_>, mode: &str) -> Reading {
+    let mut r = baseline(p, 2);
+    r.failed = vec!["example_0".into()];
+    r.passed = vec!["example_1".into()];
+    if p.phase == "parent" {
+        r.traces[0].check = r.failed[0].clone();
+        r.traces[1].check = r.passed[0].clone();
+        if mode == "missing_label" {
+            r.passed.clear();
+        }
+        return r;
+    }
+    let file = p.revision.unwrap().updated.as_ref().unwrap();
+    let le = file.contains("<=");
+    if let Some(questions) = p.questions {
+        assert!(matches!(p.phase, "contrast" | "repeat_contrast"));
+        assert!(p.only.is_none());
+        r.passed.clear();
+        r.failed.clear();
+        let mut results: Vec<_> = questions
+            .iter()
+            .map(|input| {
+                assert_ne!(*input, json!([3, 3]).as_array().unwrap().clone());
+                let below = input[0] == 2;
+                if mode == "exception" && below && le {
+                    return json!({"status":"unavailable","args":input});
+                }
+                let mut value = json!(below && le && mode != "no_difference");
+                if mode == "unstable" && p.phase == "repeat_contrast" {
+                    value = json!(0);
+                }
+                if mode == "bad_number" {
+                    value = json!(0.5);
+                }
+                if mode == "changed_type" && below {
+                    value = if le { json!(0) } else { json!(false) };
+                }
+                json!({"status":"returned","args":input,"value":value})
+            })
+            .collect();
+        match mode {
+            "wrong_args" => results[0]["args"] = json!([7, 7]),
+            "order" => results.reverse(),
+            "truncated" => results.clear(),
+            "test_credit" => r.passed.push("example_0".into()),
+            "stale" => r.token = "stale".into(),
+            "invalid" => r.invalid = Some("timeout".into()),
+            _ => {}
+        }
+        if mode != "no_predictions" {
+            r.predictions = Some(serde_json::from_value(json!(results)).unwrap());
+        }
+    } else if p.phase == "reproduction" && mode == "reproduction_failed" {
+        // Preserve the original failure.
+    } else if le || file.contains("==") {
+        success(&mut r);
+        if mode == "early" {
+            r.predictions = Some(vec![]);
+        }
+    }
+    r
+}
+
+#[test]
+fn a_repeated_question_identifies_a_difference_without_releasing_a_patch() {
+    for mode in ["ok", "changed_type"] {
+        let outcome = repair(contrast_request(), |p| Ok(contrast_result(p, mode))).unwrap();
+        refused(&outcome);
+        let q = outcome.question.as_ref().expect("missing question");
+        assert_eq!(q.function, "lib.accepts");
+        assert_eq!(json!(q.args), json!([2, 3]));
+        assert_eq!(count(&outcome, "CodeBehaviorPrediction"), 4);
+        assert_eq!(count(&outcome, "CodeRepairReproduction"), 2);
+        assert_eq!(count(&outcome, "CodeBehaviorQuestion"), 1);
+        assert_eq!(outcome.trials, 9);
+    }
+}
+
+#[test]
+fn refuse_incomplete_unstable_or_incomparable_predictions() {
+    for mode in [
+        "reproduction_failed",
+        "exception",
+        "missing_label",
+        "wrong_args",
+        "order",
+        "truncated",
+        "test_credit",
+        "stale",
+        "invalid",
+        "no_predictions",
+        "early",
+        "bad_number",
+        "unstable",
+        "no_difference",
+    ] {
+        let mut calls = 0;
+        let outcome = repair(contrast_request(), |p| {
+            calls += 1;
+            Ok(contrast_result(p, mode))
+        })
+        .unwrap();
+        refused(&outcome);
+        assert!(outcome.question.is_none(), "{mode}");
+        assert_eq!(count(&outcome, "CodeBehaviorQuestion"), 0, "{mode}");
+        assert_eq!(outcome.trials, calls - 1);
+    }
+}
+
+#[test]
+fn examples_require_a_unique_module_and_distinct_small_json_arguments() {
+    for field in [
+        json!({"function":"lib.other.execute"}),
+        json!({"known":[[7],[7]]}),
+        json!({"known":[[1.25]]}),
+        json!({"known":[["x".repeat(4097)]]}),
+        json!({"questions":vec![vec![1];33]}),
+    ] {
+        let mut req = contrast_request();
+        let mut meta =
+            json!({"function":"lib.accepts","known":[[1],[2]],"known_sha256":"d".repeat(64)});
+        meta.as_object_mut()
+            .unwrap()
+            .extend(field.as_object().unwrap().clone());
+        req.checks.as_mut().unwrap().examples = Some(serde_json::from_value(meta).unwrap());
+        assert!(repair(req, |_| panic!("invalid inputs reached execution")).is_err());
+    }
+}

@@ -1,0 +1,158 @@
+"""A public observation is not a truth label for a new input."""
+from contextlib import closing
+from copy import deepcopy
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+from domains import repository_coding as coding
+from domains.repository_examples import ExampleChecks, example_checks, validate
+from scripts import ocelot_code as cli
+
+
+SOURCE = {"shop.py": "def allowed(count, supply):\n    return count < supply\n"}
+TICKET = "The last stock item was unavailable."
+LABELS = [{"args": [3, 3], "expected": True}, {"args": [4, 3], "expected": False}]
+BASE = {"function": "shop.allowed", "examples": LABELS}
+native = pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build runners/coding")
+guest = pytest.mark.skipif(not shutil.which("bwrap") or not Path("/usr/bin/python3").exists(),
+                           reason="requires bubblewrap and system python3")
+
+
+def ask(config, sources=SOURCE, budget=32):
+    with example_checks(sources, config) as checks:
+        return coding.repair(TICKET, sources, checks=checks, budget=budget)
+
+
+@guest
+@native
+def test_an_actual_disagreement_and_both_possible_answers():
+    result = ask(dict(BASE, nearby=True))
+    assert result["status"] == "needs_clarification" and not result["patch"]
+    assert result["question"] == dict(function="shop.allowed", args=[2, 3])
+    graph = result["native_graph"]
+    nodes = [n["type"] for n in graph["nodes"]]
+    assert "CodeProposal" not in nodes
+    assert nodes.count("CodeBehaviorQuestion") == 1
+    assert nodes.count("CodeRepairReproduction") == 2
+    assert nodes.count("CodeBehaviorPrediction") == 4
+    assert sum(e["type"] == "distinguishes" for e in graph["edges"]) == 2
+    assert len({n["attrs"]["trial"] for n in graph["nodes"] if "trial" in n["attrs"]}) == result["trials"] + 1
+    for expected, syntax in [(True, "<="), (False, "==")]:
+        with_new = [*LABELS, {"args": [2, 3], "expected": expected}]
+        response = ask(dict(BASE, examples=with_new, nearby=True))
+        assert response["status"] == "proposed" and response["public_checks"] == "improved_twice"
+        assert response["revisions"][0]["updated"] == SOURCE["shop.py"].replace("<", syntax)
+        assert "question" not in response
+
+
+@guest
+@native
+def test_only_use_permitted_inputs_and_repeat_the_selected_one_alone():
+    result = ask(dict(BASE, questions=[[3, 3], [9, 0], [17, 24], [0, 11]]))
+    assert result["question"]["args"] == [17, 24]
+    phases = [n["attrs"] for n in result["native_graph"]["nodes"] if n["type"] == "CodeBehaviorPrediction"]
+    assert [r["inputs"] for r in phases] == ["3", "3", "1", "1"]
+    assert all("values" not in r for r in phases)
+    for cfg in [BASE, dict(BASE, questions=[[8, 3], [3, 3]]), dict(BASE, questions=[["invalid", 8]])]:
+        no_difference = ask(cfg)
+        assert no_difference["status"] == "needs_clarification"
+        assert not no_difference["patch"] and "question" not in no_difference
+    short = ask(dict(BASE, nearby=True), budget=7)
+    assert short["status"] == "needs_clarification" and "budget" in short["reason"]
+    assert short["trials"] <= 7 and "question" not in short
+
+
+@guest
+@native
+def test_observer_binds_mutable_input_and_rejects_unrequested_questions():
+    config = deepcopy(dict(BASE, questions=[[5, 9]]))
+    with example_checks(SOURCE, config) as checks:
+        original = deepcopy(config)
+        config["examples"].clear()
+        checks.contract["questions"].clear()
+        assert checks.contract == original
+        with pytest.raises(ValueError, match="unpermitted"):
+            checks.observe({"phase": "contrast", "questions": [[False, 9]]}, {})
+        result = coding.repair(TICKET, SOURCE, checks=checks)
+        assert result["question"]["args"] == [5, 9]
+
+
+@guest
+@native
+def test_json_types_are_strict_and_non_json_return_is_a_failure():
+    for value in ["0", "None", "()", "float('nan')", "'0'"]:
+        files = {"shop.py": f"def allowed(count, supply):\n    return {value}\n"}
+        result = ask(dict(BASE, examples=[LABELS[1]]), files)
+        parent, = [n["attrs"] for n in result["native_graph"]["nodes"]
+                   if n["type"] == "CodeRepairObservation" and n["attrs"]["phase"] == "parent"]
+        assert parent["failed"] == "1"
+
+
+@guest
+@native
+def test_saved_question_can_be_answered_after_restart(tmp_path, capsys):
+    src = tmp_path / "checkout"
+    src.mkdir()
+    (src / "shop.py").write_text(SOURCE["shop.py"])
+    for command in (["init", "-q"], ["add", "."], ["-c", "user.name=Example", "-c",
+                    "user.email=example@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "parent"]):
+        subprocess.run(["git", "-C", src, *command], check=True)
+    config = tmp_path / "inputs.json"
+    config.write_text(json.dumps(dict(BASE, questions=[[2, 3]])))
+    state = tmp_path / "state"
+    args = ["--root", str(src), "--repair", "--repair-examples", str(config), "--json"]
+    assert cli.main([*args, "--ticket", TICKET, "--save-session", str(state), "--explain"]) == 2
+    initial = state.read_bytes()
+    out = capsys.readouterr()
+    assert "repeat_contrast" in out.err
+    first = json.loads(out.out)
+    assert first["question"]["args"] == [2, 3]
+    config.write_text(json.dumps(dict(BASE, examples=[*LABELS, {"args": [2, 3], "expected": True}])))
+    assert cli.main([*args, "--load-session", str(state), "--clarify", str(first["request_id"]),
+                     "--save-session", str(tmp_path / "new")]) == 0
+    second = json.loads(capsys.readouterr().out)
+    assert first["request_id"] == second["clarifies"]
+    assert first["corpus_sha256"] == second["corpus_sha256"]
+    assert second["public_checks"] == "improved_twice" and "count <= supply" in second["patch"]
+    assert state.read_bytes() == initial
+    assert not subprocess.check_output(["git", "-C", src, "status", "--porcelain"])
+
+
+@guest
+@native
+def test_saved_inputs_are_checked_before_reexecuting(tmp_path, monkeypatch):
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=())) as world, example_checks(SOURCE, dict(BASE, nearby=True)) as checks:
+        first = world.repair_code_change(TICKET, SOURCE, checks=checks)
+        key = first["request_id"]
+        monkeypatch.setattr(ExampleChecks, "observe", lambda *_: pytest.fail("unexpected execution"))
+        with pytest.raises(ValueError, match="original trusted examples"):
+            world.clarify_code_repair(key, SOURCE, detail="Run anyway")
+        for labels in [LABELS, LABELS[:1], LABELS[::-1], [*LABELS, {"args": [2, 2], "expected": True}],
+                       [dict(LABELS[0], expected=1), LABELS[1], {"args": [2, 3], "expected": True}]]:
+            with example_checks(SOURCE, dict(BASE, examples=labels)) as new:
+                with pytest.raises(ValueError):
+                    world.clarify_code_repair(key, SOURCE, checks=new)
+
+
+@pytest.mark.parametrize("fields", [
+    {"function": "__init__.f"}, {"function": "shop.exec()"}, {"function": "shop.__class__"},
+    {"function": "shop..good"}, {"function": "os.getcwd"}, {"examples": []},
+    {"examples": [LABELS[0], LABELS[0]]}, {"examples": [{"args": [], "expected": 1.25}]},
+    {"examples": [{"args": [2**64], "expected": None}]}, {"questions": [[1]] * 33},
+    {"questions": [None]}, {"nearby": 1}, {"questions": [["x" * 4097]]}, {"python": "anything"},
+])
+def test_reject_bad_contract_before_execution(fields):
+    with pytest.raises(ValueError):
+        validate({**BASE, **fields}, SOURCE)
+
+
+@pytest.mark.parametrize("arg", [[], ["--repair-test", "x.Y.z", "--repair"], ["--repair", "--instruction", "x"]])
+def test_examples_are_an_explicit_repair_mode(arg):
+    with pytest.raises(SystemExit):
+        cli.main(["--ticket", TICKET, "--repair-examples", "missing.json", *arg])

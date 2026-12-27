@@ -78,6 +78,8 @@ def _repair(engine, ticket, sources, *, checks, budget, timeout):
                              "protected": list(checks.protected)}
         if getattr(checks, "screen", None):
             request["checks"]["screen"] = list(checks.screen)
+        if getattr(checks, "examples", None) is not None:
+            request["checks"]["examples"] = checks.examples
     if not engine.is_file():
         raise FileNotFoundError("build runners/coding before requesting a repair")
     with tempfile.TemporaryFile() as errors, subprocess.Popen(
@@ -233,6 +235,43 @@ def read_clarification(world, request_id: int):
                for key in ("ticket", "guidance", "corpus_sha256")):
         raise ValueError("missing search evidence")
     return request, attrs
+
+
+def check_example_inputs(world, request, checks):
+    """Verify the caller supplied the saved labels before running a new application."""
+    graph = world.inner
+    contracts = list(graph.neighbours(request, "tests_behavior"))
+    questions = list(graph.neighbours(request, "asks_about"))
+    if not contracts and not questions:
+        return
+    from .repository_checks import sha
+    from .repository_examples import ExampleChecks, encoded
+
+    def bound(ids, kind, relation):
+        if (len(ids) != 1 or world.s.node(ids[0])["type"] != kind
+                or list(graph.in_neighbours(ids[0], relation)) != [request]):
+            raise ValueError("invalid saved example evidence")
+        return world.s.node(ids[0])["attrs"]
+
+    if not isinstance(checks, ExampleChecks):
+        raise ValueError("supply the original trusted examples with any new labels")
+    contract = bound(contracts, "CodeBehaviorExamples", "tests_behavior")
+    inputs = checks.contract
+    labels = inputs["examples"]
+    count = contract.get("count")
+    if not isinstance(count, str) or not count.isdecimal() or len(count) > 2:
+        raise ValueError("invalid saved label count")
+    count = int(count)
+    if (inputs["function"] != contract.get("function") or not 1 <= count <= len(labels)
+            or sha(encoded(labels[:count])) != contract.get("known_sha256")):
+        raise ValueError("keep the same function and original examples in order")
+    if questions:
+        question = bound(questions, "CodeBehaviorQuestion", "asks_about")
+        prior = question.get("args")
+        if (question.get("function") != inputs["function"] or not isinstance(prior, str)
+                or sha(prior.encode()) != question.get("args_sha256")
+                or not any(encoded(e["args"]) == prior.encode() for e in labels[count:])):
+            raise ValueError("append an expected result for the saved question's argument list")
 
 
 def prior_guidance(world, request, attrs):

@@ -109,7 +109,57 @@ def _test_files(sources, names, files):
     return added
 
 
-class UnittestChecks(Observer):
+class SnapshotChecks(Observer):
+    """Materialize Python sources once and overlay a single measured revision."""
+    extra = frozenset()
+
+    def stage(self, folder, sources):
+        self.folder = folder
+        self.root = folder / "src"
+        self.root.mkdir()
+        self.runner = folder / "check.py"
+        self.runner.write_bytes(RUNNER.read_bytes())
+        for path, text in sources.items():
+            if not path.endswith(".py"):
+                continue
+            if not re.fullmatch(r"[a-zA-Z0-9_./+-]{1,512}", path) or any(
+                    p in ("", ".", "..") for p in path.split("/")):
+                raise ValueError("expected a relative Python source path")
+            target = self.root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(text.encode())
+
+    def command(self, revision):
+        overlay = None
+        if revision is not None:
+            file = self.folder / "overlay.py"
+            file.write_bytes(revision["updated"].encode())
+            overlay = file, revision["path"]
+        return isolated(self.root, overlay)
+
+    def guest(self, command, revision):
+        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+            try:
+                result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=out, stderr=err, timeout=8)
+            except subprocess.TimeoutExpired:
+                return {"passed": [], "failed": [], "invalid": "test timeout"}
+            if result.returncode or out.tell() > 7 << 20:
+                if revision is None:
+                    err.seek(0)
+                    raise ValueError("parent check failed to run: " + err.read(512).decode(errors="replace"))
+                return {"passed": [], "failed": [], "invalid": "incomplete test run"}
+            out.seek(0)
+            data = json.load(out)
+            if "invalid" in data or "predictions" in data:
+                return data
+            # Only repository files participate in localization. Separate
+            # test modules are never sent to the editor as source or sites.
+            traces = (t for t in data["traces"] if t["path"] not in self.extra)
+            data["traces"] = observed_lines(self._sources, traces)
+            return data
+
+
+class UnittestChecks(SnapshotChecks):
     def __init__(self, sources, names, folder, *, test_files=(), controls=()):
         self.screen = list(names) if controls else []
         if controls and not self.screen:
@@ -130,21 +180,8 @@ class UnittestChecks(Observer):
             if len(paths) != 1:
                 raise ValueError("each test must identify one supplied Python module")
             protected.update(paths)
-        self.folder = folder
-        self.root = folder / "src"
-        self.root.mkdir()
         self.names = list(names)
-        self.runner = folder / "check.py"
-        self.runner.write_bytes(RUNNER.read_bytes())
-        for path, text in {**sources, **added}.items():
-            if not path.endswith(".py"):
-                continue
-            if not re.fullmatch(r"[a-zA-Z0-9_./+-]{1,512}", path) or any(
-                    p in ("", ".", "..") for p in path.split("/")):
-                raise ValueError("expected a relative Python source path")
-            target = self.root / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(text.encode())
+        self.stage(folder, {**sources, **added})
         suite = self.runner.read_bytes() + json.dumps(self.names).encode()
         if added:
             suite += b"\0" + corpus_id(added).encode()
@@ -166,31 +203,10 @@ class UnittestChecks(Observer):
         return self.measure(revision, only=selected)
 
     def measure(self, revision=None, *, trace=False, only=None):
-        overlay = None
-        if revision is not None:
-            file = self.folder / "overlay.py"
-            file.write_bytes(revision["updated"].encode())
-            overlay = file, revision["path"]
         names = self.names if only is None else [name for name in self.names if name in only]
-        command = [*isolated(self.root, overlay), "--ro-bind", str(self.runner), "/check.py",
+        command = [*self.command(revision), "--ro-bind", str(self.runner), "/check.py",
                    "/usr/bin/python3", "-IBS", "/check.py", "trace" if trace else "run", *names]
-        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-            try:
-                result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=out, stderr=err, timeout=8)
-            except subprocess.TimeoutExpired:
-                return {"passed": [], "failed": [], "invalid": "test timeout"}
-            if result.returncode or out.tell() > 7 << 20:
-                if revision is None:
-                    err.seek(0)
-                    raise ValueError("parent check failed to run: " + err.read(512).decode(errors="replace"))
-                return {"passed": [], "failed": [], "invalid": "incomplete test run"}
-            out.seek(0)
-            data = json.load(out)
-            # Only repository files participate in localization. Separate
-            # test modules are never sent to the editor as source or sites.
-            traces = (t for t in data["traces"] if t["path"] not in self.extra)
-            data["traces"] = observed_lines(self._sources, traces)
-            return data
+        return self.guest(command, revision)
 
 
 @contextmanager
