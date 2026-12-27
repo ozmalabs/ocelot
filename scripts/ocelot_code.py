@@ -173,10 +173,13 @@ def _repair(args, sources, agent=None):
             inputs = answer_example(agent, args.clarify, inputs, label)
         with example_checks(sources, inputs, python_root=args.python_root or ".") as checks:
             return run(checks=checks, budget=args.trial_budget or 32)
-    if args.repair_suite:
-        from domains.repository_checks import suite_checks
+    if args.repair_suite or args.repair_pytest:
+        if args.repair_pytest:
+            from domains.repository_pytest import pytest_checks as observe
+        else:
+            from domains.repository_checks import suite_checks as observe
 
-        with suite_checks(sources, args.repair_suite, python_root=args.python_root or ".") as checks:
+        with observe(sources, args.repair_suite or args.repair_pytest, python_root=args.python_root or ".") as checks:
             return run(checks=checks, budget=args.trial_budget or 32)
     if not args.repair_test:
         return run()
@@ -206,7 +209,7 @@ def _verify(args, agent):
     result = verify_proposal(agent, args.record_checks, answer, sources, args.verify_test or (),
                              examples=_load_examples(args.verify_examples) if args.verify_examples else None,
                              test_files=args.verify_test_file, suite_files=args.verify_suite,
-                             python_root=args.python_root or ".")
+                             pytest_files=args.verify_pytest, python_root=args.python_root or ".")
     return {**result, "commit": commit}
 
 
@@ -369,6 +372,8 @@ def main(argv=None):
                               help="run a trusted unittest after reviewing a saved proposal (repeatable, Linux only)")
     verification.add_argument("--verify-suite", type=Path, action="append", default=[], metavar="FILE.py",
                               help="verify with all local unittest methods in this trusted file (repeatable, Linux)")
+    verification.add_argument("--verify-pytest", type=Path, action="append", default=[], metavar="FILE.py",
+                              help="verify with this trusted pytest file (repeatable, Linux)")
     verification.add_argument("--verify-examples", type=Path, metavar="PATH",
                               help="check a reviewed proposal with trusted labelled JSON examples (Linux only)")
     parser.add_argument("--verify-test-file", action="append", type=Path, default=[], metavar="PATH",
@@ -389,6 +394,8 @@ def main(argv=None):
                           help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
     evidence.add_argument("--repair-suite", type=Path, action="append", metavar="FILE.py",
                           help="run all local unittest methods in this trusted file (repeatable, Linux)")
+    evidence.add_argument("--repair-pytest", type=Path, action="append", metavar="FILE.py",
+                          help="run this trusted pytest file using the installed pytest package (repeatable, Linux)")
     evidence.add_argument("--repair-examples", type=Path, metavar="PATH",
                           help="run trusted JSON examples of a Python function (Linux only)")
     parser.add_argument("--answer-json", metavar="VALUE",
@@ -414,8 +421,8 @@ def main(argv=None):
     search = args.ticket is not None or args.clarify is not None
     session = args.load_session or args.save_session
     guided = args.instruction or args.instructions_file or args.plan
-    checks = args.repair_test or args.repair_examples or args.repair_suite
-    verify_checks = args.verify_test or args.verify_examples or args.verify_suite
+    checks = args.repair_test or args.repair_examples or args.repair_suite or args.repair_pytest
+    verify_checks = args.verify_test or args.verify_examples or args.verify_suite or args.verify_pytest
     if args.repair and (not search or guided or args.lesson or args.prepend):
         parser.error("--repair needs --ticket or --clarify without instructions, lessons or --prepend")
     if args.repair_from is not None and (not args.load_session or not args.repair or not checks):
@@ -449,7 +456,7 @@ def main(argv=None):
         parser.error("--python-root needs repair checks or a reviewed --proposal-json")
     if args.proposal_json is not None:
         if args.record_checks is None or not verify_checks or args.observations is not None:
-            parser.error("--proposal-json needs --record-checks with --verify-test, --verify-suite or --verify-examples")
+            parser.error("--proposal-json needs --record-checks and one form of local verification")
     elif verify_checks:
         parser.error("local verification needs --proposal-json")
     elif (args.observations is not None) != (args.record_checks is not None):
