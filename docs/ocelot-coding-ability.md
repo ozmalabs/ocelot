@@ -638,6 +638,14 @@ overwrite an existing temporary or a shadowed `closing` import.
 
 ### Repeat an edit from one line
 
+If you have already edited one line, use the [working-file
+preview](ocelot-working-example.md#try-it). For a Git checkout
+at `../project` with such a change in `queue.py`, run
+`python -m scripts.ocelot_code --root ../project --file queue.py --repeat-edit --explain`
+from Ocelot. This prints
+only additional edits. To supply an example directly, use the
+instructions below.
+
 Give the editor one change in Python, JavaScript or Rust. Include the
 one-based line number and both versions without indentation. Here
 Ocelot carries the argument `entry` through the second edit. The

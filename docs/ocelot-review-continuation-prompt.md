@@ -7,6 +7,13 @@ or the [earlier plan and evidence](ocelot-coding-transfer.md).
 
 ## Latest coding milestone
 
+[Use the working file](ocelot-working-example.md#try-it) to supply
+one edit. The preview matched typing out the examples on 55 files.
+On 75 separate controls with just one recorded change, Ocelot first
+suggested six additional lines across three files. After inspection
+it asks or declines on all 75. Keep that replay separate from the
+first results.
+
 The [worked line comparison](ocelot-worked-edit.md) used 17 files
 for development and 38 for review. Given one edit and its location,
 Ocelot initially finished 5 of the 38 files, made 2 partial edits and
@@ -376,7 +383,7 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
    no new failures and an overall developer time saving. That last
    measure has no human observations yet.
 
-The latest reviewed tips are `79a23f6c` for OzmaOS, `7421a910` for the SDK,
+The latest reviewed tips are `79a23f6c` for OzmaOS, `0c106d4b` for the SDK,
 `c10d1d44` for Ozma, `ad76155c` for Studio and `bf25ddf6` for Ozagia.
 The Ozma working branch has local-only work and an edited lockfile.
 Use the fetched history for that repository. Nothing in the pilot

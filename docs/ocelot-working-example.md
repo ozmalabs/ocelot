@@ -8,6 +8,39 @@ A person edits one line, names the file and asks for a preview of the
 remaining edits. Only compare two local snapshots. No editor history
 service or background monitoring is needed.
 
+## Try it
+
+Build the editor as in [the coding guide](ocelot-coding-ability.md#try-a-change).
+Here is an isolated example. Git records the starting version before
+you change the first call.
+
+```bash
+demo=$(mktemp -d)
+git -C "$demo" init -q
+printf 'send(first)\nsend(second)\n' >"$demo/jobs.py"
+git -C "$demo" add jobs.py
+git -C "$demo" -c user.name=Example -c user.email=example@example.org commit -qm start
+printf 'send(first, urgent=True)\nsend(second)\n' >"$demo/jobs.py"
+python -m scripts.ocelot_code --root "$demo" --file jobs.py --repeat-edit --explain
+```
+
+The preview adds `urgent=True` to the second call. Omit `--root` to
+work at the current Git root. The comparison uses `HEAD` or an
+explicit `--revision` commit ID. The named file's current contents
+include any staged changes still present there. Ocelot reads the
+file once and never stages or writes it. Do not assume a match is
+correct until you have reviewed the diff and run the relevant tests.
+
+If a question names a scope, review the proposed sites. You can
+rerun with one extra option such as `--instruction 'At 2 matches.'`
+or `--instruction 'In matching lists at 4 matches.'`. The count
+includes the original edit. Use `--json` for the commit, both file
+digests, inferred instruction and patch. `--save-session` and
+`--replay` work for complete plans. Repeating the inferred
+instruction checks stability after applying the patch. At that
+point the working diff can contain more than one edit, so it no
+longer qualifies to infer a new example.
+
 ## Plan before trying the interface
 
 ```mermaid
@@ -81,6 +114,13 @@ state table in Ozagia `957fd95a`, two other test timeouts in Ozma
 `137c0911` and three more Rust bindings in SDK `b6767056`. Keep this
 first observation separate from any refinement.
 
+The [recheck after inspection](../evaluation/reports/ocelot_transfer_20261227/worked/working-guard.json)
+kept all 55 earlier responses and both confirmations. All 75 controls
+now stop before a patch. In addition to the earlier scope checks,
+Ocelot asks for a count on mapping entries and numeric argument
+changes and declines changes to declaration mutability. Other ways
+of changing arguments and declarations can still be ambiguous.
+
 ## A later SDK sample
 
 The SDK advanced seven more changes from `7421a910` to `0c106d4b`.
@@ -90,3 +130,10 @@ with editor `0c18978b`. Preserve the answers before ranking the leads.
 Use the prior size and test filters for guided work. Check whether
 the selected task admits a worked edit. These seven commits are
 separate from the two working-file samples.
+
+The [seven answers](../evaluation/reports/ocelot_transfer_20261227/worked/seven.json)
+all requested clarification. The [review](../evaluation/reports/ocelot_transfer_20261227/worked/seven-review.json)
+found a changed path among the ten leads in three of six eligible
+cases, and a production path in both cases where the parent had one.
+The selected SDK change `d8e6a3f4` needs new computed properties. A
+single line cannot demonstrate it.

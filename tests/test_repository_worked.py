@@ -297,3 +297,66 @@ def test_replay_only_withdraws_wrong_suggestions_before_scope_answers():
         assert reviewed[key]["test"] and reviewed[key]["reference_sha256"] == answer["production_sha256"]
         assert answer["second_pass"] == "already_satisfied"
         assert answer["answer"] == later.ANSWERS[key] and len(answer["answer"].encode()) == answer["answer_bytes"]
+
+
+def test_controls_are_distinct_and_the_initial_unwanted_changes_are_preserved():
+    from evaluation.repository_coding.transfer import worked, working
+
+    control = (REPORTS / "controls.json").read_bytes()
+    assert sha(control) == worked.CONTROLS
+    controls = json.loads(control)
+    assert controls["base"] == inputs.CONTROL_BASE and controls["cap"] == 25
+    cases = json.loads((REPORTS / "selection.json").read_bytes())
+    records = []
+    for project, previous in cases["projects"].items():
+        group = controls["projects"][project]
+        assert group["tip"] == previous["tip"]
+        trial = group["controls"]
+        assert trial == sorted(trial, key=inputs.order)
+        assert len(trial) == len(set(r["path"] for r in trial)) <= controls["cap"]
+        assert group["files"] == len(trial) + sum(group["exclusions"].values())
+        combined = previous["development"] + previous["review"] + trial
+        assert len(combined) == len({r["path"] for r in combined})
+        records.extend(combined)
+    assert len(records) == 130
+    for key in ("id", "pair_sha256", "source_sha256", "input_sha256"):
+        assert len(records) == len({r[key] for r in records})
+    assert working.start(dict(source="  f(1)\nf(1)\n", line=1, old="f(1)", new="f(2)")) == "  f(2)\nf(1)\n"
+    first, after = [json.loads((REPORTS / name).read_bytes()) for name in ("working.json", "working-guard.json")]
+    assert first["selection_sha256"] == after["selection_sha256"] == worked.SELECTION
+    assert first["controls_sha256"] == after["controls_sha256"] == worked.CONTROLS
+    for outcome in (first, after):
+        for part in worked.PARTS:
+            stats = outcome["results"][part]
+            graded = json.loads((REPORTS / "followup.json").read_bytes())
+            assert stats["totals"] == graded["replay"][part]["totals"]
+            assert stats["further_lines"] == stats["totals"]["correct"]
+            assert stats["files"] == sum(stats["statuses"].values())
+            assert stats["example_bytes"] == sum(
+                case["instruction_bytes"] for case in json.loads((REPORTS / f"{part}.json").read_bytes())["cases"])
+        for key, row in outcome["confirmed"].items():
+            original = graded["after_inspection"][key]
+            assert row["production_sha256"] == original["production_sha256"]
+            assert row["further_lines"] == original["lines"][1:]
+        assert outcome["confirmed"].keys() == graded["after_inspection"].keys()
+    old, new = [r["results"].pop("controls") for r in (first, after)]
+    assert first["results"] == after["results"] and first["confirmed"] == after["confirmed"]
+    assert old["files"] == new["files"] == 75 and old["statuses"]["proposed"] == 3
+    assert old["further_lines"] == sum(len(r["further_lines"]) for r in old["suggestions"]) == 6
+    assert new["statuses"] == {"needs_clarification": 75} and not new["suggestions"]
+
+
+def test_latest_subjects_are_a_separate_first_attempt():
+    from evaluation.repository_coding.transfer import update_review, updates
+
+    raw = (REPORTS / "seven.json").read_bytes()
+    answers = json.loads(raw)
+    review = json.loads((REPORTS / "seven-review.json").read_bytes())
+    assert sha(raw) == review["answers_sha256"]
+    assert answers["engine_sha256"] == json.loads((REPORTS / "working.json").read_bytes())["engine_sha256"]
+    assert answers["totals"] == {"needs_clarification": 7}
+    assert answers["cases"][0]["parent"] == updates.THIRD["ozma-sdk"][1]
+    assert answers["cases"][-1]["id"] == "0c106d4bae5d78e3dcef2502084b82179c706d9d"
+    assert [r["id"] for r in answers["cases"]] == [r["id"] for r in review["cases"]]
+    assert review["totals"]["ozma-sdk"] == update_review.totals(review["cases"])
+    assert review["selected"]["ozma-sdk"]["id"] == answers["cases"][0]["id"]

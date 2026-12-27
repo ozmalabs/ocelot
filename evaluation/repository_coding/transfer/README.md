@@ -778,3 +778,38 @@ cargo build --locked --manifest-path runners/coding/Cargo.toml
 python -m "$suite.worked_followup" --siblings "$siblings" \
   --selection "$out/selection.json" --output "$out/followup.json"
 ```
+
+### Recheck working files and controls
+
+Use the same `out`, `siblings`, `suite`, current editor and
+`selection.json` from the previous section. The second command
+uses temporary local Git copies with no checkout. It creates
+the working file directly from each pinned input and invokes
+`--repeat-edit`. It never writes to the original repositories.
+
+```bash
+python -m "$suite.worked_inputs" --controls --siblings "$siblings" --output "$out/controls.json"
+python -m "$suite.working" --selection "$out/selection.json" --controls "$out/controls.json" \
+  --siblings "$siblings" --output "$out/working.json"
+```
+
+Compare `results` and `confirmed` to the
+[recheck](../../reports/ocelot_transfer_20261227/worked/working-guard.json).
+For the [first run](../../reports/ocelot_transfer_20261227/worked/working.json)
+run the same commands at `89eeaf48` with its local debug editor.
+
+For the [seven later subjects](../../../docs/ocelot-working-example.md#a-later-sdk-sample),
+use the editor built at `0c18978b` and pin the range. Use
+a fresh directory with the five histories alongside Ocelot.
+
+```python
+from pathlib import Path
+from tempfile import mkdtemp
+from evaluation.repository_coding.transfer import updates, update_review
+out = Path(mkdtemp())
+span = {"ozma-sdk": (updates.THIRD["ozma-sdk"][1], "0c106d4bae5d78e3dcef2502084b82179c706d9d", 7)}
+editor = Path("runners/coding/target/debug/ocelot-code").resolve()
+updates.collect(Path(".."), editor, out / "seven.json", span)
+report = update_review.review(Path(".."), out / "seven.json", span)
+print(out, report["totals"])
+```
