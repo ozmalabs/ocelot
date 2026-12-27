@@ -1,0 +1,9 @@
+{
+  "lessons": {},
+  "steps": [
+    "In file declaring materialize and _rank.",
+    "Insert item overhead_ms after hops in materialize.",
+    "Insert call `_n(row.get('overhead_ms', 0), 3600000)` after `_n(row[\"tokens_s\"], MAX, 1)` in materialize varying row.",
+    "Insert term `row.get('overhead_ms', 0)` after `row[\"ttft_ms\"]` in _rank varying row."
+  ]
+}

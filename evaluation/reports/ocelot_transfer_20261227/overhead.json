@@ -1,0 +1,138 @@
+{
+  "corpus_sha256": "7b41302a46be4b2dbb36662dc80874f9e41bdbd976638e02fbecad9d9c09141a",
+  "engine_sha256": "fc7c6dbeb80b2d268e1fe5f78dbcdc62143e428d134a8f0944e164a0cdfe4f8b",
+  "excluded": [
+    "test_inference_mesh.Routing.test_peer_transport",
+    "test_inference_mesh.Routing.test_signed_discovery"
+  ],
+  "expected_sha256": "9121076e72a2633e8ff63ff584da50e65e9a89d72df02c4b3b846771ed93a2ea",
+  "extra_sha256": "b309a8e3c456b96649dcd4e378833b5ff131ab895622b1d847a0763b72225158",
+  "files": 623,
+  "methods": [
+    "test_inference_mesh.Routing.test_account_switch_replay_usage",
+    "test_inference_mesh.Routing.test_account_tokens_and_switch",
+    "test_inference_mesh.Routing.test_calibration_and_settings",
+    "test_inference_mesh.Routing.test_classification",
+    "test_inference_mesh.Routing.test_hard_constraints_and_summary",
+    "test_inference_mesh.Routing.test_hot_swap_and_opportunity",
+    "test_inference_mesh.Routing.test_offline_policy_comparison",
+    "test_inference_mesh.Routing.test_owner_locks_and_privacy",
+    "test_inference_mesh.Routing.test_preference_and_lock",
+    "test_inference_mesh.Routing.test_reject",
+    "test_inference_mesh.Routing.test_revoked_after_send_charges_without_disclosing",
+    "test_inference_mesh.Routing.test_revoked_before_send_releases_capacity",
+    "test_inference_mesh.Routing.test_shared_contention",
+    "test_inference_mesh.Routing.test_unknown_holds_until_reconciled",
+    "test_inference_mesh.Routing.test_user_preferences",
+    "test_inference_mesh.Routing.test_worker_overhead_is_separate_and_enforced",
+    "boundaries.Limits.test_estimates_and_deadlines",
+    "boundaries.Limits.test_omitted",
+    "boundaries.Limits.test_reject_invalid"
+  ],
+  "omitted": {
+    "call": {
+      "failed": [
+        "boundaries.Limits.test_reject_invalid",
+        "test_inference_mesh.Routing.test_worker_overhead_is_separate_and_enforced"
+      ],
+      "passed": 17,
+      "source_sha256": "ca361f6b4319ce4a9ce9763ebea8b6d39faf019c39a27bb77d424b4e633fc427"
+    },
+    "item": {
+      "failed": [
+        "boundaries.Limits.test_estimates_and_deadlines",
+        "test_inference_mesh.Routing.test_worker_overhead_is_separate_and_enforced"
+      ],
+      "passed": 17,
+      "source_sha256": "4b29244abfaa03ad3a06b5fcf5a720a0b08591b9eb0257761e72361b0b360a83"
+    },
+    "term": {
+      "failed": [
+        "boundaries.Limits.test_estimates_and_deadlines",
+        "test_inference_mesh.Routing.test_worker_overhead_is_separate_and_enforced"
+      ],
+      "passed": 17,
+      "source_sha256": "fb3b6966836f8bad7f3b70f5d2dfb77ec83ed1ed363ae646f4414f54829482a5"
+    }
+  },
+  "parent": "bc761cd58f3a148397a4377ff047c8265b043dd6",
+  "path": "python/ozma_sdk/inference_mesh.py",
+  "plans": {
+    "blocks": {
+      "bytes": 949,
+      "instructions_sha256": "c94c02c01691029c21e6c44fdbe07ae3447c3311e150b98c8886498dc3fe68f8",
+      "original": {
+        "fixed": [
+          "boundaries.Limits.test_estimates_and_deadlines",
+          "test_inference_mesh.Routing.test_worker_overhead_is_separate_and_enforced"
+        ],
+        "identical": true,
+        "patch_sha256": "17a46ff7d712b4efc60b13072462def70741ab2095108d94fdc02fb5b2c6c498",
+        "preserved": 17,
+        "second": "already_satisfied",
+        "suite_sha256": "b40d1a8c1803d8f5bc85f1309ec12c61da264ac23a38b44ef58e5bb93a5ac396"
+      },
+      "recalculated": {
+        "reason": "python/ozma_sdk/inference_mesh.py: no matching statement sequence for total",
+        "status": "needs_clarification"
+      },
+      "renamed": {
+        "fixed": [
+          "boundaries.Limits.test_estimates_and_deadlines",
+          "test_inference_mesh.Routing.test_worker_overhead_is_separate_and_enforced"
+        ],
+        "identical": true,
+        "patch_sha256": "130d26d242d606c6d2a8e0b585a00bd7213c784e48b140f929237226ca9c6144",
+        "preserved": 17,
+        "second": "already_satisfied",
+        "suite_sha256": "c3a6725586e701fa2509f6cb5af16f6477e4aabaf3d306405b161acdc902c17d"
+      }
+    },
+    "insertions": {
+      "bytes": 293,
+      "instructions_sha256": "90eb6e00de4b02f05baed0d971091b06d0c55c458b72975dd4d81498c1e5e66a",
+      "original": {
+        "fixed": [
+          "boundaries.Limits.test_estimates_and_deadlines",
+          "test_inference_mesh.Routing.test_worker_overhead_is_separate_and_enforced"
+        ],
+        "identical": true,
+        "patch_sha256": "17a46ff7d712b4efc60b13072462def70741ab2095108d94fdc02fb5b2c6c498",
+        "preserved": 17,
+        "second": "already_satisfied",
+        "suite_sha256": "b40d1a8c1803d8f5bc85f1309ec12c61da264ac23a38b44ef58e5bb93a5ac396"
+      },
+      "recalculated": {
+        "fixed": [
+          "boundaries.Limits.test_estimates_and_deadlines",
+          "test_inference_mesh.Routing.test_worker_overhead_is_separate_and_enforced"
+        ],
+        "identical": true,
+        "patch_sha256": "85b60a743d94644422766b4d207e7ba10d0b66c97bbdadde9828ba4e888bcff8",
+        "preserved": 17,
+        "second": "already_satisfied",
+        "suite_sha256": "4508a21dd24b520d999f4282306435074f85253325ab49641f5af71afe3e1997"
+      },
+      "renamed": {
+        "fixed": [
+          "boundaries.Limits.test_estimates_and_deadlines",
+          "test_inference_mesh.Routing.test_worker_overhead_is_separate_and_enforced"
+        ],
+        "identical": true,
+        "patch_sha256": "130d26d242d606c6d2a8e0b585a00bd7213c784e48b140f929237226ca9c6144",
+        "preserved": 17,
+        "second": "already_satisfied",
+        "suite_sha256": "c3a6725586e701fa2509f6cb5af16f6477e4aabaf3d306405b161acdc902c17d"
+      }
+    }
+  },
+  "reference": "683c76ad8e2a083708671492ce10eade510f9f76",
+  "schema": "ocelot.transfer.insertions.v1",
+  "tests_sha256": "1176200206d4d8dc5eb2f130cbb5486a91b44525db6009d1d445ee27e5f446ca",
+  "ticket": "Include calibrated execution overhead in inference service time",
+  "ticket_status": "needs_clarification",
+  "variant_sha256": {
+    "recalculated": "f34df451a8d01c8f2aa9cf6dc4b0e703cee337afa2c73b058ff239395524713d",
+    "renamed": "c26065ac07bc2aecb89791c943275b9b25d3a1bae5497642e623b179ff513493"
+  }
+}

@@ -140,6 +140,28 @@ intentional counting error confined to a disposable copy. Inspect the
 [record](../../reports/ocelot_transfer_20261227/sdk-test.json) to see
 which tests reject the incorrect byte total.
 
+## Supervised SDK routing change
+
+Use a local SDK history containing `683c76ad` and its first parent.
+The [two plans](overhead.py) change only the production Python module.
+They use the same committed source with no access to the later tests
+during editing. Each review runs 16 upstream routing methods and three
+additional methods on the original and proposed snapshots. Peer
+transport and signed discovery are outside this local routing check.
+
+```bash
+python -m evaluation.repository_coding.transfer.overhead \
+    --sdk "$siblings/ozma-sdk" --output "$out/overhead.json"
+```
+
+Compare the [recorded results](../../reports/ocelot_transfer_20261227/overhead.json)
+for the [statement examples](sdk-overhead-blocks.json) and
+[insertions](sdk-overhead.json). Each uses fresh discovery and a saved
+plan after a restart on two variations. The first renames two bindings.
+The second also rewrites an unrelated ceiling calculation. Both are
+in-memory controls on one exposed change. The final three runs remove
+one addition at a time from the reviewed production file.
+
 ## Supervised Studio change
 
 Use a trusted local Studio history containing `805e3949`. Install TypeScript

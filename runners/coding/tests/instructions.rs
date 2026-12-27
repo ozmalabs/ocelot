@@ -1974,3 +1974,181 @@ fn a_failed_callback_change_withholds_the_entire_html_edit() {
     );
     refuse(&request, &[files[0], files[1], ("duplicate.html", FORM)]);
 }
+
+const ITEM: &str = "Insert item freight after tax in invoice.";
+const CALL: &str = "Insert call `check(r.get('freight', 0), 500)` after `check(r['count'], MAX)` in invoice varying r.";
+const TERM: &str = "Insert term `r.get('freight', 0)` after `r['cost']` in invoice varying r.";
+
+#[test]
+fn short_insertions_bind_independent_names_and_keep_unrelated_computation() {
+    let before = r#"def invoice(orders):
+    for record in orders:
+        fields(record, ("count", "cost"), ("tax",))
+        check(record['count'], MAX)
+    for product in orders:
+        amount = (
+            product['tax']
+            + product['cost']
+            + adjustments(product, scale=2) // 3
+        )
+"#;
+    let steps = [ITEM, CALL, TERM].join("\n");
+    let after = before
+        .replace("(\"tax\",)", "(\"tax\", \"freight\")")
+        .replace("MAX)", "MAX)\n        check(record.get('freight', 0), 500)")
+        .replace(
+            "['cost']",
+            "['cost']\n            + product.get('freight', 0)",
+        );
+    assert_eq!(change("calc.py", before, &steps), after);
+    let partial = change("calc.py", before, CALL);
+    assert_eq!(change("calc.py", &partial, &steps), after);
+    let reply = run(&steps, &[("calc.py", before)]);
+    assert_eq!(links(&reply, "agrees_with"), 2);
+}
+
+#[test]
+fn insertions_into_sequences_keep_local_quotes_indentation_and_commas() {
+    for (a, b) in [
+        ("['tax', 'late']", "['tax', 'freight', 'late']"),
+        ("('a', 'tax',)", "('a', 'tax', 'freight',)"),
+        (
+            "(\n        'tax',\n    )",
+            "(\n        'tax',\n        'freight',\n    )",
+        ),
+        ("[\"tax\"]", "[\"tax\", \"freight\"]"),
+    ] {
+        let src = format!("def invoice():\n    return {a}\n");
+        assert_eq!(change("v.py", &src, ITEM), src.replace(a, b));
+    }
+}
+
+#[test]
+fn refuse_sequence_insertions_on_ambiguous_or_conflicting_data() {
+    for expr in [
+        "['tax', 'tax']",
+        "['freight', 'tax']",
+        "['tax', 'freight', 'freight']",
+        "['tax', *unknown]",
+        "['tax', other]",
+        "['tax', # note\n     'x']",
+        "f(('freight',), ('tax',))",
+        "f(('tax',), ('tax',))",
+        "('tax')",
+        "['tax', 'fr\\x65ight']",
+        "['Tax']",
+    ] {
+        refuse(
+            ITEM,
+            &[("v.py", &format!("def invoice():\n    return {expr}\n"))],
+        );
+    }
+    let good = "def invoice():\n    return ['tax']\n";
+    for name in ["tax", "a-b", "v')", "many words"] {
+        refuse(&ITEM.replace("freight", name), &[("v.py", good)]);
+    }
+}
+
+#[test]
+fn insert_a_term_at_either_end_or_in_the_middle_of_an_addition() {
+    for (old, new) in [
+        ("p['cost']+x", "p['cost']+p.get('freight', 0)+x"),
+        ("x + p['cost']", "x + p['cost'] + p.get('freight', 0)"),
+        (
+            "x * 3 + p['cost'] + y % 3",
+            "x * 3 + p['cost'] + p.get('freight', 0) + y % 3",
+        ),
+        (
+            "A * (p['cost'] + y)",
+            "A * (p['cost'] + p.get('freight', 0) + y)",
+        ),
+    ] {
+        let src = format!("def invoice(p):\n    return {old}\n");
+        assert_eq!(change("v.py", &src, TERM), src.replace(old, new));
+    }
+}
+
+#[test]
+fn insert_only_at_a_unique_direct_operand_or_statement_in_this_scope() {
+    let src = "def invoice(p):\n    def inner(x):\n        check(x['count'], MAX)\n        return x['cost']+3\n    check(p['count'], MAX)\n    return 10 + p['cost']\n";
+    let after = change("v.py", src, &format!("{CALL}\n{TERM}"));
+    assert!(after.contains("return x['cost']+3\n"));
+    assert_eq!(after.matches("p.get('freight', 0)").count(), 2);
+    assert!(!after.contains("x.get("));
+    for expr in [
+        "p['cost']*x + y",
+        "x - p['cost']",
+        "p['cost'] + p['cost']",
+        "x + p['cost'] + p.get('freight', 5)",
+        "p.get('freight', 0) + p['cost']",
+        "p['cost'] + p.get(\"freight\", 0)",
+        "p['cost'] + q.get('freight', 0)",
+        "p['cost'] + 1 + p.get('freight', 0)",
+        "p['cost'] + (p['freight'] + 1)",
+        "[p['cost'] + 1 for p in orders]",
+        "(lambda p: p['cost']+1)",
+        "(p['cost']  # amount\n        + 1)",
+        "f\"{p['cost']+1}\"",
+    ] {
+        refuse(
+            TERM,
+            &[("v.py", &format!("def invoice(p):\n    return {expr}\n"))],
+        );
+    }
+    for body in [
+        "x = check(p['count'], MAX)", "check(p['count'], MAX)  # note",
+        "check(p['count'], MAX); more()", "return\n    check(p['count'], MAX)",
+        "check(p['count'], MAX)\n    check(q['count'], MAX)",
+        "check(p['count'], MAX)\n    check(p.get('freight', 0), 250)",
+        "check(p['count'], MAX)\n    other()\n    check(p.get('freight', 0), 500)",
+        "check(p['count'], MAX)\n    check(p.get('freight', 0), 500)\n    check(p.get('freight', 0), 500)",
+    ] {
+        refuse(CALL, &[("v.py",&format!("def invoice(p):\n    {body}\n"))]);
+    }
+}
+
+#[test]
+fn insertion_requires_the_same_identifiers_in_two_single_expressions() {
+    let src = "def invoice(p):\n    check(p['count'], MAX)\n    return p['cost'] + 3\n";
+    for bad in [
+        CALL.replace("r.get", "other.get"),
+        CALL.replace("500)", "500); change()"),
+        CALL.replace("500)", "500) # result"),
+        CALL.replace("varying r", "varying r and r"),
+        CALL.replace("varying r", "varying f"),
+        TERM.replace("r.get('freight', 0)", "term * 2"),
+        TERM.replace("r.get('freight', 0)", "r['cost']"),
+        TERM.replace("r.get('freight', 0)", "r['cost'] if enabled else 0"),
+    ] {
+        refuse(&bad, &[("v.py", src)]);
+    }
+    let two = "Insert call `close(a, b)` after `open(a, b)` in invoice varying a and b.";
+    let two_src = "def invoice(l,r):\n    open(l,r)\n";
+    assert_eq!(
+        change("v.py", two_src, two),
+        format!("{two_src}    close(l, r)\n")
+    );
+    refuse(two, &[("v.py", &two_src.replace("open(l,r)", "open(l,l)"))]);
+}
+
+#[test]
+fn later_changes_cannot_rebind_earlier_insertion_operands_or_move_a_neighbour() {
+    let src = "def invoice(p):\n    check(p['count'], MAX)\n";
+    let other = "Insert call `audit(r)` after `check(r['count'], MAX)` in invoice varying r.";
+    refuse(&format!("{CALL}\n{other}"), &[("v.py", src)]);
+    let change_row = r#"Teach rename block `{"language":"python","before":"check(p['count'], MAX)\ncheck(p.get('freight', 0), 500)","after":"check(q['count'], MAX)\ncheck(q.get('freight', 0), 500)"}`.
+Apply rename in invoice."#;
+    let reason = refuse(&format!("{CALL}\n{change_row}"), &[("v.py", src)]);
+    assert!(reason.contains("captured operands"), "{reason}");
+}
+
+#[test]
+fn direct_expression_examples_preserve_text_on_both_sides_of_escapes() {
+    let s = "def invoice(p):\n    check(p['base\\nunits'])\n";
+    let teach="Teach apply_fee from `check(r['tax\\nunits'])` to `fee(r['tax\\nunits'])` varying r.\nApply apply_fee in invoice.";
+    refuse(teach, &[("x.py", s)]);
+    assert_eq!(
+        change("x.py", s, &teach.replace("tax", "base")),
+        s.replace("check", "fee")
+    );
+}

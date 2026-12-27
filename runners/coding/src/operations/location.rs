@@ -122,6 +122,7 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
             function(owner) && named("variable_declarator", element)
         }
         ["add", "parameter" | "keyword", .., "to", owner]
+        | ["insert", _, _, "after", _, "in", owner, ..]
         | ["show", _, "on", _, "in", owner, ..]
         | ["expand", _, "before", "first", "click", "on", _, "in", owner, ..]
         | ["fit", "return", "of", owner, ..]

@@ -426,6 +426,38 @@ def test_package_repair_compares_the_same_scoped_snapshot_with_either_kind_of_ev
         assert check["fixed"] == study.HELD[:1] and check["preserved"] == 1
 
 
+def test_short_sdk_insertions_rebind_the_sites_and_survive_unrelated_rounding_changes():
+    from evaluation.repository_coding.transfer import overhead as study
+
+    record = json.loads((followup.PRIOR.parent / "overhead.json").read_bytes())
+    assert record["schema"] == "ocelot.transfer.insertions.v1"
+    assert (record["parent"], record["reference"], record["path"]) == (study.PARENT, study.REFERENCE, study.TARGET)
+    assert record["files"] == 623 and record["ticket_status"] == "needs_clarification"
+    assert len({record["corpus_sha256"], *record["variant_sha256"].values()}) == 3
+    assert record["extra_sha256"] == sha(study.EXTRA.encode())
+    methods = set(record["methods"])
+    assert len(methods) == 19 and set(record["excluded"]) == study.EXCLUDED
+    assert not methods & study.EXCLUDED and set(study.LIMITS) | {study.ADDED} <= methods
+    blocks, insertions = (record["plans"][key] for key in ("blocks", "insertions"))
+    assert blocks["bytes"] == 949 and insertions["bytes"] == 293
+    for plan, body in ((blocks, study.plan(True)), (insertions, study.plan())):
+        assert plan["bytes"] == len(body.encode()) and plan["instructions_sha256"] == sha(body.encode())
+    assert blocks["original"] == insertions["original"] and blocks["renamed"] == insertions["renamed"]
+    assert blocks["recalculated"]["status"] == "needs_clarification"
+    assert "sequence for total" in blocks["recalculated"]["reason"]
+    cases = [insertions[k] for k in ("original", "renamed", "recalculated")]
+    assert len({r["patch_sha256"] for r in cases}) == len({r["suite_sha256"] for r in cases}) == 3
+    for case in cases:
+        assert case["identical"] and case["second"] == "already_satisfied"
+        assert case["fixed"] == [study.LIMITS[0], study.ADDED] and case["preserved"] == 17
+    omitted = record["omitted"]
+    assert set(omitted) == {"call", "term", "item"}
+    assert len({record["expected_sha256"], *(row["source_sha256"] for row in omitted.values())}) == 4
+    for key, row in omitted.items():
+        assert row["passed"] == 17
+        assert row["failed"] == [study.LIMITS[-1 if key == "call" else 0], study.ADDED]
+
+
 def test_latest_checks_remain_bound_to_references_and_detect_changed_results(tmp_path):
     from evaluation.repository_coding.transfer import compare
 

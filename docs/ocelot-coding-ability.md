@@ -472,6 +472,9 @@ during proposal.
 | Require positive success evidence | `Require explicit true for ok in read_status and read_jobs.` |
 | Expose an existing value in a report | `Expose elapsed as duration after started in snapshot.` |
 | Reuse one demonstration twice | `Apply charge in invoice to 2 matches.` |
+| Insert an item in a Python tuple or list | `Insert item freight after tax in invoice.` |
+| Insert a standalone Python call | ``Insert call `audit(r)` after `check(r)` in invoice varying r.`` |
+| Extend an existing Python sum | ``Insert term `r.get('freight', 0)` after `r['cost']` in invoice varying r.`` |
 | Fit a Python return expression | ``Fit return of area from `[[0,0],[1,1],[2,4]]` check `[[5,25]]`.`` |
 | Change a JavaScript prompt list | `Include "regions" after "landmarks" in confirm for save.` |
 | Update plain HTML text | `Change text of hint from "Temporary" to "Cleared on reload."` |
@@ -664,6 +667,47 @@ on success and failure. The [separate checks](ocelot-coding-transfer.md#m-check-
 change each expectation or remove one effect at a time. Run the
 [replays](../evaluation/repository_coding/transfer/README.md#supervised-sdk-test)
 for the actual SDK and browser checks. A preview only produces a diff.
+
+### Describe just the additions
+
+For a change to a Python sequence, suite or sum, name a function and a
+single existing item, call or term. Each step finds its own anchor.
+Keep the rest of the source out of the instruction. This SDK example
+admits a new field, checks the allowed range and includes the value in
+service time.
+
+```bash
+python scripts/ocelot_code.py --root ../ozma-sdk --revision bc761cd5 \
+  --ticket 'Include calibrated execution overhead in inference service time' \
+  --plan evaluation/repository_coding/transfer/sdk-overhead.json
+```
+
+The [plan](../evaluation/repository_coding/transfer/sdk-overhead.json)
+contains these four instructions.
+
+```text
+In file declaring materialize and _rank.
+Insert item overhead_ms after hops in materialize.
+Insert call `_n(row.get('overhead_ms', 0), 3600000)` after `_n(row["tokens_s"], MAX, 1)` in materialize varying row.
+Insert term `row.get('overhead_ms', 0)` after `row["ttft_ms"]` in _rank varying row.
+```
+
+* `Insert item` accepts identifier-shaped strings in a list or tuple of
+  plain strings. It uses the anchor's quote style.
+* `Insert call` needs a call on its own line. `Insert term` needs a
+  direct operand of `+`. For a term use a call, attribute or subscript.
+  Match the existing literal text, including its quotes.
+* `varying row` binds the same placeholder on both sides of one
+  instruction. Here it finds `o` in one function and `offer` in the
+  other. Separate multiple placeholders with `and`. Omit `varying` for
+  exact names. The editor rechecks the bindings on the finished source.
+
+An adjacent match counts as complete. Multiple anchors, an existing
+addition elsewhere among its peers or a conflict over a newly used key
+can stop the entire plan. These are local syntax checks. Verify the
+runtime behavior, especially the order of side effects and the meaning
+of `+`. The [SDK replay](ocelot-coding-transfer.md#results-on-the-sdk-routing-change)
+checks the three effects separately. The ticket alone gave no patch.
 
 ### Repair a lost status argument
 
