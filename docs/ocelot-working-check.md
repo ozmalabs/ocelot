@@ -38,3 +38,56 @@ changes in other files. This follow-up measures the released command.
 Files from the same histories can share structure and context. These
 are new requests to the editor. This check cannot establish performance
 on unfamiliar projects or independent ticket resolution.
+
+## First results
+
+The [selection and responses](../evaluation/reports/ocelot_transfer_20261227/worked/release-seal.json)
+were sealed in `4d54333d`. All 62 requests completed. Fourteen of the
+28 files with more changes and 28 of the 34 controls used a path seen
+in the earlier comparison. The other inputs were different even when
+file names recurred.
+
+| Project | Multiple edits | Single edit |
+| --- | ---: | ---: |
+| Ozagia | 4 | 7 |
+| Ozma | 17 | 14 |
+| SDK | 0 | 4 |
+| OzmaOS | 5 | 9 |
+| Studio | 2 | 0 |
+
+On the 28 files, [the editor and the exact-line method](../evaluation/reports/ocelot_transfer_20261227/worked/release-grade.json)
+each completed one file, made one wrong proposal and left 26 files
+alone. Each made three correct changes out of 57 and one extra change.
+Neither completed any of the 18 cases containing adjacent edits. The
+shortest literal method completed one file, made five wrong proposals
+and left 22 alone. It changed 249 extra lines.
+
+On the 34 controls the editor proposed two extra changes in one file.
+Exact-line replacement would have changed eight extra lines in one
+file. The shorter literal would have changed 159 lines in five files.
+This sample is small and heavily weighted toward Ozma.
+
+* In Ozma `621a2768` the editor simplified the other copy of an
+  asynchronous test helper. The entire file matched.
+* In Ozma `97bb6f4d` it changed two other assertions correctly but also
+  overwrote an earlier assertion. Four methods compared the same text.
+  Only three needed the new expectation.
+* In SDK `bb7263ba` the original line contained just a closing bracket.
+  The editor copied the appended expression onto two unrelated lists.
+
+## Plan after review
+
+```mermaid
+flowchart LR
+ A[Preserve first answers] --> B[Reject punctuation alone as the source pattern]
+ A --> C[Ask about text replacements across functions]
+ C --> D[Check each explicitly chosen line against the pattern]
+ B --> E[Test the CLI and a saved question on unrelated inputs]
+ D --> E
+ E --> F[Repeat all three samples and the two earlier scope answers]
+```
+
+The objective is to withhold both wrong proposals, preserve the one
+complete file and let the developer choose the intended subset of
+assertions. Keep the existing edit and all other lines intact. This
+replay uses inspected cases. It cannot replace the first results.
