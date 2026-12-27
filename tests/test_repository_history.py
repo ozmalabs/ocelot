@@ -223,3 +223,111 @@ def test_sdk_plan_sizes_history_variations_and_partial_plans():
         variant = omissions["omit_" + name]
         assert variant["upstream_passed"] == 2
         assert variant["failed"] == ["test_histories.py::" + test]
+
+
+def test_continuation_caps_familiar_changes_and_keeps_one_task_per_other_path(monkeypatch):
+    from evaluation.repository_coding.transfer import next_files
+
+    old = [{"source": "old.py"}]
+    rows = [dict(source=source, id=str(i)) for i, source in enumerate([
+        "old.py", "new.py", "new.py", "new.py", "old.py", "old.py", "old.py", "other.py", "more.py",
+        "fourth.py", "extra.py",
+    ])]
+
+    def qualify(repo, row):
+        return "unavailable" if row["id"] == "1" else row
+
+    monkeypatch.setattr(history, "qualify", qualify)
+    result = next_files.admit(None, rows, old)
+    assert result["counts"] == {"same": 3, "other": 4}
+    assert [r["id"] for r in result["cases"]] == ["0", "2", "4", "5", "7", "8", "9"]
+    assert result["dispositions"] == {"duplicate_path": 1, "after_cap": 2, "unavailable": 1}
+    assert len(rows) == len(result["cases"]) + sum(result["dispositions"].values())
+
+
+def test_other_files_first_answers_remain_bound_to_the_frozen_selection():
+    import json
+    from collections import Counter
+
+    from evaluation.repository_coding.transfer import next_files
+
+    root = history.ROOT / "evaluation/reports/ocelot_transfer_20261227/other-files"
+    selection, first = root / "selection.json", root / "first.json"
+    rows = list(next_files.cases(selection))
+    answers = json.loads(first.read_bytes())
+    grades = json.loads((root / "grade.json").read_bytes())
+    assert history.sha(selection.read_bytes()) == answers["selection_sha256"] == grades["selection_sha256"]
+    assert history.sha(first.read_bytes()) == grades["submission_sha256"]
+    assert answers["engine_sha256"] == grades["engine_sha256"]
+    assert {r["id"] for r in rows} == answers["entries"].keys() == grades["scores"].keys()
+    observed = Counter()
+    for group, expected in [("same", (3, 80, 14, 3, 93)), ("other", (5, 88, 17, 3, 124))]:
+        tasks = [r for r in rows if r["group"] == group]
+        scores = [grades["scores"][r["id"]] for r in tasks]
+        assert (len(tasks), sum(r["methods"] for r in tasks), sum(r["failures"] for r in tasks),
+                sum(bool(g["subject"]["rank"]) for g in scores),
+                sum(g["files"]["trials"] for g in scores)) == expected
+        for task, score in zip(tasks, scores):
+            entry = answers["entries"][task["id"]]
+            assert entry.keys() == score.keys() == set(next_files.CONDITIONS)
+            for mode, result in score.items():
+                assert result["status"] == entry[mode]["status"] == "needs_clarification"
+                assert result["patch_sha256"] is entry[mode]["patch_sha256"] is None
+                assert result["trials"] == entry[mode]["trials"]
+                if mode != "subject":
+                    assert 1 <= result["rank"] <= 10
+                if mode != "files":
+                    assert not result["trials"]
+            observed.update(score["files"]["observations"])
+    assert observed == {"regressed": 150, "incomplete": 67, "baseline": 8}
+
+
+def test_boundary_replays_measure_diagnostic_and_unreached_sites_separately():
+    import json
+
+    from evaluation.repository_coding.transfer import boundary_checks as checks, next_files
+
+    root = history.ROOT / "evaluation/reports/ocelot_transfer_20261227/other-files"
+    selection = root / "selection.json"
+    tasks = {r["id"]: r for r in next_files.cases(selection)}
+    report = json.loads((root / "boundaries.json").read_bytes())
+    assert report["selection_sha256"] == checks.SELECTION == history.sha(selection.read_bytes())
+    assert report["inspected"] and report["budget"] == 32
+    assert [c["id"][:8] for c in report["cases"]] == [checks.ART, checks.MATCH]
+    for case in report["cases"]:
+        key = case["id"][:8]
+        row = tasks[case["id"]]
+        assert case["matches"] and case["production_sha256"] == row["reference_sha256"]
+        assert case["subject"]["trials"] == 0 and case["files"]["trials"] == 2
+        assert case["files"]["status"] == "proposed"
+        assert case["verification"]["fixed"] == row["failures"] == 1
+        assert case["verification"]["preserved"] == row["methods"] - 1
+        assert case["verification"]["all_passed"]
+        proof = case["proof"]
+        assert [r["phase"] for r in proof["runs"]] == ["parent", "candidate", "confirmation"]
+        assert [int(r["passed"]) for r in proof["runs"]] == [row["methods"] - 1] + [row["methods"]] * 2
+        extra = case["extra"]
+        assert extra["test_sha256"] == history.sha(checks.REVIEW[key].encode())
+        assert extra["checks"]["all_passed"] and len(extra["parent"]) == extra["checks"]["unseen"]
+        variants = case["variants"]
+        if key == checks.ART:
+            assert case["subject"]["status"] == "needs_clarification"
+            assert proof["rows"]["widths"] == "47,46,46"
+            assert proof["rows"]["symbol"] == "COMBINED_HEADER"
+            assert proof["site"]["failing_checks"] == proof["site"]["failure_frames"] == "0"
+            assert (extra["checks"]["fixed"], extra["checks"]["preserved"]) == (1, 5)
+            omissions = {"pad_short_rows": "exact_fit", "trim_start": "keep_leading_indent"}
+            missed = set(omissions)
+        else:
+            assert case["subject"]["status"] == "proposed"
+            assert case["subject"]["patch_sha256"] == case["files"]["patch_sha256"]
+            assert proof["group"]["family"] == "ID"
+            assert [call["reached_by_failure"] for call in proof["calls"]] == ["yes", "yes", "yes", "no"]
+            assert (extra["checks"]["fixed"], extra["checks"]["preserved"]) == (4, 4)
+            omissions = {"omit_line_81": "slug_rejection", "omit_line_123": "node_rejection",
+                         "omit_line_163": "verifier_rejection", "omit_line_526": "dispatch_rejection"}
+            missed = {"omit_line_526"}
+        assert omissions.keys() == variants.keys()
+        for name, expected in omissions.items():
+            assert variants[name]["failed"] == [f"{checks.EXTRA}::test_{expected}"]
+            assert variants[name]["upstream_passed"] == row["methods"] - int(name not in missed)

@@ -153,21 +153,20 @@ def recheck(repo, row, folder, saved, reply):
     return parent, grade.outcome(parent, candidate, parent)
 
 
-def extras(folder, saved, row, files, tests, reply, upstream):
+def supplemental(folder, saved, row, files, tests, reply, upstream, filename, review):
     from substrate.world_adapter import WorldAdapter
 
     module, = tests
-    original, extra = folder / module, folder / "test_histories.py"
+    original, extra = folder / module, folder / filename
     original.write_bytes(tests[module].encode())
-    extra.write_text(REVIEW)
+    extra.write_bytes(review.encode())
     with closing(WorldAdapter.load(saved)) as world:
         report = verify_proposal(world, reply["request_id"], reply, files, pytest_files=[original, extra],
                                  python_root=row["python_root"])
     parent, candidate = (history.results(report["observations"][k]) for k in ("parent", "candidate"))
     require(all(parent[k] == v for k, v in upstream.items()) and parent.keys() == candidate.keys()
-            and all(candidate.values()), "additional histories failed")
+            and all(candidate.values()), "additional pytest checks failed")
     new = {k: v for k, v in parent.items() if k not in upstream}
-    require(len(new) == 9 and sum(new.values()) == 3, "unexpected baseline for additional histories")
     return dict(test_sha256=sha(extra.read_bytes()), parent=new,
                 checks=grade.outcome(new, {k: candidate[k] for k in new}, []))
 
@@ -233,7 +232,9 @@ def exercise(repo, row, ticket, files, tests, folder, plan):
             and all(r["before"] == r["after"] for r in again["revisions"]), "second edit")
     marker = sha(saved.read_bytes())
     upstream, verified = recheck(repo, row, folder, saved, reply)
-    extra = extras(folder, saved, row, files, tests, reply, upstream)
+    extra = supplemental(folder, saved, row, files, tests, reply, upstream, "test_histories.py", REVIEW)
+    require(len(extra["parent"]) == 9 and sum(extra["parent"].values()) == 3,
+            "unexpected baseline for additional histories")
     require(sha(saved.read_bytes()) == marker, "original proposal overwritten")
     return dict(plan=plan.name, instruction_bytes=len(text.encode()), instruction_sha256=sha(text.encode()),
                 scheduled_bytes=len(reply["instructions"].encode()),

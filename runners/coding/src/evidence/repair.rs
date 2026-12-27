@@ -81,12 +81,18 @@ impl Evidence {
                     }
                 }
             }
+            let diagnosis = matches!(changes, [change] if matches!(change.binding.as_deref(),
+                Some(Binding::MeasuredRows(proof)) if proof.supported_by(parent)));
             for ((path, line), (fail, pass, frames)) in coverage {
-                if fail + frames == 0 {
+                let (kind, relation) = if fail + frames > 0 {
+                    ("CodeRepairSite", "reaches")
+                } else if diagnosis {
+                    ("CodeDiagnosticSite", "reports_widths")
+                } else {
                     return Err("repair site is outside failing execution".into());
-                }
+                };
                 let site = self.node(
-                    "CodeRepairSite",
+                    kind,
                     &[
                         ("path", path),
                         ("line", &line.to_string()),
@@ -95,7 +101,7 @@ impl Evidence {
                         ("failure_frames", &frames.to_string()),
                     ],
                 );
-                self.link(baseline, "reaches", site)?;
+                self.link(baseline, relation, site)?;
                 sites.insert((path, line), site);
             }
         }
@@ -115,6 +121,53 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::MeasuredRows(proof)) => {
+                    let widths = proof
+                        .widths
+                        .iter()
+                        .map(usize::to_string)
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    let rows = self.node(
+                        "CodeMeasuredRows",
+                        &[
+                            ("symbol", &proof.symbol),
+                            ("check", &proof.check),
+                            ("diagnostic_sha256", &proof.digest),
+                            ("widths", &widths),
+                            ("row", &proof.row.to_string()),
+                            ("removed", &proof.removed.to_string()),
+                        ],
+                    );
+                    self.link(alternative, "aligns_rows", rows)?;
+                }
+                Some(Binding::WholeMatch { family, calls }) => {
+                    let group = self.node(
+                        "CodeWholeMatch",
+                        &[
+                            ("family", family),
+                            ("path", &change.path),
+                            ("calls", &calls.len().to_string()),
+                        ],
+                    );
+                    self.link(alternative, "matches_in_full", group)?;
+                    for call in calls {
+                        let reached = match parent {
+                            None => "unmeasured",
+                            Some(r) if call.reached(&change.path, r) => "yes",
+                            Some(_) => "no",
+                        };
+                        let target = self.node(
+                            "CodePatternCall",
+                            &[
+                                ("receiver", &call.receiver),
+                                ("line", &call.line.to_string()),
+                                ("reached_by_failure", reached),
+                            ],
+                        );
+                        self.link(group, "updates_call", target)?;
+                    }
+                }
                 Some(Binding::Linked(link)) => {
                     let proof = self.node(
                         "CodeRecordLink",

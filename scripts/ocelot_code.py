@@ -304,6 +304,18 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "aligns_rows"]:
+            facts = nodes[proof]["attrs"]
+            print(f"    {facts['check']} reported lengths {facts['widths']} for {facts['symbol']}. "
+                  f"Trim row {facts['row']} by {facts['removed']} trailing "
+                  f"{'space' if facts['removed'] == '1' else 'spaces'}.", file=sys.stderr)
+        for proof in edges[owner, "matches_in_full"]:
+            facts = nodes[proof]["attrs"]
+            print(f"    Require full matches for {facts['family']} patterns in {facts['path']}", file=sys.stderr)
+            for target in edges[proof, "updates_call"]:
+                call = nodes[target]["attrs"]
+                print(f"      {call['receiver']} on line {call['line']}, "
+                      f"reached by a failing test {call['reached_by_failure']}", file=sys.stderr)
         for proof in edges[owner, "links_fields"]:
             facts = nodes[proof]["attrs"]
             print(f"    Match {facts['field']} by {facts['key']} using {facts['example']}:{facts['line']}",

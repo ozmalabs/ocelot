@@ -2429,3 +2429,301 @@ fn skip_conflicting_names_rebinding_and_mismatched_checkpoints() {
         assert_eq!(count(&answer, "CodeRepairInvariant"), 0, "{bad}");
     }
 }
+
+const PATTERNS: &str = r#"import re
+FROM_CODE_RE = re.compile(r"^[a-z]+$")
+TO_CODE_RE = re.compile('^[0-9]+$')
+OTHER_RE = re.compile('^news$')
+
+def from_code(word):
+    if not FROM_CODE_RE.match(word):
+        return f"Expected {FROM_CODE_RE.pattern}"
+    return OTHER_RE.match(word)
+
+# A different consumer, including a comment about .match(word).
+def to_code(word):
+    return TO_CODE_RE.match(word)
+"#;
+
+fn matched() -> String {
+    PATTERNS.replace("CODE_RE.match", "CODE_RE.fullmatch")
+}
+
+#[test]
+fn match_in_full_checks_only_bound_family_calls_and_keeps_original_layout() {
+    for topic in [
+        "limits: codes must match in full",
+        "limits.py: CODE must match in full (the extra character matched).",
+        "pkg/limits.py: codes must match in full (a final newline was accepted); found by tests",
+    ] {
+        let dry = preview(topic, &PATTERNS.replace('\n', "\r\n"));
+        assert_eq!(proposed(&dry), matched().replace('\n', "\r\n"));
+        assert_eq!(count(&dry, "CodePatternCall"), 2);
+        assert_eq!(count(&dry, "CodeWholeMatch"), 1);
+        refused(&preview(topic, &matched()));
+    }
+    let one_done = PATTERNS.replace("TO_CODE_RE.match", "TO_CODE_RE.fullmatch");
+    let dry = preview("limits: codes must match in full", &one_done);
+    assert_eq!(proposed(&dry), matched());
+    assert_eq!(count(&dry, "CodePatternCall"), 1);
+}
+
+#[test]
+fn match_in_full_needs_one_module_no_exceptions_and_no_ambiguous_uses() {
+    let topic = "limits: codes must match in full";
+    let files = json!([{"path":"pkg/limits.py","text":PATTERNS},
+                       {"path":"other/limits.py","text":PATTERNS}]);
+    refused(&ticket(topic, files.clone()));
+    let chosen = ticket("pkg/limits.py: codes must match in full", files);
+    assert_eq!(proposed(&chosen), matched());
+    assert_eq!(chosen.proposal.revisions[0].path, "pkg/limits.py");
+    for issue in [
+        "unknown: codes must match in full",
+        "limits: sizes must match in full",
+        "limits: some codes must match in full",
+        "limits: codes must match in full except at input",
+        "limits: codes must match in full; found by tests but exclude to_code",
+        "limits: codes must match in full\nIn from_code()",
+        "limits: codes must match in full (never change to_code)",
+    ] {
+        refused(&preview(issue, PATTERNS));
+    }
+    for (from, to) in [
+        ("import re", "from stuff import re"),
+        ("import re", "from stuff import *\nimport re"),
+        ("import re", "import re\nre.compile = custom"),
+        ("import re", "import re\nre = something"),
+        ("^[0-9]+$", "^[0-9]+"),
+        ("^[0-9]+$", r"^[0-9]+\$"),
+        ("^[0-9]+$", "^a|b$"),
+        ("'^[0-9]+$'", "'^[0-9]+$', flags=8"),
+        ("'^[0-9]+$'", "f'^{word}$'"),
+        ("TO_CODE_RE = re.compile('^[0-9]+$')", "TO_CODE_RE = other"),
+        ("TO_CODE_RE.match(word)", "TO_CODE_RE.match(word, 2)"),
+        ("to_code(word)", "to_code(word, TO_CODE_RE)"),
+        ("to_code(word)", "to_code(word, re)"),
+        ("TO_CODE_RE.match(word)", "TO_CODE_RE.match(word.strip())"),
+        ("TO_CODE_RE.match(word)", "TO_CODE_RE.search(word)"),
+        (
+            "return TO_CODE_RE",
+            "alias = TO_CODE_RE\n    return TO_CODE_RE",
+        ),
+        ("return TO_CODE_RE", "return None\n    return TO_CODE_RE"),
+    ] {
+        let source = PATTERNS.replace(from, to);
+        assert_ne!(source, PATTERNS);
+        refused(&preview(topic, &source));
+    }
+}
+
+#[test]
+fn match_in_full_can_start_from_the_second_call_but_requires_a_reached_call_and_confirmation() {
+    for (anchor, repeat) in [(13, true), (13, false), (9, true)] {
+        let mut req = request(PATTERNS, 3);
+        req.ticket = "lib: codes must match in full".into();
+        let result = repair(req, |p| {
+            let mut r = baseline(p, anchor);
+            if let Some(file) = p.revision {
+                assert_eq!(file.updated.as_ref().unwrap(), &matched());
+                if p.phase == "candidate" || repeat {
+                    success(&mut r);
+                }
+            }
+            Ok(r)
+        })
+        .unwrap();
+        if anchor == 9 {
+            assert!(refused(&result).contains("reached"));
+            assert_eq!(result.trials, 0);
+        } else if repeat {
+            assert_eq!(result.public_checks, "improved_twice");
+            assert_eq!(result.trials, 2);
+            let nodes = result.proposal.native_graph["nodes"].as_array().unwrap();
+            let reached = nodes
+                .iter()
+                .filter(|n| n["type"] == "CodePatternCall")
+                .map(|n| (&n["attrs"]["line"], &n["attrs"]["reached_by_failure"]))
+                .collect::<Vec<_>>();
+            assert_eq!(
+                reached,
+                vec![(&json!("7"), &json!("no")), (&json!("13"), &json!("yes"))]
+            );
+        } else {
+            refused(&result);
+            assert_eq!(result.trials, 2);
+        }
+    }
+}
+
+const ROWS: &str = r#"LABEL_ROWS = [
+    "桜 ▖",
+    "界 ø   ",
+    "猫 ═",
+]
+OTHER_ROWS = ['one', 'two   ', 'six']
+
+def number():
+    return max(map(len, LABEL_ROWS))
+"#;
+const ROW_CHECK: &str = "test_layout.py::test_label_rows_are_aligned";
+const ROW_DIAG: &str = "AssertionError: Unequal row lengths: [3, 6, 3]";
+const ROW_TICKET: &str = "Align the label rows";
+
+fn lengths(p: &Probe<'_>, check: &str, message: &str) -> Reading {
+    let mut result = baseline(p, 2);
+    result.traces.clear();
+    result.failed[0] = check.into();
+    if p.phase == "parent" {
+        result.diagnostics.insert(check.into(), message.into());
+    }
+    result
+}
+
+#[test]
+fn row_alignment_records_the_diagnostic_separately_from_actual_coverage() {
+    refused(&preview(ROW_TICKET, ROWS));
+    let text = ROWS.replace('\n', "\r\n");
+    let mut req = request(&text, 2);
+    req.ticket = ROW_TICKET.into();
+    let result = repair(req, |p| {
+        let mut r = lengths(p, ROW_CHECK, ROW_DIAG);
+        if let Some(file) = p.revision {
+            assert_eq!(
+                file.updated.as_deref(),
+                Some(text.replace("ø   ", "ø").as_str())
+            );
+            success(&mut r);
+        }
+        Ok(r)
+    })
+    .unwrap();
+    assert_eq!(result.public_checks, "improved_twice");
+    assert_eq!(result.trials, 2);
+    assert_eq!(count(&result, "CodeRepairSite"), 0);
+    assert_eq!(count(&result, "CodeDiagnosticSite"), 1);
+    assert_eq!(count(&result, "CodeMeasuredRows"), 1);
+    let graph = &result.proposal.native_graph;
+    let attrs = |name: &str| {
+        &graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["type"] == name)
+            .unwrap()["attrs"]
+    };
+    assert_eq!(attrs("CodeDiagnosticSite")["failing_checks"], "0");
+    assert_eq!(attrs("CodeMeasuredRows")["symbol"], "LABEL_ROWS");
+    assert_eq!(attrs("CodeMeasuredRows")["row"], "2");
+    assert_eq!(attrs("CodeMeasuredRows")["removed"], "3");
+    assert_eq!(attrs("CodeMeasuredRows")["widths"], "3,6,3");
+    let edges = graph["edges"].as_array().unwrap();
+    assert!(edges.iter().any(|e| e["type"] == "reports_widths"));
+    assert!(!edges.iter().any(|e| e["type"] == "reaches"));
+}
+
+#[test]
+fn row_alignment_requires_the_named_constant_complete_vector_and_only_excess_spaces() {
+    for (ticket, check, diagnostic) in [
+        (ROW_TICKET, ROW_CHECK, "AssertionError: [3, 6, 3]"),
+        (
+            ROW_TICKET,
+            ROW_CHECK,
+            "AssertionError: Unequal row lengths: [3, 6, 3] and more",
+        ),
+        (
+            ROW_TICKET,
+            ROW_CHECK,
+            "AssertionError: Unequal row lengths: [3, 6, 3, 3]",
+        ),
+        (
+            ROW_TICKET,
+            ROW_CHECK,
+            "AssertionError: Unequal row lengths: [6, 3, 3]",
+        ),
+        (
+            ROW_TICKET,
+            ROW_CHECK,
+            "AssertionError: Unequal row lengths: [3, 7, 3]",
+        ),
+        (ROW_TICKET, "test_other_rows_are_aligned", ROW_DIAG),
+        ("Align other rows", ROW_CHECK, ROW_DIAG),
+        ("Align label rows except row two", ROW_CHECK, ROW_DIAG),
+        ("Never align label rows", ROW_CHECK, ROW_DIAG),
+    ] {
+        let mut req = request(ROWS, 2);
+        req.ticket = ticket.into();
+        let r = repair(req, |p| Ok(lengths(p, check, diagnostic))).unwrap();
+        refused(&r);
+        assert_eq!(r.trials, 0);
+    }
+    for (text, diagnostic) in [
+        (ROWS.replace("ø   ", "ø  x"), ROW_DIAG),
+        (ROWS.replace("ø   ", "ø  \t"), ROW_DIAG),
+        (ROWS.replace("ø   ", r"ø\ta "), ROW_DIAG),
+        (ROWS.replace("ø   ", "ø  \u{a0}"), ROW_DIAG),
+        (
+            ROWS.replace("猫 ═", "猫 ═   "),
+            "AssertionError: Unequal row widths: [3, 6, 6]",
+        ),
+        (
+            ROWS.replace("猫 ═", "猫 ═ "),
+            "AssertionError: Unequal row widths: [3, 6, 4]",
+        ),
+        (ROWS.replace("\"桜", "f\"桜"), ROW_DIAG),
+        (ROWS.replace("number()", "number(len)"), ROW_DIAG),
+        (format!("{ROWS}\nLABEL_ROWS[1] = 'ok'\n"), ROW_DIAG),
+        (format!("{ROWS}\nLABEL_ROWS.append('abc')\n"), ROW_DIAG),
+        (format!("{ROWS}\nLABEL_ROWS = OTHER_ROWS\n"), ROW_DIAG),
+    ] {
+        let mut req = request(&text, 2);
+        req.ticket = ROW_TICKET.into();
+        let r = repair(req, |p| Ok(lengths(p, ROW_CHECK, diagnostic))).unwrap();
+        refused(&r);
+        assert_eq!(r.trials, 0);
+    }
+}
+
+#[test]
+fn row_alignment_rejects_duplicate_targets_bad_traces_and_unrepeatable_success() {
+    for cause in [
+        "duplicate",
+        "trace",
+        "unstable",
+        "regression",
+        "second_failure",
+    ] {
+        let mut req = request(ROWS, 4);
+        req.ticket = ROW_TICKET.into();
+        if cause == "duplicate" {
+            req.sources
+                .push(serde_json::from_value(json!({"path":"other.py","text":ROWS})).unwrap());
+        }
+        let result = repair(req, |p| {
+            let mut r = lengths(p, ROW_CHECK, ROW_DIAG);
+            if p.phase == "parent" {
+                if cause == "trace" {
+                    r.traces = baseline(p, 999).traces;
+                    r.traces[0].check = ROW_CHECK.into();
+                } else if cause == "second_failure" {
+                    r.failed.push("another".into());
+                }
+            } else if p.phase == "candidate" {
+                success(&mut r);
+                if cause == "regression" {
+                    r.failed.push(r.passed.remove(0));
+                }
+            }
+            Ok(r)
+        })
+        .unwrap();
+        refused(&result);
+        assert_eq!(
+            result.trials,
+            match cause {
+                "unstable" => 2,
+                "regression" => 1,
+                _ => 0,
+            }
+        );
+    }
+}

@@ -6,6 +6,17 @@ or read the [executed plan and evidence](ocelot-coding-transfer.md).
 
 ## Latest coding milestone
 
+The [next eight tasks](ocelot-other-files.md#first-answers) included
+three edits to the same validator and five other files. In all three conditions
+every first answer asked for clarification. After inspection, the
+editor reproduced two Ozagia changes with the original subjects and
+updated pytest files. [Run both](ocelot-other-files.md#try-the-two-examples).
+One required a measured constant and one changed four related calls.
+The latter also worked as a subject-only preview. All 42 upstream
+and 14 additional checks passed. Preserve the six incomplete variants
+in the [replay](../evaluation/repository_coding/transfer/README.md#recheck-scoped-edits).
+The upstream suites missed three of them.
+
 The [whole-file study](ocelot-sibling-repairs.md) attempted 39 setups
 across five histories. Eight changes qualified. Neither the subject
 alone nor the subject with the upstream test suite produced a patch

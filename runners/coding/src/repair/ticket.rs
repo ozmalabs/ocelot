@@ -228,7 +228,7 @@ fn pairs(ticket: &str) -> Result<BTreeSet<Pair<'_>>> {
     Ok(found)
 }
 
-fn paths<'a>(ctx: &'a Context<'_>) -> Result<Vec<&'a str>> {
+pub(super) fn paths<'a>(ctx: &'a Context<'_>) -> Result<Vec<&'a str>> {
     let mut named = BTreeSet::new();
     let mut headers = BTreeSet::new();
     for line in ctx.ticket.lines().map(str::trim) {
@@ -382,6 +382,8 @@ pub(super) fn preview(
         matches(ctx, pair, &paths)?
     } else if let Some(contract) = &examples {
         vec![contract.fit(ctx, graph)?]
+    } else if let Some(change) = super::patterns::requested(ctx, None)? {
+        vec![change]
     } else if let Some(change) = super::semantics::requested(ctx, &paths)? {
         vec![change]
     } else if let Some(change) = super::member::bind(ctx, &paths)? {
@@ -421,7 +423,15 @@ pub(super) fn constrain(
     let requested = pairs(ctx.ticket)?;
     let paths = paths(ctx)?;
     let examples = contracts::Examples::bind(ctx, graph, &paths)?;
-    let edits = if let Some(pair) = requested.first() {
+    let scoped = matches!(changes.as_slice(), [change] if matches!(
+        change.binding.as_deref(), Some(super::Binding::WholeMatch { .. } | super::Binding::MeasuredRows(_))
+    ));
+    let edits = if scoped {
+        if !requested.is_empty() || examples.is_some() {
+            return Err("a scoped repair needs a single request".into());
+        }
+        changes.clone()
+    } else if let Some(pair) = requested.first() {
         matches(ctx, pair, &paths)?
     } else if let Some(contract) = examples.as_ref().filter(|c| c.can_fit()) {
         // Synthesis only emits checked arithmetic over live parameters.
