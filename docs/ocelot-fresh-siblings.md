@@ -65,3 +65,34 @@ flowchart TD
    Exercise a renamed or perturbed case when possible and test a
    conflicting input or a missing prerequisite. Keep the distinction
    between assisted reproduction, measured transfer and a first answer.
+
+## First answers
+
+[All 51 answer hashes](../evaluation/reports/ocelot_transfer_20261227/update-answers.json)
+were committed in `191c2489`. [The review](../evaluation/reports/ocelot_transfer_20261227/update-review.json)
+rechecks the parent corpus, order, subject and raw answer of every case.
+All 51 subjects led to a clarification request. No subject produced a patch.
+No change was excluded or unavailable.
+
+| Project | Subjects | A changed path was in the input | First lead | Within ten | Changed production path in input | Production first | Production within ten |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SDK | 41 | 27 | 8 | 16 | 17 | 6 | 9 |
+| Studio | 10 | 10 | 8 | 10 | 9 | 6 | 9 |
+| Total | 51 | 37 | 16 | 26 | 26 | 12 | 18 |
+
+A lead counts if its path matches any visible changed file in that
+column, even if the named function or line is wrong. Fourteen SDK
+commits had no changed path in the snapshot. The ten leads can include
+multiple lines in the same file. This measures navigation. It gives no
+credit for implementing a change.
+
+The selection rule admitted ten SDK changes and nine Studio changes.
+The newest in each group came first in the editor's path ranking.
+
+* SDK `63a2cc34` to `e504a658` changes three production lines and
+  adds a regression. It also updates `spec/prose/ozmapack.md` about
+  initial serials and the limits of observing a single open file.
+  Only the Python implementation is in scope for editing.
+* Studio `202f8f25` to `d95aa38a` changes 15 production lines and adds
+  browser checks for cancellation and removal during a drag. Only the
+  JavaScript implementation is in scope for editing.

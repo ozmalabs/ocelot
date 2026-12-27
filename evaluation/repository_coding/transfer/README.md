@@ -395,3 +395,21 @@ git worktree remove "$out/base"
 git worktree remove "$out/trial"
 git worktree remove "$out/revised"
 ```
+
+## Next 51 SDK and Studio subjects
+
+The [second survey](../../../docs/ocelot-fresh-siblings.md) has separate
+inputs, responses and supervision. Use a local build at `11e3489a` for
+the old editor and a new private output directory. Run the two commands
+in order. The first command collects parent-only responses. The second
+uses the private files next to the manifest and opens the diffs. A local
+rebuild can have a different binary hash.
+
+```bash
+out=$(mktemp -d)
+siblings=$(cd .. && pwd)
+python -m evaluation.repository_coding.transfer.updates \
+  --siblings "$siblings" --editor "$old_editor" --output "$out/answers.json"
+python -m evaluation.repository_coding.transfer.update_review \
+  --siblings "$siblings" --answers "$out/answers.json" --output "$out/review.json"
+```
