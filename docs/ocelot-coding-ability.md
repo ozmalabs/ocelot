@@ -540,6 +540,49 @@ doesn't generate new files or the upstream tests. In the [subject-only
 screen](../evaluation/reports/ocelot_repair_20261227/sdk-grade.json),
 all 13 recent SDK subjects needed clarification.
 
+### Add a Python regression test
+
+Use an explicit plan when the intended change is a test. A repair search
+still treats tests as read-only. Supply a module named `test_*.py`,
+`*_test.py` or `tests.py` with an existing `unittest.TestCase`, a
+`setUp(self)` method and a sibling test. For example, if `Orders.setUp`
+assigns `self.cart` and `total(self, items)` returns its item count, the
+following JSON plan specifies a check. Review the result with
+`--plan plan.json` before running tests.
+
+```json
+{
+  "lessons": {},
+  "steps": [
+    {
+      "regression": "test_filled",
+      "in": "Orders",
+      "using": {
+        "checks": [
+          {"method": "total", "args": [{"fixture": "cart"}], "expect": {".": 1}}
+        ]
+      }
+    }
+  ]
+}
+```
+
+Each call needs an expected result. Use `.` for the return value or a
+field path such as `rows[-1].quantity`. Values include integers, Boolean
+values, null, strings, lists and printable ASCII written as
+`{"bytes": "cat"}`. The [SDK example](../evaluation/repository_coding/transfer/sdk-test.json)
+also updates a record in a fixture mapping with `dataclasses.replace`.
+It builds a callable from a factory in a module the test already
+imports. Its callbacks check membership, look up a key or select a field
+from a helper's result. Positional callback arguments come from the
+class declaration.
+
+The planner checks fixture and method bindings and rejects conflicting
+test names. It cannot infer the correct expected values, guarantee that
+an imported factory exists or prove that a generated test will detect
+the intended fault. Run the resulting test and a negative control.
+Only execute trusted local code.
+
 ### Repair a lost status argument
 
 When the expected notice already exists, supply observations at each

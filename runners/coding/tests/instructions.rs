@@ -1850,3 +1850,52 @@ fn optional_report_requires_a_unique_initialized_field_and_compatible_peer() {
         refuse(&command, &[("gauge.py", &broken)]);
     }
 }
+
+const FIXTURE: &str = "import unittest\n\nclass Orders(unittest.TestCase):\n    def setUp(self):\n        self.cart = ['pears']\n\n    def total(self, items):\n        return len(items)\n\n    # Existing quantities\n    def test_empty(self):\n        self.assertEqual(self.total([]), 0)\n";
+const TEST_ORDER: &str = r#"Add regression test_filled in Orders using `{"checks":[{"method":"total","args":[{"fixture":"cart"}],"expect":{".":1}}]}`."#;
+
+#[test]
+fn explicit_tests_keep_siblings_and_resolve_renamed_fixtures() {
+    for (field, method) in [("cart", "total"), ("delivery", "size")] {
+        let src = FIXTURE
+            .replace("cart", field)
+            .replace("total", method)
+            .replace('\n', "\r\n");
+        let command = TEST_ORDER.replace("cart", field).replace("total", method);
+        let rendered = change("test_quantity.py", &src, &command);
+        let addition=format!("    def test_filled(self):\r\n        result_1 = self.{method}(self.{field})\r\n        self.assertEqual(result_1, 1)\r\n\r\n");
+        assert_eq!(
+            rendered,
+            src.replace("    # Existing", &format!("{addition}    # Existing"))
+        );
+    }
+}
+
+#[test]
+fn deny_ambiguous_tests_or_executable_fragments_in_scenarios() {
+    for request in [
+        TEST_ORDER.replace("test_filled", "test_empty"),
+        TEST_ORDER.replace("cart", "missing"),
+        TEST_ORDER.replace("cart", "cart[0]"),
+        TEST_ORDER.replace("total", "setUp"),
+        TEST_ORDER.replace("total", "total()"),
+        TEST_ORDER.replace(r#"".""#, r#""a[0]()"#),
+        TEST_ORDER.replace(r#"".""#, r#""__class__"#),
+        TEST_ORDER.replace(r#"".""#, r#""value[0:4]"#),
+        TEST_ORDER.replace(r#""expect":{".":1}"#, r#""expect":{}"#),
+        TEST_ORDER.replace(r#""expect":{".":1}"#, r#""expect":{".":1},"extra":1"#),
+    ] {
+        refuse(&request, &[("test_order.py", FIXTURE)]);
+    }
+    for altered in [
+        FIXTURE.replace("(unittest.TestCase)", "(object)"),
+        FIXTURE.replace("self, items", "self, items, store"),
+        FIXTURE.replace("self.cart =", "if True:\n            self.cart ="),
+        FIXTURE.replace("self.cart =", "self.cart = None\n        self.cart ="),
+        FIXTURE.replace("def total", "@property\n    def total"),
+        format!("{FIXTURE}\n    test_filled = object()\n"),
+    ] {
+        refuse(TEST_ORDER, &[("test_order.py", &altered)]);
+    }
+    refuse(TEST_ORDER, &[("library.py", FIXTURE)]);
+}

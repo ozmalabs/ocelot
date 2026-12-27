@@ -120,3 +120,22 @@ Run from Ocelot with the same arguments and use a fresh output path.
 "${protocol[@]}" review "${repos[@]}" "${run[@]}" \
     --submissions "$out/submissions.json" --output "$out/probes.json"
 ```
+
+## Supervised SDK test
+
+With a local SDK history containing `83fbca94`, the following command
+checks the [scenario](sdk-test.json). The scenario supplies expected
+values after the real change was inspected. This exercise receives no
+first-answer credit.
+
+```bash
+python -m evaluation.repository_coding.transfer.sdk_test \
+    --repo ../ozma-sdk --output "$out/sdk-test.json"
+```
+
+The adapter supplies the parent tree. The native planner resolves the
+class and generates a new test. The adapter checks the patch, AST,
+second run, six negative controls, existing and upstream tests, and an
+intentional counting error confined to a disposable copy. Inspect the
+[record](../../reports/ocelot_transfer_20261227/sdk-test.json) to see
+which tests reject the incorrect byte total.

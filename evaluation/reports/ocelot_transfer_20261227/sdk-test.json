@@ -1,0 +1,48 @@
+{
+  "control": {
+    "conflict": true,
+    "helper_arity": true,
+    "missing_field": true,
+    "production_file": true,
+    "wrong_class": true,
+    "wrong_import": true
+  },
+  "engine_sha256": "88ff7aa8cd70c58ad3af58424c8627055b188c70faf01f4d383b8b13be0324fb",
+  "instructions_bytes": 554,
+  "parent": "b05c3bd4feea648392fe526d986e45e49ade34b2",
+  "patch_sha256": "2ffff8c5af5e6566e3d6ad93fcc96a48c94c40fc48c615c38b2be3e54f92051b",
+  "path": "conformance/suites/python/test_ozmapack_recovery_accounting.py",
+  "plan_sha256": "c12bd5b7dc5d6bc100a3bd31d68190e512e952f9368c9a0ea3e50c91eab5084e",
+  "reference": "83fbca9419e943aa5746b320dc470bf4544e106b",
+  "repeated": true,
+  "results": {
+    "generated": {
+      "alternate_passed": 7,
+      "alternate_sha256": "3c9940a948832bf6ed7d33f00ac000daf5b1cbfe44f42a3450134567ddd2438e",
+      "passed": 8,
+      "rejected": [
+        "test_ozmapack_recovery_accounting.Recovery.test_readable_data_does_not_confirm_a_different_attempt"
+      ],
+      "test_sha256": "30b14de8284f24ce3c00edea994c102d9c562198a67126f362c6c13de67ece5e"
+    },
+    "prior": {
+      "alternate_passed": 7,
+      "alternate_sha256": "3c9940a948832bf6ed7d33f00ac000daf5b1cbfe44f42a3450134567ddd2438e",
+      "passed": 7,
+      "rejected": [],
+      "test_sha256": "c49e46709e221cae3db1720c7eb90fea1f8e8dfd8a370c0919905368155815ee"
+    },
+    "upstream": {
+      "alternate_passed": 7,
+      "alternate_sha256": "3c9940a948832bf6ed7d33f00ac000daf5b1cbfe44f42a3450134567ddd2438e",
+      "passed": 8,
+      "rejected": [
+        "test_ozmapack_recovery_accounting.Recovery.test_digest_read_does_not_confirm_current_attempt"
+      ],
+      "test_sha256": "a278ebda2df6a59ff959a40921e1519128c101c4432fc64cba35f9f7920ebff6"
+    }
+  },
+  "schema": "ocelot.transfer.supervised_test.v1",
+  "second": "already_satisfied",
+  "snapshots": 982
+}

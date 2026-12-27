@@ -19,10 +19,8 @@ def plan_text(plan: dict) -> str:
     if not isinstance(plan, dict) or set(plan) != {"lessons", "steps"}:
         raise ValueError("provide a plan with lessons and steps")
     lessons, steps = plan["lessons"], plan["steps"]
-    if (not isinstance(lessons, dict) or not isinstance(steps, list) or not steps
-            or any(not isinstance(s, str) or not s.strip() or len(s.splitlines()) != 1
-                   or s != s.strip() for s in steps)):
-        raise ValueError("provide named lessons and a list of single-line steps")
+    if not isinstance(lessons, dict) or not isinstance(steps, list) or not steps:
+        raise ValueError("provide named lessons and a nonempty list of steps")
     lines = []
     for name, lesson in lessons.items():
         if not isinstance(name, str) or not name.isidentifier() or not isinstance(lesson, dict):
@@ -31,7 +29,18 @@ def plan_text(plan: dict) -> str:
         # Backticks delimit a single quoted argument in the native language.
         body = body.replace("`", r"\u0060")
         lines.append(f"Teach {name} block `{body}`.")
-    return "\n".join([*lines, *steps])
+    for step in steps:
+        if isinstance(step, dict) and set(step) == {"regression", "in", "using"}:
+            name, owner = step["regression"], step["in"]
+            if not all(isinstance(k, str) and k.isidentifier() for k in (name, owner)):
+                raise ValueError("provide a test name and TestCase class")
+            body = json.dumps(step["using"], allow_nan=False, separators=(",", ":"), sort_keys=True)
+            lines.append(f"Add regression {name} in {owner} using `" + body.replace("`", r"\u0060") + "`.")
+        elif isinstance(step, str) and step.strip() and len(step.splitlines()) == 1 and step == step.strip():
+            lines.append(step)
+        else:
+            raise ValueError("provide a single-line step or a regression scenario")
+    return "\n".join(lines)
 
 
 def _snapshots(sources):

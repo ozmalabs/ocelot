@@ -72,7 +72,7 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
             lifetime::direct_calls(s, acquire, *kind == "standalone").next().is_some()
         }
         ["limit", package, "to", _] => requirements::find(s, package)?.next().is_some(),
-        ["keep" | "share", .., "in", class] => {
+        ["keep" | "share", .., "in", class] | ["add", "regression", _, "in", class, "using", _] => {
             named("class_definition", class)
         }
         ["include", .., "for", owner] => {

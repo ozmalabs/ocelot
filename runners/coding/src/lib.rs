@@ -342,6 +342,13 @@ fn compose(
             let source = Source::snapshot(&file.path, text)?;
             let tokens = words(&instruction)?;
             let words = tokens.iter().map(String::as_str).collect::<Vec<_>>();
+            if matches!(words.as_slice(), ["add", "regression", ..]) {
+                let name = file.path.rsplit('/').next().unwrap_or_default();
+                if !(name.starts_with("test_") || name.ends_with("_test.py") || name == "tests.py")
+                {
+                    return Err("select a Python test module for this regression".into());
+                }
+            }
             let edits = operations::resolve(&source, graph, &words)
                 .map_err(|why| format!("{}: {why}", file.path))?;
             if verifying {

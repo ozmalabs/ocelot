@@ -1,0 +1,36 @@
+{
+  "lessons": {},
+  "steps": [
+    {
+      "regression": "test_readable_data_does_not_confirm_a_different_attempt",
+      "in": "Recovery",
+      "using": {
+        "given": [
+          {"mapping": "records", "key": "n", "fields": {"stage": "prior"}}
+        ],
+        "checks": [
+          {
+            "factory": "ozma_sdk.ozmapack_reader.leaf_reader",
+            "adapters": {
+              "authorize": {"contains": "data"},
+              "plan": {"lookup": "entries"},
+              "fetch": {"project": {"method": "read", "field": "data"}}
+            },
+            "args": [{"fixture": "new"}],
+            "expect": {".": {"bytes": "next"}}
+          },
+          {
+            "method": "check",
+            "expect": {
+              "complete": true,
+              "targets[-1].outcome": "wrong_identity",
+              "confirmed_bytes": 9,
+              "missing_bytes": 0,
+              "conflicting_bytes": 4
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

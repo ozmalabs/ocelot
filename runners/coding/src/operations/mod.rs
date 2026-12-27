@@ -17,6 +17,7 @@ mod optional;
 mod parameters;
 mod python;
 mod refactor;
+mod regression;
 mod report;
 mod requirements;
 mod rust;
@@ -30,7 +31,7 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
         ["track", ..] | ["report", _, "of", "optional", ..] => return Some(Language::Python),
         ["repair", "HTTP", ..] => return Some(Language::JavaScript),
-        ["add", "keyword", ..] => return Some(Language::Python),
+        ["add", "keyword" | "regression", ..] => return Some(Language::Python),
         ["add", "parameter", ..] => return Some(Language::JavaScript),
         ["in", "workflow", "named", _] => return Some(Language::Yaml),
         _ => {}
@@ -74,6 +75,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["add", "regression", name, "in", class, "using", scenario] => {
+            regression::add(src, graph, class, name, scenario)
+        }
         ["track", measure, "of", key, "after", operator, "as", output, "in", class] => {
             counters::track(src, graph, measure, key, operator, output, class)
         }
