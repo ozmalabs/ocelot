@@ -240,6 +240,33 @@ def test_saved_inputs_are_checked_before_reexecuting(tmp_path, monkeypatch):
 
 @guest
 @native
+def test_comparing_repairs_requires_a_free_slot_for_the_answer(tmp_path):
+    from substrate.world_adapter import WorldAdapter
+
+    labels = [dict(args=[n, 3], expected=n == 3) for n in range(3, 67)]
+    full = dict(BASE, examples=labels, questions=[[2, 3]], nearby=True)
+    result = ask(full)
+    assert result["status"] == "needs_clarification" and "question" not in result and not result["patch"]
+    assert "64 example slots" in result["reason"]
+    assert not any(n["type"] in ("CodeBehaviorPrediction", "CodeRepairReproduction")
+                   for n in result["native_graph"]["nodes"])
+
+    room = dict(full, examples=labels[:-1])
+    saved = tmp_path / "state"
+    with closing(WorldAdapter(seeds=())) as world, example_checks(SOURCE, room) as checks:
+        first = world.repair_code_change(TICKET, SOURCE, checks=checks)
+        assert first["question"]["args"] == [2, 3]
+        world.save(saved)
+    with closing(WorldAdapter.load(saved)) as world:
+        inputs = coding.answer_example(world, first["request_id"], room, True)
+        assert len(inputs["examples"]) == 64
+        with example_checks(SOURCE, inputs) as checks:
+            final = world.clarify_code_repair(first["request_id"], SOURCE, checks=checks)
+        assert final["status"] == "proposed" and "count <= supply" in final["patch"]
+
+
+@guest
+@native
 def test_refusal_without_a_distinguishing_input_cannot_use_an_inline_answer():
     from substrate.world_adapter import WorldAdapter
 

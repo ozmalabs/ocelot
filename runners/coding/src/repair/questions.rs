@@ -11,6 +11,7 @@ mod pairs;
 pub(crate) use pairs::PairSource;
 
 type Args = Vec<Json>;
+const MAX_LABELS: usize = 64;
 const MAX_QUESTIONS: usize = 32;
 
 #[derive(Deserialize)]
@@ -121,7 +122,7 @@ impl Contract {
                 .count()
                 != 1
             || !assessment::digest_ok(&self.known_sha256)
-            || !(1..=64).contains(&self.known.len())
+            || !(1..=MAX_LABELS).contains(&self.known.len())
             || self.questions.len() > MAX_QUESTIONS
             || !self.known.iter().chain(&self.questions).all(valid_args)
         {
@@ -289,6 +290,12 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             .examples
             .as_ref()
             .ok_or("a comparison needs trusted examples")?;
+        // Clarification must retain every prior label and append one.
+        if contract.known.len() >= MAX_LABELS {
+            return Err(format!(
+                "two repairs pass. All {MAX_LABELS} example slots are full. Start a new repair with fewer examples to leave room for an answer"
+            ));
+        }
         let pool = contract.pool();
         if pool.inputs.is_empty() {
             return Err(
