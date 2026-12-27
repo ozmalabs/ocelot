@@ -21,6 +21,7 @@ repositories. Existing full local clones can replace the clone commands.
 
 ```bash
 set -eu
+project="$PWD"
 out=$(mktemp -d)
 siblings=$(cd .. && pwd)
 six=$(python -c 'import six; print(six.__file__)')
@@ -100,12 +101,11 @@ public checks, decisions, patch digests, counts and final outcomes.
 Preserve all original submissions. For a development comparison use a
 fresh directory and a separate pair of executable and source revision.
 
-To release just the temporary worktrees after leaving the trial directory,
-return to the original Ocelot checkout and run the following commands.
+Return to the original Ocelot checkout for the remaining commands. Keep
+both temporary builds until the comparisons are complete.
 
 ```bash
-git worktree remove "$out/base"
-git worktree remove "$out/trial"
+cd "$project"
 ```
 
 ## Additional review
@@ -157,3 +157,78 @@ The replay requires two identical production files after applying the
 emitted patch to a temporary parent, an unchanged browser test, a failure
 on the parent, successful browser checks on both implementations and
 passing Studio unit tests. See the [record](../../reports/ocelot_transfer_20261227/studio.json).
+
+## Replay the revised editor
+
+Return to the checkout containing this guide. Keep the `out`, `siblings`,
+`six`, `repos` and `protocol` variables from above. Use a fresh directory
+for each comparison because private responses are created exclusively.
+For the **development** run use the same initial selection, groups and
+conditions as the first study. The editor has already seen this sample.
+
+```bash
+git worktree add --detach "$out/revised" a3572c9c
+cargo build --locked --manifest-path "$out/revised/runners/coding/Cargo.toml"
+revised="$out/revised/runners/coding/target/debug/ocelot-code"
+dev="$out/development"
+mkdir "$dev"
+"${protocol[@]}" seal "${repos[@]}" "${run[@]}" \
+    --baseline "$out/base/runners/coding/target/debug/ocelot-code" \
+    --editor "$revised" --revision "$(git rev-parse a3572c9c)" \
+    --output "$dev/submissions.json"
+"${protocol[@]}" grade "${repos[@]}" "${run[@]}" \
+    --submissions "$dev/submissions.json" --output "$dev/grade.json"
+"${protocol[@]}" review "${repos[@]}" "${run[@]}" \
+    --submissions "$dev/submissions.json" --output "$dev/probes.json"
+```
+
+The [development records](../../reports/ocelot_transfer_20261227/development)
+are separate from the first submissions. Keep the original, revised and
+following comparisons distinct.
+
+## Repeat the final library comparison
+
+The [next ten](../../reports/ocelot_transfer_20261227/holdout)
+use the original library editor as their baseline. Use the current
+checkout to run [the protocol](followup.py). It reads the original
+published inventory to exclude every previously preflighted candidate.
+The first and third preparations agreed byte for byte. The second also
+selected the same cases, checks and exclusions, but one excluded
+reference raised a setup exception that time. The seal accepts only
+the exact pinned file. Investigate any discrepancy before continuing.
+
+```bash
+final="$out/holdout"
+mkdir "$final"
+next=(python -m evaluation.repository_coding.transfer.followup)
+local_inputs=(--repo "$out/library.git" --six "$six")
+selection=(--selection "$final/selection.json")
+"${next[@]}" prepare "${local_inputs[@]}" --output "$final/selection.json"
+cmp "$final/selection.json" evaluation/reports/ocelot_transfer_20261227/holdout/selection.json
+"${next[@]}" seal "${local_inputs[@]}" "${selection[@]}" --jobs 3 \
+    --baseline "$out/trial/runners/coding/target/debug/ocelot-code" \
+    --baseline-revision "$(git rev-parse 031edfe7)" \
+    --editor "$revised" --revision "$(git rev-parse a3572c9c)" \
+    --output "$final/submissions.json"
+"${next[@]}" grade "${local_inputs[@]}" "${selection[@]}" --jobs 3 \
+    --submissions "$final/submissions.json" --output "$final/grade.json"
+python -m evaluation.repository_coding.transfer.followup_review \
+    "${local_inputs[@]}" "${selection[@]}" --submissions "$final/submissions.json" \
+    --grade "$final/grade.json" --output "$final/probes.json"
+```
+
+The final command reviews the one library patch proposed by both
+editors. It requires the corresponding graded submissions and tests
+ordinary inputs separately from a malformed iterator. These new checks
+were written after the submissions. They do not affect the grade.
+
+## Remove the temporary builds
+
+After the comparisons, release the temporary worktrees. The private
+submissions stay under `$out`.
+
+```bash
+git worktree remove "$out/base"
+git worktree remove "$out/trial"
+git worktree remove "$out/revised"
+```

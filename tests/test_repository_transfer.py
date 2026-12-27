@@ -10,7 +10,7 @@ import pytest
 from domains import repository_coding as coding
 from domains.repository_checks import corpus_id, sha
 from evaluation.repository_coding.repair.fixtures import write
-from evaluation.repository_coding.transfer import counterchecks, grade, prepare, seal
+from evaluation.repository_coding.transfer import counterchecks, followup, followup_review, grade, prepare, seal
 from evaluation.repository_coding.transfer.inputs import Case, digest, discover, executable, methods
 
 
@@ -193,3 +193,110 @@ def test_supervised_plans_remain_bound_to_different_evidence():
     assert outcome["parent_rejects_missing_feedback"] and all(outcome["proposal"].values())
     assert outcome["proposal"] == outcome["reference"]
     assert (outcome["unit_pass"], outcome["unit_fail"], outcome["unit_skipped"]) == (141, 0, 5)
+
+
+def test_next_selection_excludes_the_complete_first_inventory(monkeypatch, tmp_path):
+    prior = followup.previous()
+    assert len(prior) == 20
+    old = sorted(prior)
+    fresh = [f"{n:040x}" for n in range(12)]
+    rows = [dict(id=key) for key in [*old, *fresh]]
+    monkeypatch.setattr(prepare, "candidates", lambda repo: rows)
+    observed = []
+
+    def screen(repo, row, six):
+        observed.append(row["id"])
+        return "failed reference" if row["id"] == fresh[2] else row
+
+    monkeypatch.setattr(prepare, "check", screen)
+    result, excluded = prepare.choose(None, None, previous=prior)
+    assert observed == fresh[:11]
+    assert [r["id"] for r in result] == fresh[:2] + fresh[3:11]
+    assert excluded == [[fresh[2], "failed reference"]]
+    rows[0], rows[-1] = rows[-1], rows[0]
+    with pytest.raises(ValueError, match="complete prefix"):
+        prepare.choose(None, None, previous=prior)
+    altered = tmp_path / "selection.json"
+    original = followup.PRIOR.parent / "holdout/selection.json"
+    altered.write_bytes(original.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="selection changed"):
+        followup.selected(altered)
+
+
+def checked_records(name, selection, config, conditions, commits):
+    root = followup.PRIOR.parent / name
+    raw = (root / "submissions.json").read_bytes()
+    manifest = json.loads(raw)
+    report = json.loads((root / "grade.json").read_bytes())
+    probes = json.loads((root / "probes.json").read_bytes())
+    assert manifest["selection_sha256"] == config
+    assert (manifest["budget"], manifest["seconds"]) == (seal.BUDGET, seal.SECONDS)
+    assert {k: row["revision"] for k, row in manifest["editors"].items()} == commits
+    assert report["submissions_sha256"] == probes["submissions_sha256"] == sha(raw)
+    assert [r["id"] for r in selection["library"]] == [e["id"] for e in manifest["groups"]["library"]]
+    assert manifest["groups"].keys() == report["groups"].keys()
+    count = 0
+    for group, data in report["groups"].items():
+        entries = manifest["groups"][group]
+        assert data["totals"] == grade.totals(entries, data["cases"])
+        for entry, case in zip(entries, data["cases"], strict=True):
+            assert entry["id"] == case["id"]
+            assert entry["runs"].keys() == case["runs"].keys() == {
+                mode + "_" + editor for mode, editor in conditions(group)}
+            for key, trial in entry["runs"].items():
+                assert trial["result"]["status"] == case["runs"][key]["status"]
+                assert trial["result"].get("trials", 0) <= seal.BUDGET
+                count += 1
+            if group == "library":
+                assert (entry["runs"]["public_current"]["result"]["suite_sha256"]
+                        == entry["runs"]["public_baseline"]["result"]["suite_sha256"])
+    return count, report["groups"], probes, manifest
+
+
+def test_repeated_known_tasks_and_extra_checks_are_reported_separately():
+    count, groups, probes, _ = checked_records(
+        "development", seal.selected(followup.PRIOR), seal.SELECTION, seal.conditions,
+        {"baseline": seal.BASE, "current": followup.CURRENT})
+    assert count == 206
+    for mode, passed, credited in (("ticket", 3, 2), ("public", 7, 5), ("extended", 7, 5), ("staged", 7, 5)):
+        s = groups["library"]["totals"][mode + "_current"]
+        assert (s["proposed"], s["all_passed"], s["credited"], s["regressed"]) == (passed, passed, credited, 0)
+    assert groups["exercises"]["totals"]["public_current"]["regressed"] == 2
+    assert groups["siblings"]["totals"]["ticket_current"]["needs_clarification"] == 8
+    assert sum(len(c["reference"]) for c in probes["cases"]) == 36
+    guided = [result for c in probes["cases"][:10] for result in c["candidates"].values()
+              if "public_current" in result["conditions"]]
+    assert len(guided) == 7 and sum(len(r["outcomes"]) for r in guided) == 17
+    assert all(all(r["outcomes"].values()) for r in guided)
+
+
+def test_final_forty_first_answers_and_supplementary_checks():
+    path = followup.PRIOR.parent / "holdout/selection.json"
+    rows = followup.selected(path)
+    assert len(json.loads(path.read_bytes())["excluded"]) == 22
+    assert sum(r["methods"] for r in rows["library"]) == 4698
+    assert sum(r["failing"] for r in rows["library"]) == 12
+    assert all(len(r["public"]) == 3 and not r["reference_failures"] for r in rows["library"])
+    count, groups, probes, manifest = checked_records(
+        "holdout", rows, followup.SELECTION, followup.conditions,
+        {"baseline": followup.BASELINE, "current": followup.CURRENT})
+    assert count == 40 and set(groups) == {"library"}
+    assert probes["probes_sha256"] == sha((followup_review.PROBES + followup_review.EDGE).encode())
+    assert sum(probes["parent"]["ordinary"].values()) == 1
+    assert probes["reference"]["accepts_truncated_pools"]
+    entry, = [e for e in manifest["groups"]["library"] if e["id"] == probes["id"]]
+    for mode, editor in followup.conditions("library"):
+        key = mode + "_" + editor
+        s = groups["library"]["totals"][key]
+        assert not s["regressed"] and not s["credited"] and not s["grade_unavailable"]
+        assert s["cases"] == s["first_rank"] == 10
+        if mode == "ticket":
+            assert s["needs_clarification"] == 10
+            continue
+        assert s["proposed"] == s["all_passed"] == 1 and s["needs_clarification"] == 9
+        answer = probes["candidates"][key]
+        assert answer["patch_sha256"] == entry["runs"][key]["result"]["patch_sha256"]
+        assert answer["ordinary"] == probes["reference"]["ordinary"]
+        assert len(answer["ordinary"]) == 7 and all(answer["ordinary"].values())
+        assert not answer["accepts_truncated_pools"]
+    assert probes["candidates"]["public_current"] == probes["candidates"]["public_baseline"]

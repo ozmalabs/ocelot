@@ -1,0 +1,433 @@
+{
+  "cases": [
+    {
+      "candidates": {},
+      "id": "2ff5c5a2df0ba40f4ec44cd91b9ffeef8ae67014",
+      "parent": {
+        "review_probes.Review.test_longer_second": false,
+        "review_probes.Review.test_normal_alignment": true
+      },
+      "reference": {
+        "review_probes.Review.test_longer_second": true,
+        "review_probes.Review.test_normal_alignment": true
+      }
+    },
+    {
+      "candidates": {
+        "b763be0cc1fc1b24b20adfd6cae3d00c247444669b8dd1f23a7cc9af8c255233": {
+          "conditions": [
+            "ticket_current",
+            "public_current",
+            "extended_current",
+            "staged_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_explicit": true,
+            "review_probes.Review.test_match": true,
+            "review_probes.Review.test_omitted": true
+          },
+          "same_body": true
+        }
+      },
+      "id": "420217827589d055320f11c35cbbce30ea2ed5f1",
+      "parent": {
+        "review_probes.Review.test_explicit": true,
+        "review_probes.Review.test_match": true,
+        "review_probes.Review.test_omitted": false
+      },
+      "reference": {
+        "review_probes.Review.test_explicit": true,
+        "review_probes.Review.test_match": true,
+        "review_probes.Review.test_omitted": true
+      }
+    },
+    {
+      "candidates": {},
+      "id": "e733192454b73bbea8645e4dcbee95b13eba714c",
+      "parent": {
+        "review_probes.Review.test_directions": true,
+        "review_probes.Review.test_less_only": false
+      },
+      "reference": {
+        "review_probes.Review.test_directions": true,
+        "review_probes.Review.test_less_only": true
+      }
+    },
+    {
+      "candidates": {
+        "31b90ceb970011148017686c981141bd56913907c4eb60a57a927b4c10601537": {
+          "conditions": [
+            "public_current",
+            "extended_current",
+            "staged_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_iterator": true,
+            "review_probes.Review.test_repeated": true
+          },
+          "same_body": true
+        }
+      },
+      "id": "7c8576f395c3e196d214c63064fe9e155d62617f",
+      "parent": {
+        "review_probes.Review.test_iterator": false,
+        "review_probes.Review.test_repeated": true
+      },
+      "reference": {
+        "review_probes.Review.test_iterator": true,
+        "review_probes.Review.test_repeated": true
+      }
+    },
+    {
+      "candidates": {
+        "5bf4ca5efbb339a38d5dc85807d1a3d8f6aa2ef390cdeb44ba21a171a2ea4647": {
+          "conditions": [
+            "public_current",
+            "extended_current",
+            "staged_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_consumption": true,
+            "review_probes.Review.test_negative": true,
+            "review_probes.Review.test_none": true
+          },
+          "same_body": false
+        }
+      },
+      "id": "22cf656cc0458cfcee2286c0a02369da000023ad",
+      "parent": {
+        "review_probes.Review.test_consumption": true,
+        "review_probes.Review.test_negative": false,
+        "review_probes.Review.test_none": true
+      },
+      "reference": {
+        "review_probes.Review.test_consumption": true,
+        "review_probes.Review.test_negative": true,
+        "review_probes.Review.test_none": true
+      }
+    },
+    {
+      "candidates": {
+        "25ed0a9c64d8876ca53e24140c67ee8e92ee67b1cb2f3f3291c0563bfd1f25bb": {
+          "conditions": [
+            "ticket_current",
+            "public_current",
+            "extended_current",
+            "staged_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_exhaust": true,
+            "review_probes.Review.test_lazy": true
+          },
+          "same_body": true
+        }
+      },
+      "id": "76f51e4f11c9ff99ed080ca536fbd4735bbfae3f",
+      "parent": {
+        "review_probes.Review.test_exhaust": true,
+        "review_probes.Review.test_lazy": false
+      },
+      "reference": {
+        "review_probes.Review.test_exhaust": true,
+        "review_probes.Review.test_lazy": true
+      }
+    },
+    {
+      "candidates": {
+        "22db88eb6f5e446abb23bfef59334cff3318ec094441bd61878a7bc32b5e37aa": {
+          "conditions": [
+            "public_current",
+            "extended_current",
+            "staged_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_backwards": true,
+            "review_probes.Review.test_integer": true
+          },
+          "same_body": false
+        }
+      },
+      "id": "c21143520a1e0d81e7597ababe880900718c50f4",
+      "parent": {
+        "review_probes.Review.test_backwards": false,
+        "review_probes.Review.test_integer": true
+      },
+      "reference": {
+        "review_probes.Review.test_backwards": true,
+        "review_probes.Review.test_integer": true
+      }
+    },
+    {
+      "candidates": {
+        "892062a9e8bc249138e66835dd9dd40b4a57fb5f19a6f47df7f10a9eaffb1f3a": {
+          "conditions": [
+            "public_current",
+            "extended_current",
+            "staged_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_cancel": true,
+            "review_probes.Review.test_window": true
+          },
+          "same_body": true
+        }
+      },
+      "id": "f661ed5adececb4dae2a94da964060aedcbf62c0",
+      "parent": {
+        "review_probes.Review.test_cancel": false,
+        "review_probes.Review.test_window": true
+      },
+      "reference": {
+        "review_probes.Review.test_cancel": true,
+        "review_probes.Review.test_window": true
+      }
+    },
+    {
+      "candidates": {
+        "2c5d21b9eb2b803c90a51b85a91a030ee17ca701588fe659ace31cee094eed93": {
+          "conditions": [
+            "public_baseline",
+            "extended_baseline"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_empty": false,
+            "review_probes.Review.test_negative_key": true,
+            "review_probes.Review.test_reverse_only": false,
+            "review_probes.Review.test_value": false
+          },
+          "same_body": false
+        }
+      },
+      "id": "de5ba0e9994a8b3c174cd07dff746f2557ea3969",
+      "parent": {
+        "review_probes.Review.test_empty": true,
+        "review_probes.Review.test_negative_key": false,
+        "review_probes.Review.test_reverse_only": false,
+        "review_probes.Review.test_value": true
+      },
+      "reference": {
+        "review_probes.Review.test_empty": true,
+        "review_probes.Review.test_negative_key": true,
+        "review_probes.Review.test_reverse_only": true,
+        "review_probes.Review.test_value": true
+      }
+    },
+    {
+      "candidates": {
+        "474102c5bb00634f3171c851658dc877d4efbd8ffa94b7fcedc3a6eef77f7c18": {
+          "conditions": [
+            "ticket_current",
+            "public_current",
+            "extended_current",
+            "staged_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_disabled": true,
+            "review_probes.Review.test_empty": true,
+            "review_probes.Review.test_reverse_only": true
+          },
+          "same_body": false
+        },
+        "a59e183917838762b4fb69db30623e62f995ca60ccb6d85a39b13d58e9f357f0": {
+          "conditions": [
+            "public_baseline",
+            "extended_baseline"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_disabled": false,
+            "review_probes.Review.test_empty": true,
+            "review_probes.Review.test_reverse_only": false
+          },
+          "same_body": false
+        }
+      },
+      "id": "7de169f7ad39eb1f95f8358225476e6f1a59d3d7",
+      "parent": {
+        "review_probes.Review.test_disabled": false,
+        "review_probes.Review.test_empty": true,
+        "review_probes.Review.test_reverse_only": true
+      },
+      "reference": {
+        "review_probes.Review.test_disabled": true,
+        "review_probes.Review.test_empty": true,
+        "review_probes.Review.test_reverse_only": true
+      }
+    },
+    {
+      "candidates": {
+        "307540239b0bf6ce9ddee85b76391b42c55dce354428adb15c0eeca3a80083a2": {
+          "conditions": [
+            "public_baseline",
+            "public_current",
+            "extended_baseline",
+            "extended_current",
+            "staged_current",
+            "dialogue_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_sparse": true
+          },
+          "same_body": true
+        }
+      },
+      "id": "bucketsort",
+      "parent": {
+        "review_probes.Review.test_sparse": false
+      },
+      "reference": {
+        "review_probes.Review.test_sparse": true
+      }
+    },
+    {
+      "candidates": {
+        "b79123f35b79eb09bda1d0048f68d3872a0f6683b062149bbd065c2d971269b3": {
+          "conditions": [
+            "public_baseline",
+            "public_current",
+            "dialogue_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_found": false,
+            "review_probes.Review.test_gap": true
+          },
+          "same_body": false
+        }
+      },
+      "id": "find_in_sorted",
+      "parent": {
+        "review_probes.Review.test_found": true,
+        "review_probes.Review.test_gap": false
+      },
+      "reference": {
+        "review_probes.Review.test_found": true,
+        "review_probes.Review.test_gap": true
+      }
+    },
+    {
+      "candidates": {
+        "b2217ace87c922b0ebd1a5c73ba17f91f13dc9ef9d90b609ef7f01ba2e6027d7": {
+          "conditions": [
+            "public_baseline",
+            "public_current",
+            "dialogue_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_repeat": false
+          },
+          "same_body": false
+        }
+      },
+      "id": "kth",
+      "parent": {
+        "review_probes.Review.test_repeat": false
+      },
+      "reference": {
+        "review_probes.Review.test_repeat": true
+      }
+    },
+    {
+      "candidates": {
+        "aa7db93bd2a44c8aa7aab393e7b80dabc8d9a48abad6c26d224753cd7e32ffcd": {
+          "conditions": [
+            "public_baseline",
+            "public_current",
+            "dialogue_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_offset": true,
+            "review_probes.Review.test_single": false
+          },
+          "same_body": false
+        }
+      },
+      "id": "lcs_length",
+      "parent": {
+        "review_probes.Review.test_offset": false,
+        "review_probes.Review.test_single": false
+      },
+      "reference": {
+        "review_probes.Review.test_offset": true,
+        "review_probes.Review.test_single": true
+      }
+    },
+    {
+      "candidates": {
+        "1df75fdcb612929aed527ec13a4ba963cdf54fd3e449ab2e9bf2f403b4dfe750": {
+          "conditions": [
+            "public_baseline",
+            "public_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_best_before_end": true
+          },
+          "same_body": false
+        }
+      },
+      "id": "lis",
+      "parent": {
+        "review_probes.Review.test_best_before_end": false
+      },
+      "reference": {
+        "review_probes.Review.test_best_before_end": true
+      }
+    },
+    {
+      "candidates": {
+        "5468acb04fe64c25657947056c83f0a24b6d8e781bc32226f0d7c5651460b7b3": {
+          "conditions": [
+            "public_baseline",
+            "public_current",
+            "extended_baseline",
+            "extended_current",
+            "staged_current",
+            "dialogue_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_edges": true
+          },
+          "same_body": true
+        }
+      },
+      "id": "pascal",
+      "parent": {
+        "review_probes.Review.test_edges": false
+      },
+      "reference": {
+        "review_probes.Review.test_edges": true
+      }
+    },
+    {
+      "candidates": {
+        "503e411e3b837f2af323cb2ce92785425612743b75d8eb895fa7d5baa5b71bac": {
+          "conditions": [
+            "public_baseline",
+            "public_current",
+            "extended_baseline",
+            "extended_current",
+            "staged_current"
+          ],
+          "outcomes": {
+            "review_probes.Review.test_division": true,
+            "review_probes.Review.test_nested": true,
+            "review_probes.Review.test_subtraction": true
+          },
+          "same_body": false
+        }
+      },
+      "id": "rpn_eval",
+      "parent": {
+        "review_probes.Review.test_division": false,
+        "review_probes.Review.test_nested": false,
+        "review_probes.Review.test_subtraction": false
+      },
+      "reference": {
+        "review_probes.Review.test_division": true,
+        "review_probes.Review.test_nested": true,
+        "review_probes.Review.test_subtraction": true
+      }
+    }
+  ],
+  "probes_sha256": "77ec5122ca5d3539ce9272719bfdc9aca76e60a070fc9c9011b0358eacd87e88",
+  "schema": "ocelot.transfer.probes.v1",
+  "submissions_sha256": "8b65feb152280a08758df5489275ee98eabe9bd0f3fb9c84749d3ec8f6c2b5f3"
+}
