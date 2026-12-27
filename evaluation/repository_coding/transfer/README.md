@@ -485,3 +485,46 @@ checkpoint. Compare the [archived result](../../reports/ocelot_transfer_20261227
 on production and patch digests, executed trials and verification
 outcomes. Changing pytest or the installed support files changes the
 suite digest. No sibling code is stored in the report.
+
+## Five sibling histories
+
+See the [selection rules](../../../docs/ocelot-sibling-repairs.md).
+The sampling program is frozen at `8ba8b288`. The submission program
+and [case inventory](../../reports/ocelot_transfer_20261227/history/selection.json)
+are at `ab7a6182`. Use that checkout to rebuild the original editor
+from `5c54029b`. Run with full local Git histories at the five pinned
+tips. Use only trusted code. Each new directory for private answers
+will contain original and replacement source text.
+
+```bash
+set -eu
+out=$(mktemp -d)
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+driver=evaluation.repository_coding.transfer
+inputs=(--siblings "$(cd .. && pwd)")
+python -m "$driver.sibling_history" "${inputs[@]}" --output "$out/selection.json"
+selection=evaluation/reports/ocelot_transfer_20261227/history/selection.json
+cmp "$selection" "$out/selection.json"
+python -m "$driver.sibling_runs" "${inputs[@]}" --selection "$selection" \
+  --editor runners/coding/target/debug/ocelot-code --output "$out/answers.json"
+python -m "$driver.sibling_runs" "${inputs[@]}" --selection "$selection" \
+  --submission "$out/answers.json" --output "$out/grade.json"
+```
+
+The [selection tool](sibling_history.py) uses only local Git objects,
+including a scan of earlier Ocelot material at `be41d9c7`. The direct
+test directories and implementation roots are listed in `PROJECTS`.
+For flat script layouts, tests importing the directory itself use
+the repository root. The other tests import from the implementation
+directory. For packages the import root is `src` or `python`. Files
+that directly declare unittest classes and use neither top-level
+test functions nor pytest imports run with unittest. Other sets
+use pytest. Failed setup, a failed reference and a lack of passing
+controls have separate counts.
+
+Package or interpreter differences can change a suite or its ability
+to run. Keep a different local selection separate. The [submission and
+assessment tool](sibling_runs.py) checks the selected input and observer
+hashes, preserves the first answers, and rejects mismatched private
+files. The grader reads stored responses before opening the references.
+It never asks the editor for a replacement answer.
