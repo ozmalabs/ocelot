@@ -367,6 +367,12 @@ def _explain_repair(nodes, edges, goal):
             if facts["rule"] == "preserve_initial_field":
                 print(f"    Capture {facts['value']} in {facts['path']} and compare it at each checkpoint",
                       file=sys.stderr)
+            elif facts["rule"] == "save_before_write":
+                print(f"    Save the old value of {facts['value']} under the same key before writing.", file=sys.stderr)
+            elif facts["rule"] == "consume_forwarded_option":
+                print(f"    Consume {facts['value']} once and evaluate the default only when absent.", file=sys.stderr)
+            elif facts["rule"] == "missing_record_attribute":
+                print(f"    Try the earlier field {facts['value']}.", file=sys.stderr)
         for proof in edges[owner, "transfers"]:
             if nodes[proof]["type"] == "CodeLoopGuard":
                 loop = nodes[proof]["attrs"]

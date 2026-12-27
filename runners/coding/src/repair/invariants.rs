@@ -1,6 +1,7 @@
 //! A small set of whole, re-derivable changes to related uses in one
 //! statement list. Every edit is generated from a typed role in this AST.
 //! Diagnostics enable a rule. They cannot supply source text or operands.
+mod keys;
 mod snapshot;
 
 use super::{
@@ -427,7 +428,8 @@ fn window(src: &Source<'_>, add: Node<'_>) -> Option<Rewrite> {
 
 fn derive(src: &Source<'_>, n: Node<'_>) -> Option<Rewrite> {
     match n.kind() {
-        "assignment" => Some(snapshot::pattern(src, n)?.rule),
+        "assignment" => keys::derive(src, n).or_else(|| Some(snapshot::pattern(src, n)?.rule)),
+        "attribute" | "keyword_argument" => keys::derive(src, n),
         "call" => counted(src, n),
         "if_statement" => duration(src, n),
         "comparison_operator" => count_limit(src, n),
@@ -445,6 +447,7 @@ pub(super) fn enumerate(
     out: &mut Vec<Change>,
 ) {
     snapshot::enumerate(path, src, sites, words, reading, out);
+    keys::enumerate(path, src, sites, reading, out);
     let numeric = [
         "overflow",
         "stability",

@@ -67,6 +67,7 @@ suite=(
     tests/test_repository_methods.py
     tests/test_repository_history.py
     tests/test_repository_behaviour.py
+    tests/test_repository_diagnosis.py
     tests/test_repository_boundaries.py
     tests/test_repository_bounded.py
     tests/test_repository_worked.py
