@@ -175,3 +175,56 @@ Read the explanation on standard error. The first run should name
 the reported lengths. The second should name all four callers and
 identify the one outside the failing trace. The commands leave the
 sibling working tree alone.
+
+## When one failure masks another
+
+In the inspected OzmaOS task `ccbbaa62` the first failing comparison
+stops the report reader before it checks the rest of the data.
+In an offline diagnostic we applied the three historical changes
+in source order. The number of failing checks fell from 12 to 11
+to 1 to 0. Each intermediate report put a different check at the
+top of the stack. This diagnostic used the historical answer.
+
+[ITER](https://arxiv.org/abs/2304.12015) repeats fault localization
+on partial patches. [SiblingRepair](https://arxiv.org/abs/2605.06209)
+looks for related sites when several code locations need similar
+changes. The latter idea fits the earlier pattern example. Here
+the three comparisons use different syntax and each new failure
+provides direct evidence. Try repeated localization with the same
+trusted suite. Keep syntax and behavioral checks separate, as in
+[MultiFixer](https://arxiv.org/abs/2607.26591). The papers use
+learned models. These are design ideas for the native editor.
+
+### Plan for the report reader
+
+```mermaid
+flowchart TD
+    A[Freeze current editor and limits] --> B[Read agreed literal values in trusted records]
+    B --> C[Bind a single failed comparison]
+    C --> D[Run the whole suite on the cumulative patch]
+    D --> E{Every prior pass preserved and a new pass gained?}
+    E -->|No| F[Withhold the patch]
+    E -->|Yes| G{Any checks still failing?}
+    G -->|Yes| H[Find a new comparison from the latest trace]
+    H --> C
+    G -->|No| I[Run the full suite again before release]
+    I --> J[Verify after restart with independent input variations]
+```
+
+* Freeze the starting editor at `97e91818`. Use the original
+  [eight cases](../evaluation/reports/ocelot_transfer_20261227/other-files/selection.json),
+  subjects, 32-trial limit and explicit `--repair-records` condition.
+  Pass no patch text or additional guidance. Compare the complete
+  record-mode run with the sealed results. The sample is now open.
+* Limit the new operation to comparisons of literal collections or
+  records in a checked Python function. Require a real rejection,
+  a unique counterpart and unchanged surrounding agreements. Never
+  copy an executable term or weaken the comparison itself.
+* Keep a cumulative diff against the original parent. Require strict
+  progress on the same named inventory, a different supported site in
+  the same function, and at most four edits. Count every observation
+  after the parent. Never expose a partial result as a proposal.
+* Require exact production bytes on the selected task, fresh review
+  after a restart and negative controls for incomplete patches.
+  Test renamed shapes, conflicting records, regressions after a
+  partial gain, missing evidence and insufficient budget.
