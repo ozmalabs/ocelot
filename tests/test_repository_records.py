@@ -91,38 +91,66 @@ def test_conflicting_file_can_only_withhold_the_change(cases, tmp_path):
 @native
 @guest
 @pytest.mark.parametrize("style", ["suite", "pytest"])
-def test_record_edit_explains_one_replacement_and_survives_review(cases, tmp_path, capsys, style):
+@pytest.mark.parametrize("tracked", [False, True])
+def test_record_edit_explains_one_replacement_and_survives_review(cases, tmp_path, capsys, style, tracked):
     from substrate.world_adapter import WorldAdapter
 
     repo = tmp_path / "work"
     source = repo / "src/legend.py"
     source.parent.mkdir(parents=True)
     source.write_text(SOURCE)
-    for cmd in (["init", "-q"], ["add", "src/legend.py"],
-                ["-c", "user.name=Tester", "-c", "user.email=example@example.invalid",
-                 "-c", "commit.gpgsign=false", "commit", "-qm", "parent"]):
-        subprocess.run(["git", "-C", repo, *cmd], check=True)
-    common = ["--root", str(repo), "--python-root", "src", "--file", "src/legend.py"]
+
+    def git(*cmd):
+        return subprocess.check_output(
+            ["git", "-C", repo, "-c", "user.name=Tester", "-c", "user.email=example@example.invalid",
+             "-c", "commit.gpgsign=false", *cmd], text=True).strip()
+
+    git("init", "-q")
+    suite = source.with_name(cases.name)
+    if tracked:
+        suite.write_text("raise AssertionError('old tests')\n")
+    git("add", "src")
+    git("commit", "-qm", "parent")
+    parent = git("rev-parse", "HEAD")
+    common = ["--root", str(repo), "--python-root", "src"]
+    selected = str(cases)
+    if tracked:
+        suite.write_text(TESTS)
+        source.write_text("raise AssertionError('wrong source revision')\n")
+        git("commit", "-qam", "changed")
+        child = git("rev-parse", "HEAD")
+        suite.write_text("raise AssertionError('working directory tests')\n")
+        common += ["--tests-at", child]
+        selected = "src/" + suite.name
+    initial = source.read_bytes()
     saved, reply, review = (tmp_path / name for name in ("saved", "reply.json", "review"))
-    assert cli.main([*common, "--ticket", "Match current keys", "--repair", f"--repair-{style}",
-                     str(cases), "--repair-records", "--trial-budget", "2", "--save-session", str(saved),
+    assert cli.main([*common, "--revision", parent, "--ticket", "Match current keys", "--repair",
+                     f"--repair-{style}", selected, "--repair-records", "--trial-budget", "2", "--save-session", str(saved),
                      "--json", "--explain"]) == 0
     raw = capsys.readouterr()
     assert "Compare item.shape with test_legend.py:4" in raw.err
     assert "arbitrary fixture comments" not in raw.out
     answer = json.loads(raw.out)
+    assert answer["commit"] == parent and answer["corpus_sha256"] == corpus_id(SOURCES)
+    if tracked:
+        assert answer["test_commit"] == child and answer["separated_tests"] == answer["test_files"] == [selected]
+    else:
+        assert "test_commit" not in answer
     assert answer["status"] == "proposed" and answer["public_checks"] == "improved_twice"
     assert answer["trials"] == 2 and answer["files"] == 1
     assert answer["revisions"][0]["updated"] == SOURCE.replace("circle", "square")
     goal, = [n["attrs"] for n in answer["native_graph"]["nodes"] if n["type"] == "CodeRepairGoal"]
     assert goal["records_sha256"] == corpus_id({cases.name: TESTS})
     reply.write_text(raw.out)
-    assert cli.main([*common, f"--verify-{style}", str(cases), "--load-session", str(saved),
+    assert cli.main([*common, f"--verify-{style}", selected, "--load-session", str(saved),
                      "--proposal-json", str(reply), "--record-checks", str(answer["request_id"]),
                      "--save-session", str(review)]) == 0
     checked = json.loads(capsys.readouterr().out)
+    if tracked:
+        assert checked["test_commit"] == child and checked["separated_tests"] == [selected]
+        assert "working directory tests" in suite.read_text()
     assert checked["status"] == "improved" and checked["preserved"] == 1
     assert len(checked["fixed"]) == 1 and checked["fixed"][0].endswith("test_current")
-    assert source.read_text() == SOURCE and cases.read_text() == TESTS
+    assert source.read_bytes() == initial and cases.read_text() == TESTS
     with closing(WorldAdapter.load(review)) as world:
         assert coding.activity(world)["reported_comparisons"]["improved"] == 1

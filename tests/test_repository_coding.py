@@ -517,6 +517,24 @@ def _git_snapshot(tmp_path):
     return git("rev-parse", "HEAD")
 
 
+def test_tests_at_requires_named_trusted_git_files_separate_from_the_implementation(tmp_path, capsys):
+    head = _git_snapshot(tmp_path)
+    args = ["--root", str(tmp_path), "--ticket", "Update invoice", "--repair", "--tests-at", head]
+    for extra, error in [
+        ([], "--tests-at needs"),
+        (["--repair-suite", "link.py"], "no eligible sources"),
+        (["--repair-pytest", "untracked.py"], "no eligible sources"),
+        (["--repair-suite", "bill.py"], "would shadow"),
+        (["--repair-suite", "bill.py", "--repair-suite", "tests/bill.py"], "distinct module names"),
+        (["--repair-suite", "ignore.md"], "Python tests"),
+        (["--repair-test", "bill.C.test_bill"], "--tests-at needs"),
+    ]:
+        with pytest.raises(SystemExit) as exc:
+            cli.main([*args, *extra])
+        assert exc.value.code == 2
+        assert error in capsys.readouterr().err
+
+
 def test_ticket_reads_only_committed_regular_objects(native, tmp_path, capsys):
     head = _git_snapshot(tmp_path)
     args = ["--root", str(tmp_path), "--ticket", "Migrate invoice to net pricing.", "--json"]
