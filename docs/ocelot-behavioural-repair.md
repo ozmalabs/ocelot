@@ -123,3 +123,25 @@ were unchanged. The SDK option reaches two existing Python files,
 one new test and prose. The Ozma feature spans composition, colour
 and video planning in Rust. Count neither as independent after
 examining the changes.
+
+## Setup checkpoint
+
+The [selector](../evaluation/repository_coding/behaviour/select.py)
+used Python 3.14.10 and pytest 9.0.2. The original manifest hashes are
+`ae615c17de5792d7349ae45820d7076648b66e26a8e1ebc1c15cf126b146bdc7`
+for the two blind groups and
+`0b7ae43d515e19c74ee5373b3517489ee4562b7401c8f9dcfc877030cab02cf5`
+for calibration. The selector ends each group when full.
+
+| Group | Eligible by file counts and domain | Tried | Setup error | Unchanged code | Already passing | Too few controls | Reference failed | Selected |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| One line | 78 | 60 | 40 | 4 | 1 | 4 | 1 | 10 |
+| Broader | 389 | 101 | 82 | 1 | 1 | 2 | 5 | 10 |
+| Click one line | 22 | 22 | 20 | 1 | 0 | 0 | 0 | 1 |
+| Click broader | 114 | 114 | 100 | 2 | 2 | 2 | 1 | 7 |
+
+The high setup exclusion rate limits how far to generalize. All tests
+must collect and run without skips or additional dependencies in a
+single file of at most 128 pytest cases. Each hidden test function is
+removed from the public file with its decorators. Fixtures and helpers
+remain. An entire parameter family can supply more than one public case.
