@@ -104,7 +104,8 @@ fn effect(line: &str) -> Result<String> {
 fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
     match args {
         ["extract", "tail", .., "in", owner] => owner.split_once('.').map(|(_, method)| method),
-        ["end", _, "outside", _, "on", "entry", "to", function, ..]
+        ["bound", function, "as", _, "in", _, "using", _]
+        | ["end", _, "outside", _, "on", "entry", "to", function, ..]
         | ["set", _, "on", _, "in", function, "to", _]
         | ["index" | "pair" | "choose", .., "in", function]
         | ["add", "parameter" | "keyword", .., "to", function]
@@ -146,7 +147,8 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
     let mut found = None;
     let required = anchor(args);
     let class = match args {
-        ["add", "regression" | "transition", _, "in", name, "using", _] => Some(*name),
+        ["add", "regression" | "transition", _, "in", name, "using", _]
+        | ["bound", _, "as", _, "in", name, "using", _] => Some(*name),
         ["extract", "tail", .., "in", owner] => owner.split_once('.').map(|(class, _)| class),
         ["track", .., "in", name] | ["report", _, "of", "optional", .., "in", name] => Some(*name),
         _ => None,

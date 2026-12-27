@@ -1,4 +1,5 @@
 mod blocks;
+mod bounded;
 mod call_text;
 mod choice;
 pub(crate) use blocks::binds as binds_name;
@@ -36,6 +37,7 @@ use crate::{
 
 pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
+        ["bound", _, "as", _, "in", _, "using", _] => return Some(Language::Python),
         ["set", _, "on", _, "in", _, "to", _] => return Some(Language::Python),
         ["track", ..] | ["report", _, "of", "optional", ..] => return Some(Language::Python),
         ["repair", "HTTP", ..] => return Some(Language::JavaScript),
@@ -90,6 +92,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["bound", original, "as", variant, "in", class, "using", raw] => {
+            bounded::add(src, graph, class, original, variant, raw)
+        }
         ["set", key, "on", callee, "in", owner, "to", text] => {
             call_text::set(src, graph, owner, callee, key, text)
         }

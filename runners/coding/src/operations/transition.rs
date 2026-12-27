@@ -37,7 +37,7 @@ pub(super) fn entry(raw: &str) -> Result<String> {
     Ok(scenario(raw)?.from)
 }
 
-fn text(value: &str) -> Result<&str> {
+pub(super) fn text(value: &str) -> Result<&str> {
     if !(1..=256).contains(&value.len())
         || value.trim() != value
         || !value.bytes().all(|b| b.is_ascii_graphic() || b == b' ')
