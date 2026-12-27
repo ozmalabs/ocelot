@@ -48,3 +48,45 @@ flowchart LR
   developer already suspects that more sites need changing. Report
   it separately. It tests the danger of offering changes too broadly
   and gives no credit for finding more real changes.
+
+## Working-file results
+
+The [75 controls](../evaluation/reports/ocelot_transfer_20261227/worked/controls.json)
+were fixed in `b3ca4dd9`. They come from Ozagia (23), Ozma (25),
+the SDK (9), OzmaOS (16) and Studio (2). The [CLI comparison](../evaluation/repository_coding/transfer/working.py)
+used the editor at `0c18978b`. For all 130 files the inferred
+instruction, status, reason, revisions and patch matched the typed
+request on the same working bytes. The [results](../evaluation/reports/ocelot_transfer_20261227/worked/working.json)
+exclude each developer's initial line from the proposed changes.
+
+| Files | Proposals | Additional lines | No matching change needed | Asked for clarification |
+| --- | ---: | ---: | ---: | ---: |
+| 17 development | 7 | 8 | 1 | 9 |
+| 38 opened review | 7 | 14 | 1 | 30 |
+| 75 single-change controls | 3 | 6 | 0 | 72 |
+
+In each of the first two groups, five files matched and two proposals
+missed changes. One request in each group appeared satisfied even
+though Git had other changes. This means the pattern had no remaining
+work. It says nothing about other changes in the file. Repeating the
+two known scope answers also reproduced both upstream test files.
+
+For the 55 earlier files, `--repeat-edit` replaced `--instruction`
+and 7,192 bytes of example text. Both flags are 13 bytes. The file
+path, the initial edit and any scope answer are still needed.
+
+Ocelot and repeating the literal line both suggested the same six
+extra changes in the controls. They would have altered an unrelated
+state table in Ozagia `957fd95a`, two other test timeouts in Ozma
+`137c0911` and three more Rust bindings in SDK `b6767056`. Keep this
+first observation separate from any refinement.
+
+## A later SDK sample
+
+The SDK advanced seven more changes from `7421a910` to `0c106d4b`.
+The other four tips were unchanged. Before reading the subjects or
+patches, use the same [subject protocol](ocelot-instruction-cost.md#plan)
+with editor `0c18978b`. Preserve the answers before ranking the leads.
+Use the prior size and test filters for guided work. Check whether
+the selected task admits a worked edit. These seven commits are
+separate from the two working-file samples.
