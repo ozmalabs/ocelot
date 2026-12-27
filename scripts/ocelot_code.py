@@ -304,6 +304,15 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "links_fields"]:
+            facts = nodes[proof]["attrs"]
+            print(f"    Match {facts['field']} by {facts['key']} using {facts['example']}:{facts['line']}",
+                  file=sys.stderr)
+            for binding in edges[proof, "reads_field"]:
+                mapping = nodes[binding]["attrs"]
+                positions = ", ".join(nodes[n]["attrs"]["line"] for n in edges[binding, "used_at"])
+                print(f"      {mapping['identity']} uses positive integer {mapping['value']} "
+                      f"on lines {positions}", file=sys.stderr)
         for proof in edges[owner, "matches_record"]:
             facts = nodes[proof]["attrs"]
             checks = "check" if facts["failures"] == "1" else "checks"
@@ -341,7 +350,8 @@ def _explain_repair(nodes, edges, goal):
         print(f"    {change['path']}:{change['line']}  {change['operation']}  "
               f"{evidence['phase']} {evidence['status']}  "
               f"({evidence['passed']} passed, {evidence['failed']} failed)", file=sys.stderr)
-        if evidence["phase"] == "candidate" and evidence["status"] == "improved":
+        if (evidence["phase"] == "candidate" and evidence["status"] == "improved"
+                and change["operation"] != "linked_record_fields"):
             # Two candidates can pass on the same line. Give the reviewer
             # enough information to supply a distinguishing example.
             print(f"      Replacement  {change['replacement']!r}", file=sys.stderr)
@@ -441,7 +451,7 @@ def main(argv=None):
     evidence.add_argument("--repair-pytest", type=Path, action="append", metavar="FILE.py",
                           help="run this trusted pytest file using the installed pytest package (repeatable, Linux)")
     parser.add_argument("--repair-records", action="store_true",
-                        help="let the editor read supplied test files to align one rejected string with a record")
+                        help="let the editor read supplied test files to match rejected record fields")
     parser.add_argument("--tests-at", metavar="REV",
                         help="read explicitly named trusted suite or pytest files from this Git commit")
     evidence.add_argument("--repair-examples", type=Path, metavar="PATH",

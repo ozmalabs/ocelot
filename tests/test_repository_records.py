@@ -154,3 +154,192 @@ def test_record_edit_explains_one_replacement_and_survives_review(cases, tmp_pat
     assert source.read_bytes() == initial and cases.read_text() == TESTS
     with closing(WorldAdapter.load(review)) as world:
         assert coding.activity(world)["reported_comparisons"]["improved"] == 1
+
+
+ORDERS = """def match(actual, expected, numbers):
+    return all(type(actual[k]) is int for k in numbers) and actual == expected
+
+
+def audit(batch):
+    order_west_id = batch.get('order_west_id')
+    order_east_id = batch.get('order_east_id')
+    packing = batch.get('packing')
+    delivery = batch.get('delivery')
+    invoice = batch.get('invoice')
+    receipt = batch.get('receipt')
+    ready = (
+        type(order_west_id) is int
+        and order_west_id == 7
+        and type(order_east_id) is int
+        and order_east_id == 9
+        and match(packing, {'order_id': order_west_id, 'city': 'Lima', 'unit_count': 1}, ('order_id', 'unit_count'))
+        and match(delivery, {'order_id': order_east_id, 'city': 'Rome', 'unit_count': 1}, ('order_id', 'unit_count'))
+        and match(invoice, {'order_id': order_east_id, 'city': 'Rome', 'unit_count': 1}, ('order_id', 'unit_count'))
+        and match(receipt, {'order_id': order_west_id, 'city': 'Lima', 'unit_count': 1}, ('order_id', 'unit_count'))
+    )
+    if not ready:
+        raise AssertionError("unexpected count")
+"""
+ORDER_FIXTURE = """import unittest
+from orders import audit
+
+sample = {
+    'order_west_id': 7, 'order_east_id': 9, 'order_west_count': 3, 'order_east_count': 5,
+    'packing': {'order_id': 7, 'city': 'Lima', 'unit_count': 3},
+    'delivery': {'order_id': 9, 'city': 'Rome', 'unit_count': 5},
+    'invoice': {'order_id': 9, 'city': 'Rome', 'unit_count': 5},
+    'receipt': {'order_id': 7, 'city': 'Lima', 'unit_count': 3},
+}
+
+
+class Dispatch(unittest.TestCase):
+    def test_current(self):
+        audit(sample)
+
+    def test_wrong_route(self):
+        with self.assertRaises(AssertionError):
+            audit(dict(sample, order_east_id=4))
+"""
+RULE = "Require a positive integer unit_count per order_id."
+TICKET = "Use current order counts"
+ORDER_SOURCES = {"src/orders.py": ORDERS}
+
+
+@guest
+@native
+def test_saved_record_question_requires_same_tests_and_rebinds_without_copying_sample_values(tmp_path, capsys):
+    from substrate.world_adapter import WorldAdapter
+
+    tests = tmp_path / "test_orders.py"
+    tests.write_text(ORDER_FIXTURE)
+    saved = tmp_path / "question"
+    with closing(WorldAdapter(seeds=())) as world:
+        with suite_checks(ORDER_SOURCES, [tests], python_root="src", records=True) as checks:
+            first = world.repair_code_change(TICKET, ORDER_SOURCES, checks=checks)
+        assert first["status"] == "needs_clarification" and not first["trials"]
+        assert RULE in first["reason"] and "4 records" in first["reason"]
+        assert not first["patch"] and not first["revisions"]
+        world.save(saved)
+
+    with closing(WorldAdapter.load(saved)) as world:
+        request = first["request_id"]
+        for content, enabled in [(ORDER_FIXTURE + "\n", True), (ORDER_FIXTURE, False)]:
+            tests.write_text(content)
+            with suite_checks(ORDER_SOURCES, [tests], python_root="src", records=enabled) as checks:
+                with pytest.raises(ValueError, match="same trusted record files"):
+                    world.clarify_code_repair(request, ORDER_SOURCES, checks=checks, detail=RULE)
+                assert checks.names is None
+        with pytest_checks(ORDER_SOURCES, [tests], python_root="src", records=True) as checks:
+            with pytest.raises(ValueError, match="same trusted record files"):
+                world.clarify_code_repair(request, ORDER_SOURCES, checks=checks, detail=RULE)
+            assert checks.names is None
+        for reply in ("Yes", "Do not use " + RULE, RULE.replace("unit_count", "price"), RULE + "\n" + RULE):
+            with suite_checks(ORDER_SOURCES, [tests], python_root="src", records=True) as checks:
+                declined = world.clarify_code_repair(request, ORDER_SOURCES, checks=checks, detail=reply)
+                assert declined["trials"] == 0 and not declined["revisions"]
+        with suite_checks(ORDER_SOURCES, [tests], python_root="src", records=True) as checks:
+            answer = world.clarify_code_repair(request, ORDER_SOURCES, checks=checks, detail=RULE)
+        assert answer["status"] == "proposed" and answer["trials"] == 2
+        assert answer["clarifies"] == request
+        cli.explain(answer["native_graph"])
+        log = capsys.readouterr().err
+        assert "Match unit_count by order_id using test_orders.py:4" in log
+        assert "order_west_count on lines 17, 20" in log and "order_east_count on lines 18, 19" in log
+        revised = answer["revisions"][0]["updated"]
+        assert "'unit_count': 1" not in revised
+        for side in ("west", "east"):
+            field = f"order_{side}_count"
+            assert f"{field} = batch.get('{field}')" in revised
+            assert f"type({field}) is int" in revised and f"{field} > 0" in revised
+            assert revised.count("'unit_count': " + field) == 2
+        # Use another consistent example only after the change is saved.
+        tests.write_text(ORDER_FIXTURE.replace(": 3", ": 11").replace(": 5", ": 13"))
+        from domains.repository_checks import verify_proposal
+
+        report = verify_proposal(world, answer["request_id"], answer, ORDER_SOURCES,
+                                 suite_files=[tests], python_root="src")
+        assert report["fixed"] == ["test_orders.Dispatch.test_current"] and report["preserved"] == 1
+
+
+@guest
+@native
+@pytest.mark.parametrize("mutation", [
+    lambda t: t.replace("'unit_count': 3", "'unit_count': 5", 1),
+    lambda t: t.replace("'order_east_count': 5", "'other': 5"),
+    lambda t: t.replace("'city': 'Rome'", "'city': 'Lima'", 1),
+    lambda t: t.replace("'order_id': 9", "'order_id': 7", 1),
+    lambda t: t.replace(": 3", ": 5"),
+    lambda t: t.replace("'unit_count': 3", "'unit_count': 3, **{}", 1),
+    lambda t: t.replace("'packing':", "'other':", 1),
+    lambda t: t + "\nother = {'order_west_id': 7, 'order_east_id': 9, 'order_west_count': 8}\n",
+])
+def test_partial_or_conflicting_examples_do_not_authorize_a_link(tmp_path, mutation):
+    tests = tmp_path / "test_orders.py"
+    tests.write_text(mutation(ORDER_FIXTURE))
+    with suite_checks(ORDER_SOURCES, [tests], python_root="src", records=True) as checks:
+        answer = coding.repair(TICKET + "\n" + RULE, ORDER_SOURCES, checks=checks)
+    assert answer["status"] == "needs_clarification" and not answer["trials"]
+    assert not answer["revisions"]
+
+
+@guest
+@native
+@pytest.mark.parametrize("old,new", [
+    ("    packing =", "    order_west_count = 11\n    packing ="),
+    ("    packing =", "    order_east_id = 9\n    packing ="),
+    ("    packing =", "    batch = dict(batch)\n    packing ="),
+    ("    order_east_id =", "    spare = 4\n    order_east_id ="),
+    ("    ready =", "    extra = {'unit_count': 1}\n    ready ="),
+    ("type(order_west_id) is int", "isinstance(order_west_id, int)"),
+    ("'unit_count': 1}", "'unit_count': 2}"),
+    ("('order_id', 'unit_count')", "('order_id',)"),
+    ("'order_id': order_west_id", "'order_id': 7"),
+    ("    if not ready:", "    if not ready and batch:"),
+])
+def test_unbound_or_partial_links_never_apply_a_subset(tmp_path, old, new):
+    tests = tmp_path / "test_orders.py"
+    tests.write_text(ORDER_FIXTURE)
+    modified = {"orders.py": ORDERS.replace(old, new, 1)}
+    assert ORDERS != modified["orders.py"]
+    with suite_checks(modified, [tests], records=True) as checks:
+        answer = coding.repair(TICKET + "\n" + RULE, modified, checks=checks)
+    assert answer["status"] == "needs_clarification" and not answer["trials"]
+    assert not answer["revisions"]
+
+
+@guest
+@native
+@pytest.mark.parametrize("remove,add", [(6, None), (14, None), (17, None), (None, 18)])
+def test_repeated_use_inference_requires_every_relevant_trace(tmp_path, remove, add):
+    tests = tmp_path / "test_orders.py"
+    tests.write_text(ORDER_FIXTURE)
+    with suite_checks(ORDER_SOURCES, [tests], python_root="src", records=True) as checks:
+        measure = checks.measure
+
+        def change_trace(revision=None, *, trace=False):
+            observed = measure(revision, trace=trace)
+            if trace:
+                hit, = [t for t in observed["traces"] if t["check"].endswith("test_current")]
+                if remove:
+                    hit["lines"].remove(remove)
+                if add:
+                    hit["lines"].append(add)
+            return observed
+
+        checks.measure = change_trace
+        answer = coding.repair(TICKET + "\n" + RULE, ORDER_SOURCES, checks=checks)
+    assert not answer["trials"] and not answer["revisions"]
+
+
+@guest
+@native
+def test_crlf_and_full_file_scope_survive_a_coordinated_repair(tmp_path):
+    tests = tmp_path / "test_orders.py"
+    tests.write_text(ORDER_FIXTURE)
+    files = {"orders.py": ORDERS.replace("\n", "\r\n")}
+    with suite_checks(files, [tests], records=True) as checks:
+        declined = coding.repair("In elsewhere(), use counts\n" + RULE, files, checks=checks)
+        assert not declined["trials"] and not declined["revisions"]
+        result = coding.repair("In audit(), use counts\n" + RULE, files, checks=checks)
+    assert result["status"] == "proposed", result["reason"]
+    assert "\n" not in result["revisions"][0]["updated"].replace("\r\n", "")

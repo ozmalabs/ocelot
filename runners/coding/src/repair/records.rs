@@ -1,6 +1,8 @@
 //! Use literal dictionaries from explicitly supplied test files to compare
 //! report fields. No runtime locals, exception text or executable test terms
 //! become replacement code.
+mod linked;
+
 use super::{trace::Site, Binding, Change, Context, Reading, Result};
 use crate::{
     discovery,
@@ -9,6 +11,9 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
+
+pub(crate) use linked::Link;
+pub(super) use linked::{confirm, validate};
 
 #[derive(Debug, Eq, PartialEq)]
 enum Atom {
@@ -19,6 +24,10 @@ enum Atom {
 struct Example {
     file: String,
     line: usize,
+    start: usize,
+    // The containing record and top-level key for a direct child
+    // or the sole member of a nested list.
+    parent: Option<(usize, String)>,
     values: BTreeMap<String, Atom>,
 }
 
@@ -70,18 +79,30 @@ fn key<'a>(src: &Source<'a>, node: Node<'_>) -> Option<&'a str> {
     .then_some(name)
 }
 
-fn literal_record(src: &Source<'_>, node: Node<'_>) -> Option<BTreeMap<String, Atom>> {
-    if !(3..=256).contains(&node.named_child_count()) {
+fn pairs<'s, 'n>(src: &Source<'s>, node: Node<'n>) -> Option<BTreeMap<&'s str, Node<'n>>> {
+    if node.kind() != "dictionary" || node.named_child_count() > 256 {
         return None;
     }
-    let mut keys = BTreeSet::new();
     let mut values = BTreeMap::new();
     for pair in children(node).into_iter().filter(|n| !n.is_extra()) {
         let name = key(src, pair.child_by_field_name("key")?)?;
-        if !keys.insert(name) {
+        if values
+            .insert(name, pair.child_by_field_name("value")?)
+            .is_some()
+        {
             return None;
         }
-        if let Some(value) = atom(src, pair.child_by_field_name("value")?) {
+    }
+    Some(values)
+}
+
+fn literal_record(src: &Source<'_>, node: Node<'_>) -> Option<BTreeMap<String, Atom>> {
+    if node.named_child_count() < 3 {
+        return None;
+    }
+    let mut values = BTreeMap::new();
+    for (name, token) in pairs(src, node)? {
+        if let Some(value) = atom(src, token) {
             values.insert(name.to_owned(), value);
         }
     }
@@ -134,6 +155,21 @@ fn comparison<'a>(src: &'a Source<'_>, part: Node<'a>, op: &str) -> Option<Field
     })
 }
 
+fn terms<'n>(src: &Source<'_>, root: Node<'n>, join: &str) -> Vec<Node<'n>> {
+    let mut pending = vec![root];
+    let mut terms = vec![];
+    while let Some(n) = pending.pop() {
+        let term = ungroup(n);
+        if term.kind() == "boolean_operator" && src.is(term, "operator", join) {
+            pending.extend(term.child_by_field_name("right"));
+            pending.extend(term.child_by_field_name("left"));
+        } else {
+            terms.push(term);
+        }
+    }
+    terms
+}
+
 /// Flatten only the outer rejection. Comparisons inside other Boolean
 /// expressions or calls cannot support a direct equality obligation.
 fn fields<'a>(src: &'a Source<'_>, condition: Node<'a>) -> Vec<Field<'a>> {
@@ -146,17 +182,7 @@ fn fields<'a>(src: &'a Source<'_>, condition: Node<'a>) -> Vec<Field<'a>> {
     } else {
         (condition, "or", "!=")
     };
-    let mut pending = vec![root];
-    let mut terms = vec![];
-    while let Some(n) = pending.pop() {
-        let term = ungroup(n);
-        if term.kind() == "boolean_operator" && src.is(term, "operator", join) {
-            pending.extend(term.child_by_field_name("right"));
-            pending.extend(term.child_by_field_name("left"));
-        } else {
-            terms.push(term);
-        }
-    }
+    let terms = terms(src, root, join);
     terms
         .iter()
         .enumerate()
@@ -245,6 +271,8 @@ impl Catalog {
                     examples.push(Example {
                         file: file.path.clone(),
                         line: record.start_position().row + 1,
+                        start: record.start_byte(),
+                        parent: linked::parent(&src, record),
                         values,
                     });
                 }
@@ -313,6 +341,9 @@ impl Catalog {
             };
             if src.check_reachable(statement).is_err() {
                 continue;
+            }
+            if let Some(change) = linked::candidate(self, src, statement, hits, path, sites) {
+                out.push(change);
             }
             let tests = fields(src, condition);
             let mut groups = BTreeMap::new();

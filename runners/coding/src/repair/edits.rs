@@ -60,12 +60,26 @@ fn layout<'a>(src: &Source<'a>, filter: Option<(usize, usize)>) -> Vec<(&'static
     structure
 }
 
-pub(super) fn check_shape(before: &Source<'_>, after: &Source<'_>, edit: &Change) -> Result<()> {
+pub(super) fn check_shape(
+    before: &Source<'_>,
+    after: &Source<'_>,
+    edit: &Change,
+    records: Option<&super::records::Catalog>,
+) -> Result<()> {
     if before.text.contains('\r') && before.text.replace("\r\n", "").contains(['\r', '\n']) {
         return Err("mixed line endings".into());
     }
     if edit.operation == "parameter_default" {
         return super::semantics::check_default(before, after, edit);
+    }
+    if let Some(super::Binding::Linked(link)) = edit.binding.as_deref() {
+        return super::records::validate(
+            records.ok_or("missing examples")?,
+            before,
+            after,
+            edit,
+            link,
+        );
     }
     if matches!(
         edit.binding.as_deref(),
