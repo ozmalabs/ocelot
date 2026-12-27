@@ -284,3 +284,46 @@ python scripts/ocelot_code.py --root ../ozmaos \
 Inspect the three steps and two incomplete observations on standard
 error. On standard output check the production diff and the
 `improved_twice` result. No working tree changes are needed.
+
+## How much guidance does a wording change take?
+
+The remaining Ozagia example, `249180a5`, changed three independent
+strings. Python's [subcommand help](https://docs.python.org/3/library/argparse.html#sub-commands)
+distinguishes a command's listing in its parent from the command's
+own help. This program also has a standalone parser. The new upstream
+test exercises the standalone route. Asking for the text it checks
+leaves the other two strings unspecified.
+
+### Experiment
+
+This is a development task. We saw the change before writing the
+[request](../evaluation/repository_coding/transfer/outcome-help.json).
+The subject and the original test observations are already scored
+above. Freeze the new request before implementing the operation.
+On `b6cbc986` the engine found the right file among 853 through
+`_add_commands`, then asked for a supported instruction. Ten files
+declare both `add_parser` and `main`. One declares `_add_commands`.
+
+```mermaid
+flowchart LR
+  A[Freeze request and record refusal] --> B[Bind named calls and keyword arguments]
+  B --> C[Replace literal text and check the result twice]
+  C --> D[Replay saved proposal against updated tests]
+  C --> E[Inspect each route and omit each edit in turn]
+  D --> F[Report test coverage and instruction size]
+  E --> F
+```
+
+* Give the editor the parent, subject and four steps. Keep the test
+  update and reference implementation out of the proposal. Supply the
+  desired text, function names, callees and keywords. No source path,
+  line numbers, replacement code or formatting example.
+* Preserve literal meaning when wrapping at word boundaries using
+  Python's [adjacent string literals](https://docs.python.org/3/reference/expressions.html#string-literal-concatenation).
+  Require a unique binding and a plain literal. Keep dynamic values
+  and ambiguous sites unchanged and explain why.
+* Require exact production bytes, replay the saved proposal and test
+  all three help surfaces separately. Compare with requests missing
+  one step each. Report the number that pass only the upstream checks.
+  Compare the request size with the added lines including indentation
+  and line endings. Count supplied wording as part of the request.
