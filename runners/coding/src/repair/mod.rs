@@ -12,6 +12,7 @@ mod mapping;
 mod member;
 mod memory;
 mod metadata;
+mod patterns;
 mod protocol;
 mod questions;
 mod records;
@@ -126,6 +127,10 @@ pub struct Outcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    WholeMatch {
+        family: String,
+        calls: Vec<patterns::Call>,
+    },
     Linked(records::Link),
     Record {
         example: String,
@@ -245,10 +250,16 @@ impl Context<'_> {
         let path = &change.path;
         let original = self.files[path.as_str()];
         let source = Source::snapshot(path, original)?;
-        let updated = source.rewrite(vec![Edit {
-            range: change.start..change.end,
-            value: change.replacement.clone(),
-        }])?;
+        let edits = match change.binding.as_deref() {
+            Some(Binding::WholeMatch { family, calls }) => {
+                patterns::edits(&source, change, family, calls)?
+            }
+            _ => vec![Edit {
+                range: change.start..change.end,
+                value: change.replacement.clone(),
+            }],
+        };
+        let updated = source.rewrite(edits)?;
         let revised = Source::snapshot(path, &updated)?;
         edits::check_shape(&source, &revised, change, self.records.as_ref())?;
         let patch = TextDiff::from_lines(original, &updated)
@@ -397,7 +408,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             return Err("no failing public check on this snapshot".into());
         }
         let mut screen = screening::Screen::from_parent(self.checks, &parent, graph, goal)?;
-        let mut changes = trace::derive(self.ctx, &parent, leads, self.checks.transfer.as_ref())?;
+        let mut changes = trace::derive(self.ctx, &parent, leads, self.checks)?;
         ticket::constrain(self.ctx, &mut changes, graph)?;
         if self.ctx.records.is_some() {
             records::confirm(self.ctx.ticket, &changes, graph)?;

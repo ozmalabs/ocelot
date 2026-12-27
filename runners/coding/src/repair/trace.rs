@@ -140,7 +140,7 @@ pub(super) fn derive(
     ctx: &Context<'_>,
     reading: &Reading,
     leads: &[Lead],
-    transfer: Option<&super::memory::Transfer>,
+    checks: &super::Checks,
 ) -> Result<Vec<Change>> {
     let failed = reading.failed.iter().collect::<BTreeSet<_>>();
     let passed = reading.passed.iter().collect::<BTreeSet<_>>();
@@ -267,6 +267,13 @@ pub(super) fn derive(
             ));
         }
     }
+    // Validate all supplied coverage before admitting a scoped repair.
+    // Never substitute it for a separate example or transfer experiment.
+    if ctx.records.is_none() && checks.transfer.is_none() && checks.examples.is_none() {
+        if let Some(change) = super::patterns::requested(ctx, Some(reading))? {
+            return Ok(vec![change]);
+        }
+    }
     if sites.is_empty() {
         return Err("no editable Python statement observed in a failing check".into());
     }
@@ -311,7 +318,7 @@ pub(super) fn derive(
             continue;
         }
         cues.collect(path, &src, Some(&sites), &mut changes);
-        if let Some(pattern) = transfer {
+        if let Some(pattern) = &checks.transfer {
             pattern.offer(path, &src, &sites, reading, &mut changes)?;
         }
         super::protocol::enumerate(ctx, path, &src, &sites, reading, &mut changes);

@@ -2429,3 +2429,128 @@ fn skip_conflicting_names_rebinding_and_mismatched_checkpoints() {
         assert_eq!(count(&answer, "CodeRepairInvariant"), 0, "{bad}");
     }
 }
+
+const PATTERNS: &str = r#"import re
+FROM_CODE_RE = re.compile(r"^[a-z]+$")
+TO_CODE_RE = re.compile('^[0-9]+$')
+OTHER_RE = re.compile('^news$')
+
+def from_code(word):
+    if not FROM_CODE_RE.match(word):
+        return f"Expected {FROM_CODE_RE.pattern}"
+    return OTHER_RE.match(word)
+
+# A different consumer, including a comment about .match(word).
+def to_code(word):
+    return TO_CODE_RE.match(word)
+"#;
+
+fn matched() -> String {
+    PATTERNS.replace("CODE_RE.match", "CODE_RE.fullmatch")
+}
+
+#[test]
+fn match_in_full_checks_only_bound_family_calls_and_keeps_original_layout() {
+    for topic in [
+        "limits: codes must match in full",
+        "limits.py: CODE must match in full (the extra character matched).",
+        "pkg/limits.py: codes must match in full (a final newline was accepted); found by tests",
+    ] {
+        let dry = preview(topic, &PATTERNS.replace('\n', "\r\n"));
+        assert_eq!(proposed(&dry), matched().replace('\n', "\r\n"));
+        assert_eq!(count(&dry, "CodePatternCall"), 2);
+        assert_eq!(count(&dry, "CodeWholeMatch"), 1);
+        refused(&preview(topic, &matched()));
+    }
+    let one_done = PATTERNS.replace("TO_CODE_RE.match", "TO_CODE_RE.fullmatch");
+    let dry = preview("limits: codes must match in full", &one_done);
+    assert_eq!(proposed(&dry), matched());
+    assert_eq!(count(&dry, "CodePatternCall"), 1);
+}
+
+#[test]
+fn match_in_full_needs_one_module_no_exceptions_and_no_ambiguous_uses() {
+    let topic = "limits: codes must match in full";
+    let files = json!([{"path":"pkg/limits.py","text":PATTERNS},
+                       {"path":"other/limits.py","text":PATTERNS}]);
+    refused(&ticket(topic, files.clone()));
+    let chosen = ticket("pkg/limits.py: codes must match in full", files);
+    assert_eq!(proposed(&chosen), matched());
+    assert_eq!(chosen.proposal.revisions[0].path, "pkg/limits.py");
+    for issue in [
+        "unknown: codes must match in full",
+        "limits: sizes must match in full",
+        "limits: some codes must match in full",
+        "limits: codes must match in full except at input",
+        "limits: codes must match in full; found by tests but exclude to_code",
+        "limits: codes must match in full\nIn from_code()",
+        "limits: codes must match in full (never change to_code)",
+    ] {
+        refused(&preview(issue, PATTERNS));
+    }
+    for (from, to) in [
+        ("import re", "from stuff import re"),
+        ("import re", "from stuff import *\nimport re"),
+        ("import re", "import re\nre.compile = custom"),
+        ("import re", "import re\nre = something"),
+        ("^[0-9]+$", "^[0-9]+"),
+        ("^[0-9]+$", r"^[0-9]+\$"),
+        ("^[0-9]+$", "^a|b$"),
+        ("'^[0-9]+$'", "'^[0-9]+$', flags=8"),
+        ("'^[0-9]+$'", "f'^{word}$'"),
+        ("TO_CODE_RE = re.compile('^[0-9]+$')", "TO_CODE_RE = other"),
+        ("TO_CODE_RE.match(word)", "TO_CODE_RE.match(word, 2)"),
+        ("to_code(word)", "to_code(word, TO_CODE_RE)"),
+        ("to_code(word)", "to_code(word, re)"),
+        ("TO_CODE_RE.match(word)", "TO_CODE_RE.match(word.strip())"),
+        ("TO_CODE_RE.match(word)", "TO_CODE_RE.search(word)"),
+        (
+            "return TO_CODE_RE",
+            "alias = TO_CODE_RE\n    return TO_CODE_RE",
+        ),
+        ("return TO_CODE_RE", "return None\n    return TO_CODE_RE"),
+    ] {
+        let source = PATTERNS.replace(from, to);
+        assert_ne!(source, PATTERNS);
+        refused(&preview(topic, &source));
+    }
+}
+
+#[test]
+fn match_in_full_can_start_from_the_second_call_but_requires_a_reached_call_and_confirmation() {
+    for (anchor, repeat) in [(13, true), (13, false), (9, true)] {
+        let mut req = request(PATTERNS, 3);
+        req.ticket = "lib: codes must match in full".into();
+        let result = repair(req, |p| {
+            let mut r = baseline(p, anchor);
+            if let Some(file) = p.revision {
+                assert_eq!(file.updated.as_ref().unwrap(), &matched());
+                if p.phase == "candidate" || repeat {
+                    success(&mut r);
+                }
+            }
+            Ok(r)
+        })
+        .unwrap();
+        if anchor == 9 {
+            assert!(refused(&result).contains("reached"));
+            assert_eq!(result.trials, 0);
+        } else if repeat {
+            assert_eq!(result.public_checks, "improved_twice");
+            assert_eq!(result.trials, 2);
+            let nodes = result.proposal.native_graph["nodes"].as_array().unwrap();
+            let reached = nodes
+                .iter()
+                .filter(|n| n["type"] == "CodePatternCall")
+                .map(|n| (&n["attrs"]["line"], &n["attrs"]["reached_by_failure"]))
+                .collect::<Vec<_>>();
+            assert_eq!(
+                reached,
+                vec![(&json!("7"), &json!("no")), (&json!("13"), &json!("yes"))]
+            );
+        } else {
+            refused(&result);
+            assert_eq!(result.trials, 2);
+        }
+    }
+}

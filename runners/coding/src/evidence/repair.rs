@@ -115,6 +115,33 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::WholeMatch { family, calls }) => {
+                    let group = self.node(
+                        "CodeWholeMatch",
+                        &[
+                            ("family", family),
+                            ("path", &change.path),
+                            ("calls", &calls.len().to_string()),
+                        ],
+                    );
+                    self.link(alternative, "matches_in_full", group)?;
+                    for call in calls {
+                        let reached = match parent {
+                            None => "unmeasured",
+                            Some(r) if call.reached(&change.path, r) => "yes",
+                            Some(_) => "no",
+                        };
+                        let target = self.node(
+                            "CodePatternCall",
+                            &[
+                                ("receiver", &call.receiver),
+                                ("line", &call.line.to_string()),
+                                ("reached_by_failure", reached),
+                            ],
+                        );
+                        self.link(group, "updates_call", target)?;
+                    }
+                }
                 Some(Binding::Linked(link)) => {
                     let proof = self.node(
                         "CodeRecordLink",
