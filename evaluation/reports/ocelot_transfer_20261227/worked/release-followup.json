@@ -1,0 +1,236 @@
+{
+  "confirmed": {
+    "97bb6f4dd647f6b1a29b0ddb202428ddfecdb3be": {
+      "answer": "At lines 1296, 1455, 1576.",
+      "example": 1296,
+      "further_lines": [
+        1455,
+        1576
+      ],
+      "id": "97bb6f4dd647f6b1a29b0ddb202428ddfecdb3be",
+      "patch_sha256": "07bf64dbc66332102f253ddad8dc70cee4d296c6c112053aa694e65bd7ccc825",
+      "production_sha256": "dbbcc0f3344fbf92adf43be3bc2237df07940b6560cf3a8eff3473280367aa6e",
+      "status": "proposed"
+    },
+    "a0d3d7befdee3ac04759801dc88318a7d41ad034": {
+      "answer": "At 4 matches.",
+      "example": 1234,
+      "further_lines": [
+        1296,
+        1455,
+        1576
+      ],
+      "id": "a0d3d7befdee3ac04759801dc88318a7d41ad034",
+      "patch_sha256": "d4f45f86889271556594f61d4415bd0f25bd887f60c9b071d918cf53b975eda8",
+      "production_sha256": "4b614ffad55751ad548ea01da1bb78e164dd46423a2887bb47b9cc284815661c",
+      "status": "proposed"
+    }
+  },
+  "earlier": {
+    "confirmed": {
+      "0b8579ec95d71b4253c91c68c1d4792c359bf484": {
+        "further_lines": [
+          597,
+          631,
+          1057
+        ],
+        "id": "0b8579ec95d71b4253c91c68c1d4792c359bf484",
+        "patch_sha256": "5ba4c47ee9c6c60e95c6ab7d4522d3f88bb6110f2e9a223789451c70ed497196",
+        "production_sha256": "87502f97def1b7f1319f3f22d9c3aba7af5b54a1d2ff4bcd7e776e8306df4da8",
+        "status": "proposed"
+      },
+      "fb7692a195fe04c00e2f74be8365dfae6ebb1878": {
+        "further_lines": [
+          575
+        ],
+        "id": "fb7692a195fe04c00e2f74be8365dfae6ebb1878",
+        "patch_sha256": "eaa1aa072c930745c67e4f086550100e01836894f1ecf1e6a10fc25b9ae50354",
+        "production_sha256": "38610b55590842847e1b2478870174924167024b647233868f0bdc1cb776b027",
+        "status": "proposed"
+      }
+    },
+    "controls_sha256": "579ae0d01a8a8f7ae2c12e0dbc0e50a7e27fd99bccd5271d46df7c893bb1245c",
+    "engine_sha256": "1e519d08b2b7b2fe2520d4ea7c69dde4ff255b25d1a92263f9891f6a2b805e7d",
+    "results": {
+      "controls": {
+        "example_bytes": 10612,
+        "files": 75,
+        "further_lines": 0,
+        "literal_files": 3,
+        "literal_lines": 6,
+        "responses_sha256": "74d66ffd3085df2327de44736ce79cb923c60ddc9ee3f5605ef26308ca501dd8",
+        "statuses": {
+          "needs_clarification": 75
+        },
+        "suggestions": []
+      },
+      "development": {
+        "example_bytes": 2311,
+        "files": 17,
+        "further_lines": 8,
+        "responses_sha256": "5304a124c9319e9a3d11a323f9ec314d1135a880a1357ddda98afda1a69be120",
+        "statuses": {
+          "already_satisfied": 1,
+          "needs_clarification": 9,
+          "proposed": 7
+        },
+        "totals": {
+          "abstained": 10,
+          "complete": 5,
+          "correct": 8,
+          "extra": 0,
+          "incorrect": 0,
+          "located": 8,
+          "missed": 17,
+          "partial": 2,
+          "required": 25,
+          "wrong": 0
+        }
+      },
+      "review": {
+        "example_bytes": 4881,
+        "files": 38,
+        "further_lines": 11,
+        "responses_sha256": "ffe80d7d804a15ef65524f18279005d4c0584678d63bd7b1fbae1f8f5e1b8c78",
+        "statuses": {
+          "already_satisfied": 1,
+          "needs_clarification": 31,
+          "proposed": 6
+        },
+        "totals": {
+          "abstained": 32,
+          "complete": 4,
+          "correct": 11,
+          "extra": 0,
+          "incorrect": 0,
+          "located": 11,
+          "missed": 60,
+          "partial": 2,
+          "required": 71,
+          "wrong": 0
+        }
+      }
+    },
+    "schema": "ocelot.transfer.working.v1",
+    "selection_sha256": "934d1fade4ce37274ab870dd2a4eddb7c53aaba2a2a3390c5fa14cf8d72a5183"
+  },
+  "grades": {
+    "answers_sha256": "360c2156d0f6ec13dbbb45c98edee86d2fc1ccbcfec38f0066c57d08dd41a139",
+    "errors": [],
+    "groups": {
+      "multiple": {
+        "adjacent": 18,
+        "files": 28,
+        "previous_path": 14
+      },
+      "single": {
+        "adjacent": 0,
+        "files": 34,
+        "previous_path": 28
+      }
+    },
+    "multiple": {
+      "editor": {
+        "abstained": 27,
+        "complete": 1,
+        "correct": 1,
+        "extra": 0,
+        "incorrect": 0,
+        "located": 1,
+        "missed": 56,
+        "partial": 0,
+        "required": 57,
+        "wrong": 0
+      },
+      "line": {
+        "abstained": 26,
+        "complete": 1,
+        "correct": 3,
+        "extra": 1,
+        "incorrect": 0,
+        "located": 3,
+        "missed": 54,
+        "partial": 0,
+        "required": 57,
+        "wrong": 1
+      },
+      "literal": {
+        "abstained": 22,
+        "complete": 1,
+        "correct": 4,
+        "extra": 249,
+        "incorrect": 6,
+        "located": 10,
+        "missed": 47,
+        "partial": 0,
+        "required": 57,
+        "wrong": 5
+      }
+    },
+    "schema": "ocelot.transfer.working_check_grades.v1",
+    "selection_sha256": "0cb6e396bd92f181a2e2ee92acd60fb53b5c22c3461377ea73cabf08503449fa",
+    "suggestions": [
+      {
+        "adjacent": false,
+        "group": "multiple",
+        "id": "621a27681adcaea550cf7205e69987624773e34c",
+        "lines": [
+          239
+        ],
+        "previous_path": false,
+        "project": "ozma",
+        "result": "complete"
+      }
+    ],
+    "unwanted": {
+      "editor": {
+        "files": 0,
+        "lines": 0
+      },
+      "line": {
+        "files": 1,
+        "lines": 8
+      },
+      "literal": {
+        "files": 5,
+        "lines": 159
+      }
+    }
+  },
+  "replay": {
+    "answers_sha256": "360c2156d0f6ec13dbbb45c98edee86d2fc1ccbcfec38f0066c57d08dd41a139",
+    "base": "547c588e4c07c55b39ff56807d6d39382be5af57",
+    "counts": {
+      "multiple": {
+        "ozagia": 4,
+        "ozma": 17,
+        "ozma-sdk": 0,
+        "ozmaos": 5,
+        "ozmastudio": 2
+      },
+      "single": {
+        "ozagia": 7,
+        "ozma": 14,
+        "ozma-sdk": 4,
+        "ozmaos": 9,
+        "ozmastudio": 0
+      }
+    },
+    "engine_sha256": "1e519d08b2b7b2fe2520d4ea7c69dde4ff255b25d1a92263f9891f6a2b805e7d",
+    "schema": "ocelot.transfer.working_check.v1",
+    "selection_sha256": "0cb6e396bd92f181a2e2ee92acd60fb53b5c22c3461377ea73cabf08503449fa",
+    "statuses": {
+      "already_satisfied": 1,
+      "needs_clarification": 60,
+      "proposed": 1
+    },
+    "tips": {
+      "ozagia": "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53",
+      "ozma": "c10d1d44d5b36ccde29fcd6f56e7b0472c78b48e",
+      "ozma-sdk": "5a5bf6572bfb0e44406724ae80eb81815c79d296",
+      "ozmaos": "79a23f6cc4f7800079b5ab4be22eba131f2309a5",
+      "ozmastudio": "ad76155ce4cff44302fac5e2946ccce6b2e59b67"
+    }
+  },
+  "schema": "ocelot.transfer.working_check_followup.v1"
+}

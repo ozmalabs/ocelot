@@ -29,13 +29,48 @@ pub struct Example {
     pub instructions: String,
 }
 
+/// Both working edits and saved questions can take a space-separated
+/// answer or the comma-separated line list shown in the question.
+pub(crate) fn line_numbers(values: &[&str]) -> Result<Vec<usize>> {
+    let error = "list 2 to 64 positive line numbers in increasing order, including the example";
+    let joined = values.join(" ");
+    let values = if joined.contains(',') {
+        joined.split(',').map(str::trim).collect::<Vec<_>>()
+    } else {
+        values.to_vec()
+    };
+    if !(2..=64).contains(&values.len()) {
+        return Err(error.into());
+    }
+    let mut numbers = Vec::with_capacity(values.len());
+    for value in values {
+        let n = value.parse::<usize>().map_err(|_| error)?;
+        if n <= numbers.last().copied().unwrap_or(0) || n.to_string() != value {
+            return Err(error.into());
+        }
+        numbers.push(n);
+    }
+    Ok(numbers)
+}
+
 pub(crate) fn scope(input: &str) -> Option<String> {
     let input = input.trim_end_matches('.');
-    if input.len() > MAX_LINE || !input.chars().all(|c| c.is_ascii_alphanumeric() || c == ' ') {
+    if input.len() > MAX_LINE
+        || !input
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | ','))
+    {
         return None;
     }
     let parts = words(input).ok()?;
     let suffix: Vec<_> = parts.iter().map(String::as_str).collect();
+    if let ["at", "lines", values @ ..] = suffix.as_slice() {
+        line_numbers(values).ok()?;
+        return Some(parts.join(" "));
+    }
+    if input.contains(',') {
+        return None;
+    }
     matches!(
         suffix.as_slice(),
         ["in", "matching", "lists", "at", _, "matches"]
@@ -102,8 +137,8 @@ pub fn instruction(change: Change) -> Result<Example> {
     let line = index + 1;
     let mut instructions = format!("Repeat line {line} from `{old}` to `{new}`");
     if let Some(answer) = answer {
-        let suffix =
-            scope(&answer).ok_or("supply only a function filter, list scope or match count")?;
+        let suffix = scope(&answer)
+            .ok_or("supply a function filter, list scope, match count or selected lines")?;
         instructions.push(' ');
         instructions.push_str(&suffix);
     }

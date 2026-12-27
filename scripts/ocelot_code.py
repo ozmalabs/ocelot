@@ -479,6 +479,8 @@ def explain(graph):
                         print(f"     Keep the qualified name family starting with {rule['family']}.", file=sys.stderr)
                     if rule.get("scope"):
                         print(f"     Only inside functions whose names contain the word {rule['scope']}.", file=sys.stderr)
+                    if rule.get("selection") == "lines":
+                        print("     Only the selected lines were considered.", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeFieldCorrespondence":
                     rule = nodes[observation]["attrs"]
                     print(f"     Follow {rule['alias']} from {rule['source']}.{rule['field']} "

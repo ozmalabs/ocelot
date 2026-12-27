@@ -488,3 +488,152 @@ fn preserve_binding_mutability_and_confirm_mapping_entries_or_numeric_arguments(
         );
     }
 }
+
+#[test]
+fn a_closing_delimiter_does_not_select_the_expression_above_it() {
+    for (file, source, old, new) in [
+        (
+            "jobs.py",
+            "a = [\n    1,\n]\nb = [\n    2,\n]\n",
+            "]",
+            "] + extra",
+        ),
+        (
+            "jobs.js",
+            "a = [\n    1,\n];\nb = [\n    2,\n];\n",
+            "];",
+            "].sort();",
+        ),
+        (
+            "jobs.rs",
+            "fn one() {\n    send(\n        a,\n    );\n    send(\n        b,\n    );\n}\n",
+            ");",
+            ").finish();",
+        ),
+    ] {
+        let n = if file.ends_with(".rs") { 4 } else { 3 };
+        let plan = format!("Repeat line {n} from `{old}` to `{new}`");
+        for scope in ["", " at 2 matches", &format!(" at lines {n} {}", n + 3)] {
+            decline(file, source, &format!("{plan}{scope}."));
+            decline(
+                file,
+                &source.replacen(old, new, 1),
+                &format!("{plan}{scope}."),
+            );
+        }
+        assert!(edit(file, source, &plan)
+            .reason
+            .unwrap()
+            .contains("punctuation"));
+    }
+}
+
+#[test]
+fn choose_text_replacements_across_functions_by_line() {
+    for (file, begin, end, old, new) in [
+        (
+            "status.py",
+            "def check_F():",
+            "",
+            "show('draft')",
+            "show('available')",
+        ),
+        (
+            "status.js",
+            "const check_F = () => {",
+            "}\n",
+            "show('draft');",
+            "show('available');",
+        ),
+        (
+            "status.rs",
+            "fn check_F() {",
+            "}\n",
+            r#"assert!(s.contains("draft"));"#,
+            r#"assert!(s.contains("available"));"#,
+        ),
+    ] {
+        let unit = format!("{begin}\n    {old}\n{end}");
+        let width = unit.lines().count();
+        let source: String = ["a", "b", "c", "d"]
+            .iter()
+            .map(|v| unit.replace("_F", &format!("_{v}")))
+            .collect();
+        let first = 2 + width;
+        let last = 2 + 3 * width;
+        let plan = format!("Repeat line {first} from `{old}` to `{new}`");
+        let scoped = format!("{plan} at lines {first} {last}.");
+        let expected = source.replace(old, new).replacen(new, old, 1);
+        let mut lines: Vec<_> = expected.lines().collect();
+        let extra = format!("    {old}");
+        lines[1 + 2 * width] = &extra;
+        let expected = lines.join("\n") + "\n";
+        let current = source.replacen(old, new, 2).replacen(new, old, 1);
+        for input in [&source, &current] {
+            let response = edit(file, input, &plan);
+            assert_eq!(
+                response.status, "needs_clarification",
+                "{file} {:?}",
+                response.reason
+            );
+            let reason = response.reason.unwrap();
+            assert!(
+                reason.contains("at lines") && reason.contains("at 4 matches"),
+                "{reason}"
+            );
+            assert!(response.patch.is_empty());
+            assert_eq!(apply(file, input, &scoped), expected);
+            assert_eq!(
+                apply(file, input, &format!("{plan} at 4 matches.")),
+                source.replace(old, new)
+            );
+        }
+        for bad in [
+            format!("{first}"),
+            format!("2 {last}"),
+            format!("{first} {first}"),
+            format!("{last} {first}"),
+            format!("0 {first} {last}"),
+            format!("{first} {}", last - 1),
+            format!("{first} 1000000"),
+            format!("{first} {last} at 2 matches"),
+        ] {
+            decline(file, &source, &format!("{plan} at lines {bad}."));
+        }
+    }
+}
+
+#[test]
+fn selected_lines_keep_local_arguments_and_reject_shape_drift() {
+    let source = "send(one)\nsend(two)\nhold(now)\nsend(three)\n";
+    let plan = "Repeat line 1 from `send(one)` to `notify(one)` at lines 1 4.";
+    let expected = "notify(one)\nsend(two)\nhold(now)\nnotify(three)\n";
+    assert_eq!(apply("tasks.py", source, plan), expected);
+    for sites in ["1, 4", "1,4"] {
+        assert_eq!(
+            apply("tasks.py", source, &plan.replace("1 4", sites)),
+            expected
+        );
+    }
+    for bad in ["1,,4", "1,4,", "1,2 4", "1, 1, 4", ",1,4", "1 4 2"] {
+        decline("tasks.py", source, &plan.replace("1 4", bad));
+    }
+    decline(
+        "tasks.py",
+        &source.replace("send(three)", "save(three)"),
+        plan,
+    );
+    decline("tasks.py", source, &plan.replace("1 4", "1 3 4"));
+    decline("tasks.py", source, &plan.replace("1 4", "1 +4"));
+    decline("tasks.py", source, &plan.replace("1 4", "1 04"));
+    decline(
+        "tasks.py",
+        source,
+        &plan.replace("1 4", "1 4 999999999999999999999999"),
+    );
+    decline(
+        "parcel.py",
+        &format!("{RECORDS}{}", RECORDS.replacen("changed", "next", 1)),
+        &format!("{} at lines 4 15.", MOVE.trim_end_matches('.')),
+    );
+}

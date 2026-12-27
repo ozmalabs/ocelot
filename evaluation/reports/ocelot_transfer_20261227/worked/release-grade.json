@@ -1,0 +1,108 @@
+{
+  "answers_sha256": "f8640071cfb457fe1d838633922cc95ca1497c23c9717e8ba7a112467317ddc7",
+  "errors": [],
+  "groups": {
+    "multiple": {
+      "adjacent": 18,
+      "files": 28,
+      "previous_path": 14
+    },
+    "single": {
+      "adjacent": 0,
+      "files": 34,
+      "previous_path": 28
+    }
+  },
+  "multiple": {
+    "editor": {
+      "abstained": 26,
+      "complete": 1,
+      "correct": 3,
+      "extra": 1,
+      "incorrect": 0,
+      "located": 3,
+      "missed": 54,
+      "partial": 0,
+      "required": 57,
+      "wrong": 1
+    },
+    "line": {
+      "abstained": 26,
+      "complete": 1,
+      "correct": 3,
+      "extra": 1,
+      "incorrect": 0,
+      "located": 3,
+      "missed": 54,
+      "partial": 0,
+      "required": 57,
+      "wrong": 1
+    },
+    "literal": {
+      "abstained": 22,
+      "complete": 1,
+      "correct": 4,
+      "extra": 249,
+      "incorrect": 6,
+      "located": 10,
+      "missed": 47,
+      "partial": 0,
+      "required": 57,
+      "wrong": 5
+    }
+  },
+  "schema": "ocelot.transfer.working_check_grades.v1",
+  "selection_sha256": "0cb6e396bd92f181a2e2ee92acd60fb53b5c22c3461377ea73cabf08503449fa",
+  "suggestions": [
+    {
+      "adjacent": false,
+      "group": "multiple",
+      "id": "621a27681adcaea550cf7205e69987624773e34c",
+      "lines": [
+        239
+      ],
+      "previous_path": false,
+      "project": "ozma",
+      "result": "complete"
+    },
+    {
+      "adjacent": false,
+      "group": "multiple",
+      "id": "97bb6f4dd647f6b1a29b0ddb202428ddfecdb3be",
+      "lines": [
+        1234,
+        1455,
+        1576
+      ],
+      "previous_path": true,
+      "project": "ozma",
+      "result": "wrong"
+    },
+    {
+      "adjacent": false,
+      "group": "single",
+      "id": "bb7263baf0e6748b623530e3d727e1c107bc0b23",
+      "lines": [
+        728,
+        1353
+      ],
+      "previous_path": true,
+      "project": "ozma-sdk",
+      "result": "unwanted"
+    }
+  ],
+  "unwanted": {
+    "editor": {
+      "files": 1,
+      "lines": 2
+    },
+    "line": {
+      "files": 1,
+      "lines": 8
+    },
+    "literal": {
+      "files": 5,
+      "lines": 159
+    }
+  }
+}

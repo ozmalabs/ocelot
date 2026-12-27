@@ -27,8 +27,8 @@ def order(row):
     return sha((ORDER + row["id"] + "/" + row["path"]).encode())
 
 
-def inventory(repo, tip, seen, sizes=REPEATED):
-    raw = git(repo, "log", "--first-parent", "-n", str(WINDOW), "--no-ext-diff", "--no-textconv",
+def inventory(repo, tip, seen, sizes=REPEATED, *, window=WINDOW):
+    raw = git(repo, "log", "--first-parent", "-n", str(window), "--no-ext-diff", "--no-textconv",
               "--no-renames", "--diff-merges=first-parent", "--numstat", "--format=%x00%H%x00%P%x00%s%x00", tip)
     parts = raw.split("\0")[1:]
     require(len(parts) % 4 == 0, "unreadable Git history")
@@ -51,7 +51,7 @@ def inventory(repo, tip, seen, sizes=REPEATED):
     return sorted(candidates, key=order), dict(counts)
 
 
-def pairs(before, after, sizes=REPEATED):
+def pairs(before, after, sizes=REPEATED, *, adjacent=False):
     if any("\r" in text or "\0" in text for text in (before, after)):
         return None
     old, new = before.split("\n"), after.split("\n")
@@ -61,7 +61,7 @@ def pairs(before, after, sizes=REPEATED):
     for pos, (left, right) in enumerate(zip(old, new, strict=True), 1):
         if left == right:
             continue
-        if edits and pos == edits[-1][0] + 1:
+        if not adjacent and edits and pos == edits[-1][0] + 1:
             return None
         words = left.lstrip(" "), right.lstrip(" ")
         if (words[0] == words[1] or len(left) - len(words[0]) != len(right) - len(words[1])
@@ -73,7 +73,7 @@ def pairs(before, after, sizes=REPEATED):
     return edits if len(edits) in sizes else None
 
 
-def load(repo, row, sizes=REPEATED):
+def load(repo, row, sizes=REPEATED, *, adjacent=False):
     path = row["path"]
     for commit in (row["parent"], row["id"]):
         fields = git(repo, "ls-tree", "-l", commit, "--", path).split()
@@ -84,7 +84,7 @@ def load(repo, row, sizes=REPEATED):
         before, after = [version(repo, row[key], path) for key in ("parent", "id")]
     except UnicodeDecodeError:
         return "non_utf8"
-    edits = pairs(before, after, sizes)
+    edits = pairs(before, after, sizes, adjacent=adjacent)
     if not edits:
         return "line_shape"
     if any(history.outside(line) for _, old, new in edits for line in (old, new)):
