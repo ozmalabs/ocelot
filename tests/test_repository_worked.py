@@ -209,3 +209,36 @@ def test_only_compose_an_answer_with_one_unqualified_example():
     ]:
         result = submit(answer, plan)
         assert result["status"] == "needs_clarification" and not result["patch"]
+
+
+def test_replay_only_withdraws_wrong_suggestions_before_scope_answers():
+    from evaluation.repository_coding.transfer import worked, worked_followup as later, worked_grade as grade
+    from evaluation.repository_coding.transfer.inputs import digest
+
+    followup = json.loads((REPORTS / "followup.json").read_bytes())
+    assert followup["selection_sha256"] == worked.SELECTION
+    selection = json.loads((REPORTS / "selection.json").read_bytes())
+    reviewed = {row["id"]: row for project in selection["projects"].values() for row in project["review"]}
+    for part in worked.PARTS:
+        replay = followup["replay"][part]
+        raw = (REPORTS / f"{part}-grade.json").read_bytes()
+        assert sha(raw) == replay["original_sha256"] == later.GRADES[part]
+        previous = json.loads(raw)["cases"]
+        assert replay["withdrawn"] == [r["id"] for r in previous if r["editor"]["grade"] == "wrong"]
+        expected = []
+        for record in previous:
+            row = {k: record[k] for k in ("id", "editor", "production_sha256")}
+            if row["id"] in replay["withdrawn"]:
+                required = row["editor"]["required"]
+                row["production_sha256"] = None
+                row["editor"] = dict(grade="abstained", required=required, missed=required,
+                                     correct=0, extra=0, incorrect=0, located=0)
+            expected.append(row)
+        assert replay["cases_sha256"] == digest(expected)
+        assert replay["totals"] == grade.totals(expected, "editor")
+    guided = followup["after_inspection"]
+    assert guided.keys() == later.ANSWERS.keys() and sorted(len(r["lines"]) for r in guided.values()) == [2, 4]
+    for key, answer in guided.items():
+        assert reviewed[key]["test"] and reviewed[key]["reference_sha256"] == answer["production_sha256"]
+        assert answer["second_pass"] == "already_satisfied"
+        assert answer["answer"] == later.ANSWERS[key] and len(answer["answer"].encode()) == answer["answer_bytes"]

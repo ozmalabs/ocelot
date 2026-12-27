@@ -63,7 +63,7 @@ def compare(case, target, proposal):
                 extra=len(changed-wanted), missed=len(wanted-changed), incorrect=len(found-exact))
 
 
-def applied(editor, case, proposal):
+def applied(editor, case, proposal, *, plan=None):
     if proposal["status"] != "proposed":
         require(proposal["status"] in ("needs_clarification", "timeout", "error")
                 and not proposal.get("patch") and not proposal.get("revisions"), "unexpected nonproposal")
@@ -85,7 +85,7 @@ def applied(editor, case, proposal):
         apply(root, prefix + diff[len(header):], "tree")
         require(target.read_bytes() == result.encode() and [f for f in root.rglob("*") if f.is_file()] == [target],
                 "patch and revision disagree")
-    again = worked.run(editor, dict(case, source=result))
+    again = worked.run(editor, dict(case, source=result), plan=plan)
     require(again["status"] == "already_satisfied" and not again["patch"], "second edit")
     return result
 

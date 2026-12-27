@@ -35,8 +35,9 @@ def instruction(case):
     return f'Repeat line {case["line"]} from `{case["old"]}` to `{case["new"]}`.'
 
 
-def run(editor, case):
-    request = {"instructions": instruction(case), "sources": [{"path": case["path"], "text": case["source"]}]}
+def run(editor, case, *, plan=None):
+    request = {"instructions": instruction(case) if plan is None else plan,
+               "sources": [{"path": case["path"], "text": case["source"]}]}
     with tempfile.TemporaryDirectory() as tmp:
         try:
             process = subprocess.run([editor], input=json.dumps(request, ensure_ascii=False).encode(),

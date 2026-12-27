@@ -1,0 +1,75 @@
+{
+  "after_inspection": {
+    "0b8579ec95d71b4253c91c68c1d4792c359bf484": {
+      "answer": "In matching lists at 4 matches.",
+      "answer_bytes": 31,
+      "corpus_sha256": "76fc5b6455ef711776a1768568d9021d93b44d7c8fee057e62b1a5c2aaaca9d9",
+      "example_bytes": 207,
+      "lines": [
+        595,
+        597,
+        631,
+        1057
+      ],
+      "patch_sha256": "0bacbc3b3b98d0e355b584623885a93195ffae7a7f4e46bc6dcce718d9a77322",
+      "production_sha256": "87502f97def1b7f1319f3f22d9c3aba7af5b54a1d2ff4bcd7e776e8306df4da8",
+      "second_pass": "already_satisfied"
+    },
+    "fb7692a195fe04c00e2f74be8365dfae6ebb1878": {
+      "answer": "In functions matching missing.",
+      "answer_bytes": 30,
+      "corpus_sha256": "10e0ba19c03b9a4ce40705d733d3111d06983ce9143f309e1c6fcc9b0f5696ef",
+      "example_bytes": 109,
+      "lines": [
+        319,
+        575
+      ],
+      "patch_sha256": "2be53033130491e7d85cb7bf866894d96ceaeedfe1733689aa3cea3ea4f66c1c",
+      "production_sha256": "38610b55590842847e1b2478870174924167024b647233868f0bdc1cb776b027",
+      "second_pass": "already_satisfied"
+    }
+  },
+  "engine_sha256": "c34a0b8029db0830d9d3e5cf9a5393398a94b107ede8d01a0f4f73dfa3ebedbb",
+  "replay": {
+    "development": {
+      "cases_sha256": "95d6f9a610ec61a722c467bebfdac5f2e28777aa830a50539e12e9ee8a9c85f2",
+      "original_sha256": "319cb29e5419b086198cb41bcf8e4d4240bfa442f2fa7f6322bf219fc48cee2c",
+      "totals": {
+        "abstained": 10,
+        "complete": 5,
+        "correct": 8,
+        "extra": 0,
+        "incorrect": 0,
+        "located": 8,
+        "missed": 17,
+        "partial": 2,
+        "required": 25,
+        "wrong": 0
+      },
+      "withdrawn": []
+    },
+    "review": {
+      "cases_sha256": "d5dc88b08ece3d6e54c84469678a374b4a4f71cc5912f76a3bce59403e36d1e2",
+      "original_sha256": "6d9922f8ca8d115ae713328c9b3891994c496aa683a6b20cded302a13cb26bdb",
+      "totals": {
+        "abstained": 31,
+        "complete": 5,
+        "correct": 14,
+        "extra": 0,
+        "incorrect": 0,
+        "located": 14,
+        "missed": 57,
+        "partial": 2,
+        "required": 71,
+        "wrong": 0
+      },
+      "withdrawn": [
+        "fb7692a195fe04c00e2f74be8365dfae6ebb1878",
+        "f5554142039097c85f470b99535d8654cc4bc57f",
+        "6a91711fa4ecd8b0e57ab8e1bb1100f35b9c9eeb"
+      ]
+    }
+  },
+  "schema": "ocelot.transfer.worked_followup.v1",
+  "selection_sha256": "934d1fade4ce37274ab870dd2a4eddb7c53aaba2a2a3390c5fa14cf8d72a5183"
+}
