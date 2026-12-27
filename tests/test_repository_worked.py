@@ -95,3 +95,20 @@ class Orders(unittest.TestCase):
         after = observer.measure(revision)
     assert len(before["failed"]) == 2 and len(before["passed"]) == 1
     assert not after["failed"] and len(after["passed"]) == 3
+
+
+def test_scoring_excludes_the_supplied_line_and_counts_errors():
+    from evaluation.repository_coding.transfer import worked_grade as grade
+
+    case = dict(source="say(1)\nprint(1)\nsay(1)\nwait()\n", line=1, old="say(1)", new="say(2)")
+    target = "say(2)\nprint(1)\nsay(2)\nwait()\n"
+    assert grade.compare(case, target, grade.literal(case, True)) == {
+        "grade": "complete", "required": 1, "located": 1, "correct": 1, "extra": 0, "missed": 0, "incorrect": 0}
+    assert grade.compare(case, target, grade.literal(case, False)) == {
+        "grade": "wrong", "required": 1, "located": 1, "correct": 1, "extra": 1, "missed": 0, "incorrect": 0}
+    assert grade.compare(case, target, target.replace("say(2)\nwait", "say(3)\nwait"))["incorrect"] == 1
+    assert grade.compare(case, target, case["source"].replace("1", "2", 1))["grade"] == "abstained"
+    assert grade.compare(case, target, None)["missed"] == 1
+    assert grade.compare(case, target.replace("wait()", "end()"), target)["grade"] == "partial"
+    assert grade.literal(dict(case, new="say(12)"), False) is None
+    assert grade.core("héllo()", "héllo(1)") == ("", "1")

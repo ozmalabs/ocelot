@@ -76,3 +76,53 @@ flowchart TD
   files. A match to Git establishes reproduction of a file only.
   No estimate of manual effort, autonomy or semantic correctness
   follows from it.
+
+## Selection and development
+
+We committed the [55 file inputs](../evaluation/reports/ocelot_transfer_20261227/worked/selection.json)
+as digests in `f02d830f`. The script saved only the original file and the
+first replacement privately for each request. The five projects
+contributed 11, 22, 6, 15 and 1 files respectively in the order below.
+
+| Project | Commits screened | Candidate files | Development | Review |
+| --- | ---: | ---: | ---: | ---: |
+| Ozagia | 688 | 37 | 3 | 8 |
+| Ozma | 1,500 | 86 | 7 | 15 |
+| SDK | 575 | 9 | 2 | 4 |
+| OzmaOS | 1,028 | 57 | 5 | 10 |
+| Studio | 66 | 4 | 0 | 1 |
+
+The [native operation](../runners/coding/src/operations/worked.rs)
+parses the example in context in both states. It compares syntax roles
+and carries consistent local names. It can also propagate a prefix
+within a qualified name family. An early version edited three unwanted
+conditions in an Ozagia module. Checking the left operand of a
+continuation removed those changes. One OzmaOS example required
+[following an ID check](../runners/coding/src/operations/worked/records.rs)
+between two records to find the related integer field. We inspected
+all 17 development changes while designing the editor.
+
+| Development method | Complete | Partial | Wrong | Abstain | Correct lines of 25 | Extra lines |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ocelot | 5 | 2 | 0 | 10 | 8 | 0 |
+| Same stripped line | 3 | 2 | 1 | 11 | 5 | 2 |
+| Shortest literal | 1 | 2 | 4 | 10 | 4 | 175 |
+
+The [development grades](../evaluation/reports/ocelot_transfer_20261227/worked/development-grade.json)
+also record one incorrect replacement on an intended line for the
+shortest literal method. A partial result changed at least one
+additional line accurately but missed one or more changes. Any wrong
+or extra line puts a file in the wrong column. All three methods get
+the example free. A file with no further changes counts as abstained.
+
+## Freeze before review
+
+Use the [submission driver](../evaluation/repository_coding/transfer/worked.py)
+and [grader](../evaluation/repository_coding/transfer/worked_grade.py)
+with the same native editor as the development table. The editor at
+`a908f3c0` has local SHA-256
+`772a747cc4a390f9d7cb11cda9363be1d1c419d7a6933d676863d2e0727bfed0`.
+The command is `Repeat line N from` followed by the original line in
+backticks, `to` and the replacement in backticks. The optional match
+count is never supplied. Preserve each result before checking the
+reference file. Keep these grades closed after review.
