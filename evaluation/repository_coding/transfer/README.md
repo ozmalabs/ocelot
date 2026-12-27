@@ -766,37 +766,81 @@ done
 git worktree remove "$out/frozen"
 ```
 
-For the current editor use the selection from the first step. This
-replay verifies each earlier edit or withdrawal, answers two saved
+For the historical recheck use the selection from the first step.
+This replay verifies each earlier edit or withdrawal, answers two saved
 questions in fresh CLI processes, checks the diffs and repeats the
 requests on their results. Compare `replay` and `after_inspection`
 with the [recorded report](../../reports/ocelot_transfer_20261227/worked/followup.json).
-Both questions were answered with knowledge of the references.
+Both questions were answered with knowledge of the references. The
+original check requires every previously correct proposal to stay
+automatic. The current editor asks about one of them and the historical
+check fails on purpose if you use it there. Revision `e606d1f2` has the
+evaluation commands and still has the editor from `547c588e`.
 
 ```bash
-cargo build --locked --manifest-path runners/coding/Cargo.toml
-python -m "$suite.worked_followup" --siblings "$siblings" \
-  --selection "$out/selection.json" --output "$out/followup.json"
+git worktree add --detach "$out/released" e606d1f2
+(
+  cd "$out/released"
+  export PYTHONPATH="$PWD:$PWD/runners/dsl/python:$siblings/ozagia/src"
+  cargo build --locked --manifest-path runners/coding/Cargo.toml
+  python -m "$suite.worked_followup" --siblings "$siblings" \
+    --selection "$out/selection.json" --output "$out/followup.json"
+)
 ```
 
 ### Recheck working files and controls
 
-Use the same `out`, `siblings`, `suite`, current editor and
-`selection.json` from the previous section. The second command
+Use the same `out`, `siblings`, `suite`, released editor and
+`selection.json` from the previous section. The working-file command
 uses temporary local Git copies with no checkout. It creates
 the working file directly from each pinned input and invokes
 `--repeat-edit`. It never writes to the original repositories.
 
 ```bash
 python -m "$suite.worked_inputs" --controls --siblings "$siblings" --output "$out/controls.json"
-python -m "$suite.working" --selection "$out/selection.json" --controls "$out/controls.json" \
-  --siblings "$siblings" --output "$out/working.json"
+(
+  cd "$out/released"
+  export PYTHONPATH="$PWD:$PWD/runners/dsl/python:$siblings/ozagia/src"
+  python -m "$suite.working" --selection "$out/selection.json" --controls "$out/controls.json" \
+    --siblings "$siblings" --output "$out/working.json"
+  for stage in select submit compare
+  do
+    python -m "$suite.working_check" "$stage" --siblings "$siblings" --folder "$out/first"
+  done
+)
+git worktree remove "$out/released"
 ```
 
 Compare `results` and `confirmed` to the
 [recheck](../../reports/ocelot_transfer_20261227/worked/working-guard.json).
 For the [first run](../../reports/ocelot_transfer_20261227/worked/working.json)
 run the same commands at `89eeaf48` with its local debug editor.
+Compare `first/seal.json` and `first/grades.json` to the
+[62 first responses](../../reports/ocelot_transfer_20261227/worked/release-seal.json)
+and [grades](../../reports/ocelot_transfer_20261227/worked/release-grade.json).
+The executable digest may differ. Check the selection, response digests
+and outcomes separately.
+
+### Check the revised scope questions
+
+Use the same selection and controls in the current Ocelot checkout.
+The following checks all 192 examples and controls, then answers
+two additional questions on known files. Keep the original proposals
+and the [replay](../../reports/ocelot_transfer_20261227/worked/release-followup.json)
+separate. See [the scope comparison](../../../docs/ocelot-working-check.md).
+
+```bash
+export PYTHONPATH="$PWD:$PWD/runners/dsl/python:$siblings/ozagia/src"
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+for stage in select submit compare
+do
+  python -m "$suite.working_check" "$stage" --siblings "$siblings" --folder "$out/current"
+done
+python -m "$suite.working" --selection "$out/selection.json" --controls "$out/controls.json" \
+  --siblings "$siblings" --output "$out/current/working.json"
+python -m "$suite.working_check" confirm --siblings "$siblings" \
+  --folder "$out/current" --original "$out/selection.json"
+```
 
 For the [seven later subjects](../../../docs/ocelot-working-example.md#a-later-sdk-sample),
 use the editor built at `0c18978b` and pin the range. Use

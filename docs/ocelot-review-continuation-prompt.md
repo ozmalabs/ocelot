@@ -7,6 +7,17 @@ or the [earlier plan and evidence](ocelot-coding-transfer.md).
 
 ## Latest coding milestone
 
+The [next 62 working files](ocelot-working-check.md) exposed two
+unwanted suggestions. On 28 files with multiple changes the editor
+finished one, made one wrong proposal and withheld 26. It also edited
+one of 34 single-change controls. The revised editor withheld both
+mistakes on replay and preserved the complete file. One earlier correct
+proposal now needs confirmation. A reviewer can [choose the matching
+lines](ocelot-working-example.md#choose-which-lines-to-change).
+Keep the original results separate from the answers supplied after review.
+
+## Guided SDK rollback test
+
 All [nine further SDK subjects](ocelot-rollback-test.md) needed
 clarification. The one selected for guided work already passed all
 15 checks on its parent. The production change was a comment. A new
@@ -24,7 +35,7 @@ source and two explicit test files. It can add a count and a sum to
 a frozen record while preserving its fields and constructor. The
 [recorded comparison](ocelot-loop-summary.md#recovery-results) includes
 two passes of 12 checks, a separate verification after restart and
-46 passes in the wider run. The seven latest SDK subjects alone
+46 passes in the wider run. The seven SDK subjects in that sample
 still scored zero. Keep this example in development.
 
 ## Working edits

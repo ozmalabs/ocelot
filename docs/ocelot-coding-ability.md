@@ -695,8 +695,10 @@ If you have already edited one line, use the [working-file
 preview](ocelot-working-example.md#try-it). For a Git checkout
 at `../project` with such a change in `queue.py`, run
 `python -m scripts.ocelot_code --root ../project --file queue.py --repeat-edit --explain`
-from Ocelot. This prints
-only additional edits. To supply an example directly, use the
+from Ocelot. This prints only additional edits. If identical text in
+several functions should change in only some, [choose the lines](ocelot-working-example.md#choose-which-lines-to-change)
+with an answer such as `--instruction 'At lines 5, 8.'`. Include the
+line already changed. To supply an example directly, use the
 instructions below.
 
 Give the editor one change in Python, JavaScript or Rust. Include the

@@ -33,13 +33,54 @@ correct until you have reviewed the diff and run the relevant tests.
 
 If a question names a scope, review the proposed sites. You can
 rerun with one extra option such as `--instruction 'At 2 matches.'`
-or `--instruction 'In matching lists at 4 matches.'`. The count
-includes the original edit. Use `--json` for the commit, both file
+or `--instruction 'In matching lists at 4 matches.'`. To [choose
+particular lines](#choose-which-lines-to-change), supply their numbers.
+The count includes the original edit. Use `--json` for the commit, both file
 digests, inferred instruction and patch. `--save-session` and
 `--replay` work for complete plans. Repeating the inferred
 instruction checks stability after applying the patch. At that
 point the working diff can contain more than one edit, so it no
 longer qualifies to infer a new example.
+
+## Choose which lines to change
+
+The same text can express a different expectation in each function.
+This example changes the status after sending a message. A message
+still in the queue should keep the old status.
+
+```bash
+demo=$(mktemp -d)
+git -C "$demo" init -q
+cat > "$demo/status.py" <<'PY'
+def queued():
+    return "pending"
+
+def sent():
+    return "pending"
+
+def opened():
+    return "pending"
+PY
+git -C "$demo" add status.py
+git -C "$demo" -c user.name=Example -c user.email=example@example.org commit -qm start
+sed -i '5s/pending/ready/' "$demo/status.py"
+python -m scripts.ocelot_code --root "$demo" --file status.py --repeat-edit || test "$?" -eq 2
+python -m scripts.ocelot_code --root "$demo" --file status.py --repeat-edit \
+  --instruction 'At lines 5, 8.' --explain
+```
+
+The first preview asks about lines 2, 5 and 8. The second suggests
+changing just line 8. The developer already changed line 5. In this
+case `At 3 matches.` would incorrectly change line 2 too.
+
+Give 2–64 line numbers in increasing order including the example,
+separated by commas or spaces. Use this option on its own. It applies
+to complete line matches, including any lines already in the desired
+state. A nonmatching site stops the entire proposal. A line containing
+only punctuation such as `]` does not give enough context to repeat an
+edit, even with a count. Recheck the preview after any changes to the
+file. See [the 62 additional cases](ocelot-working-check.md#first-results)
+for the mistakes that led to this option and the added cost of review.
 
 ## Plan before trying the interface
 

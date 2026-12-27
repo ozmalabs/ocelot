@@ -91,3 +91,52 @@ The objective is to withhold both wrong proposals, preserve the one
 complete file and let the developer choose the intended subset of
 assertions. Keep the existing edit and all other lines intact. This
 replay uses inspected cases. It cannot replace the first results.
+
+## Results after inspection
+
+The native [line editor](../runners/coding/src/operations/worked.rs)
+now withholds an edit based on punctuation alone. For a change confined
+to string or character literals across functions it asks the developer
+to select the matches. A count confirms the entire set. A list of line
+numbers selects a subset. The editor checks the syntax at each selected
+site and refuses the whole proposal if a site has stopped matching.
+It checks the original example too. Ocelot cannot tell if a different
+operation with matching syntax has moved to the same line.
+
+This [replay](../evaluation/reports/ocelot_transfer_20261227/worked/release-followup.json)
+used the same 62 inputs and all 130 earlier examples and controls. Counts
+below exclude the supplied edit and any further guidance.
+
+| Group | Complete before → after | Partial before → after | Wrong before → after | Withheld before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Earlier development, 17 | 5 → 5 | 2 → 2 | 0 → 0 | 10 → 10 |
+| Earlier review, 38 | 5 → 4 | 2 → 2 | 0 → 0 | 31 → 32 |
+| Further changes, 28 | 1 → 1 | 0 → 0 | 1 → 0 | 26 → 27 |
+
+The two sets of controls had 75 and 34 files. On replay the updated
+editor proposed no additional changes in either group. A refusal or
+an already satisfied pattern counts as withheld. On the 28 files with
+additional edits, the lone remaining proposal reproduced one of the
+57 additional lines. **The editor still left 27 files unfinished.**
+Earlier development answers, all 75 earlier control decisions and the
+two earlier [guided answers](ocelot-worked-edit.md#recheck-after-inspecting-the-mistakes)
+matched the recorded results.
+
+### The cost of asking
+
+One previously correct proposal now needs confirmation. Both Ozma
+changes involved the same four assertions in the same file and
+substituted text in opposite directions. This overlap limits what
+the later example can establish about new projects.
+
+| Inspected change | Answer after editing one line | Bytes | Other lines changed |
+| --- | --- | ---: | --- |
+| `a0d3d7be` | `At 4 matches.` | 13 | 1296, 1455, 1576 |
+| `97bb6f4d` | `At lines 1296, 1455, 1576.` | 26 | 1455, 1576 |
+
+Both guided proposals matched the corresponding file in Git and made
+no further edits on replay. Neither answer counts toward first attempts.
+The [workflow tests](../tests/test_repository_worked.py) cover selecting
+lines on a saved request and preserving a developer's working edit.
+Use the [reproduction commands](../evaluation/repository_coding/transfer/README.md#check-the-revised-scope-questions)
+to check the older and current results separately.
