@@ -7,6 +7,7 @@ mod fit;
 pub(crate) use fit::{check_return, plan as fit_from_examples};
 mod guards;
 mod html;
+mod insert;
 mod javascript;
 mod lifetime;
 mod lists;
@@ -34,7 +35,7 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
         ["repair", "HTTP", ..] => return Some(Language::JavaScript),
         ["report", "click", ..] => return Some(Language::JavaScript),
         ["label", "button", ..] | ["change", "text", ..] => return Some(Language::Html),
-        ["add", "keyword" | "regression", ..] => return Some(Language::Python),
+        ["add", "keyword" | "regression", ..] | ["insert", ..] => return Some(Language::Python),
         ["add", "parameter", ..] => return Some(Language::JavaScript),
         ["in", "workflow", "named", _] => return Some(Language::Yaml),
         _ => {}
@@ -89,6 +90,12 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         }
         ["add", "regression", name, "in", class, "using", scenario] => {
             regression::add(src, graph, class, name, scenario)
+        }
+        ["insert", "item", value, "after", anchor, "in", owner] => {
+            insert::item(src, graph, owner, anchor, value)
+        }
+        ["insert", kind @ ("call" | "term"), value, "after", anchor, "in", owner, options @ ..] => {
+            insert::expression(src, graph, owner, kind, anchor, value, options)
         }
         ["track", measure, "of", key, "after", operator, "as", output, "in", class] => {
             counters::track(src, graph, measure, key, operator, output, class)

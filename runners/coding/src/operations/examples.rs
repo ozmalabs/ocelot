@@ -58,14 +58,18 @@ pub(super) fn slot(n: Node<'_>) -> bool {
         })
 }
 
-struct Pattern<'a> {
+pub(super) struct Pattern<'a> {
     source: &'a Source<'a>,
     root: Node<'a>,
     variables: &'a [&'a str],
 }
 
 impl<'a> Pattern<'a> {
-    fn parse(source: &'a Source<'a>, text: &str, variables: &'a [&'a str]) -> Result<Self> {
+    pub(super) fn parse(
+        source: &'a Source<'a>,
+        text: &str,
+        variables: &'a [&'a str],
+    ) -> Result<Self> {
         let root = expression(source, text)?;
         for name in variables {
             identifier(name)?;
@@ -80,7 +84,11 @@ impl<'a> Pattern<'a> {
         })
     }
 
-    fn captures<'s>(
+    pub(super) fn kind(&self) -> &'static str {
+        self.root.kind()
+    }
+
+    pub(super) fn captures<'s>(
         &self,
         s: &Source<'s>,
         candidate: Node<'_>,
@@ -93,7 +101,9 @@ impl<'a> Pattern<'a> {
             {
                 return None;
             }
-            if template.child_count() == 0 {
+            // Escapes can have children while the surrounding literal text
+            // is absent from the leaves. It is still part of the example.
+            if template.child_count() == 0 || template.kind() == "string_content" {
                 let token = self.source.get(template);
                 let found = s.get(actual);
                 if slot(template) && self.variables.contains(&token) {
@@ -119,7 +129,7 @@ impl<'a> Pattern<'a> {
         Some(mapping)
     }
 
-    fn instantiate(&self, mapping: &BTreeMap<&str, &str>) -> Result<String> {
+    pub(super) fn instantiate(&self, mapping: &BTreeMap<&str, &str>) -> Result<String> {
         let mut text = String::new();
         let mut pos = self.root.start_byte();
         for n in nodes(self.root, "identifier").filter(|n| slot(*n)) {
