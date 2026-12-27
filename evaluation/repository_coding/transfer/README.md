@@ -1,0 +1,109 @@
+# Repeating the transfer comparison
+
+Read the [plan and limitations](../../../docs/ocelot-coding-transfer.md)
+before comparing counts. These are local, historical trials. They use
+[More Itertools](https://github.com/more-itertools/more-itertools) and
+[QuixBugs](https://github.com/jkoppel/QuixBugs) as separate sources of
+tasks. No checkout, test text or upstream answer is distributed here.
+
+## Prepare
+
+The saved protocol is at `9a02d033`. Use Linux with Bubblewrap,
+`/usr/bin/python3` (3.14.10 here), six 1.17.0, Git and the dependencies
+of the [coding editor](../../../runners/coding/Cargo.toml). Keep old SDK
+and Studio Git objects under a common sibling directory. Compilation and
+the first two clones may need network access. Scoring needs only local
+files. Run only with trusted test code. Keep the output directory private.
+It will include code, tickets, tests and raw responses.
+
+Start in the Ocelot checkout. Use full history for the two public
+repositories. Existing full local clones can replace the clone commands.
+
+```bash
+set -eu
+out=$(mktemp -d)
+siblings=$(cd .. && pwd)
+six=$(python -c 'import six; print(six.__file__)')
+git clone --bare https://github.com/more-itertools/more-itertools.git "$out/library.git"
+git clone --bare https://github.com/jkoppel/QuixBugs.git "$out/exercises.git"
+git worktree add --detach "$out/base" 705a0960
+git worktree add --detach "$out/trial" 9a02d033
+for name in base trial
+do
+    cargo build --locked --manifest-path "$out/$name/runners/coding/Cargo.toml"
+done
+```
+
+The trial checkout includes the editor at `031edfe7`. The subsequent
+freeze commit only added the harness, tests and protocol. Check the
+selection before running any editor. The pinned digest in [seal.py](seal.py)
+refuses a changed selection. Do not swap cases after submission.
+
+```bash
+cd "$out/trial"
+protocol=(python -m evaluation.repository_coding.transfer)
+repos=(--repo "$out/library.git" --exercises "$out/exercises.git" --six "$six")
+run=("--siblings" "$siblings" --selection "$out/selection.json" --jobs 3)
+"${protocol[@]}" prepare "${repos[@]}" --output "$out/selection.json"
+sha256sum "$out/selection.json"
+```
+
+The expected digest is
+`49050d1cd3f5db96cf6f759de0ec635584fc20a287252c9292cd41ddfc2b324e`.
+[inputs.py](inputs.py) prints no solutions. For the library we keep
+the target test module and execute its named methods on the parent and
+the changed implementation. Discovery uses the concrete classes on the
+parent. The module hook for collecting doctests is omitted since a patch
+can change the documentation being tested. The implementation consists
+of the three library Python files. The tests, package marker where
+needed and six.py belong to the fixture.
+
+For exercises we adapt JSON lines to one `unittest` method per distinct
+input. A non-list input is one positional argument. A JSON list
+represents the positional argument list. The adapter materializes
+generators, converts tuples to JSON arrays and preserves order. It
+does not sort the output of an algorithm. The separate example mode
+only supports plain JSON values. An incompatible contract stays in
+the denominator.
+
+## Submit, then grade
+
+```bash
+"${protocol[@]}" seal "${repos[@]}" "${run[@]}" \
+    --baseline "$out/base/runners/coding/target/debug/ocelot-code" \
+    --editor "$out/trial/runners/coding/target/debug/ocelot-code" \
+    --revision "$(git rev-parse 031edfe7)" --output "$out/submissions.json"
+"${protocol[@]}" grade "${repos[@]}" "${run[@]}" \
+    --submissions "$out/submissions.json" --output "$out/grade.json"
+```
+
+The first command seals separate files in `submissions.private/`.
+The grader needs that directory next to the submission manifest. It
+checks the bytes before reading each answer. It never calls the editor.
+It applies the emitted diff to a temporary file, verifies the measured
+bytes, reruns parent and reference controls and measures each distinct
+candidate against that inventory. Stale controls fail the run.
+
+Check the per-case entries before reading the totals. A first proposal
+has at most 300 seconds and 128 revision runs. A screen and a repeat each
+cost one run. The separate baseline check is outside that count.
+`labelled_calls` includes the baseline. `regressed` counts lost passing
+methods on an individual answer and affected proposals in the totals.
+A proposal with different syntax may be useful. Its passing tests alone
+do not meet the automatic credit rule. A repeated patch in different
+conditions is still one assessed file. No group is a denominator for
+another. Results from a repeat on known work are development evidence.
+
+Execution times, per-run tokens, binary digests across build paths and
+the hashes of raw answers can vary. Compare the inputs, editor source,
+public checks, decisions, patch digests, counts and final outcomes.
+Preserve all original submissions. For a development comparison use a
+fresh directory and a separate pair of executable and source revision.
+
+To release just the temporary worktrees after leaving the trial directory,
+return to the original Ocelot checkout and run the following commands.
+
+```bash
+git worktree remove "$out/base"
+git worktree remove "$out/trial"
+```

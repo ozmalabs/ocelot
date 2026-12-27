@@ -218,6 +218,128 @@ Assertions are parsed as data. Ticket text is never executed.
   permission to rerun checks, write files or replay a repair as a lesson.
   Use `record_code_checks` for independently measured outcomes.
 
+### Ask about an input that distinguishes two repairs
+
+Use `--repair-examples` with a **trusted, deterministic, top-level Python
+function**. This runs the selected committed Python code. It has the same
+Linux, Bubblewrap and dependency limits as `--repair-test`. Supply the
+expected results as JSON. You can also permit calls on unlabelled inputs
+where you have yet to specify the right behavior.
+
+For example, suppose an order for the last item is being refused.
+You know an order for all three items should succeed. Buying four of
+three should fail. Both an equality check and an inclusive upper limit
+agree with those two observations. Start from the Ocelot root after
+[building the editor](#try-a-change).
+
+```bash
+shop=$(mktemp -d)
+review=$(mktemp -d)
+git init -q "$shop"
+printf 'def allowed(count, supply):\n    return count < supply\n' > "$shop/shop.py"
+git -C "$shop" add shop.py
+git -C "$shop" -c user.name=Example -c user.email=example@example.invalid \
+    -c commit.gpgsign=false commit -qm "Reproduce the final item error"
+cat > "$review/examples.json" <<'JSON'
+{
+  "function": "shop.allowed",
+  "examples": [
+    {"args": [3, 3], "expected": true},
+    {"args": [4, 3], "expected": false}
+  ],
+  "questions": [[8, 1], [2, 3]]
+}
+JSON
+python scripts/ocelot_code.py --root "$shop" --ticket 'The last stock item was unavailable.' \
+  --repair --repair-examples "$review/examples.json" --explain \
+  --save-session "$review/before" --json > "$review/question.json" || test "$?" = 2
+python -c 'import json,sys; print(json.load(open(sys.argv[1]))["reason"])' "$review/question.json"
+```
+
+Ocelot first considers other replacements of the **same expression**,
+even those with a lower initial priority. A pair that passes the labelled
+cases must reproduce both successes. The editor then compares the two
+programs. Here both reject `[8, 1]`. They disagree on `[2, 3]`. It repeats
+that call alone on each version, then asks what should happen. Exit code
+2 means the request is unresolved. You get a question and an empty patch.
+
+Assume the shop accepts smaller orders too. Append the answer to the
+original examples, keep them in order and reopen that same request.
+
+```bash
+id=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["request_id"])' "$review/question.json")
+python - "$review" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+examples = json.loads((path / "examples.json").read_text())
+question = json.loads((path / "question.json").read_text())["question"]
+assert question == {"function": "shop.allowed", "args": [2, 3]}
+examples["examples"].append({"args": question["args"], "expected": True})
+(path / "answered.json").write_text(json.dumps(examples))
+PY
+python scripts/ocelot_code.py --root "$shop" --repair --clarify "$id" \
+  --load-session "$review/before" --repair-examples "$review/answered.json" \
+  --save-session "$review/after"
+```
+
+Expect `count <= supply`. A shop that only sells whole lots would answer
+`false` and get `count == supply` instead. Either route starts a fresh
+search and checks all three labels twice before proposing a change.
+Testing a hypothesis gives Ocelot no authority to write or teach it.
+
+* An example is an array of positional arguments plus one expected
+  result. Use null, Booleans, signed 64-bit integers, strings, lists
+  and objects with string keys. `false` and `0` are different. Use at
+  most 64 distinct labelled inputs and 32 unlabelled argument lists in
+  64 KiB. Use `--repair-test` for generators, expected exceptions, setup,
+  effects, mutable arguments or floating-point comparisons.
+* Omit `questions` for labelled calls alone. With `"nearby": true` you
+  also permit the native editor to vary one argument at a time. It may
+  try adjacent integers or zero, toggle a Boolean, shorten or reverse a
+  string or list, empty it or repeat the first list item. Up to 32 new
+  inputs are compared, with supplied questions first. Use explicit
+  inputs for constrained domains. Calls that fail to return comparable
+  values supply no answer. A stable difference poses a question. A
+  missing difference leaves the ambiguity open.
+* On `--clarify`, supply the complete example file again. A saved
+  question needs its own labelled input. The function, earlier labels
+  and committed corpus are checked before executing any code. This
+  interface keeps hashes of predictions, the selected argument list
+  and execution evidence. Keep sessions and responses private.
+* Python callers can use `domains.repository_examples.example_checks`
+  as a context manager and pass it to `WorldAdapter.repair_code_change`
+  or `clarify_code_repair`. The [native comparison](../runners/coding/src/repair/questions.rs)
+  controls test selection. The [observer](../domains/repository_examples.py)
+  transports the authorized inputs and outputs.
+
+### Try the cheaper checks first
+
+On a wider public suite, name fast checks with `--repair-test` and
+repeat `--repair-control` for additional methods. For example, reuse
+the `orders.py` repository from [the first repair](#repair-a-python-expression).
+
+```bash
+python scripts/ocelot_code.py --root "$lab" --repair --explain \
+  --ticket 'The order threshold rejects a permitted amount.' \
+  --repair-test checks.Limit.test_boundary \
+  --repair-control checks.Limit.test_below \
+  --repair-control checks.Limit.test_above
+```
+
+The editor measures the entire public suite on the parent. It tries
+the fast methods and **all original failures** on a candidate. A pass
+earns a full run. Any newly broken control joins the fast group on
+later attempts. If an earlier pass changes on the full run, Ocelot
+withholds the proposal. A candidate still needs two complete successes.
+With just two attempts left the editor goes straight to full checks.
+Each extra screen costs one revision run. This can save expensive method
+calls or increase cost when most candidates pass. For a small suite use
+`--repair-test` alone. Use [review checks](#verify-a-reviewed-proposal)
+to keep additional behavior completely separate from search.
+
 ### Search from a running agent
 
 After building the editor, run this from the repository root with
