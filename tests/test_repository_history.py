@@ -243,3 +243,40 @@ def test_continuation_caps_familiar_changes_and_keeps_one_task_per_other_path(mo
     assert [r["id"] for r in result["cases"]] == ["0", "2", "4", "5", "7", "8", "9"]
     assert result["dispositions"] == {"duplicate_path": 1, "after_cap": 2, "unavailable": 1}
     assert len(rows) == len(result["cases"]) + sum(result["dispositions"].values())
+
+
+def test_other_files_first_answers_remain_bound_to_the_frozen_selection():
+    import json
+    from collections import Counter
+
+    from evaluation.repository_coding.transfer import next_files
+
+    root = history.ROOT / "evaluation/reports/ocelot_transfer_20261227/other-files"
+    selection, first = root / "selection.json", root / "first.json"
+    rows = list(next_files.cases(selection))
+    answers = json.loads(first.read_bytes())
+    grades = json.loads((root / "grade.json").read_bytes())
+    assert history.sha(selection.read_bytes()) == answers["selection_sha256"] == grades["selection_sha256"]
+    assert history.sha(first.read_bytes()) == grades["submission_sha256"]
+    assert answers["engine_sha256"] == grades["engine_sha256"]
+    assert {r["id"] for r in rows} == answers["entries"].keys() == grades["scores"].keys()
+    observed = Counter()
+    for group, expected in [("same", (3, 80, 14, 3, 93)), ("other", (5, 88, 17, 3, 124))]:
+        tasks = [r for r in rows if r["group"] == group]
+        scores = [grades["scores"][r["id"]] for r in tasks]
+        assert (len(tasks), sum(r["methods"] for r in tasks), sum(r["failures"] for r in tasks),
+                sum(bool(g["subject"]["rank"]) for g in scores),
+                sum(g["files"]["trials"] for g in scores)) == expected
+        for task, score in zip(tasks, scores):
+            entry = answers["entries"][task["id"]]
+            assert entry.keys() == score.keys() == set(next_files.CONDITIONS)
+            for mode, result in score.items():
+                assert result["status"] == entry[mode]["status"] == "needs_clarification"
+                assert result["patch_sha256"] is entry[mode]["patch_sha256"] is None
+                assert result["trials"] == entry[mode]["trials"]
+                if mode != "subject":
+                    assert 1 <= result["rank"] <= 10
+                if mode != "files":
+                    assert not result["trials"]
+            observed.update(score["files"]["observations"])
+    assert observed == {"regressed": 150, "incomplete": 67, "baseline": 8}

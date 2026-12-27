@@ -63,3 +63,33 @@ flowchart TD
   condition. No credit for a change to a different file. No estimate
   of developer time or full-commit completion. Later changes to the
   editor can use these cases for development, with separate results.
+
+## First answers
+
+The [selection](../evaluation/reports/ocelot_transfer_20261227/other-files/selection.json)
+left 20 Ozagia and 19 OzmaOS candidates. Nineteen setups were
+unavailable. Three reference edits failed to produce a complete
+passing inventory. Two cases reused another new path and seven
+exceeded a cap. Eight remained. Five commits also changed files
+outside this task. Their updated suites started with 31 failures
+and 137 passes.
+
+| Paths | Tasks | Checks | Initially failing | Subject in top ten | With tests in top ten | Trials with tests | Exact changes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Earlier validator | 3 | 80 | 14 | 3 | 3 | 93 | 0 |
+| Other files | 5 | 88 | 17 | 3 | 5 | 124 | 0 |
+
+All 24 [first answers](../evaluation/reports/ocelot_transfer_20261227/other-files/first.json)
+requested clarification. The record-only mode ranked all eight
+targets in the top ten but proposed no trials. In ordinary repair
+150 candidates broke a passing check and 67 left failures. The
+[assessment](../evaluation/reports/ocelot_transfer_20261227/other-files/grade.json)
+shows that even when the right file was among the suggestions the
+editor failed to produce a usable change.
+
+Two misses illustrate different limits of editing a single executed
+statement. One failure reported three unequal line lengths for a
+constant loaded before the test began. Another concerned a whole
+family of pattern checks including an unexecuted caller. The next
+experiment targets these cases with a measured diagnostic or an
+explicit scope in the subject. These examples have now been inspected.
