@@ -327,3 +327,48 @@ flowchart LR
   one step each. Report the number that pass only the upstream checks.
   Compare the request size with the added lines including indentation
   and line endings. Count supplied wording as part of the request.
+
+### Results across three help surfaces
+
+The [saved proposal](../evaluation/reports/ocelot_transfer_20261227/other-files/wording.json)
+matched the production file. It changed three existing arguments and
+wrapped two descriptions. Running the same instructions on the result
+returned `already_satisfied`. After restarting, the reviewed proposal
+fixed one upstream failure and preserved 19 passes. Five extra checks
+cover the three help surfaces, available commands and an existing
+action description. Three failed on the parent and all five passed
+after the edit.
+
+| Request | Upstream passed | Extra passed | Missing text |
+| --- | ---: | ---: | --- |
+| Full | 20/20 | 5/5 | None |
+| Drop the listing | 20/20 | 4/5 | Summary in parent help |
+| Drop the subcommand description | 20/20 | 4/5 | Help on the registered subcommand |
+| Drop the standalone description | 19/20 | 4/5 | Help on the standalone parser |
+
+The subject used 32 bytes. The four steps used 425 bytes, of which
+232 supplied the wording. The added production lines used 349 bytes.
+The request cost more bytes than the added code even before counting
+the subject or JSON wrapper. Ocelot found the file, preserved the
+surrounding code and formatted the change. A human supplied every
+new word. This comparison does not measure development time.
+
+### Try the wording change
+
+With the editor built and Ozagia history available locally, run
+the following preview. Lines in the explanation refer to the file
+as each step read it. The first wrapped description shifts the last
+keyword by one line.
+
+```bash
+change=249180a5
+python scripts/ocelot_code.py --root ../ozagia \
+  --revision "$(git -C ../ozagia rev-parse "$change^")" \
+  --ticket "$(git -C ../ozagia log -1 --format=%s "$change")" \
+  --plan evaluation/repository_coding/transfer/outcome-help.json \
+  --explain --json
+```
+
+The preview needs no test inputs. [Repeat the separate
+review](../evaluation/repository_coding/transfer/README.md#recheck-supplied-help-text)
+to inspect the omissions and all 25 checks.

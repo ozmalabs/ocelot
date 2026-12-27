@@ -25,6 +25,9 @@ changes to a terminal header and four identifier checks. See
 With explicit access to trusted records Ocelot can also
 [follow failures from one comparison to the next](#follow-a-sequence-of-failed-comparisons).
 On one inspected OzmaOS validator all three edits were necessary.
+For the third Ozagia task a [request with all three help
+strings](#change-text-on-a-python-call) reproduced the production
+file. Two incomplete requests passed all 20 upstream checks.
 
 For a change that adds a method, try the [SDK history
 example](ocelot-method-extraction.md#try-the-compact-plan). The editor
@@ -685,6 +688,39 @@ calls wrapped in other context managers. It leaves these alone. The
 broader `direct` form asks for clarification when it encounters an
 unsupported combination. Both require a named binding and decline to
 overwrite an existing temporary or a shadowed `closing` import.
+
+### Change text on a Python call
+
+Name the keyword, call, containing function and new text. For
+example, suppose `banner` returns the result of
+`display(heading='Old', detail='Obsolete')`. Supply one instruction
+per argument.
+
+```text
+Set heading on display in banner to "Ready for collection".
+Set detail on display in banner to "Collect your order at reception.".
+```
+
+Use the full spelling of a dotted call such as `ui.display`. Add
+`In file declaring <helper>.` before the first line when a second
+module defines the same function and call. You can also name a path
+with `In <path>`. Select a unique call in the named function body.
+Calls inside a nested definition, lambda or comprehension are outside
+that scope. The keyword must already exist. A dynamic value, keyword
+unpacking or multiple matching calls requires clarification.
+
+Use backticks around text containing double quotes. Ocelot writes
+the requested text as data, escaping the delimiter and backslashes.
+It accepts ordinary strings and adjacent literals, including
+parenthesized strings. It leaves equal text alone. When the keyword
+starts its own line it can wrap longer wording at spaces. Run
+`--explain` to see the keyword line and the number of literal segments
+in the source read by each step.
+
+In [the Ozagia replay](ocelot-other-files.md#try-the-wording-change)
+the request supplied every word. It was longer than the added code.
+Check each route that presents the text, even when the existing
+tests pass.
 
 ### Share a checked helper between Python modules
 

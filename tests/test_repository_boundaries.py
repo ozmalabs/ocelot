@@ -112,7 +112,7 @@ def banner():
     assert all(len(line) <= 80 for line in revision["updated"].splitlines())
     explain(result["native_graph"])
     text = capsys.readouterr().err
-    assert "banner calls display with heading on line 7" in text
+    assert "banner calls display with heading on line 7  [1 literal segment, replace]" in text
     assert "detail on line 8  [2 literal segments, replace]" in text
     test = tmp_path / "test_cards.py"
     test.write_text("from cards import banner, display\n\n"

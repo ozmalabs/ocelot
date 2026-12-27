@@ -375,3 +375,43 @@ def test_record_step_evidence_matches_all_subsets_and_first_results_stay_closed(
     assert extra["test_sha256"] == history.sha(checks.REVIEW.encode())
     assert extra["checks"]["all_passed"] and extra["checks"]["unseen"] == 9
     assert extra["checks"]["fixed"] == 8 and extra["checks"]["preserved"] == 1
+
+
+def test_three_help_surfaces_stay_distinct_from_the_first_unsolved_subject():
+    import json
+
+    from domains import repository_coding as coding
+    from evaluation.repository_coding.transfer import boundary_checks, next_files, wording_checks as checks
+
+    root = history.ROOT / "evaluation/reports/ocelot_transfer_20261227/other-files"
+    selection = root / "selection.json"
+    task, = [r for r in next_files.cases(selection) if r["id"] == checks.REVISION]
+    report = json.loads((root / "wording.json").read_bytes())
+    assert report["inspected"] and report["id"] == task["id"] and report["parent"] == task["parent"]
+    assert report["selection_sha256"] == history.sha(selection.read_bytes()) == boundary_checks.SELECTION
+    assert report["plan_sha256"] == checks.PLAN_SHA == history.sha(checks.PLAN.read_bytes())
+    assert report["files"] == task["files"] == 853
+    assert report["production_sha256"] == task["reference_sha256"]
+    assert report["ticket_sha256"] == task["ticket_sha256"]
+    plan = json.loads(checks.PLAN.read_bytes())
+    text = coding.plan_text(plan).encode()
+    assert report["instruction_sha256"] == history.sha(text)
+    assert report["instruction_bytes"] == len(text) == 425
+    assert report["wording_bytes"] == 232 and report["added_bytes"] == 349
+    assert report["repeat"] == "already_satisfied"
+    assert report["verification"]["fixed"] == task["failures"] == 1
+    assert report["verification"]["preserved"] == task["methods"] - 1 == 19
+    assert report["verification"]["all_passed"] and report["extra"]["checks"]["all_passed"]
+    assert report["extra"]["test_sha256"] == history.sha(checks.REVIEW.encode())
+    assert report["extra"]["checks"]["fixed"] == 3 and report["extra"]["checks"]["preserved"] == 2
+    assert report["omissions"].keys() == report["proof"].keys() == set(checks.ROUTES)
+    for route, step in zip(checks.ROUTES, plan["steps"][1:], strict=True):
+        entry = report["proof"][route]
+        expected = history.sha(step.split('"')[1].encode())
+        assert entry["before"]["value_sha256"] != entry["after"]["value_sha256"] == expected
+        assert entry["after"]["status"] == "satisfied"
+        assert int(entry["after"]["segments"]) == (1 if route == "listing" else 2)
+        omitted = report["omissions"][route]
+        assert omitted["upstream_passed"] == task["methods"] - (route == "standalone")
+        assert omitted["failed_extra"] == [f"{checks.EXTRA}::test_{route}"]
+        assert omitted["production_sha256"] != report["production_sha256"]

@@ -661,3 +661,24 @@ eight subsets of the three changed lines. Compare [the development
 results](../../reports/ocelot_transfer_20261227/other-files/steps.json).
 The record-only rerun and [two ordinary repairs](#recheck-scoped-edits)
 use different inputs. Keep the first attempts separate.
+
+### Recheck supplied help text
+
+Use the [frozen plan](outcome-help.json) with local Ozagia history.
+The [driver](wording_checks.py) requests a proposal from the parent
+alone, applies its diff, checks the reference bytes and repeats the
+request on the edited files. It then reviews the saved proposal with
+the updated tests, adds five checks and omits each requested value
+in turn. The extra tests ask for help output only.
+
+```bash
+out=$(mktemp -d)
+python -m evaluation.repository_coding.transfer.wording_checks \
+  --siblings .. \
+  --selection evaluation/reports/ocelot_transfer_20261227/other-files/selection.json \
+  --output "$out/wording.json"
+```
+
+Compare the [observations](../../reports/ocelot_transfer_20261227/other-files/wording.json)
+and [instruction cost](../../../docs/ocelot-other-files.md#results-across-three-help-surfaces).
+The binary digest depends on the build.
