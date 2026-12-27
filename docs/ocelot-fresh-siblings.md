@@ -96,3 +96,25 @@ The newest in each group came first in the editor's path ranking.
 * Studio `202f8f25` to `d95aa38a` changes 15 production lines and adds
   browser checks for cancellation and removal during a drag. Only the
   JavaScript implementation is in scope for editing.
+
+## Frozen supervised requests
+
+[The initial runs](../evaluation/reports/ocelot_transfer_20261227/update-first.json)
+use the same editor as the survey and the same complete eligible parent
+snapshots. We saw the fixes before choosing these requests. Changes to
+the editor from here on are development work on known examples.
+
+* SDK gets the original 65-byte subject, the new failing test and
+  two passing tests from the imported support modules. The observer
+  runs the named methods on the package under `python/`. The first
+  preflight also traced `test_three_sets_and_retained_empty`. That
+  combination exceeded the observer's CPU limit. The method remains
+  in the independent suite. No test code or execution limits changed.
+  No production path, edit instruction or sample answer is supplied.
+  The old editor tried 31 changes within the 32-trial budget and
+  requested clarification.
+* Studio gets the subject plus [two instructions](../evaluation/repository_coding/transfer/studio-drag.json)
+  naming the drag state, collection, function, target and new field,
+  including two comments verbatim. The instructions supply 318 bytes,
+  396 with the subject and newline. The old editor could not interpret
+  them. Browser tests are reserved for evaluation.
