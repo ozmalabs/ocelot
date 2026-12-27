@@ -488,3 +488,34 @@ docstrings and parameter annotations. This is a rough count of possible
 shapes before matching a verified source or observing a failure. It does
 not estimate how many actual changes are repairable. The two plain
 definitions are copies of the alignment helper.
+
+## Additional supervised check after the frozen comparison
+
+The scan shows how restrictive the first version of selected reuse is.
+Keep the library comparison closed. Do not revise its grade, inspect
+more cases or use those cases as development data. Test a separate
+change to the optional `--repair-from` path. Use `a3572c9c` as the frozen
+baseline and keep ordinary candidate generation unchanged.
+
+* Support a leading plain docstring, comments and simple explicit
+  scalar annotations. Preserve their source. Reject contradictory
+  types on a saved and a new signature. Require the complete expression
+  to use all parameters in order of declaration as before. Preserve
+  earlier saved examples without type metadata.
+* Check a limited validation prefix with a direct raise. Do not allow a
+  conditional assignment, parameter rebinding, another successful
+  return, a dynamic string expression or a default value to stand in for
+  a declaration. Match the exact statement reached by a failing test and
+  a previously passing control. Require fresh execution and confirmation.
+* Compare the old and new paths on two **known** definitions read from
+  the same pins. Extract only the top-level function to isolate package
+  dependencies. The source is deliberately changed in memory. For
+  `application_parts` in the SDK use ordinary division rounded down in
+  place of rounding up. For `audio_bandwidth_uncompressed` in Ozma replace
+  the final multiplication by addition. Supply each formula in an
+  earlier, independently checked simple example with different names.
+  Run ordinary search and selected reuse on the same examples. Keep
+  ordinary successes and test any proposal on a separate input grid.
+* These are measured examples of instruction following. Neither
+  definition had a reported defect. No outcome here counts as an
+  unassisted ticket or an independent discovery.
