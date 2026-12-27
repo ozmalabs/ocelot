@@ -422,6 +422,11 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     Restore {rule['keys']} from {rule['storage']} only while the fields "
                           f"match {rule['selection']} formatted with {rule['format']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeCallText":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     {rule['function']} calls {rule['callee']} with {rule['keyword']} "
+                          f"on line {rule['line']}  [{rule['segments']} literal segments, "
+                          f"{rule['status']}]", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeMethodExtraction":
                     rule = nodes[observation]["attrs"]
                     print(f"     Move statements from {rule['first']} into {rule['worker']} "

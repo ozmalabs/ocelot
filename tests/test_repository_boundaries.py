@@ -89,3 +89,39 @@ def test_explain_check_and_repeat_without_reading_test_records(tmp_path, capsys,
     with pytest_checks(files, [suite], python_root="src", records=True) as checks:
         other = coding.repair(topic, files, checks=checks, budget=2)
     assert other["status"] == "needs_clarification" and other["trials"] == 0 and not other["patch"]
+
+
+def test_call_words_in_a_different_module_round_trip_as_data(tmp_path, capsys):
+    files = {"cards.py": """def display(*, heading, detail):
+    return heading, detail
+
+
+def banner():
+    return display(
+        heading='old headline',
+        detail=("another " "message"))
+""", "demo.py": "def banner():\n    return 'unchanged'\n"}
+    heading = r"""Nico's "café" in C:\menu"""
+    detail = "Select a course.  Your choice will be held for fifteen minutes while you order."
+    request = (f'Set heading on display in banner to `{heading}`.\n'
+               f'Set detail on display in banner to "{detail}".')
+    result = coding.discover(request, files)
+    assert result["status"] == "proposed"
+    revision, = result["revisions"]
+    assert revision["path"] == "cards.py" and "detail=(" in revision["updated"]
+    assert all(len(line) <= 80 for line in revision["updated"].splitlines())
+    explain(result["native_graph"])
+    text = capsys.readouterr().err
+    assert "banner calls display with heading on line 7" in text
+    assert "detail on line 8  [2 literal segments, replace]" in text
+    test = tmp_path / "test_cards.py"
+    test.write_text("from cards import banner, display\n\n"
+                    f"def test_banner():\n    assert banner() == {(heading, detail)!r}\n\n"
+                    "def test_custom():\n    assert display(heading='x', detail='y') == ('x', 'y')\n")
+    with pytest_checks(files, [test]) as checks:
+        before = checks.measure()
+        after = checks.measure(revision)
+    assert before["failed"] == ["test_cards.py::test_banner"] and len(before["passed"]) == 1
+    assert not after["failed"] and len(after["passed"]) == 2
+    again = coding.discover(request, files | {"cards.py": revision["updated"]})
+    assert again["status"] == "already_satisfied" and not again["patch"]

@@ -1,4 +1,5 @@
 mod blocks;
+mod call_text;
 mod choice;
 pub(crate) use blocks::binds as binds_name;
 mod counters;
@@ -35,6 +36,7 @@ use crate::{
 
 pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
+        ["set", _, "on", _, "in", _, "to", _] => return Some(Language::Python),
         ["track", ..] | ["report", _, "of", "optional", ..] => return Some(Language::Python),
         ["repair", "HTTP", ..] => return Some(Language::JavaScript),
         ["report", "click", ..]
@@ -87,6 +89,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["set", key, "on", callee, "in", owner, "to", text] => {
+            call_text::set(src, graph, owner, callee, key, text)
+        }
         ["index", name, "like", original, "using", projector, "in", owner] => {
             indexes::add(src, graph, name, original, projector, owner)
         }

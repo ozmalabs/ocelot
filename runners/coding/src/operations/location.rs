@@ -88,6 +88,7 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         named(kind, owner)
     };
     Ok(match args {
+        ["set", _, "on", callee, "in", owner, "to", _] => super::call_text::contains(s, owner, callee),
         ["change", "text", "of", id, ..] | ["label", "button", id, ..] => super::html::contains(s,id)?,
         ["report", "click", "on", id, ..] => super::javascript::click::contains(s,id),
         ["end", _, "outside", _, "on", "entry", "to", owner, ..] => function(owner),
