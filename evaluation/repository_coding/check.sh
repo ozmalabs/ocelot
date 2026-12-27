@@ -56,6 +56,7 @@ suite=(
     tests/test_repository_repair.py
     tests/test_repository_repair_study.py
     tests/test_repository_repair_records.py
+    tests/test_repository_verification.py
     tests/test_ozagia_adapter_migrated.py
     tests/test_ir_edit_migrated.py
 )

@@ -176,3 +176,39 @@ def unittest_checks(sources, methods, *, test_files=()):
     """Materialize only the supplied Python files. Destroy them after the trial."""
     with tempfile.TemporaryDirectory(prefix="ocelot-tests-") as folder:
         yield UnittestChecks(sources, methods, Path(folder), test_files=test_files)
+
+
+def verify_proposal(world, request_id, answer, sources, methods, *, test_files=(), python_root="."):
+    """Observe both sides of a reviewed change. The native graph compares them."""
+    from .repository_coding import reviewed_revisions
+
+    updates = reviewed_revisions(world, request_id, answer, sources)
+    if python_root != "." and (not re.fullmatch(r"[a-zA-Z0-9_./+-]{1,512}", python_root)
+                               or any(p in ("", ".", "..") for p in python_root.split("/"))):
+        raise ValueError("supply a relative Python import root")
+    prefix = "" if python_root == "." else python_root + "/"
+    if any(not k.startswith(prefix) or not k.endswith(".py") for k in updates):
+        raise ValueError("all proposed revisions must be Python files within the import root")
+    before = {k[len(prefix):]: v for k, v in sources.items() if k.startswith(prefix) and k.endswith(".py")}
+    edits = {k[len(prefix):]: v for k, v in updates.items()}
+    # Load attachments once. A change to a file on the host between runs
+    # cannot turn a different test into proof of a fix.
+    extras = _test_files(before, methods, test_files)
+    before.update(extras)
+
+    def measure(files, revisions):
+        with unittest_checks(files, methods) as observer:
+            if edits.keys() & set(observer.protected):
+                raise ValueError("a selected check module is part of the proposed edit")
+            result = observer.measure()
+            if "invalid" in result or sorted(result["passed"] + result["failed"]) != sorted(methods):
+                raise ValueError("incomplete verification")
+            identity = [answer["corpus_sha256"], prefix, corpus_id(extras), observer.suite_sha256]
+            return {"suite_sha256": sha(json.dumps(identity).encode()),
+                    "sources": {path: sha(text.encode()) for path, text in revisions.items()},
+                    "passed": result["passed"], "failed": result["failed"]}
+
+    parent = measure(before, {path: sources[path] for path in updates})
+    candidate = measure({**before, **edits}, updates)
+    comparison = world.record_code_checks(request_id, parent=parent, candidate=candidate)
+    return {**comparison, "request_id": request_id, "observations": {"parent": parent, "candidate": candidate}}

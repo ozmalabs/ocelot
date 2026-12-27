@@ -168,6 +168,51 @@ def _request_proposal(world, request_id: int):
     return request, proposals[0]
 
 
+def reviewed_revisions(world, request_id, answer, sources):
+    """Match the supplied bytes to the saved proposal before any test runs."""
+    from .repository_checks import corpus_id, sha
+
+    request, proposal = _request_proposal(world, request_id)
+    searches = list(world.inner.neighbours(request, "investigates"))
+    if len(searches) != 1 or world.s.node(searches[0])["type"] != "CodeRepositorySearch":
+        raise ValueError("verification needs a repository ticket with a saved corpus")
+    corpus = world.s.node(searches[0])["attrs"].get("corpus_sha256")
+    if (not isinstance(answer, dict) or answer.get("status") != "proposed"
+            or type(answer.get("request_id")) is not int or answer["request_id"] != request_id
+            or answer.get("corpus_sha256") != corpus or corpus != corpus_id(sources)):
+        raise ValueError("proposal, request or source snapshot differs from the saved search")
+    patch = answer.get("patch")
+    proof = world.s.node(proposal)["attrs"]
+    if (not isinstance(patch, str) or not patch or sha(patch.encode()) != proof.get("patch_sha256")
+            or proof.get("structural_checks") != "satisfied"):
+        raise ValueError("patch does not match the saved proposal")
+    pins = {}
+    for node in world.inner.neighbours(proposal, "covers_revision"):
+        binding = world.s.node(node)
+        attrs = binding["attrs"]
+        path = attrs.get("path")
+        if (binding["type"] != "CodeRevision" or not isinstance(path, str) or path in pins
+                or path not in sources or sha(sources[path].encode()) != attrs.get("before")):
+            raise ValueError("invalid saved revision")
+        pins[path] = attrs
+    rows = answer.get("revisions")
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 16 or len(rows) != len(pins):
+        raise ValueError("expected all revisions of one saved change")
+    updates = {}
+    for row in rows:
+        path = row.get("path") if isinstance(row, dict) else None
+        pin = pins.pop(path, None) if isinstance(path, str) else None
+        if pin is None or any(row.get(k) != pin.get(k) for k in ("before", "after")):
+            raise ValueError("revision does not match the saved proposal")
+        updated = row.get("updated", sources[path])
+        if not isinstance(updated, str) or sha(updated.encode()) != pin.get("after"):
+            raise ValueError("edited bytes differ from the saved proposal")
+        updates[path] = updated
+    if not any(sources[path] != text for path, text in updates.items()):
+        raise ValueError("expected a nonempty proposal")
+    return updates
+
+
 def read_clarification(world, request_id: int):
     """Recover one unresolved repository search. A lead never selects a file."""
     request = _request(world, request_id)

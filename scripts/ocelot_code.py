@@ -149,6 +149,27 @@ def _repair(args, sources, agent=None):
         return run(checks=checks, budget=args.trial_budget or 32)
 
 
+def _verify(args, agent):
+    from domains.repository_checks import verify_proposal
+
+    if not args.proposal_json.is_file() or args.proposal_json.is_symlink():
+        raise ValueError("provide a reviewed regular proposal JSON file")
+    with args.proposal_json.open("rb") as stream:
+        raw = stream.read(16 * MAX_BYTES + 1)
+    if len(raw) > 16 * MAX_BYTES:
+        raise ValueError("proposal JSON exceeds 64 MiB")
+    answer = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
+    commit = answer.get("commit") if isinstance(answer, dict) else None
+    if not isinstance(commit, str) or len(commit) not in (40, 64):
+        raise ValueError("expected the full Git commit recorded in a ticket response")
+    revision, sources, _ = read_commit(args.root, commit, args.files)
+    if revision != commit:
+        raise ValueError("could not resolve the original Git commit")
+    result = verify_proposal(agent, args.record_checks, answer, sources, args.verify_test,
+                             test_files=args.verify_test_file, python_root=args.python_root or ".")
+    return {**result, "commit": commit}
+
+
 def _session_preview(args, instructions):
     from substrate.world_adapter import WorldAdapter
 
@@ -162,7 +183,9 @@ def _session_preview(args, instructions):
     else:
         agent = WorldAdapter(seeds=())
     with closing(agent):
-        if args.record_checks is not None:
+        if args.proposal_json is not None:
+            result = _verify(args, agent)
+        elif args.record_checks is not None:
             with args.observations.open("rb") as stream:
                 raw = stream.read(MAX_BYTES + 1)
             if len(raw) > MAX_BYTES:
@@ -266,6 +289,12 @@ def main(argv=None):
     action.add_argument("--replay", type=int, metavar="ID", help="rebind a saved plan to named files")
     action.add_argument("--record-checks", type=int, metavar="ID", help="compare reported checks for a proposal")
     parser.add_argument("--observations", type=Path, help="JSON parent and candidate results for --record-checks")
+    parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
+    parser.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
+                        help="run a trusted unittest after reviewing a saved proposal (repeatable, Linux only)")
+    parser.add_argument("--verify-test-file", action="append", type=Path, default=[], metavar="PATH",
+                        help="load this trusted .py file for selected verification methods (repeatable)")
+    parser.add_argument("--python-root", help="import from this relative directory when verifying a saved proposal")
     parser.add_argument("--load-session", type=Path, help="read a trusted local Ocelot checkpoint")
     parser.add_argument("--save-session", type=Path, help="create a new private checkpoint outside --root")
     parser.add_argument("--prepend", action="store_true", help="place the answer before previous explicit guidance")
@@ -316,10 +345,15 @@ def main(argv=None):
         parser.error("--prepend needs --clarify and keeps the previous lesson selection")
     if args.revision is not None and not search:
         parser.error("--revision needs --ticket or --clarify")
-    if (args.observations is not None) != (args.record_checks is not None):
-        parser.error("use --record-checks and --observations together")
+    if args.proposal_json is not None:
+        if args.record_checks is None or not args.verify_test or args.observations is not None:
+            parser.error("--proposal-json needs --record-checks and --verify-test without --observations")
+    elif args.verify_test or args.verify_test_file or args.python_root is not None:
+        parser.error("local verification needs --proposal-json")
+    elif (args.observations is not None) != (args.record_checks is not None):
+        parser.error("use --record-checks with --observations or a reviewed --proposal-json")
     if args.record_checks is not None:
-        if args.files or guided or args.lesson or args.explain or not args.save_session:
+        if (args.files and args.proposal_json is None) or guided or args.lesson or args.explain or not args.save_session:
             parser.error("record observations with --save-session and no edit options")
     elif args.replay is not None:
         if not args.files or guided or args.lesson:
