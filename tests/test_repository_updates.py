@@ -78,3 +78,72 @@ def test_a_production_file_must_be_present_and_modified():
     changes = {SDK: 1, RUST: 1, CHECK: 1}
     assert review.candidate("ozma-sdk", changes, {SDK}, set(changes)) is None
     assert review.candidate("ozma-sdk", changes, set(changes), {RUST}) is None
+
+
+def test_renamed_preview_behaviour_in_node(capsys):
+    import shutil
+    import subprocess
+
+    from domains import repository_coding as coding
+    from scripts import ocelot_code
+
+    if not coding._ENGINE.is_file() or not shutil.which("node"):
+        pytest.skip("requires Node and the native editor")
+    source = Path(__file__).resolve().parents[1] / "runners/coding/tests/fixtures/palette.mjs"
+    files = {"palette.mjs": source.read_text(encoding="utf-8"), "noise.js": "// board.onpointermove"}
+    plan = ("End stroke.tone outside swatches on entry to updateList\n"
+            "Restore preview fields for stroke.tone on board cancellation using stroke.inputs unless edited")
+    answer = coding.discover("Cancel colour previews and abandon obsolete selections.", files, instructions=plan)
+    assert answer["status"] == "proposed", answer["reason"]
+    revision, = answer["revisions"]
+    assert revision["path"] == "palette.mjs"
+    ocelot_code.explain(answer["native_graph"])
+    display = capsys.readouterr().err
+    assert "Check stroke.tone by identity in swatches" in display
+    assert 'Restore ["hue","gain"] from stroke.inputs' in display
+    before = """
+import assert from 'node:assert/strict';
+const controls = {palette: {}, 'tone-hue': {value: ''}, 'tone-gain': {value: '0.50'}};
+const document = {getElementById(key) {return controls[key]}};
+function show() {}
+let draws = 0;
+function refresh() {draws++}
+"""
+    checks = """
+const tone = {id: 'lake', hue: 4, gain: 0.5};
+swatches = [tone];
+const move = (hue, gain) => board.onpointermove({color: {hue, gain}});
+const start = () => board.onpointerdown({choice: tone});
+const fields = () => [controls['tone-hue'].value, controls['tone-gain'].value];
+board.onpointercancel();
+start();
+board.onpointercancel();
+assert.equal(draws, 0);
+start();
+move(6.75, 0.25);
+updateList();
+move(7.75, 0.75);
+assert.deepEqual(fields(), ['7.75', '0.75']);
+controls['tone-gain'].value = '1.5';
+board.onpointercancel();
+assert.deepEqual(fields(), ['', '1.5']);
+assert.deepEqual(tone, {id: 'lake', hue: 4, gain: 0.5});
+assert.equal(draws, 3);
+start();
+move(10, 0);
+board.onpointerup();
+board.onpointercancel();
+assert.deepEqual(fields(), ['10.00', '0.00']);
+assert.equal(tone.hue, 10);
+start();
+move(12, 0.25);
+swatches = [{...tone}];
+updateList();
+move(99, 0.65);
+board.onpointercancel();
+assert.deepEqual(fields(), ['12.00', '0.25']);
+assert.equal(tone.hue, 12);
+assert.equal(draws, 5);
+"""
+    subprocess.run(["node", "--input-type=module", "-"], timeout=10, check=True,
+                   input=before + revision["updated"] + checks, text=True)

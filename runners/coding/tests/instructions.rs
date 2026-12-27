@@ -2152,3 +2152,128 @@ fn direct_expression_examples_preserve_text_on_both_sides_of_escapes() {
         s.replace("check", "fee")
     );
 }
+
+const PALETTE: &str = include_str!("fixtures/palette.mjs");
+const DETACH: &str = "End stroke.tone outside swatches on entry to updateList";
+const PREVIEW: &str = "Restore preview fields for stroke.tone on board cancellation using stroke.inputs unless edited";
+
+#[test]
+fn restore_the_observed_fields_without_capturing_existing_names() {
+    let plan = format!("In matching file\n{DETACH}\n{PREVIEW} because `Respect later edits.`");
+    for nl in ["\n", "\r\n"] {
+        let text = change("a.mjs", &PALETTE.replace('\n', nl), &plan);
+        assert!(text.contains(&format!("updateList(){{{nl}  if(stroke?.tone && !swatches.includes(stroke.tone))stroke=undefined;")));
+        assert!(
+            text.contains("stroke.inputs??=[\"hue\",\"gain\"].map(i=>field(\"tone-\"+i).value);")
+        );
+        assert!(text.contains(&format!(
+            "// Respect later edits.{nl}    for(const [i_,i] of [\"hue\",\"gain\"].entries())"
+        )));
+        assert!(text.contains("const field_=field(\"tone-\"+i);"));
+        assert!(text.contains(
+            "if(field_.value===stroke.tone[i].toFixed(2))field_.value=stroke.inputs[i_];"
+        ));
+        assert_eq!(
+            text.matches("Object.assign(stroke.tone,stroke.saved)")
+                .count(),
+            1
+        );
+    }
+    let linked = run(&plan, &[("a.mjs", PALETTE)]);
+    for (kind, key, value) in [
+        ("CodeCollectionMembership", "collection", "swatches"),
+        ("CodeFieldRollback", "format", ".toFixed(2)"),
+    ] {
+        assert!(linked.native_graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["type"] == kind && n["attrs"][key] == value));
+    }
+    refuse(&plan, &[("a.mjs", PALETTE), ("b.mjs", PALETTE)]);
+}
+
+#[test]
+fn infer_the_capitalization_from_the_lookup_and_the_precision_from_the_model() {
+    let variant = PALETTE
+        .replace("field(", "document.getElementById(")
+        .replace("tone-\"+i)", "tone-\"+i.toUpperCase())")
+        .replace("toFixed(2)", "toFixed(6)")
+        .replace("const i of", "const channel of")
+        .replace("+i.to", "+channel.to")
+        .replace("patch[i]", "patch[channel]");
+    let plan = format!("In matching file\n{PREVIEW}");
+    let result = change("colour.js", &variant, &plan);
+    assert!(result.contains(
+        "[\"HUE\",\"GAIN\"].map(channel=>document.getElementById(\"tone-\"+channel).value)"
+    ));
+    assert!(
+        result.contains("const field=document.getElementById(\"tone-\"+channel.toUpperCase());")
+    );
+    assert!(result.contains("stroke.tone[channel].toFixed(6)"));
+    assert!(!result.contains("swatches.includes"));
+}
+
+#[test]
+fn one_ambiguous_or_conflicting_preview_withholds_both_gesture_changes() {
+    let plan = format!("In matching file\n{DETACH}\n{PREVIEW}");
+    for altered in [
+        PALETTE.replace("let stroke", "let stroke=old"),
+        PALETTE.replace("stroke={}", "stroke={inputs:old}"),
+        PALETTE.replace("stroke={}", "stroke={...old}"),
+        PALETTE.replace("stroke={}", "stroke={__proto__:old}"),
+        PALETTE.replace("stroke={}", "stroke=previous"),
+        PALETTE.replace("stroke={}", "if(event.valid)stroke={}"),
+        PALETTE.replace("stroke.saved={...stroke.tone}", "stroke.saved=stroke.tone"),
+        PALETTE.replace("updateList()", "updateList(swatches)"),
+        PALETTE.replace("of swatches", "of entries"),
+        PALETTE.replace("swatches = []", "swatches = {}"),
+        PALETTE.replace("const patch", "const alias=stroke;\n    const patch"),
+        PALETTE.replace("const patch", "const stroke=other;\n    const patch"),
+        PALETTE.replace("const patch", "stroke['inputs']=8;\n    const patch"),
+        PALETTE.replace("if(!stroke)return;", "if(!event.ok)return;"),
+        PALETTE.replace("hue\",\"gain", "hue\",\"Hue"),
+        PALETTE.replace("hue\",\"gain", "hue\",,\"gain"),
+        PALETTE.replace("patch[i]", "patch[other]"),
+        PALETTE.replace("toFixed(2)", "toFixed(digits)"),
+        PALETTE.replace("tone-\"+i", "tone-\"+id(i)"),
+        PALETTE.replace("field(\"tone-", "missing(\"tone-"),
+        PALETTE.replace("getElementById(key)", "getElementById('fixed')"),
+        PALETTE.replace("stroke.saved);refresh", "stroke.saved);other"),
+        PALETTE.replace("if(stroke?.tone)", "if(stroke?.tone) /* keep */"),
+        PALETTE.replace("stroke.saved);refresh", "stroke.saved);report();refresh"),
+        format!("{PALETTE}board.onpointermove=fallback;\n"),
+        format!("{PALETTE}board['onpointercancel']=fallback;\n"),
+        format!("{PALETTE}board.addEventListener('pointermove', handle);\n"),
+        format!("{PALETTE}document.getElementById=other;\n"),
+        format!("{PALETTE}Object.assign=update;\n"),
+        format!("{PALETTE}const Object=other;\n"),
+        format!("{PALETTE}const undefined=4;\n"),
+        format!("{PALETTE}if(stroke)stroke.inputs=0;\n"),
+    ] {
+        refuse(&plan, &[("a.mjs", &altered)]);
+    }
+    for request in [
+        plan.replace("stroke.inputs", "stroke.saved"),
+        plan.replace("stroke.inputs", "stroke.toString"),
+        plan.replace("stroke.inputs", "stroke.tone"),
+        plan.replace("stroke.inputs", "other.inputs"),
+        plan.replace("stroke.inputs", "stroke.extra.inputs"),
+        format!("{plan} because `split\u{2028}line`"),
+    ] {
+        refuse(&request, &[("a.mjs", PALETTE)]);
+    }
+    let complete = change("a.mjs", PALETTE, &plan);
+    for partial in [
+        complete.replace("inputs??=", "inputs="),
+        complete.replace("===stroke.tone[i]", "===old[i]"),
+        complete.replace("!swatches.includes", "swatches.includes"),
+        complete
+            .lines()
+            .filter(|line| !line.contains("inputs??="))
+            .collect::<Vec<_>>()
+            .join("\n"),
+    ] {
+        refuse(&plan, &[("a.mjs", &partial)]);
+    }
+}

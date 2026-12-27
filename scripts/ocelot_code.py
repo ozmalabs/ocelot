@@ -332,6 +332,14 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     Inferred {rule['name']} in the example  {rule['expression']}  "
                           f"[checks passed {rule['checks']}]", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeCollectionMembership":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Check {rule['selection']} by identity in {rule['collection']} "
+                          f"when {rule['function']} starts", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeFieldRollback":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Restore {rule['keys']} from {rule['storage']} only while the fields "
+                          f"match {rule['selection']} formatted with {rule['format']}", file=sys.stderr)
     for node in nodes.values():
         if node["type"] == "CodeReschedule":
             attrs = node["attrs"]
