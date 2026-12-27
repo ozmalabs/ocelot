@@ -330,3 +330,38 @@ def test_removing_one_studio_effect_or_changing_an_sdk_expectation_is_detected()
         if name != "proposal":
             assert outcome["passed"] == 7
             assert outcome["failed"] == sdk["results"]["generated"]["rejected"]
+
+
+def test_sibling_alignment_mutation_is_one_shared_formula_with_two_rebindings():
+    from evaluation.repository_coding.transfer import alignment as a
+
+    root = followup.PRIOR.parent
+    data = json.loads((root / "alignment.json").read_bytes())
+    builds = json.loads((root / "holdout/submissions.json").read_bytes())["editors"]
+    assert data["engine_sha256"] == builds["current"]["binary_sha256"]
+    assert data["source"] == list(a.SDK) and data["target"] == list(a.OZAGIA)
+    assert data["lesson_sha256"] == sha(a.LESSON.encode())
+    assert data["request_sha256"] == sha(a.REQUEST.encode())
+    assert data["source_checks_sha256"] == sha(a.suite(a.PUBLIC, a.SDK))
+    assert data["public_sha256"] == sha(a.suite(a.PUBLIC, a.OZAGIA))
+    assert data["independent_sha256"] == sha(a.suite(a.INDEPENDENT, a.OZAGIA))
+    counts = data["inventory"]
+    assert {project: r["commit"] for project, r in counts.items()} == a.TIPS
+    assert [sum(r[key] for r in counts.values()) for key in
+            ("python", "parse_errors", "functions", "simple_returns", "operator_only", "small_constants", "plain")
+            ] == [2049, 0, 28159, 1919, 13, 10, 2]
+    assert {project for project, r in counts.items() if r["plain"]} == {"ozma-sdk", "ozagia"}
+    assert data["verified"] == {"status": "improved", "fixed": [a.METHODS[0]], "preserved": 2}
+    assert data["initial_bytes"] < data["saved_bytes"]
+    assert set(data["cases"]) == {"shared", "renamed"}
+    patches = set()
+    for runs in data["cases"].values():
+        before, after = runs["ordinary"], runs["selected"]
+        assert before["status"] == "needs_clarification" and before["prior_records"] == 0
+        assert before["corpus_sha256"] == after["corpus_sha256"]
+        assert after["prior_records"] == 1 and after["status"] == "proposed"
+        assert after["public_checks"] == "improved_twice" and after["identical"]
+        assert after["verification"] == {"status": "improved", "fixed": [a.HELD[0]], "preserved": 1}
+        assert after["trials"] == 2 < before["trials"]
+        patches.add(after["patch_sha256"])
+    assert len(patches) == 2

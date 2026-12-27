@@ -239,6 +239,24 @@ editors. It requires the corresponding graded submissions and tests
 ordinary inputs separately from a malformed iterator. These new checks
 were written after the submissions. They do not affect the grade.
 
+## Reuse a verified expression across two local histories
+
+The [alignment experiment](alignment.py) expects all five sibling histories
+at the commits listed in `TIPS`. It scans Python syntax on the selected paths
+and runs only the SDK and Ozagia disk modules with a controlled rounding
+error. It needs the built coding editor and a current native Python extension.
+The lesson contains the full intended correction. The target tests compare
+ordinary search with explicit use of a separately verified saved request.
+
+```bash
+python -m evaluation.repository_coding.transfer.alignment \
+    --siblings "$siblings" --output "$out/alignment.json"
+```
+
+The [observations](../../reports/ocelot_transfer_20261227/alignment.json)
+include checkpoint size, trial counts, independent checks, the file
+inventory and the source of each task. The original files already work.
+
 ## Remove the temporary builds
 
 After the comparisons, release the temporary worktrees. The private

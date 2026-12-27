@@ -431,3 +431,60 @@ the camera was restored before the next paint. A successful keyboard
 action then created one scene and cleared the input. A duplicate click
 left one scene. No test triggered a download. These extra controls are
 separate from the upstream two-layout workflow.
+
+## Where a saved expression helps
+
+The [alignment experiment](../evaluation/repository_coding/transfer/alignment.py)
+places a known error in two different copies of a helper that already
+works in the SDK and Ozagia. Nothing was changed in either checkout.
+Each trial uses just the Python module, read from its pinned commit
+with its original relative path. This removes the need for file discovery.
+One instructor supplies the whole correction to the SDK copy in 89 bytes,
+then checks one failing and two passing examples. A fresh session grew
+from 1,195 to 5,162 bytes after the request, proposal and verification.
+This includes evidence and bookkeeping as well as the expression.
+
+Ocelot reopens that checkpoint for each Ozagia trial. The same 59-byte
+request and three examples are supplied with or without the ID of the
+verified request. The second pair also renames both parameters. **These
+are two variations of one shared formula.** The [results](../evaluation/reports/ocelot_transfer_20261227/alignment.json)
+matched on two runs.
+
+| Target | Without a selected example | With the verified example | Additional check |
+| --- | --- | --- | --- |
+| Shared helper | Withheld after 11 trials | Exact restoration in 2 trials | 130/130 |
+| Renamed parameters | Withheld after 11 trials | Exact restoration in 2 trials | 130/130 |
+
+For each permitted alignment the new check verifies divisibility and
+the interval from the requested size up to the next block. It includes
+sizes above the exact integer range of a double. A separate previously
+passing boundary also had to survive. These measurements concern an
+injected error on a known pair. They do not establish autonomous recall,
+performance on new tickets or the human cost of supplying examples.
+
+### A check on how often the expression shape occurs
+
+A Python syntax scan of the five remote tips counted ordinary function
+definitions, including methods and nested definitions. It excluded paths
+matching the [published filter](../evaluation/repository_coding/transfer/alignment.py)
+including fixtures, test, benchmark, example, vendor and sensitive paths.
+No module was executed during this scan. The tips are in the record.
+Ozma used `origin/main` at `c10d1d44`. The divergent local branch and its
+uncommitted lockfile stayed untouched.
+
+| Project | Python files | Definitions | Simple returns | Operators and parameters only | Small constants | Plain |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| OzmaOS | 95 | 614 | 52 | 1 | 0 | 0 |
+| SDK | 352 | 2,767 | 208 | 2 | 2 | 1 |
+| Ozma | 626 | 8,506 | 335 | 5 | 4 | 0 |
+| Studio | 16 | 107 | 5 | 0 | 0 | 0 |
+| Ozagia | 960 | 16,165 | 1,319 | 5 | 4 | 1 |
+| Total | 2,049 | 28,159 | 1,919 | 13 | 10 | 2 |
+
+The columns narrow from a single return with one to six simple parameters
+and an optional docstring, to permitted operators or names using all the
+parameters, to a limited set of literals. The last column also removes
+docstrings and parameter annotations. This is a rough count of possible
+shapes before matching a verified source or observing a failure. It does
+not estimate how many actual changes are repairable. The two plain
+definitions are copies of the alignment helper.
