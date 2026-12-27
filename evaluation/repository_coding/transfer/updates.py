@@ -19,13 +19,18 @@ RANGES = {
     "ozma-sdk": (seal.SIBLINGS["ozma-sdk"][1], "1b7fbe3f85a761b1271b1e9d7bedf9be6e263891", 41),
     "ozmastudio": (seal.SIBLINGS["ozmastudio"][1], "d95aa38a6561f064ea1bacdba1b0de3108298541", 10),
 }
+THIRD_REVISION = "1bf45bf5422f27e6dd9ebf1d85bfb59b75e3867a"
+THIRD = {
+    "ozma-sdk": (RANGES["ozma-sdk"][1], "7421a91009919c402499ba5795c61c3f0daaf3fb", 40),
+    "ozmastudio": (RANGES["ozmastudio"][1], "ad76155ce4cff44302fac5e2946ccce6b2e59b67", 1),
+}
 
 
-def history(root):
-    for project, (start, tip, _) in RANGES.items():
+def history(root, ranges=RANGES):
+    for project, (start, tip, _) in ranges.items():
         merges = git(root / project, "rev-list", "--merges", start + ".." + tip)
         require(not merges.strip(), "expected linear history")
-    return list(seal.sibling_rows(root, RANGES))
+    return list(seal.sibling_rows(root, ranges))
 
 
 def subject(repo, revision):
@@ -57,8 +62,8 @@ def first_answer(root, row, editor):
     return meta, attempt["answer"]
 
 
-def collect(root, editor, output):
-    rows = history(root)
+def collect(root, editor, output, ranges=RANGES):
+    rows = history(root, ranges)
     folder = output.with_suffix(".private")
     require(not output.exists(), "use a new output file")
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -77,10 +82,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--siblings", type=Path, required=True)
     parser.add_argument("--editor", type=Path, required=True,
-                        help=f"trusted local build of runners/coding at {REVISION[:8]}")
+                        help=f"trusted local build at {REVISION[:8]} or {THIRD_REVISION[:8]} for --third")
+    parser.add_argument("--third", action="store_true", help="use the next 41 first-parent changes")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    print(collect(args.siblings, args.editor.resolve(strict=True), args.output))
+    print(collect(args.siblings, args.editor.resolve(strict=True), args.output, THIRD if args.third else RANGES))
 
 
 if __name__ == "__main__":
