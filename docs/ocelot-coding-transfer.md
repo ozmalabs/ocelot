@@ -635,3 +635,35 @@ Both passed the 130 boundary cases and preserved the other method. The
 two interfaces express the same three examples on one shared helper.
 This checks package loading and selected reuse after a restart. It adds
 no independent ticket successes. [Reproduce the package replay](../evaluation/repository_coding/transfer/README.md#repeat-with-the-normal-package-imports).
+
+## Can a developer describe just the additions?
+
+The [SDK example](../evaluation/repository_coding/transfer/sdk-overhead-blocks.json)
+at `04dc416f` reconstructs a recent production change. On the 623 eligible
+files of `bc761cd5`, the subject of the change alone gave no patch. Three
+statement examples, 949 UTF-8 bytes after serialization, reproduced the
+Python source of `683c76ad`. The new upstream test passed and the five
+controls tried in preflight stayed green. The examples repeated an entire
+service calculation and the tuple argument layout. This is expensive for
+a developer to supply and sensitive to unrelated changes.
+
+1. Pin the [shorter plan](../evaluation/repository_coding/transfer/sdk-overhead.json)
+   first. It uses 293 bytes, including the two function names. It gives
+   the new field, call, term, limits and insertion points. This plan
+   currently stops at the first unsupported operation.
+2. Add general Python insertions to the Rust editor. Select a plain string
+   in a sequence, a standalone call or one term of an addition. Use the
+   same structural matching and identifier bindings in the original and
+   final source. Require a unique anchor and a second run with no edits.
+   Exercise changes of names, layout, unrelated terms, nested scopes,
+   existing additions and conflicts outside the SDK.
+3. Compare both plans on the original SDK source. Replay the shorter
+   request on renamed variables and a changed surrounding calculation.
+   Check each of the three additions independently by withdrawing just
+   that addition. Include the upstream test, existing routing controls
+   and separate boundary observations. Report exact matches, preserved
+   behavior and any refusals.
+4. Rerun the coding suites and update the instructions. This is a known
+   production change. The SDK test and documentation changes are outside
+   the requested Python edit. Reduced input size alone does not establish
+   a reduction in developer effort.

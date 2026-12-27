@@ -1,0 +1,38 @@
+{
+  "lessons": {
+    "offer_fields": {
+      "language": "python",
+      "before": "_fields(row, required, (\"hops\",),)",
+      "after": "_fields(\n    row,\n    required,\n    (\"hops\", \"overhead_ms\"),\n)",
+      "vary": [
+        "row"
+      ],
+      "carry": {
+        "required": "tuple"
+      }
+    },
+    "bound": {
+      "language": "python",
+      "before": "_n(row[\"tokens_s\"], MAX, 1)",
+      "after": "_n(row[\"tokens_s\"], MAX, 1)\n_n(row.get('overhead_ms', 0), 3600000)",
+      "inputs": {
+        "row": "offer_fields.row"
+      }
+    },
+    "total": {
+      "language": "python",
+      "before": "service = (\n    row[\"switch_ms\"]\n    + row[\"ttft_ms\"]\n    + (1000 * work[\"output\"] + row[\"tokens_s\"] - 1) // row[\"tokens_s\"]\n)",
+      "after": "service = (\n    row[\"switch_ms\"]\n    + row[\"ttft_ms\"]\n    + row.get('overhead_ms', 0)\n    + (1000 * work[\"output\"] + row[\"tokens_s\"] - 1) // row[\"tokens_s\"]\n)",
+      "vary": [
+        "row",
+        "work"
+      ]
+    }
+  },
+  "steps": [
+    "In file declaring materialize and _rank.",
+    "Apply offer_fields in materialize.",
+    "Apply bound in materialize.",
+    "Apply total in _rank."
+  ]
+}
