@@ -465,3 +465,23 @@ applied diff and reference bytes in temporary storage. Compare the
 `result`, input and suite hashes with the [record](../../reports/ocelot_transfer_20261227/modules.json).
 The timing rows, interpreter and executable digest depend on the build
 and machine. The named trace may finish on other hardware.
+
+## Original Ozagia pytest file
+
+The [portfolio replay](pytest_portfolio.py) uses the same extension,
+trusted inputs and local history as the earlier Ozagia comparison. It
+also needs pytest and its standard Python dependencies. Use the CLI
+environment described in the [guide](../../../docs/ocelot-coding-ability.md#run-a-pytest-file).
+
+```bash
+out=$(mktemp -d)
+PYTHONPATH="$PWD:$PWD/runners/dsl/python" \
+  python -m evaluation.repository_coding.transfer.pytest_portfolio \
+    --ozagia ../ozagia --output "$out/pytest-portfolio.json"
+```
+
+The driver starts a new process for each review, using the same
+checkpoint. Compare the [archived result](../../reports/ocelot_transfer_20261227/pytest-portfolio.json)
+on production and patch digests, executed trials and verification
+outcomes. Changing pytest or the installed support files changes the
+suite digest. No sibling code is stored in the report.

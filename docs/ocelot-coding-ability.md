@@ -853,6 +853,49 @@ the test modules and both JSON responses.
   covers CPython 3.14. On older systems without `sys.monitoring` the
   fallback tracer can exceed the four-second CPU budget.
 
+### Run a pytest file
+
+From the Ocelot root, inspect the Ozagia file and the committed sources
+first. This command runs trusted local code. It takes the subject and
+one file with 15 tests. It needs no wrapper around `tmp_path`,
+`capsys` or `monkeypatch`.
+
+```bash
+(
+  set -eu
+  folder=$(mktemp -d)
+  trap 'rm -rf -- "$folder"' EXIT
+  git -C ../ozagia show 65b8a906:tests/test_portfolio.py > "$folder/test_portfolio.py"
+  python scripts/ocelot_code.py --root ../ozagia --revision 9a9508e7 \
+    --ticket "$(git -C ../ozagia log -1 --format=%s 65b8a906)" \
+    --repair --python-root src --repair-pytest "$folder/test_portfolio.py" --explain
+)
+```
+
+Expect a change to the edge filter in `_cycles`, one original
+failure and two successful runs of the chosen edit. To review a saved
+proposal, use `--verify-pytest FILE.py` in the [preceding workflow](#run-the-tests-in-supplied-files).
+Both file flags are repeatable. For Python use
+`domains.repository_pytest.pytest_checks` and `verify_proposal` with
+`pytest_files=`.
+
+* Use the same Linux and Bubblewrap environment as for named tests.
+  This mode also needs a compatible local installation of pytest in the
+  Python environment running the CLI. The [measured run](ocelot-sibling-repairs.md#ozagia-portfolio-result)
+  used pytest 9.0.2 with CPython 3.14.10. The guest receives the Python
+  sources of pytest, pluggy, iniconfig, packaging and Pygments.
+  The observer includes those bytes in the suite identity and does
+  not install packages or mount the host's site directory.
+* Files use their basenames. Keep them distinct from existing top-level
+  modules. Project configuration, automatic plugin loading and
+  `conftest.py` are disabled. Put any extra fixtures in the selected
+  files. Project dependencies outside the staged sources and standard
+  library can prevent collection.
+* Supply 1–128 cases in total after parametrization. A skipped or
+  expected failure, a fixture error or a change to the collected cases
+  prevents a successful observation. Only a failure during a test call
+  can serve as a reproducer.
+
 ### Describe just the additions
 
 For a change to a Python sequence, suite or sum, name a function and a

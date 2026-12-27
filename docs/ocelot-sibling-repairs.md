@@ -98,3 +98,28 @@ checks separate from search.
   renamed or perturbed control and keep a case where the operation
   should be withheld. Count any later repairs separately. Do not
   change the scores of the earlier comparisons.
+
+## Ozagia portfolio result
+
+With the [original pytest file](ocelot-coding-ability.md#run-a-pytest-file),
+the editor from `5c54029b` reproduced the same exact change as the
+[earlier three examples](ocelot-coding-transfer.md#results-with-no-supplied-questions).
+The subject alone still required clarification. The test file supplies
+a full problem statement in executable form, including a distinguishing
+case that the earlier editor needed to ask about.
+
+| Run on 1,311 eligible parent files | Pass | Fail |
+| --- | ---: | ---: |
+| Original implementation | 14 | 1 |
+| Candidate checking the edge kind | 15 | 0 |
+| Competing change | 13 | 2 |
+| Repeat of the first candidate | 15 | 0 |
+| Review after restart | 15 | 0 |
+
+The [record](../evaluation/reports/ocelot_transfer_20261227/pytest-portfolio.json)
+binds the reviewed source, suite and patch hashes. The [driver](../evaluation/repository_coding/transfer/pytest_portfolio.py)
+also loaded the saved proposal for a separate review on two older
+graph checks. The 64 edge combinations caught the original fault and
+passed with the change. A disconnected graph still passed. Both
+checks had been used in earlier development. Neither took part in
+this search. No claim is made about new tasks from this example.
