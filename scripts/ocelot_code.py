@@ -403,6 +403,28 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     Restore {rule['keys']} from {rule['storage']} only while the fields "
                           f"match {rule['selection']} formatted with {rule['format']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeMethodExtraction":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Move statements from {rule['first']} into {rule['worker']} "
+                          f"and pass {rule['arguments'] or 'only self'}", file=sys.stderr)
+                    if rule["repeat"]:
+                        print(f"     Repeat the guarded lookup for {rule['repeat']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeStateTransition":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Match {rule['expected']} to {rule['version']} and reuse "
+                          f"{rule['writer']}({rule['arguments']})", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeParallelIndex":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Build {rule['index']} with {rule['projector']} using "
+                          f"{rule['key']} {rule['iteration']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeOrderedLookup":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Pair {rule['record']} with entries of {rule['index']} in the order of "
+                          f"{rule['original']} before calling {rule['callee']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeCallChoice":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Keep the call for {rule['assigned']} when {rule['guard']} is truthy "
+                          f"and otherwise use {rule['fallback']}", file=sys.stderr)
     for node in nodes.values():
         if node["type"] == "CodeReschedule":
             attrs = node["attrs"]

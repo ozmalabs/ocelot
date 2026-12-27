@@ -30,16 +30,17 @@ def plan_text(plan: dict) -> str:
         body = body.replace("`", r"\u0060")
         lines.append(f"Teach {name} block `{body}`.")
     for step in steps:
-        if isinstance(step, dict) and set(step) == {"regression", "in", "using"}:
-            name, owner = step["regression"], step["in"]
+        if isinstance(step, dict) and set(step) in ({"regression", "in", "using"}, {"transition", "in", "using"}):
+            kind = "regression" if "regression" in step else "transition"
+            name, owner = step[kind], step["in"]
             if not all(isinstance(k, str) and k.isidentifier() for k in (name, owner)):
-                raise ValueError("provide a test name and TestCase class")
+                raise ValueError(f"provide a {kind} method and class name")
             body = json.dumps(step["using"], allow_nan=False, separators=(",", ":"), sort_keys=True)
-            lines.append(f"Add regression {name} in {owner} using `" + body.replace("`", r"\u0060") + "`.")
+            lines.append(f"Add {kind} {name} in {owner} using `" + body.replace("`", r"\u0060") + "`.")
         elif isinstance(step, str) and step.strip() and len(step.splitlines()) == 1 and step == step.strip():
             lines.append(step)
         else:
-            raise ValueError("provide a single-line step or a regression scenario")
+            raise ValueError("provide a single-line step, regression or transition")
     return "\n".join(lines)
 
 

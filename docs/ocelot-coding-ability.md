@@ -17,6 +17,13 @@ It reproduced two consecutive edits to one OzmaOS validator. A third
 change to the same file [needed a clarification](ocelot-linked-fields.md)
 before Ocelot could match the production code.
 
+For a change that adds a method, try the [SDK history
+example](ocelot-method-extraction.md#try-the-compact-plan). The editor
+shares a checked write path between two methods and adapts an existing
+lookup to another field. A 575-byte plan matched the production file
+and passed 11 checks. Two incomplete variants passed the upstream
+pair but failed separate checks. The instructor had inspected the patch.
+
 On [51 more SDK and Studio subjects](ocelot-fresh-siblings.md), all
 needed clarification. Where the input contained a changed production
 file, it appeared among the first ten leads in 18 of 26 cases. After
@@ -958,6 +965,20 @@ both candidate runs.
   should vary by identity and be a positive integer. Review the
   proposed relationship before answering. The [worked clarification](ocelot-linked-fields.md#repeat-the-example)
   uses one 54-byte answer to bind two inputs to six destinations.
+
+### Extract a method and share a write path
+
+Use `Extract tail at total as _price in Packing.ship.` to move a suffix
+of an ordinary Python method behind a helper. The editor calculates
+which values the helper needs. It checks the call and interface again
+after all later instructions. A plan can also add a versioned state
+transition through an existing reader and shared writer.
+
+[Run the complete example](ocelot-method-extraction.md#try-the-compact-plan)
+with [the short plan](../evaluation/repository_coding/transfer/sdk-history-compact.json).
+The [operation guide](ocelot-method-extraction.md#how-to-adapt-the-instructions)
+explains how to project an extra index, follow an existing key order,
+choose a fallback and specify how each writer input changes.
 
 ### Describe just the additions
 

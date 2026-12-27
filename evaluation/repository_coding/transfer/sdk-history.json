@@ -1,0 +1,40 @@
+{
+  "lessons": {
+    "index_facts": {
+      "language": "python",
+      "before": "result = engine.evaluate(graph)",
+      "after": "facts = {n['id']: digest(n) for n in graph['nodes']}\nresult = engine.evaluate(graph)"
+    },
+    "use_facts": {
+      "language": "python",
+      "before": "findings.append({**ref, 'id': digest(ref)})",
+      "after": "findings.append({**ref, 'id': digest([ref, [facts[x] for x in finding['premises']]])})"
+    },
+    "select_input": {
+      "language": "python",
+      "before": "inputs = regular",
+      "after": "inputs = (regular if key else\n          append('ocelot-unavailable/1', {'status': status}, [head]))",
+      "carry": {"regular": "call"}
+    }
+  },
+  "steps": [
+    "In file declaring assess and request.",
+    "Apply index_facts in assess.",
+    "Apply use_facts in assess.",
+    "Extract tail at previous as _record taking prior,key,graph,result repeating head with status assessed in History.run.",
+    "Apply select_input in _record.",
+    "Expose status as status after superseded in _record.",
+    {
+      "transition": "invalidate",
+      "in": "History",
+      "using": {
+        "from": "run",
+        "keep": ["graph"],
+        "clear": ["key"],
+        "empty": {"result": "findings"},
+        "error": "stale investigation or empty status",
+        "doc": "Keep the last projection for rediscovery, retiring all active findings."
+      }
+    }
+  ]
+}

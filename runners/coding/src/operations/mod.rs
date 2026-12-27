@@ -1,4 +1,5 @@
 mod blocks;
+mod choice;
 pub(crate) use blocks::binds as binds_name;
 mod counters;
 mod examples;
@@ -7,13 +8,14 @@ mod fit;
 pub(crate) use fit::{check_return, plan as fit_from_examples};
 mod guards;
 mod html;
+mod indexes;
 mod insert;
 mod javascript;
 mod lifetime;
 mod lists;
 mod location;
 pub(crate) use blocks::requested_identifiers;
-pub(crate) use location::{declares, Catalog};
+pub(crate) use location::{declares, Catalog, Extracted};
 mod methods;
 mod optional;
 mod parameters;
@@ -23,6 +25,8 @@ mod regression;
 mod report;
 mod requirements;
 mod rust;
+mod tail;
+mod transition;
 mod view;
 use crate::{
     evidence::Evidence,
@@ -37,7 +41,9 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
         | ["end", _, "outside", ..]
         | ["restore", "preview", "fields", ..] => return Some(Language::JavaScript),
         ["label", "button", ..] | ["change", "text", ..] => return Some(Language::Html),
-        ["add", "keyword" | "regression", ..] | ["insert", ..] => return Some(Language::Python),
+        ["add", "keyword" | "regression" | "transition", ..] | ["insert", ..] => {
+            return Some(Language::Python)
+        }
         ["add", "parameter", ..] => return Some(Language::JavaScript),
         ["in", "workflow", "named", _] => return Some(Language::Yaml),
         _ => {}
@@ -46,7 +52,7 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
         Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
         Some(
             "defer" | "expand" | "fit" | "expose" | "require" | "let" | "extend" | "share" | "show"
-            | "keep" | "extract" | "close" | "split" | "import",
+            | "keep" | "extract" | "close" | "split" | "import" | "index" | "pair" | "choose",
         ) => Language::Python,
         Some("watch" | "run") => Language::Yaml,
         Some("limit") => Language::Requirements,
@@ -81,6 +87,15 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["index", name, "like", original, "using", projector, "in", owner] => {
+            indexes::add(src, graph, name, original, projector, owner)
+        }
+        ["pair", record, "with", name, "via", original, "in", owner] => {
+            indexes::pair(src, graph, record, name, original, owner)
+        }
+        ["choose", assigned, "by", guard, "else", fallback, "in", owner] => {
+            choice::add(src, graph, assigned, guard, fallback, owner)
+        }
         ["change", "text", "of", id, "from", old, "to", new] => {
             html::text(src, graph, id, old, new)
         }
@@ -257,6 +272,12 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         }
         ["extract", "check", callee, "tagged", message, "as", helper, "in", owner] => {
             refactor::lift(src, graph, callee, message, helper, owner)
+        }
+        ["extract", "tail", "at", first, "as", worker, options @ .., "in", owner] => {
+            tail::extract(src, graph, owner, first, worker, options)
+        }
+        ["add", "transition", name, "in", class, "using", spec] => {
+            transition::add(src, graph, class, name, spec)
         }
         ["split", original, "as", variant, "via", worker, "switching", flag] => {
             refactor::split(src, graph, original, variant, worker, flag)
