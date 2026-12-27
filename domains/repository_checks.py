@@ -74,9 +74,14 @@ class Observer:
             snapshot = sha(revision["updated"].encode())
             if snapshot != revision["after"] or sha(self._sources[path].encode()) != revision["before"]:
                 raise ValueError("incorrect source revision")
-        result = self.run(revision)
+        result = self.observe(probe, revision)
         return {**result, "token": probe["token"], "suite_sha256": self.suite_sha256,
                 "snapshot_sha256": snapshot}
+
+    def observe(self, probe, revision):
+        if "only" in probe:
+            raise ValueError("observer does not support selective execution")
+        return self.run(revision)
 
 
 def _test_files(sources, names, files):
@@ -105,7 +110,11 @@ def _test_files(sources, names, files):
 
 
 class UnittestChecks(Observer):
-    def __init__(self, sources, names, folder, *, test_files=()):
+    def __init__(self, sources, names, folder, *, test_files=(), controls=()):
+        self.screen = list(names) if controls else []
+        if controls and not self.screen:
+            raise ValueError("controls need at least one initial method")
+        names = [*names, *controls]
         if not 1 <= len(names) <= 128 or len(set(names)) != len(names):
             raise ValueError("supply 1–128 distinct unittest method IDs")
         added = _test_files(sources, names, test_files)
@@ -144,14 +153,27 @@ class UnittestChecks(Observer):
     def run(self, revision):
         return self.measure(revision, trace=revision is None)
 
-    def measure(self, revision=None, *, trace=False):
+    def observe(self, probe, revision):
+        if "only" not in probe and probe.get("phase") != "screen":
+            return self.run(revision)
+        selected = probe.get("only")
+        if (not self.screen or probe.get("phase") != "screen" or revision is None
+                or not isinstance(selected, list) or not selected
+                or not all(isinstance(name, str) for name in selected)
+                or len(selected) != len(set(selected)) or not set(selected) < set(self.names)
+                or not set(self.screen) <= set(selected)):
+            raise ValueError("expected a permitted subset of the public checks")
+        return self.measure(revision, only=selected)
+
+    def measure(self, revision=None, *, trace=False, only=None):
         overlay = None
         if revision is not None:
             file = self.folder / "overlay.py"
             file.write_bytes(revision["updated"].encode())
             overlay = file, revision["path"]
+        names = self.names if only is None else [name for name in self.names if name in only]
         command = [*isolated(self.root, overlay), "--ro-bind", str(self.runner), "/check.py",
-                   "/usr/bin/python3", "-IBS", "/check.py", "trace" if trace else "run", *self.names]
+                   "/usr/bin/python3", "-IBS", "/check.py", "trace" if trace else "run", *names]
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
             try:
                 result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=out, stderr=err, timeout=8)
@@ -172,10 +194,10 @@ class UnittestChecks(Observer):
 
 
 @contextmanager
-def unittest_checks(sources, methods, *, test_files=()):
+def unittest_checks(sources, methods, *, test_files=(), controls=()):
     """Materialize only the supplied Python files. Destroy them after the trial."""
     with tempfile.TemporaryDirectory(prefix="ocelot-tests-") as folder:
-        yield UnittestChecks(sources, methods, Path(folder), test_files=test_files)
+        yield UnittestChecks(sources, methods, Path(folder), test_files=test_files, controls=controls)
 
 
 def verify_proposal(world, request_id, answer, sources, methods, *, test_files=(), python_root="."):

@@ -10,6 +10,7 @@ mod mapping;
 mod member;
 mod metadata;
 mod protocol;
+mod screening;
 mod signals;
 mod suggestions;
 mod ticket;
@@ -44,6 +45,9 @@ pub struct Checks {
     pub budget: usize,
     #[serde(default)]
     pub protected: Vec<String>,
+    /// Run these methods and all known failures before spending a full check.
+    #[serde(default)]
+    pub screen: Vec<String>,
 }
 
 /// Every request describes either the original corpus or one overlay on it.
@@ -55,6 +59,8 @@ pub struct Probe<'a> {
     pub suite_sha256: &'a str,
     pub corpus_sha256: &'a str,
     pub revision: Option<&'a Revision>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub only: Option<&'a [String]>,
 }
 
 #[derive(Deserialize)]
@@ -250,18 +256,31 @@ struct Experiment<'a, F> {
 
 impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
     fn measure(&mut self, phase: &'static str, revision: Option<&Revision>) -> Result<Reading> {
+        self.execute(phase, revision, None)
+    }
+
+    fn execute(
+        &mut self,
+        phase: &'static str,
+        revision: Option<&Revision>,
+        only: Option<&[String]>,
+    ) -> Result<Reading> {
         if revision.is_some() {
+            if self.trial >= self.checks.budget {
+                return Err("repair budget exhausted before a complete observation".into());
+            }
             self.trial += 1;
         }
         let token = sha(&format!(
-            "{}:{}:{}:{}:{}:{}:{}",
+            "{}:{}:{}:{}:{}:{}:{}:{}",
             self.run_id,
             self.ctx.corpus,
             sha(self.ctx.ticket),
             self.checks.suite_sha256,
             phase,
             self.trial,
-            revision.map_or("", |r| r.after.as_str())
+            revision.map_or("", |r| r.after.as_str()),
+            sha(&serde_json::to_string(&only).map_err(|e| e.to_string())?)
         ));
         let probe = Probe {
             token,
@@ -269,6 +288,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             suite_sha256: &self.checks.suite_sha256,
             corpus_sha256: self.ctx.corpus,
             revision,
+            only,
         };
         let reading = (self.observe)(&probe)?;
         reading.validate(&probe)?;
@@ -289,6 +309,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         if parent.failed.is_empty() {
             return Err("no failing public check on this snapshot".into());
         }
+        let mut screen = screening::Screen::from_parent(self.checks, &parent, graph, goal)?;
         let mut changes = trace::derive(self.ctx, &parent, leads)?;
         ticket::constrain(self.ctx, &mut changes, graph)?;
         graph.repair_candidates(goal, &changes, Some(&parent))?;
@@ -305,6 +326,15 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                 graph.repair_reject(candidate, "invalid_syntax_or_scope")?;
                 continue;
             };
+            // With only two observations left, spend both on full checks.
+            let screened =
+                phase == "candidate" && screen.active() && self.checks.budget - self.trial >= 3;
+            if screened {
+                let reading = self.execute("screen", Some(&revision), Some(screen.methods()))?;
+                if !screen.observe(graph, candidate, &reading)? {
+                    continue;
+                }
+            }
             let reading = self.measure(phase, Some(&revision))?;
             let comparison = if reading.invalid.is_some() {
                 None
@@ -322,6 +352,9 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                 })?)
             };
             graph.repair_observation(candidate, phase, &reading, comparison.as_ref())?;
+            if screened && reading.invalid.is_none() {
+                screen.refine(graph, goal, candidate, &reading)?;
+            }
         }
     }
 }

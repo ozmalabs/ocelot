@@ -1452,3 +1452,141 @@ fn a_single_numeric_counterexample_filters_the_observed_candidates() {
         text,
     ));
 }
+
+#[test]
+fn screening_retains_new_counterexamples_and_still_requires_two_full_runs() {
+    let mut req = request(CODE, 16);
+    req.checks.as_mut().unwrap().screen = vec!["limit".into()];
+    let mut measured = vec![];
+    let answer = repair(req, |probe| {
+        let mut r = baseline(probe, 2);
+        r.passed.push("extra".into());
+        measured.push((
+            probe.phase.to_owned(),
+            probe.only.unwrap_or_default().to_vec(),
+        ));
+        if let Some(file) = probe.revision {
+            let text = file.updated.as_ref().unwrap();
+            success(&mut r);
+            if let Some(only) = probe.only {
+                r.passed.retain(|id| only.contains(id));
+            }
+            // The first plausible fix breaks a passing control. Subsequent
+            // trials must carry that example as well as the original failure.
+            if text.contains("<=") && probe.only.is_none() {
+                r.passed.retain(|id| id != "outside");
+                r.failed.push("outside".into());
+            }
+        }
+        Ok(r)
+    })
+    .unwrap();
+    assert_eq!(answer.trials, measured.len() - 1);
+    assert!(measured
+        .iter()
+        .any(|(p, ids)| p == "screen" && ids == &["limit"]));
+    assert!(measured
+        .iter()
+        .any(|(p, ids)| p == "screen" && ids == &["limit", "outside"]));
+    assert_eq!(measured.last().unwrap().0, "confirmation");
+    assert_eq!(answer.public_checks, "improved_twice");
+    assert_eq!(count(&answer, "CodeScreenObservation"), 2);
+    assert_eq!(count(&answer, "CodeRepairObservation"), 4);
+    assert_eq!(count(&answer, "CodeRepairScreen"), 1);
+    assert_eq!(
+        answer.proposal.native_graph["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|x| x["type"] == "promotes")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn a_screen_cannot_manufacture_progress_or_exceed_the_trial_budget() {
+    for mode in [
+        "unknown",
+        "duplicate",
+        "wrong_subset",
+        "empty",
+        "foreign",
+        "invalid",
+        "unstable",
+        "partial_full",
+        "missing_final",
+    ] {
+        let mut req = request(CODE, 8);
+        req.checks.as_mut().unwrap().screen = match mode {
+            "unknown" => vec!["never_authorized".into()],
+            "duplicate" => vec!["limit".into(), "limit".into()],
+            _ => vec!["limit".into()],
+        };
+        let mut calls = 0;
+        let answer = repair(req, |probe| {
+            calls += 1;
+            let mut r = baseline(probe, 2);
+            if probe.revision.is_none() {
+                return Ok(r);
+            }
+            if probe.phase == "screen" {
+                r.passed = vec!["limit".into()];
+                r.failed.clear();
+                match mode {
+                    "wrong_subset" => r.passed = vec!["outside".into()],
+                    "empty" => r.passed.clear(),
+                    "foreign" => r.passed.push("surprise".into()),
+                    "invalid" => {
+                        r.invalid = Some("no response".into());
+                        r.passed.clear();
+                    }
+                    _ => {}
+                }
+            } else if mode == "partial_full"
+                || mode == "missing_final" && probe.phase == "confirmation"
+            {
+                r.passed = vec!["limit".into()];
+                r.failed.clear();
+            } else if mode != "unstable" && mode != "invalid" {
+                success(&mut r);
+            }
+            Ok(r)
+        })
+        .unwrap();
+        refused(&answer);
+        assert_eq!(answer.trials, calls - 1, "{mode}");
+        assert!(answer.trials <= 8);
+        if matches!(mode, "unknown" | "duplicate") {
+            assert_eq!(calls, 1);
+        }
+        if mode == "unstable" {
+            assert!(refused(&answer).contains("instability"));
+        }
+    }
+}
+
+#[test]
+fn a_small_budget_is_still_enough_for_two_complete_successes() {
+    for budget in 2..9 {
+        let mut req = request(CODE, budget);
+        req.checks.as_mut().unwrap().screen = vec!["inside".into()];
+        let mut full = 0;
+        let answer = repair(req, |p| {
+            let mut r = baseline(p, 2);
+            if let Some(methods) = p.only {
+                assert_eq!(methods, ["inside", "limit"]);
+                success(&mut r);
+                r.passed.retain(|id| methods.contains(id));
+            } else if p.revision.is_some() {
+                full += 1;
+                success(&mut r);
+            }
+            Ok(r)
+        })
+        .unwrap();
+        assert_eq!(full, 2);
+        assert_eq!(answer.public_checks, "improved_twice");
+        assert_eq!(answer.trials, budget.min(3));
+    }
+}

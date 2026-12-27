@@ -145,7 +145,8 @@ def _repair(args, sources, agent=None):
         return run()
     from domains.repository_checks import unittest_checks
 
-    with unittest_checks(sources, args.repair_test, test_files=args.repair_test_file) as checks:
+    with unittest_checks(sources, args.repair_test, test_files=args.repair_test_file,
+                         controls=args.repair_control) as checks:
         return run(checks=checks, budget=args.trial_budget or 32)
 
 
@@ -230,7 +231,7 @@ def _explain_repair(nodes, edges, goal):
         print(f"    Withheld {count}  {reason.replace('_', ' ')}", file=sys.stderr)
     # Receipt nodes are inserted in execution order. A challenge can run
     # between a successful trial and confirmation of that same candidate.
-    owners = {r: c for c in candidates for r in edges[c, "measured_by"]}
+    owners = {r: c for c in candidates for kind in ("screened_by", "measured_by") for r in edges[c, kind]}
     for receipt in sorted(owners, key=int):
         change = nodes[owners[receipt]]["attrs"]
         evidence = nodes[receipt]["attrs"]
@@ -243,6 +244,8 @@ def _explain_repair(nodes, edges, goal):
             print(f"      Replacement  {change['replacement']!r}", file=sys.stderr)
         for check in edges[receipt, "regresses"]:
             print(f"      Regressed  {nodes[check]['attrs']['name']}", file=sys.stderr)
+        for check in edges[receipt, "promotes"]:
+            print(f"      Include in later screens  {nodes[check]['attrs']['name']}", file=sys.stderr)
 
 
 def explain(graph):
@@ -305,6 +308,8 @@ def main(argv=None):
     parser.add_argument("--detail", help="add evidence to a saved unanswered ticket with --repair --clarify")
     parser.add_argument("--repair-test", action="append", metavar="MODULE.CLASS.METHOD",
                         help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
+    parser.add_argument("--repair-control", action="append", default=[], metavar="MODULE.CLASS.METHOD",
+                        help="include this trusted control in full checks and promote failures (repeatable)")
     parser.add_argument("--repair-test-file", type=Path, action="append", default=[], metavar="PATH",
                         help="add a trusted .py module for selected tests outside the Git snapshot (repeatable)")
     parser.add_argument("--trial-budget", type=int, help="maximum candidate checks, including confirmation (2–256)")
@@ -334,6 +339,8 @@ def main(argv=None):
         parser.error("test execution needs --repair")
     if args.repair_test_file and not args.repair_test:
         parser.error("--repair-test-file needs at least one --repair-test")
+    if args.repair_control and not args.repair_test:
+        parser.error("--repair-control needs at least one --repair-test")
     if args.trial_budget is not None and (not args.repair_test or not 2 <= args.trial_budget <= 256):
         parser.error("--trial-budget needs --repair-test and a value from 2 to 256")
     if (args.prepare or args.apply) and (search or session):

@@ -76,6 +76,8 @@ def _repair(engine, ticket, sources, *, checks, budget, timeout):
     if checks is not None:
         request["checks"] = {"suite_sha256": checks.suite_sha256, "budget": budget,
                              "protected": list(checks.protected)}
+        if getattr(checks, "screen", None):
+            request["checks"]["screen"] = list(checks.screen)
     if not engine.is_file():
         raise FileNotFoundError("build runners/coding before requesting a repair")
     with tempfile.TemporaryFile() as errors, subprocess.Popen(

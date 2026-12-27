@@ -8,6 +8,8 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+mod screening;
+
 impl Evidence {
     fn repair_attr(&mut self, id: NodeID, name: &str) -> Result<&str> {
         let key = self.symbols.intern(name);
@@ -424,7 +426,7 @@ impl Evidence {
         for node in self.related(goal, "considers") {
             let trials = self.related(node, "measured_by");
             remaining = remaining
-                .checked_sub(trials.len())
+                .checked_sub(trials.len() + self.related(node, "screened_by").len())
                 .ok_or("trial budget exceeded")?;
             if !self.related(node, "rejected_by").is_empty() {
                 if trials.len() == 2 {
