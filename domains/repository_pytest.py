@@ -49,14 +49,14 @@ def framework():
 class PytestChecks(SuiteChecks):
     framework = "pytest"
 
-    def __init__(self, sources, added, folder, *, runtime, python_root="."):
+    def __init__(self, sources, added, folder, *, runtime, python_root=".", records=False):
         local = python_view(sources, python_root)
         if "conftest.py" in added:
             raise ValueError("supply explicit pytest tests without conftest hooks")
         roots = {path.split("/", 1)[0].removesuffix(".py") for path in (*local, *added)}
         if roots.intersection(path.split("/", 1)[0].removesuffix(".py") for path in runtime):
             raise ValueError("a supplied file would shadow the pytest runtime")
-        super().__init__(sources, added, folder, python_root=python_root)
+        super().__init__(sources, added, folder, python_root=python_root, records=records)
         self.entry = folder / "observe.py"
         self.entry.write_bytes(ENTRY.read_bytes())
         self.framework_dir = folder / "framework"
@@ -80,7 +80,7 @@ class PytestChecks(SuiteChecks):
         return file
 
 
-def pytest_checks(sources, files, *, python_root="."):
+def pytest_checks(sources, files, *, python_root=".", records=False):
     """Explicit trusted pytest files. Collect and execute only on a native probe."""
     added = _test_files(python_view(sources, python_root), None, files)
-    return _pinned_suite(sources, added, python_root=python_root, runtime=framework())
+    return _pinned_suite(sources, added, python_root=python_root, runtime=framework(), records=records)

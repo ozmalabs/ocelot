@@ -179,7 +179,8 @@ def _repair(args, sources, agent=None):
         else:
             from domains.repository_checks import suite_checks as observe
 
-        with observe(sources, args.repair_suite or args.repair_pytest, python_root=args.python_root or ".") as checks:
+        with observe(sources, args.repair_suite or args.repair_pytest, python_root=args.python_root or ".",
+                     records=args.repair_records) as checks:
             return run(checks=checks, budget=args.trial_budget or 32)
     if not args.repair_test:
         return run()
@@ -268,6 +269,14 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "matches_record"]:
+            facts = nodes[proof]["attrs"]
+            checks = "check" if facts["failures"] == "1" else "checks"
+            fields = ", ".join(facts["agreements"].split(","))
+            print(f"    Compare {facts['receiver']}.{facts['field']} with "
+                  f"{facts['example']}:{facts['line']} after matching {fields}. "
+                  f"{facts['failures']} failing {checks} reached rejection at line {facts['rejection']}.",
+                  file=sys.stderr)
         for proof in edges[owner, "preserves_invariant"]:
             facts = nodes[proof]["attrs"]
             if facts["rule"] == "preserve_initial_field":
@@ -396,6 +405,8 @@ def main(argv=None):
                           help="run all local unittest methods in this trusted file (repeatable, Linux)")
     evidence.add_argument("--repair-pytest", type=Path, action="append", metavar="FILE.py",
                           help="run this trusted pytest file using the installed pytest package (repeatable, Linux)")
+    parser.add_argument("--repair-records", action="store_true",
+                        help="let the editor read supplied test files to align one rejected string with a record")
     evidence.add_argument("--repair-examples", type=Path, metavar="PATH",
                           help="run trusted JSON examples of a Python function (Linux only)")
     parser.add_argument("--answer-json", metavar="VALUE",
@@ -431,6 +442,8 @@ def main(argv=None):
         parser.error("--detail needs --repair --clarify and nonempty evidence")
     if checks and not args.repair:
         parser.error("repair checks need --repair")
+    if args.repair_records and (not (args.repair_suite or args.repair_pytest) or args.repair_from is not None):
+        parser.error("--repair-records needs --repair-suite or --repair-pytest without --repair-from")
     if args.answer_json is not None and (args.clarify is None or not args.repair_examples):
         parser.error("--answer-json needs --clarify and the original --repair-examples")
     if args.repair and args.clarify is not None and not (args.detail or checks):

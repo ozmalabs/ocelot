@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from types import MappingProxyType
 
 from .repository_snapshot import MAX_BYTES
 
@@ -258,9 +259,12 @@ class SuiteChecks(SnapshotChecks):
     """Observe all local unittest methods in explicit, separately staged files."""
     framework = "unittest"
 
-    def __init__(self, sources, added, folder, *, python_root="."):
+    def __init__(self, sources, added, folder, *, python_root=".", records=False):
         if not added:
             raise ValueError(f"supply at least one trusted {self.framework} file")
+        if type(records) is not bool:
+            raise ValueError("record matching requires an explicit boolean")
+        self.records = MappingProxyType(dict(added)) if records else None
         self.extra = frozenset(added)
         self.modules = [Path(name).stem for name in added]
         self.names = None
@@ -301,20 +305,20 @@ class SuiteChecks(SnapshotChecks):
 
 
 @contextmanager
-def _pinned_suite(sources, added, *, python_root=".", runtime=None):
+def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False):
     with tempfile.TemporaryDirectory(prefix="ocelot-suite-") as folder:
         if runtime is None:
-            yield SuiteChecks(sources, added, Path(folder), python_root=python_root)
+            yield SuiteChecks(sources, added, Path(folder), python_root=python_root, records=records)
         else:
             from .repository_pytest import PytestChecks
 
-            yield PytestChecks(sources, added, Path(folder), runtime=runtime, python_root=python_root)
+            yield PytestChecks(sources, added, Path(folder), runtime=runtime, python_root=python_root, records=records)
 
 
-def suite_checks(sources, files, *, python_root="."):
+def suite_checks(sources, files, *, python_root=".", records=False):
     """Stage only explicitly supplied trusted test files. Collect inside the guest."""
     added = _test_files(python_view(sources, python_root), None, files)
-    return _pinned_suite(sources, added, python_root=python_root)
+    return _pinned_suite(sources, added, python_root=python_root, records=records)
 
 
 def verify_proposal(world, request_id, answer, sources, methods=(), *, test_files=(), python_root=".",
