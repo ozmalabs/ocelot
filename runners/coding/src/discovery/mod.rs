@@ -107,6 +107,7 @@ fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
         ["bound", function, "as", _, "in", _, "using", _]
         | ["end", _, "outside", _, "on", "entry", "to", function, ..]
         | ["set", _, "on", _, "in", function, "to", _]
+        | ["revise", "comment", "above", _, "in", function, ..]
         | ["index" | "pair" | "choose", .., "in", function]
         | ["add", "parameter" | "keyword", .., "to", function]
         | ["require", "explicit", "true", "for", _, "in", function, ..]
@@ -156,7 +157,8 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
     // A dictionary in a test double can have the same key and method
     // name. The source binding must be present even after the edit.
     let operand = match args {
-        ["set", _, "on", callee, "in", _, "to", _] => Some(*callee),
+        ["set", _, "on", callee, "in", _, "to", _]
+        | ["revise", "comment", "above", callee, "in", ..] => Some(*callee),
         ["bind", _, "on", value, "to", "the", "first", "pointer", ..]
         | ["restore", "preview", "fields", "for", _, "on", value, ..]
         | ["expose", value, "as", _, "after", _, "in", _]
@@ -287,6 +289,17 @@ fn bind(search: &Search) -> Result<Request> {
                 };
                 if explicit.is_none() {
                     extracted.record(&args, target)?;
+                }
+                if let ["add", "regression", _, "in", class, "using", raw] = args.as_slice() {
+                    if let Some(api) = operations::supporting_api(
+                        &search.sources,
+                        target,
+                        class,
+                        raw,
+                        &mut budget,
+                    )? {
+                        selected.insert(api);
+                    }
                 }
                 selected.insert(target);
             }

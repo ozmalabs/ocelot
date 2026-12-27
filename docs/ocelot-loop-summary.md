@@ -162,3 +162,20 @@ different measurement, ambiguous scope or unsupported recurrence can
 prevent a suggestion. A human still reviews the behavior on untested
 inputs. [Try the commands](ocelot-coding-ability.md#summarize-a-loop-on-a-frozen-record)
 or [replay the comparison](../evaluation/repository_coding/transfer/README.md#recheck-the-loop-summary).
+
+## Test transfer on the next SDK updates
+
+The SDK advanced nine first-parent commits from `0c106d4b` to
+`5a5bf657`. Freeze the debug editor from `c10f2b9c` and this interval
+before reading subjects or changes. Use the [same protocol](ocelot-instruction-cost.md#plan)
+on all nine subjects. Store first answers, then measure the ranks and
+apply the existing production, size and test filters. The newest
+eligible change is the supervised follow-up, if any.
+
+For every eligible Python change with trusted unittest modules, also
+run a separate experiment with the original subject and those public
+tests. Permit layout checks as a shared dependency in either condition.
+Use two trials with and without `--repair-records` as in the previous
+experiment. Keep setup problems, failures and unsupported cases in the
+record. Run test code only after inspecting it, in the isolated observer.
+No guided changes count toward either condition.

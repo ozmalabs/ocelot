@@ -24,6 +24,7 @@ mod parameters;
 mod python;
 mod refactor;
 mod regression;
+pub(crate) use regression::supporting_api;
 mod report;
 mod requirements;
 mod rust;
@@ -42,7 +43,9 @@ use crate::{
 pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
         ["bound", _, "as", _, "in", _, "using", _] => return Some(Language::Python),
-        ["set", _, "on", _, "in", _, "to", _] => return Some(Language::Python),
+        ["set", _, "on", _, "in", _, "to", _] | ["revise", "comment", "above", ..] => {
+            return Some(Language::Python)
+        }
         ["track", ..] | ["report", _, "of", "optional", ..] => return Some(Language::Python),
         ["repair", "HTTP", ..] => return Some(Language::JavaScript),
         ["report", "click", ..]
@@ -89,7 +92,12 @@ pub(crate) fn parameter<'a>(args: &[&'a str]) -> Option<(&'a str, &'a str, Optio
     }
 }
 
-pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> Result<Vec<Edit>> {
+pub(crate) fn resolve(
+    src: &Source<'_>,
+    graph: &mut Evidence,
+    args: &[&str],
+    files: &crate::Contents<'_>,
+) -> Result<Vec<Edit>> {
     if language(args).is_some_and(|lang| lang != src.language) {
         return Err("instruction incompatible with the source language".into());
     }
@@ -135,7 +143,10 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
             javascript::gesture::restore(src, graph, member, element, storage, note)
         }
         ["add", "regression", name, "in", class, "using", scenario] => {
-            regression::add(src, graph, class, name, scenario)
+            regression::add(src, graph, class, name, scenario, files)
+        }
+        ["revise", "comment", "above", callee, "in", owner, "from", before, "to", after] => {
+            call_text::comment(src, graph, owner, callee, before, after)
         }
         ["insert", "item", value, "after", anchor, "in", owner] => {
             insert::item(src, graph, owner, anchor, value)

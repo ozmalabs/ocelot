@@ -493,6 +493,24 @@ def explain(graph):
                     print(f"     Keep {rule['pointer']} from {rule['element']} in "
                           f"{rule['state']}.{rule['field']} through move, release and cancellation. "
                           f"On lost capture use the same cancellation handler.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeCallComment":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Revise the comment on line {rule['line']} above {rule['call']} "
+                          f"in {rule['owner']}.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeTransactionWriter":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     {rule['store']}.{rule['transaction']} in {rule['path']} yields "
+                          f"{rule['writer']}. Check the calls to {rule['stage']} and {rule['reject']}.",
+                          file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeRollbackTest":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Reuse setup from {rule['from']}. Check {rule['pending']} before letting "
+                          f"the same {rule['error']} leave the transaction.", file=sys.stderr)
+                    if rule["table"]:
+                        print(f"     Check one added key in {rule['table']} during the error and compare "
+                              "the database contents after reopening.", file=sys.stderr)
+                    print(f"     Reopen with {rule['reopen']} and compare {rule['version']} with "
+                          "its starting value.", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeCallText":
                     rule = nodes[observation]["attrs"]
                     unit = "segment" if rule["segments"] == "1" else "segments"

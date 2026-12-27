@@ -1,0 +1,206 @@
+{
+  "controls_sha256": "09ef2966ccfef44a89a06c40b2930c04fccc240eab7971c55d2a3c18b1f3c194",
+  "corpus_sha256": "5a48c19d65d805f7cc6f697ad527867884416163d3038e5300db04016c11902e",
+  "engine_sha256": "1b617f4eaf33268fde0e235c29f15d94212c27d68c57c4f23cf097ba1da2b8ef",
+  "files": 1052,
+  "framework": "unittest",
+  "id": "5f5f505577d29bef9ef59da0f6c38c88d84897d8",
+  "instruction_bytes": 704,
+  "instruction_sha256": "0d6b961efe378b2127a1b0891ca59255517b83facb18f8fb5de5fe8b4a443e54",
+  "parent": "acc67146540520db7cd6c455542395a512f127c0",
+  "patch_sha256": "c3616f1e4129b4b309c63f048afce7b0659f06836fc1cfed805a572e2344c410",
+  "plan_sha256": "12c2771d6c8caf994c7066bb28dc2dd7577c6b9611fa0eb37f04b5eff75b301f",
+  "python_root": "python",
+  "results": {
+    "generated": {
+      "added": "test_ozmapack_new_store_limits.NewStoreLimits.test_sparse_limit_restores_batch",
+      "detected": [
+        "commit_on_error",
+        "drop_pending",
+        "refuse_early",
+        "zero_payload"
+      ],
+      "methods": [
+        "test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+        "test_ozmapack_layouts.Layouts.test_empty_ranges_do_not_load_blocks",
+        "test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+        "test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+        "test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+        "test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+        "test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+        "test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_empty_miss_then_hit",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_grouped_wrapper_is_a_new_record",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_invalid_and_legacy",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_new_limits_keep_hit_validation",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_refuse_before_storage",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_repeated_leaf_and_late_branch_rollback",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_sparse_limit_restores_batch"
+      ],
+      "outcomes": {
+        "commit_on_error": {
+          "failed": [
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_grouped_wrapper_is_a_new_record",
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_repeated_leaf_and_late_branch_rollback",
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_sparse_limit_restores_batch"
+          ],
+          "passed": 12,
+          "source_sha256": "e3b266b85ea6597ee0af7aa0a55f6778fe087d9e9c29f82bf172cebd8db13728"
+        },
+        "drop_pending": {
+          "failed": [
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_sparse_limit_restores_batch"
+          ],
+          "passed": 14,
+          "source_sha256": "80dd0f9450bd3420904dc64745ea3b8a0ae781721230b665fa34f536a339e70b"
+        },
+        "original": {
+          "failed": [],
+          "passed": 15,
+          "source_sha256": "e7bea2a970047a27a5589652a363bb8dd76fcb84655d6b29f14ac6a3847282ce"
+        },
+        "refuse_early": {
+          "failed": [
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_sparse_limit_restores_batch"
+          ],
+          "passed": 14,
+          "source_sha256": "1d1f16d4cbbf5048e957aa2613f84ddcc9636df01e96c8d387475a9717a7e1eb"
+        },
+        "zero_payload": {
+          "failed": [
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_sparse_limit_restores_batch"
+          ],
+          "passed": 14,
+          "source_sha256": "9d3ccee23200bba3ae908f7eb62e694604ea70dabaa121979ea3dd77e47b304b"
+        }
+      },
+      "suite_sha256": "bc476e6cfadfcf561538be8e4c36449e3b650325d5cfed4ba655b4e606de7390"
+    },
+    "parent": {
+      "methods": [
+        "test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+        "test_ozmapack_layouts.Layouts.test_empty_ranges_do_not_load_blocks",
+        "test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+        "test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+        "test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+        "test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+        "test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+        "test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_empty_miss_then_hit",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_grouped_wrapper_is_a_new_record",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_invalid_and_legacy",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_new_limits_keep_hit_validation",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_refuse_before_storage",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_repeated_leaf_and_late_branch_rollback"
+      ],
+      "outcomes": {
+        "commit_on_error": {
+          "failed": [
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_grouped_wrapper_is_a_new_record",
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_repeated_leaf_and_late_branch_rollback"
+          ],
+          "passed": 12,
+          "source_sha256": "e3b266b85ea6597ee0af7aa0a55f6778fe087d9e9c29f82bf172cebd8db13728"
+        },
+        "drop_pending": {
+          "failed": [],
+          "passed": 14,
+          "source_sha256": "80dd0f9450bd3420904dc64745ea3b8a0ae781721230b665fa34f536a339e70b"
+        },
+        "original": {
+          "failed": [],
+          "passed": 14,
+          "source_sha256": "e7bea2a970047a27a5589652a363bb8dd76fcb84655d6b29f14ac6a3847282ce"
+        },
+        "refuse_early": {
+          "failed": [],
+          "passed": 14,
+          "source_sha256": "1d1f16d4cbbf5048e957aa2613f84ddcc9636df01e96c8d387475a9717a7e1eb"
+        },
+        "zero_payload": {
+          "failed": [],
+          "passed": 14,
+          "source_sha256": "9d3ccee23200bba3ae908f7eb62e694604ea70dabaa121979ea3dd77e47b304b"
+        }
+      },
+      "suite_sha256": "f0f1cf63d3d83d43b287e7f2d7f99b232fd8b46e721ae3f0166bb18131a14006"
+    },
+    "upstream": {
+      "added": "test_ozmapack_new_store_limits.NewStoreLimits.test_late_sparse_refusal_rolls_back_batch",
+      "detected": [
+        "commit_on_error",
+        "drop_pending",
+        "refuse_early",
+        "zero_payload"
+      ],
+      "methods": [
+        "test_ozmapack_layouts.Layouts.test_boundaries_short_reads_and_replacement",
+        "test_ozmapack_layouts.Layouts.test_empty_ranges_do_not_load_blocks",
+        "test_ozmapack_layouts.Layouts.test_incompatible_requests_are_not_silently_changed",
+        "test_ozmapack_layouts.Layouts.test_mixed_generation_range_and_patch",
+        "test_ozmapack_layouts.Layouts.test_mixed_snapshot_and_reopen",
+        "test_ozmapack_layouts.Layouts.test_original_vector_and_default",
+        "test_ozmapack_layouts.Layouts.test_paged_layout_reuses_untouched_pages_and_deduplicates",
+        "test_ozmapack_layouts.Layouts.test_rollback_and_corrupt_leaf",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_empty_miss_then_hit",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_grouped_wrapper_is_a_new_record",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_invalid_and_legacy",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_late_sparse_refusal_rolls_back_batch",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_new_limits_keep_hit_validation",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_refuse_before_storage",
+        "test_ozmapack_new_store_limits.NewStoreLimits.test_repeated_leaf_and_late_branch_rollback"
+      ],
+      "outcomes": {
+        "commit_on_error": {
+          "failed": [
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_grouped_wrapper_is_a_new_record",
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_late_sparse_refusal_rolls_back_batch",
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_repeated_leaf_and_late_branch_rollback"
+          ],
+          "passed": 12,
+          "source_sha256": "e3b266b85ea6597ee0af7aa0a55f6778fe087d9e9c29f82bf172cebd8db13728"
+        },
+        "drop_pending": {
+          "failed": [
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_late_sparse_refusal_rolls_back_batch"
+          ],
+          "passed": 14,
+          "source_sha256": "80dd0f9450bd3420904dc64745ea3b8a0ae781721230b665fa34f536a339e70b"
+        },
+        "original": {
+          "failed": [],
+          "passed": 15,
+          "source_sha256": "e7bea2a970047a27a5589652a363bb8dd76fcb84655d6b29f14ac6a3847282ce"
+        },
+        "refuse_early": {
+          "failed": [
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_late_sparse_refusal_rolls_back_batch"
+          ],
+          "passed": 14,
+          "source_sha256": "1d1f16d4cbbf5048e957aa2613f84ddcc9636df01e96c8d387475a9717a7e1eb"
+        },
+        "zero_payload": {
+          "failed": [
+            "test_ozmapack_new_store_limits.NewStoreLimits.test_late_sparse_refusal_rolls_back_batch"
+          ],
+          "passed": 14,
+          "source_sha256": "9d3ccee23200bba3ae908f7eb62e694604ea70dabaa121979ea3dd77e47b304b"
+        }
+      },
+      "suite_sha256": "4e5ba20941370e85eb3086d4de4c6579bc8ce65eab8899cd8f8db0a70aae5b32"
+    }
+  },
+  "review_sha256": "3aa6bf6ef8ed75f822a69a1eb30fbad94de6d63b709427906294308ca1062953",
+  "schema": "ocelot.transfer.rollback.v1",
+  "second_pass": "already_satisfied",
+  "test_only": {
+    "instruction_bytes": 486,
+    "patch_sha256": "4a2fe2dd4253e40d71ad5aa24e8532f80e4634fe634595cc07c8063851a38e23"
+  },
+  "test_sha256": "120e924e7475bf249dacffa876c1108c36e4d015ea641e0d4c3946c3127347dc",
+  "ticket_sha256": "c4f5d621d28bc9ddfca269ab5be015fc06a9fba1bc64c61ca79926f31274725f",
+  "updated": {
+    "conformance/suites/python/test_ozmapack_new_store_limits.py": "820333881e7ff0a09e2877fdbe56c32ceb5469d99b219778704b9983f125595c",
+    "python/ozma_sdk/ozmapack.py": "31642d2faa845e3a5bd9ce0912353132084bd519a6556599f8a8316696d245ed"
+  }
+}
