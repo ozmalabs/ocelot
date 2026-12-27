@@ -12,6 +12,7 @@ from ..run import require
 from .inputs import digest
 
 SELECTION = "934d1fade4ce37274ab870dd2a4eddb7c53aaba2a2a3390c5fa14cf8d72a5183"
+CONTROLS = "579ae0d01a8a8f7ae2c12e0dbc0e50a7e27fd99bccd5271d46df7c893bb1245c"
 REVISION = "a908f3c0decb2372507b302c9423f404963bde50"
 PARTS = ("development", "review")
 SECONDS = 30
@@ -19,7 +20,8 @@ SECONDS = 30
 
 def inputs(selection, part):
     data = selection.read_bytes()
-    require(sha(data) == SELECTION and part in PARTS, "use the frozen selection and a named partition")
+    expected = CONTROLS if part == "controls" else SELECTION
+    require(sha(data) == expected and part in (*PARTS, "controls"), "use the frozen selection and a named partition")
     for project, results in json.loads(data)["projects"].items():
         for row in results[part]:
             raw = (selection.with_suffix(".private") / (row["id"] + ".json")).read_bytes()
