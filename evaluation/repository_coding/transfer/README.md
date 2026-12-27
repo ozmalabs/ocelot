@@ -593,3 +593,50 @@ saved proposal with the two updated tests and nine extra cases, and a
 second request on the edited files. Four partial plans show whether
 the editor or the tests catch each omission. See [the operation
 guide](../../../docs/ocelot-method-extraction.md) for assumptions.
+
+## Continue the two nonempty histories
+
+The [continuation](../../../docs/ocelot-other-files.md) uses the earlier
+selection to identify familiar paths. Use revision `9d7d7e52` to rebuild
+the original editor and the comparison driver. The editor code
+is the same as `b8b6038f`. Keep each invocation in its own directory
+and keep the private answers local. Use the same prerequisites as for
+the [first study](#five-sibling-histories).
+
+```bash
+set -eu
+out=$(mktemp -d)
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+driver=evaluation.repository_coding.transfer.next_files
+selection=evaluation/reports/ocelot_transfer_20261227/other-files/selection.json
+python -m "$driver" select --siblings .. --output "$out/selection.json"
+cmp "$selection" "$out/selection.json"
+python -m "$driver" submit --siblings .. --selection "$selection" \
+  --editor runners/coding/target/debug/ocelot-code --output "$out/first.json"
+python -m "$driver" grade --siblings .. --selection "$selection" \
+  --submission "$out/first.json" --output "$out/grade.json"
+```
+
+The [first answers](../../reports/ocelot_transfer_20261227/other-files/first.json)
+were sealed in `891400ef`. A new build can have a different hash.
+Compare statuses, trials, ranks and patch hashes with the
+[original scores](../../reports/ocelot_transfer_20261227/other-files/grade.json).
+
+### Recheck scoped edits
+
+Use the current build, the pinned selection and a trusted local
+Ozagia history. This runs two previously inspected tasks.
+
+```bash
+out=$(mktemp -d)
+python -m evaluation.repository_coding.transfer.boundary_checks \
+  --siblings .. \
+  --selection evaluation/reports/ocelot_transfer_20261227/other-files/selection.json \
+  --output "$out/boundaries.json"
+```
+
+The [driver](boundary_checks.py) checks the subject-only answer, runs
+the CLI with the complete named test file and verifies the saved
+proposal after a restart. It then adds tests outside the search and
+checks two wrong alignments and four missing substitutions. Compare
+the [recorded observations](../../reports/ocelot_transfer_20261227/other-files/boundaries.json).

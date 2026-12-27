@@ -17,6 +17,12 @@ It reproduced two consecutive edits to one OzmaOS validator. A third
 change to the same file [needed a clarification](ocelot-linked-fields.md)
 before Ocelot could match the production code.
 
+[Eight more tasks](ocelot-other-files.md#first-answers) gave the same
+first result. The full test files put every target in the first ten
+leads. After inspection two new operations reproduced the Ozagia
+changes to a terminal header and four identifier checks. See
+[the scope and evidence](#repair-more-than-one-executed-statement).
+
 For a change that adds a method, try the [SDK history
 example](ocelot-method-extraction.md#try-the-compact-plan). The editor
 shares a checked write path between two methods and adapts an existing
@@ -910,6 +916,32 @@ Both file flags are repeatable. For Python use
   expected failure, a fixture error or a change to the collected cases
   prevents a successful observation. Only a failure during a test call
   can serve as a reproducer.
+
+### Repair more than one executed statement
+
+With `--repair` use a title such as `labels: codes must match in full`.
+Ocelot looks for one `labels.py` and direct calls to `match` on
+`CODE_RE` and names ending in `_CODE_RE`. Use a relative path with
+the extension if there are two modules with the same name. Keep
+`import re` and the anchored patterns at module level. Each
+`re.compile` needs a single plain or raw string with `^` and `$`.
+The editor declines aliases, flags, alternation, additional arguments,
+unfamiliar uses and groups over 16 patterns or 32 substitutions.
+
+Without tests you get a preview. With tests a failed check must reach
+at least one of the selected calls. All the bound callers in the
+module change together. Read `--explain` for the coverage at each
+site. Check especially the callers outside the failing execution.
+
+For a preloaded constant try `Align the page labels` with a trusted
+failing test such as `test_page_labels_are_aligned`. The assertion
+should report the actual ordered lengths, for example
+`All rows must have equal lengths, got: [2, 4, 2]`. The name and
+all the lengths must match a single constant like `PAGE_LABELS`.
+Use a plain list or tuple of 3–64 strings with no escapes. The editor
+can trim up to eight trailing spaces from one longer row. This uses
+Python character counts. Without the diagnostic it cannot infer
+the desired padding. [Run both examples](ocelot-other-files.md#try-the-two-examples).
 
 ### Compare a failing record with a trusted test
 
