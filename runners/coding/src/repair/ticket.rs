@@ -382,6 +382,8 @@ pub(super) fn preview(
         matches(ctx, pair, &paths)?
     } else if let Some(contract) = &examples {
         vec![contract.fit(ctx, graph)?]
+    } else if let Some(change) = super::semantics::requested(ctx, &paths)? {
+        vec![change]
     } else if let Some(change) = super::member::bind(ctx, &paths)? {
         vec![change]
     } else {
@@ -425,6 +427,10 @@ pub(super) fn constrain(
         // Synthesis only emits checked arithmetic over live parameters.
         // The graph still requires failing execution and two public passes.
         let change = contract.fit(ctx, graph)?;
+        changes.clear();
+        changes.push(change.clone());
+        vec![change]
+    } else if let Some(change) = super::semantics::requested(ctx, &paths)? {
         changes.clear();
         changes.push(change.clone());
         vec![change]

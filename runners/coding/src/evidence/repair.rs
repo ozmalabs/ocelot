@@ -8,6 +8,9 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+mod questions;
+mod screening;
+
 impl Evidence {
     fn repair_attr(&mut self, id: NodeID, name: &str) -> Result<&str> {
         let key = self.symbols.intern(name);
@@ -103,6 +106,75 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::Transfer {
+                    origin,
+                    pattern,
+                    comparison,
+                }) => {
+                    let proof = self.node(
+                        "CodePriorRepair",
+                        &[
+                            ("request_id", &origin.to_string()),
+                            ("pattern_sha256", pattern),
+                            ("comparison_sha256", comparison),
+                        ],
+                    );
+                    self.link(alternative, "adapts_repair", proof)?;
+                }
+                Some(Binding::Invariant {
+                    anchor,
+                    syntax,
+                    value,
+                    sites,
+                }) => {
+                    let proof = self.node(
+                        "CodeRepairInvariant",
+                        &[
+                            ("path", &change.path),
+                            ("rule", change.operation),
+                            ("syntax", syntax),
+                            ("anchor_byte", &anchor.to_string()),
+                            ("value", value),
+                        ],
+                    );
+                    self.link(alternative, "preserves_invariant", proof)?;
+                    for start in sites {
+                        let point =
+                            self.node("CodeRepairUse", &[("start_byte", &start.to_string())]);
+                        self.link(proof, "binds_use", point)?;
+                    }
+                }
+                Some(Binding::Default {
+                    function,
+                    parameter,
+                    original,
+                    line,
+                }) => {
+                    let proof = self.node(
+                        "CodeDefaultBinding",
+                        &[
+                            ("path", &change.path),
+                            ("function", function),
+                            ("parameter", parameter),
+                            ("original", original),
+                            ("declaration_line", &line.to_string()),
+                            ("use_line", &change.line.to_string()),
+                        ],
+                    );
+                    self.link(alternative, "uses_default", proof)?;
+                }
+                Some(Binding::Sequence { role, source, line }) => {
+                    let proof = self.node(
+                        "CodeSequenceBinding",
+                        &[
+                            ("path", &change.path),
+                            ("role", role),
+                            ("source", source),
+                            ("line", &line.to_string()),
+                        ],
+                    );
+                    self.link(alternative, "uses_sequence", proof)?;
+                }
                 Some(Binding::Collection {
                     line,
                     original,
@@ -356,6 +428,8 @@ impl Evidence {
         if pending.is_empty() {
             let (fails, passes, stack) = self.coverage_at(site)?;
             let mut high = i32::MIN;
+            let compare = self.has("tests_behavior");
+            let mut rivals = Vec::new();
             for node in self.related(goal, "considers") {
                 if !self.related(node, "measured_by").is_empty()
                     || !self.related(node, "rejected_by").is_empty()
@@ -366,6 +440,9 @@ impl Evidence {
                     continue;
                 };
                 if site == other {
+                    if compare && self.same_expression(winner, node)? {
+                        rivals.push(node);
+                    }
                     continue;
                 }
                 let (bad, good, frame) = self.coverage_at(other)?;
@@ -384,6 +461,7 @@ impl Evidence {
                     pending.push(node);
                 }
             }
+            pending.extend(rivals);
             for &other in &pending {
                 self.link(winner, "challenged_by", other)?;
             }
@@ -394,6 +472,9 @@ impl Evidence {
                 continue;
             }
             if !self.related(node, "measured_by").is_empty() {
+                if self.has("tests_behavior") {
+                    return Ok(Some(self.contrast(winner, node)?));
+                }
                 return Err(
                     "repairs at different sites both pass. Add a check that distinguishes them"
                         .into(),
@@ -424,7 +505,7 @@ impl Evidence {
         for node in self.related(goal, "considers") {
             let trials = self.related(node, "measured_by");
             remaining = remaining
-                .checked_sub(trials.len())
+                .checked_sub(trials.len() + self.related(node, "screened_by").len())
                 .ok_or("trial budget exceeded")?;
             if !self.related(node, "rejected_by").is_empty() {
                 if trials.len() == 2 {
@@ -468,7 +549,11 @@ impl Evidence {
                 ),
             };
         }
-        if group.iter().filter(|(_, _, n)| *n > 0).count() > 1 {
+        let mut passed = group.iter().filter(|(_, _, n)| *n > 0);
+        if let (Some(a), Some(b)) = (passed.next(), passed.next()) {
+            if self.has("tests_behavior") {
+                return self.contrast(a.0, b.0);
+            }
             return Err(
                 "two equally supported repairs pass. Add a check that distinguishes them".into(),
             );

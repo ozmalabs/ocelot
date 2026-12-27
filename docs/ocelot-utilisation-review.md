@@ -258,11 +258,22 @@ one supervised generalisation within a declared problem family.
   No deployment, autonomous rollout, online model use or physical control
   was part of this review.
 
-## Independent test after this review
+## Independent tests after this review
 
 The [two subsequent samples](ocelot-independent-repair.md) used historical
 issues and held-out checks. Neither sample produced an accepted first
-patch under either condition. A prospective timing study remains open.
+patch under either condition. On the [next library comparison](ocelot-coding-transfer.md#results-on-the-next-ten),
+both frozen editors made the same one plausible repair when given three
+public methods. Neither made a patch from the ticket alone.
+
+The [effect checks](ocelot-coding-transfer.md#m-check-whether-the-instructions-affect-the-result)
+exercise SDK assertions and Studio feedback individually. The
+[saved expression comparison](ocelot-coding-transfer.md#additional-measurements)
+separates a lesson being loaded from a lesson actually guiding the
+repair. Its target functions had deliberate errors. No background
+process or automatic selection of lessons was enabled.
+
+A prospective timing study remains open.
 The following criteria apply to the next independent comparison.
 
 Freeze the engine, allowed guidance, budget and check selection before

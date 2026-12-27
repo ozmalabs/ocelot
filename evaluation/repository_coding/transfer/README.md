@@ -1,0 +1,312 @@
+# Repeating the transfer comparison
+
+Read the [plan and limitations](../../../docs/ocelot-coding-transfer.md)
+before comparing counts. These are local, historical trials. They use
+[More Itertools](https://github.com/more-itertools/more-itertools) and
+[QuixBugs](https://github.com/jkoppel/QuixBugs) as separate sources of
+tasks. No checkout, test text or upstream answer is distributed here.
+
+## Prepare
+
+The saved protocol is at `9a02d033`. Use Linux with Bubblewrap,
+`/usr/bin/python3` (3.14.10 here), six 1.17.0, Git and the dependencies
+of the [coding editor](../../../runners/coding/Cargo.toml). Keep old SDK
+and Studio Git objects under a common sibling directory. Compilation and
+the first two clones may need network access. Scoring needs only local
+files. Run only with trusted test code. Keep the output directory private.
+It will include code, tickets, tests and raw responses.
+
+Start in the Ocelot checkout. Use full history for the two public
+repositories. Existing full local clones can replace the clone commands.
+
+```bash
+set -eu
+project="$PWD"
+out=$(mktemp -d)
+siblings=$(cd .. && pwd)
+six=$(python -c 'import six; print(six.__file__)')
+git clone --bare https://github.com/more-itertools/more-itertools.git "$out/library.git"
+git clone --bare https://github.com/jkoppel/QuixBugs.git "$out/exercises.git"
+git worktree add --detach "$out/base" 705a0960
+git worktree add --detach "$out/trial" 9a02d033
+for name in base trial
+do
+    cargo build --locked --manifest-path "$out/$name/runners/coding/Cargo.toml"
+done
+```
+
+The trial checkout includes the editor at `031edfe7`. The subsequent
+freeze commit only added the harness, tests and protocol. Check the
+selection before running any editor. The pinned digest in [seal.py](seal.py)
+refuses a changed selection. Do not swap cases after submission.
+
+```bash
+cd "$out/trial"
+protocol=(python -m evaluation.repository_coding.transfer)
+repos=(--repo "$out/library.git" --exercises "$out/exercises.git" --six "$six")
+run=("--siblings" "$siblings" --selection "$out/selection.json" --jobs 3)
+"${protocol[@]}" prepare "${repos[@]}" --output "$out/selection.json"
+sha256sum "$out/selection.json"
+```
+
+The expected digest is
+`49050d1cd3f5db96cf6f759de0ec635584fc20a287252c9292cd41ddfc2b324e`.
+[inputs.py](inputs.py) prints no solutions. For the library we keep
+the target test module and execute its named methods on the parent and
+the changed implementation. Discovery uses the concrete classes on the
+parent. The module hook for collecting doctests is omitted since a patch
+can change the documentation being tested. The implementation consists
+of the three library Python files. The tests, package marker where
+needed and six.py belong to the fixture.
+
+For exercises we adapt JSON lines to one `unittest` method per distinct
+input. A non-list input is one positional argument. A JSON list
+represents the positional argument list. The adapter materializes
+generators, converts tuples to JSON arrays and preserves order. It
+does not sort the output of an algorithm. The separate example mode
+only supports plain JSON values. An incompatible contract stays in
+the denominator.
+
+## Submit, then grade
+
+```bash
+"${protocol[@]}" seal "${repos[@]}" "${run[@]}" \
+    --baseline "$out/base/runners/coding/target/debug/ocelot-code" \
+    --editor "$out/trial/runners/coding/target/debug/ocelot-code" \
+    --revision "$(git rev-parse 031edfe7)" --output "$out/submissions.json"
+"${protocol[@]}" grade "${repos[@]}" "${run[@]}" \
+    --submissions "$out/submissions.json" --output "$out/grade.json"
+```
+
+The first command seals separate files in `submissions.private/`.
+The grader needs that directory next to the submission manifest. It
+checks the bytes before reading each answer. It never calls the editor.
+It applies the emitted diff to a temporary file, verifies the measured
+bytes, reruns parent and reference controls and measures each distinct
+candidate against that inventory. Stale controls fail the run.
+
+Check the per-case entries before reading the totals. A first proposal
+has at most 300 seconds and 128 revision runs. A screen and a repeat each
+cost one run. The separate baseline check is outside that count.
+`labelled_calls` includes the baseline. `regressed` counts lost passing
+methods on an individual answer and affected proposals in the totals.
+A proposal with different syntax may be useful. Its passing tests alone
+do not meet the automatic credit rule. A repeated patch in different
+conditions is still one assessed file. No group is a denominator for
+another. Results from a repeat on known work are development evidence.
+
+Execution times, per-run tokens, binary digests across build paths and
+the hashes of raw answers can vary. Compare the inputs, editor source,
+public checks, decisions, patch digests, counts and final outcomes.
+Preserve all original submissions. For a development comparison use a
+fresh directory and a separate pair of executable and source revision.
+
+Return to the original Ocelot checkout for the remaining commands. Keep
+both temporary builds until the comparisons are complete.
+
+```bash
+cd "$project"
+```
+
+## Additional review
+
+After grading, run the separately recorded checks on the same private
+submissions. They compare the parent, each distinct proposal and the
+reference on 36 additional methods. A separate syntax comparison ignores
+one trailing standalone string in an exercise. Neither changes a grade.
+Run from Ocelot with the same arguments and use a fresh output path.
+
+```bash
+"${protocol[@]}" review "${repos[@]}" "${run[@]}" \
+    --submissions "$out/submissions.json" --output "$out/probes.json"
+```
+
+## Supervised SDK test
+
+With a local SDK history containing `83fbca94`, the following command
+checks the [scenario](sdk-test.json). The scenario supplies expected
+values after the real change was inspected. This exercise receives no
+first-answer credit.
+
+```bash
+python -m evaluation.repository_coding.transfer.sdk_test \
+    --repo ../ozma-sdk --output "$out/sdk-test.json"
+```
+
+The adapter supplies the parent tree. The native planner resolves the
+class and generates a new test. The adapter checks the patch, AST,
+second run, six negative controls, existing and upstream tests, and an
+intentional counting error confined to a disposable copy. Inspect the
+[record](../../reports/ocelot_transfer_20261227/sdk-test.json) to see
+which tests reject the incorrect byte total.
+
+## Supervised Studio change
+
+Use a trusted local Studio history containing `805e3949`. Install TypeScript
+5.9.3 and Playwright for Node, with its matching Firefox binary. Make
+`tsc` available on PATH and the package available through NODE_PATH.
+The [plan](studio-scenes.json) provides the wording. The browser test
+comes from the target commit and stays outside the editor's instructions.
+
+```bash
+python -m evaluation.repository_coding.transfer.studio \
+    --repo ../ozmastudio --output "$out/studio.json"
+```
+
+The replay requires two identical production files after applying the
+emitted patch to a temporary parent, an unchanged browser test, a failure
+on the parent, successful browser checks on both implementations and
+passing Studio unit tests. See the [record](../../reports/ocelot_transfer_20261227/studio.json).
+
+### Withdraw individual effects
+
+Use the same two local histories and browser dependencies. This probe
+measures the response to six false SDK expectations and six incomplete
+Studio changes, one difference at a time. It runs a separate Firefox
+check on a disposable copy of the Studio parent. The generated SDK
+tests also run on disposable copies.
+
+```bash
+python -m evaluation.repository_coding.transfer.effects \
+    --siblings "$siblings" --output "$out/effects.json"
+```
+
+The [individual outcomes](../../reports/ocelot_transfer_20261227/effects.json)
+are bound to the plans and proposed patches. They test execution of
+the supplied intent. They cannot decide whether that intent is correct.
+
+## Replay the revised editor
+
+Return to the checkout containing this guide. Keep the `out`, `siblings`,
+`six`, `repos` and `protocol` variables from above. Use a fresh directory
+for each comparison because private responses are created exclusively.
+For the **development** run use the same initial selection, groups and
+conditions as the first study. The editor has already seen this sample.
+
+```bash
+git worktree add --detach "$out/revised" a3572c9c
+cargo build --locked --manifest-path "$out/revised/runners/coding/Cargo.toml"
+revised="$out/revised/runners/coding/target/debug/ocelot-code"
+dev="$out/development"
+mkdir "$dev"
+"${protocol[@]}" seal "${repos[@]}" "${run[@]}" \
+    --baseline "$out/base/runners/coding/target/debug/ocelot-code" \
+    --editor "$revised" --revision "$(git rev-parse a3572c9c)" \
+    --output "$dev/submissions.json"
+"${protocol[@]}" grade "${repos[@]}" "${run[@]}" \
+    --submissions "$dev/submissions.json" --output "$dev/grade.json"
+"${protocol[@]}" review "${repos[@]}" "${run[@]}" \
+    --submissions "$dev/submissions.json" --output "$dev/probes.json"
+```
+
+The [development records](../../reports/ocelot_transfer_20261227/development)
+are separate from the first submissions. Keep the original, revised and
+following comparisons distinct.
+
+## Repeat the final library comparison
+
+The [next ten](../../reports/ocelot_transfer_20261227/holdout)
+use the original library editor as their baseline. Use the current
+checkout to run [the protocol](followup.py). It reads the original
+published inventory to exclude every previously preflighted candidate.
+The first and third preparations agreed byte for byte. The second also
+selected the same cases, checks and exclusions, but one excluded
+reference raised a setup exception that time. The seal accepts only
+the exact pinned file. Investigate any discrepancy before continuing.
+
+```bash
+final="$out/holdout"
+mkdir "$final"
+next=(python -m evaluation.repository_coding.transfer.followup)
+local_inputs=(--repo "$out/library.git" --six "$six")
+selection=(--selection "$final/selection.json")
+"${next[@]}" prepare "${local_inputs[@]}" --output "$final/selection.json"
+cmp "$final/selection.json" evaluation/reports/ocelot_transfer_20261227/holdout/selection.json
+"${next[@]}" seal "${local_inputs[@]}" "${selection[@]}" --jobs 3 \
+    --baseline "$out/trial/runners/coding/target/debug/ocelot-code" \
+    --baseline-revision "$(git rev-parse 031edfe7)" \
+    --editor "$revised" --revision "$(git rev-parse a3572c9c)" \
+    --output "$final/submissions.json"
+"${next[@]}" grade "${local_inputs[@]}" "${selection[@]}" --jobs 3 \
+    --submissions "$final/submissions.json" --output "$final/grade.json"
+python -m evaluation.repository_coding.transfer.followup_review \
+    "${local_inputs[@]}" "${selection[@]}" --submissions "$final/submissions.json" \
+    --grade "$final/grade.json" --output "$final/probes.json"
+```
+
+The final command reviews the one library patch proposed by both
+editors. It requires the corresponding graded submissions and tests
+ordinary inputs separately from a malformed iterator. These new checks
+were written after the submissions. They do not affect the grade.
+
+## Reuse a verified expression across two local histories
+
+The [alignment experiment](alignment.py) expects all five sibling histories
+at the commits listed in `TIPS`. It scans Python syntax on the selected paths
+and runs only the SDK and Ozagia disk modules with a controlled rounding
+error. It needs the built coding editor and a current native Python extension.
+The lesson contains the full intended correction. The target tests compare
+ordinary search with explicit use of a separately verified saved request.
+
+```bash
+python -m evaluation.repository_coding.transfer.alignment \
+    --siblings "$siblings" --output "$out/alignment.json"
+```
+
+The [observations](../../reports/ocelot_transfer_20261227/alignment.json)
+include checkpoint size, trial counts, independent checks, the file
+inventory and the source of each task. The original files already work.
+
+### Compare documented and typed definitions
+
+The [additional probe](documented.py) extracts a single top-level
+definition from the SDK and Ozma. Both originals are correct. The
+probe changes one expression in each, measures which checks expose
+the error, then tries ordinary search and explicitly selected reuse.
+Each selected example supplies the formula in advance. Use the first
+binary from the revised replay above and the current local build.
+
+```bash
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+python -m evaluation.repository_coding.transfer.documented \
+    --siblings "$siblings" --editor "$revised" --output "$out/documented-before.json"
+python -m evaluation.repository_coding.transfer.documented \
+    --siblings "$siblings" --output "$out/documented-after.json"
+```
+
+The [first](../../reports/ocelot_transfer_20261227/documented-before.json)
+and [later](../../reports/ocelot_transfer_20261227/documented-after.json)
+records include the source, demonstration and test digests. Check the
+ordinary attempts separately. The earlier editor already fixed the
+multiplication error.
+
+## Compare an exposed rerun
+
+Use the [comparison tool](compare.py) to check a local result against
+one of the twelve [archived comparisons](../../reports/ocelot_transfer_20261227/validation.json).
+The first argument names a record. The second is the output of a new
+run, such as one of the supervised examples above.
+
+```bash
+python -m evaluation.repository_coding.transfer.compare sdk-test "$out/sdk-test.json"
+python -m evaluation.repository_coding.transfer.compare studio "$out/studio.json"
+python -m evaluation.repository_coding.transfer.compare effects "$out/effects.json"
+python -m evaluation.repository_coding.transfer.compare alignment "$out/alignment.json"
+```
+
+The tool checks the full hash of the archived file before comparing
+outcomes. Inspect the separately recorded differences in candidate
+counts, snapshot size and checkpoint growth when reporting a comparison.
+These checks cover development data. The sealed first answers have
+their own grading protocol.
+
+## Remove the temporary builds
+
+After the comparisons, release the temporary worktrees. The private
+submissions stay under `$out`.
+
+```bash
+git worktree remove "$out/base"
+git worktree remove "$out/trial"
+git worktree remove "$out/revised"
+```

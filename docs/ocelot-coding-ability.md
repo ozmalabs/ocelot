@@ -9,6 +9,15 @@ declarations across files, adapt examples, plan prerequisites, infer
 integer conditions and try a bounded set of repairs. A person chooses
 trusted tests, checks the proposed behavior and reviews the diff.
 
+On the [latest ten library changes](ocelot-coding-transfer.md#results-on-the-next-ten),
+both frozen editors found the right module ten times in a three-file
+snapshot. Neither proposed a ticket-only patch. With three public checks
+each proposed the same one repair. It passed all 555 methods and seven
+extra probes. It differed from the reference on a malformed iterator
+and earned no automatic credit. There was **no measured improvement on
+new tickets**. For a practical starting point, try a [guided SDK test or
+Studio change](#preview-the-sdk-and-studio-plans).
+
 The [independent repair study](ocelot-independent-repair.md) used two
 separate sets of ten historical Python issues. **Neither frozen editor
 earned a first repair on its new set**, with or without a failing test.
@@ -80,7 +89,9 @@ python scripts/ocelot_code.py --root ../ozagia --revision 3dfd3e67 \
 ```
 
 The [snapshot reader](../domains/repository_snapshot.py) reads regular
-Git blobs in supported formats, including committed tests. It counts
+Git blobs in supported formats, including committed tests. The CLI
+includes HTML. Python callers use `read_commit(..., include_html=True)`
+for that inventory. The default preserves older recorded inputs. It counts
 ineligible paths, oversize files and binary or non-UTF-8 sources
 separately. Use `--json` for the resolved commit, omissions, corpus
 digest, up to ten leads and structural evidence. The limits are 8,192
@@ -218,6 +229,128 @@ Assertions are parsed as data. Ticket text is never executed.
   permission to rerun checks, write files or replay a repair as a lesson.
   Use `record_code_checks` for independently measured outcomes.
 
+### Ask about an input that distinguishes two repairs
+
+Use `--repair-examples` with a **trusted, deterministic, top-level Python
+function**. This runs the selected committed Python code. It has the same
+Linux, Bubblewrap and dependency limits as `--repair-test`. Supply the
+expected results as JSON. You can also permit calls on unlabelled inputs
+where you have yet to specify the right behavior.
+
+For example, suppose an order for the last item is being refused.
+You know an order for all three items should succeed. Buying four of
+three should fail. Both an equality check and an inclusive upper limit
+agree with those two observations. Start from the Ocelot root after
+[building the editor](#try-a-change).
+
+```bash
+shop=$(mktemp -d)
+review=$(mktemp -d)
+git init -q "$shop"
+printf 'def allowed(count, supply):\n    return count < supply\n' > "$shop/shop.py"
+git -C "$shop" add shop.py
+git -C "$shop" -c user.name=Example -c user.email=example@example.invalid \
+    -c commit.gpgsign=false commit -qm "Reproduce the final item error"
+cat > "$review/examples.json" <<'JSON'
+{
+  "function": "shop.allowed",
+  "examples": [
+    {"args": [3, 3], "expected": true},
+    {"args": [4, 3], "expected": false}
+  ],
+  "questions": [[8, 1], [2, 3]]
+}
+JSON
+python scripts/ocelot_code.py --root "$shop" --ticket 'The last stock item was unavailable.' \
+  --repair --repair-examples "$review/examples.json" --explain \
+  --save-session "$review/before" --json > "$review/question.json" || test "$?" = 2
+python -c 'import json,sys; print(json.load(open(sys.argv[1]))["reason"])' "$review/question.json"
+```
+
+Ocelot first considers other replacements of the **same expression**,
+even those with a lower initial priority. A pair that passes the labelled
+cases must reproduce both successes. The editor then compares the two
+programs. Here both reject `[8, 1]`. They disagree on `[2, 3]`. It repeats
+that call alone on each version, then asks what should happen. Exit code
+2 means the request is unresolved. You get a question and an empty patch.
+
+Assume the shop accepts smaller orders too. Append the answer to the
+original examples, keep them in order and reopen that same request.
+
+```bash
+id=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["request_id"])' "$review/question.json")
+python - "$review" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+examples = json.loads((path / "examples.json").read_text())
+question = json.loads((path / "question.json").read_text())["question"]
+assert question == {"function": "shop.allowed", "args": [2, 3]}
+examples["examples"].append({"args": question["args"], "expected": True})
+(path / "answered.json").write_text(json.dumps(examples))
+PY
+python scripts/ocelot_code.py --root "$shop" --repair --clarify "$id" \
+  --load-session "$review/before" --repair-examples "$review/answered.json" \
+  --save-session "$review/after"
+```
+
+Expect `count <= supply`. A shop that only sells whole lots would answer
+`false` and get `count == supply` instead. Either route starts a fresh
+search and checks all three labels twice before proposing a change.
+Testing a hypothesis gives Ocelot no authority to write or teach it.
+
+* An example is an array of positional arguments plus one expected
+  result. Use null, Booleans, signed 64-bit integers, strings, lists
+  and objects with string keys. `false` and `0` are different. Use at
+  most 64 distinct labelled inputs and 32 unlabelled argument lists in
+  64 KiB. Use `--repair-test` for generators, expected exceptions, setup,
+  effects, mutable arguments or floating-point comparisons.
+* Omit `questions` for labelled calls alone. With `"nearby": true` you
+  also permit the native editor to vary one argument at a time. It may
+  try adjacent integers or zero, toggle a Boolean, shorten or reverse a
+  string or list, empty it or repeat the first list item. Up to 32 new
+  inputs are compared, with supplied questions first. Use explicit
+  inputs for constrained domains. Calls that fail to return comparable
+  values supply no answer. A stable difference poses a question. A
+  missing difference leaves the ambiguity open.
+* On `--clarify`, supply the complete example file again. A saved
+  question needs its own labelled input. The function, earlier labels
+  and committed corpus are checked before executing any code. This
+  interface keeps hashes of predictions, the selected argument list
+  and execution evidence. Keep sessions and responses private.
+* Python callers can use `domains.repository_examples.example_checks`
+  as a context manager and pass it to `WorldAdapter.repair_code_change`
+  or `clarify_code_repair`. The [native comparison](../runners/coding/src/repair/questions.rs)
+  controls test selection. The [observer](../domains/repository_examples.py)
+  transports the authorized inputs and outputs.
+
+### Try the cheaper checks first
+
+On a wider public suite, name fast checks with `--repair-test` and
+repeat `--repair-control` for additional methods. For example, reuse
+the `orders.py` repository from [the first repair](#repair-a-python-expression).
+
+```bash
+python scripts/ocelot_code.py --root "$lab" --repair --explain \
+  --ticket 'The order threshold rejects a permitted amount.' \
+  --repair-test checks.Limit.test_boundary \
+  --repair-control checks.Limit.test_below \
+  --repair-control checks.Limit.test_above
+```
+
+The editor measures the entire public suite on the parent. It tries
+the fast methods and **all original failures** on a candidate. A pass
+earns a full run. Any newly broken control joins the fast group on
+later attempts. If an earlier pass changes on the full run, Ocelot
+withholds the proposal. A candidate still needs two complete successes.
+With just two attempts left the editor goes straight to full checks.
+Each extra screen costs one revision run. This can save expensive method
+calls or increase cost when most candidates pass. For a small suite use
+`--repair-test` alone. Use [review checks](#verify-a-reviewed-proposal)
+to keep additional behavior completely separate from search.
+
 ### Search from a running agent
 
 After building the editor, run this from the repository root with
@@ -309,6 +442,9 @@ during proposal.
 | Reuse one demonstration twice | `Apply charge in invoice to 2 matches.` |
 | Fit a Python return expression | ``Fit return of area from `[[0,0],[1,1],[2,4]]` check `[[5,25]]`.`` |
 | Change a JavaScript prompt list | `Include "regions" after "landmarks" in confirm for save.` |
+| Update plain HTML text | `Change text of hint from "Temporary" to "Cleared on reload."` |
+| Add a button description | `Label button send from Send to Upload with help uploadHelp "Requires a file."` |
+| Report a JavaScript click result | `Report click on send via notify on failure from "Missing." to "Choose a file." on success "Sent."` |
 | Defer an optional test library | `Defer optional playwright.sync_api as pw.` |
 | Close a resource acquired in a private factory | `Close handles from sqlite3.connect after use.` |
 | Close resources opened directly in named contexts | `Close direct handles from sqlite3.connect after use.` |
@@ -330,7 +466,7 @@ targets require an explicit `In <path>`. The editor repeats selection and
 all postconditions on the final files before releasing a patch. New
 bindings introduced by another edit can invalidate the first selection.
 
-Python, JavaScript, Rust, workflow YAML and `requirements.txt` have
+Python, JavaScript, HTML, Rust, workflow YAML and `requirements.txt` have
 different capabilities. For example, the editor can trace an HTTP status
 across a direct callback or a transparent forwarding arrow and update the
 notice at the other end. It declines a wrapper that transforms arguments.
@@ -339,6 +475,17 @@ The CI operation follows a peer already present in both trigger lists and
 a standalone `python -m pytest -q` command. It can require a prior export
 with `requiring executable OZMA_CHROMIUM`. `Watch supplied files on push
 and pull_request.` includes every supplied path, including the workflow.
+
+The [Studio plan](../evaluation/repository_coding/transfer/studio-scenes.json)
+uses the HTML and click instructions together. The editor selects static
+HTML IDs in the [parsed document](https://docs.rs/tree-sitter-html/latest/tree_sitter_html/),
+escapes supplied text and declines nested markup or conflicting accessible
+names. The click operation expects a direct DOM id lookup or a local
+arrow function that delegates to `document.getElementById`. It needs a
+block handler with a single top-level try, a literal failure message and
+an immediate return in the catch. Success has to reach the end of the
+handler. Preview the whole plan together. The reviewed write command
+still handles one file at a time.
 
 The [workflow editor](../runners/coding/src/operations/lists.rs) accepts
 one star inside a filename with a literal prefix and suffix. The pattern
@@ -417,6 +564,74 @@ unknown validation message each blocked the change. This exercise
 doesn't generate new files or the upstream tests. In the [subject-only
 screen](../evaluation/reports/ocelot_repair_20261227/sdk-grade.json),
 all 13 recent SDK subjects needed clarification.
+
+### Add a Python regression test
+
+Use an explicit plan when the intended change is a test. A repair search
+still treats tests as read-only. Supply a module named `test_*.py`,
+`*_test.py` or `tests.py` with an existing `unittest.TestCase`, a
+`setUp(self)` method and a sibling test. For example, if `Orders.setUp`
+assigns `self.cart` and `total(self, items)` returns its item count, the
+following JSON plan specifies a check. Review the result with
+`--plan plan.json` before running tests.
+
+```json
+{
+  "lessons": {},
+  "steps": [
+    {
+      "regression": "test_filled",
+      "in": "Orders",
+      "using": {
+        "checks": [
+          {"method": "total", "args": [{"fixture": "cart"}], "expect": {".": 1}}
+        ]
+      }
+    }
+  ]
+}
+```
+
+Each call needs an expected result. Use `.` for the return value or a
+field path such as `rows[-1].quantity`. Values include integers, Boolean
+values, null, strings, lists and printable ASCII written as
+`{"bytes": "cat"}`. The [SDK example](../evaluation/repository_coding/transfer/sdk-test.json)
+also updates a record in a fixture mapping with `dataclasses.replace`.
+It builds a callable from a factory in a module the test already
+imports. Its callbacks check membership, look up a key or select a field
+from a helper's result. Positional callback arguments come from the
+class declaration.
+
+The planner checks fixture and method bindings and rejects conflicting
+test names. It cannot infer the correct expected values, guarantee that
+an imported factory exists or prove that a generated test will detect
+the intended fault. Run the resulting test and a negative control.
+Only execute trusted local code.
+
+### Preview the SDK and Studio plans
+
+From the Ocelot root, use local histories that contain both commits and
+their parents. The commands pass just the subject and the reviewed plan
+to the editor. They leave both checkouts alone.
+
+```bash
+plans=evaluation/repository_coding/transfer
+python scripts/ocelot_code.py --root ../ozma-sdk --revision b05c3bd4 \
+  --ticket "$(git -C ../ozma-sdk log -1 --format=%s 83fbca94)" \
+  --plan "$plans/sdk-test.json"
+python scripts/ocelot_code.py --root ../ozmastudio --revision 834a5dec \
+  --ticket "$(git -C ../ozmastudio log -1 --format=%s 805e3949)" \
+  --plan "$plans/studio-scenes.json"
+```
+
+Expect a new test in the SDK's `Recovery` class and changes to the
+Studio page and event handler. Each plan supplies 554 bytes of
+instructions after serialization. The SDK plan gives all six expected
+values. The Studio plan gives the wording and specifies the behaviors
+on success and failure. The [separate checks](ocelot-coding-transfer.md#m-check-whether-the-instructions-affect-the-result)
+change each expectation or remove one effect at a time. Run the
+[replays](../evaluation/repository_coding/transfer/README.md#supervised-sdk-test)
+for the actual SDK and browser checks. A preview only produces a diff.
 
 ### Repair a lost status argument
 
@@ -789,7 +1004,90 @@ regression or incomplete fix is recorded and returns exit code 2.
   dependencies or custom test runners. A stored result only establishes
   the measured behavior of the supplied suite.
 
+#### Verify a reviewed proposal with examples
+
+For an ordinary Python function you can review the same proposal using
+new [labelled examples](#ask-about-an-input-that-distinguishes-two-repairs).
+Start from the original checkpoint. Choose inputs independently of the
+search and give the expected results yourself.
+
+```bash
+cat > "$review/order-checks.json" <<'JSON'
+{"function":"orders.eligible","examples":[
+  {"args":[10,10],"expected":true},
+  {"args":[0,10],"expected":true},
+  {"args":[12,10],"expected":false}]}
+JSON
+python scripts/ocelot_code.py --root "$lab" --load-session "$review/before" \
+  --record-checks "$id" --proposal-json "$review/proposal.json" \
+  --verify-examples "$review/order-checks.json" \
+  --save-session "$review/example-checked" > "$review/example-result.json"
+python -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["status"], r["fixed"], r["preserved"])' "$review/example-result.json"
+```
+
+Expect `improved`, a fix for `example_0` and two preserved passes. The
+verifier runs labelled cases in order on both snapshots. It ignores
+unlabelled `questions` and `nearby`. Choose one verification format per
+run. To add another comparison, load the last checked session, use
+the same reviewed proposal and save a new checkpoint. Repeated search
+examples only measure repeatability.
+
+### Try a verified expression on another function
+
+Use the checked request above as one additional candidate. This example
+has renamed arguments and a fresh set of checks on a new repository.
+Either verified checkpoint works. Use `"$review/example-checked"` in
+place of `"$review/checked"` if you ran the JSON checks.
+
+```bash
+next_repo=$(mktemp -d)
+git init -q "$next_repo"
+printf 'def fits(size, capacity):\n    return size < capacity\n' > "$next_repo/load.py"
+git -C "$next_repo" add load.py
+git -C "$next_repo" -c user.name=Example -c user.email=example@example.invalid \
+    -c commit.gpgsign=false commit -qm "Reproduce a capacity error"
+cat > "$review/capacity.json" <<'JSON'
+{"function":"load.fits","examples":[
+  {"args":[3,3],"expected":true},
+  {"args":[2,3],"expected":true},
+  {"args":[4,3],"expected":false}]}
+JSON
+python scripts/ocelot_code.py --root "$next_repo" --repair --explain \
+  --ticket 'Handle a load that exactly fills the container.' \
+  --load-session "$review/checked" --repair-from "$id" \
+  --repair-examples "$review/capacity.json"
+```
+
+Expect `return size <= capacity`. The numeric ID selects one request in
+a trusted session. It must contain a simple Python repair with a single
+return, one to six ordinary parameters and all inputs used on both sides.
+The editor retains the arithmetic, comparisons and Boolean operators by
+argument position. It accepts small constants and excludes calls, member
+access, strings in the expression, defaults and unrelated statements.
+A plain docstring, comments, simple scalar annotations (`int`, `float`
+or `bool`) and simple validation guards that raise are allowed. Conflicting
+explicit types prevent reuse. The target keeps its original declarations
+and guards. See the [two measured examples](ocelot-coding-transfer.md#additional-measurements)
+for how much this helped on deliberately changed code.
+
+An executed verification must have fixed a failure and preserved at
+least one pass. Any recorded regression or incomplete comparison blocks
+reuse. A caller-supplied `--observations` report alone cannot authorize
+it. The target expression must be covered by both a failure and a passing
+control. The old expression competes with fresh proposals. All still
+need two successful checks. The `consulted_repair` field records the
+requested source. Check `--explain` for an actual `verified_expression`
+trial. No saved result is an instruction to write files.
+
 ## What the evaluation establishes
+
+The [transfer comparison](ocelot-coding-transfer.md) separates first
+answers on two sets of library changes from repeated work on known
+tasks, algorithm exercises and instructed changes. On the first ten
+library changes, two patches that passed every listed method both lost
+previously working behavior. After development, five assisted changes
+on that same set met the credit rule. That gain did not repeat on the
+next ten. No study measured developer time saved.
 
 The [independent repair results](ocelot-independent-repair.md#what-the-revised-editor-recovered)
 separate the original submissions from subsequent development, including
@@ -1136,6 +1434,11 @@ reusable idioms. These are historical inputs. The starter baseline and the
 paired synthesis experiment have different prompts, examples and scoring.
 
 ## Reproduce the measurements
+
+The [transfer guide](../evaluation/repository_coding/transfer/README.md)
+covers the frozen library comparison, supervised SDK and Studio trials
+and explicitly selected lessons on existing functions in the SDK, Ozma
+and Ozagia. Keep first submissions separate from replays.
 
 The [repair protocol](../evaluation/repository_coding/repair/README.md)
 shows how to run the two samples, grade the original answers again and

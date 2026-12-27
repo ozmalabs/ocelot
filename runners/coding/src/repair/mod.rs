@@ -6,10 +6,16 @@ mod edits;
 mod forward;
 mod hierarchy;
 mod intent;
+mod invariants;
 mod mapping;
 mod member;
+mod memory;
 mod metadata;
 mod protocol;
+mod questions;
+mod screening;
+mod semantics;
+mod sequence;
 mod signals;
 mod suggestions;
 mod ticket;
@@ -23,6 +29,7 @@ use crate::{
     source::{Edit, Result, Source},
     Proposal, Revision, Snapshot,
 };
+pub use questions::{Contract, Prediction, Question};
 use serde::{Deserialize, Serialize};
 use similar::TextDiff;
 use std::collections::{BTreeMap, BTreeSet};
@@ -44,6 +51,11 @@ pub struct Checks {
     pub budget: usize,
     #[serde(default)]
     pub protected: Vec<String>,
+    /// Run these methods and all known failures before spending a full check.
+    #[serde(default)]
+    pub screen: Vec<String>,
+    pub examples: Option<Contract>,
+    pub(crate) transfer: Option<memory::Transfer>,
 }
 
 /// Every request describes either the original corpus or one overlay on it.
@@ -55,6 +67,10 @@ pub struct Probe<'a> {
     pub suite_sha256: &'a str,
     pub corpus_sha256: &'a str,
     pub revision: Option<&'a Revision>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub only: Option<&'a [String]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub questions: Option<&'a [Vec<serde_json::Value>]>,
 }
 
 #[derive(Deserialize)]
@@ -72,6 +88,7 @@ pub struct Reading {
     // A checked program may fail to import, time out or lose a required test.
     // Such a trial can never supply evidence of improved behaviour.
     pub invalid: Option<String>,
+    pub predictions: Option<Vec<Prediction>>,
 }
 
 #[derive(Deserialize)]
@@ -94,10 +111,34 @@ pub struct Outcome {
     pub bytes: usize,
     pub trials: usize,
     pub public_checks: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub question: Option<Question>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    Transfer {
+        origin: u32,
+        pattern: String,
+        comparison: String,
+    },
+    Invariant {
+        anchor: usize,
+        syntax: &'static str,
+        value: String,
+        sites: Vec<usize>,
+    },
+    Default {
+        function: String,
+        parameter: String,
+        original: String,
+        line: usize,
+    },
+    Sequence {
+        role: &'static str,
+        source: String,
+        line: usize,
+    },
     Collection {
         line: usize,
         original: String,
@@ -148,6 +189,7 @@ pub(crate) struct Change {
 pub(crate) enum Action {
     Try(NodeID, usize),
     Confirm(NodeID, usize),
+    Contrast((NodeID, usize), (NodeID, usize)),
     Release(NodeID, usize),
 }
 
@@ -227,6 +269,7 @@ impl Reading {
                 || !self.failed.is_empty()
                 || !self.traces.is_empty()
                 || !self.diagnostics.is_empty()
+                || self.predictions.is_some()
             {
                 return Err("an invalid check run cannot report outcomes".into());
             }
@@ -234,6 +277,12 @@ impl Reading {
         }
         if probe.revision.is_some() && (!self.traces.is_empty() || !self.diagnostics.is_empty()) {
             return Err("only the parent check may supply coverage or diagnostics".into());
+        }
+        if let Some(inputs) = probe.questions {
+            return questions::validate_predictions(inputs, self);
+        }
+        if self.predictions.is_some() {
+            return Err("unrequested predictions cannot supply test evidence".into());
         }
         assessment::outcomes(&self.named("", ""))?;
         Ok(())
@@ -246,22 +295,37 @@ struct Experiment<'a, F> {
     observe: F,
     trial: usize,
     run_id: u64,
+    question: Option<Question>,
 }
 
 impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
     fn measure(&mut self, phase: &'static str, revision: Option<&Revision>) -> Result<Reading> {
+        self.execute(phase, revision, None, None)
+    }
+
+    fn execute(
+        &mut self,
+        phase: &'static str,
+        revision: Option<&Revision>,
+        only: Option<&[String]>,
+        questions: Option<&[Vec<serde_json::Value>]>,
+    ) -> Result<Reading> {
         if revision.is_some() {
+            if self.trial >= self.checks.budget {
+                return Err("repair budget exhausted before a complete observation".into());
+            }
             self.trial += 1;
         }
         let token = sha(&format!(
-            "{}:{}:{}:{}:{}:{}:{}",
+            "{}:{}:{}:{}:{}:{}:{}:{}",
             self.run_id,
             self.ctx.corpus,
             sha(self.ctx.ticket),
             self.checks.suite_sha256,
             phase,
             self.trial,
-            revision.map_or("", |r| r.after.as_str())
+            revision.map_or("", |r| r.after.as_str()),
+            sha(&serde_json::to_string(&(only, questions)).map_err(|e| e.to_string())?)
         ));
         let probe = Probe {
             token,
@@ -269,6 +333,8 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             suite_sha256: &self.checks.suite_sha256,
             corpus_sha256: self.ctx.corpus,
             revision,
+            only,
+            questions,
         };
         let reading = (self.observe)(&probe)?;
         reading.validate(&probe)?;
@@ -285,11 +351,15 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         if let Some(error) = &parent.invalid {
             return Err(format!("could not establish the parent outcome: {error}"));
         }
+        if let Some(contract) = &self.checks.examples {
+            contract.bind(&parent, graph)?;
+        }
         graph.repair_observation(goal, "parent", &parent, None)?;
         if parent.failed.is_empty() {
             return Err("no failing public check on this snapshot".into());
         }
-        let mut changes = trace::derive(self.ctx, &parent, leads)?;
+        let mut screen = screening::Screen::from_parent(self.checks, &parent, graph, goal)?;
+        let mut changes = trace::derive(self.ctx, &parent, leads, self.checks.transfer.as_ref())?;
         ticket::constrain(self.ctx, &mut changes, graph)?;
         graph.repair_candidates(goal, &changes, Some(&parent))?;
         loop {
@@ -297,6 +367,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             let (candidate, index, phase) = match action {
                 Action::Try(n, i) => (n, i, "candidate"),
                 Action::Confirm(n, i) => (n, i, "confirmation"),
+                Action::Contrast(a, b) => return self.contrast(graph, &changes, [a, b]),
                 Action::Release(n, i) => {
                     return release(self.ctx, graph, n, &changes[i]);
                 }
@@ -305,6 +376,16 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                 graph.repair_reject(candidate, "invalid_syntax_or_scope")?;
                 continue;
             };
+            // With only two observations left, spend both on full checks.
+            let screened =
+                phase == "candidate" && screen.active() && self.checks.budget - self.trial >= 3;
+            if screened {
+                let reading =
+                    self.execute("screen", Some(&revision), Some(screen.methods()), None)?;
+                if !screen.observe(graph, candidate, &reading)? {
+                    continue;
+                }
+            }
             let reading = self.measure(phase, Some(&revision))?;
             let comparison = if reading.invalid.is_some() {
                 None
@@ -322,6 +403,9 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                 })?)
             };
             graph.repair_observation(candidate, phase, &reading, comparison.as_ref())?;
+            if screened && reading.invalid.is_none() {
+                screen.refine(graph, goal, candidate, &reading)?;
+            }
         }
     }
 }
@@ -341,6 +425,7 @@ fn release(
     graph.focus(step, &revision.after, true)?;
     graph.satisfy(step)?;
     graph.release(ctx.ticket, &patch, std::slice::from_ref(&revision))?;
+    memory::record(ctx, change, &revision, &patch, graph)?;
     Ok((patch, revision))
 }
 
@@ -370,6 +455,15 @@ where
         protected: BTreeSet::new(),
     };
     if let Some(checks) = &request.checks {
+        if let Some(transfer) = &checks.transfer {
+            transfer.validate()?;
+        }
+        if let Some(contract) = &checks.examples {
+            if !checks.screen.is_empty() {
+                return Err("example checks must be observed together".into());
+            }
+            contract.validate(&ctx)?;
+        }
         if !(2..=256).contains(&checks.budget)
             || !assessment::digest_ok(&checks.suite_sha256)
             || !checks
@@ -392,18 +486,21 @@ where
     )?;
     let goal = graph.repair_goal(request.checks.as_ref())?;
     let mut trials = 0;
+    let mut question = None;
     let result = if let Some(checks) = &request.checks {
         let mut run = Experiment {
             ctx: &ctx,
             checks,
             observe,
             trial: 0,
+            question: None,
             // Identical inputs in another experiment still need fresh
             // observations. This value never influences candidate order.
             run_id: std::hash::RandomState::new().hash_one(&corpus),
         };
         let result = run.run(&mut graph, goal, &leads);
         trials = run.trial;
+        question = run.question;
         result
     } else {
         ticket::preview(&ctx, &mut graph, goal)
@@ -443,5 +540,6 @@ where
         bytes,
         trials,
         public_checks,
+        question,
     })
 }

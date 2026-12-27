@@ -1240,3 +1240,91 @@ assert a.floor() == 0
         assert recovered["patch"] == proposal["patch"]
     finally:
         restored.close()
+
+
+def test_regression_plan_uses_a_reviewed_addition_and_real_fixture(ozagia, tmp_path, capsys):
+    from domains.repository_checks import unittest_checks
+    path = tmp_path / "test_stock.py"
+    code = """import unittest
+from dataclasses import dataclass, replace
+
+@dataclass
+class Count:
+    remaining: int
+
+class Stock(unittest.TestCase):
+    def setUp(self):
+        self.bins = {"red": Count(4)}
+        self.key = "red"
+
+    def retrieve(self, key):
+        return self.bins[key]
+
+    def test_initial(self):
+        self.assertEqual(self.retrieve(self.key).remaining, 4)
+"""
+    path.write_text(code)
+    step = {"regression": "test_after_purchase", "in": "Stock", "using": {
+        "given": [{"mapping": "bins", "key": "red", "fields": {"remaining": 2}}],
+        "checks": [{"method": "retrieve", "args": [{"fixture": "key"}], "expect": {"remaining": 2}}],
+    }}
+    plan = {"lessons": {}, "steps": [step]}
+    request = coding.plan_text(plan)
+    discovery = coding.discover("Subtract a purchase.", {path.name: code, "stock.py": "stock = []\n"},
+                                instructions=request)
+    assert discovery["status"] == "proposed" and "+    def test_after_purchase" in discovery["patch"]
+    assert any(n["type"] == "CodeTestExpectation" for n in discovery["native_graph"]["nodes"])
+    conflict = coding.discover("Purchase.", {path.name: code, "sibling_test.py": code}, instructions=request)
+    assert conflict["status"] == "needs_clarification" and not conflict["patch"]
+    for invalid in ({**step, "in": "Unknown\nIn other.py"}, {**step, "other": True}, {"regression": "test_only"}):
+        with pytest.raises(ValueError):
+            coding.plan_text({"lessons": {}, "steps": [invalid]})
+    spec = tmp_path / "plan.json"
+    spec.write_text(json.dumps(plan))
+    args = ["--root", str(tmp_path), "--file", path.name, "--json", "--plan", str(spec)]
+    assert cli.main(args + ["--prepare"]) == 0
+    review = json.loads(capsys.readouterr().out)
+    assert path.read_text() == code
+    apply = args + ["--apply", "--base-sha256", review["base_sha256"], "--review", review["review"]]
+    spec.write_text(json.dumps(plan).replace('"remaining": 2', '"remaining": 1'))
+    with pytest.raises(SystemExit):
+        cli.main(apply)
+    assert path.read_text() == code
+    spec.write_text(json.dumps(plan))
+    assert cli.main(apply) == 0
+    revised = path.read_text()
+    assert revised == discovery["revisions"][0]["updated"]
+    assert coding.propose(request, {path.name: revised})["status"] == "already_satisfied"
+    names = ["test_stock.Stock.test_initial", "test_stock.Stock.test_after_purchase"]
+    with unittest_checks({path.name: revised}, names) as observer:
+        assert sorted(observer.measure()["passed"]) == sorted(names)
+
+
+def test_static_html_snapshot_and_review_preserve_other_markup(ozagia, tmp_path, capsys):
+    _git_snapshot(tmp_path)
+    page = tmp_path / "index.html"
+    original = "<!doctype html>\r\n<p id='note'>Frais</p>\r\n<button id='edit'>Éditer</button>\r\n".encode()
+    page.write_bytes(original)
+    subprocess.run(["git", "add", "index.html"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=test@example.org",
+                    "commit", "-qm", "add page"], cwd=tmp_path, check=True)
+    task = "Label button edit from Éditer to Modifier with help aide `Avant < après`."
+    _, files, _ = cli.read_commit(tmp_path, include_html=True)
+    assert files["index.html"].encode() == original
+    assert "index.html" not in cli.read_commit(tmp_path)[1]
+    result = coding.discover("Explain editing.", files, instructions=task)
+    assert result["status"] == "proposed"
+    assert len(result["revisions"]) == 1
+    assert cli.main(["--root", str(tmp_path), "--ticket", "Explain editing.",
+                     "--instruction", task, "--json"]) == 0
+    preview = json.loads(capsys.readouterr().out)
+    assert preview["patch"] == result["patch"]
+    assert preview["corpus_sha256"] == result["corpus_sha256"]
+    prepared = cli.reviewed_edit(tmp_path, page.name, task)
+    assert not prepared["applied"] and page.read_bytes() == original
+    applied = cli.reviewed_edit(tmp_path, page.name, task, base_sha256=prepared["base_sha256"],
+                                review=prepared["review"], apply=True)
+    assert applied["verified"] and (tmp_path / applied["backup"]).read_bytes() == original
+    assert page.read_bytes() == result["revisions"][0]["updated"].encode()
+    assert b"<p id='note'>Frais</p>\r\n" in page.read_bytes()
+    assert "Avant &lt; après" in page.read_text()

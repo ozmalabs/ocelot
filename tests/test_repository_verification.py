@@ -9,6 +9,7 @@ import pytest
 
 from domains import repository_coding as coding
 from domains.repository_checks import UnittestChecks, verify_proposal
+from domains.repository_examples import ExampleChecks
 from scripts import ocelot_code as cli
 
 native = pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build runners/coding")
@@ -120,6 +121,65 @@ class Both(unittest.TestCase):
 
 
 @native
+@guest
+def test_review_examples_pin_labels_and_ignore_unlabelled_questions(monkeypatch):
+    from substrate.world_adapter import WorldAdapter
+
+    contract = {"function": "ratings.review", "examples": [
+        {"args": [{}], "expected": False}, {"args": [{"ok": True}], "expected": True},
+    ]}
+    calls = []
+    measure = ExampleChecks.measure
+
+    def observe(self):
+        calls.append(self.contract)
+        # Alter the caller's input between runs. Neither observer may
+        # depend on this mutable copy once verification has started.
+        contract["examples"][0]["expected"] = True
+        return measure(self)
+
+    monkeypatch.setattr(ExampleChecks, "measure", observe)
+    with closing(WorldAdapter(seeds=())) as world:
+        sources, result = plan(world)
+        args = (world, result["request_id"], result, sources)
+        with pytest.raises(ValueError, match="either"):
+            verify_proposal(*args, ["both.Both.test_empty"], examples=contract, python_root="src")
+        with pytest.raises(ValueError, match="either"):
+            verify_proposal(*args, test_files=["extra.py"], examples=contract, python_root="src")
+        with pytest.raises(ValueError, match="local module"):
+            verify_proposal(*args, examples=contract)
+        assert not calls
+        report = verify_proposal(*args, examples={**contract, "questions": [[None]], "nearby": True},
+                                 python_root="src")
+        assert report["status"] == "improved" and report["preserved"] == 1
+        assert report["fixed"] == ["example_0"]
+        assert len(calls) == 2 and calls[0] == calls[1]
+        assert calls[0].keys() == {"function", "examples"} and calls[0]["examples"][0]["expected"] is False
+        assert set(report["observations"]["candidate"]["sources"]) == set(sources)
+        contract["examples"][0]["expected"] = False
+        again = verify_proposal(*args, examples=contract, python_root="src")
+        assert again["comparison_id"] == report["comparison_id"]
+        changed = verify_proposal(*args, examples=contract, python_root="src")
+        assert changed["status"] == "regressed"
+        assert changed["observations"]["parent"]["suite_sha256"] != report["observations"]["parent"]["suite_sha256"]
+
+
+@native
+@guest
+def test_example_review_refuses_incomplete_execution_without_saving_a_receipt(monkeypatch):
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=())) as world:
+        sources, answer = plan(world)
+        contract = {"function": "ratings.review", "examples": [{"args": [{}], "expected": False}]}
+        results = iter([{"passed": [], "failed": ["example_0"]}, {"passed": [], "failed": []}])
+        monkeypatch.setattr(ExampleChecks, "measure", lambda self: next(results))
+        with pytest.raises(ValueError, match="incomplete verification"):
+            verify_proposal(world, answer["request_id"], answer, sources, examples=contract, python_root="src")
+        assert coding.activity(world)["without_reported_checks"] == 1
+
+
+@native
 def test_mismatched_bytes_or_inputs_never_get_as_far_as_a_test(monkeypatch):
     from substrate.world_adapter import WorldAdapter
 
@@ -154,6 +214,10 @@ def test_mismatched_bytes_or_inputs_never_get_as_far_as_a_test(monkeypatch):
 @pytest.mark.parametrize("args", [
     ["--proposal-json", "answer.json"],
     ["--verify-test", "sample.T.test"],
+    ["--verify-examples", "examples.json"],
+    ["--proposal-json", "answer.json", "--verify-examples", "examples.json", "--verify-test", "a.B.c"],
+    ["--proposal-json", "answer.json", "--verify-examples", "examples.json", "--verify-test-file", "extra.py"],
+    ["--proposal-json", "answer.json", "--verify-examples", "examples.json", "--observations", "observed.json"],
     ["--verify-test-file", "sample.py"],
     ["--python-root", "src"],
     ["--proposal-json", "answer.json", "--observations", "checks.json", "--verify-test", "a.B.c"],

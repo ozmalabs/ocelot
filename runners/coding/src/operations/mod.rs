@@ -6,6 +6,7 @@ mod fields;
 mod fit;
 pub(crate) use fit::{check_return, plan as fit_from_examples};
 mod guards;
+mod html;
 mod javascript;
 mod lifetime;
 mod lists;
@@ -17,6 +18,7 @@ mod optional;
 mod parameters;
 mod python;
 mod refactor;
+mod regression;
 mod report;
 mod requirements;
 mod rust;
@@ -30,7 +32,9 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
         ["track", ..] | ["report", _, "of", "optional", ..] => return Some(Language::Python),
         ["repair", "HTTP", ..] => return Some(Language::JavaScript),
-        ["add", "keyword", ..] => return Some(Language::Python),
+        ["report", "click", ..] => return Some(Language::JavaScript),
+        ["label", "button", ..] | ["change", "text", ..] => return Some(Language::Html),
+        ["add", "keyword" | "regression", ..] => return Some(Language::Python),
         ["add", "parameter", ..] => return Some(Language::JavaScript),
         ["in", "workflow", "named", _] => return Some(Language::Yaml),
         _ => {}
@@ -74,6 +78,18 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["change", "text", "of", id, "from", old, "to", new] => {
+            html::text(src, graph, id, old, new)
+        }
+        ["label", "button", id, "from", old, "to", new, "with", "help", help, message] => {
+            html::label(src, graph, id, old, new, (help, message))
+        }
+        ["report", "click", "on", id, "via", notify, "on", "failure", "from", old, "to", new, "on", "success", success] => {
+            javascript::click::report(src, graph, id, notify, old, new, success)
+        }
+        ["add", "regression", name, "in", class, "using", scenario] => {
+            regression::add(src, graph, class, name, scenario)
+        }
         ["track", measure, "of", key, "after", operator, "as", output, "in", class] => {
             counters::track(src, graph, measure, key, operator, output, class)
         }

@@ -8,7 +8,10 @@ import re
 import subprocess
 
 MAX_BYTES = 4 * 1024**2
+# Historical readers and saved corpus IDs use this inventory. The
+# interactive editor also requests HTML for page and handler changes.
 SUFFIXES = (".py", ".rs", ".js", ".mjs", ".cjs", ".yml", ".yaml")
+EDITOR_SUFFIXES = (*SUFFIXES, ".html")
 
 
 def _git(root, *args, data=None):
@@ -25,7 +28,7 @@ def _git(root, *args, data=None):
         raise TimeoutError("local Git read exceeded 60 seconds") from exc
 
 
-def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = None):
+def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = None, *, include_html=False):
     """Return the commit, eligible snapshots and counts of omitted sources."""
     if _git(root, "rev-parse", "--show-prefix").strip():
         raise ValueError("use the root of a Git repository")
@@ -38,6 +41,7 @@ def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = No
         raise ValueError("supply distinct source files")
     entries = []
     size = 0
+    suffixes = EDITOR_SUFFIXES if include_html else SUFFIXES
     omitted = {"path_or_mode": 0, "oversize": 0, "binary_or_encoding": 0}
     for row in _git(root, "ls-tree", "-rlz", commit).split(b"\0"):
         if not row:
@@ -46,7 +50,7 @@ def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = No
         path = raw_path.decode(errors="replace")
         if requested is not None and path not in requested:
             continue
-        if not (path.endswith(SUFFIXES) or path.split("/")[-1] == "requirements.txt"):
+        if not (path.endswith(suffixes) or path.split("/")[-1] == "requirements.txt"):
             continue
         mode, kind, oid, length = meta.split()
         if (mode not in (b"100644", b"100755") or kind != b"blob"

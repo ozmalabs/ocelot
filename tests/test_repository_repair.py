@@ -541,3 +541,52 @@ def test_external_modules_cannot_shadow_or_enter_without_a_named_method(tmp_path
     with pytest.raises(ValueError, match="test file"):
         with unittest_checks({**INPUTS, "pkg/thing.py": ""}, [module + ".Test.method"], test_files=[extra]):
             pytest.fail("unexpected module selection")
+
+
+@native
+@guest
+def test_staged_validation_remembers_both_regressions_and_still_confirms_the_patch(tmp_path, capsys):
+    source = SOURCE.replace("<", "!=")
+    files = {**INPUTS, "score.py": source}
+    with unittest_checks(files, CHECKS[2:3], controls=[CHECKS[0], CHECKS[1], CHECKS[3]]) as checks:
+        result = coding.repair(TICKET, files, checks=checks)
+    assert result["status"] == "proposed", result.get("reason")
+    assert result["revisions"][0]["updated"] == SOURCE.replace("<", ">")
+    graph = result["native_graph"]
+    links = [e["type"] for e in graph["edges"]]
+    assert links.count("promotes") == 2
+    screens = [n["attrs"] for n in graph["nodes"] if n["type"] == "CodeScreenObservation"]
+    assert int(screens[0]["passed"]) == 1
+    assert all(int(r["failed"]) + int(r["passed"]) == 3 for r in screens[1:])
+    assert len(screens) >= 2 and screens[0]["methods_sha256"] != screens[1]["methods_sha256"]
+    full = [n["attrs"] for n in graph["nodes"] if n["type"] == "CodeRepairObservation"]
+    assert [n["status"] for n in full] == ["baseline", "regressed", "improved", "improved"]
+    assert all(int(r["failed"]) + int(r["passed"]) == 4 for r in full)
+    assert len(screens) + len(full) - 1 == result["trials"]
+    assert links.count("public_observation") == 2
+    repo = tmp_path / "source"
+    committed_inputs(repo)
+    args = ["--root", str(repo), "--repair", "--ticket", TICKET, "--json", "--explain",
+            "--repair-test", CHECKS[0]]
+    for name in CHECKS[1:]:
+        args.extend(["--repair-control", name])
+    assert cli.main(args) == 0
+    captured = capsys.readouterr()
+    assert "screen failed" in captured.err and "confirmation improved" in captured.err
+    assert json.loads(captured.out)["public_checks"] == "improved_twice"
+
+
+def test_control_names_are_scoped_and_screening_is_explicit():
+    with pytest.raises(SystemExit):
+        cli.main(["--ticket", TICKET, "--repair", "--repair-control", CHECKS[0]])
+    with pytest.raises(ValueError, match="initial method"), unittest_checks(INPUTS, [], controls=CHECKS):
+        pass
+    with pytest.raises(ValueError, match="distinct"), unittest_checks(INPUTS, CHECKS, controls=CHECKS):
+        pass
+    with unittest_checks(INPUTS, CHECKS[:1], controls=CHECKS[1:]) as checks:
+        for phase, only in [
+            ("screen", []), ("candidate", CHECKS[:1]), ("screen", CHECKS[1:]),
+            ("screen", [CHECKS[0]] * 2), ("screen", CHECKS), ("screen", CHECKS[:1] + ["x.X.y"]),
+        ]:
+            with pytest.raises(ValueError, match="permitted subset"):
+                checks.observe({"phase": phase, "only": only}, {"path": "score.py"})

@@ -1850,3 +1850,127 @@ fn optional_report_requires_a_unique_initialized_field_and_compatible_peer() {
         refuse(&command, &[("gauge.py", &broken)]);
     }
 }
+
+const FIXTURE: &str = "import unittest\n\nclass Orders(unittest.TestCase):\n    def setUp(self):\n        self.cart = ['pears']\n\n    def total(self, items):\n        return len(items)\n\n    # Existing quantities\n    def test_empty(self):\n        self.assertEqual(self.total([]), 0)\n";
+const TEST_ORDER: &str = r#"Add regression test_filled in Orders using `{"checks":[{"method":"total","args":[{"fixture":"cart"}],"expect":{".":1}}]}`."#;
+
+#[test]
+fn explicit_tests_keep_siblings_and_resolve_renamed_fixtures() {
+    for (field, method) in [("cart", "total"), ("delivery", "size")] {
+        let src = FIXTURE
+            .replace("cart", field)
+            .replace("total", method)
+            .replace('\n', "\r\n");
+        let command = TEST_ORDER.replace("cart", field).replace("total", method);
+        let rendered = change("test_quantity.py", &src, &command);
+        let addition=format!("    def test_filled(self):\r\n        result_1 = self.{method}(self.{field})\r\n        self.assertEqual(result_1, 1)\r\n\r\n");
+        assert_eq!(
+            rendered,
+            src.replace("    # Existing", &format!("{addition}    # Existing"))
+        );
+    }
+}
+
+#[test]
+fn deny_ambiguous_tests_or_executable_fragments_in_scenarios() {
+    for request in [
+        TEST_ORDER.replace("test_filled", "test_empty"),
+        TEST_ORDER.replace("cart", "missing"),
+        TEST_ORDER.replace("cart", "cart[0]"),
+        TEST_ORDER.replace("total", "setUp"),
+        TEST_ORDER.replace("total", "total()"),
+        TEST_ORDER.replace(r#"".""#, r#""a[0]()"#),
+        TEST_ORDER.replace(r#"".""#, r#""__class__"#),
+        TEST_ORDER.replace(r#"".""#, r#""value[0:4]"#),
+        TEST_ORDER.replace(r#""expect":{".":1}"#, r#""expect":{}"#),
+        TEST_ORDER.replace(r#""expect":{".":1}"#, r#""expect":{".":1},"extra":1"#),
+    ] {
+        refuse(&request, &[("test_order.py", FIXTURE)]);
+    }
+    for altered in [
+        FIXTURE.replace("(unittest.TestCase)", "(object)"),
+        FIXTURE.replace("self, items", "self, items, store"),
+        FIXTURE.replace("self.cart =", "if True:\n            self.cart ="),
+        FIXTURE.replace("self.cart =", "self.cart = None\n        self.cart ="),
+        FIXTURE.replace("def total", "@property\n    def total"),
+        format!("{FIXTURE}\n    test_filled = object()\n"),
+    ] {
+        refuse(TEST_ORDER, &[("test_order.py", &altered)]);
+    }
+    refuse(TEST_ORDER, &[("library.py", FIXTURE)]);
+}
+
+const FORM: &str = "<main>\n  <p id='notes'>One</p>\n  <button type='button' id='upload'>Upload</button>\n</main>\n";
+const LABEL: &str =
+    "Label button upload from Upload to `Send now` with help details `One < two & three > four.`";
+const CLICK: &str = "Report click on upload via announce on failure from `Missing.` to `Can't send.` on success `Sent!`";
+const SAVE_JS: &str = "const find = (key) => document.getElementById(key);\nfunction announce(message) { show(message); }\nfind('upload').onclick = () => {\n  if (!file) { announce('Choose file'); return; }\n  try { send(file); }\n  catch { announce('Missing.'); return; }\n  update(); clear();\n};\n";
+
+#[test]
+fn a_button_description_is_text_and_uses_one_existing_button() {
+    let request = format!("Change text of notes from One to `More details`\n{LABEL}");
+    let result = change("page.html", &FORM.replace('\n', "\r\n"), &request);
+    assert!(result.contains("<p id='notes'>More details</p>\r\n"));
+    assert!(result.contains("<small id=\"details\">One &lt; two &amp; three &gt; four.</small>\r\n  <button type='button' id='upload' aria-describedby=\"details\">Send now</button>"));
+    for wrong in [
+        FORM.replace("Upload", "<span>Upload</span>"),
+        FORM.replace("Upload", "<!-- note -->Upload"),
+        FORM.replace("Upload", "Send"),
+        FORM.replace("'upload'", "'upload' ID='other'"),
+        FORM.replace("type=", "aria-labelledby='notes' type="),
+        FORM.replace("type=", "aria-describedby='notes' type="),
+        format!("{FORM}<div id='details'>Something else</div>"),
+        format!("{FORM}<input id=upload>"),
+        format!("<template>{FORM}</template>"),
+        FORM.replace("button", "span"),
+    ] {
+        refuse(LABEL, &[("test.html", &wrong)]);
+    }
+}
+
+#[test]
+fn report_click_distinguishes_a_success_from_early_exit_and_prior_status() {
+    for script in [
+        SAVE_JS.to_string(),
+        SAVE_JS.replace("find('upload')", "document.getElementById('upload')"),
+    ] {
+        let result = change("test.mjs", &script, CLICK);
+        assert_eq!(
+            result,
+            script
+                .replace("Missing.", "Can\\'t send.")
+                .replace("clear();", "clear();\n  announce('Sent!');")
+        );
+    }
+    for bad in [
+        SAVE_JS.replace("return; }", "}"),
+        SAVE_JS.replace("send(file);", "return send(file);"),
+        SAVE_JS.replace("send(file);", "send(file); announce('Ok');"),
+        SAVE_JS.replace("getElementById(key)", "getElementById('fixed')"),
+        SAVE_JS.replace("getElementById", "getElementsByName"),
+        SAVE_JS.replace("clear();", "clear(); announce('Already done');"),
+        SAVE_JS.replace("clear();", "if (!ok) return;"),
+        SAVE_JS.replace("Missing.", "Changed."),
+        format!("{SAVE_JS}find('upload').onclick=run;\n"),
+        format!("{SAVE_JS}announce = other;\n"),
+    ] {
+        refuse(CLICK, &[("script.js", &bad)]);
+    }
+}
+
+#[test]
+fn a_failed_callback_change_withholds_the_entire_html_edit() {
+    let request = format!("In matching file\n{LABEL}\n{CLICK}");
+    let files = [("page.html", FORM), ("send.js", SAVE_JS)];
+    let result = run(&request, &files);
+    assert_eq!(result.status, "proposed", "{:?}", result.reason);
+    assert_eq!(result.revisions.len(), 2);
+    refuse(
+        &request,
+        &[
+            ("page.html", FORM),
+            ("send.js", &SAVE_JS.replace("Missing.", "Stale.")),
+        ],
+    );
+    refuse(&request, &[files[0], files[1], ("duplicate.html", FORM)]);
+}

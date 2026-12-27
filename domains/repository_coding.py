@@ -19,10 +19,8 @@ def plan_text(plan: dict) -> str:
     if not isinstance(plan, dict) or set(plan) != {"lessons", "steps"}:
         raise ValueError("provide a plan with lessons and steps")
     lessons, steps = plan["lessons"], plan["steps"]
-    if (not isinstance(lessons, dict) or not isinstance(steps, list) or not steps
-            or any(not isinstance(s, str) or not s.strip() or len(s.splitlines()) != 1
-                   or s != s.strip() for s in steps)):
-        raise ValueError("provide named lessons and a list of single-line steps")
+    if not isinstance(lessons, dict) or not isinstance(steps, list) or not steps:
+        raise ValueError("provide named lessons and a nonempty list of steps")
     lines = []
     for name, lesson in lessons.items():
         if not isinstance(name, str) or not name.isidentifier() or not isinstance(lesson, dict):
@@ -31,7 +29,18 @@ def plan_text(plan: dict) -> str:
         # Backticks delimit a single quoted argument in the native language.
         body = body.replace("`", r"\u0060")
         lines.append(f"Teach {name} block `{body}`.")
-    return "\n".join([*lines, *steps])
+    for step in steps:
+        if isinstance(step, dict) and set(step) == {"regression", "in", "using"}:
+            name, owner = step["regression"], step["in"]
+            if not all(isinstance(k, str) and k.isidentifier() for k in (name, owner)):
+                raise ValueError("provide a test name and TestCase class")
+            body = json.dumps(step["using"], allow_nan=False, separators=(",", ":"), sort_keys=True)
+            lines.append(f"Add regression {name} in {owner} using `" + body.replace("`", r"\u0060") + "`.")
+        elif isinstance(step, str) and step.strip() and len(step.splitlines()) == 1 and step == step.strip():
+            lines.append(step)
+        else:
+            raise ValueError("provide a single-line step or a regression scenario")
+    return "\n".join(lines)
 
 
 def _snapshots(sources):
@@ -69,13 +78,21 @@ def repair(ticket: str, sources: Mapping[str, str], *, checks=None, budget=32, t
     return _repair(_ENGINE, ticket, sources, checks=checks, budget=budget, timeout=timeout)
 
 
-def _repair(engine, ticket, sources, *, checks, budget, timeout):
+def _repair(engine, ticket, sources, *, checks, budget, timeout, transfer=None):
     if not isinstance(ticket, str):
         raise TypeError("expected a ticket as text")
     request = {"ticket": ticket, "sources": _snapshots(sources)}
     if checks is not None:
         request["checks"] = {"suite_sha256": checks.suite_sha256, "budget": budget,
                              "protected": list(checks.protected)}
+        if getattr(checks, "screen", None):
+            request["checks"]["screen"] = list(checks.screen)
+        if getattr(checks, "examples", None) is not None:
+            request["checks"]["examples"] = checks.examples
+        if transfer is not None:
+            request["checks"]["transfer"] = transfer
+    elif transfer is not None:
+        raise ValueError("repair transfer needs fresh checks")
     if not engine.is_file():
         raise FileNotFoundError("build runners/coding before requesting a repair")
     with tempfile.TemporaryFile() as errors, subprocess.Popen(
@@ -168,6 +185,54 @@ def _request_proposal(world, request_id: int):
     return request, proposals[0]
 
 
+def repair_from(world, request_id, ticket, sources, *, checks, budget):
+    """Transport one request's expression and linked comparisons to the native search."""
+    request, proposal = _request_proposal(world, request_id)
+    graph = world.inner
+    proof = world.s.node(proposal)["attrs"]
+
+    def unique(node, relation, kind):
+        rows = list(graph.neighbours(node, relation))
+        if (len(rows) != 1 or world.s.node(rows[0])["type"] != kind
+                or list(graph.in_neighbours(rows[0], relation)) != [node]):
+            raise ValueError(f"expected one {kind} bound to the earlier repair")
+        return world.s.node(rows[0])["attrs"]
+
+    pattern = unique(request, "illustrates", "CodeRepairPattern")
+    unique(request, "diagnoses", "CodeRepairGoal")
+    if (proof.get("structural_checks") != "satisfied"
+            or pattern.get("patch_sha256") != proof.get("patch_sha256")
+            or list(graph.in_neighbours(proposal, "proposes")) != [request]):
+        raise ValueError("repair pattern differs from the saved proposal")
+    receipts = []
+    for record in graph.neighbours(proposal, "assessed_by"):
+        comparison = world.s.node(record)
+        attrs = comparison["attrs"]
+        if (comparison["type"] != "CodeBehaviorComparison"
+                or attrs.get("patch_sha256") != proof.get("patch_sha256")
+                or list(graph.in_neighbours(record, "assessed_by")) != [proposal]):
+            raise ValueError("comparison belongs to another proposal")
+        before = unique(record, "before_change", "CodeCheckRun")
+        after = unique(record, "after_change", "CodeCheckRun")
+        conclusion = unique(record, "concludes", "CodeCheckOutcome")
+        fixed = len(list(graph.neighbours(record, "fixes")))
+        previous = before.get("passed")
+        if (not isinstance(previous, str) or not previous.isdecimal() or len(previous) > 8
+                or not before.get("count") or before["count"] != after.get("count")
+                or conclusion.get("status") == "improved" and (
+                    str(int(previous) + fixed) != after.get("passed") or after["passed"] != after["count"]
+                    or list(graph.neighbours(record, "regresses")) or list(graph.neighbours(record, "still_fails")))):
+            raise ValueError("inconsistent saved comparison")
+        executed = list(graph.in_neighbours(record, "executed_verification"))
+        if executed and executed != [request]:
+            raise ValueError("verification belongs to a different request")
+        receipts.append(dict(comparison_sha256=attrs.get("comparison_sha256"), executed=bool(executed),
+                             status=conclusion.get("status"), preserved=int(previous), fixed=fixed))
+    result = _repair(_ENGINE, ticket, sources, checks=checks, budget=budget, timeout=600,
+                     transfer={**pattern, "request_id": request_id, "observations": receipts})
+    return result, request
+
+
 def reviewed_revisions(world, request_id, answer, sources):
     """Match the supplied bytes to the saved proposal before any test runs."""
     from .repository_checks import corpus_id, sha
@@ -231,6 +296,43 @@ def read_clarification(world, request_id: int):
                for key in ("ticket", "guidance", "corpus_sha256")):
         raise ValueError("missing search evidence")
     return request, attrs
+
+
+def check_example_inputs(world, request, checks):
+    """Verify the caller supplied the saved labels before running a new application."""
+    graph = world.inner
+    contracts = list(graph.neighbours(request, "tests_behavior"))
+    questions = list(graph.neighbours(request, "asks_about"))
+    if not contracts and not questions:
+        return
+    from .repository_checks import sha
+    from .repository_examples import ExampleChecks, encoded
+
+    def bound(ids, kind, relation):
+        if (len(ids) != 1 or world.s.node(ids[0])["type"] != kind
+                or list(graph.in_neighbours(ids[0], relation)) != [request]):
+            raise ValueError("invalid saved example evidence")
+        return world.s.node(ids[0])["attrs"]
+
+    if not isinstance(checks, ExampleChecks):
+        raise ValueError("supply the original trusted examples with any new labels")
+    contract = bound(contracts, "CodeBehaviorExamples", "tests_behavior")
+    inputs = checks.contract
+    labels = inputs["examples"]
+    count = contract.get("count")
+    if not isinstance(count, str) or not count.isdecimal() or len(count) > 2:
+        raise ValueError("invalid saved label count")
+    count = int(count)
+    if (inputs["function"] != contract.get("function") or not 1 <= count <= len(labels)
+            or sha(encoded(labels[:count])) != contract.get("known_sha256")):
+        raise ValueError("keep the same function and original examples in order")
+    if questions:
+        question = bound(questions, "CodeBehaviorQuestion", "asks_about")
+        prior = question.get("args")
+        if (question.get("function") != inputs["function"] or not isinstance(prior, str)
+                or sha(prior.encode()) != question.get("args_sha256")
+                or not any(encoded(e["args"]) == prior.encode() for e in labels[count:])):
+            raise ValueError("append an expected result for the saved question's argument list")
 
 
 def prior_guidance(world, request, attrs):

@@ -3,6 +3,7 @@
 use crate::{evidence::Evidence, source::*};
 use tree_sitter::Node;
 
+pub(super) mod click;
 pub(super) mod repair;
 
 fn function<'a>(s: &'a Source<'_>, g: &mut Evidence, name: &str) -> Result<Node<'a>> {

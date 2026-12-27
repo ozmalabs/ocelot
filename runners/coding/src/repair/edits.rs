@@ -64,6 +64,15 @@ pub(super) fn check_shape(before: &Source<'_>, after: &Source<'_>, edit: &Change
     if before.text.contains('\r') && before.text.replace("\r\n", "").contains(['\r', '\n']) {
         return Err("mixed line endings".into());
     }
+    if edit.operation == "parameter_default" {
+        return super::semantics::check_default(before, after, edit);
+    }
+    if matches!(
+        edit.binding.as_deref(),
+        Some(super::Binding::Invariant { .. })
+    ) {
+        return super::invariants::validate(before, after, edit);
+    }
     let filter = (edit.operation == "omit_missing_entries"
         && edit.replacement == super::mapping::filter(&before.text[edit.start..edit.end]))
     .then_some((edit.start, edit.start + edit.replacement.len()));
@@ -205,6 +214,16 @@ fn compound_condition(mut n: Node<'_>) -> bool {
 /// argument reads (e.g. isinstance(value, str)). Conservatively decline
 /// dynamic imports and unfamiliar binding forms.
 pub(super) fn builtin(src: &Source<'_>, name: &str) -> bool {
+    builtin_in(src, name, None)
+}
+
+/// A local in a disjoint function cannot shadow this use. Global and
+/// nonlocal declarations and function names still need a module check.
+pub(super) fn builtin_at(src: &Source<'_>, name: &str, site: Node<'_>) -> bool {
+    builtin_in(src, name, Some(site))
+}
+
+fn builtin_in(src: &Source<'_>, name: &str, site: Option<Node<'_>>) -> bool {
     nodes(src.root(), "wildcard_import").next().is_none()
         && nodes(src.root(), "identifier")
             .filter(|&id| src.get(id) == name)
@@ -213,7 +232,14 @@ pub(super) fn builtin(src: &Source<'_>, name: &str) -> bool {
                     "call" => p.child_by_field_name("function") == Some(id),
                     "attribute" => p.child_by_field_name("attribute") == Some(id),
                     "argument_list" | "keyword_argument" => true,
-                    _ => false,
+                    "global_statement" | "nonlocal_statement" => false,
+                    _ => site.is_some_and(|use_at| {
+                        enclosing(id, "function_definition").is_some_and(|owner| {
+                            owner.child_by_field_name("name") != Some(id)
+                                && (owner.end_byte() <= use_at.start_byte()
+                                    || owner.start_byte() >= use_at.end_byte())
+                        })
+                    }),
                 })
             })
 }
@@ -255,6 +281,8 @@ struct Scope<'a> {
     names: BTreeMap<&'a str, usize>,
     properties: BTreeMap<&'a str, BTreeSet<&'a str>>,
     assigned: BTreeSet<&'a str>,
+    optional: BTreeSet<&'a str>,
+    fallbacks: BTreeSet<&'a str>,
     reads: BTreeMap<&'a str, usize>,
 }
 
@@ -298,13 +326,62 @@ fn bindings<'a>(src: &Source<'a>, scope: Node<'_>) -> Scope<'a> {
                 result.names.entry(src.get(node)).or_insert(node.end_byte());
                 if parent.kind() == "assignment" {
                     result.assigned.insert(src.get(node));
+                } else if matches!(
+                    parent.kind(),
+                    "default_parameter" | "typed_default_parameter"
+                ) {
+                    result.optional.insert(src.get(node));
                 }
             } else if local(node) && replaceable(node) {
                 *result.reads.entry(src.get(node)).or_default() += 1;
+                if result.optional.contains(src.get(node))
+                    && (parent.kind() == "return_statement"
+                        || enclosing(node, "except_clause")
+                            .is_some_and(|c| c.start_byte() > scope.start_byte()))
+                {
+                    result.fallbacks.insert(src.get(node));
+                }
             }
         }
     });
     result
+}
+
+/// Do not use an error result as the input to the success path. In
+/// particular an exception in the new operand might accidentally select
+/// another algorithm that happens to satisfy the example. Preserve the
+/// receiver of a runtime capability check together with the guarded use.
+fn operand_role(
+    src: &Source<'_>,
+    node: Node<'_>,
+    parent: Node<'_>,
+    scope: &Scope<'_>,
+    name: &str,
+) -> bool {
+    if scope.fallbacks.contains(name) || scope.fallbacks.contains(src.get(node)) {
+        return false;
+    }
+    if parent.kind() == "argument_list"
+        && parent.named_child(0) == Some(node)
+        && parent
+            .parent()
+            .and_then(|p| p.child_by_field_name("function"))
+            .is_some_and(|f| {
+                matches!(
+                    src.get(f),
+                    "hasattr" | "getattr" | "isinstance" | "issubclass"
+                )
+            })
+    {
+        return false;
+    }
+    if (parent.kind() == "attribute" && parent.child_by_field_name("object") == Some(node)
+        || parent.kind() == "subscript" && parent.child_by_field_name("value") == Some(node))
+        && scope.optional.contains(name) != scope.optional.contains(src.get(node))
+    {
+        return false;
+    }
+    true
 }
 
 pub(super) fn replaceable(n: Node<'_>) -> bool {
@@ -523,6 +600,7 @@ pub(super) fn enumerate(
                             && !discarded
                             && !matches!(name, "self" | "cls" | "_")
                             && !matches!(old, "self" | "cls")
+                            && operand_role(src, n, p, scope, name)
                         {
                             add("local_operand", name, 11 + 2 * words.relevance(name));
                         }

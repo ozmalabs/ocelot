@@ -47,11 +47,13 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
             Language::Python => "function_definition",
             Language::JavaScript => "function_declaration",
             Language::Rust => "function_item",
-            Language::Yaml | Language::Requirements => return false,
+            Language::Yaml | Language::Requirements | Language::Html => return false,
         };
         named(kind, owner)
     };
     Ok(match args {
+        ["change", "text", "of", id, ..] | ["label", "button", id, ..] => super::html::contains(s,id)?,
+        ["report", "click", "on", id, ..] => super::javascript::click::contains(s,id),
         ["in", "workflow", "named", title] => lists::workflow_named(s, title)?,
         ["in", "file", "declaring", names @ ..] => {
             let names = conjunction(names)?;
@@ -72,7 +74,7 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
             lifetime::direct_calls(s, acquire, *kind == "standalone").next().is_some()
         }
         ["limit", package, "to", _] => requirements::find(s, package)?.next().is_some(),
-        ["keep" | "share", .., "in", class] => {
+        ["keep" | "share", .., "in", class] | ["add", "regression", _, "in", class, "using", _] => {
             named("class_definition", class)
         }
         ["include", .., "for", owner] => {

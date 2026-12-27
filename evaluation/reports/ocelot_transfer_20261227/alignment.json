@@ -1,0 +1,135 @@
+{
+  "cases": {
+    "renamed": {
+      "ordinary": {
+        "corpus_sha256": "6cd64f4747d4b67160714c57b9c7735282cc93cf1f6d2b0d77acc3d5f0357b3f",
+        "prior_records": 0,
+        "public_checks": "unresolved",
+        "status": "needs_clarification",
+        "trials": 11
+      },
+      "selected": {
+        "corpus_sha256": "6cd64f4747d4b67160714c57b9c7735282cc93cf1f6d2b0d77acc3d5f0357b3f",
+        "identical": true,
+        "patch_sha256": "55f3e139962a316063112a3899d51320a2de862795c2b8909482e496f530f73f",
+        "prior_records": 1,
+        "public_checks": "improved_twice",
+        "status": "proposed",
+        "trials": 2,
+        "verification": {
+          "fixed": [
+            "limits.Boundaries.test_reservation"
+          ],
+          "preserved": 1,
+          "status": "improved"
+        }
+      }
+    },
+    "shared": {
+      "ordinary": {
+        "corpus_sha256": "443811a90c990ae07a05249e76a040aa1105ee7457f6da88bbe1b8b59478f093",
+        "prior_records": 0,
+        "public_checks": "unresolved",
+        "status": "needs_clarification",
+        "trials": 11
+      },
+      "selected": {
+        "corpus_sha256": "443811a90c990ae07a05249e76a040aa1105ee7457f6da88bbe1b8b59478f093",
+        "identical": true,
+        "patch_sha256": "7e3022a6bf196c03556182df0047a2595f975ab166b4b21b7ee52a89e8ef1d7f",
+        "prior_records": 1,
+        "public_checks": "improved_twice",
+        "status": "proposed",
+        "trials": 2,
+        "verification": {
+          "fixed": [
+            "limits.Boundaries.test_reservation"
+          ],
+          "preserved": 1,
+          "status": "improved"
+        }
+      }
+    }
+  },
+  "engine_sha256": "53015b86e5d5a8bb5b28fd221e2e56ededf9f358c43e1e6b7029e0ae4af9b462",
+  "independent_sha256": "243ca118bcfb864d4a63ff69dfb95e5a9d628af9c461adda4f82c5773934b12f",
+  "initial_bytes": 1195,
+  "inventory": {
+    "ozagia": {
+      "commit": "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53",
+      "functions": 16165,
+      "operator_only": 5,
+      "parse_errors": 0,
+      "plain": 1,
+      "python": 960,
+      "simple_returns": 1319,
+      "small_constants": 4
+    },
+    "ozma": {
+      "commit": "c10d1d44d5b36ccde29fcd6f56e7b0472c78b48e",
+      "functions": 8506,
+      "operator_only": 5,
+      "parse_errors": 0,
+      "plain": 0,
+      "python": 626,
+      "simple_returns": 335,
+      "small_constants": 4
+    },
+    "ozma-sdk": {
+      "commit": "83fbca9419e943aa5746b320dc470bf4544e106b",
+      "functions": 2767,
+      "operator_only": 2,
+      "parse_errors": 0,
+      "plain": 1,
+      "python": 352,
+      "simple_returns": 208,
+      "small_constants": 2
+    },
+    "ozmaos": {
+      "commit": "79a23f6cc4f7800079b5ab4be22eba131f2309a5",
+      "functions": 614,
+      "operator_only": 1,
+      "parse_errors": 0,
+      "plain": 0,
+      "python": 95,
+      "simple_returns": 52,
+      "small_constants": 0
+    },
+    "ozmastudio": {
+      "commit": "805e3949e3739e7e486c21e04e598c496faf96ae",
+      "functions": 107,
+      "operator_only": 0,
+      "parse_errors": 0,
+      "plain": 0,
+      "python": 16,
+      "simple_returns": 5,
+      "small_constants": 0
+    }
+  },
+  "lesson_bytes": 89,
+  "lesson_sha256": "5b9fbd403c982a0244f04a4885022a94b769534518d91fa3eff65b39fbba63ce",
+  "public_sha256": "cd05d284057a60f7acf43433d87bac3f8ef399e6092e50abd225c76afa863985",
+  "request_bytes": 59,
+  "request_sha256": "0ac25ef6c9e1717139ddb804dd72bad0ec05a42ecd22de6ad424b44061286c98",
+  "saved_bytes": 5162,
+  "schema": "ocelot.transfer.alignment.v1",
+  "source": [
+    "ozma-sdk",
+    "83fbca9419e943aa5746b320dc470bf4544e106b",
+    "python/ozma_sdk/ozmapack_disk.py"
+  ],
+  "source_checks_sha256": "5b8cd89d017fe183d4337e8f26444acfe69e2c20ea28573c77440339e09a8734",
+  "source_patch_sha256": "c09525000cc9796f14339820e8dc1fea65c3259b4e936e40d9304147b1b9c73f",
+  "target": [
+    "ozagia",
+    "bf25ddf64aea08094f6cefee16b8e56e2c7d5b53",
+    "src/ozagia/integrations/ozma/_delta/ozmapack_disk.py"
+  ],
+  "verified": {
+    "fixed": [
+      "examples.Check.test_partial"
+    ],
+    "preserved": 2,
+    "status": "improved"
+  }
+}

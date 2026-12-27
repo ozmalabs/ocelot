@@ -13,6 +13,13 @@ the evidence from failing executions to a proposed patch. Two initially
 successful submissions failed new checks for behavior that the listed
 tests had missed.
 
+The [subsequent transfer study](ocelot-coding-transfer.md) compares
+repairs on fresh tasks. Its [SDK and Studio controls](ocelot-coding-transfer.md#m-check-whether-the-instructions-affect-the-result)
+also ask whether each instructed change affects an observation. Changing
+one expected value at a time exposed all six SDK assertions. Removing
+each Studio effect in turn lost exactly the associated observation.
+Both checks depend on an instructor specifying the intended result.
+
 ## What the project means by well-formed
 
 In Graphic Equalisation, a graph is better formed when more of what it pays

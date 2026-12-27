@@ -1452,3 +1452,688 @@ fn a_single_numeric_counterexample_filters_the_observed_candidates() {
         text,
     ));
 }
+
+#[test]
+fn screening_retains_new_counterexamples_and_still_requires_two_full_runs() {
+    let mut req = request(CODE, 16);
+    req.checks.as_mut().unwrap().screen = vec!["limit".into()];
+    let mut measured = vec![];
+    let answer = repair(req, |probe| {
+        let mut r = baseline(probe, 2);
+        r.passed.push("extra".into());
+        measured.push((
+            probe.phase.to_owned(),
+            probe.only.unwrap_or_default().to_vec(),
+        ));
+        if let Some(file) = probe.revision {
+            let text = file.updated.as_ref().unwrap();
+            success(&mut r);
+            if let Some(only) = probe.only {
+                r.passed.retain(|id| only.contains(id));
+            }
+            // The first plausible fix breaks a passing control. Subsequent
+            // trials must carry that example as well as the original failure.
+            if text.contains("<=") && probe.only.is_none() {
+                r.passed.retain(|id| id != "outside");
+                r.failed.push("outside".into());
+            }
+        }
+        Ok(r)
+    })
+    .unwrap();
+    assert_eq!(answer.trials, measured.len() - 1);
+    assert!(measured
+        .iter()
+        .any(|(p, ids)| p == "screen" && ids == &["limit"]));
+    assert!(measured
+        .iter()
+        .any(|(p, ids)| p == "screen" && ids == &["limit", "outside"]));
+    assert_eq!(measured.last().unwrap().0, "confirmation");
+    assert_eq!(answer.public_checks, "improved_twice");
+    assert_eq!(count(&answer, "CodeScreenObservation"), 2);
+    assert_eq!(count(&answer, "CodeRepairObservation"), 4);
+    assert_eq!(count(&answer, "CodeRepairScreen"), 1);
+    assert_eq!(
+        answer.proposal.native_graph["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|x| x["type"] == "promotes")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn a_screen_cannot_manufacture_progress_or_exceed_the_trial_budget() {
+    for mode in [
+        "unknown",
+        "duplicate",
+        "wrong_subset",
+        "empty",
+        "foreign",
+        "invalid",
+        "unstable",
+        "partial_full",
+        "missing_final",
+    ] {
+        let mut req = request(CODE, 8);
+        req.checks.as_mut().unwrap().screen = match mode {
+            "unknown" => vec!["never_authorized".into()],
+            "duplicate" => vec!["limit".into(), "limit".into()],
+            _ => vec!["limit".into()],
+        };
+        let mut calls = 0;
+        let answer = repair(req, |probe| {
+            calls += 1;
+            let mut r = baseline(probe, 2);
+            if probe.revision.is_none() {
+                return Ok(r);
+            }
+            if probe.phase == "screen" {
+                r.passed = vec!["limit".into()];
+                r.failed.clear();
+                match mode {
+                    "wrong_subset" => r.passed = vec!["outside".into()],
+                    "empty" => r.passed.clear(),
+                    "foreign" => r.passed.push("surprise".into()),
+                    "invalid" => {
+                        r.invalid = Some("no response".into());
+                        r.passed.clear();
+                    }
+                    _ => {}
+                }
+            } else if mode == "partial_full"
+                || mode == "missing_final" && probe.phase == "confirmation"
+            {
+                r.passed = vec!["limit".into()];
+                r.failed.clear();
+            } else if mode != "unstable" && mode != "invalid" {
+                success(&mut r);
+            }
+            Ok(r)
+        })
+        .unwrap();
+        refused(&answer);
+        assert_eq!(answer.trials, calls - 1, "{mode}");
+        assert!(answer.trials <= 8);
+        if matches!(mode, "unknown" | "duplicate") {
+            assert_eq!(calls, 1);
+        }
+        if mode == "unstable" {
+            assert!(refused(&answer).contains("instability"));
+        }
+    }
+}
+
+#[test]
+fn a_small_budget_is_still_enough_for_two_complete_successes() {
+    for budget in 2..9 {
+        let mut req = request(CODE, budget);
+        req.checks.as_mut().unwrap().screen = vec!["inside".into()];
+        let mut full = 0;
+        let answer = repair(req, |p| {
+            let mut r = baseline(p, 2);
+            if let Some(methods) = p.only {
+                assert_eq!(methods, ["inside", "limit"]);
+                success(&mut r);
+                r.passed.retain(|id| methods.contains(id));
+            } else if p.revision.is_some() {
+                full += 1;
+                success(&mut r);
+            }
+            Ok(r)
+        })
+        .unwrap();
+        assert_eq!(full, 2);
+        assert_eq!(answer.public_checks, "improved_twice");
+        assert_eq!(answer.trials, budget.min(3));
+    }
+}
+
+fn contrast_request() -> Repair {
+    let mut req = request(CODE, 24);
+    req.ticket = "The wrong order was returned".into();
+    req.checks.as_mut().unwrap().examples = Some(
+        serde_json::from_value(json!({
+            "function":"lib.accepts", "known":[[3,3],[4,3]],
+            "known_sha256":"a".repeat(64), "questions":[[3,3],[8,1],[2,3]],
+        }))
+        .unwrap(),
+    );
+    req
+}
+
+fn contrast_result(p: &Probe<'_>, mode: &str) -> Reading {
+    let mut r = baseline(p, 2);
+    r.failed = vec!["example_0".into()];
+    r.passed = vec!["example_1".into()];
+    if p.phase == "parent" {
+        r.traces[0].check = r.failed[0].clone();
+        r.traces[1].check = r.passed[0].clone();
+        if mode == "missing_label" {
+            r.passed.clear();
+        }
+        return r;
+    }
+    let file = p.revision.unwrap().updated.as_ref().unwrap();
+    let le = file.contains("<=");
+    if let Some(questions) = p.questions {
+        assert!(matches!(p.phase, "contrast" | "repeat_contrast"));
+        assert!(p.only.is_none());
+        r.passed.clear();
+        r.failed.clear();
+        let mut results: Vec<_> = questions
+            .iter()
+            .map(|input| {
+                assert_ne!(*input, json!([3, 3]).as_array().unwrap().clone());
+                let below = input[0] == 2;
+                if mode == "exception" && below && le {
+                    return json!({"status":"unavailable","args":input});
+                }
+                let mut value = json!(below && le && mode != "no_difference");
+                if mode == "unstable" && p.phase == "repeat_contrast" {
+                    value = json!(0);
+                }
+                if mode == "bad_number" {
+                    value = json!(0.5);
+                }
+                if mode == "changed_type" && below {
+                    value = if le { json!(0) } else { json!(false) };
+                }
+                json!({"status":"returned","args":input,"value":value})
+            })
+            .collect();
+        match mode {
+            "wrong_args" => results[0]["args"] = json!([7, 7]),
+            "order" => results.reverse(),
+            "truncated" => results.clear(),
+            "test_credit" => r.passed.push("example_0".into()),
+            "stale" => r.token = "stale".into(),
+            "invalid" => r.invalid = Some("timeout".into()),
+            _ => {}
+        }
+        if mode != "no_predictions" {
+            r.predictions = Some(serde_json::from_value(json!(results)).unwrap());
+        }
+    } else if p.phase == "reproduction" && mode == "reproduction_failed" {
+        // Preserve the original failure.
+    } else if le || file.contains("==") {
+        success(&mut r);
+        if mode == "early" {
+            r.predictions = Some(vec![]);
+        }
+    }
+    r
+}
+
+#[test]
+fn a_repeated_question_identifies_a_difference_without_releasing_a_patch() {
+    for mode in ["ok", "changed_type"] {
+        let outcome = repair(contrast_request(), |p| Ok(contrast_result(p, mode))).unwrap();
+        refused(&outcome);
+        let q = outcome.question.as_ref().expect("missing question");
+        assert_eq!(q.function, "lib.accepts");
+        assert_eq!(json!(q.args), json!([2, 3]));
+        assert_eq!(count(&outcome, "CodeBehaviorPrediction"), 4);
+        assert_eq!(count(&outcome, "CodeRepairReproduction"), 2);
+        assert_eq!(count(&outcome, "CodeBehaviorQuestion"), 1);
+        assert_eq!(outcome.trials, 9);
+    }
+}
+
+#[test]
+fn refuse_incomplete_unstable_or_incomparable_predictions() {
+    for mode in [
+        "reproduction_failed",
+        "exception",
+        "missing_label",
+        "wrong_args",
+        "order",
+        "truncated",
+        "test_credit",
+        "stale",
+        "invalid",
+        "no_predictions",
+        "early",
+        "bad_number",
+        "unstable",
+        "no_difference",
+    ] {
+        let mut calls = 0;
+        let outcome = repair(contrast_request(), |p| {
+            calls += 1;
+            Ok(contrast_result(p, mode))
+        })
+        .unwrap();
+        refused(&outcome);
+        assert!(outcome.question.is_none(), "{mode}");
+        assert_eq!(count(&outcome, "CodeBehaviorQuestion"), 0, "{mode}");
+        assert_eq!(outcome.trials, calls - 1);
+    }
+}
+
+#[test]
+fn examples_require_a_unique_module_and_distinct_small_json_arguments() {
+    for field in [
+        json!({"function":"lib.other.execute"}),
+        json!({"known":[[7],[7]]}),
+        json!({"known":[[1.25]]}),
+        json!({"known":[["x".repeat(4097)]]}),
+        json!({"questions":vec![vec![1];33]}),
+    ] {
+        let mut req = contrast_request();
+        let mut meta =
+            json!({"function":"lib.accepts","known":[[1],[2]],"known_sha256":"d".repeat(64)});
+        meta.as_object_mut()
+            .unwrap()
+            .extend(field.as_object().unwrap().clone());
+        req.checks.as_mut().unwrap().examples = Some(serde_json::from_value(meta).unwrap());
+        assert!(repair(req, |_| panic!("invalid inputs reached execution")).is_err());
+    }
+}
+
+#[test]
+fn named_range_endpoints_obey_the_stride_and_do_not_shift_again() {
+    for (source, expected) in [
+        ("range(last)", "range(last + 1)"),
+        ("range(first, last)", "range(first, last + 1)"),
+        ("range(first, last, 1)", "range(first, last + 1, 1)"),
+        ("range(first, last, -1)", "range(first, last - 1, -1)"),
+    ] {
+        let module = |expr: &str| format!("def ticks(first, last):\n    return list({expr})\n");
+        let add = "In ticks(), make the range stop inclusive.";
+        let remove = "In ticks(), make the range stop exclusive.";
+        assert_eq!(proposed(&preview(add, &module(source))), module(expected));
+        assert_eq!(
+            proposed(&preview(remove, &module(expected))),
+            module(source)
+        );
+        refused(&preview(add, &module(expected)));
+        refused(&preview(remove, &module(source)));
+    }
+    for source in [
+        "def ticks(last, range):\n    return range(last)\n",
+        "def ticks(last, step):\n    return range(0, last, step)\n",
+        "def ticks(last):\n    return range(0, last, 2)\n",
+        "def ticks(last):\n    return range(last), range(8)\n",
+        "def ticks(last):\n    return range(*last)\n",
+        "def ticks(last):\n    return range(last.end())\n",
+        "def ticks(last):\n    return range(last + 1)\n",
+    ] {
+        refused(&preview(
+            "In ticks(), make the range endpoint inclusive.",
+            source,
+        ));
+    }
+}
+
+#[test]
+fn sequence_evidence_is_local_to_the_observed_role_and_its_own_exception() {
+    for (text,line,forbidden) in [
+        ("def gather(out, values):\n    for x in values:\n        out.append(x)\n    return out\n",3,"list_accumulation"),
+        ("def gather(values):\n    out = []\n    for x, out in values:\n        out.append(x)\n    return out\n",4,"list_accumulation"),
+        ("def gather(values):\n    for i in range(len(values)):\n        if i:\n            yield values[i-1], values[i]\n",2,"window_start"),
+        ("def gather(values):\n    return next(values)\n",2,"iterator_input"),
+        ("def gather(values):\n    return gather(values) + [values[0]]\n",2,"recursive_remainder"),
+    ] {
+        let mut req=request(text,8);
+        req.ticket="Collect the nested sequence into a flat output.".into();
+        let outcome=repair(req,|p| {
+            let mut r=baseline(p,line);
+            r.failed.push("separate".into());
+            if p.revision.is_none() {
+                r.diagnostics.insert("limit".into(),"AssertionError: wrong".into());
+                r.diagnostics.insert("separate".into(),"TypeError: not an iterator".into());
+                r.traces[0].frames=vec![line];
+            }
+            Ok(r)
+        }).unwrap();
+        refused(&outcome);
+        assert!(!outcome.proposal.native_graph["nodes"].as_array().unwrap().iter()
+            .any(|n|n["attrs"]["operation"]==forbidden),"{text}");
+    }
+}
+
+#[test]
+fn weak_public_checks_do_not_license_substituting_the_error_result() {
+    for (code, line, forbidden) in [
+        (
+            "def choose(feed, missing: object = None):\n    try:\n        return feed[0]\n    except LookupError:\n        return missing\n",
+            3, "missing[0]",
+        ),
+        (
+            "def unpack(feed, missing=None):\n    if hasattr(feed, 'load'):\n        return feed.load()\n    return missing\n",
+            2, "hasattr(missing",
+        ),
+        (
+            "def unpack(feed, spare):\n    if isinstance(feed, list):\n        return feed[0]\n    return spare\n",
+            2, "isinstance(spare",
+        ),
+        (
+            "def decode(data, on_empty=False):\n    return data[1] or on_empty\n",
+            2, "on_empty[",
+        ),
+    ] {
+        let mut job = request(code, 64);
+        job.ticket = "Handle alternative input types.".to_string();
+        let result = repair(job, |probe| {
+            if let Some(file) = &probe.revision {
+                assert!(!file.updated.as_ref().unwrap().contains(forbidden));
+            }
+            Ok(baseline(probe, line))
+        }).unwrap();
+        refused(&result);
+    }
+}
+
+#[test]
+fn fallback_default_has_a_declaration_and_a_covered_read() {
+    let code = "def other(items):\n    for next in items:\n        next()\n\ndef lookup(values, empty: object=False):\n    return next(iter(values), empty)\n";
+    let issue = "In lookup(), make the default return value be None.";
+    let expected = code.replace("object=False", "object=None");
+    let outcome = preview(issue, code);
+    assert_eq!(proposed(&outcome), expected);
+    assert_eq!(count(&outcome, "CodeDefaultBinding"), 1);
+    refused(&preview(issue, &expected));
+    for (line, ok) in [(6, true), (3, false)] {
+        let mut job = request(code, 8);
+        job.ticket = issue.into();
+        let outcome = repair(job, |probe| {
+            let mut r = baseline(probe, line);
+            if let Some(rev) = probe.revision {
+                assert!(ok);
+                assert_eq!(rev.updated.as_deref(), Some(expected.as_str()));
+                success(&mut r);
+            }
+            Ok(r)
+        })
+        .unwrap();
+        if ok {
+            assert_eq!(outcome.public_checks, "improved_twice");
+            assert_eq!(outcome.trials, 2);
+        } else {
+            refused(&outcome);
+        }
+    }
+}
+
+#[test]
+fn optional_argument_requires_a_specific_positive_literal_and_a_live_fallback() {
+    let code = "def lookup(data, empty=None):\n    return data.get('item', empty)\n";
+    let issue = "In lookup(), set the empty default to True.";
+    assert_eq!(
+        proposed(&preview(issue, code)),
+        code.replace("=None", "=True")
+    );
+    for text in [
+        "In lookup(), do not set the empty default to True.",
+        "In lookup(), set the empty default to True or False.",
+        "In lookup(), set the alternate default to True.",
+        "In lookup(), set the empty default to callable().",
+        "Replace `empty=None` with `empty=False`.",
+    ] {
+        refused(&preview(text, code));
+    }
+    for body in [
+        "return empty + data",
+        "empty = data\n    return empty",
+        "return 0\n    return empty",
+        "return lambda: data.get('item', empty)",
+        "return data.get(empty, 3)",
+    ] {
+        refused(&preview(
+            issue,
+            &format!("def lookup(data, empty=None):\n    {body}\n"),
+        ));
+    }
+    for binding in [
+        "next = alt\n",
+        "def setup():\n    global next\n    next = alt\n",
+        "from stuff import *\n",
+    ] {
+        refused(&preview(
+            issue,
+            &format!(
+                "{binding}def lookup(data, empty=None):\n    return next(iter(data), empty)\n"
+            ),
+        ));
+    }
+}
+
+#[test]
+fn disabled_protocol_is_grounded_in_the_receiver_that_uses_it() {
+    let issue = "Fix measure() when __len__ is None.";
+    let code="def measure(sample):\n    if hasattr(sample, '__len__'):\n        return len(sample)\n    return 0\n";
+    let expected = code.replace(
+        "hasattr(sample, '__len__')",
+        "getattr(sample, '__len__', None) is not None",
+    );
+    assert_eq!(proposed(&preview(issue, code)), expected);
+    refused(&preview(issue, &expected));
+    refused(&preview("Fix measure() when __iter__ is None.", code));
+    for altered in [
+        code.replace("len(sample)", "len(other)"),
+        code.replace("len(sample)", "bool(sample)"),
+        code.replace("if hasattr", "if not hasattr"),
+        format!("getattr = helper\n{code}"),
+        format!("len = helper\n{code}"),
+    ] {
+        refused(&preview(issue, &altered));
+    }
+}
+
+#[test]
+fn lazy_flattening_requires_a_single_unshadowed_starred_source() {
+    let issue = "Allow collapse() to accept infinite inputs.";
+    let code = "from itertools import chain as combine\n\ndef collapse(stream):\n    return combine(*stream)\n";
+    assert_eq!(
+        proposed(&preview(issue, code)),
+        code.replace("combine(*stream)", "combine.from_iterable(stream)")
+    );
+    for altered in [
+        code.replace("itertools", "custom"),
+        code.replace("chain as", "product as"),
+        code.replace("*stream", "*stream, *stream"),
+        code.replace("collapse(stream)", "collapse(stream, combine)"),
+        code.replace("collapse(stream)", "collapse(stream, combine: object=None)"),
+        code.replace("    return", "    combine = custom\n    return"),
+        code.replace("    return", "    return []\n    return"),
+    ] {
+        refused(&preview(issue, &altered));
+    }
+}
+
+fn grouped(code: &str, line: usize, diagnostic: &str, expect: Option<&str>) {
+    let mut job = request(code, 64);
+    job.ticket = "Check negative inputs and numeric stability.".into();
+    let answer = repair(job, |probe| {
+        let mut r = baseline(probe, line);
+        if probe.phase == "parent" {
+            r.traces[0].frames.push(line);
+            r.diagnostics.insert("limit".into(), diagnostic.into());
+        } else if let Some(file) = probe.revision {
+            if file.updated.as_deref() == expect {
+                success(&mut r);
+            }
+        }
+        Ok(r)
+    })
+    .unwrap();
+    if let Some(wanted) = expect {
+        assert_eq!(
+            answer.public_checks, "improved_twice",
+            "{:?}",
+            answer.proposal.reason
+        );
+        assert_eq!(
+            answer.proposal.revisions[0].updated.as_deref(),
+            Some(wanted)
+        );
+        assert_eq!(count(&answer, "CodeRepairInvariant"), 1);
+    } else {
+        refused(&answer);
+        assert_eq!(count(&answer, "CodeRepairInvariant"), 0);
+    }
+}
+
+#[test]
+fn use_a_fresh_consumed_counter_total_at_both_reads_or_neither() {
+    let msg = "TypeError: object of type 'list_iterator' has no len()";
+    let code="from collections import Counter as Tally\r\ndef widths(events):\r\n    freq = Tally(events)\r\n    return freq, len(events), len(events) - 2\r\n";
+    let expected = code
+        .replace(
+            "    return",
+            "    length = sum(freq.values())\r\n    return",
+        )
+        .replace("len(events)", "length");
+    grouped(code, 4, msg, Some(&expected));
+    grouped(code, 4, "TypeError: unrelated", None);
+    for changed in [
+        code.replace("Tally(events)", "Tally(previous)"),
+        code.replace("collections", "local"),
+        code.replace("widths(events)", "widths(events, length)"),
+        code.replace("widths(events)", "widths(events, Tally)"),
+        code.replace("widths(events)", "widths(events, sum)"),
+        code.replace("return freq", "return events"),
+        code.replace("Tally(events)", "Tally(events) # keep this"),
+    ] {
+        grouped(&changed, 4, msg, None);
+    }
+}
+
+#[test]
+fn typed_zero_needs_both_branches_and_the_affected_operand() {
+    let msg = "TypeError: '<' not supported between instances of 'datetime.timedelta' and 'int'";
+    let code="def sign(interval):\n    if interval < 0:\n        return -1\n    elif interval > 0:\n        return 1\n    return 0\n";
+    let expected = code
+        .replace(
+            "    if interval",
+            "    zero = type(interval)(0)\n    if interval",
+        )
+        .replace(" 0:", " zero:");
+    grouped(code, 2, msg, Some(&expected));
+    for changed in [
+        code.replace("elif interval", "elif other"),
+        code.replace("> 0", "> 1"),
+        code.replace("sign(interval)", "sign(interval, zero)"),
+        code.replace("sign(interval)", "sign(interval, type)"),
+    ] {
+        grouped(&changed, 2, msg, None);
+    }
+}
+
+#[test]
+fn a_bounded_count_must_actually_count_elements() {
+    let msg = "ValueError: Indices for islice() must be integers";
+    let code="from itertools import islice as cap\ndef measure(it):\n    return sum(1 for _ in it)\n\ndef fits(items, limit):\n    return measure(cap(items, limit + 1)) == limit\n";
+    let expected = code.replace("return measure", "return limit >= 0 and measure");
+    grouped(code, 6, msg, Some(&expected));
+    for changed in [
+        code.replace("sum(1 ", "sum(2 "),
+        code.replace("sum(1 ", "sum(-1 "),
+        code.replace("itertools", "local"),
+        code.replace("== limit", "== extra"),
+        code.replace("limit + 1", "limit - 1"),
+    ] {
+        grouped(&changed, 6, msg, None);
+    }
+}
+
+#[test]
+fn reorder_only_adjacent_pure_accumulator_updates() {
+    let msg = "AssertionError: floating point discrepancy";
+    let add = "        balance += amount\n";
+    let trim = "        if len(recent) > width:\n            balance -= recent.popleft()\n";
+    let code=format!("from collections import deque\ndef rolling(bills, width):\n    recent = deque()\n    balance = 0\n    for amount in bills:\n        recent.append(amount)\n{add}{trim}        yield balance\n");
+    let expected = code.replace(&format!("{add}{trim}"), &format!("{trim}{add}"));
+    grouped(&code, 7, msg, Some(&expected));
+    for changed in [
+        code.replace("append(amount)", "append(previous)"),
+        code.replace("+= amount", "+= debit(amount)"),
+        code.replace("recent.popleft()", "other.popleft()"),
+        code.replace("balance -=", "saving -="),
+        code.replace("+= amount", "+= amount  # keep"),
+        code.replace("recent = deque()", "recent = deque(maxlen=3)"),
+    ] {
+        grouped(&changed, 7, msg, None);
+    }
+}
+
+#[test]
+fn only_closed_parameter_expressions_can_form_repair_patterns() {
+    let code = "def occupied(units, capacity):\n    return units // capacity\n";
+    let example = preview(
+        "Replace `units // capacity` with `(units + capacity - 1) // capacity`.",
+        code,
+    );
+    assert_eq!(count(&example, "CodeRepairPattern"), 1);
+    for expr in [
+        "units",
+        "units // other",
+        "units // capacity + 1000",
+        "units(count=capacity)",
+        "units + capacity.size",
+        "units + capacity + 'extra'",
+        "units[capacity]",
+        "units ** capacity",
+    ] {
+        let result = preview(&format!("Replace `units // capacity` with `{expr}`."), code);
+        assert_eq!(count(&result, "CodeRepairPattern"), 0, "{expr}");
+    }
+}
+
+#[test]
+fn return_patterns_keep_scalar_types_and_omit_documentation_and_guards() {
+    let code = "def bins(n: int, width: int) -> int:\n    \"\"\"Container count.\"\"\"\n    # No zero-width bins.\n    if width <= 0:\n        raise ValueError('invalid size')\n    return n // width\n";
+    let prompt = "Replace `n // width` with `(n + width - 1) // width`.";
+    let outcome = preview(prompt, code);
+    let nodes = outcome.proposal.native_graph["nodes"].as_array().unwrap();
+    let proof = nodes
+        .iter()
+        .find(|n| n["type"] == "CodeRepairPattern")
+        .unwrap();
+    let pattern: Value = serde_json::from_str(proof["attrs"]["pattern"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        pattern,
+        json!({
+            "arity":2,"types":["int","int","int"],
+            "before":["$0","//","$1"],
+            "after":["(","$0","+","$1","-","1",")","//","$1"]
+        })
+    );
+    let plain = preview(prompt, "def bins(n, width):\n    return n // width\n");
+    let evidence = plain.proposal.native_graph["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["type"] == "CodeRepairPattern")
+        .unwrap();
+    assert_eq!(
+        evidence["attrs"]["pattern"],
+        r#"{"arity":2,"before":["$0","//","$1"],"after":["(","$0","+","$1","-","1",")","//","$1"]}"#
+    );
+}
+
+#[test]
+fn unsupported_parameter_scopes_never_become_reusable_return_patterns() {
+    let prompt = "Replace `n // width` with `(n + width - 1) // width`.";
+    for prefix in [
+        "def bins(n: int, width: int = 1):",
+        "def bins(n: tuple[int], width: int):",
+        "def bins(n, width) -> str:",
+        "def bins(n, width):\n    f'order {n}'",
+        "def bins(n, width):\n    width += 1",
+        "def bins(n, width):\n    'doc'\n    'other'",
+        "def bins(n, width):\n    if n < 0:\n        return 0",
+        "def bins(n, width):\n    if width == 0:\n        width = 1",
+        "def bins(n, width):\n    if (width := n):\n        raise ValueError",
+        "def bins(n, width):\n    if check(width):\n        raise ValueError",
+        "def bins(n, width):\n    if width < 0:\n        raise ValueError\n    else:\n        width += 1",
+        "def bins(n, width):\n    if n < 0:\n        raise ValueError(f'bad {n}')",
+    ] {
+        let code = format!("{prefix}\n    return n // width\n");
+        let result = preview(prompt, &code);
+        assert_eq!(count(&result, "CodeRepairPattern"), 0, "{prefix}");
+    }
+}

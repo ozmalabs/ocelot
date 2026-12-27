@@ -162,7 +162,7 @@ def sdk_grade(args):
         record = answers[identity]
         item = {"id": identity, "excluded": row["excluded"]}
         if not row["excluded"]:
-            files = read_commit(args.repo, row["base"])[1]
+            files = read_commit(args.repo, row["base"], include_html=False)[1]
             if record["corpus_sha256"] != corpus_id(files):
                 raise ValueError("unexpected SDK inputs")
             paths = git(args.repo, "diff", "--no-renames", "--name-only", row["base"], identity).splitlines()
@@ -172,7 +172,7 @@ def sdk_grade(args):
                 answer = run["answer"]
                 item[mode] = {"status": answer["status"], "rank": rank(answer, common)}
                 if answer["status"] == "proposed":
-                    actual = read_commit(args.repo, identity)[1]
+                    actual = read_commit(args.repo, identity, include_html=False)[1]
                     predicted = {r["path"]: r["updated"] for r in answer["revisions"]}
                     item[mode]["exact_all_files"] = (set(paths) == predicted.keys() and
                                                      all(actual.get(k) == v for k, v in predicted.items()))
