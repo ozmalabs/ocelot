@@ -78,30 +78,60 @@ def cli(repo, row, *args):
     return response
 
 
-def check_extra(folder, saved, row, files, tests, response, original):
+def observations(response, row):
+    require(response["corpus_sha256"] == row["corpus_sha256"] and response["files"] == row["files"],
+            "production inventory changed")
+    nodes = response["native_graph"]["nodes"]
+    goal, = [n["attrs"] for n in nodes if n["type"] == "CodeRepairGoal"]
+    trials = [n["attrs"] for n in nodes if n["type"] == "CodeRepairObservation"]
+    require(goal["records_sha256"] == row["test_sha256"] and len(trials) == response["trials"] + 1
+            and all(t["suite_sha256"] == row["suite_sha256"] and int(t["passed"]) + int(t["failed"]) == row["methods"]
+                    for t in trials) and int(trials[0]["failed"]) == row["failures"], "search evidence changed")
+    return [{k: t[k] for k in ("phase", "status", "passed", "failed")} for t in trials]
+
+
+def recheck(repo, row, folder, saved, response):
+    test, = row["tests"]
+    proposal = folder / "proposal.json"
+    write(proposal, response)
+    report = cli(repo, row, "--load-session", str(saved), "--record-checks", str(response["request_id"]),
+                 "--proposal-json", str(proposal), "--verify-suite", test, "--save-session", str(folder / "verified"))
+    parent, candidate = (history.results(report["observations"][k]) for k in ("parent", "candidate"))
+    require(digest(parent) == row["outcomes_sha256"] and report["status"] == "improved"
+            and parent.keys() == candidate.keys() and all(candidate.values()), "upstream review failed")
+    return parent, grade.outcome(parent, candidate, parent)
+
+
+def variations(folder, saved, row, files, tests, response, original, module, text):
     from substrate.world_adapter import WorldAdapter
 
-    key = row["id"][:8]
-    field, previous = CHANGES[key]
     name, = tests
     fixture = folder / name
     fixture.write_bytes(tests[name].encode())
-    extra = folder / "record_review.py"
-    extra.write_text(REVIEW.format(field=field, previous=previous))
+    extra = folder / module
+    extra.write_text(text)
     with closing(WorldAdapter.load(saved)) as world:
         report = verify_proposal(world, response["request_id"], response, files,
                                  suite_files=[fixture, extra], python_root=row["python_root"])
     parent, candidate = (history.results(report["observations"][k]) for k in ("parent", "candidate"))
+    require(all(parent[k] == v for k, v in original.items()) and parent.keys() == candidate.keys()
+            and all(candidate.values()), "extra checks did not preserve the upstream result")
+    return {k: v for k, v in parent.items() if k not in original}, candidate, sha(extra.read_bytes())
+
+
+def check_extra(folder, saved, row, files, tests, response, original):
+    key = row["id"][:8]
+    field, previous = CHANGES[key]
+    text = REVIEW.format(field=field, previous=previous)
+    new, candidate, checksum = variations(folder, saved, row, files, tests, response, original, "record_review.py", text)
     previous_id = "record_review.Extra.test_previous_form"
     current_id = "record_review.Extra.test_distinct_process"
-    new = {k: v for k, v in parent.items() if k not in original}
-    require(all(parent[k] == v for k, v in original.items()) and len(new) == 6
-            and {k for k, v in new.items() if not v} == {previous_id, current_id}
-            and parent.keys() == candidate.keys() and all(candidate.values()), "unexpected extra review")
+    require(len(new) == 6 and {k for k, v in new.items() if not v} == {previous_id, current_id},
+            "unexpected extra review")
     # Report prior-value rejection separately on both tasks so a repeated
     # upstream subtest never contributes to the count of new variations.
     del new[previous_id]
-    return dict(test_sha256=sha(extra.read_bytes()), previous_rejected=candidate[previous_id],
+    return dict(test_sha256=checksum, previous_rejected=candidate[previous_id],
                 previous_already_tested=key == "ffebf8fd",
                 variations=grade.outcome(new, {k: candidate[k] for k in new}, []))
 
@@ -115,39 +145,24 @@ def exercise(siblings, row, folder):
     response = cli(repo, row, "--ticket", ticket, "--revision", row["parent"], "--repair",
                    "--trial-budget", str(runs.BUDGET), "--repair-records", "--repair-suite", test,
                    "--json", "--save-session", str(saved))
-    require(response["corpus_sha256"] == row["corpus_sha256"] and response["files"] == row["files"],
-            "production inventory changed")
-    nodes = response["native_graph"]["nodes"]
-    goal, = [n["attrs"] for n in nodes if n["type"] == "CodeRepairGoal"]
-    trials = [n["attrs"] for n in nodes if n["type"] == "CodeRepairObservation"]
-    require(goal["records_sha256"] == row["test_sha256"] and len(trials) == response["trials"] + 1
-            and all(t["suite_sha256"] == row["suite_sha256"] and int(t["passed"]) + int(t["failed"]) == row["methods"]
-                    for t in trials) and int(trials[0]["failed"]) == row["failures"], "search evidence changed")
-    entry = dict(id=row["id"], **runs.summary(response), runs=[
-        {k: t[k] for k in ("phase", "status", "passed", "failed")} for t in trials])
+    entry = dict(id=row["id"], **runs.summary(response), runs=observations(response, row))
     change = grade.patch(files, response)
     key = row["id"][:8]
     if key not in CHANGES:
         require(not change and response["status"] == "needs_clarification" and not response["trials"],
                 "unexpected record match on a multi-edit task")
         return dict(**entry, reason=response["reason"])
-    proof, = [n["attrs"] for n in nodes if n["type"] == "CodeRecordMatch"]
+    proof, = [n["attrs"] for n in response["native_graph"]["nodes"] if n["type"] == "CodeRecordMatch"]
     require(proof["field"] == CHANGES[key][0] and len(proof["agreements"].split(",")) == 9
             and change and change["path"] == row["source"] and response["trials"] == 2
             and change["after"] == row["reference_sha256"]
             and change["updated"] == version(repo, row["id"], row["source"]), "unexpected patch or proof")
     initial = sha(saved.read_bytes())
-    proposal = folder / "proposal.json"
-    write(proposal, response)
-    report = cli(repo, row, "--load-session", str(saved), "--record-checks", str(response["request_id"]),
-                 "--proposal-json", str(proposal), "--verify-suite", test, "--save-session", str(folder / "verified"))
-    parent, candidate = (history.results(report["observations"][k]) for k in ("parent", "candidate"))
-    require(digest(parent) == row["outcomes_sha256"] and report["status"] == "improved"
-            and parent.keys() == candidate.keys() and all(candidate.values()), "upstream review failed")
+    parent, verified = recheck(repo, row, folder, saved, response)
     extra = check_extra(folder, saved, row, files, tests, response, parent)
     require(initial == sha(saved.read_bytes()), "lost original")
     return dict(**entry, proof=proof, production_sha256=change["after"], matches=True,
-                verification=grade.outcome(parent, candidate, parent), extra=extra)
+                verification=verified, extra=extra)
 
 
 def repeat(siblings, selection, output):

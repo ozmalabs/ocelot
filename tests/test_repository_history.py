@@ -143,3 +143,34 @@ def test_first_answers_remain_separate_from_record_replays():
         assert extra["previous_rejected"] and extra["previous_already_tested"] == (key == "ffebf8fd")
         assert extra["variations"]["all_passed"] and extra["variations"]["unseen"] == 5
         assert extra["variations"]["fixed"] == 1 and extra["variations"]["preserved"] == 4
+
+
+def test_linked_field_report_keeps_the_question_and_hidden_checks_separate():
+    import json
+
+    from evaluation.repository_coding.transfer import linked_checks as links, record_checks, sibling_runs
+
+    root = history.ROOT / "evaluation/reports/ocelot_transfer_20261227/history"
+    row, = [r for r in sibling_runs.cases(root / "selection.json") if r["id"] == links.REVISION]
+    report = json.loads((root / "links.json").read_bytes())
+    assert report["selection_sha256"] == record_checks.SELECTION and report["id"] == row["id"]
+    assert report["inspected"] is True and report["budget"] == 32
+    assert report["first"] == dict(patch_sha256=None, status="needs_clarification", trials=0)
+    assert report["question"]["uses"] == "6" and report["question"]["path"] == row["source"]
+    assert report["question"]["detail"] == report["detail"] == links.DETAIL
+    assert report["detail_bytes"] == len(links.DETAIL.encode()) == 54
+    assert report["proof"]["rule"] == "positive_integer"
+    assert report["proof"]["key"] == report["question"]["key"]
+    assert report["proof"]["field"] == report["question"]["field"]
+    assert report["answer"]["trials"] == 2 and report["answer"]["status"] == "proposed"
+    assert report["matches"] and report["production_sha256"] == row["reference_sha256"]
+    assert [int(item["passed"]) for item in report["runs"]] == [24, 58, 58]
+    review = report["verification"]
+    assert review["fixed"] == row["failures"] == 34 and review["preserved"] == 24
+    assert review["all_passed"] and review["unseen"] == 0
+    extra = report["extra"]
+    assert extra["sha256"] == history.sha(links.REVIEW.encode())
+    groups = extra["groups"]
+    assert {k: v["fixed"] for k, v in groups.items()} == dict(valid=6, wrong=0, missing=2, changed=2, invalid=0)
+    assert all(v["all_passed"] and v["fixed"] + v["preserved"] == v["unseen"] for v in groups.values())
+    assert sum(v["unseen"] for v in groups.values()) == extra["methods"] == 31

@@ -550,3 +550,22 @@ The [development report](../../reports/ocelot_transfer_20261227/history/records.
 keeps the previous-value check separate from five extra variations.
 The editor hash can change on rebuild. Keep these replays separate
 from the initial [assessment](../../reports/ocelot_transfer_20261227/history/grade.json).
+
+### Recheck a clarification
+
+The unassisted record attempt on `66e24f1a` still returns no patch.
+The reason now contains a specific question. Use the same prerequisites
+to measure a separate [clarified attempt](../../../docs/ocelot-linked-fields.md).
+
+```bash
+out=$(mktemp -d)
+python -m evaluation.repository_coding.transfer.linked_checks \
+  --siblings .. \
+  --selection evaluation/reports/ocelot_transfer_20261227/history/selection.json \
+  --output "$out/links.json"
+```
+
+Compare against the [saved result](../../reports/ocelot_transfer_20261227/history/links.json).
+The program verifies the first refusal, the supplied answer, the
+applied production file, all 58 original methods and 31 additional
+checks that use the upstream report builder.

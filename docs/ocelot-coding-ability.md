@@ -13,8 +13,9 @@ On [eight other changes](ocelot-sibling-repairs.md#first-answers), all
 first requests needed clarification even with the upstream test files.
 After inspecting the changes, we added a way to [compare a failed
 check with a literal record](#compare-a-failing-record-with-a-trusted-test).
-It reproduced two consecutive edits to one OzmaOS validator. A more
-complex request remained unanswered.
+It reproduced two consecutive edits to one OzmaOS validator. A third
+change to the same file [needed a clarification](ocelot-linked-fields.md)
+before Ocelot could match the production code.
 
 On [51 more SDK and Studio subjects](ocelot-fresh-siblings.md), all
 needed clarification. Where the input contained a changed production
@@ -948,11 +949,15 @@ both candidate runs.
 * Look for a simple rejection raising `ValueError` or `AssertionError`,
   with direct `get` or subscript reads from the same name. A literal
   dictionary must match at least two other string or integer fields.
-  Only one unambiguous plain ASCII string edit is eligible. Escaped
+  A direct comparison permits one plain ASCII string edit. Escaped
   strings, computed keys and changes across two tokens are outside
   this operation. A later comparison reached by a failing trace
   rules the edit out. The editor reads at most 512 eligible example
   records within the 4 MiB suite limit.
+* For repeated records, the editor may instead ask whether a value
+  should vary by identity and be a positive integer. Review the
+  proposed relationship before answering. The [worked clarification](ocelot-linked-fields.md#repeat-the-example)
+  uses one 54-byte answer to bind two inputs to six destinations.
 
 ### Describe just the additions
 

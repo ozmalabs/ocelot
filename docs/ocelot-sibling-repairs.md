@@ -231,3 +231,6 @@ line with another term, or a failed trace continues past the suspected
 field, the editor has insufficient evidence for that match. It can
 still be misled by a coincidental example or incomplete tests. Review
 the proposed contract before using the patch.
+
+The [next experiment](ocelot-linked-fields.md) kept the multi-edit
+miss and tested one follow-up answer. Its result is recorded separately.
