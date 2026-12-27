@@ -403,6 +403,16 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     Restore {rule['keys']} from {rule['storage']} only while the fields "
                           f"match {rule['selection']} formatted with {rule['format']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeMethodExtraction":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Move statements from {rule['first']} into {rule['worker']} "
+                          f"and pass {rule['arguments'] or 'only self'}", file=sys.stderr)
+                    if rule["repeat"]:
+                        print(f"     Repeat the guarded lookup for {rule['repeat']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeStateTransition":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Match {rule['expected']} to {rule['version']} and reuse "
+                          f"{rule['writer']}({rule['arguments']})", file=sys.stderr)
     for node in nodes.values():
         if node["type"] == "CodeReschedule":
             attrs = node["attrs"]

@@ -103,6 +103,7 @@ fn effect(line: &str) -> Result<String> {
 // whether the desired rewrite would succeed in this particular file.
 fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
     match args {
+        ["extract", "tail", .., "in", owner] => owner.split_once('.').map(|(_, method)| method),
         ["end", _, "outside", _, "on", "entry", "to", function, ..]
         | ["add", "parameter" | "keyword", .., "to", function]
         | ["require", "explicit", "true", "for", _, "in", function, ..]
@@ -143,7 +144,8 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
     let mut found = None;
     let required = anchor(args);
     let class = match args {
-        ["add", "regression", _, "in", name, "using", _] => Some(*name),
+        ["add", "regression" | "transition", _, "in", name, "using", _] => Some(*name),
+        ["extract", "tail", .., "in", owner] => owner.split_once('.').map(|(class, _)| class),
         ["track", .., "in", name] | ["report", _, "of", "optional", .., "in", name] => Some(*name),
         _ => None,
     };
@@ -199,6 +201,7 @@ fn bind(search: &Search) -> Result<Request> {
     let mut explicit = None;
     let mut scoped = false;
     let mut budget = 512usize;
+    let mut extracted = operations::Extracted::default();
     let input = search.instructions.as_ref().unwrap_or(&search.ticket);
     for line in input.lines().map(str::trim).filter(|s| !s.is_empty()) {
         let instruction = if search.instructions.is_some() {
@@ -212,6 +215,7 @@ fn bind(search: &Search) -> Result<Request> {
             ["teach", ..] => {}
             ["in", "matching", "file"] => {
                 explicit = None;
+                extracted = operations::Extracted::default();
                 scoped = true;
             }
             ["in", "file", "declaring", ..] | ["in", "workflow", "named", _] => {
@@ -235,10 +239,13 @@ fn bind(search: &Search) -> Result<Request> {
                     lines.push("In matching file".to_owned());
                     scoped = true;
                 }
-                let target = match explicit {
+                let target = match explicit.or_else(|| extracted.resolve(&args)) {
                     Some(path) => path,
                     None => locate(&search.sources, &args, &mut budget)?,
                 };
+                if explicit.is_none() {
+                    extracted.record(&args, target)?;
+                }
                 selected.insert(target);
             }
         }

@@ -169,6 +169,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
     let mut awaiting = false;
     let mut automatic = false;
     let mut context = None;
+    let mut extracted = operations::Extracted::default();
     let mut located = Vec::new();
     let mut catalog = None;
     let mut commands = Vec::new();
@@ -207,6 +208,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
             }
             automatic = true;
             context = declarations.then_some(line);
+            extracted = operations::Extracted::default();
             selected = None;
             awaiting = true;
             continue;
@@ -231,7 +233,11 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
             if catalog.is_none() {
                 catalog = Some(operations::Catalog::parse(&files)?);
             }
-            let lookup = context.unwrap_or(line);
+            let args: Vec<_> = tokens.iter().map(String::as_str).collect();
+            let lookup = context.or_else(|| extracted.resolve(&args)).unwrap_or(line);
+            if context.is_none() {
+                extracted.record(&args, lookup)?;
+            }
             let (source, selector) = catalog
                 .as_ref()
                 .ok_or("missing catalog")?

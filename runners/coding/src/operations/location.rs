@@ -7,6 +7,32 @@ use substrate_rs::graph::NodeID;
 
 pub(crate) struct Catalog<'a>(Vec<(&'a str, NodeID, Source<'a>)>);
 
+/// Within one "matching file" scope a new worker has no declaration in
+/// the parent. Use its introducing step as the selector on both passes.
+/// Discovery remembers the path, and the editor remembers the selector.
+#[derive(Default)]
+pub(crate) struct Extracted<'a>(BTreeMap<String, &'a str>);
+
+impl<'a> Extracted<'a> {
+    pub fn resolve(&self, args: &[&str]) -> Option<&'a str> {
+        match args {
+            ["apply", _, "in", name, ..] | ["expose", .., "in", name] => self.0.get(*name).copied(),
+            _ => None,
+        }
+    }
+
+    pub fn record(&mut self, args: &[&str], selector: &'a str) -> Result<()> {
+        if let ["extract", "tail", "at", _, "as", name, ..] = args {
+            if self.0.insert((*name).to_owned(), selector).is_some() {
+                return Err(format!(
+                    "multiple extractions of {name}. Specify a file scope"
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
 impl<'a> Catalog<'a> {
     pub fn parse(files: &'a BTreeMap<u32, (&'a Snapshot, String, bool)>) -> Result<Self> {
         let mut entries = vec![];
@@ -78,7 +104,7 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
             lifetime::direct_calls(s, acquire, *kind == "standalone").next().is_some()
         }
         ["limit", package, "to", _] => requirements::find(s, package)?.next().is_some(),
-        ["keep" | "share", .., "in", class] | ["add", "regression", _, "in", class, "using", _] => {
+        ["keep" | "share", .., "in", class] | ["add", "regression" | "transition", _, "in", class, "using", _] => {
             named("class_definition", class)
         }
         ["include", .., "for", owner] => {
@@ -124,6 +150,11 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         }
         ["on", "HTTP", _, "in", owner, .., "beside", element, "using", _] => {
             function(owner) && named("variable_declarator", element)
+        }
+        ["extract", "tail", .., "in", owner] => {
+            let (class, method) = owner.split_once('.').ok_or("name the method as Class.method")?;
+            nodes(s.root(), "class_definition").any(|c| s.is(c, "name", class)
+                && nodes(c,"function_definition").any(|m| s.is(m,"name", method)))
         }
         ["add", "parameter" | "keyword", .., "to", owner]
         | ["insert", _, _, "after", _, "in", owner, ..]

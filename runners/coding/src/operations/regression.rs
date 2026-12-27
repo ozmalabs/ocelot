@@ -43,7 +43,7 @@ enum Adapter {
     Project { method: String, field: String },
 }
 
-fn public(name: &str) -> Result<&str> {
+pub(super) fn public(name: &str) -> Result<&str> {
     if name.starts_with('_')
         || name.len() > 80
         || matches!(

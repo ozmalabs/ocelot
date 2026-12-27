@@ -337,3 +337,36 @@ fn class_search_distinguishes_calls_from_definitions_and_keeps_uncertain_competi
         "ambiguous source",
     );
 }
+
+#[test]
+fn follows_an_extracted_method_instead_of_an_unrelated_existing_name() {
+    let source = include_str!("fixtures/warehouse.py");
+    let other = "class Archive:\n    def _store(self, state):\n        return {'size': 1}\n";
+    let plan =
+        "Extract tail at before as _store repeating stamp with state live in Shelf.publish.\n\
+                Expose state as state after size in _store.";
+    let out = trial(
+        "share the state writer",
+        Some(plan),
+        &[("other.py", other), ("shelf.py", source)],
+    );
+    let revisions = &out.proposal.revisions;
+    assert_eq!(out.proposal.status, "proposed", "{:?}", out.proposal.reason);
+    assert_eq!(revisions.len(), 1);
+    assert_eq!(revisions[0].path, "shelf.py");
+    let changed = revisions[0].updated.as_ref().unwrap();
+    assert!(changed.contains("'size': size, 'state': state"));
+    let again = trial(plan, None, &[("other.py", other), ("shelf.py", changed)]);
+    assert_eq!(again.proposal.status, "already_satisfied");
+    blocked(
+        trial(plan, None, &[("other.py", source), ("shelf.py", source)]),
+        "ambiguous",
+    );
+    // A fresh scope finds Archive._store in the parent, then both
+    // definitions on the final pass. Refuse the entire plan.
+    let restart = plan.replace('\n', "\nIn matching file.\n");
+    blocked(
+        trial(&restart, None, &[("other.py", other), ("shelf.py", source)]),
+        "ambiguous",
+    );
+}
