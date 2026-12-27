@@ -389,6 +389,43 @@ def test_selected_documented_formulas_are_measured_against_ordinary_search():
     assert ordinary["patch_sha256"] == revised["cases"]["bandwidth"]["selected"]["patch_sha256"]
 
 
+def test_package_repair_compares_the_same_scoped_snapshot_with_either_kind_of_evidence():
+    from evaluation.repository_coding.transfer import alignment as study, packages
+
+    record = json.loads((followup.PRIOR.parent / "packages.json").read_bytes())
+    assert record["schema"] == "ocelot.transfer.package.v1"
+    assert record["lesson_sha256"] == sha(study.LESSON.encode())
+    assert record["request_sha256"] == sha(study.REQUEST.encode())
+    for project, pin, files, modules in (("source", study.SDK, 986, 284), ("target", study.OZAGIA, 1992, 812)):
+        snapshot = record[project]
+        assert (snapshot["revision"], snapshot["path"]) == pin[1:]
+        assert (snapshot["import_root"], snapshot["module"]) == packages.api(pin)
+        assert (snapshot["files"], snapshot["python"]) == (files, modules)
+        assert snapshot["labels_sha256"] == digest(packages.contract(pin))
+        assert snapshot["committed_sha256"] != snapshot["modified_sha256"]
+        assert snapshot["original"] == "no failing public check on this snapshot"
+    source = record["source"]["verification"]
+    assert source["identical"] and source["status"] == "improved"
+    assert source["fixed"] == ["example_0"] and source["preserved"] == 2
+    module = record["target"]["module"]
+    for field, content in (("tests_sha256", study.PUBLIC), ("independent_sha256", study.INDEPENDENT)):
+        assert record[field] == sha(content.replace("from ozmapack_disk import", f"from {module} import").encode())
+    cases = record["cases"]
+    assert set(cases) == {"examples", "unittest"}
+    assert len({pair["ordinary"]["suite_sha256"] for pair in cases.values()}) == 2
+    for pair in cases.values():
+        before, after = pair["ordinary"], pair["selected"]
+        assert before["suite_sha256"] == after["suite_sha256"]
+        assert before["prior"] == 0 and before["status"] == "needs_clarification"
+        assert "verification" not in before and before["trials"] == 11
+        assert after["prior"] == 1 and after["status"] == "proposed"
+        assert after["public_checks"] == "improved_twice" and after["trials"] == 2
+        check = after["verification"]
+        assert check == cases["examples"]["selected"]["verification"]
+        assert check["identical"] and check["status"] == "improved"
+        assert check["fixed"] == study.HELD[:1] and check["preserved"] == 1
+
+
 def test_latest_checks_remain_bound_to_references_and_detect_changed_results(tmp_path):
     from evaluation.repository_coding.transfer import compare
 

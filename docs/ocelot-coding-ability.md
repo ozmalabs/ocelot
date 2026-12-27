@@ -172,6 +172,38 @@ function or method. A later clarification can supply that scope. If two
 edits both pass, `--explain` shows the replacement text for each. Supply
 a test on which they differ, including the original methods again.
 
+#### Import from a package directory
+
+For repositories that import Python from `src` or `python`, pass
+`--python-root` with `--repair-test` or `--repair-examples`. Use dotted
+names relative to that directory. Keep Git paths for `--file`. The
+editor searches Python files under the import root and keeps the full
+supplied inventory in the snapshot digest. Tests from elsewhere can be
+supplied as trusted `--repair-test-file` inputs. Repeat the import root
+when answering a saved question or verifying the resulting patch.
+
+With a trusted SDK checkout next to Ocelot, try an already correct
+revision. Expect exit code 2 and `no failing public check on this snapshot`.
+
+```bash
+inputs=$(mktemp)
+cat > "$inputs" <<'JSON'
+{"function":"ozma_sdk.ozmapack_disk._aligned","examples":[
+  {"args":[4097,4096],"expected":8192},
+  {"args":[8192,4096],"expected":8192},
+  {"args":[0,4096],"expected":0}]}
+JSON
+python scripts/ocelot_code.py --root ../ozma-sdk --revision 83fbca94 \
+  --ticket 'Account for partially occupied space in the allocated size.' \
+  --repair --python-root python --repair-examples "$inputs" || test "$?" = 2
+rm "$inputs"
+```
+
+The [SDK and Ozagia replay](ocelot-coding-transfer.md#run-repairs-inside-a-package-directory)
+also exercises an injected error with a verified `--repair-from` example.
+
+#### Supply integer assertions in the ticket
+
 For a top-level integer function with a single return, one or two
 assertions can rule out an otherwise passing change. With 3–33 distinct
 examples Ocelot can synthesize an expression using addition, subtraction

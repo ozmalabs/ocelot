@@ -615,3 +615,23 @@ require patches against original Git paths, then use the separate 130
 boundary checks and one control. Include a no-error case on real Git
 commits. These are known controls for transport and transfer. All original
 implementations already work.
+
+### Package results
+
+Two runs produced identical [records](../evaluation/reports/ocelot_transfer_20261227/packages.json).
+Both unmodified commits stopped before a trial. The SDK example restored
+the file exactly, fixed the partial allocation and preserved two controls.
+The observer staged 812 eligible Ozagia files from `src` as its Python
+source set. The SDK had 284 under `python`. The remaining files still
+contributed to each snapshot digest.
+
+| Ozagia evidence | Ordinary search | With the verified SDK example |
+| --- | --- | --- |
+| Three JSON examples | Withheld after 11 trials | Exact restoration in 2 |
+| Three unittest methods | Withheld after 11 trials | Exact restoration in 2 |
+
+Both proposed patches used the original Git path and matched each other.
+Both passed the 130 boundary cases and preserved the other method. The
+two interfaces express the same three examples on one shared helper.
+This checks package loading and selected reuse after a restart. It adds
+no independent ticket successes. [Reproduce the package replay](../evaluation/repository_coding/transfer/README.md#repeat-with-the-normal-package-imports).
