@@ -761,3 +761,40 @@ records. [Try the CLI](ocelot-coding-ability.md#answer-the-ozagia-cycle-question
 or [reproduce the comparison](../evaluation/repository_coding/transfer/README.md#ozagia-cycle-question).
 This example demonstrates selection from a supplied set of questions.
 The developer designed the inputs after inspecting the change.
+
+## Generate the comparison input from a pair of records
+
+[Question selection in interactive synthesis](https://pldi20.sigplan.org/details/pldi-2020-papers/65/Question-Selection-for-Interactive-Program-Synthesis)
+studies which questions are most useful when many programs still fit.
+[Fast and Reliable Program Synthesis via User Interaction](https://web.eecs.umich.edu/~xwangsd/pubs/ase23.pdf)
+discusses generating distinguishing inputs by mutating examples.
+Our smaller question is whether a relationship **already present** in
+one input can supply the missing comparison for another. Ocelot can
+measure two rivals and ask about the first stable difference. It has
+no distribution over programs and cannot infer the intended answer.
+
+Remove both permitted questions from the same development task.
+At `73976a62`, with the editor built at `663dffc9`, neither example
+alone supplies a question. With both labels and no permission the editor
+stops after two trials. Allowing `nearby` alone costs six trials and still
+produces no question. Reversing, duplicating or deleting list elements
+cannot turn a single directed record into a reciprocal pair.
+
+1. Add a separate `complete_pairs` permission, disabled by default.
+   Look only at labelled inputs with identical other arguments. One
+   list must contain two objects that differ only by exchanging two
+   distinct strings or two integers. Another list must contain one
+   object with those fields and the same two values in either order.
+   Append a copy with those values exchanged, keeping the singleton's
+   own other fields. Never transfer a result.
+2. Test both example orders, renamed fields, unsupported shapes, type
+   and size limits, duplicates and the combined 32-input limit. Give
+   explicitly permitted inputs precedence. Record the two example
+   indices, argument and fields when asking a generated question.
+3. Compare no permission, `nearby` only, the two supplied questions
+   and `complete_pairs` only, keeping the same source, two labels and
+   32-trial budget. Require no proposed patch and a repeated difference
+   before asking. On restart supply the same positive label in all four
+   runs, even when unprompted. Compare patches and all eight independent
+   review methods. A positive result demonstrates a supervised question
+   on a known task. It cannot change the closed library score.
