@@ -67,6 +67,7 @@ suite=(
     tests/test_repository_methods.py
     tests/test_repository_history.py
     tests/test_repository_boundaries.py
+    tests/test_repository_bounded.py
     tests/test_ozagia_adapter_migrated.py
     tests/test_ir_edit_migrated.py
 )

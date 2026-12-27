@@ -23,6 +23,9 @@ class Thumbnails:
         tile = self.store.load(level, name, length)
         level = 0
         data = self.store.load(level, name, length)
+        if name.endswith("+mask"):
+            mask = name.removesuffix("+mask") + ".mask"
+            self.store.load(level, mask, length)
         self.sizes.append(name)
         return len(tile), data
 

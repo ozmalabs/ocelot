@@ -23,6 +23,7 @@ struct Spec {
     invalid: String,
     slot: Slot,
     local: String,
+    local_error: Option<String>,
     inspection: Inspection,
     tail: String,
     read: Read,
@@ -70,6 +71,9 @@ fn parse(raw: &str, original: &str, new: &str) -> Result<Spec> {
     let spec: Spec =
         serde_json::from_str(raw).map_err(|err| format!("invalid source budget: {err}"))?;
     let (read, inspection) = (&spec.read, &spec.inspection);
+    if let Some(message) = &spec.local_error {
+        text(message)?;
+    }
     for label in [
         &spec.invalid,
         &spec.local,
@@ -81,6 +85,7 @@ fn parse(raw: &str, original: &str, new: &str) -> Result<Spec> {
     let mut names = BTreeSet::from([
         "self",
         "read_source",
+        "source_limits",
         "inspection_cost",
         "min",
         "int",
@@ -176,6 +181,7 @@ fn signature(s: &Source<'_>, entry: Node<'_>, new: &str, spec: &Spec) -> Result<
     let names = parameters(s, entry)?;
     let mut args = Vec::new();
     let mut keywords = false;
+    let mut first_optional = None;
     for node in children(params).into_iter().skip(1) {
         let name = match node.kind() {
             "identifier" => s.get(node),
@@ -185,6 +191,9 @@ fn signature(s: &Source<'_>, entry: Node<'_>, new: &str, spec: &Spec) -> Result<
                     "none" | "integer" | "true" | "false" | "string"
                 ) && nodes(node, "interpolation").next().is_none() =>
             {
+                if keywords && first_optional.is_none() {
+                    first_optional = Some(node.start_byte() - params.start_byte());
+                }
                 s.get(field(node, "name")?)
             }
             "keyword_separator" if !keywords => {
@@ -220,9 +229,15 @@ fn signature(s: &Source<'_>, entry: Node<'_>, new: &str, spec: &Spec) -> Result<
         prefix.push_str(", *");
     }
     let (via, edges, bytes) = (&spec.via, &spec.edges, &spec.leaf_bytes);
+    let private = format!("def {via}{prefix}, source_limits=None):");
+    if let Some(offset) = first_optional {
+        prefix.insert_str(offset, &format!("{edges}, {bytes}, "));
+    } else {
+        prefix.push_str(&format!(", {edges}, {bytes}"));
+    }
     Ok(Signature {
-        private: format!("def {via}{prefix}, {edges}=None, {bytes}=None):"),
-        bounded: format!("def {new}{prefix}, {edges}, {bytes}):"),
+        private,
+        bounded: format!("def {new}{prefix}):"),
         forwarded: args.join(", "),
     })
 }
@@ -232,7 +247,7 @@ fn free_names(
     entry: Node<'_>,
     tail: Node<'_>,
     spec: &Spec,
-    check: &str,
+    model: &reader::Model<'_>,
     done: bool,
 ) -> Result<()> {
     let reserved = ["min", "int", "type", "len"];
@@ -246,19 +261,56 @@ fn free_names(
         spec.leaf_bytes.as_str(),
         "inspection_cost",
         "read_source",
+        "source_limits",
     ];
+    let check = model.check;
     if avoid.contains(&check)
         || [entry, tail].into_iter().any(|method| {
             nodes(method, "identifier").any(|id| {
                 let name = s.get(id);
                 !done && avoid.contains(&name)
                     || (reserved.contains(&name) || name == check) && declares(id)
+                    || name == "self"
+                        && declares(id)
+                        && id.parent() != method.child_by_field_name("parameters")
             })
         })
     {
         return Err("a method would shadow a limit, checker or generated local".into());
     }
+    let block = field(entry, "body")?;
+    if nodes(block, "identifier")
+        .any(|id| spec.slot.arguments.iter().any(|n| n == s.get(id)) && declares(id))
+        || nodes(block, "attribute").any(|n| s.get(n) == model.source)
+        || [
+            "yield",
+            "global_statement",
+            "nonlocal_statement",
+            "named_expression",
+            "function_definition",
+            "class_definition",
+        ]
+        .iter()
+        .any(|kind| nodes(block, kind).next().is_some())
+    {
+        return Err(
+            "expected stable slot arguments and all direct source reads in the tail".into(),
+        );
+    }
     Ok(())
+}
+
+fn positional(s: &Source<'_>, f: Node<'_>, extended: bool) -> Result<usize> {
+    let params = children(field(f, "parameters")?);
+    let count = params.len().saturating_sub(if extended { 3 } else { 0 });
+    if count < 2
+        || parameters(s, f)?.len() != count + if extended { 2 } else { 0 }
+        || params[..count].iter().any(|n| n.kind() != "identifier")
+        || extended && params[count].kind() != "keyword_separator"
+    {
+        return Err("expected positional slot and tail arguments".into());
+    }
+    Ok(count - 1)
 }
 
 pub(super) fn add(
@@ -275,7 +327,7 @@ pub(super) fn add(
     let entry = method(s, g, c, original)?;
     let tail = method(s, g, c, &spec.tail)?;
     let slot = method(s, g, c, &spec.slot.method)?;
-    if parameters(s, slot)?.len() != spec.slot.arguments.len() + 1 {
+    if positional(s, slot, false)? != spec.slot.arguments.len() {
         return Err("wrong number of slot arguments".into());
     }
     let done = nodes(c, "identifier").any(|n| s.get(n) == new || s.get(n) == via);
@@ -292,33 +344,30 @@ pub(super) fn add(
         entry
     };
     let model = reader::learn(s, g, c, &spec)?;
-    let check = model.check;
-    free_names(s, worker, tail, &spec, check, done)?;
+    free_names(s, worker, tail, &spec, &model, done)?;
     let sig = signature(s, entry, new, &spec)?;
     let inspection = inspection::bind(s, g, worker, &spec, &model, done)?;
     let head = &s.text[entry.start_byte()..body_start(s, entry)?];
-    let original_body = inspection.worker_body(s, worker, body_start(s, worker)?, &spec, done)?;
+    let original_body = inspection.worker_body(
+        s,
+        worker,
+        body_start(s, worker)?,
+        &spec,
+        positional(s, tail, done)?,
+        done,
+    )?;
     let call = format!("self.{via}({}", sig.forwarded);
     let wrappers = format!(
         "{head}return {call})\n\n\
          {i}{bounded}\n\
          {j}\"\"\"Like {original}, with separate source edge and leaf byte limits.\"\"\"\n\
-         {j}{check}(type({edges}) is int and {edges} >= 0 and\n\
-         {j}         type({bytes}) is int and {bytes} >= 0, '{invalid}')\n\
-         {j}{local}\n\
-         {j}self.{slot}({args})\n\
-         {j}return {call},\n\
-         {j}       {edges}={edges}, {bytes}={bytes})\n\n\
+         {j}return {call}, source_limits=({edges}, {bytes}))\n\n\
          {i}{private}\n\
          {j}{original_body}",
         i = " ".repeat(4),
         j = " ".repeat(8),
         bounded = sig.bounded,
         private = sig.private,
-        invalid = spec.invalid,
-        local = inspection.local,
-        slot = spec.slot.method,
-        args = spec.slot.arguments.join(", ")
     );
     let params = field(tail, "parameters")?;
     let suffix = format!(", *, {edges}=None, {bytes}=None)");
@@ -334,7 +383,7 @@ pub(super) fn add(
     if s.indent(body)? != "        " || body_start(s, tail)? != body.start_byte() {
         return Err("expected a direct tail implementation".into());
     }
-    let guarded = model.apply(s, g, tail, body, done)?;
+    let guarded = model.apply(s, g, tail, body, &spec, done)?;
     let digest = sha(&format!(
         "{wrappers}\0{extended}\0{guarded}\0{}",
         s.get(slot)
@@ -351,6 +400,10 @@ pub(super) fn add(
             ("leaf_bytes", bytes),
             ("tail", &spec.tail),
             ("slot", &spec.slot.method),
+            (
+                "local_error",
+                spec.local_error.as_ref().unwrap_or(&spec.local),
+            ),
         ],
     )?;
     if done {

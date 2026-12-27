@@ -11,6 +11,7 @@ pub(super) struct Model<'a> {
     pub check: &'a str,
     pub source: &'a str,
     pub counter: &'a str,
+    pub guard: &'a str,
     pub arity: usize,
     pub preamble: String,
 }
@@ -44,10 +45,12 @@ pub(super) fn learn<'a>(
     if branch.kind() != "if_statement"
         || branch.child_by_field_name("consequence") != Some(container)
         || branch.parent() != Some(field(outer, "body")?)
+        || branch.child_by_field_name("alternative").is_some()
         || !s.get(reader).starts_with("def ")
     {
         return Err("expected a local reader in a direct conditional".into());
     }
+    s.check_reachable(reader)?;
     let parts = children(container);
     let [import, init, function] = parts.as_slice() else {
         return Err("expected an import, counter and reader".into());
@@ -79,7 +82,15 @@ pub(super) fn learn<'a>(
             .ok_or("missing nonlocal budget")?,
     )?;
     let allowance = super::plain_assignment(s, *init, counter)?;
-    identifier(s.get(allowance))?;
+    let budget = identifier(s.get(allowance))?;
+    if !parameters(s, outer)?.contains(&budget) {
+        return Err("the example counter must start from a method parameter".into());
+    }
+    simple(
+        s,
+        field(branch, "condition")?,
+        &format!("{budget} is not None"),
+    )?;
     let check_call = test
         .named_child(0)
         .filter(|n| n.kind() == "call")
@@ -104,6 +115,14 @@ pub(super) fn learn<'a>(
         return Err("expected a call on this instance".into());
     }
     super::super::methods::reference(source)?;
+    let alias = branch
+        .prev_named_sibling()
+        .ok_or("missing reader default")?;
+    simple(s, super::plain_assignment(s, alias, name)?, source)?;
+    if nodes(outer, "identifier").any(|n| [check, "len"].contains(&s.get(n)) && super::declares(n))
+    {
+        return Err("the example rebinds a required check or builtin".into());
+    }
     let args = children(field(call, "arguments")?);
     let Some((keyword, positional)) = args.split_last() else {
         return Err("missing guarded arguments".into());
@@ -190,6 +209,7 @@ pub(super) fn learn<'a>(
         check,
         source,
         counter,
+        guard,
         arity: params.len(),
         preamble,
     })
@@ -202,6 +222,7 @@ impl Model<'_> {
         g: &mut Evidence,
         tail: Node<'_>,
         body: Node<'_>,
+        spec: &Spec,
         done: bool,
     ) -> Result<String> {
         let full = s.get(body);
@@ -216,9 +237,14 @@ impl Model<'_> {
         let mut at = start;
         let mut reads = 0;
         let target = if done { "read_source" } else { self.source };
-        for n in nodes(body, "identifier").filter(|n| n.start_byte() >= start) {
+        for n in nodes(tail, "identifier")
+            .filter(|n| n.start_byte() >= start || n.end_byte() <= body.start_byte())
+        {
             let local = s.get(n);
             if local == self.counter
+                || local == self.guard
+                || n.start_byte() >= start
+                    && [spec.edges.as_str(), &spec.leaf_bytes].contains(&local)
                 || local == "read_source"
                     && !(done
                         && n.parent().is_some_and(|parent| {
@@ -229,10 +255,32 @@ impl Model<'_> {
                 return Err("a local name conflicts with the guarded reader".into());
             }
         }
-        for n in
-            nodes(body, "attribute").filter(|n| n.start_byte() >= start && s.get(*n) == self.source)
-        {
+        for kind in [
+            "function_definition",
+            "class_definition",
+            "lambda",
+            "nonlocal_statement",
+            "global_statement",
+            "named_expression",
+            "yield",
+        ] {
+            if nodes(body, kind).any(|n| n.start_byte() >= start) {
+                return Err("the tail reader must stay in the method scope".into());
+            }
+        }
+        let (receiver, member) = self
+            .source
+            .rsplit_once('.')
+            .ok_or("missing source receiver")?;
+        for n in nodes(body, "attribute").filter(|n| n.start_byte() >= start) {
+            if s.get(n) == receiver && !n.parent().is_some_and(|p| s.get(p) == self.source) {
+                return Err("the tail may use another alias for the reader".into());
+            }
+            if !s.is(n, "attribute", member) {
+                continue;
+            }
             if done
+                || s.get(n) != self.source
                 || !n.parent().is_some_and(|parent| {
                     parent.kind() == "call" && parent.child_by_field_name("function") == Some(n)
                 })

@@ -45,7 +45,7 @@ fn template_and_interface_are_retained_with_a_shared_worker() {
         );
         assert!(result.contains("def enroll(self, name, length, *, detailed=False):"));
         assert!(result
-            .contains("def reserve(self, name, length, *, detailed=False, tiles, bytes_left):"));
+            .contains("def reserve(self, name, length, *, tiles, bytes_left, detailed=False):"));
         assert!(result.contains("min(6, tiles), precise=True"));
         assert!(result.contains("tiles -= inspection_cost"));
         assert_eq!(
@@ -75,6 +75,7 @@ fn unambiguous_one_based_positions_labels_and_fresh_names_are_required() {
         ("\"tiles\"", "\"bytes_left\""),
         ("\"tiles\"", "\"class\""),
         ("\"tiles\"", "\"min\""),
+        ("\"tiles\"", "\"source_limits\""),
         ("\"tiles\"", "\"self.attr\""),
         ("\"tiles\"", "\"tiles\",\"edges\":\"extra\""),
         ("_draw", "__init__"),
@@ -84,6 +85,10 @@ fn unambiguous_one_based_positions_labels_and_fresh_names_are_required() {
         ("[\"name\"]", "[\"unknown\"]"),
         ("local image required", "other message"),
         ("bad allowance", "won't do"),
+        (
+            "\"inspection\":",
+            "\"local_error\":\"won't do\",\"inspection\":",
+        ),
         ("tile allowance", "tile\\nallowance"),
         ("show.gather", "show.unknown"),
         ("\"limit\":2", "\"fixed\":2"),
@@ -110,7 +115,14 @@ fn decline_unproved_or_incomplete_reader_patterns() {
             "self.store.load(*parts)",
         ),
         ("tile = self.store.load", "tile = proxy.load"),
-        ("data = self.store.load", "data = loader"),
+        (
+            "self.store.load(level, name, length)",
+            "self.store.load(level, name)",
+        ),
+        (
+            "self.store.load(level, name, length)",
+            "(lambda: self.store.load(level, name, length))()",
+        ),
         (
             "tile = self.store.load",
             "load = self.store.load\n        tile = self.store.load",
@@ -119,6 +131,35 @@ fn decline_unproved_or_incomplete_reader_patterns() {
         ("valid, _ =", "valid, used ="),
         ("check(self.store.local,", "check(self.store.local(),"),
         ("return self.decode", "return helper"),
+        ("self.decode(name, length)", "self.decode(name)"),
+        ("def available(self, name)", "def available(self, *, name)"),
+        (
+            "def decode(self, name, length)",
+            "def decode(self, name, *, length)",
+        ),
+        (
+            "def decode(self, name, length)",
+            "def decode(self, fits, length)",
+        ),
+        (
+            "def decode(self, name, length)",
+            "def decode(self, spare, length)",
+        ),
+        ("if detailed:", "name = 'other'\n        if detailed:"),
+        (
+            "if detailed:",
+            "if not name:\n            return 0\n        if detailed:",
+        ),
+        (
+            "if detailed:",
+            "self.store.load(level, name, length)\n        if detailed:",
+        ),
+        ("level = 1", "fits = check\n        level = 1"),
+        ("level = 1", "self = other\n        level = 1"),
+        ("level = 1", "alias = self.store\n        level = 1"),
+        ("gather = self.store.load", "gather = self.other.load"),
+        ("if cap is not None:", "if False:"),
+        ("spare = cap", "spare = missing"),
         ("def enroll(self", "@special\n    def enroll(self"),
         ("detailed=False", "detailed=pick()"),
         ("level = 1", "spare = 3\n        level = 1"),
@@ -129,23 +170,37 @@ fn decline_unproved_or_incomplete_reader_patterns() {
     ] {
         let source = TILES.replace(old, new);
         assert_ne!(source, TILES);
-        if old == "tile = self.store.load" && new == "tile = proxy.load" || new == "data = loader" {
-            // A single remaining direct read still has a well-defined budget.
-            let one = issue(&source, PLAN);
-            assert_eq!(one.status, "proposed", "{:?}", one.reason);
-            assert_eq!(
-                one.revisions[0]
-                    .updated
-                    .as_ref()
-                    .unwrap()
-                    .matches("read_source(level, name, length)")
-                    .count(),
-                1
-            );
-        } else {
-            refuse(&source, PLAN);
-        }
+        refuse(&source, PLAN);
     }
+}
+
+#[test]
+fn one_direct_read_and_an_independent_diagnostic() {
+    let source = TILES
+        .replace("data = self.store.load(level, name, length)", "data = b''")
+        .replace("self.store.load(level, mask, length)", "pass");
+    assert_eq!(apply(&source).matches("read_source(level, ").count(), 1);
+    let plan = PLAN.replace(
+        "\"inspection\":",
+        "\"local_error\":\"offline only\",\"inspection\":",
+    );
+    let one = issue(TILES, &plan);
+    assert_eq!(one.status, "proposed", "{:?}", one.reason);
+    let changed = one.revisions[0].updated.as_ref().unwrap();
+    assert_eq!(
+        changed
+            .matches("check(self.store.local, 'offline only')")
+            .count(),
+        1
+    );
+    assert_eq!(
+        changed
+            .matches("check(self.store.local, 'local image required')")
+            .count(),
+        1
+    );
+    assert_eq!(issue(changed, &plan).status, "already_satisfied");
+    refuse(changed, PLAN);
 }
 
 #[test]
@@ -159,6 +214,9 @@ fn partial_or_changed_generated_guards_cannot_earn_a_noop() {
         ("bytes_left -= weight", "bytes_left += weight"),
         ("if not layer:", "if layer:"),
         ("tiles=tiles", "tiles=None"),
+        ("source_limits=(tiles, bytes_left)", "source_limits=None"),
+        ("check(valid,", "tiles = None\n            check(valid,"),
+        ("level = 1", "bytes_left = 999\n        level = 1"),
         ("type(tiles) is int", "isinstance(tiles, int)"),
         (
             "read_source(level, name, length)",

@@ -6,12 +6,14 @@ use crate::{evidence::Evidence, source::*};
 use tree_sitter::Node;
 
 pub(super) struct Inspection<'a> {
+    branch: Node<'a>,
     site: Node<'a>,
     replacement: String,
-    pub local: &'a str,
+    validate: String,
 }
 
-fn requirement<'a>(s: &'a Source<'_>, stmt: Node<'a>, check: &str, label: &str) -> Result<&'a str> {
+fn requirement(s: &Source<'_>, stmt: Node<'_>, check: &str, spec: &Spec) -> Result<String> {
+    let label = &spec.local;
     let call = stmt
         .named_child(0)
         .filter(|n| n.kind() == "call" && s.is(*n, "function", check))
@@ -34,7 +36,15 @@ fn requirement<'a>(s: &'a Source<'_>, stmt: Node<'a>, check: &str, label: &str) 
     {
         return Err("the local requirement must depend only on instance fields".into());
     }
-    Ok(s.get(stmt))
+    let mut guard = s.get(stmt).to_owned();
+    if let Some(value) = &spec.local_error {
+        // Only replace the proven message operand in the copied check.
+        guard.replace_range(
+            message.start_byte() - stmt.start_byte()..message.end_byte() - stmt.start_byte(),
+            &format!("'{value}'"),
+        );
+    }
+    Ok(guard)
 }
 
 pub(super) fn bind<'a>(
@@ -76,6 +86,8 @@ pub(super) fn bind<'a>(
         })
         .ok_or("expected a conditional source inspection")?;
     if parent.parent() != Some(field(worker, "body")?)
+        || parent.child_by_field_name("alternative").is_some()
+        || s.indent(parent)? != "        "
         || s.indent(site)? != "            "
         || nodes(statement, "comment").next().is_some()
         || s.get(statement).contains('\n')
@@ -87,8 +99,25 @@ pub(super) fn bind<'a>(
         site.prev_named_sibling()
             .ok_or("missing local source requirement")?,
         model.check,
-        &spec.local,
+        spec,
     )?;
+    // Keep preconditions from the original method ahead of the new
+    // checks. A supplied pair containing None must still be validated.
+    let validate = format!(
+        "if source_limits is None:\n\
+         {i}{edges} = {bytes} = None\n\
+         {j}else:\n\
+         {i}{edges}, {bytes} = source_limits\n\
+         {i}{check}(type({edges}) is int and {edges} >= 0 and\n\
+         {i}{pad}type({bytes}) is int and {bytes} >= 0, '{invalid}')\n\
+         {i}{local}\n{j}",
+        bytes = spec.leaf_bytes,
+        check = model.check,
+        invalid = spec.invalid,
+        pad = " ".repeat(model.check.len() + 1),
+        i = " ".repeat(12),
+        j = " ".repeat(8)
+    );
     let lhs = field(assignment, "left")?;
     let names = children(lhs);
     let args = children(field(original, "arguments")?);
@@ -143,9 +172,10 @@ pub(super) fn bind<'a>(
         ],
     )?;
     Ok(Inspection {
+        branch: parent,
         site,
         replacement,
-        local,
+        validate,
     })
 }
 
@@ -156,6 +186,7 @@ impl Inspection<'_> {
         worker: Node<'_>,
         start: usize,
         spec: &Spec,
+        arity: usize,
         done: bool,
     ) -> Result<String> {
         let caller = format!("self.{}", spec.tail);
@@ -167,18 +198,20 @@ impl Inspection<'_> {
             .ok_or("expected a direct tail call")?;
         let end = call.parent().ok_or("missing tail return")?;
         if calls.next().is_some()
+            || nodes(worker, "return_statement").count() != 1
             || end.kind() != "return_statement"
             || end.parent() != Some(field(worker, "body")?)
+            || s.indent(end)? != "        "
             || call.end_byte() != worker.end_byte()
-            || self.site.end_byte() >= call.start_byte()
-            || self.site.start_byte() < start
+            || self.branch.end_byte() >= end.start_byte()
+            || self.branch.start_byte() < start
         {
             return Err("the shared worker must end with one return of the tail call".into());
         }
         s.check_reachable(end)?;
         let args = children(field(call, "arguments")?);
         let added = if done { 2 } else { 0 };
-        if args.len() <= added
+        if args.len() != arity + added
             || args[..args.len() - added]
                 .iter()
                 .any(|n| n.kind() != "identifier")
@@ -191,15 +224,56 @@ impl Inspection<'_> {
             .collect::<Vec<_>>()
             .join(", ");
         let (edges, leaf) = (&spec.edges, &spec.leaf_bytes);
-        let forward = format!("{caller}({base}, {edges}={edges}, {leaf}={leaf})");
-        if done && s.get(call) != forward {
-            return Err("the tail call does not forward both allowances".into());
+        let reserved = [
+            edges.as_str(),
+            leaf.as_str(),
+            "source_limits",
+            "inspection_cost",
+        ];
+        if args[..arity].iter().any(|n| reserved.contains(&s.get(*n))) {
+            return Err("the original tail arguments include a generated name".into());
+        }
+        let forward = format!("return {caller}({base}, {edges}={edges}, {leaf}={leaf})");
+        let slot = format!(
+            "if {edges} is not None:\n            self.{}({})\n        ",
+            spec.slot.method,
+            spec.slot.arguments.join(", ")
+        );
+        let mut prefix = &s.text[start..self.branch.start_byte()];
+        let mut suffix = &s.text[self.site.end_byte()..end.start_byte()];
+        if done {
+            prefix = prefix
+                .strip_suffix(&self.validate)
+                .ok_or("the limit checks changed")?;
+            suffix = suffix.strip_suffix(&slot).ok_or("the slot check changed")?;
+            if s.get(end) != forward {
+                return Err("the tail call does not forward both allowances".into());
+            }
+            let original = [
+                start..start + prefix.len(),
+                self.branch.start_byte()..self.site.start_byte(),
+                self.site.end_byte()..self.site.end_byte() + suffix.len(),
+            ];
+            if nodes(worker, "identifier").any(|id| {
+                reserved.contains(&s.get(id))
+                    && original.iter().any(|span| span.contains(&id.start_byte()))
+            }) {
+                return Err("an extra use of a generated limit changed the worker".into());
+            }
+        }
+        // No unmodelled writes or calls may intervene between inspection
+        // and the final precondition.
+        if !suffix
+            .get(self.branch.end_byte() - self.site.end_byte()..)
+            .is_some_and(|between| between.trim().is_empty())
+        {
+            return Err("expected the tail return immediately after inspection".into());
         }
         Ok(format!(
-            "{}{}{}{forward}",
-            &s.text[start..self.site.start_byte()],
-            self.replacement,
-            &s.text[self.site.end_byte()..call.start_byte()]
+            "{prefix}{}{}{}{suffix}{slot}{forward}",
+            self.validate,
+            &s.text[self.branch.start_byte()..self.site.start_byte()],
+            self.replacement
         ))
     }
 }

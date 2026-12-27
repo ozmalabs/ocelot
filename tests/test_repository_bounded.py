@@ -92,6 +92,24 @@ class Checks(TestCase):
         with self.assertRaisesRegex(ValueError, 'local image required'):
             self.job.reserve('one', 2, tiles=2, bytes_left=3)
         self.assertEqual(self.store.loaded, [])
+
+    def test_diagnostics_reuse_existing_checks_in_order(self):
+        self.job.sizes.append("one")
+        with self.assertRaisesRegex(ValueError, "bad allowance"):
+            self.job.reserve("one", 7, detailed=True, tiles=None, bytes_left=7)
+        self.assertEqual(self.store.scans, [])
+        with self.assertRaisesRegex(ValueError, "inspection cap"):
+            self.job.reserve("one", 7, detailed=True, tiles=1, bytes_left=7)
+        with self.assertRaisesRegex(ValueError, "already enrolled"):
+            self.job.reserve("one", 7, detailed=True, tiles=5, bytes_left=7)
+        self.assertEqual(self.store.loaded, [])
+
+    def test_multiple_leaves_consume_the_same_allowance(self):
+        # A second leaf must be charged against the remaining bytes.
+        with self.assertRaisesRegex(ValueError, "pixel allowance"):
+            self.job.reserve("two+mask", 3, tiles=2, bytes_left=5)
+        self.assertEqual(self.store.loaded, [1, 0])
+        self.assertEqual(self.job.reserve("two+mask", 3, tiles=2, bytes_left=6), (2, bytes(3)))
 """
 
 
@@ -111,10 +129,10 @@ def test_budget_on_an_unrelated_reader(tmp_path, capsys):
     with suite_checks(files, [suite], python_root="src") as checks:
         parent = checks.measure()
         after = checks.measure(revision)
-    assert len(parent["passed"]) == 2 and len(parent["failed"]) == 6
-    assert len(after["passed"]) == 8 and not after["failed"], after
+    assert len(parent["passed"]) == 2 and len(parent["failed"]) == 8
+    assert len(after["passed"]) == 10 and not after["failed"], after
     explain(answer["native_graph"])
     trace = capsys.readouterr().err
     assert "show.gather" in trace and "self.store.load" in trace
     assert "survey" in trace and "ceiling 6" in trace
-    assert "Thumbnails.reserve" in trace and "2 read sites" in trace
+    assert "Thumbnails.reserve" in trace and "3 read sites" in trace
