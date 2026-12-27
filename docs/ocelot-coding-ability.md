@@ -739,6 +739,56 @@ command saves the comparison even on regression or incomplete results
 and exits with status 2 in those cases. Check the reported status to
 distinguish improvement from preservation alone.
 
+### Verify a reviewed proposal
+
+Use the `orders.py` repository from [the repair example](#repair-a-python-expression).
+Keep the JSON response and the session private. Save them outside the
+target repository. The first command reads the ticket and the source.
+
+```bash
+review=$(mktemp -d)
+python scripts/ocelot_code.py --root "$lab" --repair --json \
+  --ticket 'In eligible(), make the upper limit inclusive.' \
+  --save-session "$review/before" > "$review/proposal.json"
+python -c 'import json,sys; print(json.load(open(sys.argv[1]))["patch"])' "$review/proposal.json"
+id=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["request_id"])' "$review/proposal.json")
+```
+
+Inspect the patch and trust the inputs before running the next command.
+The example supplies the three named checks for the first time after
+search. The same procedure works for a guided `--ticket` with a plan,
+including a change to several Python files.
+
+```bash
+python scripts/ocelot_code.py --root "$lab" --load-session "$review/before" \
+  --record-checks "$id" --proposal-json "$review/proposal.json" \
+  --verify-test checks.Limit.test_boundary \
+  --verify-test checks.Limit.test_below \
+  --verify-test checks.Limit.test_above \
+  --save-session "$review/checked" > "$review/result.json"
+python -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["status"], r["fixed"], r["preserved"])' "$review/result.json"
+```
+
+Expect `improved`, one boundary fix and two preserved passes. The new
+checkpoint retains the comparison. The original session and source stay
+unchanged. The verifier checks all edited bytes against the proposal in
+the saved graph before executing any test. It reads the response's
+committed tree and materializes the entire proposed change in a separate
+temporary directory. The JSON includes both sets of observations. A
+regression or incomplete fix is recorded and returns exit code 2.
+
+* Repeat any original `--file` restrictions. Use `--python-root src` for
+  imports rooted at `src/`. Every proposed file must be Python within
+  that root. Selected test modules cannot be among the edits.
+* To keep new checks outside discovery, provide `--verify-test-file`
+  with a trusted local file and select its methods using `--verify-test`.
+  The limits and isolation are the same as for `--repair-test-file`.
+  Tests already used by the search can check repeatability. Choose
+  distinct cases to check behavior the proposal has never encountered.
+* Use the original `--observations` form above for other languages,
+  dependencies or custom test runners. A stored result only establishes
+  the measured behavior of the supplied suite.
+
 ## What the evaluation establishes
 
 The [independent repair results](ocelot-independent-repair.md#what-the-revised-editor-recovered)
@@ -1104,7 +1154,9 @@ Rust inputs, rebuild with `bash scripts/engine_build.sh` first.
 bash evaluation/repository_coding/check.sh
 ```
 
-The [clean run at `71a18da8`](../evaluation/reports/ocelot_coding_validation_20261226.json)
+The [clean repair build at `74fc62d0`](../evaluation/reports/ocelot_repair_validation_20261227.json)
+passed 803 selected Python tests and 167 native tests in both debug and
+release. The [earlier run at `71a18da8`](../evaluation/reports/ocelot_coding_validation_20261226.json)
 passed 101 native editor tests and 675 selected Python tests. A separate
 release build passed the same 101 native tests. The [pilot reproduction
 guide](../evaluation/repository_coding/pilot/README.md) covers the six

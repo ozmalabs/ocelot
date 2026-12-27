@@ -8,41 +8,208 @@ issue text, test names and native graphs stay in a private scratch directory.
 
 ## Reproduce the two conditions
 
-Use Linux, bubblewrap with unprivileged user namespaces, Python 3.14 with
-`pyarrow==23.0.1` for data import and a local SDK clone for the separate
-transfer screen. Run from the root of a checkout of the frozen Ocelot
-commit listed in the first seal. Build the original editor from `77eb426b`
-in a separate checkout. Use the debug profile for both binaries. Binary
-digests can differ across machines and compilers. The editor uses no
-model service, Python interpreter or repository commands to read a ticket.
+The [first ten](../../reports/ocelot_repair_20261227) and
+[second ten](../../reports/ocelot_repair_followup_20261227) are exposed.
+Repeating them is a reproducibility check. Neither set can measure a
+new editor's independent performance. To check the published totals
+without downloading the dataset or running third-party code, use
+`python -m pytest -q tests/test_repository_repair_records.py`.
+
+Run the following Bash blocks in order from this repository root. Use
+Linux, Git, Cargo, uv, bubblewrap with unprivileged user namespaces,
+Python 3.14 with `pyarrow==23.0.1` and a sibling clone of the SDK with
+the recorded history. Use a private scratch volume with enough space
+for several builds, Git snapshots and test logs. Only preparation
+requires network access. The trusted checks run in disposable offline
+guests. Inspect third-party source before deciding to execute it.
+
+### Pin the inputs
+
+Use the original observer for the first public run. A later observer
+corrected subtest ownership, trace records from empty modules and the
+meaning of duplicate descriptions for grading. Switching observers before
+the first measurement changes the experiment.
 
 ```bash
 set -eu
 work=$(mktemp -d)
-export PYTHONPATH="$PWD:$PWD/runners/dsl/python"
-git worktree add --detach "$work/before" 77eb426b
-cargo build --locked --manifest-path "$work/before/runners/coding/Cargo.toml"
-cargo build --locked --manifest-path runners/coding/Cargo.toml
-cp "$work/before/runners/coding/target/debug/ocelot-code" "$work/original"
-cp runners/coding/target/debug/ocelot-code "$work/editor"
-rev=$(git rev-parse HEAD)
+project=$PWD
+sdk=$(cd ../ozma-sdk && pwd)
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="$project:$project/runners/dsl/python"
+build_editor() {
+  local key=$1 ref=$2 dir="$work/$1-source"
+  git worktree add --detach "$dir" "$ref"
+  git -C "$dir" rev-parse HEAD > "$work/$key.rev"
+  cargo build --locked --manifest-path "$dir/runners/coding/Cargo.toml" \
+    --target-dir "$work/build-$key"
+  cp "$work/build-$key/debug/ocelot-code" "$work/$key"
+}
+build_editor original 77eb426b
+build_editor initial 906b3c0f
+build_editor followup e11d199f
+build_editor development 2bef591b
 base=https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified/resolve
 curl -fLsS "$base/78f471bf655a3137b2e8a75af1501690ec009ec3/data/test-00000-of-00001.parquet" -o "$work/data"
 uv python install 3.10.20 --no-bin -i "$work/python"
 py="$work/python/cpython-3.10.20-linux-x86_64-gnu"
-uv pip install --python "$py/bin/python3.10" --target "$work/deps" -r evaluation/repository_coding/repair/requirements.txt
+uv pip install --python "$py/bin/python3.10" --target "$work/deps" \
+  -r evaluation/repository_coding/repair/requirements.txt
 study() { python -m evaluation.repository_coding.repair "$@"; }
-study select --parquet "$work/data" --public "$work/public"
-study fetch --public "$work/public" --repo "$work/django.git"
-common=(--repo "$work/django.git" --public "$work/public" --jobs 2)
-binary=(--editor "$work/editor" --revision "$rev")
-study ticket "${common[@]}" "${binary[@]}" --original "$work/original" --output "$work/first"
-study sdk --repo ../ozma-sdk "${binary[@]}" --original "$work/original" --output "$work/sdk"
-checks=(--parquet "$work/data" --first "$work/first" --python "$py" --deps "$work/deps")
-study assisted "${common[@]}" "${binary[@]}" "${checks[@]}" --output "$work/second"
-study grade "${common[@]}" "${checks[@]}" --assisted "$work/second" --output "$work/grade.json"
-study sdk-grade --repo ../ozma-sdk --first "$work/sdk" --output "$work/sdk-grade.json"
-git worktree remove "$work/before"
+first_study() (
+  cd "$work/initial-source"
+  PYTHONPATH="$PWD:$PWD/runners/dsl/python" python -m evaluation.repository_coding.repair "$@"
+)
+runtime=(--parquet "$work/data" --python "$py" --deps "$work/deps")
+```
+
+All binaries use the debug profile. Compiler and build paths can affect
+binary digests. A fresh run also changes timings and trial identifiers.
+Compare the proposed patch digests, decisions, named outcomes, trial
+counts and control identities across runs. A seal digest is local to a
+particular run.
+
+### Initial comparison
+
+```bash
+first_study select --parquet "$work/data" --public "$work/public"
+first_study fetch --public "$work/public" --repo "$work/django.git"
+sources=(--repo "$work/django.git" --public "$work/public")
+initial=(--editor "$work/initial" --revision "$(cat "$work/initial.rev")")
+first_study ticket "${sources[@]}" "${initial[@]}" --jobs 2 \
+  --original "$work/original" --output "$work/first"
+first_study sdk --repo "$sdk" "${initial[@]}" --original "$work/original" --output "$work/sdk"
+first_study assisted "${sources[@]}" "${initial[@]}" "${runtime[@]}" --first "$work/first" \
+  --jobs 2 --output "$work/second"
+answers=(--first "$work/first" --assisted "$work/second")
+first_study grade "${sources[@]}" "${runtime[@]}" "${answers[@]}" --jobs 2 --output "$work/grade.json"
+first_study sdk-grade --repo "$sdk" --first "$work/sdk" --output "$work/sdk-grade.json"
+study grade "${sources[@]}" "${runtime[@]}" "${answers[@]}" --jobs 2 --output "$work/regrade.json"
+python -m evaluation.repository_coding.repair.countercheck "${sources[@]}" "${runtime[@]}" \
+  --assisted "$work/second" --output "$work/counterexample.json"
+```
+
+`regrade.json` uses exactly the first submitted answers. The two extra
+tests distinguish the first proposal from both controls. The parent
+fails one, the proposal fails the other and the reference passes both.
+Preserve the initial grade and any setup errors. Public summary files
+are called `seal.json` in each answer directory.
+
+### Disjoint follow-up
+
+```bash
+next="$work/next"
+study select --offset 10 --parquet "$work/data" --public "$next/public"
+study fetch --public "$next/public" --repo "$next/django.git"
+later=(--repo "$next/django.git" --public "$next/public")
+followup=(--editor "$work/followup" --revision "$(cat "$work/followup.rev")")
+study ticket "${later[@]}" "${followup[@]}" --original "$work/original" --previous "$work/initial" \
+  --jobs 2 --output "$next/first"
+study assisted "${later[@]}" "${followup[@]}" "${runtime[@]}" --first "$next/first" \
+  --jobs 2 --output "$next/second"
+study grade "${later[@]}" "${runtime[@]}" --first "$next/first" --assisted "$next/second" \
+  --jobs 2 --output "$next/grade.json"
+python -m evaluation.repository_coding.repair.countercheck "${later[@]}" "${runtime[@]}" \
+  --assisted "$next/second" --output "$next/counterexample.json"
+```
+
+### Exposed cases and supervised SDK change
+
+```bash
+development=(--editor "$work/development" --revision "$(cat "$work/development.rev")")
+study development "${sources[@]}" "${runtime[@]}" "${followup[@]}" \
+  --jobs 2 --output "$work/development.json"
+study development "${sources[@]}" "${runtime[@]}" "${development[@]}" \
+  --jobs 2 --output "$work/replay.json"
+study development "${later[@]}" "${runtime[@]}" "${development[@]}" \
+  --jobs 2 --output "$next/replay.json"
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+python -m evaluation.repository_coding.repair.sdk_replay --repo "$sdk" --output "$work/sdk-guided.json"
+for key in original initial followup development; do
+  git worktree remove "$work/$key-source"
+done
+```
+
+The development command requires the same ordered sample, private test
+inventory, parent and reference outcomes as the published controls.
+It repeats the independent counterexample on each applicable proposal.
+For a newer revision, pass the corresponding binary and full commit ID
+and choose a fresh output path. The supervised SDK run uses the local
+editor and the [published lessons](sdk-cache.json). It includes renamed
+inputs, four refusals, an idempotence check and the selected SDK tests.
+
+### Verify the SDK proposal after review
+
+For the additional [CLI comparison](../../reports/ocelot_repair_validation_20261227.json),
+start from the current checkout, with the editor built as above. The
+third-party files are read from pinned Git objects. The extra layout
+method checks behavior in the helper module that the batch tests import.
+
+```bash
+sdk=$(cd ../ozma-sdk && pwd)
+review=$(mktemp -d)
+python scripts/ocelot_code.py --root "$sdk" --revision 4d487926d7bf1ed1b6d592a0b8ef56e27b6c07d8 \
+  --ticket 'Compare cache contexts with shared work' \
+  --plan evaluation/repository_coding/repair/sdk-cache.json \
+  --save-session "$review/original" --json > "$review/proposal.json"
+python - "$sdk" "$review" <<'PY'
+import json, sys
+from pathlib import Path
+from evaluation.repository_coding.repair.sdk_replay import contract
+repo, out = map(Path, sys.argv[1:])
+answer = json.loads((out / "proposal.json").read_bytes())
+print(answer["patch"])
+(out / "request").write_text(str(answer["request_id"]))
+modules, methods = contract(repo)
+for name, source in modules.items():
+    (out / name).write_text(source)
+methods.append("test_ozmapack_layouts.Layouts.test_empty_ranges_do_not_load_blocks")
+(out / "methods").write_text("\n".join(methods) + "\n")
+PY
+```
+
+Inspect the proposed code and test modules before running them. The
+comparison should report one fixed method, ten preserved and no losses.
+
+```bash
+flags=()
+for module in "$review"/test_*.py; do
+  flags+=(--verify-test-file "$module")
+done
+while read -r method; do
+  flags+=(--verify-test "$method")
+done < "$review/methods"
+python scripts/ocelot_code.py --root "$sdk" --load-session "$review/original" \
+  --record-checks "$(cat "$review/request")" --proposal-json "$review/proposal.json" \
+  --python-root python "${flags[@]}" --save-session "$review/checked" > "$review/observed.json"
+python - "$review/observed.json" <<'PY'
+import json, sys
+with open(sys.argv[1]) as stream:
+    report = json.load(stream)
+print(report["status"], report["fixed"], report["preserved"], report["regressed"])
+PY
+```
+
+### Optional compatibility comparison
+
+The two invalid follow-up controls were also checked on older interpreters
+without a new call to either editor. These results do not amend the score.
+Use dedicated interpreter prefixes. For the older environment we used
+a local build from the [Python 3.7.17 source release](https://www.python.org/downloads/release/python-3717/)
+and no system site packages. Use this retired interpreter only to recreate
+the historical offline environment. Set `py37` to its installation prefix.
+
+```bash
+uv python install 3.9.25 --no-bin -i "$work/python39"
+py39="$work/python39/cpython-3.9.25-linux-x86_64-gnu"
+uv pip install --python "$py39/bin/python3.9" --target "$work/deps39" \
+  -r evaluation/repository_coding/repair/requirements.txt
+uv pip install --python-version 3.7 --only-binary :all: --target "$work/deps37" \
+  pytz==2025.2 sqlparse==0.4.4 pyyaml==6.0.1
+python -m evaluation.repository_coding.repair.compatibility "${later[@]}" \
+  --parquet "$work/data" --first "$next/first" --assisted "$next/second" \
+  --python "$py39" --deps "$work/deps39" --older-python "$py37" --older-deps "$work/deps37" \
+  --output "$next/compatibility.json"
 ```
 
 ## What counts
@@ -75,8 +242,11 @@ git worktree remove "$work/before"
   process with read-only inputs and no network. This is for trusted local
   checks. It does not establish that arbitrary code is safe to run.
 * Grade the original parent, every submission and the upstream repair on
-  the same failure and preservation lists. Required checks that are missing,
-  skipped, ambiguous or unavailable prevent credit. Keep the score on all
+  the same failure and preservation lists. The corrected observer attributes
+  subtests to their owning method. A shared short description in grading
+  requires every matching method to pass. Public execution still requires
+  one unambiguous method. Missing, skipped or unavailable checks prevent
+  credit. Keep the score on all
   selected tickets. Verify a proposed patch applies to the returned bytes.
   Track source equality, syntax equality, differing behavior and manual
   review separately. A matching AST or passing public result alone is

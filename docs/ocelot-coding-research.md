@@ -8,6 +8,10 @@ its caller correctly in isolation, yet a wrapper between them silently
 discarded the new argument. This review uses that revision as its baseline.
 The [coding guide](ocelot-coding-ability.md) records the implementation,
 examples and limits of the subsequent work.
+The [independent repair study](ocelot-independent-repair.md) follows
+the evidence from failing executions to a proposed patch. Two initially
+successful submissions failed new checks for behavior that the listed
+tests had missed.
 
 ## What the project means by well-formed
 

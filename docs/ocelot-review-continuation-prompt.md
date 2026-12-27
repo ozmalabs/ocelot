@@ -1,14 +1,40 @@
 # Ocelot handoff, 27 December 2026
 
-**Current status** — Ocelot can repeat supervised edits across all five
-repositories. With 55 worked lessons it made all ten requested changes
-and passed 68 selected checks. Without guidance it completed zero of ten.
-The next challenge is to infer a missing step from an observed failure
-with less code from the instructor. See the [coding guide](ocelot-coding-ability.md)
-for examples and the [research review](ocelot-coding-research.md) for
-ways to tell whether an edit did useful work.
+**Current status** — Use Ocelot for reviewed changes with a clear scope,
+examples or a trusted reproducer. The [coding guide](ocelot-coding-ability.md)
+includes runnable commands. Read the [executed repair plan](ocelot-independent-repair.md)
+and the [validation record](../evaluation/reports/ocelot_repair_validation_20261227.json)
+before interpreting the results.
 
-## Most recent review
+## Independent repair milestone
+
+1. Two frozen editors, `906b3c0f` and `e11d199f`, each saw ten new
+   historical issues. Each scored **0/10** from the ticket and **0/10**
+   with a public failing check. Four of the six public successes lost
+   existing passes. Additional checks disproved the other two. The
+   [protocol](../evaluation/repository_coding/repair/README.md) preserves
+   the original submissions, setup failures, regrades and counterexamples.
+2. After studying both samples the editor recovered 8/20 from the ticket
+   and 13/20 with a check. These are exposed cases. Keep the original
+   denominator and the uncredited cases. The narrow study uses one-line
+   Django repairs and local tests. It provides no general benchmark score
+   or measurement of human time saved.
+3. All ten earlier guided changes still passed their 68 selected checks,
+   including on renamed inputs. All 13 newer SDK subjects needed help.
+   The [two-file cache plan](ocelot-coding-ability.md#share-a-checked-helper-between-python-modules)
+   used four more worked examples. It fixed one failure and preserved
+   nine passes. A separate review added a tenth passing control.
+4. The last code revision for this milestone is `74fc62d0`. The clean
+   build passed 803 selected Python tests and 167 native tests in each
+   build profile. Start with
+   [a Python repair](ocelot-coding-ability.md#repair-a-python-expression).
+   The graph chooses bounded edits from the source, examples or failing
+   execution. `--repair-test-file` can add a new reproduction on a saved
+   request without changing its source. Use [separate verification](ocelot-coding-ability.md#verify-a-reviewed-proposal)
+   to evaluate the reviewed answer. A public pass, a recorded comparison
+   and a reviewed write are three distinct events.
+
+## Previous component review
 
 The [component review](ocelot-utilisation-review.md) covers the work from
 `7168d93e` through the merge at `349845c2`. The profile checks used
@@ -174,21 +200,24 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
 ## What would demonstrate more progress
 
 1. Reduce the cost of the instruction. Test whether an independent
-   observation can identify the missing step or the relevant variables
-   without an instructor pointing at the condition. Preserve the first
-   miss, the observations used for repair and a distinct final test.
+   observation can distinguish two different edits that both fix a
+   symptom. Preserve the first miss, the additional evidence used for
+   repair and a distinct final test. Record instruction and review time.
 2. Keep all [ten contracts](../evaluation/repository_coding/pilot/contracts.json)
-   as regression cases. All ten have been used to develop the operators.
+   and both repair samples as regression cases. All have been used to
+   develop the operators.
    Keep edit selection in the Rust graph under
    the [architecture rule](../CLAUDE.md#architecture-rule--the-agent-is-rust).
 3. Before the next independent comparison freeze the engine, sampling
    and budget. Use new tickets with a separate author. Measure time
    spent supplying instructions, testing and correcting errors. The
+   [paired study](../evaluation/repository_coding/repair/README.md#measuring-developer-time)
+   needs volunteers and fresh tasks. The
    proposed milestone remains five accepted first proposals out of ten,
    no new failures and an overall developer time saving. That last
    measure has no human observations yet.
 
-The latest reviewed tips are `79a23f6c` for OzmaOS, `0c60e23c` for the SDK,
+The latest reviewed tips are `79a23f6c` for OzmaOS, `b30eb280` for the SDK,
 `c10d1d44` for Ozma, `834a5dec` for Studio and `bf25ddf6` for Ozagia.
 The Ozma working branch has local-only work and an edited lockfile.
 Use the fetched history for that repository. Nothing in the pilot

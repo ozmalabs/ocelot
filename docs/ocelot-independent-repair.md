@@ -1,8 +1,17 @@
 # From a failure to a proposed repair
 
-Plan recorded 27 December 2026 before opening the independent tickets or
-implementing the search. Starting revision `77eb426b`. The [previous
-pilot](ocelot-coding-pilot.md#recheck-on-the-merged-editor) gave the same
+**Outcome on 27 December 2026.** Ocelot can propose and separately
+[verify a reviewed Python change](ocelot-coding-ability.md#verify-a-reviewed-proposal).
+It missed the independence goal. The two frozen editors each scored
+zero on their ten new tickets in both conditions. After inspecting the
+cases we [reproduced eight ticket repairs and thirteen assisted repairs](#what-the-revised-editor-recovered).
+The study has no human timing observations.
+
+## Original plan
+
+Commit `a1639a28` recorded this plan on 27 December 2026 before the
+independent tickets were opened or the search implemented. Starting
+revision `77eb426b`. The [previous pilot](ocelot-coding-pilot.md#recheck-on-the-merged-editor) gave the same
 answer to ten unaided tickets. It needed more detail every time. Supplying
 55 demonstrations let the editor fix 31 failures and preserve 37 passes.
 
@@ -149,8 +158,12 @@ are outside this work.
 ## First result and second decision
 
 The [original records](../evaluation/reports/ocelot_repair_20261227)
-are fixed. The ticket-only editor made zero proposals. The assisted editor
-made two. One broke five existing checks. Another passed the listed tests
+use the frozen editor at `906b3c0f`. It asked for clarification on all ten
+tickets. The old editor needed clarification nine times and exceeded its
+input limit once. The new editor ranked the target file among ten leads
+six times. The assisted editor spent 719 candidate runs, made two
+proposals, withheld five and had three unavailable checks. One proposal
+broke five existing checks. Another passed the listed tests
 but failed a [separate default-behavior check](../evaluation/reports/ocelot_repair_20261227/counterexample.json).
 The [additional grading run](../evaluation/reports/ocelot_repair_20261227/regrade.json)
 uses a corrected subtest observer and requires every method sharing a
@@ -158,8 +171,12 @@ description to pass. It preserves the original answers and the original
 failed setup results. Three of fourteen labelled failures already passed
 on the parent. All three are on tickets with another genuine failure. The
 strict original acceptance rule leaves those three tickets uncredited.
+Across 496 methods the corrected observer reproduced eleven labelled
+failures and 479 expected passes. Seven tickets had valid controls.
 
-The SDK subject screen produced no patch. After inspection, the supervised
+The SDK subject screen produced no patch. Four subjects touched existing
+eligible sources. Both editors ranked a relevant file among their first
+ten leads on all four, twice in first place. After inspection, the supervised
 [cache comparison plan](../evaluation/repository_coding/repair/sdk-cache.json)
 used four examples and two original files. The native editor extracted a
 validation helper, imported it by a checked sibling path and split an
@@ -280,3 +297,121 @@ work addresses three observable weaknesses.
    rechecking each replacement against the original failure and preserved
    behavior. Keep all changes as reviewable proposals. A correct abstention
    still counts as zero repairs.
+
+## What the revised editor recovered
+
+**K. Development after both samples.** [Initial
+replay](../evaluation/reports/ocelot_repair_20261227/replay.json) and
+[follow-up replay](../evaluation/reports/ocelot_repair_followup_20261227/replay.json)
+use the editor at `2bef591b`. Each replay verifies the same source, grading
+inventory, parent and reference results, then applies the corresponding
+extra behavior checks. The initial public observer had already been
+corrected by this point. **All 20 cases were known to the operator
+authors.** Keep the two original zero scores above.
+
+| Exposed set | Input | Patches | Credited | Failures fixed | Passes preserved | Candidate runs |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| First ten | Ticket | 5 | 5 | 5 | 150 | 0 |
+| Second ten | Ticket | 3 | 3 | 4 | 331 | 0 |
+| First ten | Ticket and a failing method | 9 | 7 | 7 | 195 | 33 |
+| Second ten | Ticket and a failing method | 6 | 6 | 11 | 599 | 45 |
+
+Counts of fixes and preserved passes refer to credited cases only. The
+two conditions overlap. Every ticket-only success also worked with the
+extra method. The **8/20** ticket proposals matched upstream exactly.
+Of the **13/20** credited with a check, 12 matched exactly and one
+had the same parsed Python. All proposed changes preserved the measured
+passing controls. Two additional assisted proposals were ineligible
+because their parents already passed a required failure. There were 78
+candidate runs including rechecks. The first attempts took 1,604. The
+revised search knew these cases and the first observer changed, so these
+numbers describe search cost on the two runs.
+
+Some tickets gave considerable implementation guidance. In 11066 and
+11163 the complete added line appeared in the issue. In 13109 the author
+named both manager roles, in 11119 the setting to honor and in 14787
+the desired wrapper behavior. The text of 16255 included a suggested
+workaround. Tickets 14580 and 10880 reported a missing import and a
+malformed query. Treat the eight ticket recoveries as a mix of applying
+instructions and inferring a change.
+
+### What changed in the editor
+
+* The [native search](../runners/coding/src/repair/trace.rs) joins public
+  failures to executable lines, then finds syntax edits and related calls
+  in the supplied source. The [decision graph](../runners/coding/src/evidence/repair.rs)
+  can reject a reversal without a passing control at the site, record
+  alternative explanations and withhold a tie. A public improvement
+  requires all selected methods to pass twice on the same candidate.
+* Edited code must retain the requested file and named operation. New
+  operations follow inherited and recursive calls, distinguish an input
+  from a filtered copy, preserve metadata on partial application and
+  use evidence from both sides of a binary operator. The last operation
+  repaired 14017 while retaining rejection of unrelated operands. The
+  corrected forwarding in 11119 kept both literal and default formatting.
+* Two public passes can still be ambiguous. In 16485 two competing
+  arithmetic edits passed. Ocelot withheld both. In 11133 it found no
+  supported replacement. Those decisions earn zero. For 15987 and 7530
+  the first public check was still unavailable.
+* The [compatibility record](../evaluation/reports/ocelot_repair_followup_20261227/compatibility.json)
+  preserves separate observations. On Python 3.9.25 the reference for
+  11133 fixed the failure and retained 64 passes. The first proposal
+  still lost 14. On Python 3.7.17 the listed failure for 7530 already
+  passed. The method containing the actual added test lines failed on
+  the parent and passed upstream with 59 controls preserved. No alternate
+  observation replaced an original grade.
+
+### From a public pass to a review
+
+The independent counterexamples motivated a second check after search.
+[The guide](ocelot-coding-ability.md#verify-a-reviewed-proposal) shows
+how to record a separate test of a saved answer. The reviewer chooses
+the tests after inspecting the proposed source. The observer checks the
+source, patch and revision digests against the saved request, then tests
+both versions in fresh processes. The native comparison can report a
+regression even when the original failure has gone away.
+
+Follow-up checks on invented programs also exposed two integration
+errors. A checked request could ignore the integer examples accepted by
+the preview, or change an unrelated function after a reviewer named the
+intended one. At `20bfdda2` both routes respect these constraints. New
+cases exercise the distinction between an example that teaches a rule
+and a final example that rejects one. At `418b6c26` a trusted external
+test can clarify a saved question on the same source. At `74fc62d0` the
+reviewer can evaluate the entire proposed Python change separately.
+
+The [saved SDK request](../evaluation/repository_coding/repair/README.md#verify-the-sdk-proposal-after-review)
+was checked as a two-file change with the original
+ten tests and an additional layout check. It fixed one failure and
+preserved ten passes. A deliberately wrong boundary edit in the
+[verification tests](../tests/test_repository_verification.py) fixed the
+reported case but regressed both neighbors. The comparison retained both
+regressions. Neither test grants write or learning permission.
+
+### Recheck and decision
+
+**L. Reproducibility.** The [validation record](../evaluation/reports/ocelot_repair_validation_20261227.json)
+compares the clean build at `74fc62d0` with both exposed replays and
+the earlier [guided pilot](ocelot-coding-pilot.md). All 803 selected
+Python checks passed. Debug and release each passed the same 167 native
+checks. All 40 development answers agreed on decisions, patch digests,
+trials, checks and control outcomes. The first five guided changes
+reuse the archived parent observations. The other five rerun the parents.
+The candidate checks cover 68 named outcomes on the original sources and
+68 on the renamed versions. The corresponding Ozagia upstream reference
+passed 17/17 on tmpfs and 16/17 on this machine's Btrfs mount. One
+console check depends on consistent device numbers for an open file
+and its lock. The proposed patch and the reference both exhibited that
+environmental failure. The [pilot instructions](../evaluation/repository_coding/pilot/README.md)
+describe the scratch directory choice.
+
+Use Ocelot for **reviewed, bounded changes**. A developer can supply a
+precise operation or examples, add a failing reproduction and preservation
+checks, inspect the search and evaluate a saved proposal against unseen
+behavior. Only a small set of Python edits supports the failure-driven
+search. General multi-file planning still needs worked instructions.
+There is no estimate of autonomous success for this revised build on
+fresh work. The next independent decision needs a separate task author,
+a frozen editor and test budget, and a [timed human comparison](../evaluation/repository_coding/repair/README.md#measuring-developer-time).
+Do not draw another sample from these exposed tasks or use a later
+successful replay to replace a first submission.
