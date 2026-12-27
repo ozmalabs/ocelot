@@ -216,6 +216,10 @@ def exercise(repo, row, ticket, files, tests, folder, plan):
             and revision["after"] == row["reference_sha256"]
             and revision["updated"] == version(repo, row["id"], row["source"]), "unexpected production diff")
     nodes = reply["native_graph"]["nodes"]
+    search, = [n["attrs"] for n in nodes if n["type"] == "CodeRepositorySearch"]
+    expected = "In matching file\n" + text if plan == COMPACT else text
+    require(search["ticket"] == ticket and search["guidance"] == text and reply["instructions"] == expected,
+            "search or planned instructions changed")
     proof = {}
     kinds = ["CodeMethodExtraction", "CodeStateTransition"]
     if plan == COMPACT:
@@ -232,6 +236,7 @@ def exercise(repo, row, ticket, files, tests, folder, plan):
     extra = extras(folder, saved, row, files, tests, reply, upstream)
     require(sha(saved.read_bytes()) == marker, "original proposal overwritten")
     return dict(plan=plan.name, instruction_bytes=len(text.encode()), instruction_sha256=sha(text.encode()),
+                scheduled_bytes=len(reply["instructions"].encode()),
                 production_sha256=revision["after"], patch_sha256=sha(reply["patch"].encode()),
                 repeat=again["status"], proof=proof, verification=verified, extra=extra)
 
@@ -260,6 +265,7 @@ def repeat(siblings, selection, output):
     return write(output, dict(schema="ocelot.sibling_history.methods.v1", engine_sha256=binary,
                               selection_sha256=record_checks.SELECTION, id=row["id"], parent=row["parent"],
                               files=row["files"], corpus_sha256=row["corpus_sha256"], inspected=True,
+                              ticket_bytes=len(ticket.encode()), ticket_sha256=row["ticket_sha256"],
                               extraction=extraction, full=full, compact=compact, variants=variants))
 
 
