@@ -1794,3 +1794,35 @@ fn sequence_evidence_is_local_to_the_observed_role_and_its_own_exception() {
             .any(|n|n["attrs"]["operation"]==forbidden),"{text}");
     }
 }
+
+#[test]
+fn weak_public_checks_do_not_license_substituting_the_error_result() {
+    for (code, line, forbidden) in [
+        (
+            "def choose(feed, missing: object = None):\n    try:\n        return feed[0]\n    except LookupError:\n        return missing\n",
+            3, "missing[0]",
+        ),
+        (
+            "def unpack(feed, missing=None):\n    if hasattr(feed, 'load'):\n        return feed.load()\n    return missing\n",
+            2, "hasattr(missing",
+        ),
+        (
+            "def unpack(feed, spare):\n    if isinstance(feed, list):\n        return feed[0]\n    return spare\n",
+            2, "isinstance(spare",
+        ),
+        (
+            "def decode(data, on_empty=False):\n    return data[1] or on_empty\n",
+            2, "on_empty[",
+        ),
+    ] {
+        let mut job = request(code, 64);
+        job.ticket = "Handle alternative input types.".to_string();
+        let result = repair(job, |probe| {
+            if let Some(file) = &probe.revision {
+                assert!(!file.updated.as_ref().unwrap().contains(forbidden));
+            }
+            Ok(baseline(probe, line))
+        }).unwrap();
+        refused(&result);
+    }
+}
