@@ -4,6 +4,7 @@ pub mod assessment;
 pub mod discovery;
 mod evidence;
 mod operations;
+pub mod repair;
 mod source;
 
 use evidence::Evidence;

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from contextlib import closing
 import json
 import os
@@ -14,7 +14,7 @@ if __name__ == "__main__" and not __package__:
     root = Path(__file__).resolve().parents[1]
     sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
-from domains.repository_coding import discover, plan_text, propose
+from domains.repository_coding import discover, plan_text, propose, repair
 from domains.repository_snapshot import MAX_BYTES, SUFFIXES, read_commit
 
 
@@ -134,6 +134,42 @@ def _publish_session(world, destination: Path, root: Path):
         os.link(saved, parent / destination.name)
 
 
+def _repair(args, sources, agent=None):
+    def run(**kwargs):
+        if args.clarify is not None:
+            return agent.clarify_code_repair(args.clarify, sources, detail=args.detail, **kwargs)
+        request = agent.repair_code_change if agent is not None else repair
+        return request(args.ticket, sources, **kwargs)
+
+    if not args.repair_test:
+        return run()
+    from domains.repository_checks import unittest_checks
+
+    with unittest_checks(sources, args.repair_test, test_files=args.repair_test_file) as checks:
+        return run(checks=checks, budget=args.trial_budget or 32)
+
+
+def _verify(args, agent):
+    from domains.repository_checks import verify_proposal
+
+    if not args.proposal_json.is_file() or args.proposal_json.is_symlink():
+        raise ValueError("provide a reviewed regular proposal JSON file")
+    with args.proposal_json.open("rb") as stream:
+        raw = stream.read(16 * MAX_BYTES + 1)
+    if len(raw) > 16 * MAX_BYTES:
+        raise ValueError("proposal JSON exceeds 64 MiB")
+    answer = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
+    commit = answer.get("commit") if isinstance(answer, dict) else None
+    if not isinstance(commit, str) or len(commit) not in (40, 64):
+        raise ValueError("expected the full Git commit recorded in a ticket response")
+    revision, sources, _ = read_commit(args.root, commit, args.files)
+    if revision != commit:
+        raise ValueError("could not resolve the original Git commit")
+    result = verify_proposal(agent, args.record_checks, answer, sources, args.verify_test,
+                             test_files=args.verify_test_file, python_root=args.python_root or ".")
+    return {**result, "commit": commit}
+
+
 def _session_preview(args, instructions):
     from substrate.world_adapter import WorldAdapter
 
@@ -147,7 +183,9 @@ def _session_preview(args, instructions):
     else:
         agent = WorldAdapter(seeds=())
     with closing(agent):
-        if args.record_checks is not None:
+        if args.proposal_json is not None:
+            result = _verify(args, agent)
+        elif args.record_checks is not None:
             with args.observations.open("rb") as stream:
                 raw = stream.read(MAX_BYTES + 1)
             if len(raw) > MAX_BYTES:
@@ -160,7 +198,9 @@ def _session_preview(args, instructions):
             result = agent.replay_code_change(args.replay, _read_sources(args.root, args.files))
         elif args.ticket is not None or args.clarify is not None:
             commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files)
-            if args.clarify is not None:
+            if args.repair:
+                result = _repair(args, sources, agent)
+            elif args.clarify is not None:
                 result = agent.clarify_code_change(args.clarify, sources, instructions=instructions,
                                                    lessons=args.lesson, prepend=args.prepend)
             else:
@@ -175,6 +215,36 @@ def _session_preview(args, instructions):
         return result
 
 
+def _explain_repair(nodes, edges, goal):
+    candidates = edges[goal, "considers"]
+    noun = "candidate" if len(candidates) == 1 else "candidates"
+    print(f"  {len(candidates)} repair {noun}", file=sys.stderr)
+    for receipt in edges[goal, "measured_by"]:
+        facts = nodes[receipt]["attrs"]
+        print(f"    Parent had {facts['passed']} passing and {facts['failed']} failing checks", file=sys.stderr)
+        for check in edges[receipt, "reproduces"]:
+            print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
+    reasons = Counter(nodes[r]["attrs"]["reason"] for c in candidates for r in edges[c, "rejected_by"]
+                      if nodes[r]["type"] == "CodeRepairRejection")
+    for reason, count in sorted(reasons.items()):
+        print(f"    Withheld {count}  {reason.replace('_', ' ')}", file=sys.stderr)
+    # Receipt nodes are inserted in execution order. A challenge can run
+    # between a successful trial and confirmation of that same candidate.
+    owners = {r: c for c in candidates for r in edges[c, "measured_by"]}
+    for receipt in sorted(owners, key=int):
+        change = nodes[owners[receipt]]["attrs"]
+        evidence = nodes[receipt]["attrs"]
+        print(f"    {change['path']}:{change['line']}  {change['operation']}  "
+              f"{evidence['phase']} {evidence['status']}  "
+              f"({evidence['passed']} passed, {evidence['failed']} failed)", file=sys.stderr)
+        if evidence["phase"] == "candidate" and evidence["status"] == "improved":
+            # Two candidates can pass on the same line. Give the reviewer
+            # enough information to supply a distinguishing example.
+            print(f"      Replacement  {change['replacement']!r}", file=sys.stderr)
+        for check in edges[receipt, "regresses"]:
+            print(f"      Regressed  {nodes[check]['attrs']['name']}", file=sys.stderr)
+
+
 def explain(graph):
     """Display the native schedule as recorded, including a possible retry."""
     nodes = {n["id"]: n for n in graph.get("nodes", [])}
@@ -182,6 +252,11 @@ def explain(graph):
     for edge in graph.get("edges", []):
         edges[edge["src"], edge["type"]].append(edge["tgt"])
     current = next((key for key, n in nodes.items() if n["type"] == "CodeChangeRequest"), None)
+    for contract in edges[current, "requires_examples"]:
+        facts = nodes[contract]["attrs"]
+        print(f"  {facts['count']} integer examples for {facts['function']} in {facts['path']}", file=sys.stderr)
+    for goal in edges[current, "diagnoses"]:
+        _explain_repair(nodes, edges, goal)
     positions = {}
     while edges[current, "next_obligation"]:
         current, = edges[current, "next_obligation"]
@@ -214,11 +289,25 @@ def main(argv=None):
     action.add_argument("--replay", type=int, metavar="ID", help="rebind a saved plan to named files")
     action.add_argument("--record-checks", type=int, metavar="ID", help="compare reported checks for a proposal")
     parser.add_argument("--observations", type=Path, help="JSON parent and candidate results for --record-checks")
+    parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
+    parser.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
+                        help="run a trusted unittest after reviewing a saved proposal (repeatable, Linux only)")
+    parser.add_argument("--verify-test-file", action="append", type=Path, default=[], metavar="PATH",
+                        help="load this trusted .py file for selected verification methods (repeatable)")
+    parser.add_argument("--python-root", help="import from this relative directory when verifying a saved proposal")
     parser.add_argument("--load-session", type=Path, help="read a trusted local Ocelot checkpoint")
     parser.add_argument("--save-session", type=Path, help="create a new private checkpoint outside --root")
     parser.add_argument("--prepend", action="store_true", help="place the answer before previous explicit guidance")
     parser.add_argument("--lesson", type=int, action="append", default=[], help="reuse a saved lesson by ID")
     parser.add_argument("--revision", help="HEAD or a commit ID for repository searches (default HEAD)")
+    parser.add_argument("--repair", action="store_true",
+                        help="preview one Python repair from the requested ticket")
+    parser.add_argument("--detail", help="add evidence to a saved unanswered ticket with --repair --clarify")
+    parser.add_argument("--repair-test", action="append", metavar="MODULE.CLASS.METHOD",
+                        help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
+    parser.add_argument("--repair-test-file", type=Path, action="append", default=[], metavar="PATH",
+                        help="add a trusted .py module for selected tests outside the Git snapshot (repeatable)")
+    parser.add_argument("--trial-budget", type=int, help="maximum candidate checks, including confirmation (2–256)")
     instruction = parser.add_mutually_exclusive_group()
     instruction.add_argument("--instruction", action="append")
     instruction.add_argument("--instructions-file", type=Path)
@@ -235,6 +324,18 @@ def main(argv=None):
     search = args.ticket is not None or args.clarify is not None
     session = args.load_session or args.save_session
     guided = args.instruction or args.instructions_file or args.plan
+    if args.repair and (not search or guided or args.lesson or args.prepend):
+        parser.error("--repair needs --ticket or --clarify without instructions, lessons or --prepend")
+    if args.detail is not None and (not args.repair or args.clarify is None or not args.detail.strip()):
+        parser.error("--detail needs --repair --clarify and nonempty evidence")
+    if args.repair and args.clarify is not None and not (args.detail or args.repair_test):
+        parser.error("clarifying a repair needs --detail or --repair-test")
+    if args.repair_test and not args.repair:
+        parser.error("test execution needs --repair")
+    if args.repair_test_file and not args.repair_test:
+        parser.error("--repair-test-file needs at least one --repair-test")
+    if args.trial_budget is not None and (not args.repair_test or not 2 <= args.trial_budget <= 256):
+        parser.error("--trial-budget needs --repair-test and a value from 2 to 256")
     if (args.prepare or args.apply) and (search or session):
         parser.error("repository searches and sessions cannot prepare or apply writes")
     if (args.clarify is not None or args.replay is not None or args.lesson
@@ -244,15 +345,20 @@ def main(argv=None):
         parser.error("--prepend needs --clarify and keeps the previous lesson selection")
     if args.revision is not None and not search:
         parser.error("--revision needs --ticket or --clarify")
-    if (args.observations is not None) != (args.record_checks is not None):
-        parser.error("use --record-checks and --observations together")
+    if args.proposal_json is not None:
+        if args.record_checks is None or not args.verify_test or args.observations is not None:
+            parser.error("--proposal-json needs --record-checks and --verify-test without --observations")
+    elif args.verify_test or args.verify_test_file or args.python_root is not None:
+        parser.error("local verification needs --proposal-json")
+    elif (args.observations is not None) != (args.record_checks is not None):
+        parser.error("use --record-checks with --observations or a reviewed --proposal-json")
     if args.record_checks is not None:
-        if args.files or guided or args.lesson or args.explain or not args.save_session:
+        if (args.files and args.proposal_json is None) or guided or args.lesson or args.explain or not args.save_session:
             parser.error("record observations with --save-session and no edit options")
     elif args.replay is not None:
         if not args.files or guided or args.lesson:
             parser.error("supply --file for replay, without new instructions or lessons")
-    elif args.ticket is None and (not guided or (not args.files and not search)):
+    elif args.ticket is None and not args.repair and (not guided or (not args.files and not search)):
         parser.error("supply instructions with --file or --clarify, or use --ticket")
     if (args.prepare or args.apply) and len(args.files) != 1:
         parser.error("prepare or apply exactly one file per reviewed transaction")
@@ -274,7 +380,7 @@ def main(argv=None):
             result = _session_preview(args, instructions)
         elif args.ticket is not None:
             commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files)
-            result = discover(args.ticket, sources, instructions=instructions)
+            result = _repair(args, sources) if args.repair else discover(args.ticket, sources, instructions=instructions)
             result.update(commit=commit, omitted=omitted)
         elif args.prepare or args.apply:
             result = reviewed_edit(args.root.resolve(), args.files[0], instructions,
@@ -296,6 +402,8 @@ def main(argv=None):
     if search and not args.json:
         print(f"Commit {result['commit']} · {result['files']} sources · {sum(result['omitted'].values())} omitted",
               file=sys.stderr)
+        if args.repair:
+            print(f"Public checks  {result['public_checks']}  ({result['trials']} candidate runs)", file=sys.stderr)
         for lead in result["leads"][:5]:
             line = f":{lead['line']}" if lead["line"] else ""
             print(f"  {lead['path']}{line}  {', '.join(lead['terms'])}", file=sys.stderr)

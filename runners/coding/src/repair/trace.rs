@@ -1,0 +1,285 @@
+//! Join statement coverage to syntax sites before generating any edits.
+//! Execution evidence is required. Ticket overlap only orders the search.
+use super::{edits, Change, Context, Lead, Reading, Result};
+use crate::source::{enclosing, Source};
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) struct Vocabulary {
+    weights: BTreeMap<String, i32>,
+    failures: BTreeSet<String>,
+    pub omit_missing: bool,
+}
+
+fn tokens(s: &str) -> impl Iterator<Item = &str> {
+    s.split(|c: char| !c.is_alphanumeric() && c != '_')
+        .filter(|s| (2..=100).contains(&s.len()))
+}
+impl Vocabulary {
+    fn new(ctx: &Context<'_>, reading: &Reading) -> Self {
+        let mut weights = BTreeMap::new();
+        let mut add = |word: &str, weight: i32| {
+            let item = weights.entry(word.to_ascii_lowercase()).or_insert(0);
+            *item = weight.max(*item);
+        };
+        for (s, boost) in std::iter::once((ctx.ticket, 1))
+            .chain(reading.diagnostics.values().map(|s| (s.as_str(), 2)))
+            .chain(reading.failed.iter().map(|s| (s.as_str(), 2)))
+        {
+            for word in tokens(s) {
+                if matches!(
+                    word,
+                    "self"
+                        | "return"
+                        | "None"
+                        | "True"
+                        | "False"
+                        | "the"
+                        | "and"
+                        | "with"
+                        | "that"
+                        | "this"
+                        | "but"
+                        | "not"
+                        | "or"
+                        | "in"
+                        | "is"
+                        | "to"
+                        | "as"
+                        | "it"
+                        | "if"
+                        | "for"
+                        | "from"
+                        | "of"
+                        | "def"
+                        | "class"
+                ) {
+                    continue;
+                }
+                let specific = word.contains('_') || word.chars().any(char::is_uppercase);
+                add(
+                    word,
+                    boost
+                        * if specific {
+                            6
+                        } else if word.len() >= 5 {
+                            3
+                        } else {
+                            1
+                        },
+                );
+                for part in word.split('_').filter(|p| p.len() >= 4) {
+                    add(part, boost);
+                }
+            }
+        }
+        let failures = reading
+            .diagnostics
+            .values()
+            .filter_map(|msg| msg.split_once(": "))
+            .map(|(kind, _)| kind.to_owned())
+            .collect();
+        Self {
+            weights,
+            failures,
+            omit_missing: super::mapping::observed(&reading.diagnostics),
+        }
+    }
+
+    pub(super) fn observed(&self, kind: &str) -> bool {
+        self.failures.contains(kind)
+    }
+
+    pub(super) fn mentions(&self, word: &str) -> bool {
+        self.weights.contains_key(word)
+    }
+
+    pub(super) fn relevance(&self, text: &str) -> i32 {
+        tokens(text)
+            .take(96)
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .map(|t| {
+                self.weights
+                    .get(&t.to_ascii_lowercase())
+                    .copied()
+                    .unwrap_or(0)
+            })
+            .sum::<i32>()
+            .min(48)
+    }
+}
+
+#[derive(Default)]
+struct Hits {
+    fail: i32,
+    pass: i32,
+    stack: i32,
+}
+
+#[derive(Clone)]
+pub(super) struct Site {
+    pub line: usize,
+    pub offset: usize,
+    pub priority: i32,
+}
+
+pub(super) fn derive(ctx: &Context<'_>, reading: &Reading, leads: &[Lead]) -> Result<Vec<Change>> {
+    let failed = reading.failed.iter().collect::<BTreeSet<_>>();
+    let passed = reading.passed.iter().collect::<BTreeSet<_>>();
+    if reading
+        .diagnostics
+        .iter()
+        .any(|(id, msg)| !failed.contains(id) || msg.len() > 4096)
+    {
+        return Err("diagnostics must name a failing public check and fit in 4096 bytes".into());
+    }
+    let mut seen = BTreeSet::new();
+    let mut hits = BTreeMap::<&str, BTreeMap<usize, Hits>>::new();
+    let mut size = 0;
+    for trace in &reading.traces {
+        let bad = failed.contains(&trace.check);
+        if (!bad && !passed.contains(&trace.check))
+            || !ctx.files.contains_key(trace.path.as_str())
+            || !seen.insert((&trace.path, &trace.check))
+        {
+            return Err("each trace must name a supplied source and check exactly once".into());
+        }
+        size += trace.lines.len() + trace.frames.len();
+        if size > 250_000 {
+            return Err("coverage exceeds 250000 lines".into());
+        }
+        let file = hits.entry(&trace.path).or_default();
+        for line in trace.lines.iter().copied().collect::<BTreeSet<_>>() {
+            let spot = file.entry(line).or_default();
+            if bad {
+                spot.fail += 1;
+            } else {
+                spot.pass += 1;
+            }
+        }
+        if bad {
+            for (depth, line) in trace.frames.iter().rev().enumerate() {
+                let spot = file.entry(*line).or_default();
+                spot.stack = spot.stack.max(20 - depth.min(16) as i32);
+            }
+        }
+    }
+    let words = Vocabulary::new(ctx, reading);
+    let mut sites = Vec::new();
+    for (path, lines) in hits {
+        let text = ctx.files[path];
+        let path_hint = ctx.ticket.contains(path)
+            || path
+                .strip_suffix(".py")
+                .is_some_and(|s| ctx.ticket.contains(&s.replace('/', ".")));
+        let boost = if path_hint {
+            55
+        } else {
+            leads
+                .iter()
+                .position(|l| l.path == path)
+                .map_or(0, |p| 12 - p as i32)
+        };
+        if lines.contains_key(&0)
+            || lines
+                .keys()
+                .next_back()
+                .is_some_and(|&n| n > text.lines().count())
+        {
+            return Err("coverage line outside the source snapshot".into());
+        }
+        if !ctx.editable(path) {
+            continue;
+        }
+        let mut offset = 0;
+        for (i, line) in text.split_inclusive('\n').enumerate() {
+            let start = offset;
+            offset += line.len();
+            let Some(hit) = lines.get(&(i + 1)) else {
+                continue;
+            };
+            let line = line.trim();
+            if hit.fail + hit.stack == 0
+                || line.len() > 1024
+                || line.is_empty()
+                || line.starts_with(['#', '@'])
+                || ["from ", "import ", "def ", "class ", "assert "]
+                    .iter()
+                    .any(|s| line.starts_with(s))
+            {
+                continue;
+            }
+            let priority = boost + 5 * hit.stack + 12 * hit.fail.min(8) - 7 * hit.pass.min(5)
+                + 3 * words.relevance(line);
+            sites.push((
+                path,
+                Site {
+                    line: i + 1,
+                    offset: start,
+                    priority,
+                },
+            ));
+        }
+    }
+    if sites.is_empty() {
+        return Err("no editable Python statement observed in a failing check".into());
+    }
+    sites.sort_by_key(|(p, s)| (std::cmp::Reverse(s.priority), *p, s.line));
+    let mut by_file = BTreeMap::<_, Vec<Site>>::new();
+    for (path, site) in sites.into_iter().take(1024) {
+        if by_file.len() < 48 || by_file.contains_key(path) {
+            by_file.entry(path).or_default().push(site);
+        }
+    }
+    let mut changes = Vec::new();
+    let cues = super::signals::Signals::new(ctx.ticket, Some(reading));
+    let mut catalog = super::forward::Catalog::default();
+    for (path, mut sites) in by_file {
+        let Ok(src) = Source::snapshot(path, ctx.files[path]) else {
+            continue;
+        };
+        for site in &mut sites {
+            let offset = site.offset
+                + src.text[site.offset..]
+                    .bytes()
+                    .take_while(|b| matches!(b, b' ' | b'\t'))
+                    .count();
+            if let Some(leaf) = src.root().descendant_for_byte_range(offset, offset + 1) {
+                for kind in ["function_definition", "class_definition"] {
+                    if let Some(name) =
+                        enclosing(leaf, kind).and_then(|n| n.child_by_field_name("name"))
+                    {
+                        site.priority += 3 * words.relevance(src.get(name));
+                    }
+                }
+            }
+        }
+        cues.collect(path, &src, Some(&sites), &mut changes);
+        super::protocol::enumerate(ctx, path, &src, &sites, reading, &mut changes);
+        super::analogy::enumerate(path, &src, &sites, &words, &mut changes);
+        edits::enumerate(path, &src, &sites, &words, &mut changes);
+        super::forward::enumerate(
+            ctx,
+            &mut catalog,
+            path,
+            &src,
+            Some((&sites, &words)),
+            &mut changes,
+        )?;
+    }
+    changes.sort_by(|a, b| {
+        b.priority
+            .cmp(&a.priority)
+            .then_with(|| a.path.cmp(&b.path))
+            .then(a.start.cmp(&b.start))
+            .then(a.end.cmp(&b.end))
+            .then(a.replacement.cmp(&b.replacement))
+    });
+    let mut distinct = BTreeSet::new();
+    changes.retain(|c| distinct.insert((c.path.clone(), c.start, c.end, c.replacement.clone())));
+    // Never split the last tie across the graph's candidate limit.
+    if let Some(cut) = changes.get(512).map(|x| x.priority) {
+        changes.retain(|c| c.priority > cut);
+    }
+    Ok(changes)
+}

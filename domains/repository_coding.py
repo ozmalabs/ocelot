@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import tempfile
+import threading
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -54,6 +56,61 @@ def discover(ticket: str, sources: Mapping[str, str], *, instructions: str | Non
         "ticket": ticket, "instructions": instructions,
         "sources": _snapshots(sources),
     }, "--discover")
+
+
+def repair(ticket: str, sources: Mapping[str, str], *, checks=None, budget=32, timeout=600) -> dict:
+    """Transport native repair probes to a caller-owned, trusted observer.
+
+    With no observer the editor only reads text. A probe carries the parent
+    corpus identity and at most one replacement file, always relative to the
+    original. An observer must measure that snapshot and enforce its own
+    execution limits. The native process selects each experiment.
+    """
+    return _repair(_ENGINE, ticket, sources, checks=checks, budget=budget, timeout=timeout)
+
+
+def _repair(engine, ticket, sources, *, checks, budget, timeout):
+    if not isinstance(ticket, str):
+        raise TypeError("expected a ticket as text")
+    request = {"ticket": ticket, "sources": _snapshots(sources)}
+    if checks is not None:
+        request["checks"] = {"suite_sha256": checks.suite_sha256, "budget": budget,
+                             "protected": list(checks.protected)}
+    if not engine.is_file():
+        raise FileNotFoundError("build runners/coding before requesting a repair")
+    with tempfile.TemporaryFile() as errors, subprocess.Popen(
+        [str(engine), "--repair"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
+    ) as proc:
+        timer = threading.Timer(timeout, proc.kill)
+        timer.start()
+        try:
+            message = request
+            while True:
+                proc.stdin.write(json.dumps(message, ensure_ascii=False, allow_nan=False).encode() + b"\n")
+                proc.stdin.flush()
+                line = proc.stdout.readline()
+                if not line:
+                    if proc.wait() < 0:
+                        raise TimeoutError("native repair process stopped before returning a result")
+                    errors.seek(0)
+                    raise ValueError(errors.read(512).decode(errors="replace").strip() or "no repair result")
+                reply = json.loads(line)
+                if reply.get("engine") == "ocelot:code/1":
+                    if proc.wait() != 0:
+                        raise ValueError("native repair process failed")
+                    return reply
+                if checks is None or "token" not in reply:
+                    raise ValueError("unexpected repair request")
+                message = checks(reply)
+        except BrokenPipeError as exc:
+            if proc.wait() < 0:
+                raise TimeoutError("native repair process stopped before returning a result") from exc
+            errors.seek(0)
+            raise ValueError(errors.read(512).decode(errors="replace") or "repair process closed early") from exc
+        finally:
+            timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
 
 
 def _run(request, *args):
@@ -109,6 +166,51 @@ def _request_proposal(world, request_id: int):
     if len(proposals) != 1 or world.s.node(proposals[0])["type"] != "CodeProposal":
         raise ValueError("this request has no unique proposal")
     return request, proposals[0]
+
+
+def reviewed_revisions(world, request_id, answer, sources):
+    """Match the supplied bytes to the saved proposal before any test runs."""
+    from .repository_checks import corpus_id, sha
+
+    request, proposal = _request_proposal(world, request_id)
+    searches = list(world.inner.neighbours(request, "investigates"))
+    if len(searches) != 1 or world.s.node(searches[0])["type"] != "CodeRepositorySearch":
+        raise ValueError("verification needs a repository ticket with a saved corpus")
+    corpus = world.s.node(searches[0])["attrs"].get("corpus_sha256")
+    if (not isinstance(answer, dict) or answer.get("status") != "proposed"
+            or type(answer.get("request_id")) is not int or answer["request_id"] != request_id
+            or answer.get("corpus_sha256") != corpus or corpus != corpus_id(sources)):
+        raise ValueError("proposal, request or source snapshot differs from the saved search")
+    patch = answer.get("patch")
+    proof = world.s.node(proposal)["attrs"]
+    if (not isinstance(patch, str) or not patch or sha(patch.encode()) != proof.get("patch_sha256")
+            or proof.get("structural_checks") != "satisfied"):
+        raise ValueError("patch does not match the saved proposal")
+    pins = {}
+    for node in world.inner.neighbours(proposal, "covers_revision"):
+        binding = world.s.node(node)
+        attrs = binding["attrs"]
+        path = attrs.get("path")
+        if (binding["type"] != "CodeRevision" or not isinstance(path, str) or path in pins
+                or path not in sources or sha(sources[path].encode()) != attrs.get("before")):
+            raise ValueError("invalid saved revision")
+        pins[path] = attrs
+    rows = answer.get("revisions")
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 16 or len(rows) != len(pins):
+        raise ValueError("expected all revisions of one saved change")
+    updates = {}
+    for row in rows:
+        path = row.get("path") if isinstance(row, dict) else None
+        pin = pins.pop(path, None) if isinstance(path, str) else None
+        if pin is None or any(row.get(k) != pin.get(k) for k in ("before", "after")):
+            raise ValueError("revision does not match the saved proposal")
+        updated = row.get("updated", sources[path])
+        if not isinstance(updated, str) or sha(updated.encode()) != pin.get("after"):
+            raise ValueError("edited bytes differ from the saved proposal")
+        updates[path] = updated
+    if not any(sources[path] != text for path, text in updates.items()):
+        raise ValueError("expected a nonempty proposal")
+    return updates
 
 
 def read_clarification(world, request_id: int):

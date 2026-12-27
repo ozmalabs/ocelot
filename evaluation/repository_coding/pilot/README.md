@@ -30,6 +30,15 @@ named checks in fresh temporary archives. The evaluator never writes to the
 siblings. Tests run as the invoking user. A temporary home and an offline
 Cargo setting do not provide process isolation.
 
+For the Ozagia console test use a temporary filesystem where `stat`
+and `/proc/locks` agree on a held file's device and inode. On this
+machine the upstream reference passed 17/17 under `TMPDIR=/tmp` on
+tmpfs and 16/17 in the Btrfs home directory. The device numbers differed
+there. The [validation record](../../reports/ocelot_repair_validation_20261227.json)
+includes both runs. The separate Rust builds for the remaining five
+tasks can use several GiB. Set their `--work` directory to a volume
+with enough free space.
+
 ```bash
 python -m evaluation.repository_coding.pilot.replay --siblings "$siblings" \
   --report "$out/checked.json" --check-work "$out/execution" --jobs 2

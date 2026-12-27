@@ -9,7 +9,9 @@ use substrate_rs::{
 };
 use tree_sitter::Node;
 
+mod exports;
 mod goals;
+mod repair;
 
 #[derive(Clone)]
 pub(crate) struct Evidence {
@@ -461,7 +463,11 @@ impl Evidence {
             return Err("no change requested".into());
         }
         let mut revisions = vec![];
+        let mut public = vec![];
         for step in obligations {
+            for candidate in self.related(step, "implements_repair") {
+                public.extend(self.related(candidate, "measured_by"));
+            }
             let completed = self.related(step, "satisfied_by");
             if completed.len() != 1 || completed != self.related(step, "rechecks") {
                 return Err("unverified obligation".into());
@@ -477,13 +483,23 @@ impl Evidence {
         // Replaying a whole plan must not sneak an already-satisfied
         // example past the individual demonstration rule above.
         let (plan_hash, count);
-        if !patch.is_empty() && demonstrated.len() == examples.len() {
+        // A repair is bound to an exercise of this particular source. Its
+        // ticket is never a reusable set of edit instructions.
+        if !patch.is_empty() && demonstrated.len() == examples.len() && !self.has("diagnoses") {
             plan_hash = crate::sha(instructions);
             count = examples.len().to_string();
             attrs.push(("plan_sha256", &plan_hash));
             attrs.push(("plan_lessons", &count));
         }
+        if !public.is_empty() {
+            // Public tests guided search. Keep them separate from a
+            // subsequent independent comparison on the proposal.
+            attrs.push(("public_checks", "improved_twice"));
+        }
         let proposal = self.node("CodeProposal", &attrs);
+        for receipt in public {
+            self.link(proposal, "public_observation", receipt)?;
+        }
         for revision in revisions {
             self.link(proposal, "rechecked_against", revision)?;
         }

@@ -1,8 +1,10 @@
 mod blocks;
+pub(crate) use blocks::binds as binds_name;
 mod counters;
 mod examples;
 mod fields;
 mod fit;
+pub(crate) use fit::{check_return, plan as fit_from_examples};
 mod guards;
 mod javascript;
 mod lifetime;
@@ -14,6 +16,7 @@ mod methods;
 mod optional;
 mod parameters;
 mod python;
+mod refactor;
 mod report;
 mod requirements;
 mod rust;
@@ -36,7 +39,7 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
         Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
         Some(
             "defer" | "expand" | "fit" | "expose" | "require" | "let" | "extend" | "share" | "show"
-            | "keep" | "extract" | "close",
+            | "keep" | "extract" | "close" | "split" | "import",
         ) => Language::Python,
         Some("watch" | "run") => Language::Yaml,
         Some("limit") => Language::Requirements,
@@ -217,6 +220,15 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         }
         ["extend", command, "with", flag, "for", help, "reporting", fields @ ..] => {
             report::extend(src, graph, command, flag, help, fields)
+        }
+        ["import", "extracted", name, "from", module, "after", peer] => {
+            refactor::import(src, graph, name, module, peer)
+        }
+        ["extract", "check", callee, "tagged", message, "as", helper, "in", owner] => {
+            refactor::lift(src, graph, callee, message, helper, owner)
+        }
+        ["split", original, "as", variant, "via", worker, "switching", flag] => {
+            refactor::split(src, graph, original, variant, worker, flag)
         }
         ["extract", binding, "as", "static", method, "of", argument, "in", function] => {
             methods::extract(src, graph, binding, method, argument, function)

@@ -452,7 +452,7 @@ impl<'a> Pattern<'a> {
     }
 }
 
-fn binds(n: Node<'_>) -> bool {
+pub(crate) fn binds(n: Node<'_>) -> bool {
     n.parent().is_some_and(|p| match p.kind() {
         // Python imports bind the alias, the first component of an
         // unaliased import, or the imported member of a from statement.
@@ -482,7 +482,7 @@ fn binds(n: Node<'_>) -> bool {
     })
 }
 
-fn python_label(n: Node<'_>) -> bool {
+pub(super) fn python_label(n: Node<'_>) -> bool {
     n.parent().is_some_and(|p| {
         (p.kind() == "keyword_argument" && p.child_by_field_name("name") == Some(n))
             || (p.kind() == "attribute" && p.child_by_field_name("attribute") == Some(n))

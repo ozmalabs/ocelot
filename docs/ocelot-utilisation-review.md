@@ -258,7 +258,12 @@ one supervised generalisation within a declared problem family.
   No deployment, autonomous rollout, online model use or physical control
   was part of this review.
 
-## Next independent test
+## Independent test after this review
+
+The [two subsequent samples](ocelot-independent-repair.md) used historical
+issues and held-out checks. Neither sample produced an accepted first
+patch under either condition. A prospective timing study remains open.
+The following criteria apply to the next independent comparison.
 
 Freeze the engine, allowed guidance, budget and check selection before
 reading the answers. Ask a separate author to choose ten fresh tickets

@@ -1,0 +1,214 @@
+"""I/O for opt-in, trusted local checks of Python source snapshots on Linux."""
+
+from contextlib import contextmanager
+import hashlib
+import json
+import keyword
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from .repository_snapshot import MAX_BYTES
+
+
+RUNNER = Path(__file__).resolve().parents[1] / "scripts/ocelot_unittest.py"
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def corpus_id(sources):
+    digest = hashlib.sha256()
+    for path, text in sorted(sources.items()):
+        digest.update(path.encode() + b"\0")
+        digest.update(hashlib.sha256(text.encode()).digest())
+    return digest.hexdigest()
+
+
+def observed_lines(sources, traces):
+    # CPython 3.10 can emit a virtual line 1 on importing an empty
+    # module. It is not a statement. Leave all other validation to Rust.
+    return [t for t in traces if not (sources.get(t["path"]) == ""
+            and t["lines"] == [1] and not t.get("frames"))]
+
+
+def isolated(root, overlay=None):
+    """A disposable filesystem with a read-only source tree and no network."""
+    if not shutil.which("bwrap"):
+        raise OSError("local repair checks require bubblewrap (bwrap)")
+    args = ["bwrap", "--unshare-all", "--new-session", "--die-with-parent", "--clearenv",
+            "--ro-bind", "/usr", "/usr", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
+            "--setenv", "PATH", "/usr/bin", "--setenv", "HOME", "/tmp", "--setenv", "LC_ALL", "C.UTF-8"]
+    for path in ("/lib", "/lib64", "/bin"):
+        if Path(path).exists():
+            args.extend(["--ro-bind", path, path])
+    args.extend(["--ro-bind", str(root), "/src", "--chdir", "/src"])
+    if overlay is not None:
+        src, dest = overlay
+        args.extend(["--ro-bind", str(src), "/src/" + dest])
+    return args
+
+
+class Observer:
+    """Bind responses to files and checks. The native engine judges outcomes."""
+
+    def __init__(self, sources, suite, protected):
+        self._sources = dict(sources)
+        self.corpus = corpus_id(sources)
+        self.suite_sha256 = sha(suite)
+        self.protected = tuple(protected)
+
+    def __call__(self, probe):
+        if probe["corpus_sha256"] != self.corpus or probe["suite_sha256"] != self.suite_sha256:
+            raise ValueError("the trial refers to a different source or test suite")
+        revision = probe["revision"]
+        snapshot = self.corpus
+        if revision is not None:
+            path = revision["path"]
+            if path not in self._sources or path in self.protected:
+                raise ValueError("file outside the supplied repair scope")
+            snapshot = sha(revision["updated"].encode())
+            if snapshot != revision["after"] or sha(self._sources[path].encode()) != revision["before"]:
+                raise ValueError("incorrect source revision")
+        result = self.run(revision)
+        return {**result, "token": probe["token"], "suite_sha256": self.suite_sha256,
+                "snapshot_sha256": snapshot}
+
+
+def _test_files(sources, names, files):
+    """Read explicit local modules once, separately from the Git snapshot."""
+    modules = {name.rsplit(".", 2)[0] for name in names}
+    occupied = {p.split("/", 1)[0].removesuffix(".py") for p in sources}
+    added = {}
+    remaining = MAX_BYTES
+    for file in files:
+        path = Path(file)
+        module = path.stem
+        if (path.suffix != ".py" or not re.fullmatch(r"[a-zA-Z_]\w*", module, re.ASCII)
+                or keyword.iskeyword(module) or module == "__init__" or module not in modules):
+            raise ValueError("each test file needs a selected top-level Python test module")
+        if module in occupied or module in sys.stdlib_module_names or path.name in added:
+            raise ValueError("test file would shadow a module, package or other test file")
+        if not path.is_file() or path.is_symlink():
+            raise ValueError("supply a regular trusted Python test file")
+        with path.open("rb") as stream:
+            data = stream.read(remaining + 1)
+        remaining -= len(data)
+        if remaining < 0 or b"\0" in data:
+            raise ValueError("supply up to 4 MiB of UTF-8 test files")
+        added[path.name] = data.decode("utf-8")
+    return added
+
+
+class UnittestChecks(Observer):
+    def __init__(self, sources, names, folder, *, test_files=()):
+        if not 1 <= len(names) <= 128 or len(set(names)) != len(names):
+            raise ValueError("supply 1–128 distinct unittest method IDs")
+        added = _test_files(sources, names, test_files)
+        self.extra = frozenset(added)
+        protected = set()
+        for name in names:
+            if not re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){2,}", name):
+                raise ValueError("expected module.TestCase.test_method")
+            module = name.rsplit(".", 2)[0].replace(".", "/")
+            if module + ".py" in added:
+                continue
+            paths = {module + ".py", module + "/__init__.py"} & sources.keys()
+            if len(paths) != 1:
+                raise ValueError("each test must identify one supplied Python module")
+            protected.update(paths)
+        self.folder = folder
+        self.root = folder / "src"
+        self.root.mkdir()
+        self.names = list(names)
+        self.runner = folder / "check.py"
+        self.runner.write_bytes(RUNNER.read_bytes())
+        for path, text in {**sources, **added}.items():
+            if not path.endswith(".py"):
+                continue
+            if not re.fullmatch(r"[a-zA-Z0-9_./+-]{1,512}", path) or any(
+                    p in ("", ".", "..") for p in path.split("/")):
+                raise ValueError("expected a relative Python source path")
+            target = self.root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(text.encode())
+        suite = self.runner.read_bytes() + json.dumps(self.names).encode()
+        if added:
+            suite += b"\0" + corpus_id(added).encode()
+        super().__init__(sources, suite, sorted(protected))
+
+    def run(self, revision):
+        return self.measure(revision, trace=revision is None)
+
+    def measure(self, revision=None, *, trace=False):
+        overlay = None
+        if revision is not None:
+            file = self.folder / "overlay.py"
+            file.write_bytes(revision["updated"].encode())
+            overlay = file, revision["path"]
+        command = [*isolated(self.root, overlay), "--ro-bind", str(self.runner), "/check.py",
+                   "/usr/bin/python3", "-IBS", "/check.py", "trace" if trace else "run", *self.names]
+        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+            try:
+                result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=out, stderr=err, timeout=8)
+            except subprocess.TimeoutExpired:
+                return {"passed": [], "failed": [], "invalid": "test timeout"}
+            if result.returncode or out.tell() > 7 << 20:
+                if revision is None:
+                    err.seek(0)
+                    raise ValueError("parent check failed to run: " + err.read(512).decode(errors="replace"))
+                return {"passed": [], "failed": [], "invalid": "incomplete test run"}
+            out.seek(0)
+            data = json.load(out)
+            # Only repository files participate in localization. Separate
+            # test modules are never sent to the editor as source or sites.
+            traces = (t for t in data["traces"] if t["path"] not in self.extra)
+            data["traces"] = observed_lines(self._sources, traces)
+            return data
+
+
+@contextmanager
+def unittest_checks(sources, methods, *, test_files=()):
+    """Materialize only the supplied Python files. Destroy them after the trial."""
+    with tempfile.TemporaryDirectory(prefix="ocelot-tests-") as folder:
+        yield UnittestChecks(sources, methods, Path(folder), test_files=test_files)
+
+
+def verify_proposal(world, request_id, answer, sources, methods, *, test_files=(), python_root="."):
+    """Observe both sides of a reviewed change. The native graph compares them."""
+    from .repository_coding import reviewed_revisions
+
+    updates = reviewed_revisions(world, request_id, answer, sources)
+    if python_root != "." and (not re.fullmatch(r"[a-zA-Z0-9_./+-]{1,512}", python_root)
+                               or any(p in ("", ".", "..") for p in python_root.split("/"))):
+        raise ValueError("supply a relative Python import root")
+    prefix = "" if python_root == "." else python_root + "/"
+    if any(not k.startswith(prefix) or not k.endswith(".py") for k in updates):
+        raise ValueError("all proposed revisions must be Python files within the import root")
+    before = {k[len(prefix):]: v for k, v in sources.items() if k.startswith(prefix) and k.endswith(".py")}
+    edits = {k[len(prefix):]: v for k, v in updates.items()}
+    # Load attachments once. A change to a file on the host between runs
+    # cannot turn a different test into proof of a fix.
+    extras = _test_files(before, methods, test_files)
+    before.update(extras)
+
+    def measure(files, revisions):
+        with unittest_checks(files, methods) as observer:
+            if edits.keys() & set(observer.protected):
+                raise ValueError("a selected check module is part of the proposed edit")
+            result = observer.measure()
+            if "invalid" in result or sorted(result["passed"] + result["failed"]) != sorted(methods):
+                raise ValueError("incomplete verification")
+            identity = [answer["corpus_sha256"], prefix, corpus_id(extras), observer.suite_sha256]
+            return {"suite_sha256": sha(json.dumps(identity).encode()),
+                    "sources": {path: sha(text.encode()) for path, text in revisions.items()},
+                    "passed": result["passed"], "failed": result["failed"]}
+
+    parent = measure(before, {path: sources[path] for path in updates})
+    candidate = measure({**before, **edits}, updates)
+    comparison = world.record_code_checks(request_id, parent=parent, candidate=candidate)
+    return {**comparison, "request_id": request_id, "observations": {"parent": parent, "candidate": candidate}}

@@ -1,7 +1,7 @@
 //! Work backwards from a requested change to a small, checked edit scope.
 //! Ranking suggests where to read. A unique declaration over the entire
 //! supplied corpus, or the instructor's explicit scope, authorizes binding.
-mod rank;
+pub(crate) mod rank;
 pub use rank::Lead;
 
 use crate::{
@@ -116,6 +116,7 @@ fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
         | ["track", .., "in", function]
         | ["report", _, "of", "optional", .., "in", function]
         | ["fit", "return", "of", function, ..]
+        | ["split", function, ..]
         | ["extend", function, ..]
         | ["show", _, "on", _, "in", function, ..]
         | ["on" | "repair", "HTTP", _, "in", function, ..]
@@ -258,20 +259,17 @@ fn bind(search: &Search) -> Result<Request> {
     })
 }
 
-pub fn discover(mut search: Search) -> Result<Discovery> {
-    check_text(&search.ticket)?;
-    if let Some(text) = &search.instructions {
-        check_text(text)?;
-    }
-    let bytes = search.sources.iter().map(|s| s.text.len()).sum::<usize>();
-    let files = search.sources.len();
+/// Discovery and repair must agree on the exact set of eligible input bytes.
+pub(crate) fn index(sources: &mut [Snapshot]) -> Result<(usize, String)> {
+    let bytes = sources.iter().map(|s| s.text.len()).sum::<usize>();
+    let files = sources.len();
     if !(1..=8192).contains(&files) || bytes > 128 * 1024 * 1024 {
         return Err("provide 1–8192 eligible sources up to 128 MiB total".into());
     }
-    search.sources.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+    sources.sort_unstable_by(|a, b| a.path.cmp(&b.path));
     let mut digest = Sha256::new();
     let mut previous = None;
-    for s in &search.sources {
+    for s in sources.iter() {
         check_path(&s.path)?;
         Language::of(&s.path)?;
         if previous == Some(&s.path) || s.text.len() > 4 * 1024 * 1024 || s.text.contains('\0') {
@@ -282,7 +280,16 @@ pub fn discover(mut search: Search) -> Result<Discovery> {
         digest.update([0]);
         digest.update(Sha256::digest(s.text.as_bytes()));
     }
-    let corpus_sha256 = format!("{:x}", digest.finalize());
+    Ok((bytes, format!("{:x}", digest.finalize())))
+}
+
+pub fn discover(mut search: Search) -> Result<Discovery> {
+    check_text(&search.ticket)?;
+    if let Some(text) = &search.instructions {
+        check_text(text)?;
+    }
+    let (bytes, corpus_sha256) = index(&mut search.sources)?;
+    let files = search.sources.len();
     let leads = rank::rank(&search.sources, &search.ticket)?;
     let plan = bind(&search);
     let instructions = plan.as_ref().ok().map(|p| p.instructions.clone());

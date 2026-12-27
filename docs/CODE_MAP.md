@@ -115,7 +115,12 @@ and the seeded rule loops, not where the reasoning happens.
   bind source locations and its [comparison](../runners/coding/src/assessment.rs)
   records the effect on named checks. For a ticket with missing detail,
   follow `WorldAdapter.discover_code_change`, `clarify_code_change` and
-  `replay_code_change`. See the [coding guide](ocelot-coding-ability.md),
+  `replay_code_change`. For failure-driven changes, `repair_code_change`
+  and `clarify_code_repair` connect the [Rust repair search](../runners/coding/src/repair/mod.rs)
+  and its [decision graph](../runners/coding/src/evidence/repair.rs) to
+  [optional local observations](../domains/repository_checks.py). The
+  [offline evaluation](../evaluation/repository_coding/repair/README.md)
+  retains the original answers before grading. See the [coding guide](ocelot-coding-ability.md),
   [well-formedness review](ocelot-coding-research.md) and [handoff](ocelot-review-continuation-prompt.md).
 
 ## `domains_rs/` — parity-pinned Rust-backed domain mirrors

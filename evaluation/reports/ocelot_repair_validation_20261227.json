@@ -1,0 +1,175 @@
+{
+  "schema": "ocelot.independent_repair_validation.v1",
+  "date": "2026-12-27",
+  "revision": "74fc62d037538bd66720ad1dc6da509ded1bbc03",
+  "scope": "Clean checkout of the last code revision. Exposed tasks only. The initial blind submissions remain unchanged. No developer timing data.",
+  "tools": {
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "host": "Python 3.14.10",
+    "guest": "Python 3.10.20",
+    "substrate_sha256": "2192ef92887fe446f66f48023563130c423a18c5477c07a98dfc4bfafcf4f8b1",
+    "debug_editor_sha256": "c0d705f7be753452dc0d9f5d2c1f43d523161aeee7e015ee3dbc0adef19a7d7f",
+    "editor_source_tree": "06d64b4080056b3231d30ab858b79ba3c7774137"
+  },
+  "method": "Reference and rerun digests cover complete JSON files. Stable digests use UTF-8 JSON, sorted keys, no spaces and literal Unicode. Each pair was compared after removing only the fields below.",
+  "omissions": {
+    "development": [
+      "config.editor_revision",
+      "config.editor_sha256",
+      "cases[*].attempts.*.milliseconds",
+      "cases[*].answers_sha256"
+    ],
+    "pilot": [
+      "revision",
+      "engine_sha256",
+      "editor_inputs_sha256",
+      "inputs.domains/repository_coding.py",
+      "inputs.substrate/world_adapter.py",
+      "inputs.runners/coding/src/**",
+      "cases[*].**.elapsed_seconds",
+      "taught_growth",
+      "repeated_growth"
+    ],
+    "sdk": [
+      "engine_sha256"
+    ]
+  },
+  "comparisons": {
+    "initial": {
+      "reference": "ocelot_repair_20261227/replay.json",
+      "reference_sha256": "78e32df28c368aa4c8395ad21d80a662923745c1eafdafbf1f33fc8db1a8e2ab",
+      "rerun_sha256": "6bad33248ce09360fa472df8a4acf421f555aa53a10edb63e13ccb885ecf8230",
+      "omissions": "development",
+      "stable_sha256": "e05b1f99ea170c27d109f239e119cfe897c8aa5592130311041e65bfa1180a13",
+      "equal": true
+    },
+    "followup": {
+      "reference": "ocelot_repair_followup_20261227/replay.json",
+      "reference_sha256": "db3faf999a88490d939bb804ce91a2ff70df62d0d7956bcf463cf664d5f09778",
+      "rerun_sha256": "6cf42bfa40de946552d4016d7cc7d5579bf5d0ba9c96873532b7d0a7c3115248",
+      "omissions": "development",
+      "stable_sha256": "d65b501b322d4cbe7212c6e301b35743d4d484876b116c4a74976f6e6df206fc",
+      "equal": true
+    },
+    "guided_sdk": {
+      "reference": "ocelot_repair_20261227/sdk-guided.json",
+      "reference_sha256": "bca0e2487944b196d6b6d895a45847fc96de8189dc3e24e45bd4c1147c44946c",
+      "rerun_sha256": "31a56ecf618b13e490122ae363612e0e17ad55e7a8bc56a4f9b3ba2376a38a8a",
+      "omissions": "sdk",
+      "stable_sha256": "5311eefbd6155797e6b4711be0190b5abf5c477a83b9f628bb1f96ced8ff050e",
+      "equal": true
+    },
+    "replay": {
+      "reference": "ocelot_coding_replay_20261226.json",
+      "reference_sha256": "eb46dc1724f1514d3babe72e13fd2af92470838eee636380d8d6881ee45333f6",
+      "rerun_sha256": "10987dea70e00e5e4012c5b4504904969ceb57ea96cfb9d60eeea67f237bcd85",
+      "omissions": "pilot",
+      "stable_sha256": "7557ddf4e576e5b726f19c187cedb152a218728ed9fc8f8af2f29560f8b1b79c",
+      "equal": true
+    },
+    "goals": {
+      "reference": "ocelot_coding_goals_20261226.json",
+      "reference_sha256": "12f867cbdad55cea085d3d2390986a6fe264e7e33c2388760f8115e67e22fd31",
+      "rerun_sha256": "1018c75886c80cccaaa3673393cc8a67b11cada5ec7583c6f6f6d12d04737df9",
+      "omissions": "pilot",
+      "stable_sha256": "36e539e1c408cd1c51882cb7a41b4a49f89acd11c1b464d13d1f20c60e8d17a0",
+      "equal": true
+    },
+    "reuse": {
+      "reference": "ocelot_coding_reuse_20261226.json",
+      "reference_sha256": "c42e7e675553fded2ec10470f972d8b1db774677e13bed2641b1123c7d0d2326",
+      "rerun_sha256": "94e909ad484a50d3b4f0a864e18297ebd6a817c2f8e9a1c3d508160519cbe5b0",
+      "omissions": "pilot",
+      "stable_sha256": "6a514933dd2e3676f8e9a7fa9bec70b48b76528c1c3efebfffa418fe37e335ca",
+      "equal": true
+    },
+    "guard_repair": {
+      "reference": "ocelot_coding_guard_repair_20261226.json",
+      "reference_sha256": "df630af3a0015b4a691b7a9da2172856e41532e46ece308510fefeae5a36b745",
+      "rerun_sha256": "7702ce083af8231bac9ad6481062751d8fa28ca3f3c5be926034f48845c89d35",
+      "omissions": "pilot",
+      "stable_sha256": "2272c193dd3cbc6d14e29bba69572cd5839051c63be82ce781d0e91cb72f6022",
+      "equal": true
+    },
+    "remaining": {
+      "reference": "ocelot_coding_remaining_20261226.json",
+      "reference_sha256": "753f40403b36794cc9850232e9f851ecb7f9545126d7b9620883eb6fa5c0780f",
+      "rerun_sha256": "61198652f3ea05e3e31e46ecf59ea847dbb2d415e49b96357a1f4b55826db9e7",
+      "omissions": "pilot",
+      "stable_sha256": "89d1a983d6a37c8f8456faad12cc9b1dda24ce2e6c2858ce1ddfd50a21b682ca",
+      "equal": true
+    }
+  },
+  "checkpoint_growth_bytes": {
+    "taught_growth": 321917,
+    "repeated_growth": {
+      "lessons": 248751,
+      "request": 246899
+    }
+  },
+  "sdk_post_review": {
+    "method": "Saved ticket and reviewed two-file plan with the same ten method IDs and one additional layout control. Python root python. The four test modules were supplied separately.",
+    "commit": "4d487926d7bf1ed1b6d592a0b8ef56e27b6c07d8",
+    "patch_sha256": "d14119558138253d9a39a67e7f36f9f62983175ee82d0977a35b69f886e8644f",
+    "suite_sha256": "bf315230c730e3d66a875fe80178d8df41694f18d7cd78de7136ff977f987a36",
+    "check_receipt_sha256": "af6be3ef5cefd3d8484d3b15e14f7d65b3a9c98d3aea16dc7c66651cc4dc4ac0",
+    "added": "test_ozmapack_layouts.Layouts.test_empty_ranges_do_not_load_blocks",
+    "status": "improved",
+    "fixed": [
+      "test_ozmapack_cache_context_comparison.CacheContextComparisonTests.test_once_reuses_only_estimates_and_validates_later_traffic"
+    ],
+    "regressed": [],
+    "still_failing": [],
+    "preserved": 10
+  },
+  "mount_control": {
+    "case": "interrupted-verification",
+    "reference": "cea510cbebf00137e25a674945a090dcd32ec318",
+    "suite_sha256": "40310859f02e7cce665f503cd0917a9fa2a5e0648736492cb993614e86ee56db",
+    "sources": {
+      "src/ozagia/harness/runner_activity.py": "7855092b06fa5e420c6ae03a9a8c60953c421a4fcc11da5a289dbc47f7941938"
+    },
+    "observation": "On this host stat and /proc/locks gave different device numbers for a held scratch file on Btrfs. Both reports used identical historical Ozagia reference bytes. The supervised and renamed comparisons used tmpfs.",
+    "runs": {
+      "btrfs": {
+        "passed": 16,
+        "failed": [
+          "tests.test_console.test_live_runner_snapshot_refreshes_without_mutating_journal"
+        ],
+        "receipt_sha256": "5dea1c9d8e50a58871523f4fd8f02bc7620ab1eb044555abdac2bac1567b240b"
+      },
+      "tmpfs": {
+        "passed": 17,
+        "failed": [],
+        "receipt_sha256": "83eae78cb8eed5820c411482ad13b9d8e024096cb81f5117e3a2478b9acbde20"
+      }
+    }
+  },
+  "regrading": {
+    "method": "Regenerated both selections. Checked each original seal and its private answers. Regraded those answers on the corrected observer and repeated the extra controls, supplementary runtimes and SDK grading. All listed files match byte for byte. The initial pre-correction grade remains archived separately.",
+    "matches": {
+      "ocelot_repair_20261227/regrade.json": "2d4fdb022cb32030e6d4fd2b3ae3b4e3c6e1063da3e74ec29501911e812e16db",
+      "ocelot_repair_20261227/counterexample.json": "e55b0d42ef69444288fd612a14f04bc0c766ce1ed1de80a23b23c103b3483645",
+      "ocelot_repair_20261227/selection.json": "eab7ccb3864bbad0b69d1ad6893a9b8c7dd523a1fa4c50a1b15e293b1a363184",
+      "ocelot_repair_20261227/ticket.json": "c6a9853c40daa372c13939074f2b0e523374496cb8e8f952e2a6e52622d98468",
+      "ocelot_repair_20261227/assisted.json": "38977cf48aa8d09537a392da61da9d630695d3c5cee134ef856353de4aead031",
+      "ocelot_repair_20261227/sdk-grade.json": "8b39f153ae2d0009c2dbb5b1b5e6d7ea5292e5f4c045fc9b4c6bbe89a921c7c6",
+      "ocelot_repair_20261227/sdk.json": "305b79d045d153b84a959af2e97aad1a790872aff89f261d06ab6063e7060304",
+      "ocelot_repair_followup_20261227/grade.json": "0f2592e1fd3b2ecbeea2ea93deaec7c0e5594250074cd801ad9ea6bc99d81018",
+      "ocelot_repair_followup_20261227/counterexample.json": "3726dba923b1e7ed575bd439dd71f885ca9119c432441758e1aff492c87cb077",
+      "ocelot_repair_followup_20261227/compatibility.json": "6c0ab36d90afed16e06f4f58207228f3d7f4bc10d10a7dd9fa7cf71914dbc98d",
+      "ocelot_repair_followup_20261227/selection.json": "e6b746e9b3fa5303dc77b2c84888c898c94ad51984d7c69534eed76eaeeac766",
+      "ocelot_repair_followup_20261227/ticket.json": "f37c3818831ec2dc4c17548fd89b26904f48cb6cadc2827f931138965cad78b5",
+      "ocelot_repair_followup_20261227/assisted.json": "15df1366dcfa071e499c073be4036488fe7c722e21140e1970bdebcba8c94a84"
+    }
+  },
+  "checks": {
+    "script_sha256": "7222841bcb81ddbcda7e7f0dfa0aca2f290eac064de22e9207975b10811c4f09",
+    "command": "CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true TMPDIR=/tmp bash evaluation/repository_coding/check.sh",
+    "native_debug_passed": 167,
+    "python_passed": 803,
+    "python_seconds": 444.59,
+    "release_command": "cargo test --manifest-path runners/coding/Cargo.toml --locked --offline --release",
+    "native_release_passed": 167
+  }
+}
