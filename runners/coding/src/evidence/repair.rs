@@ -115,6 +115,31 @@ impl Evidence {
             );
             self.link(goal, "considers", alternative)?;
             match change.binding.as_deref() {
+                Some(Binding::Linked(link)) => {
+                    let proof = self.node(
+                        "CodeRecordLink",
+                        &[
+                            ("example", &link.example),
+                            ("line", &link.line.to_string()),
+                            ("key", &link.key),
+                            ("field", &link.field),
+                            ("input", &link.input),
+                            ("rule", "positive_integer"),
+                            ("failures", &link.failures.to_string()),
+                            ("rejection", &link.rejection.to_string()),
+                        ],
+                    );
+                    self.link(alternative, "links_fields", proof)?;
+                    for (id, field) in &link.mapping {
+                        let mapping =
+                            self.node("CodeRecordField", &[("identity", id), ("value", field)]);
+                        self.link(proof, "reads_field", mapping)?;
+                        for (line, _) in link.uses.iter().filter(|(_, name)| name == field) {
+                            let site = self.node("CodeRecordUse", &[("line", &line.to_string())]);
+                            self.link(mapping, "used_at", site)?;
+                        }
+                    }
+                }
                 Some(Binding::Record {
                     example,
                     line,

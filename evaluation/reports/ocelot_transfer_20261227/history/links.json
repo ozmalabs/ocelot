@@ -1,0 +1,128 @@
+{
+  "answer": {
+    "patch_sha256": "b17cc0bf0f3bc33e6f251bcc048c7aa9cc972d8949c661839ea01bef1e762b42",
+    "status": "proposed",
+    "trials": 2
+  },
+  "budget": 32,
+  "detail": "Require a positive integer item_revision per entry_id.",
+  "detail_bytes": 54,
+  "engine_sha256": "2b361d860c5f0126bb8cf7082bbc0871bacdc973f9b60fb0b2462a7c0c6921cb",
+  "extra": {
+    "groups": {
+      "changed": {
+        "all_passed": true,
+        "fixed": 2,
+        "outcomes_sha256": "dc461f4c279eada759f24fc37735e146447f8cea8bccedca814ff25240222cd5",
+        "preserved": 0,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 2
+      },
+      "invalid": {
+        "all_passed": true,
+        "fixed": 0,
+        "outcomes_sha256": "552723ead10a1b6ba339d71910c126d4e13922f18b59b8943e24fe77327a733f",
+        "preserved": 14,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 14
+      },
+      "missing": {
+        "all_passed": true,
+        "fixed": 2,
+        "outcomes_sha256": "4b90f1e65abbcc940d88e9b5b9078e5807b779410680b69bcd981f768cb9da80",
+        "preserved": 0,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 2
+      },
+      "valid": {
+        "all_passed": true,
+        "fixed": 6,
+        "outcomes_sha256": "d60002c1d1411af67bf23e54ca023d3f6c4e5f54fcabf1be320db2c2d9186ed2",
+        "preserved": 1,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 7
+      },
+      "wrong": {
+        "all_passed": true,
+        "fixed": 0,
+        "outcomes_sha256": "5c42afd7c4cdb536d743ee8d6598a46467cf92aabf7d9f1b2f60453e17b2b318",
+        "preserved": 6,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 6
+      }
+    },
+    "methods": 31,
+    "sha256": "ae22d2720c2449225415f815c44f703ec965d2a1e17dcc4b0587f434bc48abaa"
+  },
+  "first": {
+    "patch_sha256": null,
+    "status": "needs_clarification",
+    "trials": 0
+  },
+  "id": "66e24f1a1ea1615286373a99a745baf636a71467",
+  "inspected": true,
+  "matches": true,
+  "production_sha256": "673eca6111bf68ba80db5f3f1ec1cec44f1319dbfe9f49cd2212a5b5c1beb245",
+  "proof": {
+    "example": "test_validate_windows_service_scm_report.py",
+    "failures": "6",
+    "field": "item_revision",
+    "input": "value",
+    "key": "entry_id",
+    "line": "66",
+    "rejection": "589",
+    "rule": "positive_integer"
+  },
+  "question": {
+    "detail": "Require a positive integer item_revision per entry_id.",
+    "example": "test_validate_windows_service_scm_report.py",
+    "field": "item_revision",
+    "inputs": "entry_a_revision, entry_b_revision",
+    "key": "entry_id",
+    "line": "66",
+    "path": "scripts/validate-windows-service-scm-report.py",
+    "uses": "6"
+  },
+  "runs": [
+    {
+      "failed": "34",
+      "passed": "24",
+      "phase": "parent",
+      "status": "baseline"
+    },
+    {
+      "failed": "0",
+      "passed": "58",
+      "phase": "candidate",
+      "status": "improved"
+    },
+    {
+      "failed": "0",
+      "passed": "58",
+      "phase": "confirmation",
+      "status": "improved"
+    }
+  ],
+  "schema": "ocelot.sibling_history.links.v1",
+  "selection_sha256": "2d32873f59d2e1075c1f4980661eef22d9a4c0f40a6bef6b952404659108b42c",
+  "verification": {
+    "all_passed": true,
+    "fixed": 34,
+    "outcomes_sha256": "dd46cceb6cebb953e8094dd6818570d008abae5214f66cc9fda99d3223b81c90",
+    "preserved": 24,
+    "public_failures": 0,
+    "regressed": 0,
+    "unresolved": 0,
+    "unseen": 0
+  }
+}

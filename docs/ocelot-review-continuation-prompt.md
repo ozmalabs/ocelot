@@ -18,8 +18,11 @@ using all 15 original pytest functions.
 After inspecting the failures, two consecutive edits to one OzmaOS
 validator matched exactly. Each required the subject, import root,
 one test file and record matching. All 46 upstream methods and five
-extra report variations passed per change. A multi-edit case remained
-unanswered. These are development checks.
+extra report variations passed per change. A [third change to the same
+validator](ocelot-linked-fields.md) needed a 54-byte clarification.
+The native editor then read two values, added four conditions and
+updated six expected records. The production bytes matched and all
+58 upstream and 31 extra checks passed. These are development checks.
 
 ## SDK and Studio work
 

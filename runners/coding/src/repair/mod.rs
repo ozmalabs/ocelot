@@ -126,6 +126,7 @@ pub struct Outcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    Linked(records::Link),
     Record {
         example: String,
         line: usize,
@@ -249,7 +250,7 @@ impl Context<'_> {
             value: change.replacement.clone(),
         }])?;
         let revised = Source::snapshot(path, &updated)?;
-        edits::check_shape(&source, &revised, change)?;
+        edits::check_shape(&source, &revised, change, self.records.as_ref())?;
         let patch = TextDiff::from_lines(original, &updated)
             .unified_diff()
             .header(&format!("a/{path}"), &format!("b/{path}"))
@@ -398,11 +399,8 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         let mut screen = screening::Screen::from_parent(self.checks, &parent, graph, goal)?;
         let mut changes = trace::derive(self.ctx, &parent, leads, self.checks.transfer.as_ref())?;
         ticket::constrain(self.ctx, &mut changes, graph)?;
-        if self.ctx.records.is_some()
-            && (changes.len() != 1
-                || !matches!(changes[0].binding.as_deref(), Some(Binding::Record { .. })))
-        {
-            return Err("expected one failed comparison with a single differing example field and two matching fields".into());
+        if self.ctx.records.is_some() {
+            records::confirm(self.ctx.ticket, &changes, graph)?;
         }
         graph.repair_candidates(goal, &changes, Some(&parent))?;
         loop {
