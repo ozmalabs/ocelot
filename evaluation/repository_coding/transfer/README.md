@@ -840,3 +840,47 @@ result. To repeat the older-editor control in the
 add `--previous-editor` with the path to a trusted local
 `runners/coding/target/debug/ocelot-code` built at `8517b663`.
 Binary hashes and peak allocations are machine dependent.
+
+## Recheck the rollback test
+
+Run the [guided test](../../../docs/ocelot-rollback-test.md) with the SDK
+history and the same test environment. This applies only to trusted local
+code. The program runs three sets of checks on five implementations in
+disposable guests. It leaves the SDK working files unchanged.
+
+```bash
+out=$(mktemp -d)
+python -m evaluation.repository_coding.transfer.rollback --siblings .. \
+    --output "$out/rollback.json"
+```
+
+Compare [the recorded outcome](../../reports/ocelot_transfer_20261227/worked/rollback.json).
+The four deliberate errors are changes to in-memory copies of the
+parent module. The plan was written after inspecting the upstream test.
+
+To repeat the nine subject-only attempts and subsequent rank check,
+build the editor at `c10f2b9c` separately and set `OCELOT_PREVIOUS` to
+that local binary. Run the following in the current Ocelot checkout.
+
+```python
+import os
+from pathlib import Path
+from tempfile import mkdtemp
+from evaluation.repository_coding.transfer import rollback, updates, update_review
+
+out = Path(mkdtemp())
+editor = Path(os.environ["OCELOT_PREVIOUS"]).resolve(strict=True)
+span = {"ozma-sdk": (rollback.START, rollback.END, 9)}
+updates.collect(Path(".."), editor, out / "nine.json", span)
+report = update_review.review(Path(".."), out / "nine.json", span)
+print(out, report["totals"])
+```
+
+The [archived answers](../../reports/ocelot_transfer_20261227/worked/nine.json)
+pin the subject and parent identities. Run the two public-test conditions
+against the selected parent with the layout module followed by the changed
+test module, once with `--repair-records` and once without. Both use the
+same subject, `--repair`, `--python-root python`, `--trial-budget 2` and
+the later commit for `--tests-at`. The [saved controls](../../reports/ocelot_transfer_20261227/worked/nine-tests.json)
+include the test paths, commit IDs and both outcomes. Trial identifiers
+can differ across runs.

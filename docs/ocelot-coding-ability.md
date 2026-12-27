@@ -845,7 +845,9 @@ all 13 recent SDK subjects needed clarification.
 ### Add a Python regression test
 
 Use an explicit plan when the intended change is a test. A repair search
-still treats tests as read-only. Supply a module named `test_*.py`,
+still treats tests as read-only. For a fixture inside a sibling method
+see [transaction tests](#test-rollback-after-a-failed-write). For a
+class fixture, supply a module named `test_*.py`,
 `*_test.py` or `tests.py` with an existing `unittest.TestCase`, a
 `setUp(self)` method and a sibling test. For example, if `Orders.setUp`
 assigns `self.cart` and `total(self, items)` returns its item count, the
@@ -878,6 +880,36 @@ It builds a callable from a factory in a module the test already
 imports. Its callbacks check membership, look up a key or select a field
 from a helper's result. Positional callback arguments come from the
 class declaration.
+
+### Test rollback after a failed write
+
+Start from a sibling test that opens a store and writes one initial
+record inside a transaction. Give the editor the new inputs and the
+state you expect to survive. This [plan](../evaluation/repository_coding/transfer/rollback.json)
+also corrects a comment that suggested every refusal would happen
+before the first write. Try it on the SDK parent from the Ocelot root.
+
+```bash
+python -m scripts.ocelot_code --root ../ozma-sdk \
+    --revision acc67146540520db7cd6c455542395a512f127c0 \
+    --ticket 'Verify batch rollback after a sparse edit stores a leaf and exceeds its block limit' \
+    --plan evaluation/repository_coding/transfer/rollback.json --explain
+```
+
+To request only the test, remove the first string from `steps` in
+a copy of the plan. Discovery follows the import and checks the
+method signatures even if the implementation stays unchanged. Review
+the diff before running the test. This command previews the change.
+
+The `rollback` object names a sibling in `from`, extra arguments for
+the seed write in `seed`, and arguments for another write in `stage`.
+The editor reuses the first record's key and revision for the call
+named by `reject`. Supply remaining arguments in `args` and `kwargs`
+and optionally name a class dictionary in `using`. `raises` specifies
+an exception type and the exact message. Check the `pending` mapping
+at the point of failure and the original version after `reopen`.
+The [worked comparison](ocelot-rollback-test.md#results) covers
+optional SQLite checks, final verification and the supported setup.
 
 The planner checks fixture and method bindings and rejects conflicting
 test names. It cannot infer the correct expected values, guarantee that

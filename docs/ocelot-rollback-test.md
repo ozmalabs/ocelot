@@ -63,3 +63,65 @@ flowchart TD
   inputs. Record which changes each catches, including detection by
   older tests and any cases that never exercise a fault. No production
   fault is installed in a sibling checkout.
+
+## Results
+
+The [704-byte instruction](../evaluation/repository_coding/transfer/rollback.json)
+includes a comment correction. The test step alone takes 486 bytes
+after conversion from JSON and generates the same test. The prior
+editor at `c10f2b9c` declined the combined request. With the new
+editor the full plan added one test method and changed one line of
+prose. Repeating it required no further edits. The comparison applied
+both patches to temporary files, checked the resulting bytes, then
+compared Python syntax before and after removing the added method.
+
+The [recorded results](../evaluation/reports/ocelot_transfer_20261227/worked/rollback.json)
+hold the implementation constant across the three test conditions.
+The old suite has 14 methods. Adding either test brings the total to
+15. Each of the three suites passed on the original implementation.
+
+| Change in a temporary copy | Older tests detecting it | Generated test | Upstream test |
+| --- | ---: | --- | --- |
+| Charge one extra block up front | 0 | Detected | Detected |
+| Replace the new payload with zeros | 0 | Detected | Detected |
+| Clear the pending writes when the quota runs out | 0 | Detected | Detected |
+| Commit when the transaction raises | 2 | Detected | Detected |
+
+The generated test checks the identity of the exception so that an
+error during setup or the earlier write cannot satisfy the assertion.
+The old suite caught the last fault in both grouped writes and
+repeated-leaf rollback. The new observations add coverage of three
+other mistakes. These are selected fault cases inspired by the
+requirement. The experiment does not measure how often the editor
+finds naturally occurring problems.
+
+### What transfers
+
+The [ledger example](../tests/test_repository_rollback.py) uses different
+class, method and parameter names. It omits the database and final
+verification options. The generated test failed when a rejected debit
+committed a new version, when it erased a pending credit and when a
+different write raised the same error. The original balance check
+continued to pass. This example checks the mechanism on a second API
+we wrote during development.
+
+[Try the SDK plan](ocelot-coding-ability.md#test-rollback-after-a-failed-write)
+or [repeat the comparison](../evaluation/repository_coding/transfer/README.md#recheck-the-rollback-test).
+The [fixture reader](../runners/coding/src/operations/regression/rollback/fixture.rs)
+accepts a single seed assignment in a versioned transaction within
+a store context. It can borrow a nonempty parameter loop, a subtest
+and a temporary directory. The [API check](../runners/coding/src/operations/regression/rollback/api.rs)
+looks for direct imports, a class factory and opener, a context manager
+yielding a local writer, and compatible call parameters. Discovery reads
+the corresponding module even for a test-only request.
+
+The [renderer](../runners/coding/src/operations/regression/rollback.rs)
+expects one pending entry after the first staged write. The snapshot
+is a shallow copy. For small SQLite fixtures, `sqlite` names a connection,
+a table and an imported helper whose first result supplies a row key.
+It compares the newly added row's first column to that key, then
+compares the database dump after reopening to the original dump.
+`verify` optionally calls the store's own check with the initial version.
+This does not compare physical disk layouts. Review the fixture and
+the expected state. Dynamic imports, wrappers, mutable nested values
+and large stores may need a different test.

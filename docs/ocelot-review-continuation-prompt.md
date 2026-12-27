@@ -7,6 +7,17 @@ or the [earlier plan and evidence](ocelot-coding-transfer.md).
 
 ## Latest coding milestone
 
+All [nine further SDK subjects](ocelot-rollback-test.md) needed
+clarification. The one selected for guided work already passed all
+15 checks on its parent. The production change was a comment. A new
+[explicit test plan](ocelot-coding-ability.md#test-rollback-after-a-failed-write)
+can now reuse a sibling test's local setup. On this known task the
+generated test and the upstream test each detected all four injected
+faults. The earlier suite detected one. This task is closed for
+independent scoring.
+
+## Recovery from trusted examples
+
 For an [SDK example](ocelot-coding-ability.md#summarize-a-loop-on-a-frozen-record),
 Ocelot now recovers a 132-byte instruction from the subject, parent
 source and two explicit test files. It can add a count and a sum to
@@ -394,7 +405,7 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
    no new failures and an overall developer time saving. That last
    measure has no human observations yet.
 
-The latest reviewed tips are `79a23f6c` for OzmaOS, `0c106d4b` for the SDK,
+The latest reviewed tips are `79a23f6c` for OzmaOS, `5a5bf657` for the SDK,
 `c10d1d44` for Ozma, `ad76155c` for Studio and `bf25ddf6` for Ozagia.
 The Ozma working branch has local-only work and an edited lockfile.
 Use the fetched history for that repository. Nothing in the pilot
