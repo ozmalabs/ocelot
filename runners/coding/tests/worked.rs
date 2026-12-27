@@ -247,3 +247,89 @@ fn ask_when_the_new_word_only_matches_some_functions() {
     let all = apply("checks.py", source, &format!("{change} at 3 matches."));
     assert_eq!(all.matches("mode = 'cold'").count(), 3);
 }
+
+#[test]
+fn ask_before_using_an_ordered_prefix_in_other_statements() {
+    let requested = r#"Repeat line 1 from `send([app, "run", "now", target])` to `send([app, "run", "soon", target])`"#;
+    let source = r#"send([app, "run", "now", target])
+batch = [app, "run",
+         "now", *rest]
+other([app, "wait", "now", target])
+other([app, "run", key, "now"])
+other([app, "run", "fast", "now"])
+other([get(), "run", "now"])
+data = {"app": "run", "now": "now"}
+# [app, "run", "now"]
+"#;
+    let refusal = edit("run.py", source, requested);
+    assert!(refusal
+        .reason
+        .unwrap()
+        .contains("in matching lists at 2 matches"));
+    let scoped = format!("{requested} in matching lists at 2 matches.");
+    let result = apply("run.py", source, &scoped);
+    assert_eq!(result, source.replacen("\"now\"", "\"soon\"", 2));
+    assert_eq!(
+        apply(
+            "run.py",
+            &source.replacen("\"now\"", "\"soon\"", 1),
+            &scoped
+        ),
+        result
+    );
+    for suffix in [
+        "in matching lists",
+        "in matching lists at 3 matches",
+        "in matching lists at 1 matches",
+        "at 2 matches",
+    ] {
+        decline("run.py", source, &format!("{requested} {suffix}."));
+    }
+    decline(
+        "run.py",
+        &source.replace("batch = [app", "batch = [tmp"),
+        &scoped,
+    );
+    decline(
+        "run.py",
+        source,
+        &scoped.replace("\"soon\", target", "\"soon\", changed"),
+    );
+}
+
+#[test]
+fn require_literal_anchors_and_stable_positions_in_array_edits() {
+    let js = r#"const args = [tool.main, 'go', 'next'];
+run([tool.main, 'go', 'next', ...others]);
+run([...tool.main, 'go', 'next']);
+run([tool.main,, 'go', 'next']);
+run([tool.main, 'go', /* later */ 'next']);
+run([tool.other, 'go', 'next']);
+"#;
+    let change = "Repeat line 1 from `const args = [tool.main, 'go', 'next'];` to `const args = [tool.main, 'go', 'last'];` in matching lists at 2 matches.";
+    let result = apply("tools.js", js, change);
+    assert_eq!(result, js.replacen("'next'", "'last'", 2));
+    for anchor in [
+        "mode",
+        "...opts",
+        "getMode()",
+        "'g\\x6f'",
+        "'a', ...opts",
+        "/* note */ 'go'",
+    ] {
+        decline(
+            "tools.js",
+            &js.replace("'go'", anchor),
+            &change.replace("'go'", anchor),
+        );
+    }
+    let rust = r#"fn invoke() {
+    let args = [cmd, "go", "next"];
+    call([cmd, "go", "next", tail]);
+    call([cmd, "other", "next"]);
+}
+"#;
+    let change = r#"Repeat line 2 from `let args = [cmd, "go", "next"];` to `let args = [cmd, "go", "last"];` in matching lists at 2 matches."#;
+    let result = apply("cmd.rs", rust, change);
+    assert_eq!(result, rust.replacen("\"next\"", "\"last\"", 2));
+}

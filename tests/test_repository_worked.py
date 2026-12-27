@@ -144,3 +144,68 @@ def test_frozen_experiment_retains_scores_and_wrong_proposals(part):
         rows = [r for r in report["cases"] if {"all": True, "other": not r["test"], "tests": r["test"],
                                               "common": r["common"]}[group]]
         assert totals == {name: worked_grade.totals(rows, name) for name in worked_grade.METHODS}
+
+
+@pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build editor")
+def test_confirm_a_list_position_from_a_saved_question(tmp_path, capsys):
+    import subprocess
+
+    from scripts import ocelot_code as cli
+
+    source = """run([tool, 'mode', 'old'])
+args = [tool, 'mode', 'old', flag]
+other([tool, 'format', 'old'])
+"""
+    root = tmp_path / "project"
+    root.mkdir()
+    (root / "queue.py").write_text(source)
+    for args in [("init", "-q"), ("add", "queue.py"),
+                 ("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "setup")]:
+        subprocess.run(["git", *args], cwd=root, check=True)
+    before, after = tmp_path / "first", tmp_path / "next"
+    base = ["--root", str(root), "--file", "queue.py", "--json"]
+    example = "Repeat line 1 from `run([tool, 'mode', 'old'])` to `run([tool, 'mode', 'new'])`."
+    assert cli.main([*base, "--ticket", "Use the new mode.", "--instruction", "In queue.py",
+                     "--instruction", example, "--save-session", str(before)]) == 2
+    original = before.read_bytes()
+    first = json.loads(capsys.readouterr().out)
+    assert "in matching lists at 2 matches" in first["reason"] and not first["patch"]
+    answer = [*base, "--load-session", str(before), "--clarify", str(first["request_id"]), "--prepend"]
+    assert cli.main([*answer, "--instruction", "In matching lists at 3 matches."]) == 2
+    assert not json.loads(capsys.readouterr().out)["patch"]
+    assert cli.main([*answer, "--instruction", "In matching lists at 2 matches.", "--explain",
+                     "--save-session", str(after)]) == 0
+    text = capsys.readouterr()
+    assert "Match list item 3 from line 1 at lines 1, 2. 2 edits pending." in text.err
+    result = json.loads(text.out)
+    assert first["request_id"] == result["clarifies"] != result["request_id"]
+    assert result["instructions"] == f"In queue.py\n{example[:-1]} in matching lists at 2 matches."
+    assert result["revisions"][0]["updated"] == source.replace("'old'", "'new'", 2)
+    assert original == before.read_bytes() and after.is_file() and (root / "queue.py").read_text() == source
+
+
+@pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build editor")
+def test_only_compose_an_answer_with_one_unqualified_example():
+    source = ("def set_cold():\n    mode = 'Mixed'\n\ndef get_cold():\n    mode = 'Mixed'\n"
+              "\ndef set_warm():\n    mode = 'Mixed'\n")
+    files = {"modes.py": source}
+    example = "Repeat line 2 from `mode = 'Mixed'` to `mode = 'Cold'`."
+    prior = "In modes.py\n" + example
+
+    def submit(answer, plan=prior):
+        return coding.discover("Repeat the setting.", files, instructions=answer + "\n" + plan)
+
+    confirmed = submit("In functions matching Cold.")
+    assert confirmed["revisions"][0]["updated"] == source.replace("Mixed", "Cold", 2)
+    assert submit("At 3 matches.")["revisions"][0]["updated"] == source.replace("Mixed", "Cold")
+    assert submit("In functions matching Cold at 2 matches.")["patch"] == confirmed["patch"]
+    for answer, plan in [
+        ("In functions matching warm.", prior),
+        ("In functions matching Cold.", prior + "\n" + example),
+        ("In functions matching Cold.", prior[:-1] + " at 3 matches."),
+        ("In functions matching Cold.", "In matching file\n" + example),
+        ("In functions matching Cold and warm.", prior),
+        ("In functions matching Cold.", "In modes.py\n" + prior),
+    ]:
+        result = submit(answer, plan)
+        assert result["status"] == "needs_clarification" and not result["patch"]

@@ -434,6 +434,10 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     unit = "site" if rule["reads"] == "1" else "sites"
                     print(f"     Guard {rule['reads']} read {unit} for {rule['source']}.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeListPosition":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Match list item {rule['position']} from line {rule['line']} "
+                          f"at lines {rule['sites']}. {rule['pending']} edits pending.", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeWorkedLine":
                     rule = nodes[observation]["attrs"]
                     print(f"     Example on line {rule['line']} matches lines {rule['sites']}. "

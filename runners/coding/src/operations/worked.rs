@@ -3,6 +3,7 @@
 //! statement, and syntax inside a comment or string cannot be a match.
 mod records;
 mod scope;
+mod sequence;
 
 use crate::{
     evidence::Evidence,
@@ -296,9 +297,21 @@ pub(super) fn repeat(
     number: &str,
     before: &str,
     after: &str,
-    count: Option<usize>,
-    filter: Option<&str>,
+    options: &[&str],
 ) -> Result<Vec<Edit>> {
+    let (options, count) = match options {
+        [rest @ .., "at", n, "matches"] => (rest, Some(super::match_count(n)?)),
+        _ => (options, None),
+    };
+    let filter = match options {
+        ["in", "functions", "matching", word] => Some(*word),
+        [] | ["in", "matching", "lists"] => None,
+        _ => {
+            return Err(
+                "expected an optional function word or matching lists, then a match count".into(),
+            )
+        }
+    };
     let path = match src.language {
         Language::Python => "example.py",
         Language::JavaScript => "example.mjs",
@@ -352,6 +365,12 @@ pub(super) fn repeat(
         return Err(
             "expected a syntax change on a code line without comments or multiline literals".into(),
         );
+    }
+    if options == ["in", "matching", "lists"] {
+        let found = sequence::find(src, example, old, new, complete)
+            .ok_or("expected one changed string after a stable list prefix")?;
+        let count = count.ok_or_else(|| found.question())?;
+        return found.apply(graph, number, count);
     }
     let scope = scope::Scope::new(src, example, old, new, filter)?;
     let family = prefix(old, new);
@@ -414,6 +433,11 @@ pub(super) fn repeat(
         }
     }
     if sites.len() < 2 || (!complete && edits.len() == 1) {
+        if filter.is_none() && count.is_none() {
+            if let Some(found) = sequence::find(src, example, old, new, complete) {
+                return Err(found.question());
+            }
+        }
         return Err("no additional matching line to change".into());
     }
     if count.is_some_and(|n| n != sites.len()) {
