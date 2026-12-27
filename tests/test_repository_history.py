@@ -188,6 +188,7 @@ def test_sdk_plan_sizes_history_variations_and_partial_plans():
     assert report["inspected"] is True and report["selection_sha256"] == record_checks.SELECTION
     assert before["status"] == "needs_clarification" and before["added_bytes"] == 1053
     assert all(report[k] == row[k] == before[k] for k in ("id", "parent", "corpus_sha256", "files"))
+    assert report["ticket_bytes"] == 87 and report["ticket_sha256"] == row["ticket_sha256"]
     original = report["extraction"]["checks"]
     assert original["all_passed"] and original["preserved"] == 2
     for mode, plan in [("full", methods.PLAN), ("compact", methods.COMPACT)]:
@@ -209,6 +210,7 @@ def test_sdk_plan_sizes_history_variations_and_partial_plans():
     assert compact["instruction_sha256"] == methods.COMPACT_SHA
     assert full["instruction_bytes"] == before["instruction_bytes"] == 1148
     assert compact["instruction_bytes"] == 575 and full["patch_sha256"] == compact["patch_sha256"]
+    assert full["scheduled_bytes"] == 1148 and compact["scheduled_bytes"] == 592
     assert full["extra"] == compact["extra"] and full["verification"] == compact["verification"]
     assert compact["proof"]["CodeParallelIndex"]["index"] == compact["proof"]["CodeOrderedLookup"]["index"]
     assert compact["proof"]["CodeCallChoice"]["guard"] == "key"

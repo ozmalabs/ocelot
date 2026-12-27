@@ -111,7 +111,11 @@ The two complete plans used the same 11 tests. Count them once. The
 [shorter plan](../evaluation/repository_coding/transfer/sdk-history-compact.json)
 saves 573 instruction bytes by drawing on existing code. Both still
 specify where to split the method, what to do on each branch and how
-to write the new state. The instructor knew the target implementation.
+to write the new state. These counts use the serialized commands supplied
+by the instructor. Both include a separate 87-byte ticket. The editor
+adds `In matching file` and a newline to the short plan, bringing the
+scheduled instructions to 592 bytes. The longer plan already contains a
+scope, so its scheduled size is unchanged. The instructor knew the target implementation.
 Neither run estimates the probability of solving a fresh issue.
 
 ## Try the compact plan
