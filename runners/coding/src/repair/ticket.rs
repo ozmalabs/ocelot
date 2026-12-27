@@ -405,7 +405,7 @@ pub(super) fn preview(
             "provide a single live Python edit, distinguishing integer examples, or a trusted failing test".into(),
         );
     }
-    graph.repair_candidates(goal, &changes, None)?;
+    graph.repair_candidates(goal, &changes, None, None)?;
     let Action::Release(id, index) = graph.next_repair(goal)? else {
         return Err("the repair still needs an observation".into());
     };

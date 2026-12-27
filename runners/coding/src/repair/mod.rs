@@ -76,6 +76,8 @@ pub struct Probe<'a> {
     pub suite_sha256: &'a str,
     pub corpus_sha256: &'a str,
     pub revision: Option<&'a Revision>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub trace_revision: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub only: Option<&'a [String]>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -128,6 +130,7 @@ pub struct Outcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    RecordSteps(Vec<records::Step>),
     MeasuredRows(rows::Proof),
     WholeMatch {
         family: String,
@@ -253,6 +256,12 @@ impl Context<'_> {
         let original = self.files[path.as_str()];
         let source = Source::snapshot(path, original)?;
         let edits = match change.binding.as_deref() {
+            Some(Binding::RecordSteps(steps)) => records::edits(
+                self.records.as_ref().ok_or("missing record examples")?,
+                &source,
+                change,
+                steps,
+            )?,
             Some(Binding::WholeMatch { family, calls }) => {
                 patterns::edits(&source, change, family, calls)?
             }
@@ -316,8 +325,11 @@ impl Reading {
             }
             return Ok(());
         }
-        if probe.revision.is_some() && (!self.traces.is_empty() || !self.diagnostics.is_empty()) {
-            return Err("only the parent check may supply coverage or diagnostics".into());
+        if probe.revision.is_some()
+            && !probe.trace_revision
+            && (!self.traces.is_empty() || !self.diagnostics.is_empty())
+        {
+            return Err("coverage and diagnostics require a requested trace".into());
         }
         if let Some(inputs) = probe.questions {
             return questions::validate_predictions(inputs, self);
@@ -341,7 +353,7 @@ struct Experiment<'a, F> {
 
 impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
     fn measure(&mut self, phase: &'static str, revision: Option<&Revision>) -> Result<Reading> {
-        self.execute(phase, revision, None, None)
+        self.execute(phase, revision, None, None, false)
     }
 
     fn execute(
@@ -350,6 +362,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         revision: Option<&Revision>,
         only: Option<&[String]>,
         comparison: Option<&questions::Pool>,
+        trace_revision: bool,
     ) -> Result<Reading> {
         if revision.is_some() {
             if self.trial >= self.checks.budget {
@@ -361,7 +374,17 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         let pair_sources = comparison
             .map(|pool| &pool.sources)
             .filter(|s| !s.is_empty());
-        let selection = if let Some(sources) = pair_sources {
+        let selection = if trace_revision {
+            if phase != "candidate"
+                || only.is_some()
+                || comparison.is_some()
+                || revision.is_none()
+                || self.ctx.records.is_none()
+            {
+                return Err("tracing a revision requires a complete record candidate".into());
+            }
+            serde_json::to_string(&("trace_revision", true))
+        } else if let Some(sources) = pair_sources {
             serde_json::to_string(&(only, questions, sources))
         } else {
             serde_json::to_string(&(only, questions))
@@ -383,12 +406,18 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             suite_sha256: &self.checks.suite_sha256,
             corpus_sha256: self.ctx.corpus,
             revision,
+            trace_revision,
             only,
             questions,
             pair_sources,
         };
         let reading = (self.observe)(&probe)?;
         reading.validate(&probe)?;
+        if trace_revision {
+            // Only single-line record edits can request this. Every line
+            // still has the same source coordinate in the pinned parent.
+            trace::validate(self.ctx, &reading)?;
+        }
         Ok(reading)
     }
 
@@ -415,7 +444,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         if self.ctx.records.is_some() {
             records::confirm(self.ctx.ticket, &changes, graph)?;
         }
-        graph.repair_candidates(goal, &changes, Some(&parent))?;
+        graph.repair_candidates(goal, &changes, Some(&parent), None)?;
         loop {
             let action = graph.next_repair(goal)?;
             let (candidate, index, phase) = match action {
@@ -434,13 +463,22 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             let screened =
                 phase == "candidate" && screen.active() && self.checks.budget - self.trial >= 3;
             if screened {
-                let reading =
-                    self.execute("screen", Some(&revision), Some(screen.methods()), None)?;
+                let reading = self.execute(
+                    "screen",
+                    Some(&revision),
+                    Some(screen.methods()),
+                    None,
+                    false,
+                )?;
                 if !screen.observe(graph, candidate, &reading)? {
                     continue;
                 }
             }
-            let reading = self.measure(phase, Some(&revision))?;
+            let trace_next = phase == "candidate"
+                && self.checks.budget - self.trial >= 3
+                && matches!(changes[index].binding.as_deref(), Some(Binding::RecordSteps(steps))
+                    if steps.len() < records::LIMIT);
+            let reading = self.execute(phase, Some(&revision), None, None, trace_next)?;
             let comparison = if reading.invalid.is_some() {
                 None
             } else {
@@ -457,6 +495,27 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                 })?)
             };
             graph.repair_observation(candidate, phase, &reading, comparison.as_ref())?;
+            if phase == "candidate"
+                && self.ctx.records.is_some()
+                && graph.advances(goal, candidate)?
+            {
+                if !trace_next {
+                    return Err(if self.checks.budget - self.trial < 2 {
+                        "partial record repair withheld. Allow two further trials for a complete candidate and confirmation".into()
+                    } else {
+                        "partial record repair withheld after four different comparisons".into()
+                    });
+                }
+                let mut next = trace::derive(self.ctx, &reading, leads, self.checks)?;
+                ticket::constrain(self.ctx, &mut next, graph)?;
+                records::confirm(self.ctx.ticket, &next, graph)?;
+                let [step] = next.as_mut_slice() else {
+                    return Err("expected one next record comparison".into());
+                };
+                records::extend(&changes[index], step)?;
+                graph.repair_candidates(goal, &next, Some(&reading), Some(candidate))?;
+                changes.extend(next);
+            }
             if screened && reading.invalid.is_none() {
                 screen.refine(graph, goal, candidate, &reading)?;
             }

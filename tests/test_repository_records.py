@@ -343,3 +343,131 @@ def test_crlf_and_full_file_scope_survive_a_coordinated_repair(tmp_path):
         result = coding.repair("In audit(), use counts\n" + RULE, files, checks=checks)
     assert result["status"] == "proposed", result["reason"]
     assert "\n" not in result["revisions"][0]["updated"].replace("\r\n", "")
+
+
+REGISTER = """def check(ok, text):
+    if not ok:
+        raise ValueError(text)
+
+def unpack(packet, stop):
+    box = packet.get('box', {})
+    check(set(box.get('marks')) == {'lime', 'teal'}, 'marks')
+    check(box.get('total') == 6, 'size')
+    check(box.get('style') == 'tall', 'style')
+    if stop == 1:
+        return 'box'
+    tag = packet.get('tag', {})
+    check(tag == {'sku_key': 6, 'left': 'no', 'label': 'A', 'first': False}, 'label')
+    if stop == 2:
+        return 'tag'
+    check(packet.get('labels') == {'steps': ['aa', 'zz'], 'rows': 9}, 'order')
+    return 'labels'
+"""
+REGISTER_CASES = """import unittest
+from boxes import unpack
+
+
+def packet():
+    return {
+        'box': {'marks': ['teal', 'aqua', 'lime'], 'total': 6, 'style': 'tall'},
+        'tag': {'sku_name': 'fizzy', 'left': 'no', 'label': 'A', 'first': False},
+        'labels': {'steps': ['aa', 'mm', 'zz'], 'rows': 9},
+    }
+
+
+class Labels(unittest.TestCase):
+    def test_box(self):
+        self.assertEqual(unpack(packet(), 1), 'box')
+
+    def test_tag(self):
+        self.assertEqual(unpack(packet(), 2), 'tag')
+
+    def test_complete(self):
+        self.assertEqual(unpack(packet(), 3), 'labels')
+
+    def test_order(self):
+        data = packet()
+        data['labels']['steps'].reverse()
+        with self.assertRaisesRegex(ValueError, 'order'):
+            unpack(data, 3)
+
+    def test_control(self):
+        data = packet()
+        data['box']['marks'] = ['aqua']
+        with self.assertRaisesRegex(ValueError, 'marks'):
+            unpack(data, 3)
+"""
+
+
+@native
+@guest
+@pytest.mark.parametrize("observer", [suite_checks, pytest_checks])
+def test_record_changes_follow_new_traces_on_each_overlay(tmp_path, observer, capsys):
+    text = REGISTER.replace("\n", "\r\n")
+    files = {"boxes.py": text}
+    tests = tmp_path / "test_parcels.py"
+    tests.write_text(REGISTER_CASES)
+    with observer(files, [tests], records=True) as checks:
+        calls = []
+        original = checks.observe
+
+        def remember(probe, revision):
+            calls.append((probe["phase"], probe.get("trace_revision", False)))
+            return original(probe, revision)
+
+        checks.observe = remember
+        result = coding.repair("Accept updated parcels", files, checks=checks, budget=4)
+        assert calls == [("parent", False), ("candidate", True), ("candidate", True),
+                         ("candidate", False), ("confirmation", False)]
+        revision, = result["revisions"]
+        expected = (text.replace("'lime', 'teal'", "'lime', 'teal', 'aqua'")
+                    .replace("'sku_key': 6", "'sku_name': 'fizzy'").replace("'aa', 'zz'", "'aa', 'mm', 'zz'"))
+        assert revision["updated"] == expected and result["public_checks"] == "improved_twice"
+        cli.explain(result["native_graph"])
+        seen = capsys.readouterr().err
+        assert "Step 1 would add a set member in box.marks" in seen
+        assert "Step 2 would replace a field and its value in tag.sku_key -> sku_name" in seen
+        assert "Step 3 would insert a list item in labels.steps" in seen
+        assert seen.count("candidate incomplete") == 2 and "confirmation improved" in seen
+        assert (checks.root / "boxes.py").read_bytes() == text.encode()
+
+
+@native
+@guest
+@pytest.mark.parametrize("variation,limit", [("contradiction", 1), ("lost_fix", 2), ("budget", 2)])
+def test_partial_record_changes_never_escape_even_when_more_checks_pass(tmp_path, variation, limit):
+    cases = REGISTER_CASES
+    if variation == "contradiction":
+        cases += """
+def alternate():
+    return {'tag': {'sku_name': 'other', 'left': 'no', 'label': 'A', 'first': False}}
+"""
+    if variation == "lost_fix":
+        cases += """
+    def test_expect_old_tag_failure(self):
+        with self.assertRaisesRegex(ValueError, 'label'):
+            unpack(packet(), 2)
+"""
+    tests = tmp_path / "test_parcels.py"
+    tests.write_text(cases)
+    files = {"boxes.py": REGISTER}
+    with suite_checks(files, [tests], records=True) as checks:
+        result = coding.repair("Update parcels", files, checks=checks, budget=3 if variation == "budget" else 9)
+    assert result["status"] == "needs_clarification" and result["trials"] == limit
+    assert not result["revisions"] and not result["patch"]
+    receipts = [n["attrs"] for n in result["native_graph"]["nodes"] if n["type"] == "CodeRepairObservation"]
+    assert int(receipts[-1]["passed"]) > int(receipts[0]["passed"])
+    assert not any(n["type"] == "CodeProposal" for n in result["native_graph"]["nodes"])
+
+
+@guest
+@pytest.mark.parametrize("records,probe", [
+    (False, {}), (True, {"only": ["a"]}), (True, {"questions": []}),
+    (True, {"phase": "confirmation"}), (True, {"trace_revision": "yes"}),
+])
+def test_revision_traces_require_explicit_records_and_the_whole_candidate(tmp_path, records, probe):
+    tests = tmp_path / "test_parcels.py"
+    tests.write_text(REGISTER_CASES)
+    with suite_checks({"boxes.py": REGISTER}, [tests], records=records) as checks:
+        with pytest.raises(ValueError, match="complete record candidate"):
+            checks.observe({"trace_revision": True, "phase": "candidate", **probe}, {})

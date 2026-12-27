@@ -2,6 +2,7 @@
 //! report fields. No runtime locals, exception text or executable test terms
 //! become replacement code.
 mod linked;
+mod structured;
 
 use super::{trace::Site, Binding, Change, Context, Reading, Result};
 use crate::{
@@ -14,6 +15,8 @@ use tree_sitter::Node;
 
 pub(crate) use linked::Link;
 pub(super) use linked::{confirm, validate};
+pub(crate) use structured::Step;
+pub(super) use structured::{edits, extend, LIMIT};
 
 #[derive(Debug, Eq, PartialEq)]
 enum Atom {
@@ -34,6 +37,7 @@ struct Example {
 pub(super) struct Catalog {
     pub digest: String,
     examples: Vec<Example>,
+    fixtures: structured::Fixtures,
 }
 
 fn quoted<'a>(src: &Source<'a>, node: Node<'_>) -> Option<&'a str> {
@@ -261,9 +265,11 @@ impl Catalog {
         }
         let (_, digest) = discovery::index(files)?;
         let mut examples = Vec::new();
+        let mut fixtures = structured::Fixtures::default();
         for file in files {
             let src = Source::snapshot(&file.path, &file.text)?;
             for record in nodes(src.root(), "dictionary") {
+                fixtures.insert(&file.path, &src, record)?;
                 if let Some(values) = literal_record(&src, record) {
                     if examples.len() >= 512 {
                         return Err("supply at most 512 literal example records".into());
@@ -278,7 +284,11 @@ impl Catalog {
                 }
             }
         }
-        Ok(Self { digest, examples })
+        Ok(Self {
+            digest,
+            examples,
+            fixtures,
+        })
     }
 
     /// Require agreement on every other literal field that this receiver
@@ -332,6 +342,7 @@ impl Catalog {
                 }
             }
         }
+        structured::enumerate(self, path, src, reading, sites, out);
         for statement in nodes(src.root(), "if_statement") {
             let Some((condition, rejection)) = guard(src, statement) else {
                 continue;

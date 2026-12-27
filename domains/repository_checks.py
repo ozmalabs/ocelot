@@ -275,6 +275,14 @@ class SuiteChecks(SnapshotChecks):
                             json.dumps(self.modules).encode(), corpus_id(added).encode()])
         super().__init__(sources, suite, (), python_root=python_root)
 
+    def observe(self, probe, revision):
+        if "trace_revision" not in probe:
+            return super().observe(probe, revision)
+        if (probe["trace_revision"] is not True or self.records is None or revision is None
+                or probe.get("phase") != "candidate" or "only" in probe or "questions" in probe):
+            raise ValueError("tracing a revision requires a complete record candidate")
+        return self.measure(revision, trace=True)
+
     def run(self, revision):
         return self.measure(revision, trace=revision is None)
 

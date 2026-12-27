@@ -22,6 +22,9 @@ first result. The full test files put every target in the first ten
 leads. After inspection two new operations reproduced the Ozagia
 changes to a terminal header and four identifier checks. See
 [the scope and evidence](#repair-more-than-one-executed-statement).
+With explicit access to trusted records Ocelot can also
+[follow failures from one comparison to the next](#follow-a-sequence-of-failed-comparisons).
+On one inspected OzmaOS validator all three edits were necessary.
 
 For a change that adds a method, try the [SDK history
 example](ocelot-method-extraction.md#try-the-compact-plan). The editor
@@ -997,6 +1000,30 @@ both candidate runs.
   should vary by identity and be a positive integer. Review the
   proposed relationship before answering. The [worked clarification](ocelot-linked-fields.md#repeat-the-example)
   uses one 54-byte answer to bind two inputs to six destinations.
+
+### Follow a sequence of failed comparisons
+
+Some readers stop at the first mismatch. With `--repair-records` the
+editor can now trace a partially successful candidate to find the next
+comparison. [Try the three-step OzmaOS example](ocelot-other-files.md#try-the-three-comparisons).
+
+* Put the literal records under unique dictionary keys in one test
+  fixture builder. Each step must identify a single equality tested
+  by a local function of the form `if not ok: raise ValueError(message)`.
+  At least one failing stack must connect the caller and the raise.
+  Every remaining failing test must reach the edited line and the raise.
+* A set can gain one missing member if two other fields agree. An
+  ordered list inside a compared dictionary can gain one member if
+  the other fields agree and old items retain their order. A record
+  can change one scalar field to a new name and string value if the
+  names share a prefix before the underscore and three other fields
+  agree. Only simple literal values qualify.
+* A partial result is useful only when the remaining failures are a
+  strict subset of the previous failures. The editor can extend the
+  patch at up to four different comparisons in one production function.
+  Every trial runs the full suite. Budget for one trial per edit plus
+  an independent confirmation of the final version. A budget of four
+  sufficed for the worked example.
 
 ### Extract a method and share a write path
 

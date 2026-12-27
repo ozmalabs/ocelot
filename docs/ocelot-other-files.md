@@ -175,3 +175,112 @@ Read the explanation on standard error. The first run should name
 the reported lengths. The second should name all four callers and
 identify the one outside the failing trace. The commands leave the
 sibling working tree alone.
+
+## When one failure masks another
+
+In the inspected OzmaOS task `ccbbaa62` the first failing comparison
+stops the report reader before it checks the rest of the data.
+In an offline diagnostic we applied the three historical changes
+in source order. The number of failing checks fell from 12 to 11
+to 1 to 0. Each intermediate report put a different check at the
+top of the stack. This diagnostic used the historical answer.
+
+[ITER](https://arxiv.org/abs/2304.12015) repeats fault localization
+on partial patches. [SiblingRepair](https://arxiv.org/abs/2605.06209)
+looks for related sites when several code locations need similar
+changes. The latter idea fits the earlier pattern example. Here
+the three comparisons use different syntax and each new failure
+provides direct evidence. Try repeated localization with the same
+trusted suite. Keep syntax and behavioral checks separate, as in
+[MultiFixer](https://arxiv.org/abs/2607.26591). The papers use
+learned models. These are design ideas for the native editor.
+
+### Plan for the report reader
+
+```mermaid
+flowchart TD
+    A[Freeze current editor and limits] --> B[Read agreed literal values in trusted records]
+    B --> C[Bind a single failed comparison]
+    C --> D[Run the whole suite on the cumulative patch]
+    D --> E{Every prior pass preserved and a new pass gained?}
+    E -->|No| F[Withhold the patch]
+    E -->|Yes| G{Any checks still failing?}
+    G -->|Yes| H[Find a new comparison from the latest trace]
+    H --> C
+    G -->|No| I[Run the full suite again before release]
+    I --> J[Verify after restart with independent input variations]
+```
+
+* Freeze the starting editor at `97e91818`. Use the original
+  [eight cases](../evaluation/reports/ocelot_transfer_20261227/other-files/selection.json),
+  subjects, 32-trial limit and explicit `--repair-records` condition.
+  Pass no patch text or additional guidance. Compare the complete
+  record-mode run with the sealed results. The sample is now open.
+* Limit the new operation to comparisons of literal collections or
+  records in a checked Python function. Require a real rejection,
+  a unique counterpart and unchanged surrounding agreements. Never
+  copy an executable term or weaken the comparison itself.
+* Keep a cumulative diff against the original parent. Require strict
+  progress on the same named inventory, a different supported site in
+  the same function, and at most four edits. Count every observation
+  after the parent. Never expose a partial result as a proposal.
+* Require exact production bytes on the selected task, fresh review
+  after a restart and negative controls for incomplete patches.
+  Test renamed shapes, conflicting records, regressions after a
+  partial gain, missing evidence and insufficient budget.
+
+### Results of repeated localization
+
+On the [record-mode rerun](../evaluation/reports/ocelot_transfer_20261227/other-files/steps.json)
+one of eight inspected tasks yielded a patch. The other seven still
+asked for clarification with zero trials. For `ccbbaa62` the editor
+used the original subject, 248 files from the parent, an import root
+and one trusted file containing 13 tests. The reference edits from
+the initial diagnostic stayed outside the request.
+
+| Version tested | Failing call used to derive this edit | Change | Passed | Failed |
+| --- | --- | --- | ---: | ---: |
+| Parent | | | 1 | 12 |
+| First edit | 33 | Add a missing set member | 2 | 11 |
+| First two | 48 | Replace one field name and value | 12 | 1 |
+| All three | 225 | Add the same member in list order | 13 | 0 |
+| Confirmation | | Same production bytes | 13 | 0 |
+
+The failing calls all led to the same local exception on line 14.
+The graph tracks the caller and the comparison reached by each new
+trace. The editor preserves line numbers, so it can locate the next
+edit on the original text. It releases one diff. Across all eight
+subsets only the complete edit passed. We reconstructed the three
+intermediate or final files from the diff and verified their hashes
+and pass counts against the recorded observations.
+
+The four-trial proposal matched the historical production file and
+verified after restart. The nine additional variations passed, with
+eight fixes and one preserved pass. The tests include a reordered set,
+a reordered list, both field names together and two different targets.
+They all exercise a report reader on synthetic inputs. They establish
+nothing about running the product on Windows. Under a three-trial
+budget, the editor observed two partial improvements and withheld
+the patch. The [replay](../evaluation/repository_coding/transfer/README.md#recheck-a-sequence-of-record-edits)
+uses both the short and original budgets.
+
+### Try the three comparisons
+
+Review the local history and tests before execution. The parent
+validator and selected test are flat Python modules in `scripts`.
+Use [the file observer](ocelot-coding-ability.md#run-the-tests-in-supplied-files).
+The following command reproduced the patch with four trials.
+
+```bash
+change=ccbbaa62
+python scripts/ocelot_code.py --root ../ozmaos \
+  --revision "$(git -C ../ozmaos rev-parse "$change^")" \
+  --ticket "$(git -C ../ozmaos log -1 --format=%s "$change")" \
+  --repair --python-root scripts --tests-at "$change" \
+  --repair-suite scripts/test_validate_windows_native_report.py \
+  --repair-records --trial-budget 4 --explain --json
+```
+
+Inspect the three steps and two incomplete observations on standard
+error. On standard output check the production diff and the
+`improved_twice` result. No working tree changes are needed.

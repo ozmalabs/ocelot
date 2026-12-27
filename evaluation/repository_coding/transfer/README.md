@@ -640,3 +640,24 @@ the CLI with the complete named test file and verifies the saved
 proposal after a restart. It then adds tests outside the search and
 checks two wrong alignments and four missing substitutions. Compare
 the [recorded observations](../../reports/ocelot_transfer_20261227/other-files/boundaries.json).
+
+### Recheck a sequence of record edits
+
+Use the same setup with local OzmaOS and Ozagia histories. Keep the
+sealed `grade.json` next to the selection.
+
+```bash
+out=$(mktemp -d)
+python -m evaluation.repository_coding.transfer.step_checks \
+  --siblings .. \
+  --selection evaluation/reports/ocelot_transfer_20261227/other-files/selection.json \
+  --output "$out/steps.json"
+```
+
+The [driver](step_checks.py) checks all eight subjects in record
+mode. For the selected OzmaOS task it also tries an insufficient
+budget, verifies after a restart, adds nine cases and checks all
+eight subsets of the three changed lines. Compare [the development
+results](../../reports/ocelot_transfer_20261227/other-files/steps.json).
+The record-only rerun and [two ordinary repairs](#recheck-scoped-edits)
+use different inputs. Keep the first attempts separate.
