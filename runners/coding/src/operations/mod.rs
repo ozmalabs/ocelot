@@ -30,6 +30,7 @@ mod rust;
 mod tail;
 mod transition;
 mod view;
+mod worked;
 use crate::{
     evidence::Evidence,
     source::{Edit, Language, Result, Source},
@@ -92,6 +93,18 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["repeat", "line", number, "from", before, "to", after, rest @ ..] => {
+            let count = match rest {
+                [] => None,
+                ["at", n, "matches"] => Some(match_count(n)?),
+                _ => {
+                    return Err(
+                        "use Repeat line N from ... to ... with an optional match count".into(),
+                    )
+                }
+            };
+            worked::repeat(src, graph, number, before, after, count)
+        }
         ["bound", original, "as", variant, "in", class, "using", raw] => {
             bounded::add(src, graph, class, original, variant, raw)
         }

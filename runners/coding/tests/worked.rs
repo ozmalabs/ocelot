@@ -1,0 +1,188 @@
+use ocelot_code::{propose, Proposal, Request, Snapshot};
+
+fn edit(file: &str, code: &str, instruction: &str) -> Proposal {
+    propose(&Request {
+        instructions: instruction.into(),
+        sources: vec![Snapshot {
+            path: file.into(),
+            text: code.into(),
+        }],
+    })
+}
+
+fn apply(file: &str, code: &str, instruction: &str) -> String {
+    let first = edit(file, code, instruction);
+    assert_eq!(first.status, "proposed", "{:?}", first.reason);
+    assert_eq!(first.revisions.len(), 1);
+    let revised = first.revisions[0].updated.as_ref().unwrap();
+    let repeated = edit(file, revised, instruction);
+    assert_eq!(
+        repeated.status, "already_satisfied",
+        "{:?}",
+        repeated.reason
+    );
+    assert!(repeated.patch.is_empty());
+    revised.clone()
+}
+
+fn decline(file: &str, code: &str, instruction: &str) {
+    let answer = edit(file, code, instruction);
+    assert_eq!(answer.status, "needs_clarification", "{}", answer.patch);
+    assert!(answer.revisions.is_empty() && answer.patch.is_empty());
+}
+
+#[test]
+fn distinct_arguments_keep_their_binding_and_their_indent() {
+    let source =
+        "def send(a, b):\n    notify(a, a)\n    if b:\n        notify(b, b)\n    notify(a, b)\n";
+    let rule = "Repeat line 2 from `notify(a, a)` to `notify(a, a, echo=True)` at 2 matches.";
+    for nl in ["\n", "\r\n"] {
+        let source = source.replace('\n', nl);
+        let result = apply("jobs.py", &source, rule);
+        assert_eq!(
+            result,
+            source
+                .replace("a, a)", "a, a, echo=True)")
+                .replace("b, b)", "b, b, echo=True)")
+        );
+        assert_eq!(
+            apply(
+                "jobs.py",
+                &source.replacen("a, a)", "a, a, echo=True)", 1),
+                rule
+            ),
+            result
+        );
+        decline("jobs.py", &source, &rule.replace("at 2", "at 3"));
+    }
+}
+
+#[test]
+fn ignores_literal_text_and_different_receivers() {
+    let source = r#"bus.post(first);
+const text = 'bus.post(first);';
+// bus.post(first);
+other.post(first);
+bus.post(second);
+bus.post(late); // requires separate review
+"#;
+    let rule = "Repeat line 1 from `bus.post(first);` to `bus.emit(first);`.";
+    let result = apply("bus.mjs", source, rule);
+    assert_eq!(
+        result,
+        source
+            .replacen("bus.post(", "bus.emit(", 1)
+            .replace("bus.post(second)", "bus.emit(second)")
+    );
+    let python = "put('ñ')\nwords = '''\nput('ñ')\n'''\nput('ñ')\n";
+    let change = "Repeat line 1 from `put('ñ')` to `put('π')`.";
+    assert_eq!(
+        apply("accent.py", python, change),
+        "put('π')\nwords = '''\nput('ñ')\n'''\nput('π')\n"
+    );
+    decline("accent.py", python, &change.replace("line 1", "line 3"));
+}
+
+#[test]
+fn qualified_prefix_only_crosses_complete_word_boundaries() {
+    let code="fn dispatch(op: Task) {\n    match op {\n        Task::AudioPlay => {},\n        Task::AudioStop => {},\n        Task::AudiobookPlay => {},\n        Task::VideoStop => {},\n    }\n}\n";
+    let rule = "Repeat line 3 from `Task::AudioPlay => {},` to `Task::LocalAudioPlay => {},`.";
+    assert_eq!(
+        apply("device.rs", code, rule),
+        code.replace("::AudioP", "::LocalAudioP")
+            .replace("::AudioS", "::LocalAudioS")
+    );
+}
+
+#[test]
+fn left_operand_of_a_continuation_can_disambiguate_a_duplicate() {
+    let code = "def ready(row):\n    if (row.active and row.open\n        and row.flag in (1, 2)):\n        return True\n    if (row.open\n        and row.flag in (1, 2)):\n        return False\n";
+    let rule = "Repeat line 3 from `and row.flag in (1, 2)):` to `and row.flag == 1):`.";
+    decline("queue.py", code, rule);
+}
+
+const RECORDS: &str = r#"def changed(headers, west, east):
+    saved = headers.get("west_order_id")
+    if (type(headers.get("west_count")) is not int
+        or headers.get("west_count") != 1
+        or west.get("order_id") != saved
+        or type(west.get("count")) is not int
+        or west.get("count") != 1
+        or type(east.get("count")) is not int
+        or east.get("count") != 1
+    ):
+        raise ValueError("inconsistent")
+"#;
+const MOVE: &str = r#"Repeat line 4 from `or headers.get("west_count") != 1` to `or headers.get("west_count") != 124`."#;
+#[test]
+fn infer_a_peer_from_its_own_identity_and_type_checks() {
+    let output = apply("parcel.py", RECORDS, MOVE);
+    assert_eq!(output, RECORDS.replacen("!= 1", "!= 124", 2));
+    let guarded = RECORDS.replace(
+        "west_order_id\")",
+        "west_order_id\") if isinstance(headers, dict) else None",
+    );
+    assert_eq!(
+        apply("parcel.py", &guarded, MOVE),
+        guarded.replacen("!= 1", "!= 124", 2)
+    );
+}
+
+#[test]
+fn no_join_when_the_witness_is_missing_ambiguous_or_inconsistent() {
+    for (from, to) in [
+        ("west_order_id", "other_order_id"),
+        ("west_order_id", "west_other_id"),
+        (
+            "or west.get(\"order_id\") != saved",
+            "or west.get(\"order_id\") != something",
+        ),
+        (
+            "type(west.get(\"count\")) is not int",
+            "type(west.get(\"count\")) is not str",
+        ),
+        ("west.get(\"count\") != 1", "west.get(\"count\") != 3"),
+        (
+            "or type(east",
+            "or east.get(\"order_id\") != saved\n        or type(east",
+        ),
+        (
+            "or type(east",
+            "or west.get(\"count\") != 1\n        or type(east",
+        ),
+        ("saved = headers.get", "saved = headers.copy().get"),
+        ("saved = headers.get", "saved = unused = headers.get"),
+        ("headers, west", "headers, type, west"),
+    ] {
+        let damaged = RECORDS.replace(from, to);
+        assert_ne!(damaged, RECORDS);
+        decline("parcel.py", &damaged, MOVE);
+    }
+    for write in ["headers = {}", "saved = 0"] {
+        let changed = RECORDS.replace("    if (", &format!("    {write}\n    if ("));
+        decline("parcel.py", &changed, &MOVE.replace("line 4", "line 5"));
+    }
+}
+
+#[test]
+fn stale_invalid_or_unreplicated_requests_do_not_edit_the_example_in_isolation() {
+    let rule = "Repeat line 1 from `emit(x)` to `sink(x)`.";
+    for source in [
+        "emit(x)\n",
+        "emit(x)\nsink(x)\n",
+        "emit(y)\nemit(x)\n",
+        "emit(x)\n# emit(x)\n",
+    ] {
+        decline("code.py", source, rule);
+    }
+    for plan in [
+        rule.replace("1", "0"),
+        rule.replace("1", "19"),
+        rule.replace("sink(x)", "sink("),
+        rule.replace("sink(x)", "emit( x )"),
+        rule.replace("sink(x)", "sink(x) # hi"),
+    ] {
+        decline("code.py", "emit(x)\nemit(x)\n", &plan);
+    }
+    decline("code.py", &"emit(x)\n".repeat(65), rule);
+}
