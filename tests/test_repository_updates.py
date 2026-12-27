@@ -195,3 +195,30 @@ def test_same_supervised_inputs_led_to_two_checked_single_file_proposals():
         "recapture_on_move": dict(checks["proposal"], restored=False),
         "keep_detached": dict(checks["proposal"], detached=False),
     }
+
+
+def test_whole_module_costs_and_saved_verification_match_the_prior_sdk_change():
+    data = json.loads((REPORTS / "modules.json").read_bytes())
+    earlier = json.loads((REPORTS / "update-after.json").read_bytes())["results"]["ozma-sdk"]
+    checked = json.loads((REPORTS / "update-checks.json").read_bytes())["results"]["ozma-sdk"]
+    assert data["schema"] == "ocelot.transfer.modules.v1"
+    for key in ("corpus_sha256", "ticket_sha256", "budget", "files", "parent", "revision"):
+        assert data[key] == earlier[key]
+    assert data["cost"]["named_sha256"] == checked["checks"]["suite_sha256"]
+    assert data["cost"]["named_sha256"] != data["cost"]["modules_sha256"]
+    assert len(data["supplied"]) == 3 and data["methods"] == checked["checks"]["methods"] == 22
+    samples = data["cost"]["samples"]
+    assert all(len(group) == 3 for group in samples.values())
+    assert all(row["status"] == "SIGXCPU" for row in samples["named_trace"])
+    assert all(row["traced"] == 22 for row in samples["modules_trace"])
+    for label in ("named", "modules", "modules_trace"):
+        assert all(row["status"] == "complete" for row in samples[label])
+    result = data["result"]
+    assert result["patch_sha256"] == earlier["patch_sha256"]
+    assert result["production_matches"] and result["production_sha256"] == checked["production_sha256"]
+    assert result["trials"] == 3 and result["public_checks"] == "improved_twice"
+    assert [int(row["passed"]) for row in result["runs"]] == [21, 22, 21, 22]
+    assert all(int(row["passed"]) + int(row["failed"]) == 22 for row in result["runs"])
+    review = result["verification"]
+    assert review["fixed"] == earlier["checked"][:1] and review["preserved"] == 21
+    assert review["unseen"] == 0 and not review["regressed"]
