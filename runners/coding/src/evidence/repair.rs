@@ -132,6 +132,26 @@ impl Evidence {
                 self.link(alternative, "extends_repair", prior)?;
             }
             match change.binding.as_deref() {
+                Some(Binding::Access(proof)) => {
+                    let declaration = self.node(
+                        "CodeCollectionAccessor",
+                        &[
+                            ("class", &proof.class),
+                            ("path", &proof.path),
+                            ("line", &proof.declaration.to_string()),
+                            ("example", &proof.example.to_string()),
+                            ("call", &change.replacement),
+                        ],
+                    );
+                    self.link(alternative, "reads_collection", declaration)?;
+                    for line in &proof.lines {
+                        let consumer = self.node(
+                            "CodeCollectionConsumer",
+                            &[("path", &change.path), ("line", &line.to_string())],
+                        );
+                        self.link(declaration, "iterated_by", consumer)?;
+                    }
+                }
                 Some(Binding::Summary(proof)) => {
                     let pair = &proof.pair;
                     let example = self.node(

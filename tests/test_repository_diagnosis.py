@@ -101,3 +101,88 @@ def present(default, **settings):
 """)
     updated = solution(result, capsys, "consume_forwarded_option", "evaluate the default only when absent")
     assert updated == source.replace("default()", "settings.pop('title') if 'title' in settings else default()")
+
+
+DECLARATION = """\
+class Basket:
+    def get_items(self, order):
+        choices = self.items
+        if order.bonus:
+            choices = choices + ['gift']
+        return choices
+
+    def display(self, order):
+        for item in self.get_items(order):
+            print(item)
+"""
+
+CONSUMER = """\
+def list_items(order, flag):
+    result = []
+    if flag:
+        for item in order.basket.items:
+            result.append(item.upper())
+        return result
+    for item in order.basket.items:
+        result.append(item)
+    return result
+
+def other(order):
+    for item in order.basket.items:
+        yield item
+"""
+
+ORDERS = """\
+import unittest
+from types import SimpleNamespace
+from model import Basket
+from ui import list_items
+
+class Orders(unittest.TestCase):
+    def test_bonus(self):
+        box = Basket()
+        box.items = ['card']
+        order = SimpleNamespace(basket=box, bonus=True)
+        self.assertEqual(list_items(order, True), ['CARD', 'GIFT'])
+
+    def test_ordinary(self):
+        box = Basket()
+        box.items = ['card']
+        order = SimpleNamespace(basket=box, bonus=False)
+        self.assertEqual(list_items(order, False), ['card'])
+"""
+
+
+def accessor(tmp_path, *, declaration=DECLARATION, use=CONSUMER, tests=ORDERS, **other):
+    case = tmp_path / "test_orders.py"
+    case.write_text(tests)
+    files = {"model.py": declaration, "ui.py": use, **other}
+    with suite_checks(files, [case]) as checks:
+        return coding.repair("Include the bonus in the list", files, checks=checks, budget=10)
+
+
+def test_transfer_access_pattern_between_modules(tmp_path, capsys):
+    found = accessor(tmp_path)
+    file, = found["revisions"]
+    assert file["path"] == "ui.py"
+    assert file["updated"] == CONSUMER.replace("order.basket.items", "order.basket.get_items(order)", 2)
+    assert found["public_checks"] == "improved_twice"
+    graph = found["native_graph"]
+    ocelot_code.explain(graph)
+    assert "order.basket.get_items(order) on lines 4, 7" in capsys.readouterr().err
+    assert [n["attrs"]["line"] for n in graph["nodes"] if n["type"] == "CodeCollectionConsumer"] == ["4", "7"]
+
+
+@pytest.mark.parametrize("inputs", [
+    {"shadow.py": "class Basket: pass\n"},
+    {"declaration": DECLARATION.replace("choices = self.items", "choices = ['card']")},
+    {"declaration": DECLARATION.replace("choices = choices + ", "choices = ")},
+    {"declaration": DECLARATION.replace("self.get_items(order)", "self.items")},
+    {"declaration": DECLARATION + "\n    def get_items(self, order): return self.items\n"},
+    {"tests": ORDERS.replace("list_items(order, False), ['card']", "list_items(order, True), ['CARD']")},
+    {"use": CONSUMER.replace("        return result", "        order = None\n        return result")},
+])
+def test_no_access_pattern_when_evidence_is_incomplete(tmp_path, inputs):
+    result = accessor(tmp_path, **inputs)
+    assert not any(n["type"] == "CodeCollectionAccessor" for n in result["native_graph"]["nodes"])
+    assert not result["patch"]

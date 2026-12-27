@@ -481,6 +481,13 @@ pub(super) fn constrain(
         if c.path != goal.path || c.line != goal.line {
             return false;
         }
+        // A single expression description cannot authorize edits in
+        // other consumers. Compare the actual multi-site diff.
+        if matches!(c.binding.as_deref(), Some(super::Binding::Access(_))) {
+            return ctx
+                .materialize(c)
+                .is_ok_and(|(proposed, _)| proposed == patch);
+        }
         let text = ctx.files[goal.path.as_str()];
         let start = goal.start.min(c.start);
         let end = goal.end.max(c.end);

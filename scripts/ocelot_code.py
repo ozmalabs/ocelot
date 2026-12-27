@@ -320,6 +320,12 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "reads_collection"]:
+            facts = nodes[proof]["attrs"]
+            uses = ", ".join(nodes[n]["attrs"]["line"] for n in edges[proof, "iterated_by"])
+            print(f"    Try {facts['call']} on lines {uses}. "
+                  f"{facts['class']} declares the method in {facts['path']}:{facts['line']} "
+                  f"and iterates its result on line {facts['example']}.", file=sys.stderr)
         for proof in edges[owner, "summarizes_record"]:
             facts = nodes[proof]["attrs"]
             print(f"    Lines {facts['attributes']} and {facts['reduction']} in {facts['example']} "

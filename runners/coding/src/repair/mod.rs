@@ -1,5 +1,6 @@
 //! A bounded repair experiment. Rust owns the hypotheses and all decisions.
 //! The caller may observe a specified snapshot but cannot choose a replacement.
+mod access;
 mod analogy;
 mod contracts;
 mod edits;
@@ -130,6 +131,7 @@ pub struct Outcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    Access(access::Access),
     RecordSteps(Vec<records::Step>),
     Summary(records::summary::Proof),
     MeasuredRows(rows::Proof),
@@ -257,6 +259,7 @@ impl Context<'_> {
         let original = self.files[path.as_str()];
         let source = Source::snapshot(path, original)?;
         let edits = match change.binding.as_deref() {
+            Some(Binding::Access(proof)) => access::edits(&source, change, proof)?,
             Some(Binding::RecordSteps(steps)) => records::edits(
                 self.records.as_ref().ok_or("missing record examples")?,
                 &source,
