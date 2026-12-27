@@ -257,6 +257,29 @@ The [observations](../../reports/ocelot_transfer_20261227/alignment.json)
 include checkpoint size, trial counts, independent checks, the file
 inventory and the source of each task. The original files already work.
 
+### Compare documented and typed definitions
+
+The [additional probe](documented.py) extracts a single top-level
+definition from the SDK and Ozma. Both originals are correct. The
+probe changes one expression in each, measures which checks expose
+the error, then tries ordinary search and explicitly selected reuse.
+Each selected example supplies the formula in advance. Use the first
+binary from the revised replay above and the current local build.
+
+```bash
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+python -m evaluation.repository_coding.transfer.documented \
+    --siblings "$siblings" --editor "$revised" --output "$out/documented-before.json"
+python -m evaluation.repository_coding.transfer.documented \
+    --siblings "$siblings" --output "$out/documented-after.json"
+```
+
+The [first](../../reports/ocelot_transfer_20261227/documented-before.json)
+and [later](../../reports/ocelot_transfer_20261227/documented-after.json)
+records include the source, demonstration and test digests. Check the
+ordinary attempts separately. The earlier editor already fixed the
+multiplication error.
+
 ## Remove the temporary builds
 
 After the comparisons, release the temporary worktrees. The private

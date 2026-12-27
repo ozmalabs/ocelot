@@ -99,7 +99,8 @@ def attempt(checkpoint, request, original, source, tests, held):
             chosen, = (e["tgt"] for e in graph["edges"] if e["type"] == "implements_repair")
             text = change["updated"]
             result.update(patch_sha256=sha(answer["patch"].encode()), operation=nodes[chosen]["attrs"]["operation"],
-                          grid=grid({FILE: text}, held), same_syntax=ast.dump(tree(text)) == ast.dump(tree(original)),
+                          grid=grid({FILE: text}, held), identical=text == original,
+                          same_syntax=ast.dump(tree(text)) == ast.dump(tree(original)),
                           preserved_header=text.rpartition("\n    return ")[0] == original.rpartition("\n    return ")[0])
         return result
 

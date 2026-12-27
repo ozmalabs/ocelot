@@ -519,3 +519,27 @@ baseline and keep ordinary candidate generation unchanged.
 * These are measured examples of instruction following. Neither
   definition had a reported defect. No outcome here counts as an
   unassisted ticket or an independent discovery.
+
+### Additional measurements
+
+Compare the [frozen result](../evaluation/reports/ocelot_transfer_20261227/documented-before.json)
+to [the selected reuse extension at `adde9adf`](../evaluation/reports/ocelot_transfer_20261227/documented-after.json).
+Two executions of each gave identical records. Each test supplied the
+correct formula in an earlier example with different parameter names.
+The control attempt reopened the same verified lesson without selecting
+its request. A trial measures one candidate or confirmation.
+
+| Mutation | Ordinary search, both builds | Selected, frozen | Selected, extension | Independent checks |
+| --- | --- | --- | --- | --- |
+| SDK split count | Withheld after 6 | Withheld after 6 | Restored in 2 | 84 sizes and widths |
+| Ozma audio bandwidth | Restored in 5 | Restored in 5 | Restored in 2 | 36 rates, channel counts and depths |
+
+The successful returns exactly matched the original functions, including
+their docstrings and declarations. The bandwidth formula was already
+within ordinary search. Selecting an example affected the number of
+trials on this case. These are isolated functions with deliberate errors.
+The full SDK and Ozma packages were never loaded by this comparison.
+A separate check loaded an untyped checkpoint created with `a3572c9c` and
+applied it to both plain and documented code. A disagreement in explicit
+scalar types excluded the saved candidate. The ordinary edits still had
+to pass their own tests. The 40 frozen library submissions remain closed.

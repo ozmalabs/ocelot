@@ -365,3 +365,25 @@ def test_sibling_alignment_mutation_is_one_shared_formula_with_two_rebindings():
         assert after["trials"] == 2 < before["trials"]
         patches.add(after["patch_sha256"])
     assert len(patches) == 2
+
+
+def test_selected_documented_formulas_are_measured_against_ordinary_search():
+    root = followup.PRIOR.parent
+    original = json.loads((root / "documented-before.json").read_bytes())
+    revised = json.loads((root / "documented-after.json").read_bytes())
+    builds = json.loads((root / "holdout/submissions.json").read_bytes())["editors"]
+    assert original["engine_sha256"] == builds["current"]["binary_sha256"] != revised["engine_sha256"]
+    assert original["cases"].keys() == revised["cases"].keys() == {"parts", "bandwidth"}
+    for name, old in original["cases"].items():
+        new = revised["cases"][name]
+        assert old["ordinary"] == old["selected"] == new["ordinary"]
+        assert {k: v for k, v in old.items() if k != "selected"} == {
+            k: v for k, v in new.items() if k != "selected"}
+        result = new["selected"]
+        assert result["prior"] == 1 and result["operation"] == "verified_expression"
+        assert result["trials"] == 2 and result["public_checks"] == "improved_twice"
+        assert result["grid"] and result["preserved_header"] and result["same_syntax"] and result["identical"]
+    assert revised["cases"]["parts"]["ordinary"]["status"] == "needs_clarification"
+    ordinary = revised["cases"]["bandwidth"]["ordinary"]
+    assert ordinary["operation"] == "operator" and ordinary["grid"] and ordinary["trials"] == 5
+    assert ordinary["patch_sha256"] == revised["cases"]["bandwidth"]["selected"]["patch_sha256"]
