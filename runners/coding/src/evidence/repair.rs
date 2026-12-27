@@ -132,6 +132,25 @@ impl Evidence {
                 self.link(alternative, "extends_repair", prior)?;
             }
             match change.binding.as_deref() {
+                Some(Binding::Summary(proof)) => {
+                    let pair = &proof.pair;
+                    let example = self.node(
+                        "CodeRecordSummary",
+                        &[
+                            ("example", &pair.example),
+                            ("attributes", &pair.attributes.to_string()),
+                            ("reduction", &pair.reduction.to_string()),
+                            ("receiver", &pair.receiver),
+                            ("count", &pair.count),
+                            ("total", &pair.total),
+                            ("record", &proof.record),
+                            ("factory", &pair.factory),
+                            ("failures", &proof.failures.to_string()),
+                            ("instruction", &proof.instruction),
+                        ],
+                    );
+                    self.link(alternative, "summarizes_record", example)?;
+                }
                 Some(Binding::RecordSteps(steps)) => {
                     let step = steps.last().ok_or("missing record comparison")?;
                     let proof = self.node(

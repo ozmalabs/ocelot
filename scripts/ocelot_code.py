@@ -320,6 +320,12 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "summarizes_record"]:
+            facts = nodes[proof]["attrs"]
+            print(f"    Lines {facts['attributes']} and {facts['reduction']} in {facts['example']} "
+                  f"pair {facts['count']} and {facts['total']} with a count and sum.", file=sys.stderr)
+            print(f"      {facts['factory']} returned {facts['record']} in "
+                  f"{facts['failures']} failing checks. {facts['instruction']}", file=sys.stderr)
         for proof in edges[owner, "checks_record"]:
             step = nodes[proof]["attrs"]
             action = {"extend_set": "add a set member", "extend_list": "insert a list item",
@@ -386,7 +392,7 @@ def _explain_repair(nodes, edges, goal):
               f"{evidence['phase']} {evidence['status']}  "
               f"({evidence['passed']} passed, {evidence['failed']} failed)", file=sys.stderr)
         if (evidence["phase"] == "candidate" and evidence["status"] == "improved"
-                and change["operation"] != "linked_record_fields"):
+                and change["operation"] not in {"linked_record_fields", "summarize_record"}):
             # Two candidates can pass on the same line. Give the reviewer
             # enough information to supply a distinguishing example.
             print(f"      Replacement  {change['replacement']!r}", file=sys.stderr)
@@ -565,7 +571,7 @@ def main(argv=None):
     evidence.add_argument("--repair-pytest", type=Path, action="append", metavar="FILE.py",
                           help="run this trusted pytest file using the installed pytest package (repeatable, Linux)")
     parser.add_argument("--repair-records", action="store_true",
-                        help="let the editor read supplied test files to match rejected record fields")
+                        help="let the editor read supplied tests to match rejected fields or derive record properties")
     parser.add_argument("--tests-at", metavar="REV",
                         help="read explicitly named trusted suite or pytest files from this Git commit")
     evidence.add_argument("--repair-examples", type=Path, metavar="PATH",
