@@ -1,0 +1,125 @@
+# From a failure to a coordinated change
+
+Ocelot still needs a person to name most edits. On the
+[previous ten library changes](ocelot-coding-transfer.md#results-on-the-next-ten)
+it finished none. This phase tests two different questions.
+
+* Given an unfamiliar request and a failing test, can Ocelot find a
+  repair which survives checks it never saw?
+* Given the intended effect of an option, can Ocelot work out which
+  declarations, calls, state transitions and uses must change together?
+
+Keep the answers separate. The SDK change below has been inspected.
+The fresh library comparison has a fixed sample and a separate grader.
+Success on the SDK cannot count towards five accepted first proposals
+out of ten. Developer time saved still needs the
+[paired human study](../evaluation/repository_coding/repair/README.md#measuring-developer-time).
+
+## Design decisions
+
+* [Ceka and colleagues](https://www.cs.columbia.edu/~junfeng/papers/apr-agents/)
+  traced five repair agents and identified weaknesses in selecting
+  regression checks. Give the editor a reproducible failure and passing
+  controls. Set aside whole test functions before any repair work.
+* [DebugRepair](https://arxiv.org/abs/2604.19305) uses observations of
+  intermediate states to narrow the search. [Nopol](https://arxiv.org/abs/1811.04211)
+  tests whether changing a decision could remove a failure, then
+  synthesizes a condition. Try to distinguish a wrong decision from an
+  error in the value reaching that decision. Never release a diagnostic
+  override as the fix.
+* [Getafix](https://arxiv.org/abs/1902.06111) learns patterns at
+  different levels of specificity. Look for reusable relations between
+  expressions and their surroundings. A coincidentally passing example
+  needs a challenge from an alternative or an independent check.
+* [Fattha and colleagues](https://arxiv.org/abs/2606.11976) distinguish
+  finding all changed files from precision on individual suggestions.
+  Follow the flow of an option from the public declaration to the
+  affected operations. Count omitted files as well as extra edits.
+  Check documentation separately.
+
+These are design influences. Ocelot's graph in Rust owns the decisions,
+trial order and release. The observer transports facts from disposable
+Python processes. There is no model service or access to the live agent.
+
+## Work order
+
+```mermaid
+flowchart TD
+  A[Pin projects and scoring rules] --> B[Rehearse on open examples]
+  A --> C[Collect fresh cases without showing fixes]
+  B --> D[Obtain evidence about a wrong decision]
+  D --> E[Synthesize and challenge an ordinary source change]
+  B --> F[Follow an option across calls and effects]
+  F --> G[Rehearse the SDK change and check omissions]
+  E --> H[Freeze editor and observers]
+  G --> H
+  C --> I[Seal both editors' answers]
+  H --> I
+  I --> J[Grade full inventories including held out checks]
+  J --> K[Report first results separately from further development]
+  K --> L[Check integration and publish]
+```
+
+## Comparison rules fixed before opening the new examples
+
+Start at `a58ee2b88c522fabd2797c3dd86d3fd1948856f2`. Use these Git tips
+and local objects. Only setup counts and file layout may be inspected
+before both editors have answered. Keep the inputs, source, test files
+and individual outputs outside the checkout. Use
+[Click](https://github.com/pallets/click/tree/fb0a8e1a6283e5267478120a6cc0a01909fff3b0)
+for open calibration, alongside invented examples and previously opened
+tasks. Never include them in the independent totals.
+
+| Project | Last revision |
+| --- | --- |
+| [Boltons](https://github.com/mahmoud/boltons) | `d31d821d56c8f7756af9c30a864077f2e5855321` |
+| [Toolz](https://github.com/pytoolz/toolz) | `451af60dec590a6010e2babdbf391ea8f815122f` |
+| [Humanize](https://github.com/python-humanize/humanize) | `5455ef847853c62582bcb03092e85b042ab45ad8` |
+| [PyDash](https://github.com/dgilland/pydash) | `462d2c1d962a12f5ac8be0aecfd17bbeae11ecb3` |
+
+1. Take first-parent changes to one existing Python implementation
+   module and one Python test module. Ignore documentation-only edits,
+   changes outside the ordinary utility domain, and cases that cannot
+   run with the local isolated Python and pytest observer. Record setup
+   failures. Use the commit description as the request. A description
+   can disclose the intended solution.
+2. The primary sample has one added and one removed source line.
+   A second, disjoint sample permits any other nonempty source change
+   up to 16 additions and 16 deletions. Order within each by SHA-256
+   of `ocelot-behaviour-1/` followed by the full commit ID. Take the
+   first ten eligible changes in each group. If short, report the
+   shortfall. No substitute for an editor failure or timeout.
+3. Run the changed test module on parent and reference, holding the
+   module constant. Require a real failure, three passing control
+   functions and identical inventories with all cases passing on the
+   reference. Expose the first failing function and two passing ones
+   in lexical order, including their parametrizations. Confirm the
+   reduced file reproduces those outcomes. Keep at least one other
+   function private. No tests, history, changed paths or grading
+   feedback as editable inputs.
+4. Compare the old and revised editor on the same parent package and
+   ticket, first alone and separately with just the public checks.
+   Document any additional observation channels. Use a new process
+   for each condition, a maximum of 128 trials and 300 seconds per
+   task and condition. Freeze all answers before looking at any
+   patches, scores or private examples.
+5. Check each emitted patch against the parent and apply it independently.
+   Count a first proposal automatically only if it passes the entire
+   test module and matches the reference executable syntax, ignoring
+   comments and docstrings. Report different passing alternatives
+   separately, with losses, unresolved failures, refusals and timeouts.
+   These small historical changes are from different authors but
+   histories within a project overlap. This measures a limited kind
+   of maintenance work. It gives no estimate of volunteer time saved.
+
+## Sibling requests at the start
+
+Both subjects required clarification on the published editor. The
+SDK advanced from `5a5bf657` to `8754bc42`. Ozma advanced from
+`c10d1d44` to merge `ad40c029`. Its one new side commit `024c4519`
+has the same tree as the merge and the old tip as its only parent.
+Use the author's subject from that commit. OzmaOS, Studio and Ozagia
+were unchanged. The SDK option reaches two existing Python files,
+one new test and prose. The Ozma feature spans composition, colour
+and video planning in Rust. Count neither as independent after
+examining the changes.
