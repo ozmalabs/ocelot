@@ -91,3 +91,116 @@ out the transition failed one upstream check and five additional ones.
 Omitting the stored status stopped the editor before release. The
 [replay](../evaluation/repository_coding/transfer/method_checks.py)
 keeps the two upstream checks separate from the nine added checks.
+
+## Results on the inspected change
+
+Both plans reproduced the committed production file byte for byte.
+[The saved measurements](../evaluation/reports/ocelot_transfer_20261227/history/methods.json)
+include the applied patch digest, the results after restart and the
+native evidence for the chosen arguments. The second attempt on each
+updated 468-file inventory returned `already_satisfied` with no patch.
+
+| Check | Passing on parent | Passing after edit |
+| --- | ---: | ---: |
+| Two older SDK tests with extraction alone | 2 | 2 |
+| Two updated SDK tests with either complete plan | 1 | 2 |
+| Nine additional checks with either complete plan | 3 | 9 |
+| Four separate shopping basket tests | 1 | 4 |
+
+The two complete plans used the same 11 tests. Count them once. The
+[shorter plan](../evaluation/repository_coding/transfer/sdk-history-compact.json)
+saves 573 instruction bytes by drawing on existing code. Both still
+specify where to split the method, what to do on each branch and how
+to write the new state. The instructor knew the target implementation.
+Neither run estimates the probability of solving a fresh issue.
+
+## Try the compact plan
+
+Start at the Ocelot root with the editor built, the Python environment
+from the [coding guide](ocelot-coding-ability.md#try-a-change) and the
+trusted sibling Git history. The first process reads the parent and
+does not see the new tests. The second reopens the proposal and runs
+the newly committed test module against both versions in the test guest.
+Review the diff before the second command when using your own example.
+
+```bash
+(
+  set -eu
+  out=$(mktemp -d)
+  repo=../ozma-sdk
+  rev=5f1e49658363a380d74917c738f4306fccc8ccf2
+  python -m scripts.ocelot_code --root "$repo" \
+    --revision "$(git -C "$repo" rev-parse "$rev^")" \
+    --ticket "$(git -C "$repo" log -1 --format=%s "$rev")" \
+    --plan evaluation/repository_coding/transfer/sdk-history-compact.json \
+    --save-session "$out/original" --explain --json > "$out/proposal.json"
+  request=$(python -c 'import json,sys
+p = json.load(open(sys.argv[1]))
+print(p["patch"], file=sys.stderr)
+print(p["request_id"])' "$out/proposal.json")
+  python -m scripts.ocelot_code --root "$repo" \
+    --load-session "$out/original" --record-checks "$request" \
+    --proposal-json "$out/proposal.json" --python-root python \
+    --tests-at "$rev" --verify-pytest conformance/suites/python/test_reasoning.py \
+    --save-session "$out/checked" > "$out/checks.json"
+  python -c 'import json,sys
+r = json.load(open(sys.argv[1]))
+print(r["status"], r["fixed"], r["preserved"], r["regressed"])' "$out/checks.json"
+  printf 'Review files in %s\n' "$out"
+)
+```
+
+Expect `improved`, one fixed check, one preserved pass and no regression.
+The [full replay](../evaluation/repository_coding/transfer/README.md#recheck-an-extraction-and-a-new-method)
+also verifies the extra histories and incomplete variants.
+
+## How to adapt the instructions
+
+* `Index prices like names using cost in assemble.` Reuse the key
+  projection and iteration of one direct, unfiltered dictionary
+  comprehension. The requested projector must be a plain unary
+  function in the module. The new comprehension walks the collection
+  again. Check that it is repeatable and that the projector is safe
+  to call on every element.
+* `Pair block with prices via names in assemble.` Look for one
+  dictionary comprehension selecting entries of `names` inside
+  `block`. Pass the record and the selected values of `prices` as a
+  two-element list to its existing unary consumer. The second list
+  follows the key traversal, including repeats. Check that the consumer
+  accepts this shape. [The basket fixture](../runners/coding/tests/fixtures/basket.py)
+  and [its executable checks](../tests/test_repository_methods.py)
+  use different functions for projection and consumption.
+* `Extract tail at total as _price in Packing.ship.` Start at one
+  direct assignment in an ordinary instance method. The suffix must
+  end in a return, possibly inside a context manager. Require a plain
+  top-level class and a fresh helper. The editor passes the required
+  locals, usually in first-use order. If one dictionary projects
+  several inputs under their own names, those inputs follow the other
+  arguments in dictionary order. Use `taking items,rate` after the helper
+  name to specify the complete order. Subsequent `Apply`, `Expose` and
+  `Choose` steps in the same matching scope can target that helper.
+* Add `repeating stamp` to copy a live `stamp = old and old['serial']`
+  into the helper. The editor rejects explicit changes and aliases
+  between the two reads. The caller must know that the mapping has
+  ordinary, stable reads. Add `with state live` to make the original
+  route pass `'live'` for a new parameter `state`. Both clauses come
+  before `in Class.method`. Global declarations, generators, frame
+  inspection and ambiguous bindings can stop extraction.
+* ``Choose receipt by confirmed else `save('quote', {'keys': keys})` in assemble.``
+  Keep the original call for a truthy guard. The other branch uses the
+  same function with the same number of positional arguments. Supply
+  only bound locals, simple literals and containers.
+* Use `Expose state as state after size in _store.` to persist the new
+  field. A `transition` step then names the class, new method and
+  original route. The source supplies the state reader, optional
+  version check, shared writer and returned fields. Give each
+  remaining writer input exactly one disposition. `keep` reads the
+  previous field, `clear` supplies `None` and `empty` constructs a
+  dictionary with one named empty list. The new method requires a
+  version by keyword. It checks for missing history, a stale version
+  and empty state before treating a repeated state as a no-op.
+
+These operations inspect syntax and binding sites. They cannot establish
+the behavior of dynamic dispatch, iterators or code in other modules.
+Transactions and concurrent writes remain the responsibility of the
+existing writer. Review those assumptions and run independent tests.

@@ -1,0 +1,200 @@
+{
+  "compact": {
+    "extra": {
+      "checks": {
+        "all_passed": true,
+        "fixed": 6,
+        "outcomes_sha256": "924f2055747bea59900b624d3ef546afd8c361993cd28117b2e44023ce6e2631",
+        "preserved": 3,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 9
+      },
+      "parent": {
+        "test_histories.py::test_failed_changes_leave_no_write": false,
+        "test_histories.py::test_no_history": false,
+        "test_histories.py::test_reopen_repeat_stale_reactivate": false,
+        "test_histories.py::test_reordering_resources_keeps_identity": true,
+        "test_histories.py::test_repeat_run_without_any_pause": true,
+        "test_histories.py::test_retirement_records_the_reason_once": false,
+        "test_histories.py::test_same_revisions_different_premise_contents": false,
+        "test_histories.py::test_same_revisions_different_unrelated_contents": true,
+        "test_histories.py::test_unrelated_history_stays_intact": false
+      },
+      "test_sha256": "8b808e711e3ae31ac1738cac39fe6aceba15db6208aa3ae5598149f2bb912407"
+    },
+    "instruction_bytes": 575,
+    "instruction_sha256": "37a6c6e25e754a0596c728e131f55d0ab3b30625a43a6fa7b5a64fcfc276d42f",
+    "patch_sha256": "8a12846a758e10872c82542ec40f80a2fde49e0ba12c96ffaafdfc039492eceb",
+    "plan": "sdk-history-compact.json",
+    "production_sha256": "04ffad057961dbb9948975fc2dcf5eb8a7785a059388de0ac96720b8aac8093d",
+    "proof": {
+      "CodeCallChoice": {
+        "assigned": "inputs",
+        "callee": "append",
+        "fallback": "append('ocelot-unavailable/1', {'status': status}, [head])",
+        "guard": "key"
+      },
+      "CodeMethodExtraction": {
+        "arguments": "prior, key, graph, result, 'assessed'",
+        "first": "previous",
+        "method": "History.run",
+        "repeat": "head",
+        "worker": "_record"
+      },
+      "CodeOrderedLookup": {
+        "callee": "digest",
+        "index": "facts",
+        "iteration": "for x in finding['premises']",
+        "original": "pins",
+        "record": "ref"
+      },
+      "CodeParallelIndex": {
+        "index": "facts",
+        "iteration": "for n in graph['nodes']",
+        "key": "n['id']",
+        "original": "pins",
+        "projector": "digest"
+      },
+      "CodeStateTransition": {
+        "arguments": "prior, None, prior['graph'], {'findings': []}, status",
+        "class": "History",
+        "expected": "expected",
+        "method": "invalidate",
+        "state": "status",
+        "version": "point",
+        "writer": "_record"
+      }
+    },
+    "repeat": "already_satisfied",
+    "verification": {
+      "all_passed": true,
+      "fixed": 1,
+      "outcomes_sha256": "e965fb176a1bfb504da5a36fffe1b1b3264a630457bd6206de4004b33c08c35b",
+      "preserved": 1,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 0,
+      "unseen": 0
+    }
+  },
+  "corpus_sha256": "4b577c629956d93d095561995617e7e4d1e57bb5f9c9d05b7a0d3e3cd2dd2cfc",
+  "engine_sha256": "c89bbaaa7ba0bcc6eadd435f729cca5c702d880ab0b19e74d1bdc512b6c8b309",
+  "extraction": {
+    "checks": {
+      "all_passed": true,
+      "fixed": 0,
+      "outcomes_sha256": "e965fb176a1bfb504da5a36fffe1b1b3264a630457bd6206de4004b33c08c35b",
+      "preserved": 2,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 0,
+      "unseen": 0
+    },
+    "instruction": "Extract tail at previous as _record taking prior,key,graph,result repeating head with status assessed in History.run.",
+    "production_sha256": "f6cf89c94e04118c5a3e07d1623585dcb498abf0947d4a1549c0dff935949f6c",
+    "suite_sha256": "a91244bc145fffd63c429ded90740d08d9511d5b2903bec9bd57ea7675cae86a"
+  },
+  "files": 468,
+  "full": {
+    "extra": {
+      "checks": {
+        "all_passed": true,
+        "fixed": 6,
+        "outcomes_sha256": "924f2055747bea59900b624d3ef546afd8c361993cd28117b2e44023ce6e2631",
+        "preserved": 3,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 9
+      },
+      "parent": {
+        "test_histories.py::test_failed_changes_leave_no_write": false,
+        "test_histories.py::test_no_history": false,
+        "test_histories.py::test_reopen_repeat_stale_reactivate": false,
+        "test_histories.py::test_reordering_resources_keeps_identity": true,
+        "test_histories.py::test_repeat_run_without_any_pause": true,
+        "test_histories.py::test_retirement_records_the_reason_once": false,
+        "test_histories.py::test_same_revisions_different_premise_contents": false,
+        "test_histories.py::test_same_revisions_different_unrelated_contents": true,
+        "test_histories.py::test_unrelated_history_stays_intact": false
+      },
+      "test_sha256": "8b808e711e3ae31ac1738cac39fe6aceba15db6208aa3ae5598149f2bb912407"
+    },
+    "instruction_bytes": 1148,
+    "instruction_sha256": "1f8c4c5f7cc5ccdfe24724e18c8795f9766108345871f6b6fd2b51c72d7ba01b",
+    "patch_sha256": "8a12846a758e10872c82542ec40f80a2fde49e0ba12c96ffaafdfc039492eceb",
+    "plan": "sdk-history.json",
+    "production_sha256": "04ffad057961dbb9948975fc2dcf5eb8a7785a059388de0ac96720b8aac8093d",
+    "proof": {
+      "CodeMethodExtraction": {
+        "arguments": "prior, key, graph, result, 'assessed'",
+        "first": "previous",
+        "method": "History.run",
+        "repeat": "head",
+        "worker": "_record"
+      },
+      "CodeStateTransition": {
+        "arguments": "prior, None, prior['graph'], {'findings': []}, status",
+        "class": "History",
+        "expected": "expected",
+        "method": "invalidate",
+        "state": "status",
+        "version": "point",
+        "writer": "_record"
+      }
+    },
+    "repeat": "already_satisfied",
+    "verification": {
+      "all_passed": true,
+      "fixed": 1,
+      "outcomes_sha256": "e965fb176a1bfb504da5a36fffe1b1b3264a630457bd6206de4004b33c08c35b",
+      "preserved": 1,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 0,
+      "unseen": 0
+    }
+  },
+  "id": "5f1e49658363a380d74917c738f4306fccc8ccf2",
+  "inspected": true,
+  "parent": "ac802121960c7ec1793ed4da3c3926f1f13d258a",
+  "schema": "ocelot.sibling_history.methods.v1",
+  "selection_sha256": "2d32873f59d2e1075c1f4980661eef22d9a4c0f40a6bef6b952404659108b42c",
+  "variants": {
+    "omit_identity": {
+      "failed": [
+        "test_histories.py::test_same_revisions_different_premise_contents"
+      ],
+      "production_sha256": "f5db8177c39cae6ccb8be64ebf3957b287f397a23d2974983f29a472129d6c3e",
+      "status": "proposed",
+      "upstream_passed": 2
+    },
+    "omit_input_choice": {
+      "failed": [
+        "test_histories.py::test_retirement_records_the_reason_once"
+      ],
+      "production_sha256": "e8075564e3da3fd8d7d4ce5ff52fb88fdc625347eb8294306ee03c7fc3a4ccb7",
+      "status": "proposed",
+      "upstream_passed": 2
+    },
+    "omit_stored_state": {
+      "reason": "python/ozma_sdk/reasoning.py: no matching returned state fields",
+      "status": "needs_clarification"
+    },
+    "omit_transition": {
+      "failed": [
+        "test_histories.py::test_failed_changes_leave_no_write",
+        "test_histories.py::test_no_history",
+        "test_histories.py::test_reopen_repeat_stale_reactivate",
+        "test_histories.py::test_retirement_records_the_reason_once",
+        "test_histories.py::test_unrelated_history_stays_intact",
+        "test_reasoning.py::test_reopen_invalidation_and_stale_head"
+      ],
+      "production_sha256": "230a5a6ce151404e66423fe40641ef5d016e2531cd7cf3ab75a2d7ff9365d414",
+      "status": "proposed",
+      "upstream_passed": 1
+    }
+  }
+}

@@ -24,6 +24,13 @@ The native editor then read two values, added four conditions and
 updated six expected records. The production bytes matched and all
 58 upstream and 31 extra checks passed. These are development checks.
 
+On one of the SDK misses, `5f1e4965`, the editor now extracts a
+shared writer, adds a versioned method and reuses two existing
+traversals. The [compact request](ocelot-method-extraction.md#try-the-compact-plan)
+reproduced the same production diff with 575 bytes of instructions,
+down from 1,148. The two upstream tests missed two incomplete versions.
+Keep the nine extra checks in the [replay](../evaluation/repository_coding/transfer/README.md#recheck-an-extraction-and-a-new-method).
+
 ## SDK and Studio work
 
 The [second sibling survey](ocelot-fresh-siblings.md) pinned 51 more

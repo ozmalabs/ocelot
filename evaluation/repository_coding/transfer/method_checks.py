@@ -17,6 +17,7 @@ from .inputs import digest, version
 REVISION = "5f1e49658363a380d74917c738f4306fccc8ccf2"
 PLAN = Path(__file__).with_name("sdk-history.json")
 COMPACT = PLAN.with_name("sdk-history-compact.json")
+COMPACT_SHA = "37a6c6e25e754a0596c728e131f55d0ab3b30625a43a6fa7b5a64fcfc276d42f"
 REVIEW = """import pytest
 
 from test_reasoning import Fake
@@ -171,7 +172,7 @@ def extras(folder, saved, row, files, tests, reply, upstream):
                 checks=grade.outcome(new, {k: candidate[k] for k in new}, []))
 
 
-def omit_parts(ticket, files, tests, mode, root):
+def omit_parts(row, ticket, files, tests, mode, root):
     """Replay complete subsets of the demonstration plan. Never delete individual diff lines."""
     plan = json.loads(PLAN.read_bytes())
     scope, index, pair, move, alternate, field, transition = plan["steps"]
@@ -193,7 +194,7 @@ def omit_parts(ticket, files, tests, mode, root):
                 require(reply["status"] == "needs_clarification" and not revision, "missing state admitted")
                 results[label] = dict(status=reply["status"], reason=reply["reason"])
                 continue
-            require(revision and revision["path"] == "python/ozma_sdk/reasoning.py", "expected a partial plan")
+            require(revision and revision["path"] == row["source"], "expected a partial plan")
             outcomes = history.results(checks.measure(revision))
             upstream = [k for k in outcomes if not k.startswith("test_histories.py::")]
             require(len(upstream) == 2 and len(outcomes) == 11, "unexpected checks")
@@ -216,7 +217,10 @@ def exercise(repo, row, ticket, files, tests, folder, plan):
             and revision["updated"] == version(repo, row["id"], row["source"]), "unexpected production diff")
     nodes = reply["native_graph"]["nodes"]
     proof = {}
-    for kind in ["CodeMethodExtraction", "CodeStateTransition"]:
+    kinds = ["CodeMethodExtraction", "CodeStateTransition"]
+    if plan == COMPACT:
+        kinds += ["CodeParallelIndex", "CodeOrderedLookup", "CodeCallChoice"]
+    for kind in kinds:
         attrs, = {digest(n["attrs"]): n["attrs"] for n in nodes if n["type"] == kind}.values()
         proof[kind] = attrs
     changed = files | {revision["path"]: revision["updated"]}
@@ -243,15 +247,20 @@ def repeat(siblings, selection, output):
     require(mode == "pytest" and all(row[k] == before[k] for k in ("id", "parent", "files", "corpus_sha256")),
             "wrong baseline")
     extraction = extract_only(repo, row, ticket, files, mode, root)
-    variants = omit_parts(ticket, files, tests, mode, root)
+    variants = omit_parts(row, ticket, files, tests, mode, root)
     with tempfile.TemporaryDirectory() as tmp:
         full = exercise(repo, row, ticket, files, tests, Path(tmp), PLAN)
+    with tempfile.TemporaryDirectory() as tmp:
+        compact = exercise(repo, row, ticket, files, tests, Path(tmp), COMPACT)
+    require(compact["instruction_sha256"] == COMPACT_SHA and compact["instruction_bytes"] == 575
+            and all(compact[k] == full[k] for k in ("patch_sha256", "production_sha256", "verification", "extra"))
+            and all(compact["proof"][k] == v for k, v in full["proof"].items()), "shorter guidance changed the result")
     require(all(full[k] == before[k] for k in ("instruction_bytes", "instruction_sha256"))
             and sha(coding._ENGINE.read_bytes()) == binary, "guidance or engine changed")
     return write(output, dict(schema="ocelot.sibling_history.methods.v1", engine_sha256=binary,
                               selection_sha256=record_checks.SELECTION, id=row["id"], parent=row["parent"],
                               files=row["files"], corpus_sha256=row["corpus_sha256"], inspected=True,
-                              extraction=extraction, full=full, variants=variants))
+                              extraction=extraction, full=full, compact=compact, variants=variants))
 
 
 if __name__ == "__main__":

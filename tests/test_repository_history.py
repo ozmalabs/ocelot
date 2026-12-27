@@ -174,3 +174,50 @@ def test_linked_field_report_keeps_the_question_and_hidden_checks_separate():
     assert {k: v["fixed"] for k, v in groups.items()} == dict(valid=6, wrong=0, missing=2, changed=2, invalid=0)
     assert all(v["all_passed"] and v["fixed"] + v["preserved"] == v["unseen"] for v in groups.values())
     assert sum(v["unseen"] for v in groups.values()) == extra["methods"] == 31
+
+
+def test_sdk_plan_sizes_history_variations_and_partial_plans():
+    import json
+
+    from evaluation.repository_coding.transfer import method_checks as methods, record_checks, sibling_runs
+
+    root = history.ROOT / "evaluation/reports/ocelot_transfer_20261227/history"
+    row, = [r for r in sibling_runs.cases(root / "selection.json") if r["id"] == methods.REVISION]
+    before = json.loads((root / "method-before.json").read_bytes())
+    report = json.loads((root / "methods.json").read_bytes())
+    assert report["inspected"] is True and report["selection_sha256"] == record_checks.SELECTION
+    assert before["status"] == "needs_clarification" and before["added_bytes"] == 1053
+    assert all(report[k] == row[k] == before[k] for k in ("id", "parent", "corpus_sha256", "files"))
+    original = report["extraction"]["checks"]
+    assert original["all_passed"] and original["preserved"] == 2
+    for mode, plan in [("full", methods.PLAN), ("compact", methods.COMPACT)]:
+        check = report[mode]
+        text = methods.coding.plan_text(json.loads(plan.read_bytes())).encode()
+        assert check["plan"] == plan.name and check["instruction_bytes"] == len(text)
+        assert check["instruction_sha256"] == history.sha(text)
+        assert check["production_sha256"] == row["reference_sha256"]
+        assert check["repeat"] == "already_satisfied"
+        assert check["proof"]["CodeMethodExtraction"]["worker"] == check["proof"]["CodeStateTransition"]["writer"]
+        assert check["verification"]["all_passed"] and check["verification"]["fixed"] == 1
+        assert check["verification"]["preserved"] == 1
+        assert check["extra"]["test_sha256"] == history.sha(methods.REVIEW.encode())
+        extra = check["extra"]["checks"]
+        assert extra["all_passed"] and extra["unseen"] == len(check["extra"]["parent"]) == 9
+        assert extra["fixed"] == 6 and extra["preserved"] == 3
+    full, compact = report["full"], report["compact"]
+    assert full["instruction_sha256"] == before["instruction_sha256"]
+    assert compact["instruction_sha256"] == methods.COMPACT_SHA
+    assert full["instruction_bytes"] == before["instruction_bytes"] == 1148
+    assert compact["instruction_bytes"] == 575 and full["patch_sha256"] == compact["patch_sha256"]
+    assert full["extra"] == compact["extra"] and full["verification"] == compact["verification"]
+    assert compact["proof"]["CodeParallelIndex"]["index"] == compact["proof"]["CodeOrderedLookup"]["index"]
+    assert compact["proof"]["CodeCallChoice"]["guard"] == "key"
+    omissions = report["variants"]
+    assert omissions["omit_stored_state"]["status"] == "needs_clarification"
+    assert omissions["omit_transition"]["upstream_passed"] == 1
+    assert len(omissions["omit_transition"]["failed"]) == 6
+    for name, test in [("identity", "test_same_revisions_different_premise_contents"),
+                       ("input_choice", "test_retirement_records_the_reason_once")]:
+        variant = omissions["omit_" + name]
+        assert variant["upstream_passed"] == 2
+        assert variant["failed"] == ["test_histories.py::" + test]

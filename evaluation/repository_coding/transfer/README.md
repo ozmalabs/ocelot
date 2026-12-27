@@ -569,3 +569,27 @@ Compare against the [saved result](../../reports/ocelot_transfer_20261227/histor
 The program verifies the first refusal, the supplied answer, the
 applied production file, all 58 original methods and 31 additional
 checks that use the upstream report builder.
+
+### Recheck an extraction and a new method
+
+With the same five histories and the original
+[selection](../../reports/ocelot_transfer_20261227/history/selection.json),
+compare [three demonstrations](sdk-history.json) to a
+[shorter request](sdk-history-compact.json). This uses the SDK only.
+Keep `method-before.json` in the selection directory.
+
+```bash
+out=$(mktemp -d)
+python -m evaluation.repository_coding.transfer.method_checks \
+  --siblings .. \
+  --selection evaluation/reports/ocelot_transfer_20261227/history/selection.json \
+  --output "$out/methods.json"
+```
+
+Compare [the recorded measurements](../../reports/ocelot_transfer_20261227/history/methods.json).
+The engine hash identifies the particular build. The program checks
+the applied patches, the earlier suite on extraction alone, each
+saved proposal with the two updated tests and nine extra cases, and a
+second request on the edited files. Four partial plans show whether
+the editor or the tests catch each omission. See [the operation
+guide](../../../docs/ocelot-method-extraction.md) for assumptions.
