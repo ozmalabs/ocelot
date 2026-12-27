@@ -50,7 +50,7 @@ def attempt(engine, ticket, files, checks):
 
 def record(row, mode, response):
     return dict(id=row["id"], condition=mode, ticket_sha256=row["ticket_sha256"],
-                corpus_sha256=row["corpus_sha256"], suite_sha256=row["suite_sha256"] if mode == "files" else None,
+                corpus_sha256=row["corpus_sha256"], suite_sha256=row["suite_sha256"] if mode != "subject" else None,
                 answer=response)
 
 
@@ -59,21 +59,21 @@ def summary(answer):
                 patch_sha256=sha(answer["patch"].encode()) if answer.get("patch") else None)
 
 
-def submit(siblings, selection, engine, output):
+def submit(siblings, selection, engine, output, *, cohort=cases, conditions=CONDITIONS):
     private = output.with_suffix(".private")
     require(not output.exists(), "use a new submission path")
     private.mkdir(mode=0o700, parents=True, exist_ok=False)
     revision = sha(engine.read_bytes())
     source = sha(selection.read_bytes())
     entries = {}
-    for row in cases(selection):
+    for row in cohort(selection):
         ticket, files, args = load(siblings, row)
         results = {}
-        for mode in CONDITIONS:
+        for mode in conditions:
             if mode == "subject":
                 response = attempt(engine, ticket, files, None)
             else:
-                with history.observe(*args) as checks:
+                with history.observe(*args, records=mode == "records") as checks:
                     require(checks.suite_sha256 == row["suite_sha256"], "suite changed since selection")
                     response = attempt(engine, ticket, files, checks)
             item = record(row, mode, response)
@@ -128,26 +128,26 @@ def assess(row, args, answer):
     return report
 
 
-def score(siblings, selection, submission, output):
+def score(siblings, selection, submission, output, *, cohort=cases, conditions=CONDITIONS):
     require(not output.exists(), "use a new evaluation file")
     raw = submission.read_bytes()
     data = json.loads(raw)
     require(data["selection_sha256"] == sha(selection.read_bytes()) and data["budget"] == BUDGET
             and data["timeout"] == TIMEOUT, "changed comparison")
-    inputs = list(cases(selection))
+    inputs = list(cohort(selection))
     require({row["id"] for row in inputs} == set(data["entries"]), "missing or additional task")
     saved = {}
     for row in inputs:
         entries = data["entries"][row["id"]]
-        require(set(entries) == set(CONDITIONS), "expected both runs")
-        saved[row["id"]] = {mode: sealed(submission, entries[mode], row, mode) for mode in CONDITIONS}
+        require(set(entries) == set(conditions), "expected every requested run")
+        saved[row["id"]] = {mode: sealed(submission, entries[mode], row, mode) for mode in conditions}
     scores = {}
     for row in inputs:
         _, _, args = load(siblings, row)
         reference = version(siblings / row["project"], row["id"], row["source"])
         require(sha(reference.encode()) == row["reference_sha256"], "reference changed")
         scores[row["id"]] = {k: assess(row, args, v) for k, v in saved[row["id"]].items()}
-    for key in CONDITIONS:
+    for key in conditions:
         print(key, dict(Counter(r[key]["status"] for r in scores.values())),
               "exact", sum(bool(r[key].get("exact")) for r in scores.values()), flush=True)
     return write(output, dict(schema="ocelot.sibling_history.assessment.v1", selection_sha256=data["selection_sha256"],

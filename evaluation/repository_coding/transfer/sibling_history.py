@@ -47,8 +47,8 @@ def outside(text):
     return updates.excluded(text) or bool(OUTSIDE.search(text.replace("_", " ")))
 
 
-def prior():
-    raw = git(ROOT, "grep", "-h", "-o", "-w", "-E", r"[a-f0-9]{40}", BASE, "--",
+def prior(base=BASE):
+    raw = git(ROOT, "grep", "-h", "-o", "-w", "-E", r"[a-f0-9]{40}", base, "--",
               "evaluation/reports/ocelot*", "evaluation/repository_coding", "docs/ocelot*.md", "README.md")
     return set(raw.splitlines())
 
@@ -79,7 +79,7 @@ def classify(project, entries):
                 outside=len(entries.keys() - {path, *tests}))
 
 
-def inventory(repo, project, seen):
+def inventory(repo, project, seen, *, allowed=None):
     text = git(repo, "log", "--first-parent", "--no-ext-diff", "--no-textconv",
                "--no-renames", "--diff-merges=first-parent", "--numstat",
                "--format=%x00%H%x00%P%x00%s%x00", TIPS[project])
@@ -103,6 +103,9 @@ def inventory(repo, project, seen):
         chosen = classify(project, entries)
         if isinstance(chosen, str):
             counts[chosen] += 1
+            continue
+        if allowed is not None and chosen["source"] not in allowed:
+            counts["other_family"] += 1
             continue
         if outside(title) or any(outside(f) for f in entries):
             counts["excluded_domain"] += 1
@@ -159,7 +162,7 @@ def load(repo, row):
 
 
 @contextmanager
-def observe(files, tests, mode, root):
+def observe(files, tests, mode, root, *, records=False):
     factory = {"unittest": suite_checks, "pytest": pytest_checks}[mode]
     with tempfile.TemporaryDirectory() as tmp:
         paths = []
@@ -169,7 +172,7 @@ def observe(files, tests, mode, root):
             file = Path(tmp) / name
             file.write_bytes(text.encode())
             paths.append(file)
-        with factory(files, paths, python_root=root) as checks:
+        with factory(files, paths, python_root=root, records=records) as checks:
             yield checks
 
 

@@ -223,3 +223,23 @@ def test_sdk_plan_sizes_history_variations_and_partial_plans():
         variant = omissions["omit_" + name]
         assert variant["upstream_passed"] == 2
         assert variant["failed"] == ["test_histories.py::" + test]
+
+
+def test_continuation_caps_familiar_changes_and_keeps_one_task_per_other_path(monkeypatch):
+    from evaluation.repository_coding.transfer import next_files
+
+    old = [{"source": "old.py"}]
+    rows = [dict(source=source, id=str(i)) for i, source in enumerate([
+        "old.py", "new.py", "new.py", "new.py", "old.py", "old.py", "old.py", "other.py", "more.py",
+        "fourth.py", "extra.py",
+    ])]
+
+    def qualify(repo, row):
+        return "unavailable" if row["id"] == "1" else row
+
+    monkeypatch.setattr(history, "qualify", qualify)
+    result = next_files.admit(None, rows, old)
+    assert result["counts"] == {"same": 3, "other": 4}
+    assert [r["id"] for r in result["cases"]] == ["0", "2", "4", "5", "7", "8", "9"]
+    assert result["dispositions"] == {"duplicate_path": 1, "after_cap": 2, "unavailable": 1}
+    assert len(rows) == len(result["cases"]) + sum(result["dispositions"].values())
