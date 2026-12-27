@@ -181,3 +181,33 @@ the tests or the rest of the commit.
   an unrelated UI click while the migration suite was busy. We paused
   the two migration workers for the successful replay, then resumed
   them. The editor, assertions and browser timeouts stayed the same.
+
+## After opening the production files
+
+We first opened the two implementations after committing the checks
+in `35aa28e6`. [Comparing on the same parents](../evaluation/reports/ocelot_transfer_20261227/latest/reference.json)
+gave the same outcomes on all the checks described above, including
+the one historical failure. Neither production file matched byte for
+byte. The two references also included files outside the requests.
+
+Studio combined the absent-state and pointer checks with optional
+chaining and removed redundant checks inside the handlers. The
+proposal checked both conditions explicitly and kept the existing
+handler bodies. The tests establish behavior only on the exercised
+interactions.
+
+The SDK used a callback argument to the tail. The proposal passed the
+two limits and created the callback inside the tail. Both deducted
+the actual inspection cost and guarded each branch. The proposal
+deducted every leaf read. The original walk reaches at most one leaf.
+
+Five [later diagnostic comparisons](../evaluation/repository_coding/transfer/append_priority.py)
+show why a green feature suite is insufficient. Only one agreed.
+When several conditions failed, the proposal reported invalid limits
+before a closed workspace or stale revision, and a duplicate slot
+before an invalid layout. Both reported an invalid limit before a
+duplicate. The supplied instruction also selected a message specific
+to grouped appends. Reusing that message for other layouts is
+misleading. Error priority and exact wording were absent from the
+first six tests. Keep the five comparisons separate from the original
+assessment.

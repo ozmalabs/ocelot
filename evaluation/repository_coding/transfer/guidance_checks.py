@@ -80,6 +80,10 @@ def review_sdk(repo, row, ticket, reply):
 def sdk(repo, row, ticket, files, reply):
     change = grade.patch(files, reply)
     tested = review_sdk(repo, row, ticket, reply)
+    return dict(verification=tested, **other_sdk_checks(repo, row, files, change))
+
+
+def other_sdk_checks(repo, row, files, change):
     base = {LAYOUTS: version(repo, row["parent"], SDK_ROOT + LAYOUTS)}
     older = {f"test_ozmapack_{stem}.py": version(repo, row["parent"], f"{SDK_ROOT}test_ozmapack_{stem}.py")
              for stem in ("append", "append_estimate", "checked_append", "strict_layout")}
@@ -92,7 +96,7 @@ def sdk(repo, row, ticket, files, reply):
         extra = exercise(checks, change)
         require(extra["total"] == 16 and extra["checks"]["all_passed"] and extra["checks"]["fixed"] == 7,
                 "additional read and write checks failed")
-    return dict(verification=tested, earlier=prior, additional=extra, file_limit=diagnostic,
+    return dict(earlier=prior, additional=extra, file_limit=diagnostic,
                 extra_sha256=sha(CASES.read_bytes()))
 
 

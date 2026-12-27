@@ -382,3 +382,25 @@ def test_guided_checks_bind_the_two_frozen_patches_and_controls():
     partial = studio["omitted_start"]
     assert partial["webgl"] == studio["webgl"]
     assert partial["additional"] == dict(studio["proposal"], noErrors=False)
+
+
+def test_later_reference_review_is_separate_from_the_first_checks():
+    from evaluation.repository_coding.transfer import guidance, guidance_review
+
+    saved = (guidance.REPORTS / "checks.json").read_bytes()
+    compared = (guidance.REPORTS / "reference.json").read_bytes()
+    assert sha(compared) == "efc2f111f4138e220057b77ab4b97a37fa68eb00256cec03f670cf6729e78176"
+    review = json.loads(compared)
+    trial = json.loads(saved)
+    assert review["checks_sha256"] == sha(saved)
+    assert review["answers_sha256"] == trial["answers_sha256"]
+    for project, result in review["results"].items():
+        assert result["proposal_sha256"] == trial["results"][project]["production_sha256"]
+        assert not result["identical"] and result["reference_sha256"] != result["proposal_sha256"]
+    extra = review["results"]["ozma-sdk"]["diagnostics"]
+    assert extra["source_sha256"] == sha(guidance_review.PRIORITY.read_bytes())
+    assert [name for name, ok in extra["proposal"].items() if ok] == ["test_bad_limit_before_duplicate"]
+    assert len(extra["reference"]) == 5 and all(extra["reference"].values())
+    studio = review["results"]["ozmastudio"]
+    assert studio["extra"] == trial["results"]["ozmastudio"]["proposal"]
+    assert studio["webgl"] == trial["results"]["ozmastudio"]["webgl"]
