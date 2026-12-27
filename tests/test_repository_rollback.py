@@ -166,3 +166,43 @@ def test_missing_and_conflicting_bindings_withhold_both_edits():
         result = preview(**options)
         assert result["status"] == "needs_clarification", options
         assert not result["patch"] and not result["revisions"]
+
+
+def test_recorded_rollback_controls_and_effects():
+    from evaluation.repository_coding.transfer import rollback
+
+    row, controls = rollback.selection()
+    root = rollback.trial.PROTOCOL.parent
+    answers = (root / "nine.json").read_bytes()
+    latest = json.loads(answers)
+    assert latest["cases"][0]["parent"] == rollback.START and latest["cases"][-1]["id"] == rollback.END
+    assert latest["totals"] == {"needs_clarification": 9}
+    review = json.loads((root / "nine-review.json").read_bytes())
+    assert review["answers_sha256"] == sha(answers)
+    assert [c["id"] for c in review["cases"] if c["eligible"]] == [row["id"]]
+    assert controls["engine_sha256"] == latest["engine_sha256"]
+    assert set(controls["conditions"]) == {"observer", "records"}
+    for condition in controls["conditions"].values():
+        assert condition["status"] == "needs_clarification" and condition["trials"] == 0
+        run, = condition["observations"]
+        assert run["passed"] == "15" and run["failed"] == "0"
+    raw = (root / "rollback.json").read_bytes()
+    assert sha(raw) == "18baada2c2a79772d2e8da92144451d8106483cc34e03b6889ab7caa141e176a"
+    report = json.loads(raw)
+    assert report["plan_sha256"] == sha(rollback.PLAN.read_bytes()) and report["controls_sha256"] == rollback.CONTROLS
+    assert report["corpus_sha256"] == controls["corpus_sha256"] and report["second_pass"] == "already_satisfied"
+    assert report["instruction_bytes"] == 704 and report["test_only"]["instruction_bytes"] == 486
+    results = report["results"]
+    parent = results["parent"]
+    faults = {"refuse_early", "drop_pending", "commit_on_error", "zero_payload"}
+    assert {k for k, v in parent["outcomes"].items() if v["failed"]} == {"commit_on_error"}
+    for name in ["generated", "upstream"]:
+        item = results[name]
+        assert set(item["detected"]) == faults and len(parent["methods"]) == 14
+        assert set(item["methods"]) == set(parent["methods"]) | {item["added"]}
+        for condition, outcome in item["outcomes"].items():
+            prior = parent["outcomes"][condition]
+            assert prior["source_sha256"] == outcome["source_sha256"]
+            added = {item["added"]} if condition in faults else set()
+            assert set(outcome["failed"]) == set(prior["failed"]) | added
+            assert outcome["passed"] + len(outcome["failed"]) == 15
