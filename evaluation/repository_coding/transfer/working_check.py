@@ -107,3 +107,58 @@ def submit(siblings, folder):
     return write(folder / "seal.json", dict(schema="ocelot.transfer.working_check.v1",
                  **json.loads((folder / "inputs.json").read_bytes()), engine_sha256=engine,
                  answers_sha256=digest(answers), statuses=dict(Counter(r["status"] for r in answers))))
+
+
+def compare(siblings, folder):
+    seal = json.loads((folder / "seal.json").read_bytes())
+    private = folder / "answers"
+    answers = json.loads((private / "answers.json").read_bytes())
+    require(digest(answers) == seal["answers_sha256"] and seal["base"] == BASE and seal["tips"] == TIPS
+            and seal["selection_sha256"] == digest(json.loads((folder / "selection.json").read_bytes())),
+            "unbound responses")
+    scores, suggestions = [], []
+    singles = {method: Counter() for method in grade.METHODS}
+    counts = {label: Counter() for label in GROUPS}
+    failures = []
+    for (row, case), reply in zip(load(folder), answers, strict=True):
+        require(row["id"] == reply["id"], "wrong response")
+        group = row["group"]
+        counts[group]["files"] += 1
+        counts[group]["previous_path"] += int(row["previous_path"])
+        target = version(siblings / row["project"], row["id"], row["path"])
+        edits = inputs.pairs(case["source"], target, GROUPS[group], adjacent=True)
+        require(sha(target.encode()) == row["reference_sha256"] and edits
+                and edits[0] == (case["line"], case["old"], case["new"]), "changed target")
+        adjacent = any(b[0] == a[0] + 1 for a, b in zip(edits, edits[1:]))
+        counts[group]["adjacent"] += int(adjacent)
+        if reply["status"] in {"error", "timeout"}:
+            failures.append(reply)
+            continue
+        data = (private / row["id"]).read_bytes()
+        require(sha(data) == reply["production_sha256"], "changed proposed file")
+        outputs = dict(editor=data.decode(), line=grade.literal(case, True), literal=grade.literal(case, False))
+        if group == "single":
+            require(working.start(case) == target, "control changed more than one line")
+            for method, text in outputs.items():
+                extra = sum(a != b for a, b in zip(target.split("\n"), (text or target).split("\n"), strict=True))
+                singles[method].update(files=int(extra > 0), lines=extra)
+            result = "unwanted" if reply["further_lines"] else "none"
+        else:
+            scores.append({k: grade.compare(case, target, v) for k, v in outputs.items()})
+            result = scores[-1]["editor"]["grade"]
+        if reply["further_lines"]:
+            suggestions.append(dict(project=row["project"], id=row["id"], group=group, result=result,
+                                    previous_path=row["previous_path"], adjacent=adjacent, lines=reply["further_lines"]))
+    return write(folder / "grades.json", dict(schema="ocelot.transfer.working_check_grades.v1",
+                 answers_sha256=seal["answers_sha256"], selection_sha256=seal["selection_sha256"],
+                 groups=counts, errors=failures, suggestions=suggestions, unwanted=singles,
+                 multiple={name: grade.totals(scores, name) for name in grade.METHODS}))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("stage", choices=["select", "submit", "compare"])
+    parser.add_argument("--siblings", type=Path, required=True)
+    parser.add_argument("--folder", type=Path, required=True)
+    args = parser.parse_args()
+    print({"select": select, "submit": submit, "compare": compare}[args.stage](args.siblings, args.folder))
