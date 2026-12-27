@@ -331,3 +331,47 @@ def test_boundary_replays_measure_diagnostic_and_unreached_sites_separately():
         for name, expected in omissions.items():
             assert variants[name]["failed"] == [f"{checks.EXTRA}::test_{expected}"]
             assert variants[name]["upstream_passed"] == row["methods"] - int(name not in missed)
+
+
+def test_record_step_evidence_matches_all_subsets_and_first_results_stay_closed():
+    import json
+
+    from evaluation.repository_coding.transfer import next_files, step_checks as checks
+
+    root = history.ROOT / "evaluation/reports/ocelot_transfer_20261227/other-files"
+    selection = root / "selection.json"
+    tasks = {r["id"]: r for r in next_files.cases(selection)}
+    first = json.loads((root / "grade.json").read_bytes())
+    report = json.loads((root / "steps.json").read_bytes())
+    assert report["selection_sha256"] == first["selection_sha256"] == history.sha(selection.read_bytes())
+    assert tasks.keys() == report["cases"].keys() == first["scores"].keys()
+    assert report["inspected"] and report["budget"] == 32 and report["condition"] == "records"
+    for task, result in report["cases"].items():
+        old = first["scores"][task]["records"]
+        assert old["status"] == "needs_clarification" and old["trials"] == 0 and not old["patch_sha256"]
+        if not task.startswith(checks.FOCUS):
+            assert result == {k: old[k] for k in ("status", "trials", "patch_sha256")}
+    key, = [k for k in tasks if k.startswith(checks.FOCUS)]
+    result = report["cases"][key]
+    assert result["trials"] == 4 and result["status"] == "proposed"
+    assert result["matches"] and result["production_sha256"] == tasks[key]["reference_sha256"]
+    assert result["short"] == dict(trials=2, status="needs_clarification", patch_sha256=None)
+    steps, runs = result["proof"]["steps"], result["proof"]["runs"]
+    assert [s["rule"] for s in steps] == ["extend_set", "replace_pair", "extend_list"]
+    assert [s["caller"] for s in steps] == ["33", "48", "225"]
+    assert len({(s["example"], s["builder"]) for s in steps}) == 1
+    assert [s["failures"] for s in steps] == [t["failed"] for t in runs[:3]]
+    assert [r["status"] for r in runs] == ["baseline", "incomplete", "incomplete", "improved", "improved"]
+    variants = result["variants"]
+    assert [variants[str(i)]["passed"] for i in range(8)] == [1, 2, 1, 12, 1, 2, 1, 13]
+    assert len({r["production_sha256"] for r in variants.values()}) == 8
+    assert runs[0]["sha256"] == tasks[key]["corpus_sha256"]
+    for run, index in zip(runs[1:], ("1", "3", "7", "7"), strict=True):
+        assert run["sha256"] == variants[index]["production_sha256"]
+        assert int(run["passed"]) == variants[index]["passed"]
+    assert result["verification"]["fixed"] == 12 and result["verification"]["preserved"] == 1
+    assert result["verification"]["all_passed"]
+    extra = result["extra"]
+    assert extra["test_sha256"] == history.sha(checks.REVIEW.encode())
+    assert extra["checks"]["all_passed"] and extra["checks"]["unseen"] == 9
+    assert extra["checks"]["fixed"] == 8 and extra["checks"]["preserved"] == 1

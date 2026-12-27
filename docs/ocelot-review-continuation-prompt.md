@@ -17,6 +17,14 @@ and 14 additional checks passed. Preserve the six incomplete variants
 in the [replay](../evaluation/repository_coding/transfer/README.md#recheck-scoped-edits).
 The upstream suites missed three of them.
 
+The same eight tasks also have a separate record-mode rerun.
+On OzmaOS `ccbbaa62` each partial fix exposed a later comparison.
+[The three edits](ocelot-other-files.md#try-the-three-comparisons)
+matched the production file and passed all 13 upstream and nine
+additional checks. Every strict subset failed. The other seven
+record requests still needed clarification. This result is specific
+to inspected code and trusted test records.
+
 The [whole-file study](ocelot-sibling-repairs.md) attempted 39 setups
 across five histories. Eight changes qualified. Neither the subject
 alone nor the subject with the upstream test suite produced a patch

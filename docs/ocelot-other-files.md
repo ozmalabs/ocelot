@@ -228,3 +228,59 @@ flowchart TD
   after a restart and negative controls for incomplete patches.
   Test renamed shapes, conflicting records, regressions after a
   partial gain, missing evidence and insufficient budget.
+
+### Results of repeated localization
+
+On the [record-mode rerun](../evaluation/reports/ocelot_transfer_20261227/other-files/steps.json)
+one of eight inspected tasks yielded a patch. The other seven still
+asked for clarification with zero trials. For `ccbbaa62` the editor
+used the original subject, 248 files from the parent, an import root
+and one trusted file containing 13 tests. The reference edits from
+the initial diagnostic stayed outside the request.
+
+| Version tested | Failing call used to derive this edit | Change | Passed | Failed |
+| --- | --- | --- | ---: | ---: |
+| Parent | | | 1 | 12 |
+| First edit | 33 | Add a missing set member | 2 | 11 |
+| First two | 48 | Replace one field name and value | 12 | 1 |
+| All three | 225 | Add the same member in list order | 13 | 0 |
+| Confirmation | | Same production bytes | 13 | 0 |
+
+The failing calls all led to the same local exception on line 14.
+The graph tracks the caller and the comparison reached by each new
+trace. The editor preserves line numbers, so it can locate the next
+edit on the original text. It releases one diff. Across all eight
+subsets only the complete edit passed. We reconstructed the three
+intermediate or final files from the diff and verified their hashes
+and pass counts against the recorded observations.
+
+The four-trial proposal matched the historical production file and
+verified after restart. The nine additional variations passed, with
+eight fixes and one preserved pass. The tests include a reordered set,
+a reordered list, both field names together and two different targets.
+They all exercise a report reader on synthetic inputs. They establish
+nothing about running the product on Windows. Under a three-trial
+budget, the editor observed two partial improvements and withheld
+the patch. The [replay](../evaluation/repository_coding/transfer/README.md#recheck-a-sequence-of-record-edits)
+uses both the short and original budgets.
+
+### Try the three comparisons
+
+Review the local history and tests before execution. The parent
+validator and selected test are flat Python modules in `scripts`.
+Use [the file observer](ocelot-coding-ability.md#run-the-tests-in-supplied-files).
+The following command reproduced the patch with four trials.
+
+```bash
+change=ccbbaa62
+python scripts/ocelot_code.py --root ../ozmaos \
+  --revision "$(git -C ../ozmaos rev-parse "$change^")" \
+  --ticket "$(git -C ../ozmaos log -1 --format=%s "$change")" \
+  --repair --python-root scripts --tests-at "$change" \
+  --repair-suite scripts/test_validate_windows_native_report.py \
+  --repair-records --trial-budget 4 --explain --json
+```
+
+Inspect the three steps and two incomplete observations on standard
+error. On standard output check the production diff and the
+`improved_twice` result. No working tree changes are needed.
