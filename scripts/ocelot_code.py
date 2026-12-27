@@ -162,8 +162,16 @@ def _repair(args, sources, agent=None):
     if args.repair_examples:
         from domains.repository_examples import example_checks
 
-        with example_checks(sources, _load_examples(args.repair_examples),
-                            python_root=args.python_root or ".") as checks:
+        inputs = _load_examples(args.repair_examples)
+        if args.answer_json is not None:
+            from domains.repository_coding import answer_example
+
+            try:
+                label = json.loads(args.answer_json, object_pairs_hook=_unique_object)
+            except RecursionError as exc:
+                raise ValueError("answer is too deeply nested") from exc
+            inputs = answer_example(agent, args.clarify, inputs, label)
+        with example_checks(sources, inputs, python_root=args.python_root or ".") as checks:
             return run(checks=checks, budget=args.trial_budget or 32)
     if not args.repair_test:
         return run()
@@ -352,6 +360,8 @@ def main(argv=None):
                         help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
     parser.add_argument("--repair-examples", type=Path, metavar="PATH",
                         help="run trusted JSON examples of a Python function (Linux only)")
+    parser.add_argument("--answer-json", metavar="VALUE",
+                        help="label the input in a saved question using this expected JSON result")
     parser.add_argument("--repair-control", action="append", default=[], metavar="MODULE.CLASS.METHOD",
                         help="include this trusted control in full checks and promote failures (repeatable)")
     parser.add_argument("--repair-test-file", type=Path, action="append", default=[], metavar="PATH",
@@ -382,6 +392,8 @@ def main(argv=None):
         parser.error("--detail needs --repair --clarify and nonempty evidence")
     if args.repair_examples and (not args.repair or args.repair_test):
         parser.error("--repair-examples needs --repair without --repair-test")
+    if args.answer_json is not None and (args.clarify is None or not args.repair_examples):
+        parser.error("--answer-json needs --clarify and the original --repair-examples")
     if args.repair and args.clarify is not None and not (args.detail or args.repair_test or args.repair_examples):
         parser.error("clarifying a repair needs --detail, --repair-test or --repair-examples")
     if args.repair_test and not args.repair:

@@ -300,6 +300,31 @@ def read_clarification(world, request_id: int):
     return request, attrs
 
 
+def _question_arguments(world, request, function):
+    from .repository_checks import sha
+
+    graph = world.inner
+    ids = list(graph.neighbours(request, "asks_about"))
+    if (len(ids) != 1 or world.s.node(ids[0])["type"] != "CodeBehaviorQuestion"
+            or list(graph.in_neighbours(ids[0], "asks_about")) != [request]):
+        raise ValueError("expected one saved question about a function input")
+    question = world.s.node(ids[0])["attrs"]
+    prior = question.get("args")
+    if (question.get("function") != function or not isinstance(prior, str)
+            or sha(prior.encode()) != question.get("args_sha256")):
+        raise ValueError("invalid saved question for this function")
+    return prior
+
+
+def answer_example(world, request_id, inputs, expected):
+    """Pair a caller's explicit label with the input chosen by the native editor."""
+    request, _ = read_clarification(world, request_id)
+    if not isinstance(inputs, dict) or not isinstance(inputs.get("examples"), list):
+        raise ValueError("supply the original trusted examples")
+    args = json.loads(_question_arguments(world, request, inputs.get("function")))
+    return {**inputs, "examples": [*inputs["examples"], {"args": args, "expected": expected}]}
+
+
 def check_repair_inputs(world, request, checks):
     """Bind a clarification to its saved import location and any labelled examples."""
     graph = world.inner
@@ -336,11 +361,8 @@ def check_repair_inputs(world, request, checks):
             or sha(encoded(labels[:count])) != contract.get("known_sha256")):
         raise ValueError("keep the same function and original examples in order")
     if questions:
-        question = bound(questions, "CodeBehaviorQuestion", "asks_about")
-        prior = question.get("args")
-        if (question.get("function") != inputs["function"] or not isinstance(prior, str)
-                or sha(prior.encode()) != question.get("args_sha256")
-                or not any(encoded(e["args"]) == prior.encode() for e in labels[count:])):
+        prior = _question_arguments(world, request, inputs["function"])
+        if not any(encoded(e["args"]) == prior.encode() for e in labels[count:]):
             raise ValueError("append an expected result for the saved question's argument list")
 
 

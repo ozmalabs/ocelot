@@ -121,7 +121,20 @@ def test_saved_question_can_be_answered_after_restart(tmp_path, capsys, root):
     first = json.loads(out.out)
     assert first["question"]["args"] == [2, 3]
     assert first["corpus_sha256"] == corpus_id(files)
+    reply = [*scoped, "--load-session", str(state), "--clarify", str(first["request_id"])]
+    original = config.read_bytes()
+    assert cli.main([*reply, "--answer-json", "false"]) == 0
+    alternate = json.loads(capsys.readouterr().out)
+    assert "count == supply" in alternate["patch"]
+    assert config.read_bytes() == original and state.read_bytes() == initial
+    for bad in ["undefined", "0.5", '{"k": 0, "k": 1}', "[" * 1500 + "]" * 1500]:
+        with pytest.raises(SystemExit):
+            cli.main([*reply, "--answer-json", bad])
+        capsys.readouterr()
     config.write_text(json.dumps(dict(BASE, examples=[*LABELS, {"args": [2, 3], "expected": True}])))
+    with pytest.raises(SystemExit):
+        cli.main([*reply, "--answer-json", "false"])
+    assert "distinct arguments" in capsys.readouterr().err
     if root != ".":
         with pytest.raises(SystemExit):
             cli.main([*args, "--load-session", str(state), "--clarify", str(first["request_id"])])
@@ -146,6 +159,13 @@ def test_saved_inputs_are_checked_before_reexecuting(tmp_path, monkeypatch):
         first = world.repair_code_change(TICKET, SOURCE, checks=checks)
         key = first["request_id"]
         monkeypatch.setattr(ExampleChecks, "observe", lambda *_: pytest.fail("unexpected execution"))
+        for label in (None, False, 0, "unknown", [["left", "right"]]):
+            original = checks.contract
+            answered = coding.answer_example(world, key, original, label)
+            assert answered["examples"] == [*LABELS, {"args": [2, 3], "expected": label}]
+            assert original == dict(BASE, nearby=True)
+        with pytest.raises(ValueError, match="invalid saved question"):
+            coding.answer_example(world, key, dict(BASE, function="other.allowed"), True)
         with pytest.raises(ValueError, match="original trusted examples"):
             world.clarify_code_repair(key, SOURCE, detail="Run anyway")
         for labels in [LABELS, LABELS[:1], LABELS[::-1], [*LABELS, {"args": [2, 2], "expected": True}],
@@ -153,6 +173,28 @@ def test_saved_inputs_are_checked_before_reexecuting(tmp_path, monkeypatch):
             with example_checks(SOURCE, dict(BASE, examples=labels)) as new:
                 with pytest.raises(ValueError):
                     world.clarify_code_repair(key, SOURCE, checks=new)
+
+
+@guest
+@native
+def test_refusal_without_a_distinguishing_input_cannot_use_an_inline_answer():
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=())) as world, example_checks(SOURCE, BASE) as checks:
+        result = world.repair_code_change(TICKET, SOURCE, checks=checks)
+        assert result["status"] == "needs_clarification" and "question" not in result
+        with pytest.raises(ValueError, match="one saved question"):
+            coding.answer_example(world, result["request_id"], BASE, True)
+
+
+@pytest.mark.parametrize("args", [
+    ["--ticket", TICKET, "--repair", "--repair-examples", "input.json"],
+    ["--clarify", "42", "--repair", "--detail", "new detail"],
+])
+def test_an_answer_value_needs_a_saved_question_and_examples(args, capsys):
+    with pytest.raises(SystemExit):
+        cli.main([*args, "--answer-json", "null"])
+    assert "--answer-json needs" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("fields", [
