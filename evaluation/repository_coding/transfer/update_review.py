@@ -12,11 +12,11 @@ from . import grade, updates
 from .inputs import git
 
 
-def answers(root, path):
+def answers(root, path, ranges=updates.RANGES):
     data = json.loads(path.read_bytes())
     require(data["schema"] == "ocelot.transfer.update_answers.v1", "wrong answer format")
     folder = path.with_suffix(".private")
-    rows = updates.history(root)
+    rows = updates.history(root, ranges)
     require(len(rows) == len(data["cases"]), "incomplete answer set")
     held = []
     for row, result in zip(rows, data["cases"], strict=True):
@@ -100,8 +100,8 @@ def totals(rows):
                 production_first=sum(row.get("production_rank") == 1 for row in rows))
 
 
-def review(root, path):
-    held = answers(root, path)
+def review(root, path, ranges=updates.RANGES):
+    held = answers(root, path, ranges)
     rows, chosen = [], {}
     for meta, answer in held:
         row, match = measure(root, meta, answer)
@@ -110,7 +110,7 @@ def review(root, path):
         if match:
             # History is ordered from the oldest parent to the newest.
             chosen[meta["project"]] = dict(match, parent=meta["parent"], id=meta["id"])
-    summary = {p: totals([r for r in rows if r["project"] == p]) for p in updates.RANGES}
+    summary = {p: totals([r for r in rows if r["project"] == p]) for p in ranges}
     return dict(schema="ocelot.transfer.update_review.v1", answers_sha256=sha(path.read_bytes()),
                 cases=rows, totals=summary, selected=chosen)
 
@@ -119,9 +119,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--siblings", type=Path, required=True)
     parser.add_argument("--answers", type=Path, required=True)
+    parser.add_argument("--third", action="store_true", help="check the next 41 first-parent changes")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    print(write(args.output, review(args.siblings, args.answers)))
+    print(write(args.output, review(args.siblings, args.answers, updates.THIRD if args.third else updates.RANGES)))
 
 
 if __name__ == "__main__":

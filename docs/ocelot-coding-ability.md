@@ -9,68 +9,14 @@ declarations across files, adapt examples, plan prerequisites, infer
 integer conditions and try a bounded set of repairs. A person chooses
 trusted tests, checks the proposed behavior and reviews the diff.
 
-On [eight other changes](ocelot-sibling-repairs.md#first-answers), all
-first requests needed clarification even with the upstream test files.
-After inspecting the changes, we added a way to [compare a failed
-check with a literal record](#compare-a-failing-record-with-a-trusted-test).
-It reproduced two consecutive edits to one OzmaOS validator. A third
-change to the same file [needed a clarification](ocelot-linked-fields.md)
-before Ocelot could match the production code.
-
-[Eight more tasks](ocelot-other-files.md#first-answers) gave the same
-first result. The full test files put every target in the first ten
-leads. After inspection two new operations reproduced the Ozagia
-changes to a terminal header and four identifier checks. See
-[the scope and evidence](#repair-more-than-one-executed-statement).
-With explicit access to trusted records Ocelot can also
-[follow failures from one comparison to the next](#follow-a-sequence-of-failed-comparisons).
-On one inspected OzmaOS validator all three edits were necessary.
-For the third Ozagia task a [request with all three help
-strings](#change-text-on-a-python-call) reproduced the production
-file. Two incomplete requests passed all 20 upstream checks.
-
-For a change that adds a method, try the [SDK history
-example](ocelot-method-extraction.md#try-the-compact-plan). The editor
-shares a checked write path between two methods and adapts an existing
-lookup to another field. A 575-byte plan matched the production file
-and passed 11 checks. Two incomplete variants passed the upstream
-pair but failed separate checks. The instructor had inspected the patch.
-
-On [51 more SDK and Studio subjects](ocelot-fresh-siblings.md), all
-needed clarification. Where the input contained a changed production
-file, it appeared among the first ten leads in 18 of 26 cases. After
-studying two selected changes, the revised editor matched the production
-file for each. The SDK example used three named checks. You can now
-[supply the three test files](#run-the-tests-in-supplied-files) and
-run all 22 methods. The other change needed 318 bytes of Studio
-instructions. [Try both](#check-a-changing-value-and-a-cancelled-preview).
-
-On the [latest ten library changes](ocelot-coding-transfer.md#results-on-the-next-ten),
-both frozen editors found the right module ten times in a three-file
-snapshot. Neither proposed a ticket-only patch. With three public checks
-each proposed the same one repair. It passed all 555 methods and seven
-extra probes. It differed from the reference on a malformed iterator
-and earned no automatic credit. There was **no measured improvement on
-new tickets**. Try a [guided SDK test or Studio change](#preview-the-sdk-and-studio-plans)
-or [answer a question about an Ozagia dependency cycle](#answer-the-ozagia-cycle-question).
-
-The [independent repair study](ocelot-independent-repair.md) used two
-separate sets of ten historical Python issues. **Neither frozen editor
-earned a first repair on its new set**, with or without a failing test.
-Six patches passed the public check. Four broke existing checks and two
-failed extra examples. After studying both sets, the revised editor
-recovered 8/20 from tickets and 13/20 with a check. Those are development
-results. We have no estimate of developer time saved.
-
-In the [ten-ticket pilot](ocelot-coding-pilot.md), a relevant file appeared
-in Ocelot’s first ten leads nine times. **No ticket alone produced a
-patch.** With 55 worked lessons across two development groups, the editor
-later passed all 68 selected checks on the ten tasks. The instructor knew
-the solutions. The [comparison of plans and editors](ocelot-coding-pilot.md#how-much-did-the-editor-contribute-on-the-other-five-tickets)
-shows where both needed changes. A [repeat on the merged editor](ocelot-coding-pilot.md#recheck-on-the-merged-editor)
-confirmed 31 failing checks recovered and 37 existing passes preserved.
-The [newer SDK example](#share-a-checked-helper-between-python-modules)
-shows how much information a two-file edit still needs.
+On [41 further SDK and Studio subjects](ocelot-instruction-cost.md), Ocelot
+suggested a changed production file in the first ten leads in all 13
+cases where one was present. **No subject alone produced a patch.**
+After developing two operations using the parent code and requirements,
+we [tested the resulting edits](#check-source-limits-and-pointer-ownership)
+before opening the production changes. Both needed precise instructions.
+Read the [earlier results](#earlier-ticket-and-repair-results) for the
+separate library and sibling comparisons.
 
 For a practical comparison, start with a programmable refactoring tool
 such as [ast-grep](https://ast-grep.github.io/guide/rewrite-code.html).
@@ -688,6 +634,59 @@ calls wrapped in other context managers. It leaves these alone. The
 broader `direct` form asks for clarification when it encounters an
 unsupported combination. Both require a named binding and decline to
 overwrite an existing temporary or a shadowed `closing` import.
+
+### Check source limits and pointer ownership
+
+With the SDK and Studio repositories next to Ocelot, run these previews
+from the Ocelot root. They read committed files and print diffs.
+
+```bash
+plans=evaluation/repository_coding/transfer
+python scripts/ocelot_code.py --root ../ozma-sdk \
+  --revision eeacc3a1f8b622d1b33d05ac79583bd08b921ce2 \
+  --ticket 'Enforce source decoding and existing tail limits on bounded OzmaPack appends' \
+  --instructions-file "$plans/sdk-limits-message.txt" --explain
+python scripts/ocelot_code.py --root ../ozmastudio \
+  --revision d95aa38a6561f064ea1bacdba1b0de3108298541 \
+  --ticket 'Keep Studio camera and landmark drags bound to the initiating pointer' \
+  --instructions-file "$plans/studio-owner.txt" --explain
+```
+
+For the [Python instruction](../evaluation/repository_coding/transfer/sdk-limits-message.txt),
+`Bound append as bounded_append in Workspace` names the original method,
+the new API and the class. A JSON argument to `using` supplies the rest.
+
+| Key | What to give the editor |
+| --- | --- |
+| `via`, `edges`, `leaf_bytes` | A fresh private worker name and two new required keyword arguments |
+| `invalid` | The error for a negative or non-integer allowance |
+| `local`, `local_error` | The message identifying the existing locality check and optional wording for the copied check |
+| `slot` | A method on the instance and its positional arguments from the entry point |
+| `inspection` | The checked function, positions of its limit and discarded cost, and the flag to enable |
+| `tail` | The method called by the final return |
+| `read` | A local reader in another method, size and height positions and two errors |
+
+Positions start at one. Inspect the reported call, ceiling, result
+position and read sites. The [reader](../runners/coding/src/operations/bounded/reader.rs)
+assumes a zero height denotes a leaf. It recognizes a local
+callback that checks child slots before decoding and subtracts the
+actual count afterwards. Verify that the chosen callback and cost
+positions have those meanings. The proposal covers direct reads in
+the tail and deducts the cost of inspection first. Both spend from
+the same edge budget. It places no bound on total storage or I/O.
+
+For JavaScript the [instruction](../evaluation/repository_coding/transfer/studio-owner.txt)
+names a state variable, DOM element and fresh property. Ocelot expects
+four direct handlers. Pointer capture must immediately precede a state
+assignment. Both release and cancellation must end by clearing the
+state. The new shared cancellation handler also runs on capture loss.
+Check that a later event cannot undo a committed edit, and that another
+pointer cannot take over a drag.
+
+The [replay](../evaluation/repository_coding/transfer/README.md#recheck-the-next-41-subjects-and-two-guided-edits)
+uses a disposable browser and isolated Python suites. Neither editor
+output matched the reference bytes. [Additional checks](ocelot-instruction-cost.md#after-opening-the-production-files)
+exposed SDK diagnostic differences that the feature tests missed.
 
 ### Change text on a Python call
 
@@ -1610,6 +1609,71 @@ Removing each primary instruction separately brought back a failure in
 instruction unresolved. Its independent behavior went unmeasured. Check
 counts include both broad browser scripts and individual assertions. They
 are not independent measures of the chance of solving a ticket.
+
+### Earlier ticket and repair results
+
+On [eight other changes](ocelot-sibling-repairs.md#first-answers), all
+first requests needed clarification even with the upstream test files.
+After inspecting the changes, we added a way to [compare a failed
+check with a literal record](#compare-a-failing-record-with-a-trusted-test).
+It reproduced two consecutive edits to one OzmaOS validator. A third
+change to the same file [needed a clarification](ocelot-linked-fields.md)
+before Ocelot could match the production code.
+
+[Eight more tasks](ocelot-other-files.md#first-answers) gave the same
+first result. The full test files put every target in the first ten
+leads. After inspection two new operations reproduced the Ozagia
+changes to a terminal header and four identifier checks. See
+[the scope and evidence](#repair-more-than-one-executed-statement).
+With explicit access to trusted records Ocelot can also
+[follow failures from one comparison to the next](#follow-a-sequence-of-failed-comparisons).
+On one inspected OzmaOS validator all three edits were necessary.
+For the third Ozagia task a [request with all three help
+strings](#change-text-on-a-python-call) reproduced the production
+file. Two incomplete requests passed all 20 upstream checks.
+
+For a change that adds a method, try the [SDK history
+example](ocelot-method-extraction.md#try-the-compact-plan). The editor
+shares a checked write path between two methods and adapts an existing
+lookup to another field. A 575-byte plan matched the production file
+and passed 11 checks. Two incomplete variants passed the upstream
+pair but failed separate checks. The instructor had inspected the patch.
+
+On [51 more SDK and Studio subjects](ocelot-fresh-siblings.md), all
+needed clarification. Where the input contained a changed production
+file, it appeared among the first ten leads in 18 of 26 cases. After
+studying two selected changes, the revised editor matched the production
+file for each. The SDK example used three named checks. You can now
+[supply the three test files](#run-the-tests-in-supplied-files) and
+run all 22 methods. The other change needed 318 bytes of Studio
+instructions. [Try both](#check-a-changing-value-and-a-cancelled-preview).
+
+On the [latest ten library changes](ocelot-coding-transfer.md#results-on-the-next-ten),
+both frozen editors found the right module ten times in a three-file
+snapshot. Neither proposed a ticket-only patch. With three public checks
+each proposed the same one repair. It passed all 555 methods and seven
+extra probes. It differed from the reference on a malformed iterator
+and earned no automatic credit. There was **no measured improvement on
+new tickets**. Try a [guided SDK test or Studio change](#preview-the-sdk-and-studio-plans)
+or [answer a question about an Ozagia dependency cycle](#answer-the-ozagia-cycle-question).
+
+The [independent repair study](ocelot-independent-repair.md) used two
+separate sets of ten historical Python issues. **Neither frozen editor
+earned a first repair on its new set**, with or without a failing test.
+Six patches passed the public check. Four broke existing checks and two
+failed extra examples. After studying both sets, the revised editor
+recovered 8/20 from tickets and 13/20 with a check. Those are development
+results. We have no estimate of developer time saved.
+
+In the [ten-ticket pilot](ocelot-coding-pilot.md), a relevant file appeared
+in Ocelot’s first ten leads nine times. **No ticket alone produced a
+patch.** With 55 worked lessons across two development groups, the editor
+later passed all 68 selected checks on the ten tasks. The instructor knew
+the solutions. The [comparison of plans and editors](ocelot-coding-pilot.md#how-much-did-the-editor-contribute-on-the-other-five-tickets)
+shows where both needed changes. A [repeat on the merged editor](ocelot-coding-pilot.md#recheck-on-the-merged-editor)
+confirmed 31 failing checks recovered and 37 existing passes preserved.
+The [newer SDK example](#share-a-checked-helper-between-python-modules)
+shows how much information a two-file edit still needs.
 
 ### Does the running agent find the same edits?
 

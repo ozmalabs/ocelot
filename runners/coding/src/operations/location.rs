@@ -88,11 +88,13 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         named(kind, owner)
     };
     Ok(match args {
+        ["bound", original, "as", _, "in", class, "using", _] => has_method(class, original),
         ["set", _, "on", callee, "in", owner, "to", _] => super::call_text::contains(s, owner, callee),
         ["change", "text", "of", id, ..] | ["label", "button", id, ..] => super::html::contains(s,id)?,
         ["report", "click", "on", id, ..] => super::javascript::click::contains(s,id),
         ["end", _, "outside", _, "on", "entry", "to", owner, ..] => function(owner),
-        ["restore", "preview", "fields", "for", _, "on", element, ..] => {
+        ["bind", _, "on", element, "to", "the", "first", "pointer", ..]
+        | ["restore", "preview", "fields", "for", _, "on", element, ..] => {
             super::javascript::gesture::contains(s, element)
         }
         ["in", "workflow", "named", title] => lists::workflow_named(s, title)?,

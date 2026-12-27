@@ -1,0 +1,59 @@
+{
+  "answers_sha256": "22b3ea9f7982221e2b91f70e6abe37d62ac598eccb65fb0c3910f7b14bb62cb7",
+  "checks_sha256": "abe86f3489e67ca5bb4878d315155fb732e28d0c4625bb4096f9d1b4d142c432",
+  "results": {
+    "ozma-sdk": {
+      "diagnostics": {
+        "proposal": {
+          "test_bad_limit_before_duplicate": true,
+          "test_closed_before_bad_limit": false,
+          "test_layout_before_duplicate": false,
+          "test_remote_message": false,
+          "test_stale_before_bad_limit": false
+        },
+        "reference": {
+          "test_bad_limit_before_duplicate": true,
+          "test_closed_before_bad_limit": true,
+          "test_layout_before_duplicate": true,
+          "test_remote_message": true,
+          "test_stale_before_bad_limit": true
+        },
+        "source_sha256": "34f6263970cee0bf79c41d70e4ca6221b4bb2c5a0062d2ebfa66ea8f765314f9",
+        "suite_sha256": "66d1c686914f6b758c50c51cde5d07c4a96803ee18ae83ed0fb95cdead891e50"
+      },
+      "identical": false,
+      "matching_suites": [
+        "verification",
+        "earlier",
+        "additional",
+        "file_limit"
+      ],
+      "proposal_sha256": "4d4b32f3592588176a43c305c1d95de946cfdaa2a46943e82595b4f67720f6c7",
+      "reference_sha256": "ed2339399d0ae8edaf4d2548fce3691ef5be552bd454553110a09f961c2fa5e9"
+    },
+    "ozmastudio": {
+      "extra": {
+        "committed": true,
+        "continued": true,
+        "edited": true,
+        "noErrors": true,
+        "restored": true,
+        "unchanged": true
+      },
+      "identical": false,
+      "proposal_sha256": "bc16298780e277b5ad184918881632e6025df71a3a735f3e77ef376b2d1fbe95",
+      "reference_sha256": "3a26fcdcb2ef0075cd411f4e62c576b855e9a0760c27ac88102efd07e15adf1e",
+      "unit_fail": 0,
+      "unit_pass": 145,
+      "unit_skipped": 1,
+      "webgl": {
+        "desktop": true,
+        "mobile": true,
+        "multiple_workers": true,
+        "separate_display": true,
+        "subscription": true
+      }
+    }
+  },
+  "schema": "ocelot.transfer.guidance_review.v1"
+}

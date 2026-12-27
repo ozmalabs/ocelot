@@ -1,0 +1,225 @@
+{
+  "answers_sha256": "22b3ea9f7982221e2b91f70e6abe37d62ac598eccb65fb0c3910f7b14bb62cb7",
+  "engine_sha256": "8ffa137cff6e1081977ceec30494597ac71dffdeeb505f387486d9a41cf0da15",
+  "results": {
+    "ozma-sdk": {
+      "added_bytes": 2254,
+      "added_lines": 40,
+      "additional": {
+        "checks": {
+          "all_passed": true,
+          "fixed": 7,
+          "outcomes_sha256": "bbfbe28f387957cf38c9a00c3cd26b41cde35588f087cf112ef590e125af23ae",
+          "preserved": 9,
+          "public_failures": 0,
+          "regressed": 0,
+          "unresolved": 0,
+          "unseen": 16
+        },
+        "failed": [],
+        "suite_sha256": "80fc66a8958caaf714003b5699ba622ba26a110beed47668e0de0d12d0b22261",
+        "total": 16
+      },
+      "deleted_lines": 5,
+      "earlier": {
+        "checks": {
+          "all_passed": false,
+          "fixed": 0,
+          "outcomes_sha256": "607db4a29b894ed1243dbee95a60f38062aaaa5e9fa9cde9aa54205e69b7c48f",
+          "preserved": 25,
+          "public_failures": 0,
+          "regressed": 0,
+          "unresolved": 1,
+          "unseen": 26
+        },
+        "failed": [
+          "test_ozmapack_append_estimate.AppendEstimates.test_boundaries_and_repeated_source"
+        ],
+        "suite_sha256": "2f73237c30dccb36901a7920ad4535e2a8c8ac1f55ed4cf3215d05cf4b9080c3",
+        "total": 26
+      },
+      "evidence": [
+        {
+          "callback": "branch_guard",
+          "counter": "remaining",
+          "example": "_sparse_tree.read_branch",
+          "example_sha256": "0fc859cc690b06c3e223fb73bb9bf4faff3567f68f524ff8834a8f2996889954",
+          "guard": "_guard_branch",
+          "level": "h",
+          "size": "n",
+          "source": "self.pack._block",
+          "type": "CodeMeteredRead"
+        },
+        {
+          "budget": "max_edges",
+          "call": "_inspect_tree",
+          "ceiling": "65536",
+          "cost_position": "4",
+          "flag": "strict",
+          "limit_position": "4",
+          "type": "CodeInspectionCost"
+        },
+        {
+          "reads": "2",
+          "source": "self.pack._block",
+          "type": "CodeReadBudget"
+        },
+        {
+          "bounded": "bounded_append",
+          "class": "Workspace",
+          "edges": "max_edges",
+          "leaf_bytes": "max_leaf_bytes",
+          "original": "append",
+          "slot": "_check_binding_slot",
+          "tail": "_append_tail",
+          "type": "CodeBoundedVariant",
+          "worker": "_append"
+        },
+        {
+          "callback": "branch_guard",
+          "counter": "remaining",
+          "example": "_sparse_tree.read_branch",
+          "example_sha256": "0fc859cc690b06c3e223fb73bb9bf4faff3567f68f524ff8834a8f2996889954",
+          "guard": "_guard_branch",
+          "level": "h",
+          "size": "n",
+          "source": "self.pack._block",
+          "type": "CodeMeteredRead"
+        },
+        {
+          "budget": "max_edges",
+          "call": "_inspect_tree",
+          "ceiling": "65536",
+          "cost_position": "4",
+          "flag": "strict",
+          "limit_position": "4",
+          "type": "CodeInspectionCost"
+        },
+        {
+          "reads": "2",
+          "source": "self.pack._block",
+          "type": "CodeReadBudget"
+        },
+        {
+          "bounded": "bounded_append",
+          "class": "Workspace",
+          "edges": "max_edges",
+          "leaf_bytes": "max_leaf_bytes",
+          "original": "append",
+          "slot": "_check_binding_slot",
+          "tail": "_append_tail",
+          "type": "CodeBoundedVariant",
+          "worker": "_append"
+        }
+      ],
+      "extra_sha256": "c64197b3e8820f1ac285e8c88215e9da3da6ef9e105ebbbb7bf5184e1f5c15fb",
+      "file_limit": {
+        "control_sha256": "6b79c86f38754b8df0ac5b561b780778b52afdc1cd75c990e5519ce6ca32c9f2",
+        "exit_codes": {
+          "parent_32_mib": 0,
+          "parent_8_mib": 1,
+          "proposal_32_mib": 0,
+          "proposal_8_mib": 1
+        },
+        "test": "test_ozmapack_append_estimate.AppendEstimates.test_boundaries_and_repeated_source"
+      },
+      "patch_sha256": "307956de6392974a697675290ffb64733d8e9f57a7146852eb1077647b94bcf4",
+      "production_sha256": "4d4b32f3592588176a43c305c1d95de946cfdaa2a46943e82595b4f67720f6c7",
+      "repeat": "already_satisfied",
+      "scheduled_bytes": 516,
+      "verification": {
+        "checks": {
+          "all_passed": true,
+          "fixed": 6,
+          "outcomes_sha256": "b6e28fa9c262257611f67e961ce5c57238bf10d0508dc2c9e23524407846288f",
+          "preserved": 8,
+          "public_failures": 0,
+          "regressed": 0,
+          "unresolved": 0,
+          "unseen": 14
+        },
+        "suite_sha256": "bda13dcc329ccbf85e2d124bbabdbd4ad2a0a919275c8e5050eb235a778232ec",
+        "total": 14
+      }
+    },
+    "ozmastudio": {
+      "added_bytes": 341,
+      "added_lines": 6,
+      "browser_sha256": "949893039c85fc96cdecd42ec4d30d971326575d6a8717ba6daf30edd1d80515",
+      "deleted_lines": 3,
+      "evidence": [
+        {
+          "capture_line": "901",
+          "element": "canvas",
+          "field": "id",
+          "guarded": "0",
+          "lost_capture": "link to cancellation",
+          "pointer": "e.pointerId",
+          "state": "drag",
+          "type": "CodePointerOwner"
+        },
+        {
+          "capture_line": "902",
+          "element": "canvas",
+          "field": "id",
+          "guarded": "3",
+          "lost_capture": "linked",
+          "pointer": "e.pointerId",
+          "state": "drag",
+          "type": "CodePointerOwner"
+        }
+      ],
+      "extra_sha256": "6a2ac5f0ccb55e25c689a8640a29af038df4d2fc17b56c85847bb5e83c8766b5",
+      "omitted_start": {
+        "additional": {
+          "committed": true,
+          "continued": true,
+          "edited": true,
+          "noErrors": false,
+          "restored": true,
+          "unchanged": true
+        },
+        "production_sha256": "287a20c8fb158a78ddbe7e1fdfde31768cfd4c1cb783dc75301a4fd00c90ea14",
+        "webgl": {
+          "desktop": true,
+          "mobile": true,
+          "multiple_workers": true,
+          "separate_display": true,
+          "subscription": true
+        }
+      },
+      "parent": {
+        "committed": true,
+        "continued": true,
+        "edited": true,
+        "noErrors": false,
+        "restored": true,
+        "unchanged": false
+      },
+      "parent_failed_line": 45,
+      "patch_sha256": "38158bcef9b07338d401577662c279283f2cc73b572da2c87892c9e06490e0db",
+      "production_sha256": "bc16298780e277b5ad184918881632e6025df71a3a735f3e77ef376b2d1fbe95",
+      "proposal": {
+        "committed": true,
+        "continued": true,
+        "edited": true,
+        "noErrors": true,
+        "restored": true,
+        "unchanged": true
+      },
+      "repeat": "already_satisfied",
+      "scheduled_bytes": 91,
+      "unit_fail": 0,
+      "unit_pass": 145,
+      "unit_skipped": 1,
+      "webgl": {
+        "desktop": true,
+        "mobile": true,
+        "multiple_workers": true,
+        "separate_display": true,
+        "subscription": true
+      }
+    }
+  },
+  "schema": "ocelot.transfer.guidance_checks.v1"
+}

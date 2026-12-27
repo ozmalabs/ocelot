@@ -18,6 +18,14 @@ FIREFOX = ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24 +extension GLX", "nod
 OUTPUTS = {"answer_sha256", "patch_sha256", "status", "reason", "trials"}
 
 
+def browser_environment(root):
+    env = environment(root)
+    # Mesa can recreate shader caches while the temporary home is being removed.
+    env.update(STUDIO_TEST_GL="1", LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2", MOZ_ENABLE_WAYLAND="0",
+               MESA_SHADER_CACHE_DISABLE="true")
+    return env
+
+
 def inputs(row):
     return {k: v for k, v in row.items() if k not in OUTPUTS}
 
@@ -75,8 +83,7 @@ def studio_checks(repo, selected, files, answer):
     require(again["status"] == "already_satisfied" and not again["patch"], "second application changed the file")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        env = environment(root)
-        env.update(STUDIO_TEST_GL="1", LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2", MOZ_ENABLE_WAYLAND="0")
+        env = browser_environment(root)
         unpack(repo, root, selected["parent"], ["graph"])
         unpack(repo, root, selected["id"], [studio.BROWSER])
         require((root / path).read_bytes() == files[path].encode(), "wrong Studio parent")

@@ -131,7 +131,8 @@ pub(super) fn infer<'a>(
     let head = movement.named_child(0).ok_or("missing move handler")?;
     if head.kind() != "if_statement"
         || head.child_by_field_name("alternative").is_some()
-        || src.get(ungroup(field(head, "condition")?)) != format!("!{state}")
+        || (src.get(ungroup(field(head, "condition")?)) != format!("!{state}")
+            && !super::pointer::guarded(src, movement, state))
         || src.get(field(head, "consequence")?) != "return;"
     {
         return Err("the move handler must stop when the interaction is absent".into());
@@ -240,7 +241,8 @@ impl Form<'_> {
         let (state, item) = member(path)?;
         let (_, slot) = member(storage)?;
         let statements = children(cancel);
-        let [branch, reset] = statements.as_slice() else {
+        let guarded = super::pointer::guarded(src, cancel, state);
+        let [branch, reset] = &statements[usize::from(guarded)..] else {
             return Err("expected one cancellation branch then cleanup".into());
         };
         if branch.kind() != "if_statement"
@@ -284,8 +286,13 @@ impl Form<'_> {
             "{storage}??={}.map({index}=>{}.value);",
             self.initial_keys, self.initial_lookup
         );
+        let prefix = if guarded {
+            format!("{one}{}\n", src.get(cancel.named_child(0).unwrap()))
+        } else {
+            String::new()
+        };
         let body = format!(
-            "{{\n\
+            "{{\n{prefix}\
             {one}if({state}?.{slot}){{\n\
             {two}{note}for(const [{position},{index}] of {keys}.entries()){{\n\
             {three}const {input}={lookup};\n\

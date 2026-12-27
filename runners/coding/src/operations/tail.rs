@@ -42,12 +42,20 @@ impl<'a> Options<'a> {
 }
 
 pub(super) fn owner<'n>(s: &'n Source<'_>, g: &mut Evidence, class: &str) -> Result<Node<'n>> {
+    let c = top_level(s, g, class)?;
+    if c.child_by_field_name("superclasses").is_some() {
+        return Err("use a top-level class without a decorator or bases".into());
+    }
+    Ok(c)
+}
+
+pub(super) fn top_level<'n>(s: &'n Source<'_>, g: &mut Evidence, class: &str) -> Result<Node<'n>> {
     identifier(class)?;
     let c = g.one(
         &format!("class {class}"),
         nodes(s.root(), "class_definition").filter(|n| s.is(*n, "name", class)),
     )?;
-    if c.parent() != Some(s.root()) || c.child_by_field_name("superclasses").is_some() {
+    if c.parent() != Some(s.root()) {
         return Err("use a top-level class without a decorator or bases".into());
     }
     if nodes(c, "identifier").any(|id| {

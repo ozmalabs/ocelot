@@ -1,4 +1,5 @@
 mod blocks;
+mod bounded;
 mod call_text;
 mod choice;
 pub(crate) use blocks::binds as binds_name;
@@ -36,10 +37,12 @@ use crate::{
 
 pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
+        ["bound", _, "as", _, "in", _, "using", _] => return Some(Language::Python),
         ["set", _, "on", _, "in", _, "to", _] => return Some(Language::Python),
         ["track", ..] | ["report", _, "of", "optional", ..] => return Some(Language::Python),
         ["repair", "HTTP", ..] => return Some(Language::JavaScript),
         ["report", "click", ..]
+        | ["bind", _, "on", _, "to", "the", "first", "pointer", ..]
         | ["end", _, "outside", ..]
         | ["restore", "preview", "fields", ..] => return Some(Language::JavaScript),
         ["label", "button", ..] | ["change", "text", ..] => return Some(Language::Html),
@@ -89,6 +92,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["bound", original, "as", variant, "in", class, "using", raw] => {
+            bounded::add(src, graph, class, original, variant, raw)
+        }
         ["set", key, "on", callee, "in", owner, "to", text] => {
             call_text::set(src, graph, owner, callee, key, text)
         }
@@ -112,6 +118,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         }
         ["end", member, "outside", list, "on", "entry", "to", owner, note @ ..] => {
             javascript::gesture::end(src, graph, member, list, owner, note)
+        }
+        ["bind", state, "on", element, "to", "the", "first", "pointer", "as", slot, "and", "cancel", "on", "lost", "capture"] => {
+            javascript::gesture::bind(src, graph, state, element, slot)
         }
         ["restore", "preview", "fields", "for", member, "on", element, "cancellation", "using", storage, "unless", "edited", note @ ..] => {
             javascript::gesture::restore(src, graph, member, element, storage, note)
