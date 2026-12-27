@@ -325,7 +325,12 @@ Testing a hypothesis gives Ocelot no authority to write or teach it.
   result. Use null, Booleans, signed 64-bit integers, strings, lists
   and objects with string keys. `false` and `0` are different. Use at
   most 64 distinct labelled inputs and 32 unlabelled argument lists in
-  64 KiB. Use `--repair-test` for generators, expected exceptions, setup,
+  64 KiB. To answer a question after restart, leave at least one
+  example slot and enough space for the extra input and result.
+  At 64 labels the editor still tests repairs, but it will leave a
+  tie unresolved without running comparisons. Start a new request
+  with fewer examples if you need a question.
+  Use `--repair-test` for generators, expected exceptions, setup,
   effects, mutable arguments or floating-point comparisons.
 * By default, only the labelled calls run. Add `questions` for specific
   unlabelled argument lists. With `"nearby": true` you also permit the
