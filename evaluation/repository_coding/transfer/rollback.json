@@ -1,0 +1,31 @@
+{
+  "lessons": {},
+  "steps": [
+    "Revise comment above self._check_binding_slot in _sparse_tree from `Bounded sparse edits must refuse before storing blocks or a revision.` to `Check batch capacity and duplicates here. Storage limits can fail later.`.",
+    {
+      "regression": "test_sparse_limit_restores_batch",
+      "in": "NewStoreLimits",
+      "using": {
+        "rollback": {
+          "from": "test_refuse_before_storage",
+          "seed": {"layout": "paged"},
+          "stage": ["a", {"bytes": "staged"}],
+          "reject": "paged_sparse_write",
+          "args": [2, {"bytes": "c"}],
+          "kwargs": {"max_new_blocks": 1},
+          "using": "sparse",
+          "raises": ["ValueError", "new block count limit"],
+          "pending": "pending",
+          "reopen": "open",
+          "verify": "verify",
+          "sqlite": {
+            "connection": "db",
+            "table": "blocks",
+            "key": "_block_record",
+            "args": [{"bytes": "abc"}, null]
+          }
+        }
+      }
+    }
+  ]
+}
