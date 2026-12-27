@@ -1,0 +1,49 @@
+{
+  "engine_sha256": "e5711dc85a8b8862cd765971352a195b6116984f5640718437c7c9ab0f915257",
+  "inputs": {
+    "corpus_sha256": "7297a76f1909af6a68e361fd737586d8bfb51363ea4a5c17b7afdc06f91de210",
+    "files": 1044,
+    "instruction_bytes": 500,
+    "instruction_sha256": "1d5b1cf0824cfeb2b2ba565398bce2699658455a3882c60659d786ae5617465b",
+    "parent": "eeacc3a1f8b622d1b33d05ac79583bd08b921ce2",
+    "revision": "ef3d2f16fe4e600305f7457173484e5bb006c842",
+    "ticket_bytes": 76,
+    "ticket_sha256": "f4e3664ecb653f26e0dbe12473bd662652dbc6b0e9dd17f760341c3fd2f7368c"
+  },
+  "reference_sha256": "efc2f111f4138e220057b77ab4b97a37fa68eb00256cec03f670cf6729e78176",
+  "results": {
+    "unchanged": {
+      "diagnostics": {
+        "test_bad_limit_before_duplicate": true,
+        "test_closed_before_bad_limit": true,
+        "test_layout_before_duplicate": true,
+        "test_remote_message": false,
+        "test_stale_before_bad_limit": true
+      },
+      "identical": false,
+      "instruction_bytes": 500,
+      "instruction_sha256": "1d5b1cf0824cfeb2b2ba565398bce2699658455a3882c60659d786ae5617465b",
+      "matches_first_checks": true,
+      "patch_sha256": "42f6c99438bc8d452618e759c2f80cdb4e7535431de59e5bc2da297fed29eb4d",
+      "production_sha256": "eaa3efc5b6269e0bbbfe0d2889ddbc234da46616a672436dbb91c575761bfceb",
+      "repeat": "already_satisfied"
+    },
+    "with_message": {
+      "diagnostics": {
+        "test_bad_limit_before_duplicate": true,
+        "test_closed_before_bad_limit": true,
+        "test_layout_before_duplicate": true,
+        "test_remote_message": true,
+        "test_stale_before_bad_limit": true
+      },
+      "identical": false,
+      "instruction_bytes": 553,
+      "instruction_sha256": "d5afb612d8de2d8b9e81ab76a7ca4ce5bddb7d04e646950856f928cdceae99aa",
+      "matches_first_checks": true,
+      "patch_sha256": "0dc36e32edc9c27eb99569b2221c0ecad0276509eecde2f8cc8d7f8e88d3cc3f",
+      "production_sha256": "fb2311d2619d1c7bb20912fe60c16b34d0718b7e4d0b1a0ae54997d614986216",
+      "repeat": "already_satisfied"
+    }
+  },
+  "schema": "ocelot.transfer.guidance_followup.v1"
+}

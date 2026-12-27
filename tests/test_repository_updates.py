@@ -404,3 +404,22 @@ def test_later_reference_review_is_separate_from_the_first_checks():
     studio = review["results"]["ozmastudio"]
     assert studio["extra"] == trial["results"]["ozmastudio"]["proposal"]
     assert studio["webgl"] == trial["results"]["ozmastudio"]["webgl"]
+
+
+def test_diagnostic_followup_keeps_the_first_observations():
+    from evaluation.repository_coding.transfer import guidance, guidance_followup as after
+
+    trial = json.loads((guidance.REPORTS / "followup.json").read_bytes())
+    assert trial["reference_sha256"] == after.REVIEW
+    first = json.loads((guidance.REPORTS / "first.json").read_bytes())["results"]["ozma-sdk"]
+    assert all(v == first[k] for k, v in trial["inputs"].items())
+    assert after.MESSAGE.read_bytes().replace(b',"local_error":"bounded append requires local blocks"', b"") == (
+        after.ORIGINAL.read_bytes())
+    for name, file in (("unchanged", after.ORIGINAL), ("with_message", after.MESSAGE)):
+        row = trial["results"][name]
+        assert row["instruction_sha256"] == sha(file.read_bytes())
+        assert row["instruction_bytes"] == len(file.read_bytes())
+        assert row["matches_first_checks"] and row["repeat"] == "already_satisfied" and not row["identical"]
+        assert len(row["diagnostics"]) == 5
+        failed = [k for k, ok in row["diagnostics"].items() if not ok]
+        assert failed == (["test_remote_message"] if name == "unchanged" else [])

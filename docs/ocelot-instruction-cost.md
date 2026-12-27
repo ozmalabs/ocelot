@@ -144,7 +144,7 @@ different operation. A [renamed thumbnail example](../runners/coding/tests/fixtu
 puts the level first and the size last, uses a different callback and
 returns its cost in position two. In the [executable
 test](../tests/test_repository_bounded.py) the original reader and
-ordinary entry point still work. Six more checks exercise the new
+ordinary entry point still work. Eight more checks exercise the new
 interface. This is a constructed transfer test.
 
 The Studio proposal records the pointer at the original capture and
@@ -211,3 +211,28 @@ to grouped appends. Reusing that message for other layouts is
 misleading. Error priority and exact wording were absent from the
 first six tests. Keep the five comparisons separate from the original
 assessment.
+
+## Corrected order and message
+
+The [follow-up](../evaluation/reports/ocelot_transfer_20261227/latest/followup.json)
+uses `99cf2c29`. The shared worker preserves the original checks up to
+the inspection, checks limits and locality, and checks the binding slot
+immediately before entering the writer. The optional `local_error`
+parameter changes the message in the new check only. A missing pair
+of limits selects the ordinary route. Passing `None` in a supplied
+pair is still an error.
+
+| SDK instructions | Added bytes of guidance | Original 40 cases at 8 MiB | Diagnostic matches |
+| --- | ---: | ---: | ---: |
+| First proposal | 500 | 39 | 1 of 5 |
+| Same request after review | 500 | 39 | 4 of 5 |
+| [Supply the new message](../evaluation/repository_coding/transfer/sdk-limits-message.txt) | 553 | 39 | 5 of 5 |
+
+The isolated file size control still passed at 32 MiB in both later
+runs. The five later checks reflect knowledge of the reference. Treat
+them as regression tests. A second leaf in the thumbnail example now
+checks that the first read consumes part of a shared byte allowance.
+The reader also rejects conflicting imports, ambiguous storage
+aliases, a changed slot argument and mismatched call signatures.
+The check cannot prove the meaning of a caller-specified cost index
+or rule out side effects in third-party methods.

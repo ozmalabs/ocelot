@@ -50,12 +50,11 @@ def exercise(checks, change):
                 failed=[n for n in parent if not candidate[n]], total=len(parent))
 
 
-def review_sdk(repo, row, ticket, reply):
+def review_sdk(repo, row, ticket, reply, plan):
     test, = row["tests"]
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         saved, proposal, verified = [folder / name for name in ("before", "proposal.json", "verified")]
-        plan = Path(__file__).with_name(guidance.PLANS["ozma-sdk"])
         result = method_checks.cli(repo, "--revision", row["parent"], "--ticket", ticket,
                                    "--instructions-file", str(plan), "--save-session", str(saved), "--json")
         require(result["patch"] == reply["patch"] and result["corpus_sha256"] == reply["corpus_sha256"],
@@ -77,9 +76,9 @@ def review_sdk(repo, row, ticket, reply):
                     checks=grade.outcome(parent, candidate, []), total=len(parent))
 
 
-def sdk(repo, row, ticket, files, reply):
+def sdk(repo, row, ticket, files, reply, *, plan=Path(__file__).with_name(guidance.PLANS["ozma-sdk"])):
     change = grade.patch(files, reply)
-    tested = review_sdk(repo, row, ticket, reply)
+    tested = review_sdk(repo, row, ticket, reply, plan)
     return dict(verification=tested, **other_sdk_checks(repo, row, files, change))
 
 
