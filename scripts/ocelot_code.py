@@ -305,6 +305,13 @@ def explain(graph):
         print(f"  {facts['count']} integer examples for {facts['function']} in {facts['path']}", file=sys.stderr)
     for goal in edges[current, "diagnoses"]:
         _explain_repair(nodes, edges, goal)
+    for question in edges[current, "asks_about"]:
+        for proof in edges[question, "derived_from"]:
+            if nodes[proof]["type"] == "CodeQuestionPattern":
+                origin = nodes[proof]["attrs"]
+                print(f"  Example {int(origin['template']) + 1} swaps fields {origin['fields']}. "
+                      f"Trying that swap in argument {int(origin['argument']) + 1} of "
+                      f"example {int(origin['base']) + 1}.", file=sys.stderr)
     positions = {}
     while edges[current, "next_obligation"]:
         current, = edges[current, "next_obligation"]

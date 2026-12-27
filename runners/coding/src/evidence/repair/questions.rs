@@ -1,4 +1,5 @@
 use super::{sha, Action, Evidence, NodeID, Reading, Result};
+use crate::repair::PairSource;
 
 impl Evidence {
     pub(super) fn same_expression(&mut self, left: NodeID, right: NodeID) -> Result<bool> {
@@ -83,6 +84,7 @@ impl Evidence {
         b: NodeID,
         function: &str,
         args: &str,
+        source: Option<&PairSource>,
     ) -> Result<()> {
         let mut prior = None;
         for id in [a, b] {
@@ -112,6 +114,19 @@ impl Evidence {
             ],
         );
         self.link(self.request, "asks_about", question)?;
+        if let Some(source) = source {
+            let fields = serde_json::to_string(&source.fields).map_err(|e| e.to_string())?;
+            let pattern = self.node(
+                "CodeQuestionPattern",
+                &[
+                    ("template", &source.template.to_string()),
+                    ("base", &source.base.to_string()),
+                    ("argument", &source.argument.to_string()),
+                    ("fields", &fields),
+                ],
+            );
+            self.link(question, "derived_from", pattern)?;
+        }
         self.link(question, "distinguishes", a)?;
         self.link(question, "distinguishes", b)
     }

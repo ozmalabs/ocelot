@@ -774,11 +774,11 @@ measure two rivals and ask about the first stable difference. It has
 no distribution over programs and cannot infer the intended answer.
 
 Remove both permitted questions from the same development task.
-At `73976a62`, with the editor built at `663dffc9`, neither example
-alone supplies a question. With both labels and no permission the editor
-stops after two trials. Allowing `nearby` alone costs six trials and still
-produces no question. Reversing, duplicating or deleting list elements
-cannot turn a single directed record into a reciprocal pair.
+At `73976a62`, with the editor built at `663dffc9`, the editor stops
+after two trials with both labels and no permission. Allowing `nearby`
+alone costs six trials and still produces no question. Reversing,
+duplicating or deleting list elements cannot turn a single directed
+record into a reciprocal pair.
 
 1. Add a separate `complete_pairs` permission, disabled by default.
    Look only at labelled inputs with identical other arguments. One

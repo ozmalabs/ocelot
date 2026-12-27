@@ -30,10 +30,11 @@ def arguments(args):
 
 
 def validate(contract, sources):
-    if (type(contract) is not dict or set(contract) - {"function", "examples", "questions", "nearby"}
+    if (type(contract) is not dict or set(contract) - {"function", "examples", "questions", "nearby", "complete_pairs"}
             or type(contract.get("function")) is not str or type(contract.get("examples")) is not list
+            or type(contract.get("complete_pairs", False)) is not bool
             or type(contract.get("nearby", False)) is not bool or type(contract.get("questions", [])) is not list):
-        raise ValueError("supply a function, examples, optional questions and optional nearby flag")
+        raise ValueError("supply a function, examples, optional questions and Boolean nearby or complete_pairs flags")
     name = contract["function"]
     module, _, _ = name.rpartition(".")
     path = module.replace(".", "/")
@@ -59,6 +60,36 @@ def validate(contract, sources):
         raise ValueError("supply small JSON question inputs and at most 64 KiB in total")
 
 
+def _permitted_pair(cfg, row, source):
+    """Check the indices and fields supplied by Rust before invoking the guest."""
+    if (not cfg.get("complete_pairs") or type(source) is not dict
+            or set(source) != {"template", "base", "argument", "fields"}):
+        return False
+    examples = cfg["examples"]
+    i, j, k, fields = (source[key] for key in ("template", "base", "argument", "fields"))
+    if (any(type(n) is not int or not 0 <= n < len(examples) for n in (i, j))
+            or type(k) is not int or not 0 <= k < len(row)
+            or type(fields) is not list or len(fields) != 2 or any(type(f) is not str for f in fields)):
+        return False
+    template, base = examples[i]["args"], examples[j]["args"]
+    if any(len(a) != len(row) or encoded(a[:k] + a[k + 1:]) != encoded(row[:k] + row[k + 1:])
+           for a in (template, base)):
+        return False
+    pair, single, proposed = template[k], base[k], row[k]
+    if (any(type(v) is not list or len(v) != n for v, n in ((pair, 2), (single, 1), (proposed, 2)))
+            or encoded(single) != encoded(proposed[:1])):
+        return False
+    left, right = fields
+    for original, reverse in (pair, proposed):
+        if type(original) is not dict:
+            return False
+        x, y = original.get(left), original.get(right)
+        if (type(x) not in (int, str) or type(y) is not type(x) or x == y
+                or encoded(reverse) != encoded({**original, left: y, right: x})):
+            return False
+    return {pair[0][left], pair[0][right]} == {proposed[0][left], proposed[0][right]}
+
+
 class ExampleChecks(SnapshotChecks):
     """Run labelled cases or collect requested outputs. Only Rust chooses inputs."""
 
@@ -81,9 +112,12 @@ class ExampleChecks(SnapshotChecks):
     @property
     def examples(self):
         cfg = self.contract
-        return dict(function=cfg["function"], known=[v["args"] for v in cfg["examples"]],
-                    known_sha256=sha(encoded(cfg["examples"])), questions=cfg.get("questions", []),
-                    nearby=cfg.get("nearby", False))
+        inputs = dict(function=cfg["function"], known=[v["args"] for v in cfg["examples"]],
+                      known_sha256=sha(encoded(cfg["examples"])), questions=cfg.get("questions", []),
+                      nearby=cfg.get("nearby", False))
+        if cfg.get("complete_pairs"):
+            inputs["complete_pairs"] = True
+        return inputs
 
     def measure(self):
         """Run only the labelled cases on a reviewed snapshot."""
@@ -98,13 +132,20 @@ class ExampleChecks(SnapshotChecks):
             raise ValueError("examples must be checked together")
         if probe["phase"] in ("contrast", "repeat_contrast"):
             args = probe.get("questions")
+            sources = probe.get("pair_sources", {})
             permitted = {encoded(v) for v in cfg.get("questions", [])}
             if (revision is None or type(args) is not list or not 1 <= len(args) <= 32
                     or any(not arguments(row) for row in args)
-                    or not cfg.get("nearby") and any(encoded(row) not in permitted for row in args)):
+                    or type(sources) is not dict or set(sources) - {str(i) for i in range(len(args))}):
                 raise ValueError("unpermitted question inputs")
+            for i, row in enumerate(args):
+                if str(i) in sources:
+                    if not _permitted_pair(cfg, row, sources[str(i)]):
+                        raise ValueError("unpermitted pair question")
+                elif not cfg.get("nearby") and encoded(row) not in permitted:
+                    raise ValueError("unpermitted question inputs")
             values["questions"] = args
-        elif "questions" in probe:
+        elif "questions" in probe or "pair_sources" in probe:
             raise ValueError("unexpected question inputs")
         else:
             values["examples"] = cfg["examples"]
