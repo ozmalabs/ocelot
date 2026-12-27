@@ -201,6 +201,48 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
     })
 }
 
+// A saved question keeps the original file and both lines. Accept a
+// short answer only when it can refer to exactly one unqualified example.
+// Keep search.instructions intact as evidence of what was supplied.
+fn scoped_example(input: &str) -> Result<Option<String>> {
+    let mut lines = input.lines().map(str::trim);
+    let (Some(scope), Some(file), Some(example), None) =
+        (lines.next(), lines.next(), lines.next(), lines.next())
+    else {
+        return Ok(None);
+    };
+    let scope = scope.trim_end_matches('.');
+    if !scope.chars().all(|c| c.is_ascii_alphanumeric() || c == ' ') {
+        return Ok(None);
+    }
+    let parts = words(scope)?;
+    let suffix: Vec<_> = parts.iter().map(String::as_str).collect();
+    if !matches!(
+        suffix.as_slice(),
+        ["in", "matching", "lists", "at", _, "matches"]
+            | ["in", "functions", "matching", _]
+            | ["in", "functions", "matching", _, "at", _, "matches"]
+            | ["at", _, "matches"]
+    ) {
+        return Ok(None);
+    }
+    let target = words(file)?;
+    let edit = words(example)?;
+    if !matches!(target.as_slice(), [keyword, _] if keyword == "in")
+        || !matches!(edit.as_slice(), [verb, unit, _, from, _, to, _]
+           if verb == "repeat" && unit == "line" && from == "from" && to == "to")
+    {
+        return Err(
+            "supply one file and a single unqualified line example before choosing a scope".into(),
+        );
+    }
+    Ok(Some(format!(
+        "{file}\n{} {}.",
+        example.trim_end_matches(['.', ':']),
+        suffix.join(" ")
+    )))
+}
+
 fn bind(search: &Search) -> Result<Request> {
     let mut selected = BTreeSet::new();
     let mut lines = Vec::new();
@@ -208,7 +250,14 @@ fn bind(search: &Search) -> Result<Request> {
     let mut scoped = false;
     let mut budget = 512usize;
     let mut extracted = operations::Extracted::default();
-    let input = search.instructions.as_ref().unwrap_or(&search.ticket);
+    let composed = match &search.instructions {
+        Some(input) => scoped_example(input)?,
+        None => None,
+    };
+    let input = composed
+        .as_ref()
+        .or(search.instructions.as_ref())
+        .unwrap_or(&search.ticket);
     for line in input.lines().map(str::trim).filter(|s| !s.is_empty()) {
         let instruction = if search.instructions.is_some() {
             line.to_owned()

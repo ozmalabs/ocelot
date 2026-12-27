@@ -434,6 +434,24 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     unit = "site" if rule["reads"] == "1" else "sites"
                     print(f"     Guard {rule['reads']} read {unit} for {rule['source']}.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeListPosition":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Match list item {rule['position']} from line {rule['line']} "
+                          f"at lines {rule['sites']}. {rule['pending']} edits pending.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeWorkedLine":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Example on line {rule['line']} matches lines {rule['sites']}. "
+                          f"{rule['pending']} edits pending.", file=sys.stderr)
+                    if rule["slots"]:
+                        print(f"     Carry the bindings for {rule['slots']}.", file=sys.stderr)
+                    if rule["family"]:
+                        print(f"     Keep the qualified name family starting with {rule['family']}.", file=sys.stderr)
+                    if rule.get("scope"):
+                        print(f"     Only inside functions whose names contain the word {rule['scope']}.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeFieldCorrespondence":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Follow {rule['alias']} from {rule['source']}.{rule['field']} "
+                          f"to {rule['peer']}.{rule['target']} on line {rule['line']}.", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeBoundedVariant":
                     rule = nodes[observation]["attrs"]
                     print(f"     Add {rule['class']}.{rule['bounded']} with {rule['edges']} and "

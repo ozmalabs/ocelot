@@ -1,0 +1,244 @@
+"""Check syntax transfer separately from whole-file historical reproduction."""
+import json
+from pathlib import Path
+import shutil
+
+import pytest
+
+from domains import repository_coding as coding
+from domains.repository_checks import sha, suite_checks
+from evaluation.repository_coding.transfer import worked_inputs as inputs
+from scripts.ocelot_code import explain
+
+REPORTS = Path(__file__).resolve().parents[1] / "evaluation/reports/ocelot_transfer_20261227/worked"
+
+
+def test_worked_inputs_and_splits():
+    raw = (REPORTS / "selection.json").read_bytes()
+    assert sha(raw) == "934d1fade4ce37274ab870dd2a4eddb7c53aaba2a2a3390c5fa14cf8d72a5183"
+    data = json.loads(raw)
+    assert data["base"] == inputs.BASE and data["order"] == inputs.ORDER
+    assert set(data["projects"]) == set(inputs.TIPS)
+    cases = []
+    development = 0
+    for name, project in data["projects"].items():
+        assert 0 < sum(project["entries"].values()) <= data["window"] == inputs.WINDOW
+        assert project["tip"] == inputs.TIPS[name]
+        rows = project["development"] + project["review"]
+        assert len(project["development"]) == len(rows) // 3
+        assert project["files"] == len(rows) + sum(project["exclusions"].values())
+        assert len(rows) == len({row["path"] for row in rows}) <= inputs.LIMIT
+        assert rows == sorted(rows, key=inputs.order)
+        assert all(inputs.CODE.fullmatch(row["path"]) for row in rows)
+        cases.extend(rows)
+        development += len(project["development"])
+    assert (development, len(cases)-development) == (17, 38)
+    for field in ("pair_sha256", "source_sha256", "id", "input_sha256"):
+        assert len({r[field] for r in cases}) == len(cases)
+
+
+def test_two_nonadjacent_line_replacements_are_required():
+    original = "  first()\n  hold()\n  third()\n"
+    updated = original.replace("()", "(3)")
+    assert not inputs.pairs(original, updated)
+    assert not inputs.pairs(original, original.replace("first", "foo"))
+    new = updated.replace("hold(3)", "hold()")
+    assert inputs.pairs(original, new) == [(1, "first()", "first(3)"), (3, "third()", "third(3)")]
+    for invalid in ("  # first", " first", "  `first`", "  \n   first"):
+        assert not inputs.pairs(original, new.replace("  first", invalid))
+
+
+@pytest.mark.skipif(not coding._ENGINE.is_file() or not shutil.which("bwrap"), reason="build editor and install bwrap")
+def test_replay_ticks_both_calls_and_keeps_the_other_queue(tmp_path, capsys):
+    code = """def submit(value, *, urgent=False):
+    return value, urgent
+
+
+def first(item):
+    return submit(item)
+
+
+def second(entry):
+    return submit(entry)
+
+
+def other(entry):
+    return submit(entry, urgent=False)
+"""
+    files = {"lib/queues.py": code, "lib/stub.py": "def log(value): return value\n"}
+    change = "In lib/queues.py\nRepeat line 6 from `return submit(item)` to `return submit(item, urgent=True)`."
+    result = coding.discover("Make both submissions urgent.", files, instructions=change)
+    assert result["status"] == "proposed", result["reason"]
+    revision, = result["revisions"]
+    assert revision["path"] == "lib/queues.py"
+    assert "submit(entry, urgent=True)" in revision["updated"]
+    explain(result["native_graph"])
+    trace = capsys.readouterr().err
+    assert "matches lines 6, 10" in trace and "Carry the bindings for item" in trace
+    test = tmp_path / "test_queues.py"
+    test.write_text("""import unittest
+import queues
+
+
+class Orders(unittest.TestCase):
+    def test_one(self):
+        self.assertEqual(queues.first(1), (1, True))
+
+    def test_two(self):
+        self.assertEqual(queues.second(2), (2, True))
+
+    def test_old(self):
+        self.assertEqual(queues.other(3), (3, False))
+""")
+    with suite_checks(files, [test], python_root="lib") as observer:
+        before = observer.measure()
+        after = observer.measure(revision)
+    assert len(before["failed"]) == 2 and len(before["passed"]) == 1
+    assert not after["failed"] and len(after["passed"]) == 3
+
+
+def test_scoring_excludes_the_supplied_line_and_counts_errors():
+    from evaluation.repository_coding.transfer import worked_grade as grade
+
+    case = dict(source="say(1)\nprint(1)\nsay(1)\nwait()\n", line=1, old="say(1)", new="say(2)")
+    target = "say(2)\nprint(1)\nsay(2)\nwait()\n"
+    assert grade.compare(case, target, grade.literal(case, True)) == {
+        "grade": "complete", "required": 1, "located": 1, "correct": 1, "extra": 0, "missed": 0, "incorrect": 0}
+    assert grade.compare(case, target, grade.literal(case, False)) == {
+        "grade": "wrong", "required": 1, "located": 1, "correct": 1, "extra": 1, "missed": 0, "incorrect": 0}
+    assert grade.compare(case, target, target.replace("say(2)\nwait", "say(3)\nwait"))["incorrect"] == 1
+    assert grade.compare(case, target, case["source"].replace("1", "2", 1))["grade"] == "abstained"
+    assert grade.compare(case, target, None)["missed"] == 1
+    assert grade.compare(case, target.replace("wait()", "end()"), target)["grade"] == "partial"
+    assert grade.literal(dict(case, new="say(12)"), False) is None
+    assert grade.core("héllo()", "héllo(1)") == ("", "1")
+
+
+@pytest.mark.parametrize("part", ("development", "review"))
+def test_frozen_experiment_retains_scores_and_wrong_proposals(part):
+    from evaluation.repository_coding.transfer import worked, worked_grade
+
+    inputs = json.loads((REPORTS / "selection.json").read_bytes())
+    submitted = (REPORTS / f"{part}.json").read_bytes()
+    answer = json.loads(submitted)
+    graded = (REPORTS / f"{part}-grade.json").read_bytes()
+    report = json.loads(graded)
+    assert answer["selection_sha256"] == report["selection_sha256"] == worked.SELECTION
+    assert answer["seconds"] == worked.SECONDS and report["answers_sha256"] == sha(submitted)
+    assert answer["engine_sha256"] == "772a747cc4a390f9d7cb11cda9363be1d1c419d7a6933d676863d2e0727bfed0"
+    if part == "review":
+        assert sha(graded) == "6d9922f8ca8d115ae713328c9b3891994c496aa683a6b20cded302a13cb26bdb"
+    expected = [r for project in inputs["projects"].values() for r in project[part]]
+    for original, user, grade in zip(expected, answer["cases"], report["cases"], strict=True):
+        assert original["id"] == user["id"] == grade["id"] and original["test"] == grade["test"]
+        assert user["input_sha256"] == original["input_sha256"]
+        assert (user["status"] == "proposed") == bool(grade["production_sha256"])
+        assert (original["reference_sha256"] == grade["production_sha256"]) == (grade["editor"]["grade"] == "complete")
+        for name in worked_grade.METHODS:
+            score = grade[name]
+            assert score["grade"] in worked_grade.GRADES
+            assert score["located"] == score["correct"] + score["incorrect"]
+            assert score["required"] == score["located"] + score["missed"] == grade["editor"]["required"]
+            assert (score["grade"] == "wrong") == bool(score["incorrect"] + score["extra"])
+    for group, totals in report["totals"].items():
+        rows = [r for r in report["cases"] if {"all": True, "other": not r["test"], "tests": r["test"],
+                                              "common": r["common"]}[group]]
+        assert totals == {name: worked_grade.totals(rows, name) for name in worked_grade.METHODS}
+
+
+@pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build editor")
+def test_confirm_a_list_position_from_a_saved_question(tmp_path, capsys):
+    import subprocess
+
+    from scripts import ocelot_code as cli
+
+    source = """run([tool, 'mode', 'old'])
+args = [tool, 'mode', 'old', flag]
+other([tool, 'format', 'old'])
+"""
+    root = tmp_path / "project"
+    root.mkdir()
+    (root / "queue.py").write_text(source)
+    for args in [("init", "-q"), ("add", "queue.py"),
+                 ("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "setup")]:
+        subprocess.run(["git", *args], cwd=root, check=True)
+    before, after = tmp_path / "first", tmp_path / "next"
+    base = ["--root", str(root), "--file", "queue.py", "--json"]
+    example = "Repeat line 1 from `run([tool, 'mode', 'old'])` to `run([tool, 'mode', 'new'])`."
+    assert cli.main([*base, "--ticket", "Use the new mode.", "--instruction", "In queue.py",
+                     "--instruction", example, "--save-session", str(before)]) == 2
+    original = before.read_bytes()
+    first = json.loads(capsys.readouterr().out)
+    assert "in matching lists at 2 matches" in first["reason"] and not first["patch"]
+    answer = [*base, "--load-session", str(before), "--clarify", str(first["request_id"]), "--prepend"]
+    assert cli.main([*answer, "--instruction", "In matching lists at 3 matches."]) == 2
+    assert not json.loads(capsys.readouterr().out)["patch"]
+    assert cli.main([*answer, "--instruction", "In matching lists at 2 matches.", "--explain",
+                     "--save-session", str(after)]) == 0
+    text = capsys.readouterr()
+    assert "Match list item 3 from line 1 at lines 1, 2. 2 edits pending." in text.err
+    result = json.loads(text.out)
+    assert first["request_id"] == result["clarifies"] != result["request_id"]
+    assert result["instructions"] == f"In queue.py\n{example[:-1]} in matching lists at 2 matches."
+    assert result["revisions"][0]["updated"] == source.replace("'old'", "'new'", 2)
+    assert original == before.read_bytes() and after.is_file() and (root / "queue.py").read_text() == source
+
+
+@pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build editor")
+def test_only_compose_an_answer_with_one_unqualified_example():
+    source = ("def set_cold():\n    mode = 'Mixed'\n\ndef get_cold():\n    mode = 'Mixed'\n"
+              "\ndef set_warm():\n    mode = 'Mixed'\n")
+    files = {"modes.py": source}
+    example = "Repeat line 2 from `mode = 'Mixed'` to `mode = 'Cold'`."
+    prior = "In modes.py\n" + example
+
+    def submit(answer, plan=prior):
+        return coding.discover("Repeat the setting.", files, instructions=answer + "\n" + plan)
+
+    confirmed = submit("In functions matching Cold.")
+    assert confirmed["revisions"][0]["updated"] == source.replace("Mixed", "Cold", 2)
+    assert submit("At 3 matches.")["revisions"][0]["updated"] == source.replace("Mixed", "Cold")
+    assert submit("In functions matching Cold at 2 matches.")["patch"] == confirmed["patch"]
+    for answer, plan in [
+        ("In functions matching warm.", prior),
+        ("In functions matching Cold.", prior + "\n" + example),
+        ("In functions matching Cold.", prior[:-1] + " at 3 matches."),
+        ("In functions matching Cold.", "In matching file\n" + example),
+        ("In functions matching Cold and warm.", prior),
+        ("In functions matching Cold.", "In modes.py\n" + prior),
+    ]:
+        result = submit(answer, plan)
+        assert result["status"] == "needs_clarification" and not result["patch"]
+
+
+def test_replay_only_withdraws_wrong_suggestions_before_scope_answers():
+    from evaluation.repository_coding.transfer import worked, worked_followup as later, worked_grade as grade
+    from evaluation.repository_coding.transfer.inputs import digest
+
+    followup = json.loads((REPORTS / "followup.json").read_bytes())
+    assert followup["selection_sha256"] == worked.SELECTION
+    selection = json.loads((REPORTS / "selection.json").read_bytes())
+    reviewed = {row["id"]: row for project in selection["projects"].values() for row in project["review"]}
+    for part in worked.PARTS:
+        replay = followup["replay"][part]
+        raw = (REPORTS / f"{part}-grade.json").read_bytes()
+        assert sha(raw) == replay["original_sha256"] == later.GRADES[part]
+        previous = json.loads(raw)["cases"]
+        assert replay["withdrawn"] == [r["id"] for r in previous if r["editor"]["grade"] == "wrong"]
+        expected = []
+        for record in previous:
+            row = {k: record[k] for k in ("id", "editor", "production_sha256")}
+            if row["id"] in replay["withdrawn"]:
+                required = row["editor"]["required"]
+                row["production_sha256"] = None
+                row["editor"] = dict(grade="abstained", required=required, missed=required,
+                                     correct=0, extra=0, incorrect=0, located=0)
+            expected.append(row)
+        assert replay["cases_sha256"] == digest(expected)
+        assert replay["totals"] == grade.totals(expected, "editor")
+    guided = followup["after_inspection"]
+    assert guided.keys() == later.ANSWERS.keys() and sorted(len(r["lines"]) for r in guided.values()) == [2, 4]
+    for key, answer in guided.items():
+        assert reviewed[key]["test"] and reviewed[key]["reference_sha256"] == answer["production_sha256"]
+        assert answer["second_pass"] == "already_satisfied"
+        assert answer["answer"] == later.ANSWERS[key] and len(answer["answer"].encode()) == answer["answer_bytes"]

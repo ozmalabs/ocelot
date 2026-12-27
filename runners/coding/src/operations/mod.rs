@@ -30,6 +30,7 @@ mod rust;
 mod tail;
 mod transition;
 mod view;
+mod worked;
 use crate::{
     evidence::Evidence,
     source::{Edit, Language, Result, Source},
@@ -92,6 +93,9 @@ pub(crate) fn resolve(src: &Source<'_>, graph: &mut Evidence, args: &[&str]) -> 
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["repeat", "line", number, "from", before, "to", after, rest @ ..] => {
+            worked::repeat(src, graph, number, before, after, rest)
+        }
         ["bound", original, "as", variant, "in", class, "using", raw] => {
             bounded::add(src, graph, class, original, variant, raw)
         }
