@@ -1,0 +1,45 @@
+{
+  "cases_sha256": "267277186051fcf224e07e555780abe9527dab52640e9b045a414bf584082a65",
+  "corpus_sha256": "ef34b18f9f34c0422bd110bd3940b6beacd9f0c087a488761e48c8629a62c76e",
+  "engine_sha256": "8ef7e7284c178130f92f2f92857a137ede434c12082cc6fa5efcdc0bd11cd899",
+  "id": "d8e6a3f4f341772d2a09aa65a9610efb1451fe94",
+  "identical": false,
+  "instruction_bytes": 119,
+  "instruction_sha256": "585ad55ff2c8f46dda291209e242d0d4595af5b40f9c44e670187651ffa780ee",
+  "parent": "7421a91009919c402499ba5795c61c3f0daaf3fb",
+  "patch_sha256": "49c24b683929817d53c455a548f27965c4a6a64eb500cb75e9e23ea2d0dd07f6",
+  "production_sha256": "020a5735358cfe2acfd27456fd979c4c4a1da5830b782af245844c7b80e66147",
+  "proposal_sha256": "1766c9e6e95af6118ba55d136a3c53f35acf3cec628f4ae175890fb653062092",
+  "reference": {
+    "checks": {
+      "all_passed": true,
+      "failed_after": [],
+      "failed_before": [
+        "test_leaf_cases.OtherLeafChecks.test_overlapping_write_and_extension_do_not_duplicate_the_tail",
+        "test_leaf_cases.OtherLeafChecks.test_partially_punch_both_ends_across_a_whole_leaf",
+        "test_leaf_cases.OtherLeafChecks.test_punch_past_a_short_final_leaf",
+        "test_leaf_cases.OtherLeafChecks.test_recalculate_on_a_detached_replacement",
+        "test_leaf_cases.OtherLeafChecks.test_truncate_at_leaf_boundary",
+        "test_leaf_cases.OtherLeafChecks.test_write_beyond_aligned_end",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_detached_frozen_result",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_repeated_zero_digest",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_resize_and_gap",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_whole_and_partial"
+      ],
+      "fixed": 10,
+      "methods": 46,
+      "outcomes_sha256": "ba12ecdbd4b1259db80a3439b5d0fa4d2a9f6814ebe24e805ef4306ee0e83cbc",
+      "preserved": 36,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 0,
+      "unseen": 0
+    },
+    "suite_sha256": "702ed043f610b50f4837b2bfe80936ebb73fda3e954812ae168a401de76134ea"
+  },
+  "reference_sha256": "2764ec4b3e269aff80b39dac0e88f0d00c7e0f1ed3a4f063d63a033d41ac55cd",
+  "same_results": true,
+  "schema": "ocelot.transfer.loop_reference.v1",
+  "second_pass": "already_satisfied",
+  "selection_sha256": "6981d1280863c1c9cd9ea597424e1c18dfea5e1a39e79b84df2a46555f7cbaf4"
+}
