@@ -1,0 +1,147 @@
+{
+  "binding": {
+    "attributes": "21",
+    "count": "writer_leaf_reads",
+    "example": "test_ozmapack_sparse_leaf_estimate.py",
+    "factory": "estimate_sparse_rebuild",
+    "failures": "4",
+    "instruction": "Summarize intervals of span over positions at width from unit as writer_leaf_reads and writer_leaf_bytes in estimate_sparse_rebuild.",
+    "receiver": "plan",
+    "record": "SparseRebuildEstimate",
+    "reduction": "26",
+    "total": "writer_leaf_bytes"
+  },
+  "controls": {
+    "previous": {
+      "engine_sha256": "6d7395f1e3450e44ec61deea35a2d0037ea1651f489d1bff6715830bb81bbbd7",
+      "public_checks": "unresolved",
+      "reason": "no editable Python statement observed in a failing check",
+      "runs": [
+        {
+          "failed": "4",
+          "passed": "8",
+          "phase": "parent",
+          "status": "baseline"
+        }
+      ],
+      "status": "needs_clarification",
+      "trials": 0
+    },
+    "without_test_text": {
+      "engine_sha256": "e1b5a887ca47d531e60c98c93505dd089e49bddcb182d9e66e8fd45660b12bb2",
+      "public_checks": "unresolved",
+      "reason": "repair budget exhausted before identifying a repeatable change",
+      "runs": [
+        {
+          "failed": "4",
+          "passed": "8",
+          "phase": "parent",
+          "status": "baseline"
+        },
+        {
+          "failed": "4",
+          "passed": "8",
+          "phase": "candidate",
+          "status": "incomplete"
+        }
+      ],
+      "status": "needs_clarification",
+      "trials": 1
+    }
+  },
+  "corpus_sha256": "ef34b18f9f34c0422bd110bd3940b6beacd9f0c087a488761e48c8629a62c76e",
+  "engine_sha256": "e1b5a887ca47d531e60c98c93505dd089e49bddcb182d9e66e8fd45660b12bb2",
+  "examples_sha256": "dda7b868b5eee8d48a5727b70bced43932fc0b4548b646691468393a771d9442",
+  "guided_sha256": "633753042041d786ea086c8f39c9f339b4f3e9bf356118cdf9bb1b43cc3cce6a",
+  "id": "d8e6a3f4f341772d2a09aa65a9610efb1451fe94",
+  "parent": "7421a91009919c402499ba5795c61c3f0daaf3fb",
+  "patch_sha256": "36c3c2861fafff15d581a878ee6077775c9ff4fb9a5201ff8a79be65404adcb7",
+  "production_sha256": "0de289f083e14e25618fbcc9ac67907aa26ef5d73b29aaea6f48845e0e2f56b4",
+  "repair": {
+    "public_checks": "improved_twice",
+    "runs": [
+      {
+        "failed": "4",
+        "passed": "8",
+        "phase": "parent",
+        "status": "baseline"
+      },
+      {
+        "failed": "0",
+        "passed": "12",
+        "phase": "candidate",
+        "status": "improved"
+      },
+      {
+        "failed": "0",
+        "passed": "12",
+        "phase": "confirmation",
+        "status": "improved"
+      }
+    ],
+    "status": "proposed",
+    "trials": 2
+  },
+  "schema": "ocelot.transfer.record_summary.v1",
+  "selection_sha256": "6981d1280863c1c9cd9ea597424e1c18dfea5e1a39e79b84df2a46555f7cbaf4",
+  "site": {
+    "failing_checks": "4",
+    "failure_frames": "0",
+    "line": "91",
+    "passing_checks": "0",
+    "path": "python/ozma_sdk/ozmapack_sparse_estimate.py"
+  },
+  "suite_sha256": "0d2c7687e96c7a6f1d592f949b4446216c08854be04a8bd99623efd2d6e4c1b7",
+  "tests": [
+    "conformance/suites/python/test_ozmapack_layouts.py",
+    "conformance/suites/python/test_ozmapack_sparse_leaf_estimate.py"
+  ],
+  "ticket_sha256": "9a1c49157c503ce0993a1bb6197048197b5b3d9aee44f28418b83581aa7aa71d",
+  "trial_budget": 2,
+  "verified": {
+    "all_passed": true,
+    "failed_after": [],
+    "failed_before": [
+      "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_detached_frozen_result",
+      "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_repeated_zero_digest",
+      "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_resize_and_gap",
+      "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_whole_and_partial"
+    ],
+    "fixed": 4,
+    "methods": 12,
+    "outcomes_sha256": "4fc0535f6b598fcb7d590f82163c3e4c4a8d32ccca6873ed995e7fbe0b3f4b35",
+    "preserved": 8,
+    "public_failures": 0,
+    "regressed": 0,
+    "unresolved": 0,
+    "unseen": 0
+  },
+  "verified_suite_sha256": "9c2acf3bfb8826bbaa2fd3620dd4df890fce778edec7e27ec3bf09936bc767ba",
+  "wider": {
+    "checks": {
+      "all_passed": true,
+      "failed_after": [],
+      "failed_before": [
+        "test_leaf_cases.OtherLeafChecks.test_overlapping_write_and_extension_do_not_duplicate_the_tail",
+        "test_leaf_cases.OtherLeafChecks.test_partially_punch_both_ends_across_a_whole_leaf",
+        "test_leaf_cases.OtherLeafChecks.test_punch_past_a_short_final_leaf",
+        "test_leaf_cases.OtherLeafChecks.test_recalculate_on_a_detached_replacement",
+        "test_leaf_cases.OtherLeafChecks.test_truncate_at_leaf_boundary",
+        "test_leaf_cases.OtherLeafChecks.test_write_beyond_aligned_end",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_detached_frozen_result",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_repeated_zero_digest",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_resize_and_gap",
+        "test_ozmapack_sparse_leaf_estimate.SparseLeafEstimate.test_whole_and_partial"
+      ],
+      "fixed": 10,
+      "methods": 46,
+      "outcomes_sha256": "ba12ecdbd4b1259db80a3439b5d0fa4d2a9f6814ebe24e805ef4306ee0e83cbc",
+      "preserved": 36,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 0,
+      "unseen": 0
+    },
+    "suite_sha256": "702ed043f610b50f4837b2bfe80936ebb73fda3e954812ae168a401de76134ea"
+  }
+}

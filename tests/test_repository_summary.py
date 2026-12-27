@@ -282,3 +282,28 @@ def test_only_match_the_requested_effect_on_an_executed_unambiguous_factory(tmp_
     ordinary = _summarize(tmp_path, records=False)
     assert not ordinary["patch"] and not any(
         n["type"] == "CodeRecordSummary" for n in ordinary["native_graph"]["nodes"])
+
+
+def test_the_example_replay_keeps_the_same_patch_and_the_withheld_controls():
+    from evaluation.repository_coding.transfer import leaf_repair
+
+    raw = leaf_summary.PROTOCOL.with_name("leaf-repair.json").read_bytes()
+    assert sha(raw) == "0f2f29173badce3887f66f205fdf2ffe7c5a5c8bbb17d210fb42c86b14501f4e"
+    record = json.loads(raw)
+    guided = json.loads(leaf_summary.PROTOCOL.with_name("leaf-cost.json").read_bytes())
+    assert record["guided_sha256"] == leaf_repair.GUIDED
+    assert record["selection_sha256"] == leaf_summary.REVIEW
+    assert record["id"] == leaf_summary.selection()["id"]
+    assert sha(record["binding"]["instruction"].encode()) == guided["instruction_sha256"]
+    assert record["wider"] == guided["candidate"]
+    for key in ("patch_sha256", "production_sha256"):
+        assert record[key] == guided[key]
+    before, control = (record["controls"][k] for k in ("previous", "without_test_text"))
+    assert before["engine_sha256"] == guided["engine_sha256"]
+    assert control["engine_sha256"] == record["engine_sha256"]
+    assert before["status"] == control["status"] == "needs_clarification"
+    assert before["trials"] == 0 and control["trials"] == 1
+    assert before["runs"][0] == control["runs"][0] == record["repair"]["runs"][0]
+    assert record["repair"]["public_checks"] == "improved_twice" and record["repair"]["trials"] == 2
+    assert record["verified"]["all_passed"] and record["verified"]["fixed"] == 4
+    assert record["verified"]["preserved"] == 8 and not record["verified"]["regressed"]
