@@ -1,10 +1,22 @@
 # Ocelot handoff, 27 December 2026
 
 **Current status** — Use Ocelot for reviewed changes with a clear scope,
-examples or a trusted reproducer. [Try the SDK and Studio examples](ocelot-coding-ability.md#check-a-changing-value-and-a-cancelled-preview)
-or read the [executed plan and evidence](ocelot-coding-transfer.md).
+examples or a trusted reproducer. [Try one edited line](ocelot-coding-ability.md#repeat-an-edit-from-one-line),
+[the SDK and Studio examples](ocelot-coding-ability.md#check-a-changing-value-and-a-cancelled-preview)
+or the [earlier plan and evidence](ocelot-coding-transfer.md).
 
 ## Latest coding milestone
+
+The [worked line comparison](ocelot-worked-edit.md) used 17 files
+for development and 38 for review. Given one edit and its location,
+Ocelot initially finished 5 of the 38 files, made 2 partial edits and
+3 wrong ones and declined 28. Repeating the literal line finished 4.
+Keep these results closed. The updated editor withheld the three wrong
+edits on replay. Answers to two scope questions reproduced two more
+test files after inspection. [Repeat the comparison](../evaluation/repository_coding/transfer/README.md#repeat-the-worked-line-comparison)
+using all five histories.
+
+## Earlier guided SDK and Studio edits
 
 In the [next 41 subjects](ocelot-instruction-cost.md), all first
 answers asked for clarification. A changed production file appeared

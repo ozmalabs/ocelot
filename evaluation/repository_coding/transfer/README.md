@@ -730,3 +730,51 @@ browser. A timeout is an incomplete run. `guidance_followup` uses the
 current editor and checks both requests against the original SDK
 observations and the five later diagnostics. Compare `results` with
 [the saved follow-up](../../reports/ocelot_transfer_20261227/latest/followup.json).
+
+## Repeat the worked line comparison
+
+Read [the selection rules and results](../../../docs/ocelot-worked-edit.md).
+Use Ocelot with full history and local Git histories for all five
+siblings. Only Git objects are read from those repositories. Keep
+the output private. Use the same Python and Rust environment as in
+the [coding guide](../../../docs/ocelot-coding-ability.md#try-a-change).
+
+```bash
+out=$(mktemp -d)
+siblings=$(cd .. && pwd)
+suite=evaluation.repository_coding.transfer
+python -m "$suite.worked_inputs" --siblings "$siblings" --output "$out/selection.json"
+cmp "$out/selection.json" evaluation/reports/ocelot_transfer_20261227/worked/selection.json
+```
+
+For the original experiment build the editor from `a908f3c0`.
+Retain the private input and answer directories beside each file.
+On a different build compare the individual grades. The executable
+digest can change with the toolchain or build location.
+
+```bash
+git worktree add --detach "$out/frozen" a908f3c0
+cargo build --locked --manifest-path "$out/frozen/runners/coding/Cargo.toml"
+editor="$out/frozen/runners/coding/target/debug/ocelot-code"
+for part in development review; do
+  python -m "$suite.worked" --selection "$out/selection.json" --part "$part" \
+    --editor "$editor" --output "$out/$part.json"
+  python -m "$suite.worked_grade" --siblings "$siblings" --editor "$editor" \
+    --selection "$out/selection.json" --answers "$out/$part.json" \
+    --output "$out/$part-grade.json"
+done
+git worktree remove "$out/frozen"
+```
+
+For the current editor use the selection from the first step. This
+replay verifies each earlier edit or withdrawal, answers two saved
+questions in fresh CLI processes, checks the diffs and repeats the
+requests on their results. Compare `replay` and `after_inspection`
+with the [recorded report](../../reports/ocelot_transfer_20261227/worked/followup.json).
+Both questions were answered with knowledge of the references.
+
+```bash
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+python -m "$suite.worked_followup" --siblings "$siblings" \
+  --selection "$out/selection.json" --output "$out/followup.json"
+```

@@ -166,3 +166,91 @@ the developer-supplied location do not support a general success rate.
   A human must supply or check that wording.
 
 Keep this measurement separate from changes developed in response.
+
+## Recheck after inspecting the mistakes
+
+The [follow-up](../evaluation/reports/ocelot_transfer_20261227/worked/followup.json)
+uses the same 55 examples. Ocelot now declines the three wrong
+proposals. All 14 other proposals, including the partial ones, still
+produce the same bytes and apply cleanly. With no extra information
+the review group has 5 complete, 2 partial and 31 declined changes.
+This leaves 57 of the 71 additional lines untouched. One of the
+withdrawn proposals contained a correct edit along with errors.
+
+Three constraints changed. The editor checks the receiver of a
+continued call, declines changes to local declarations it cannot
+follow, and looks for a word from a new string that also appears in
+the enclosing function name. If that word separates otherwise
+matching functions, Ocelot asks which group to edit.
+
+We used the references to answer **two** questions in separate
+sessions. Both diffs applied, matched the entire changed test file
+and yielded `already_satisfied` on replay.
+
+| Change | Answer | Additional instruction bytes | Changed lines including example |
+| --- | --- | ---: | --- |
+| Ozma `fb7692a1` | `In functions matching missing.` | 30 | 319, 575 |
+| Ozagia `0b8579ec` | `In matching lists at 4 matches.` | 31 | 595, 597, 631, 1057 |
+
+In the first case, the eight similar fixtures had led to a wrong
+proposal. In the second, the first editor declined to change the
+different surrounding calls. These two answers bring the development
+replay to seven complete files out of the same 38. The first result
+remains five. We did not run the sibling programs for this study
+or measure how long it would take a developer to answer.
+
+## Answer a question about scope
+
+[Build the editor](ocelot-coding-ability.md#try-a-change) first.
+Run from Ocelot with the Ozagia history next to it. The example
+is one line of a longer call. The initial command exits with
+status 2 and saves a question. Inspect the suggested scope and
+the parent file before choosing the second command.
+
+```bash
+session=$(mktemp -d)
+path=tests/test_daemon_jobs.py
+snapshot=(--root ../ozagia --revision 9dde51e9d843b1ec2d536525749a741ca03cfa65 --file "$path")
+example='Repeat line 595 from `return subprocess.run([sys.executable, "-m", "ozagia", "job", *args, "--root", str(root)]` to `return subprocess.run([sys.executable, "-m", "ozagia", "bg", *args, "--root", str(root)]`.'
+python -m scripts.ocelot_code "${snapshot[@]}" --json \
+  --ticket 'Repeat this example in the same file.' \
+  --instruction "In $path" --instruction "$example" \
+  --save-session "$session/question" >"$session/first.json" || test "$?" = 2
+python -c 'import json,sys; print(json.load(sys.stdin)["reason"])' <"$session/first.json"
+request=$(python -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' <"$session/first.json")
+```
+
+```bash
+python -m scripts.ocelot_code "${snapshot[@]}" --explain \
+  --load-session "$session/question" --clarify "$request" \
+  --prepend --instruction 'In matching lists at 4 matches.' \
+  --save-session "$session/proposal"
+```
+
+The editor finds item four after `sys.executable`, `"-m"` and
+`"ozagia"`. It changes four arguments and leaves 21 other occurrences
+of `"job"` alone. It previews the diff without writing to Ozagia. The
+[session rules](ocelot-coding-ability.md#answer-a-saved-question)
+also apply here. The short answer requires one explicit `In path`
+and one unqualified `Repeat line`. You can instead put the answer in
+the original instruction before its final period.
+
+## Limits
+
+* Use a Python, JavaScript or Rust file up to 256 KiB, an example
+  up to 512 bytes per line and at most 64 matches. Both versions
+  must parse in context. Embedded backticks, multiline literals,
+  inline comments and changes to indentation are outside this form.
+* `in functions matching WORD` tests a whole name component of at
+  least three letters or digits, ignoring case. An explicit
+  `at N matches` without a name filter asks for all matching lines
+  in the selected file. Review the proposed sites before accepting.
+* `in matching lists at N matches` requires confirmation of the
+  count. One plain string must change. The preceding two to eight
+  items must be matching names, dotted names or plain quoted strings
+  and must include a string. Holes, spreads and computed expressions
+  in that prefix are excluded. Trailing items can differ. The same
+  prefix can still mean different things in two calls.
+* A stable second pass verifies that the same request makes no
+  further changes. It cannot prove behavior. See [how to rerun
+  the comparison](../evaluation/repository_coding/transfer/README.md#repeat-the-worked-line-comparison).
