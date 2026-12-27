@@ -42,6 +42,8 @@ def test_two_nonadjacent_line_replacements_are_required():
     original = "  first()\n  hold()\n  third()\n"
     updated = original.replace("()", "(3)")
     assert not inputs.pairs(original, updated)
+    assert inputs.pairs(original, updated, adjacent=True) == [
+        (1, "first()", "first(3)"), (2, "hold()", "hold(3)"), (3, "third()", "third(3)")]
     assert not inputs.pairs(original, original.replace("first", "foo"))
     new = updated.replace("hold(3)", "hold()")
     assert inputs.pairs(original, new) == [(1, "first()", "first(3)"), (3, "third()", "third(3)")]
@@ -264,6 +266,51 @@ def test_only_compose_an_answer_with_one_unqualified_example():
     ]:
         result = submit(answer, plan)
         assert result["status"] == "needs_clarification" and not result["patch"]
+
+
+@pytest.mark.skipif(not coding._ENGINE.is_file(), reason="build editor")
+def test_select_specific_matches_in_a_saved_question_and_in_the_working_file(queues, tmp_path, capsys):
+    root, _ = queues
+    path = root / "queue.py"
+    source = "".join(f"def {phase}():\n    show('pending')\n" for phase in ("waiting", "sent", "opened"))
+    path.write_text(source)
+    subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                    "commit", "-qam", "phase checks"], cwd=root, check=True)
+    example = "Repeat line 4 from `show('pending')` to `show('ready')`."
+    saved = tmp_path / "question"
+    base = ["--root", str(root), "--file", "queue.py", "--json"]
+
+    def invoke(status, *args):
+        assert cli.main([*base, *args]) == status
+        captured = capsys.readouterr()
+        return json.loads(captured.out), captured.err
+
+    first, _ = invoke(2, "--ticket", "Show when a message is ready.", "--instruction", "In queue.py",
+                      "--instruction", example, "--save-session", str(saved))
+    assert not first["patch"] and "different functions" in first["reason"]
+    choice, = [node["attrs"] for node in first["native_graph"]["nodes"] if node["type"] == "CodeWorkedLineChoice"]
+    assert (choice["sites"], choice["line"], choice["pending"]) == ("2, 4, 6", "4", "3")
+    original = saved.read_bytes()
+    request = ["--load-session", str(saved), "--clarify", str(first["request_id"]), "--prepend", "--instruction"]
+    for bad in ["At lines 2 6.", "At lines 4, 5.", "At lines 4 4.", "At lines 4,6,8."]:
+        assert not invoke(2, *request, bad)[0]["patch"]
+    confirmed, trace = invoke(0, *request, "At lines 4, 6.", "--explain")
+    assert "Only the selected lines" in trace and "matches lines 4, 6" in trace
+    target = source.replace("pending", "ready").replace("ready", "pending", 1)
+    assert confirmed["clarifies"] == first["request_id"] and saved.read_bytes() == original
+    assert confirmed["revisions"][0]["updated"] == target and path.read_text() == source
+    working = target.replace("opened():\n    show('ready')", "opened():\n    show('pending')")
+    path.write_text(working)
+    question, _ = invoke(2, "--repeat-edit")
+    assert not question["patch"] and "2, 4, 6" in question["reason"]
+    answered = tmp_path / "answer"
+    reply, _ = invoke(0, "--repeat-edit", "--instruction", "At lines 4 6.", "--save-session", str(answered))
+    assert reply["revisions"][0]["updated"] == target and path.read_text() == working
+    assert reply["patch"].count("+    show('ready')") == 1
+    replay = ["--load-session", str(answered), "--replay", str(reply["request_id"])]
+    assert invoke(0, *replay)[0]["patch"] == reply["patch"]
+    path.write_text(working.replace("opened():\n    show", "opened():\n    render"))
+    assert not invoke(2, *replay)[0]["patch"]
 
 
 def test_replay_only_withdraws_wrong_suggestions_before_scope_answers():

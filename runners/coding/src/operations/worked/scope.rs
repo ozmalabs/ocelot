@@ -82,10 +82,10 @@ pub(super) fn confirm(old: &Line<'_>, new: &Line<'_>) -> Option<&'static str> {
     None
 }
 
-fn enclosing_name<'s>(src: &Source<'s>, line: &Line<'_>) -> Option<&'s str> {
+fn function<'t>(src: &'t Source<'_>, line: &Line<'_>) -> Option<Node<'t>> {
     let start = line.offset;
     let node = src.root().descendant_for_byte_range(start, start + 1)?;
-    let function = std::iter::successors(Some(node), |n| n.parent()).find(|n| {
+    std::iter::successors(Some(node), |n| n.parent()).find(|n| {
         matches!(
             n.kind(),
             "function_definition"
@@ -94,10 +94,32 @@ fn enclosing_name<'s>(src: &Source<'s>, line: &Line<'_>) -> Option<&'s str> {
                 | "method_definition"
                 | "arrow_function"
                 | "lambda"
+                | "closure_expression"
                 | "function_expression"
         )
-    })?;
-    Some(src.get(function.child_by_field_name("name")?))
+    })
+}
+
+fn enclosing_name<'s>(src: &Source<'s>, line: &Line<'_>) -> Option<&'s str> {
+    Some(src.get(function(src, line)?.child_by_field_name("name")?))
+}
+
+// A repeated assertion or diagnostic can describe a different operation
+// in each function. Anonymous functions also have distinct syntax nodes.
+pub(super) fn text_only(old: &Line<'_>, new: &Line<'_>) -> bool {
+    old.tokens.len() == new.tokens.len()
+        && old.tokens.iter().zip(&new.tokens).all(|(a, b)| {
+            a.text == b.text
+                || (a.role == b.role
+                    && matches!(
+                        a.role.kind,
+                        "string" | "string_literal" | "raw_string_literal" | "char_literal"
+                    ))
+        })
+}
+
+pub(super) fn crosses_function(src: &Source<'_>, example: &Line<'_>, row: &Line<'_>) -> bool {
+    function(src, example) != function(src, row)
 }
 
 fn words(text: &str) -> impl Iterator<Item = &str> {

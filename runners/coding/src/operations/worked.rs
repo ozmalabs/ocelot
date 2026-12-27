@@ -298,16 +298,20 @@ pub(super) fn repeat(
     after: &str,
     options: &[&str],
 ) -> Result<Vec<Edit>> {
-    let (options, count) = match options {
-        [rest @ .., "at", n, "matches"] => (rest, Some(super::match_count(n)?)),
-        _ => (options, None),
+    let (options, count, selected) = match options {
+        ["at", "lines", values @ ..] => {
+            let lines = example::line_numbers(values)?;
+            (&[][..], Some(lines.len()), Some(lines))
+        }
+        [rest @ .., "at", n, "matches"] => (rest, Some(super::match_count(n)?), None),
+        _ => (options, None, None),
     };
     let filter = match options {
         ["in", "functions", "matching", word] => Some(*word),
         [] | ["in", "matching", "lists"] => None,
         _ => {
             return Err(
-                "expected an optional function word or matching lists, then a match count".into(),
+                "expected a function word, matching lists, a match count or selected lines".into(),
             )
         }
     };
@@ -326,6 +330,14 @@ pub(super) fn repeat(
         .ok()
         .and_then(|n| n.checked_sub(1))
         .ok_or("use a positive example line number")?;
+    let includes = |i| {
+        selected
+            .as_ref()
+            .is_none_or(|lines| lines.contains(&(i + 1)))
+    };
+    if !includes(index) {
+        return Err("the selected lines must include the example".into());
+    }
     let rows = lines(src);
     let example = rows.get(index).ok_or("the example is outside the file")?;
     let complete = example.code == after;
@@ -355,6 +367,13 @@ pub(super) fn repeat(
             "expected a syntax change on a code line without comments or multiline literals".into(),
         );
     }
+    if old
+        .tokens
+        .iter()
+        .all(|a| a.role.kind == a.text && !a.text.chars().any(char::is_alphanumeric))
+    {
+        return Err("punctuation alone does not identify an expression to repeat".into());
+    }
     if options == ["in", "matching", "lists"] {
         let found = sequence::find(src, example, old, new, complete)
             .ok_or("expected one changed string after a stable list prefix")?;
@@ -382,7 +401,15 @@ pub(super) fn repeat(
     } else {
         None
     };
+    if related.as_ref().is_some_and(|(i, _)| !includes(*i)) {
+        return Err("the selection omits the corresponding record check".into());
+    }
+    let check_text = count.is_none() && filter.is_none() && scope::text_only(old, new);
+    let mut other_function = false;
     for (i, row) in rows.iter().enumerate() {
+        if !includes(i) {
+            continue;
+        }
         let (input, output) = if let Some((_, target)) = related.as_ref().filter(|(j, _)| i == *j) {
             if row.code == target {
                 (None, Some(target.clone()))
@@ -398,6 +425,7 @@ pub(super) fn repeat(
         let expected = match (input, output) {
             (None, None) if i != index => continue,
             (Some(revised), None) if revised != row.code => {
+                other_function |= check_text && scope::crosses_function(src, example, row);
                 edits.push(Edit {
                     range: row.span(),
                     value: revised.clone(),
@@ -421,6 +449,12 @@ pub(super) fn repeat(
             return Err("more than 64 matching lines, use a narrower example".into());
         }
     }
+    if selected
+        .as_ref()
+        .is_some_and(|lines| lines.len() != sites.len())
+    {
+        return Err("each selected line must match the example or its result".into());
+    }
     if sites.len() < 2 || (!complete && edits.len() == 1) {
         if filter.is_none() && count.is_none() {
             if let Some(found) = sequence::find(src, example, old, new, complete) {
@@ -436,9 +470,20 @@ pub(super) fn repeat(
         ));
     }
     if count.is_none() && !edits.is_empty() {
-        if let Some(reason) = scope::confirm(old, new) {
+        let reason = scope::confirm(old, new)
+            .or_else(|| other_function.then_some("the same text occurs in different functions"));
+        if let Some(reason) = reason {
+            graph.observe(
+                "CodeWorkedLineChoice",
+                &[
+                    ("line", number),
+                    ("sites", &sites.join(", ")),
+                    ("pending", &edits.len().to_string()),
+                    ("reason", reason),
+                ],
+            )?;
             return Err(format!(
-                "{reason}. Check lines {} and add 'at {} matches' only if all are intended",
+                "{reason}. Check lines {}. Use 'at lines' followed by the intended line numbers including {number}, or 'at {} matches' for all",
                 sites.join(", "),
                 sites.len()
             ));
@@ -450,6 +495,7 @@ pub(super) fn repeat(
         &[
             ("line", number),
             ("scope", filter.unwrap_or("")),
+            ("selection", if selected.is_some() { "lines" } else { "" }),
             ("sites", &sites.join(", ")),
             ("pending", &edits.len().to_string()),
             (
