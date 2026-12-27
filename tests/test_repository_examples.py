@@ -84,6 +84,69 @@ def test_observer_binds_mutable_input_and_rejects_unrequested_questions():
 
 @guest
 @native
+def test_a_generated_pair_needs_permission_and_both_answers_are_possible(capsys):
+    files = {"shop.py": "def allowed(rows):\n    return rows[0]['n'] < rows[-1]['n']\n"}
+    x, y = {"m": 3, "n": 4}, {"m": 4, "n": 3}
+    first = {"args": [[dict(x, old=1), dict(y, old=1)]], "expected": False}
+    single = {"args": [[dict(y, new=2)]], "expected": True}
+    question = [[dict(y, new=2), dict(x, new=2)]]
+    cfg = dict(BASE, examples=[first, single], questions=[[[]]])
+    refused = ask(cfg, files)
+    assert refused["status"] == "needs_clarification" and "question" not in refused
+    cfg["complete_pairs"] = True
+    result = ask(cfg, files)
+    assert result["question"] == {"function": "shop.allowed", "args": question}
+    assert result["status"] == "needs_clarification" and not result["patch"]
+    graph = result["native_graph"]
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    edge, = [e for e in graph["edges"] if e["type"] == "derived_from"]
+    assert nodes[edge["src"]]["type"] == "CodeBehaviorQuestion"
+    origin = nodes[edge["tgt"]]
+    assert origin["type"] == "CodeQuestionPattern"
+    assert origin["attrs"] == dict(template="0", base="1", argument="0", fields='["m","n"]')
+    calls = [n["attrs"]["inputs"] for n in nodes.values() if n["type"] == "CodeBehaviorPrediction"]
+    assert calls == ["2", "2", "1", "1"]
+    cli.explain(graph)
+    assert 'Example 1 swaps fields ["m","n"]. Trying that swap in argument 1 of example 2.' in capsys.readouterr().err
+    for answer, op in [(True, "<="), (False, "==")]:
+        extra = {"args": question, "expected": answer}
+        revised = ask(dict(cfg, examples=[first, single, extra]), files)
+        assert revised["status"] == "proposed", revised.get("reason")
+        assert revised["revisions"][0]["updated"] == files["shop.py"].replace("<", op)
+
+
+def test_observer_rejects_an_unrelated_or_inexact_pair_before_execution(monkeypatch, tmp_path):
+    a, b = {"left": 0, "right": 1}, {"left": 1, "right": 0}
+    examples = [dict(args=[3, [a, b]], expected=0), dict(args=[3, [dict(a, count=1)]], expected=1)]
+    cfg = dict(BASE, examples=examples, complete_pairs=True)
+    row = [3, [dict(a, count=1), dict(b, count=1)]]
+    source = dict(template=0, base=1, argument=1, fields=["left", "right"])
+    checks = ExampleChecks(SOURCE, cfg, tmp_path)
+    monkeypatch.setattr(checks, "_execute", lambda inputs, *args, **kwargs: inputs)
+
+    def observe(args, sources):
+        return checks.observe(dict(phase="contrast", questions=[args], pair_sources=sources), {})
+
+    assert observe(row, {"0": source}) == {"function": "shop.allowed", "questions": [row]}
+    for changed in [dict(template=True), dict(base=-1), dict(argument=0), dict(argument=None),
+                    dict(fields=["left", "count"]), dict(fields=["right"]), dict(fields=[1, 0])]:
+        with pytest.raises(ValueError, match="unpermitted"):
+            observe(row, {"0": {**source, **changed}})
+    for altered in [[4, row[1]], [3, [a, b]], [3, [*row[1], b]], [3, [row[1][0], dict(b, count=True)]],
+                    [3, [row[1][0], dict(b, count=1, right=False)]]]:
+        with pytest.raises(ValueError, match="unpermitted"):
+            observe(altered, {"0": source})
+    for sources in [{}, {"0": {}}, {"1": source}, None, []]:
+        with pytest.raises(ValueError, match="unpermitted"):
+            observe(row, sources)
+    with example_checks(SOURCE, dict(cfg, complete_pairs=False)) as off:
+        assert "complete_pairs" not in off.examples
+        with pytest.raises(ValueError, match="unpermitted"):
+            off.observe(dict(phase="repeat_contrast", questions=[row], pair_sources={"0": source}), {})
+
+
+@guest
+@native
 def test_json_types_are_strict_and_non_json_return_is_a_failure():
     for value in ["0", "None", "()", "float('nan')", "'0'"]:
         files = {"shop.py": f"def allowed(count, supply):\n    return {value}\n"}
@@ -121,7 +184,20 @@ def test_saved_question_can_be_answered_after_restart(tmp_path, capsys, root):
     first = json.loads(out.out)
     assert first["question"]["args"] == [2, 3]
     assert first["corpus_sha256"] == corpus_id(files)
+    reply = [*scoped, "--load-session", str(state), "--clarify", str(first["request_id"])]
+    original = config.read_bytes()
+    assert cli.main([*reply, "--answer-json", "false"]) == 0
+    alternate = json.loads(capsys.readouterr().out)
+    assert "count == supply" in alternate["patch"]
+    assert config.read_bytes() == original and state.read_bytes() == initial
+    for bad in ["undefined", "0.5", '{"k": 0, "k": 1}', "[" * 1500 + "]" * 1500]:
+        with pytest.raises(SystemExit):
+            cli.main([*reply, "--answer-json", bad])
+        capsys.readouterr()
     config.write_text(json.dumps(dict(BASE, examples=[*LABELS, {"args": [2, 3], "expected": True}])))
+    with pytest.raises(SystemExit):
+        cli.main([*reply, "--answer-json", "false"])
+    assert "distinct arguments" in capsys.readouterr().err
     if root != ".":
         with pytest.raises(SystemExit):
             cli.main([*args, "--load-session", str(state), "--clarify", str(first["request_id"])])
@@ -146,6 +222,13 @@ def test_saved_inputs_are_checked_before_reexecuting(tmp_path, monkeypatch):
         first = world.repair_code_change(TICKET, SOURCE, checks=checks)
         key = first["request_id"]
         monkeypatch.setattr(ExampleChecks, "observe", lambda *_: pytest.fail("unexpected execution"))
+        for label in (None, False, 0, "unknown", [["left", "right"]]):
+            original = checks.contract
+            answered = coding.answer_example(world, key, original, label)
+            assert answered["examples"] == [*LABELS, {"args": [2, 3], "expected": label}]
+            assert original == dict(BASE, nearby=True)
+        with pytest.raises(ValueError, match="invalid saved question"):
+            coding.answer_example(world, key, dict(BASE, function="other.allowed"), True)
         with pytest.raises(ValueError, match="original trusted examples"):
             world.clarify_code_repair(key, SOURCE, detail="Run anyway")
         for labels in [LABELS, LABELS[:1], LABELS[::-1], [*LABELS, {"args": [2, 2], "expected": True}],
@@ -155,12 +238,35 @@ def test_saved_inputs_are_checked_before_reexecuting(tmp_path, monkeypatch):
                     world.clarify_code_repair(key, SOURCE, checks=new)
 
 
+@guest
+@native
+def test_refusal_without_a_distinguishing_input_cannot_use_an_inline_answer():
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=())) as world, example_checks(SOURCE, BASE) as checks:
+        result = world.repair_code_change(TICKET, SOURCE, checks=checks)
+        assert result["status"] == "needs_clarification" and "question" not in result
+        with pytest.raises(ValueError, match="one saved question"):
+            coding.answer_example(world, result["request_id"], BASE, True)
+
+
+@pytest.mark.parametrize("args", [
+    ["--ticket", TICKET, "--repair", "--repair-examples", "input.json"],
+    ["--clarify", "42", "--repair", "--detail", "new detail"],
+])
+def test_an_answer_value_needs_a_saved_question_and_examples(args, capsys):
+    with pytest.raises(SystemExit):
+        cli.main([*args, "--answer-json", "null"])
+    assert "--answer-json needs" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("fields", [
     {"function": "__init__.f"}, {"function": "shop.exec()"}, {"function": "shop.__class__"},
     {"function": "shop..good"}, {"function": "os.getcwd"}, {"examples": []},
     {"examples": [LABELS[0], LABELS[0]]}, {"examples": [{"args": [], "expected": 1.25}]},
     {"examples": [{"args": [2**64], "expected": None}]}, {"questions": [[1]] * 33},
     {"questions": [None]}, {"nearby": 1}, {"questions": [["x" * 4097]]}, {"python": "anything"},
+    {"complete_pairs": 1}, {"complete_pairs": "true"},
 ])
 def test_reject_bad_contract_before_execution(fields):
     with pytest.raises(ValueError):

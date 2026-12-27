@@ -24,8 +24,8 @@ before interpreting any counts.
    and [try a verified expression after a restart](ocelot-coding-ability.md#try-a-verified-expression-on-another-function).
    The last option requires explicit selection and fresh evidence.
    Demonstrations used deliberate errors. The direct examples produced
-   no questions on the algorithm exercises. The question mechanism
-   still needs evidence on a real ambiguous task.
+   no questions on the algorithm exercises. See the Ozagia case below
+   for a separate development example on a real commit.
 4. The [twelve replay comparisons](ocelot-coding-transfer.md#validation-on-exposed-work)
    preserved the recorded outcomes. A reviewer can now [verify with
    JSON examples](ocelot-coding-ability.md#verify-a-reviewed-proposal-with-examples)
@@ -43,6 +43,15 @@ before interpreting any counts.
    original task and on both variants. [The longer plan](ocelot-coding-transfer.md#results-on-the-sdk-routing-change)
    also passed after renaming, then stopped matching when the surrounding
    calculation changed.
+7. On [Ozagia dependency cycles](ocelot-coding-transfer.md#results-on-the-ozagia-cycle-change),
+   the editor considered a condition already used in a sibling loop.
+   With [pair completion enabled](ocelot-coding-transfer.md#results-with-no-supplied-questions),
+   two examples now lead to a question about a real dependency cycle.
+   The earlier version needed explicit comparison inputs.
+   [Answer it after restart](ocelot-coding-ability.md#answer-the-ozagia-cycle-question)
+   with `--answer-json`. The expected answer led to an exact repair and
+   all eight review methods passed. This is an inspected development
+   case. The ticket alone still yielded no patch.
 
 ## Earlier independent repair milestone
 

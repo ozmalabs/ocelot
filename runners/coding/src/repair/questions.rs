@@ -5,9 +5,13 @@ use super::{
     Result, Revision, Serialize,
 };
 use serde_json::{json, Value as Json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+mod pairs;
+pub(crate) use pairs::PairSource;
 
 type Args = Vec<Json>;
+const MAX_QUESTIONS: usize = 32;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -19,6 +23,42 @@ pub struct Contract {
     pub questions: Vec<Args>,
     #[serde(default)]
     pub nearby: bool,
+    #[serde(default)]
+    pub complete_pairs: bool,
+}
+
+#[derive(Default)]
+pub(super) struct Pool {
+    pub(super) inputs: Vec<Args>,
+    pub(super) sources: BTreeMap<usize, PairSource>,
+}
+
+impl Pool {
+    fn add(&mut self, known: &[Args], input: Args, source: Option<PairSource>) {
+        if self.inputs.len() == MAX_QUESTIONS
+            || known.contains(&input)
+            || self.inputs.contains(&input)
+            || !valid_args(&input)
+        {
+            return;
+        }
+        if let Some(source) = source {
+            self.sources.insert(self.inputs.len(), source);
+        }
+        self.inputs.push(input);
+    }
+
+    fn single(&self, i: usize) -> Self {
+        Self {
+            inputs: vec![self.inputs[i].clone()],
+            sources: self
+                .sources
+                .get(&i)
+                .map(|source| (0, source.clone()))
+                .into_iter()
+                .collect(),
+        }
+    }
 }
 
 #[derive(Deserialize, Serialize, PartialEq, Eq)]
@@ -82,7 +122,7 @@ impl Contract {
                 != 1
             || !assessment::digest_ok(&self.known_sha256)
             || !(1..=64).contains(&self.known.len())
-            || self.questions.len() > 32
+            || self.questions.len() > MAX_QUESTIONS
             || !self.known.iter().chain(&self.questions).all(valid_args)
         {
             return Err(
@@ -117,40 +157,48 @@ impl Contract {
 
     pub(super) fn bind(&self, parent: &Reading, graph: &mut Evidence) -> Result<()> {
         self.bindings(parent)?;
-        graph.record(
-            "tests_behavior",
-            "CodeBehaviorExamples",
-            &[
-                ("function", &self.function),
-                ("count", &self.known.len().to_string()),
-                ("known_sha256", &self.known_sha256),
-                ("nearby", if self.nearby { "true" } else { "false" }),
-                ("permitted", &self.questions.len().to_string()),
-            ],
-        )
+        let count = self.known.len().to_string();
+        let permitted = self.questions.len().to_string();
+        let mut attrs = vec![
+            ("function", self.function.as_str()),
+            ("count", &count),
+            ("known_sha256", &self.known_sha256),
+            ("nearby", if self.nearby { "true" } else { "false" }),
+            ("permitted", &permitted),
+        ];
+        if self.complete_pairs {
+            attrs.push(("complete_pairs", "true"));
+        }
+        graph.record("tests_behavior", "CodeBehaviorExamples", &attrs)
     }
 
-    fn pool(&self) -> Vec<Args> {
-        let mut result = vec![];
-        let mut add = |item: Args| {
-            if result.len() < 32
-                && !self.known.contains(&item)
-                && !result.contains(&item)
-                && valid_args(&item)
-            {
-                result.push(item);
-            }
-        };
+    fn pool(&self) -> Pool {
+        let mut result = Pool::default();
         for args in &self.questions {
-            add(args.clone());
+            result.add(&self.known, args.clone(), None);
+        }
+        if self.complete_pairs {
+            for template in 0..self.known.len() {
+                for base in 0..self.known.len() {
+                    if result.inputs.len() == MAX_QUESTIONS {
+                        return result;
+                    }
+                    if let Some((call, proof)) = pairs::complete(&self.known, template, base) {
+                        result.add(&self.known, call, Some(proof));
+                    }
+                }
+            }
         }
         if self.nearby {
             for args in &self.known {
                 for (i, v) in args.iter().enumerate() {
                     for alt in adjacent(v) {
+                        if result.inputs.len() == MAX_QUESTIONS {
+                            return result;
+                        }
                         let mut item = args.clone();
                         item[i] = alt;
-                        add(item);
+                        result.add(&self.known, item, None);
                     }
                 }
             }
@@ -219,13 +267,13 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         graph: &mut Evidence,
         candidate: NodeID,
         revision: &Revision,
-        inputs: &[Args],
+        pool: &Pool,
         phase: &'static str,
     ) -> Result<Vec<Prediction>> {
-        let r = self.execute(phase, Some(revision), None, Some(inputs))?;
+        let r = self.execute(phase, Some(revision), None, Some(pool))?;
         let values = r.predictions.as_ref().ok_or("comparison could not run")?;
         let digest = sha(&serde_json::to_string(values).map_err(|e| e.to_string())?);
-        graph.prediction(candidate, phase, &r, &digest, inputs.len())?;
+        graph.prediction(candidate, phase, &r, &digest, pool.inputs.len())?;
         r.predictions
             .ok_or_else(|| "comparison could not run".to_owned())
     }
@@ -241,8 +289,8 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             .examples
             .as_ref()
             .ok_or("a comparison needs trusted examples")?;
-        let inputs = contract.pool();
-        if inputs.is_empty() {
+        let pool = contract.pool();
+        if pool.inputs.is_empty() {
             return Err(
                 "two repairs pass. Supply more labelled examples or permit inputs for comparison"
                     .into(),
@@ -267,8 +315,8 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             }
             graph.reproduced(candidate, &check)?;
         }
-        let first = self.predict(graph, left, &a, &inputs, "contrast")?;
-        let second = self.predict(graph, right, &b, &inputs, "contrast")?;
+        let first = self.predict(graph, left, &a, &pool, "contrast")?;
+        let second = self.predict(graph, right, &b, &pool, "contrast")?;
         for (i, (x, y)) in first.iter().zip(&second).enumerate() {
             let (Prediction::Returned { value: xv, .. }, Prediction::Returned { value: yv, .. }) =
                 (x, y)
@@ -280,18 +328,18 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             }
             // Repeat this one call by itself on both edits. This also
             // challenges results that depended on preceding calls.
-            let single = &inputs[i..=i];
-            let single_a = self.predict(graph, left, &a, single, "repeat_contrast")?;
-            let single_b = self.predict(graph, right, &b, single, "repeat_contrast")?;
+            let single = pool.single(i);
+            let single_a = self.predict(graph, left, &a, &single, "repeat_contrast")?;
+            let single_b = self.predict(graph, right, &b, &single, "repeat_contrast")?;
             if single_a[0] != *x || single_b[0] != *y {
                 return Err("competing results changed when the input was repeated alone".into());
             }
             let question = Question {
                 function: contract.function.clone(),
-                args: inputs[i].clone(),
+                args: pool.inputs[i].clone(),
             };
             let args = serde_json::to_string(&question.args).map_err(|e| e.to_string())?;
-            graph.distinguish(left, right, &question.function, &args)?;
+            graph.distinguish(left, right, &question.function, &args, pool.sources.get(&i))?;
             self.question = Some(question);
             return Err(format!(
                 "two repairs pass. What should {} return for the positional arguments {args}?",

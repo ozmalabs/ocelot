@@ -7,6 +7,7 @@ mod forward;
 mod hierarchy;
 mod intent;
 mod invariants;
+mod loop_guard;
 mod mapping;
 mod member;
 mod memory;
@@ -29,6 +30,7 @@ use crate::{
     source::{Edit, Result, Source},
     Proposal, Revision, Snapshot,
 };
+pub(crate) use questions::PairSource;
 pub use questions::{Contract, Prediction, Question};
 use serde::{Deserialize, Serialize};
 use similar::TextDiff;
@@ -73,6 +75,8 @@ pub struct Probe<'a> {
     pub only: Option<&'a [String]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub questions: Option<&'a [Vec<serde_json::Value>]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pair_sources: Option<&'a BTreeMap<usize, PairSource>>,
 }
 
 #[derive(Deserialize)]
@@ -146,6 +150,14 @@ pub(crate) enum Binding {
         original: String,
         filtered: String,
         removal: usize,
+    },
+    LoopGuard {
+        line: usize,
+        function: String,
+        collection: String,
+        variable: String,
+        bound: String,
+        fields: String,
     },
     Protocol {
         path: String,
@@ -310,7 +322,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         phase: &'static str,
         revision: Option<&Revision>,
         only: Option<&[String]>,
-        questions: Option<&[Vec<serde_json::Value>]>,
+        comparison: Option<&questions::Pool>,
     ) -> Result<Reading> {
         if revision.is_some() {
             if self.trial >= self.checks.budget {
@@ -318,6 +330,15 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             }
             self.trial += 1;
         }
+        let questions = comparison.map(|pool| pool.inputs.as_slice());
+        let pair_sources = comparison
+            .map(|pool| &pool.sources)
+            .filter(|s| !s.is_empty());
+        let selection = if let Some(sources) = pair_sources {
+            serde_json::to_string(&(only, questions, sources))
+        } else {
+            serde_json::to_string(&(only, questions))
+        };
         let token = sha(&format!(
             "{}:{}:{}:{}:{}:{}:{}:{}",
             self.run_id,
@@ -327,7 +348,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             phase,
             self.trial,
             revision.map_or("", |r| r.after.as_str()),
-            sha(&serde_json::to_string(&(only, questions)).map_err(|e| e.to_string())?)
+            sha(&selection.map_err(|e| e.to_string())?)
         ));
         let probe = Probe {
             token,
@@ -337,6 +358,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             revision,
             only,
             questions,
+            pair_sources,
         };
         let reading = (self.observe)(&probe)?;
         reading.validate(&probe)?;

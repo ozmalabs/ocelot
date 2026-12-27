@@ -162,8 +162,16 @@ def _repair(args, sources, agent=None):
     if args.repair_examples:
         from domains.repository_examples import example_checks
 
-        with example_checks(sources, _load_examples(args.repair_examples),
-                            python_root=args.python_root or ".") as checks:
+        inputs = _load_examples(args.repair_examples)
+        if args.answer_json is not None:
+            from domains.repository_coding import answer_example
+
+            try:
+                label = json.loads(args.answer_json, object_pairs_hook=_unique_object)
+            except RecursionError as exc:
+                raise ValueError("answer is too deeply nested") from exc
+            inputs = answer_example(agent, args.clarify, inputs, label)
+        with example_checks(sources, inputs, python_root=args.python_root or ".") as checks:
             return run(checks=checks, budget=args.trial_budget or 32)
     if not args.repair_test:
         return run()
@@ -251,6 +259,11 @@ def _explain_repair(nodes, edges, goal):
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "transfers"]:
+            if nodes[proof]["type"] == "CodeLoopGuard":
+                loop = nodes[proof]["attrs"]
+                print(f"    Skip condition from {loop['function']} in {loop['path']}:{loop['line']} "
+                      f"uses {loop['collection']} and fields {loop['fields']}", file=sys.stderr)
         for proof in edges[owner, "adapts_repair"]:
             prior = nodes[proof]["attrs"]
             print(f"    Testing the expression from verified request {prior['request_id']}", file=sys.stderr)
@@ -292,6 +305,13 @@ def explain(graph):
         print(f"  {facts['count']} integer examples for {facts['function']} in {facts['path']}", file=sys.stderr)
     for goal in edges[current, "diagnoses"]:
         _explain_repair(nodes, edges, goal)
+    for question in edges[current, "asks_about"]:
+        for proof in edges[question, "derived_from"]:
+            if nodes[proof]["type"] == "CodeQuestionPattern":
+                origin = nodes[proof]["attrs"]
+                print(f"  Example {int(origin['template']) + 1} swaps fields {origin['fields']}. "
+                      f"Trying that swap in argument {int(origin['argument']) + 1} of "
+                      f"example {int(origin['base']) + 1}.", file=sys.stderr)
     positions = {}
     while edges[current, "next_obligation"]:
         current, = edges[current, "next_obligation"]
@@ -347,6 +367,8 @@ def main(argv=None):
                         help="run this trusted unittest on disposable snapshots (repeatable, Linux only)")
     parser.add_argument("--repair-examples", type=Path, metavar="PATH",
                         help="run trusted JSON examples of a Python function (Linux only)")
+    parser.add_argument("--answer-json", metavar="VALUE",
+                        help="label the input in a saved question using this expected JSON result")
     parser.add_argument("--repair-control", action="append", default=[], metavar="MODULE.CLASS.METHOD",
                         help="include this trusted control in full checks and promote failures (repeatable)")
     parser.add_argument("--repair-test-file", type=Path, action="append", default=[], metavar="PATH",
@@ -377,6 +399,8 @@ def main(argv=None):
         parser.error("--detail needs --repair --clarify and nonempty evidence")
     if args.repair_examples and (not args.repair or args.repair_test):
         parser.error("--repair-examples needs --repair without --repair-test")
+    if args.answer_json is not None and (args.clarify is None or not args.repair_examples):
+        parser.error("--answer-json needs --clarify and the original --repair-examples")
     if args.repair and args.clarify is not None and not (args.detail or args.repair_test or args.repair_examples):
         parser.error("clarifying a repair needs --detail, --repair-test or --repair-examples")
     if args.repair_test and not args.repair:

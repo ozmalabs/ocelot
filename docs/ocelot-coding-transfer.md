@@ -6,7 +6,8 @@ With three public checks each made the same plausible one-line repair.
 Neither earned automatic credit. On [previously studied changes](#results-on-exposed-tasks)
 the revised editor earned credit on five of ten with checks.
 
-For a working example, [preview the SDK and Studio plans](ocelot-coding-ability.md#preview-the-sdk-and-studio-plans)
+For a working example, [preview the SDK and Studio plans](ocelot-coding-ability.md#preview-the-sdk-and-studio-plans),
+[answer a question about a dependency cycle](ocelot-coding-ability.md#answer-the-ozagia-cycle-question)
 or [select a verified expression](ocelot-coding-ability.md#try-a-verified-expression-on-another-function).
 The [reproduction guide](../evaluation/repository_coding/transfer/README.md)
 separates the comparisons from these instructed examples.
@@ -696,3 +697,138 @@ The variations used both a saved plan after a restart and a fresh search
 of the modified snapshot. The observations cover a single supervised SDK
 change. The earlier ticket miss remains. [Preview the edit](ocelot-coding-ability.md#describe-just-the-additions)
 or [repeat the tests](../evaluation/repository_coding/transfer/README.md#supervised-sdk-routing-change).
+
+## Distinguish a real cycle from a false alarm
+
+A review of small Python changes in the five sibling histories identified
+Ozagia `65b8a906`. On its parent `9a9508e7` two tasks that affect each
+other can be reported as a dependency cycle. A neighbouring function
+already filters the same records more narrowly. The fix has been
+inspected. This is a development task.
+
+At `127e3b9c` the [pilot](../evaluation/repository_coding/transfer/portfolio.py)
+used all 1,311 eligible files and the real commit subject. The ticket
+alone yielded no change. Two labelled examples say that mutual impact
+is not a dependency cycle and a single dependency is acyclic. Two other
+inputs are permitted for comparison. Only a pair of reciprocal
+dependencies should produce the cycle. The parent has an existing
+positive test for that case.
+
+The [starting editor](../evaluation/reports/ocelot_transfer_20261227/portfolio-before.json)
+offered 103 candidates. Two of them satisfied both labels, but agreed on
+both comparison inputs. It withheld the patch without asking a question.
+After restart and a third label for reciprocal dependencies, it exhausted
+the budget after 31 trials. The upstream correction fixes two failures
+in the separate review and preserves six passing methods.
+
+1. Propose a stronger skip condition from another loop in the same file.
+   Require the same collection parameter, matching existing predicate
+   and shared uses of record fields. Bind the appropriate loop variable.
+   Limit the added predicate to comparisons of literal fields and data.
+   Reject shadowing, unavailable evidence and incompatible examples.
+2. Pass the candidate through existing execution, competition, question
+   and confirmation rules. The Rust graph must record the source of the
+   condition. No particular project name, field or output is a rule.
+3. Keep the inputs, checks and budget fixed. Require a question on the
+   original two labels and no proposed change yet. Answer after restart,
+   then compare with the historical patch. Check six upstream functions,
+   a grid of 64 three-task graphs and a separate two-component example.
+   Preserve controls and recheck the earlier SDK and Ozagia work.
+
+### Results on the Ozagia cycle change
+
+The [revised editor](../evaluation/reports/ocelot_transfer_20261227/portfolio-after.json)
+at `663dffc9` added one candidate. The graph records the source as
+`_critical_path` on line 314, the `edges` parameter and the `from` and
+`to` fields read by both loops. The [implementation](../runners/coding/src/repair/loop_guard.rs)
+can rebind a different loop variable. It preserves the existing
+comparison and the order of the demonstrated conditions. It requires
+a passing execution at the target site as well as a failing one.
+
+| Stage | Previous editor | With the sibling condition |
+| --- | --- | --- |
+| Commit subject | Withheld | Withheld |
+| Two labels, two permitted comparisons | No question in 6 trials | Asked about reciprocal dependencies in 8 trials |
+| After restart, three labels | Withheld after 31 trials | Exact patch in 3 trials |
+| Six upstream tests and two graph tests | No patch to check | Fixed 2, preserved 6 |
+
+The editor repeated the two candidate successes and compared them on
+the allowed inputs. On the disputed input it repeated their predictions
+in isolation. No patch was offered until a label was supplied. One
+competing operator change broke that new case. The surviving proposal
+matched the production file exactly. The fixed tests were the upstream
+impact cycle and the 64-case ring test. Two replays produced identical
+records. [Try the CLI](ocelot-coding-ability.md#answer-the-ozagia-cycle-question)
+or [reproduce the comparison](../evaluation/repository_coding/transfer/README.md#ozagia-cycle-question).
+This example demonstrates selection from a supplied set of questions.
+The developer designed the inputs after inspecting the change.
+
+## Generate the comparison input from a pair of records
+
+[Question selection in interactive synthesis](https://pldi20.sigplan.org/details/pldi-2020-papers/65/Question-Selection-for-Interactive-Program-Synthesis)
+studies which questions are most useful when many programs still fit.
+[Fast and Reliable Program Synthesis via User Interaction](https://web.eecs.umich.edu/~xwangsd/pubs/ase23.pdf)
+discusses generating distinguishing inputs by mutating examples.
+Our smaller question is whether a relationship **already present** in
+one input can supply the missing comparison for another. Ocelot can
+measure two rivals and ask about the first stable difference. It has
+no distribution over programs and cannot infer the intended answer.
+
+Remove both permitted questions from the same development task.
+At `73976a62`, with the editor built at `663dffc9`, the editor stops
+after two trials with both labels and no permission. Allowing `nearby`
+alone costs six trials and still produces no question. Reversing,
+duplicating or deleting list elements cannot turn a single directed
+record into a reciprocal pair.
+
+1. Add a separate `complete_pairs` permission, disabled by default.
+   Look only at labelled inputs with identical other arguments. One
+   list must contain two objects that differ only by exchanging two
+   distinct strings or two integers. Another list must contain one
+   object with those fields and the same two values in either order.
+   Append a copy with those values exchanged, keeping the singleton's
+   own other fields. Never transfer a result.
+2. Test both example orders, renamed fields, unsupported shapes, type
+   and size limits, duplicates and the combined 32-input limit. Give
+   explicitly permitted inputs precedence. Record the two example
+   indices, argument and fields when asking a generated question.
+3. Compare no permission, `nearby` only, the two supplied questions
+   and `complete_pairs` only, keeping the same source, two labels and
+   32-trial budget. Require no proposed patch and a repeated difference
+   before asking. On restart supply the same positive label in all four
+   runs, even when unprompted. Compare patches and all eight independent
+   review methods. A positive result demonstrates a supervised question
+   on a known task. It cannot change the closed library score.
+
+### Results with no supplied questions
+
+The [four recorded runs](../evaluation/reports/ocelot_transfer_20261227/portfolio-inputs.json)
+at `2a0bf67d` all started with the same two labels. Each used its own
+session. A trial checks one candidate. A comparison trial can run many
+inputs, so the third column counts just the initial **distinct calls**
+tried on both rivals. The final two trials in each successful comparison
+repeated the disputed call alone, once per rival.
+
+| Permission | Trials before clarification | Distinct calls | Asked about a cycle |
+| --- | ---: | ---: | --- |
+| None | 2 | 0 | No |
+| Nearby variations | 6 | 16 | No |
+| Two supplied inputs | 8 | 2 | Yes |
+| Pair completion | 8 | 1 | Yes |
+
+The [new operation](../runners/coding/src/repair/questions/pairs.rs)
+saw `from` and `to` exchanged between two impact records. It used that
+exchange on the dependency record, leaving its kind intact. It asked
+about exactly the same input as the version with supplied choices.
+No run offered a patch before clarification. After restart the driver
+supplied the same positive result even when no question was asked.
+All four runs then proposed the same exact change in three trials,
+fixing two failures and preserving six passes. Two full comparisons
+gave identical records. The [CLI example](ocelot-coding-ability.md#answer-the-ozagia-cycle-question)
+shows how to examine the question and supply the answer.
+
+The gain here is identifying the missing example with less guidance.
+It depends on a matching relationship elsewhere in the inputs, a
+deterministic function, two successful rivals and permission to run
+that new call. The developer still supplied the two initial cases,
+identified the function and knew the correct answer.

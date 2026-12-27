@@ -15,8 +15,8 @@ snapshot. Neither proposed a ticket-only patch. With three public checks
 each proposed the same one repair. It passed all 555 methods and seven
 extra probes. It differed from the reference on a malformed iterator
 and earned no automatic credit. There was **no measured improvement on
-new tickets**. For a practical starting point, try a [guided SDK test or
-Studio change](#preview-the-sdk-and-studio-plans).
+new tickets**. Try a [guided SDK test or Studio change](#preview-the-sdk-and-studio-plans)
+or [answer a question about an Ozagia dependency cycle](#answer-the-ozagia-cycle-question).
 
 The [independent repair study](ocelot-independent-repair.md) used two
 separate sets of ten historical Python issues. **Neither frozen editor
@@ -306,25 +306,13 @@ programs. Here both reject `[8, 1]`. They disagree on `[2, 3]`. It repeats
 that call alone on each version, then asks what should happen. Exit code
 2 means the request is unresolved. You get a question and an empty patch.
 
-Assume the shop accepts smaller orders too. Append the answer to the
-original examples, keep them in order and reopen that same request.
+Assume the shop accepts smaller orders too. Reopen the same request
+with the original example file and give just the expected JSON value.
 
 ```bash
 id=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["request_id"])' "$review/question.json")
-python - "$review" <<'PY'
-import json
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-examples = json.loads((path / "examples.json").read_text())
-question = json.loads((path / "question.json").read_text())["question"]
-assert question == {"function": "shop.allowed", "args": [2, 3]}
-examples["examples"].append({"args": question["args"], "expected": True})
-(path / "answered.json").write_text(json.dumps(examples))
-PY
 python scripts/ocelot_code.py --root "$shop" --repair --clarify "$id" \
-  --load-session "$review/before" --repair-examples "$review/answered.json" \
+  --load-session "$review/before" --repair-examples "$review/examples.json" --answer-json true \
   --save-session "$review/after"
 ```
 
@@ -339,24 +327,80 @@ Testing a hypothesis gives Ocelot no authority to write or teach it.
   most 64 distinct labelled inputs and 32 unlabelled argument lists in
   64 KiB. Use `--repair-test` for generators, expected exceptions, setup,
   effects, mutable arguments or floating-point comparisons.
-* Omit `questions` for labelled calls alone. With `"nearby": true` you
-  also permit the native editor to vary one argument at a time. It may
+* By default, only the labelled calls run. Add `questions` for specific
+  unlabelled argument lists. With `"nearby": true` you also permit the
+  native editor to vary one argument at a time. It may
   try adjacent integers or zero, toggle a Boolean, shorten or reverse a
-  string or list, empty it or repeat the first list item. Up to 32 new
-  inputs are compared, with supplied questions first. Use explicit
+  string or list, empty it or repeat the first list item.
+* With `"complete_pairs": true`, two labelled calls can demonstrate a
+  [field swap](../runners/coding/src/repair/questions/pairs.rs).
+  All arguments except one list must match. One list must contain two
+  records that differ only by exchanging two distinct strings or two
+  integers. The second list must contain one record with those same
+  fields and values, in either order. Ocelot can append a copy of
+  that record with those two values exchanged. Other fields remain
+  unchanged. The observer checks both examples before running the call.
+* If several options are enabled, the editor tries explicit questions,
+  completed pairs and nearby variations in that order, with a combined
+  limit of 32 new inputs. Use explicit
   inputs for constrained domains. Calls that fail to return comparable
   values supply no answer. A stable difference poses a question. A
   missing difference leaves the ambiguity open.
-* On `--clarify`, supply the complete example file again. A saved
-  question needs its own labelled input. The function, earlier labels
-  and committed corpus are checked before executing any code. This
-  interface keeps hashes of predictions, the selected argument list
-  and execution evidence. Keep sessions and responses private.
+* `--answer-json` pairs a JSON value with the arguments saved for this
+  question. It leaves the input file alone. Include JSON quotes for a
+  string, for example `--answer-json '"ready"'`. For private data or
+  multiple new labels, append the additional cases to a copy of the
+  file, including the question's arguments and expected result, and
+  omit `--answer-json`. Keep all previous examples in order. The function,
+  earlier labels, import root and committed corpus are checked before
+  execution. Keep checkpoints and responses private.
 * Python callers can use `domains.repository_examples.example_checks`
   as a context manager and pass it to `WorldAdapter.repair_code_change`
   or `clarify_code_repair`. The [native comparison](../runners/coding/src/repair/questions.rs)
   controls test selection. The [observer](../domains/repository_examples.py)
   transports the authorized inputs and outputs.
+
+#### Answer the Ozagia cycle question
+
+This [historical example](ocelot-coding-transfer.md#distinguish-a-real-cycle-from-a-false-alarm)
+uses the local Ozagia checkout, the native Python extension and a
+trusted Python package. The first run supplies a mutual impact link and
+a single dependency. Neither should form a cycle. The examples permit
+pair completion and contain no supplied questions. The editor finds a
+skip condition in a related loop and tests it against a competing change.
+
+```bash
+case_dir=$(mktemp -d)
+python -c 'import json
+from evaluation.repository_coding.transfer.portfolio import contract
+print(json.dumps(contract(mode="complete_pairs")))' > "$case_dir/inputs.json"
+python scripts/ocelot_code.py --root ../ozagia --revision 9a9508e7 \
+  --ticket 'fix: detect portfolio dependency cycles precisely' \
+  --repair --python-root src --repair-examples "$case_dir/inputs.json" --explain \
+  --save-session "$case_dir/before" --json > "$case_dir/first.json" || test "$?" = 2
+python -c 'import json,sys; print(json.load(open(sys.argv[1]))["question"])' "$case_dir/first.json"
+```
+
+Check that the question has two `depends_on` edges, A to B and B to A.
+The explanation shows where the editor saw `from` and `to` exchanged.
+The existing portfolio tests expect both tasks in the cycle. Supply
+the single cycle as a JSON list of lists.
+
+```bash
+id=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["request_id"])' "$case_dir/first.json")
+python scripts/ocelot_code.py --root ../ozagia --revision 9a9508e7 \
+  --repair --clarify "$id" --load-session "$case_dir/before" \
+  --python-root src --repair-examples "$case_dir/inputs.json" --answer-json '[["A","B"]]' \
+  --save-session "$case_dir/after" --explain
+```
+
+Expect a one-line diff in `src/ozagia/core/portfolio.py`. The explanation
+names `_critical_path` as the source of the condition. This transfer is
+limited to two top-level functions in the same file with matching
+collection parameters, record fields and initial `continue` checks.
+The editor can add a matching `or` comparison of a literal field with a
+string. Run the [independent checks](../evaluation/repository_coding/transfer/README.md#ozagia-cycle-question)
+before relying on the result.
 
 ### Try the cheaper checks first
 
@@ -1103,8 +1147,8 @@ python -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["status"], r
 
 Expect `improved`, a fix for `example_0` and two preserved passes. The
 verifier runs labelled cases in order on both snapshots. It ignores
-unlabelled `questions` and `nearby`. Choose one verification format per
-run. To add another comparison, load the last checked session, use
+unlabelled `questions`, `nearby` and `complete_pairs`. Choose one
+verification format per run. To add another comparison, load the last checked session, use
 the same reviewed proposal and save a new checkpoint. Repeated search
 examples only measure repeatability.
 

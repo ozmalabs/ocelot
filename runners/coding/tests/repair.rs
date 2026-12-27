@@ -2190,3 +2190,127 @@ fn package_search_keeps_the_full_inventory_and_rejects_outside_traces() {
     assert!(refused(&outside).contains("supplied source"));
     assert_eq!(outside.trials, 0);
 }
+
+const SUMMARY: &str = r#"def summary(entries: list[dict], totals):
+    for part in entries:
+        if part.get("role") != "paid" or part.get("status") == "hidden":
+            continue
+        totals[part["sku"]] += 1
+"#;
+const ORDER: &str = r#"def order(entries):
+    for row in entries:
+        if row.get('status') == 'hidden':
+            continue
+        emit(row["sku"])
+"#;
+
+#[test]
+fn sibling_skip_condition_requires_the_same_record_and_repeats_on_the_chosen_patch() {
+    for (pred, expected) in [
+        (
+            r#"part.get("role") != "paid" or part.get("status") == "hidden""#,
+            r#"row.get("role") != "paid" or row.get('status') == 'hidden'"#,
+        ),
+        (
+            r#"part.get("status") == "hidden" or part.get("role") == "part""#,
+            r#"row.get('status') == 'hidden' or row.get("role") == "part""#,
+        ),
+    ] {
+        let donor = SUMMARY.replace(
+            SUMMARY.lines().nth(2).unwrap(),
+            &format!("        if {pred}:"),
+        );
+        let text = format!("{donor}{ORDER}");
+        let planned = text.replace("row.get('status') == 'hidden'", expected);
+        let result = repair(request(&text, 16), |p| {
+            let mut r = baseline(p, 8);
+            if let Some(revision) = p.revision {
+                assert_eq!(revision.updated.as_deref(), Some(planned.as_str()));
+                success(&mut r);
+            }
+            Ok(r)
+        })
+        .unwrap();
+        assert_eq!(
+            result.public_checks, "improved_twice",
+            "{:?}",
+            result.proposal.reason
+        );
+        assert_eq!(result.trials, 2);
+        let binding = result.proposal.native_graph["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["type"] == "CodeLoopGuard")
+            .unwrap();
+        assert_eq!(
+            binding["attrs"],
+            json!({"path":"lib.py","line":"3","collection":"entries",
+            "bound":"row","variable":"part","function":"summary","fields":"sku"})
+        );
+    }
+}
+
+#[test]
+fn do_not_infer_skip_conditions_from_unrelated_unsafe_or_conflicting_sources() {
+    let extra = SUMMARY
+        .replace("summary(", "other(")
+        .replace("paid", "refunded");
+    for donor in [
+        SUMMARY.replace("entries", "other"),
+        SUMMARY.replace("entries: list[dict], ", ""),
+        SUMMARY.replace("    for", "    entries = load()\n    for"),
+        SUMMARY.replace("part.get(\"role\")", "other.get(\"role\")"),
+        SUMMARY.replace("role", "status"),
+        SUMMARY.replace("sku", "price"),
+        SUMMARY.replace("hidden", "cancelled"),
+        SUMMARY.replace(" or ", " and "),
+        SUMMARY.replace("continue", "break"),
+        SUMMARY.replace("continue", "record_skip()\n            continue"),
+        SUMMARY.replace("continue", "continue\n        else:\n            log()"),
+        SUMMARY.replace("totals[part[\"sku\"]] += 1", "part[\"sku\"] = 1"),
+        SUMMARY.replace(
+            "        totals",
+            "        part = new_part()\n        totals",
+        ),
+        SUMMARY.replace("        totals", "        inspect(part)\n        totals"),
+        SUMMARY.replace("\"paid\"", "pay()"),
+        SUMMARY.replace("\"paid\"", "EXPECTED"),
+        SUMMARY.replace("part.get(\"role\")", "part.get(\"role\", \"none\")"),
+        SUMMARY.replace("role", "r\\x6fle"),
+        format!("{SUMMARY}{extra}"),
+    ] {
+        let line = donor.lines().count() + 3;
+        let r = repair(request(&format!("{donor}{ORDER}"), 4), |p| {
+            Ok(baseline(p, line))
+        })
+        .unwrap();
+        refused(&r);
+        assert_eq!(count(&r, "CodeLoopGuard"), 0, "{donor}");
+    }
+}
+
+#[test]
+fn a_sibling_condition_cannot_replace_a_control_or_override_an_execution() {
+    let text = format!("{SUMMARY}{ORDER}");
+    for control in [false, true] {
+        let mut tested = false;
+        let outcome = repair(request(&text, 16), |p| {
+            let mut r = baseline(p, 8);
+            if !control {
+                r.traces.retain(|t| t.check == "limit");
+            }
+            if let Some(file) = p.revision {
+                tested |= file.updated.as_ref().unwrap().contains("row.get(\"role\")");
+            }
+            Ok(r)
+        })
+        .unwrap();
+        refused(&outcome);
+        assert_eq!(count(&outcome, "CodeLoopGuard"), 1);
+        assert_eq!(tested, control);
+    }
+    // The previous (unexecuted) loop alone cannot create an edit site.
+    let wrong = repair(request(&text, 4), |p| Ok(baseline(p, 10))).unwrap();
+    assert_eq!(count(&wrong, "CodeLoopGuard"), 0);
+}

@@ -304,6 +304,7 @@ pub(super) fn derive(
         }
         super::protocol::enumerate(ctx, path, &src, &sites, reading, &mut changes);
         super::analogy::enumerate(path, &src, &sites, &words, &mut changes);
+        super::loop_guard::enumerate(path, &src, &sites, &mut changes);
         super::sequence::enumerate(path, &src, &sites, &words, &mut changes);
         super::invariants::enumerate(path, &src, &sites, &words, &mut changes);
         edits::enumerate(path, &src, &sites, &words, &mut changes);

@@ -320,6 +320,51 @@ records include the source, demonstration and test digests. Check the
 ordinary attempts separately. The earlier editor already fixed the
 multiplication error.
 
+## Ozagia cycle question
+
+Use a trusted local Ozagia checkout with `65b8a906`. The [replay](portfolio.py)
+starts at that commit's parent, sends two labelled examples and two
+permitted inputs, then reloads the session and supplies the result of a
+positive dependency cycle. If the editor asks no question the driver
+still supplies the same third label, as a separate clarification.
+
+```bash
+python -m evaluation.repository_coding.transfer.portfolio \
+    --ozagia "$siblings/ozagia" --output "$out/portfolio.json"
+```
+
+The [starting result](../../reports/ocelot_transfer_20261227/portfolio-before.json)
+used `127e3b9c` and the
+[later result](../../reports/ocelot_transfer_20261227/portfolio-after.json)
+used `663dffc9`. To repeat the first run without changing your checkout,
+build the old editor with Cargo in a separate worktree and pass its
+trusted binary with `--editor "$old/target/debug/ocelot-code"` where
+`old` is that worktree's `runners/coding` directory. Keep local
+histories, inputs, method selectors and budgets
+fixed. The [CLI guide](../../../docs/ocelot-coding-ability.md#answer-the-ozagia-cycle-question)
+shows how a developer supplies the third label. A disposable test
+module contains the upstream test file followed by the local unittest
+adapter and extra graph checks. It runs after search.
+
+To [compare input permissions](../../reports/ocelot_transfer_20261227/portfolio-inputs.json),
+use the current editor. Each run starts with a new session and the same
+two labelled examples. Only the `supplied` condition includes any explicit
+questions. The `complete_pairs` condition permits the editor to use the
+field swap in the first example on the second one. The other two
+conditions permit nearby variations or no new calls.
+
+```bash
+python -m evaluation.repository_coding.transfer.portfolio \
+    --ozagia "$siblings/ozagia" --compare-inputs --output "$out/portfolio-inputs.json"
+```
+
+`input_counts` lists the number of unlabelled calls in each prediction
+trial. The two candidates run separately. A question requires each
+candidate to repeat its prediction on the selected call in isolation.
+The pattern indices in the JSON are zero-based. The CLI counts from one.
+All four runs receive the same third label after restart, including the
+two runs that did not ask for it.
+
 ## Compare an exposed rerun
 
 Use the [comparison tool](compare.py) to check a local result against
