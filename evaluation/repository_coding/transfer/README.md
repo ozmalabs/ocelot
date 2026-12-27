@@ -682,3 +682,51 @@ python -m evaluation.repository_coding.transfer.wording_checks \
 Compare the [observations](../../reports/ocelot_transfer_20261227/other-files/wording.json)
 and [instruction cost](../../../docs/ocelot-other-files.md#results-across-three-help-surfaces).
 The binary digest depends on the build.
+
+## Recheck the next 41 subjects and two guided edits
+
+See [the plan and results](../../../docs/ocelot-instruction-cost.md).
+Use the same trusted browser and Python environment as for the
+[second survey](#next-51-sdk-and-studio-subjects). The older editor
+for this sample is `1bf45bf5`. Run collection before review. Keep the
+private directory next to each answers file. Review uses Git object
+IDs, so newer working trees are fine.
+
+```bash
+out=$(mktemp -d)
+siblings=$(cd .. && pwd)
+suite=evaluation.repository_coding.transfer
+python -m "$suite.updates" --third --siblings "$siblings" \
+  --editor "$old_editor" --output "$out/answers.json"
+python -m "$suite.update_review" --third --siblings "$siblings" \
+  --answers "$out/answers.json" --output "$out/review.json"
+python -m "$suite.guidance" --siblings "$siblings" \
+  --editor "$old_editor" --output "$out/first.json"
+```
+
+The guided requests use the committed selection and the two original
+instruction files. To reproduce the first proposals, use the same
+driver with a trusted local build at `f3d9a1d1` installed in the debug
+location for collection and checks. For normal regression testing
+use the current build throughout. The SDK output changed after the
+first review. The Studio output should still match.
+
+```bash
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+python -m "$suite.guidance" --siblings "$siblings" \
+  --editor runners/coding/target/debug/ocelot-code --output "$out/guided.json"
+python -m "$suite.guidance_checks" --siblings "$siblings" \
+  --answers "$out/guided.json" --output "$out/checks.json"
+python -m "$suite.guidance_review" --siblings "$siblings" \
+  --answers "$out/guided.json" --checks "$out/checks.json" --output "$out/reference.json"
+python -m "$suite.guidance_followup" --siblings "$siblings" --output "$out/followup.json"
+```
+
+`guidance_checks` verifies the engine digest, applies the proposals,
+runs upstream and additional tests and checks idempotence.
+`guidance_review` opens the two reference implementations and compares
+them on the same inputs. Keep enough memory and I/O capacity for the
+browser. A timeout is an incomplete run. `guidance_followup` uses the
+current editor and checks both requests against the original SDK
+observations and the five later diagnostics. Compare `results` with
+[the saved follow-up](../../reports/ocelot_transfer_20261227/latest/followup.json).

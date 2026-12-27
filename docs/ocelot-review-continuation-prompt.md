@@ -6,6 +6,25 @@ or read the [executed plan and evidence](ocelot-coding-transfer.md).
 
 ## Latest coding milestone
 
+In the [next 41 subjects](ocelot-instruction-cost.md), all first
+answers asked for clarification. A changed production file appeared
+in the top ten leads for all 13 requests with one available. We used
+the parent code and requirements to design operations for bounded
+source reads and pointer capture. Both guided edits were recorded and
+checked before we opened the upstream implementations. Neither file
+matched byte for byte.
+
+[Try both](ocelot-coding-ability.md#check-source-limits-and-pointer-ownership)
+or [repeat the checks](../evaluation/repository_coding/transfer/README.md#recheck-the-next-41-subjects-and-two-guided-edits).
+The 75-byte Studio plan passed five Firefox scenarios, 145 Node tests
+with one skip and six additional observations. The SDK proposal passed
+39 of 40 distinct tests. Both the parent and the proposal passed the
+remaining test in a separate run with a larger file limit. Preserve the
+first diagnostic score of one in five. After inspection the same
+500-byte plan matched four, and a 553-byte plan matched all five.
+
+## Other recent coding tasks
+
 The [next eight tasks](ocelot-other-files.md#first-answers) included
 three edits to the same validator and five other files. In all three conditions
 every first answer asked for clarification. After inspection, the
@@ -345,8 +364,8 @@ available with `git show 42b4ca41:docs/ocelot-review-continuation-prompt.md`.
    no new failures and an overall developer time saving. That last
    measure has no human observations yet.
 
-The latest reviewed tips are `79a23f6c` for OzmaOS, `1b7fbe3f` for the SDK,
-`c10d1d44` for Ozma, `d95aa38a` for Studio and `bf25ddf6` for Ozagia.
+The latest reviewed tips are `79a23f6c` for OzmaOS, `7421a910` for the SDK,
+`c10d1d44` for Ozma, `ad76155c` for Studio and `bf25ddf6` for Ozagia.
 The Ozma working branch has local-only work and an edited lockfile.
 Use the fetched history for that repository. Nothing in the pilot
 authorizes live execution or a change to the autonomous worker rollout.
