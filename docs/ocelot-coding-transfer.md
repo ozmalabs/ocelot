@@ -6,7 +6,8 @@ With three public checks each made the same plausible one-line repair.
 Neither earned automatic credit. On [previously studied changes](#results-on-exposed-tasks)
 the revised editor earned credit on five of ten with checks.
 
-For a working example, [preview the SDK and Studio plans](ocelot-coding-ability.md#preview-the-sdk-and-studio-plans)
+For a working example, [preview the SDK and Studio plans](ocelot-coding-ability.md#preview-the-sdk-and-studio-plans),
+[answer a question about a dependency cycle](ocelot-coding-ability.md#answer-the-ozagia-cycle-question)
 or [select a verified expression](ocelot-coding-ability.md#try-a-verified-expression-on-another-function).
 The [reproduction guide](../evaluation/repository_coding/transfer/README.md)
 separates the comparisons from these instructed examples.
@@ -798,3 +799,36 @@ record into a reciprocal pair.
    runs, even when unprompted. Compare patches and all eight independent
    review methods. A positive result demonstrates a supervised question
    on a known task. It cannot change the closed library score.
+
+### Results with no supplied questions
+
+The [four recorded runs](../evaluation/reports/ocelot_transfer_20261227/portfolio-inputs.json)
+at `2a0bf67d` all started with the same two labels. Each used its own
+session. A trial checks one candidate. A comparison trial can run many
+inputs, so the third column counts just the initial **distinct calls**
+tried on both rivals. The final two trials in each successful comparison
+repeated the disputed call alone, once per rival.
+
+| Permission | Trials before clarification | Distinct calls | Asked about a cycle |
+| --- | ---: | ---: | --- |
+| None | 2 | 0 | No |
+| Nearby variations | 6 | 16 | No |
+| Two supplied inputs | 8 | 2 | Yes |
+| Pair completion | 8 | 1 | Yes |
+
+The [new operation](../runners/coding/src/repair/questions/pairs.rs)
+saw `from` and `to` exchanged between two impact records. It used that
+exchange on the dependency record, leaving its kind intact. It asked
+about exactly the same input as the version with supplied choices.
+No run offered a patch before clarification. After restart the driver
+supplied the same positive result even when no question was asked.
+All four runs then proposed the same exact change in three trials,
+fixing two failures and preserving six passes. Two full comparisons
+gave identical records. The [CLI example](ocelot-coding-ability.md#answer-the-ozagia-cycle-question)
+shows how to examine the question and supply the answer.
+
+The gain here is identifying the missing example with less guidance.
+It depends on a matching relationship elsewhere in the inputs, a
+deterministic function, two successful rivals and permission to run
+that new call. The developer still supplied the two initial cases,
+identified the function and knew the correct answer.

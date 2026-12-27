@@ -346,6 +346,25 @@ shows how a developer supplies the third label. A disposable test
 module contains the upstream test file followed by the local unittest
 adapter and extra graph checks. It runs after search.
 
+To [compare input permissions](../../reports/ocelot_transfer_20261227/portfolio-inputs.json),
+use the current editor. Each run starts with a new session and the same
+two labelled examples. Only the `supplied` condition includes any explicit
+questions. The `complete_pairs` condition permits the editor to use the
+field swap in the first example on the second one. The other two
+conditions permit nearby variations or no new calls.
+
+```bash
+python -m evaluation.repository_coding.transfer.portfolio \
+    --ozagia "$siblings/ozagia" --compare-inputs --output "$out/portfolio-inputs.json"
+```
+
+`input_counts` lists the number of unlabelled calls in each prediction
+trial. The two candidates run separately. A question requires each
+candidate to repeat its prediction on the selected call in isolation.
+The pattern indices in the JSON are zero-based. The CLI counts from one.
+All four runs receive the same third label after restart, including the
+two runs that did not ask for it.
+
 ## Compare an exposed rerun
 
 Use the [comparison tool](compare.py) to check a local result against

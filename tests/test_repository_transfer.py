@@ -494,6 +494,46 @@ def test_sibling_condition_adds_one_alternative_and_the_question_eliminates_the_
     assert verified["fixed"] == after["original_failures"] == [study.NAMES[4], study.NAMES[5]]
 
 
+def test_cycle_question_needs_one_generated_input_and_no_supplied_choices():
+    from evaluation.repository_coding.transfer import portfolio as study
+
+    def report(suffix):
+        path = followup.PRIOR.parent / f"portfolio-{suffix}.json"
+        return json.loads(path.read_bytes())
+
+    baseline, comparison = report("after"), report("inputs")
+    assert comparison["schema"] == "ocelot.transfer.portfolio_inputs.v1" and comparison["budget"] == study.BUDGET == 32
+    for k, value in baseline.items():
+        if k not in ("schema", "first", "answered", "engine_sha256"):
+            assert comparison[k] == value
+    cases = comparison["cases"]
+    counts = {"none": [], "nearby": [16, 16], "supplied": [2, 2, 1, 1], "complete_pairs": [1, 1, 1, 1]}
+    assert set(cases) == set(counts)
+    for mode, case in cases.items():
+        for stage in ("first", "answered"):
+            inputs = study.contract(stage == "answered", mode=mode)
+            assert inputs["examples"] == study.contract(stage == "answered")["examples"]
+            assert ("questions" in inputs) == (mode == "supplied")
+            assert case[stage]["contract_sha256"] == digest(inputs)
+            assert case[stage]["candidates"] == 104
+            assert case[stage]["conditions"] == baseline[stage]["conditions"]
+        first, answered = case["first"], case["answered"]
+        assert first["status"] == "needs_clarification" and first["input_counts"] == counts[mode]
+        assert first["predictions"] == len(counts[mode])
+        assert first["trials"] == 2 + first["reproduced"] + first["predictions"]
+        if mode in ("supplied", "complete_pairs"):
+            assert first["question"] == baseline["first"]["question"] and first["reproduced"] == 2
+        else:
+            assert "question" not in first
+        if mode == "complete_pairs":
+            assert first["patterns"] == [dict(template="0", base="1", argument="1", fields='["from","to"]')]
+        else:
+            assert not first["patterns"]
+        assert not answered["input_counts"] and not answered["patterns"]
+        assert answered["status"] == "proposed" and answered["trials"] == 3
+        assert answered["verification"] == baseline["answered"]["verification"]
+
+
 def test_latest_checks_remain_bound_to_references_and_detect_changed_results(tmp_path):
     from evaluation.repository_coding.transfer import compare
 

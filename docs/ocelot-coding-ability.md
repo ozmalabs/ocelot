@@ -15,8 +15,8 @@ snapshot. Neither proposed a ticket-only patch. With three public checks
 each proposed the same one repair. It passed all 555 methods and seven
 extra probes. It differed from the reference on a malformed iterator
 and earned no automatic credit. There was **no measured improvement on
-new tickets**. For a practical starting point, try a [guided SDK test or
-Studio change](#preview-the-sdk-and-studio-plans).
+new tickets**. Try a [guided SDK test or Studio change](#preview-the-sdk-and-studio-plans)
+or [answer a question about an Ozagia dependency cycle](#answer-the-ozagia-cycle-question).
 
 The [independent repair study](ocelot-independent-repair.md) used two
 separate sets of ten historical Python issues. **Neither frozen editor
@@ -327,11 +327,22 @@ Testing a hypothesis gives Ocelot no authority to write or teach it.
   most 64 distinct labelled inputs and 32 unlabelled argument lists in
   64 KiB. Use `--repair-test` for generators, expected exceptions, setup,
   effects, mutable arguments or floating-point comparisons.
-* Omit `questions` for labelled calls alone. With `"nearby": true` you
-  also permit the native editor to vary one argument at a time. It may
+* By default, only the labelled calls run. Add `questions` for specific
+  unlabelled argument lists. With `"nearby": true` you also permit the
+  native editor to vary one argument at a time. It may
   try adjacent integers or zero, toggle a Boolean, shorten or reverse a
-  string or list, empty it or repeat the first list item. Up to 32 new
-  inputs are compared, with supplied questions first. Use explicit
+  string or list, empty it or repeat the first list item.
+* With `"complete_pairs": true`, two labelled calls can demonstrate a
+  [field swap](../runners/coding/src/repair/questions/pairs.rs).
+  All arguments except one list must match. One list must contain two
+  records that differ only by exchanging two distinct strings or two
+  integers. The second list must contain one record with those same
+  fields and values, in either order. Ocelot can append a copy of
+  that record with those two values exchanged. Other fields remain
+  unchanged. The observer checks both examples before running the call.
+* If several options are enabled, the editor tries explicit questions,
+  completed pairs and nearby variations in that order, with a combined
+  limit of 32 new inputs. Use explicit
   inputs for constrained domains. Calls that fail to return comparable
   values supply no answer. A stable difference poses a question. A
   missing difference leaves the ambiguity open.
@@ -354,15 +365,15 @@ Testing a hypothesis gives Ocelot no authority to write or teach it.
 This [historical example](ocelot-coding-transfer.md#distinguish-a-real-cycle-from-a-false-alarm)
 uses the local Ozagia checkout, the native Python extension and a
 trusted Python package. The first run supplies a mutual impact link and
-a single dependency. Neither should form a cycle. It permits two further
-inputs for comparison. The editor finds an existing skip condition in
-a related loop and tests it against a competing change.
+a single dependency. Neither should form a cycle. The examples permit
+pair completion and contain no supplied questions. The editor finds a
+skip condition in a related loop and tests it against a competing change.
 
 ```bash
 case_dir=$(mktemp -d)
 python -c 'import json
 from evaluation.repository_coding.transfer.portfolio import contract
-print(json.dumps(contract()))' > "$case_dir/inputs.json"
+print(json.dumps(contract(mode="complete_pairs")))' > "$case_dir/inputs.json"
 python scripts/ocelot_code.py --root ../ozagia --revision 9a9508e7 \
   --ticket 'fix: detect portfolio dependency cycles precisely' \
   --repair --python-root src --repair-examples "$case_dir/inputs.json" --explain \
@@ -371,6 +382,7 @@ python -c 'import json,sys; print(json.load(open(sys.argv[1]))["question"])' "$c
 ```
 
 Check that the question has two `depends_on` edges, A to B and B to A.
+The explanation shows where the editor saw `from` and `to` exchanged.
 The existing portfolio tests expect both tasks in the cycle. Supply
 the single cycle as a JSON list of lists.
 
@@ -1135,8 +1147,8 @@ python -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["status"], r
 
 Expect `improved`, a fix for `example_0` and two preserved passes. The
 verifier runs labelled cases in order on both snapshots. It ignores
-unlabelled `questions` and `nearby`. Choose one verification format per
-run. To add another comparison, load the last checked session, use
+unlabelled `questions`, `nearby` and `complete_pairs`. Choose one
+verification format per run. To add another comparison, load the last checked session, use
 the same reviewed proposal and save a new checkpoint. Repeated search
 examples only measure repeatability.
 

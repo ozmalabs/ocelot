@@ -45,8 +45,10 @@ before interpreting any counts.
    calculation changed.
 7. On [Ozagia dependency cycles](ocelot-coding-transfer.md#results-on-the-ozagia-cycle-change),
    the editor considered a condition already used in a sibling loop.
-   Two labels and two permitted inputs led to a question about a real
-   dependency cycle. [Answer it after restart](ocelot-coding-ability.md#answer-the-ozagia-cycle-question)
+   With [pair completion enabled](ocelot-coding-transfer.md#results-with-no-supplied-questions),
+   two examples now lead to a question about a real dependency cycle.
+   The earlier version needed explicit comparison inputs.
+   [Answer it after restart](ocelot-coding-ability.md#answer-the-ozagia-cycle-question)
    with `--answer-json`. The expected answer led to an exact repair and
    all eight review methods passed. This is an inspected development
    case. The ticket alone still yielded no patch.

@@ -21,6 +21,7 @@ REVISION = "65b8a9063293435b70aa41d08381cbad10e4e11e"
 TARGET = "src/ozagia/core/portfolio.py"
 TESTS = "tests/test_portfolio.py"
 FUNCTION = "ozagia.core.portfolio._cycles"
+BUDGET = 32
 UPSTREAM = (
     "test_graph_preserves_ids_unknown_dependencies_and_repeatability",
     "test_graph_ignores_non_task_tables_with_identifier_like_first_column",
@@ -72,14 +73,21 @@ def args(*kinds):
     return [tasks, edges]
 
 
-def contract(answered=False):
+def contract(answered=False, *, mode="supplied"):
     """The third label follows an existing positive cycle test in the parent."""
     cycle = args("dependency", "dependency")
     labels = [{"args": args("impact", "impact"), "expected": []},
               {"args": args("dependency"), "expected": []}]
     if answered:
         labels.append({"args": cycle, "expected": [["A", "B"]]})
-    return dict(function=FUNCTION, examples=labels, questions=[args("impact", "dependency"), cycle])
+    inputs = dict(function=FUNCTION, examples=labels)
+    if mode == "supplied":
+        inputs["questions"] = [args("impact", "dependency"), cycle]
+    elif mode in ("nearby", "complete_pairs"):
+        inputs[mode] = True
+    elif mode != "none":
+        raise ValueError("unknown comparison mode")
+    return inputs
 
 
 def check_review(files, extra):
@@ -90,30 +98,35 @@ def check_review(files, extra):
         return sorted(result["failed"])
 
 
-def attempt(files, agent, ticket, *, answered=False, previous=None):
-    with example_checks(files, contract(answered), python_root="src") as checks:
+def attempt(files, agent, ticket, *, answered=False, previous=None, mode=None):
+    inputs = contract(answered, mode=mode or "supplied")
+    with example_checks(files, inputs, python_root="src") as checks:
         if previous is None:
-            result = agent.repair_code_change(ticket, files, checks=checks)
+            result = agent.repair_code_change(ticket, files, checks=checks, budget=BUDGET)
         else:
-            result = agent.clarify_code_repair(previous, files, checks=checks)
+            result = agent.clarify_code_repair(previous, files, checks=checks, budget=BUDGET)
             require(result["clarifies"] == previous, "lost the saved request")
         require(result["corpus_sha256"] == corpus_id(files), "different source inventory")
         nodes = result["native_graph"]["nodes"]
         row = {key: result[key] for key in ("status", "trials", "public_checks", "reason", "question")
                if key in result}
-        row.update(suite_sha256=checks.suite_sha256, contract_sha256=digest(contract(answered)),
+        row.update(suite_sha256=checks.suite_sha256, contract_sha256=digest(inputs),
                    predictions=sum(n["type"] == "CodeBehaviorPrediction" for n in nodes),
                    reproduced=sum(n["type"] == "CodeRepairReproduction" for n in nodes),
                    candidates=sum(n["type"] == "CodeRepairCandidate" for n in nodes))
         witnesses = [n["attrs"] for n in nodes if n["type"] == "CodeLoopGuard"]
         if witnesses:
             row["conditions"] = witnesses
+        if mode is not None:
+            row["input_counts"] = [int(n["attrs"]["inputs"]) for n in nodes
+                                   if n["type"] == "CodeBehaviorPrediction"]
+            row["patterns"] = [n["attrs"] for n in nodes if n["type"] == "CodeQuestionPattern"]
         if row["status"] != "proposed":
             require(not patch(files, result), "unexpected changes")
         return result, row
 
 
-def replay(repo):
+def replay(repo, *, mode=None):
     require(git(repo, "rev-parse", REVISION + "^").strip() == PARENT, "wrong parent")
     ticket = git(repo, "log", "-1", "--format=%s", REVISION).strip()
     _, files, _ = read_commit(repo, PARENT, include_html=True)
@@ -122,14 +135,14 @@ def replay(repo):
     with tempfile.TemporaryDirectory() as tmp:
         saved, extra = Path(tmp) / "unresolved", Path(tmp) / "portfolio_checks.py"
         with closing(WorldAdapter(seeds=())) as agent:
-            first, start = attempt(files, agent, ticket)
+            first, start = attempt(files, agent, ticket, mode=mode)
             require(first["status"] == "needs_clarification", "unresolved public cases need review")
             agent.save(saved)
         with closing(WorldAdapter.load(saved)) as agent:
             question = first.get("question")
             require(not question or question == {"function": FUNCTION, "args": contract(True)["examples"][-1]["args"]},
                     "no trusted label for this input")
-            result, end = attempt(files, agent, ticket, answered=True, previous=first["request_id"])
+            result, end = attempt(files, agent, ticket, answered=True, previous=first["request_id"], mode=mode)
             # Consult the maintainer patch and new tests only after both searches.
             reference = version(repo, REVISION, TARGET)
             test_source = version(repo, REVISION, TESTS)
@@ -151,16 +164,30 @@ def replay(repo):
                 expected_sha256=sha(reference.encode()), original_failures=failed)
 
 
+def compare_inputs(repo):
+    """Start a new session per permission set. Supply the third label even without a question."""
+    common, cases = None, {}
+    for mode in ("none", "nearby", "supplied", "complete_pairs"):
+        data = replay(repo, mode=mode)
+        cases[mode] = {key: data.pop(key) for key in ("first", "answered")}
+        if common is None:
+            common = data
+        require(data == common, "changed snapshot, review or ticket")
+    return dict(common, schema="ocelot.transfer.portfolio_inputs.v1", budget=BUDGET, cases=cases)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ozagia", type=Path, required=True)
     parser.add_argument("--editor", type=Path, default=coding._ENGINE)
+    parser.add_argument("--compare-inputs", action="store_true",
+                        help="compare four permissions for generating questions with the same labels")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     editor = args.editor.resolve(strict=True)
     binary = sha(editor.read_bytes())
     with select_engine.object(coding, "_ENGINE", editor):
-        record = replay(args.ozagia)
+        record = compare_inputs(args.ozagia) if args.compare_inputs else replay(args.ozagia)
     require(record["engine_sha256"] == binary == sha(editor.read_bytes()), "changed editor")
     print(write(args.output, record))
 
