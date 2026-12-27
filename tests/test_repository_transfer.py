@@ -300,3 +300,33 @@ def test_final_forty_first_answers_and_supplementary_checks():
         assert len(answer["ordinary"]) == 7 and all(answer["ordinary"].values())
         assert not answer["accepts_truncated_pools"]
     assert probes["candidates"]["public_current"] == probes["candidates"]["public_baseline"]
+
+
+def test_removing_one_studio_effect_or_changing_an_sdk_expectation_is_detected():
+    root = followup.PRIOR.parent
+    sdk = json.loads((root / "sdk-test.json").read_bytes())
+    studio = json.loads((root / "studio.json").read_bytes())
+    data = json.loads((root / "effects.json").read_bytes())
+    builds = json.loads((root / "holdout/submissions.json").read_bytes())["editors"]
+    assert data["engine_sha256"] == builds["current"]["binary_sha256"]
+    assert data["studio"]["browser_sha256"] == sha(
+        Path(followup.__file__).with_name("scene_effects.mjs").read_bytes())
+    for key, record in (("studio", studio), ("sdk", sdk)):
+        for field in ("parent", "plan_sha256"):
+            assert data[key][field] == record[field]
+    assert data["studio"]["patch_sha256"] == studio["patch_sha256"]
+    effects = {"workspace", "caption", "link", "help", "failure", "success"}
+    page = data["studio"]["results"]
+    assert set(page) == effects | {"proposal", "parent"}
+    for variant, measured in page.items():
+        assert set(measured) == effects
+        assert {k for k, v in measured.items() if v} == (effects - {variant} if variant != "parent" else set())
+    outcomes = data["sdk"]["results"]
+    assert set(outcomes) == {"proposal", "read_bytes", "complete", "targets[-1].outcome",
+                             "confirmed_bytes", "missing_bytes", "conflicting_bytes"}
+    assert outcomes["proposal"] == dict(passed=8, failed=[], patch_sha256=sdk["patch_sha256"])
+    assert len({row["patch_sha256"] for row in outcomes.values()}) == 7
+    for name, outcome in outcomes.items():
+        if name != "proposal":
+            assert outcome["passed"] == 7
+            assert outcome["failed"] == sdk["results"]["generated"]["rejected"]

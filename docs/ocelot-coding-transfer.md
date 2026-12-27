@@ -414,3 +414,20 @@ Measure the visible effects on a real page, including a camera that
 cannot be saved, a successful addition and a duplicate name.
 Keep negative controls, proposal hashes and outcomes. These are
 diagnostic tests written with knowledge of the requested effects.
+
+[Two runs](../evaluation/reports/ocelot_transfer_20261227/effects.json)
+produced the same record. On the SDK the original proposal passed all
+eight tests. Each of six single-value changes produced a different patch.
+The generated method alone failed in every case. The editor faithfully
+encodes an instructor's incorrect expectation too. The measurements
+establish that the expectations are exercised, while the original
+incorrect accounting example establishes the value of one expectation.
+
+In Firefox at 1,440 pixels the parent had none of the six effects and
+the full proposal had all six. Withdrawing one at a time lost exactly
+that observation. The failure-path check temporarily set the camera
+zoom to an invalid number. The draft survived, no scene appeared and
+the camera was restored before the next paint. A successful keyboard
+action then created one scene and cleared the input. A duplicate click
+left one scene. No test triggered a download. These extra controls are
+separate from the upstream two-layout workflow.

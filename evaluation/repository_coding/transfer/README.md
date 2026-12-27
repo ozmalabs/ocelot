@@ -158,6 +158,23 @@ emitted patch to a temporary parent, an unchanged browser test, a failure
 on the parent, successful browser checks on both implementations and
 passing Studio unit tests. See the [record](../../reports/ocelot_transfer_20261227/studio.json).
 
+### Withdraw individual effects
+
+Use the same two local histories and browser dependencies. This probe
+measures the response to six false SDK expectations and six incomplete
+Studio changes, one difference at a time. It runs a separate Firefox
+check on a disposable copy of the Studio parent. The generated SDK
+tests also run on disposable copies.
+
+```bash
+python -m evaluation.repository_coding.transfer.effects \
+    --siblings "$siblings" --output "$out/effects.json"
+```
+
+The [individual outcomes](../../reports/ocelot_transfer_20261227/effects.json)
+are bound to the plans and proposed patches. They test execution of
+the supplied intent. They cannot decide whether that intent is correct.
+
 ## Replay the revised editor
 
 Return to the checkout containing this guide. Keep the `out`, `siblings`,

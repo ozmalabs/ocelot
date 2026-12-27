@@ -65,7 +65,7 @@ def checks(repo, patch, updated):
         return result
 
 
-def replay(repo):
+def propose(repo):
     require(git(repo, "rev-parse", REVISION + "^").strip() == PARENT, "changed parent")
     files = read_commit(repo, PARENT, include_html=True)[1]
     instructions = coding.plan_text(json.loads(PLAN.read_bytes()))
@@ -76,6 +76,11 @@ def replay(repo):
     require(len(answer["revisions"]) == 2 and set(updated) == {PAGE, HANDLER}, "wrong scope")
     require(all(text == version(repo, REVISION, path) for path, text in updated.items()),
             "the supplied production instructions do not reproduce these two files")
+    return files, instructions, subject, answer, updated
+
+
+def replay(repo):
+    files, instructions, subject, answer, updated = propose(repo)
     again = coding.propose("In matching file\n" + instructions, updated)
     require(again["status"] == "already_satisfied" and not again["patch"], str(again.get("reason")))
     pair = {k: files[k] for k in updated}
