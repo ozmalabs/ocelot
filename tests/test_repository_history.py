@@ -57,3 +57,39 @@ def test_counts_earlier_revisions_and_exclusions_before_deterministic_order(tmp_
     files, tests, mode, root = history.load(tmp_path, cases[0])
     assert list(files) == ["scripts/measure.py"] and list(tests) == ["test_measure.py"]
     assert mode == "pytest" and root == "scripts"
+
+
+def test_private_submissions_bind_each_condition_and_source(tmp_path):
+    from evaluation.repository_coding.repair.fixtures import write
+    from evaluation.repository_coding.transfer import sibling_runs as runs
+
+    saved = tmp_path / "first.json"
+    folder = saved.with_suffix(".private")
+    folder.mkdir()
+    row = dict(id="42" * 20, ticket_sha256="a" * 64, corpus_sha256="b" * 64, suite_sha256="c" * 64)
+    response = {"status": "needs_clarification", "trials": 2}
+    for mode in runs.CONDITIONS:
+        file = folder / f"{row['id']}-{mode}.json"
+        key = write(file, runs.record(row, mode, response))
+        item = dict(answer_sha256=key, **runs.summary(response))
+        assert runs.sealed(saved, item, row, mode) == response
+        with pytest.raises(RuntimeError, match="mismatched"):
+            runs.sealed(saved, item, {**row, "corpus_sha256": "e" * 64}, mode)
+        with pytest.raises(RuntimeError, match="summary"):
+            runs.sealed(saved, {**item, "trials": 1}, row, mode)
+        file.write_bytes(file.read_bytes() + b"\n")
+        with pytest.raises(RuntimeError, match="bytes"):
+            runs.sealed(saved, item, row, mode)
+
+
+@pytest.mark.parametrize("exc,status", [(TimeoutError("late"), "timeout"), (ValueError("bad"), "error")])
+def test_execution_failures_remain_in_the_denominator(monkeypatch, exc, status):
+    from evaluation.repository_coding.transfer import sibling_runs as runs
+
+    def fail(*args, **kwargs):
+        assert kwargs["timeout"] == 300 and kwargs["budget"] == 32
+        raise exc
+
+    monkeypatch.setattr(runs.coding, "_repair", fail)
+    item = runs.attempt(None, "request", {}, None)
+    assert item["status"] == status and runs.summary(item)["patch_sha256"] is None
