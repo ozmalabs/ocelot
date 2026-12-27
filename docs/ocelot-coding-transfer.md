@@ -667,3 +667,32 @@ a developer to supply and sensitive to unrelated changes.
    production change. The SDK test and documentation changes are outside
    the requested Python edit. Reduced input size alone does not establish
    a reduction in developer effort.
+
+### Results on the SDK routing change
+
+The [Rust insertions](../runners/coding/src/operations/insert.rs) at
+`06f736bf` reproduced the reviewed production file. The shorter request
+used 656 fewer bytes of instructions. It still names all three
+additions, their anchors, two functions, the new default and its upper
+bound. Neither plan writes the SDK tests or documentation.
+
+| Input | 949-byte statement examples | 293-byte insertions |
+| --- | --- | --- |
+| First parent of `683c76ad` | Exact, 19 passed | Exact, 19 passed |
+| Two renamed local variables | Exact, 19 passed | Exact, 19 passed |
+| Same renaming plus equivalent decode-time rounding | No match for the service assignment | Exact, 19 passed |
+
+Each successful change fixed the upstream regression test and one
+additional method, retained 17 passes and made no edit on repetition.
+The extra method tries eight allowed delays, including zero and the
+upper bound. It checks the deadline at equality and one millisecond
+short, opportunity cost, queue time, speed and billing. Other methods
+cover a missing field and seven invalid values. The upstream test and
+an additional method failed in each of three copies with the field,
+validation or time addition withdrawn individually.
+
+Two full runs produced the same [record](../evaluation/reports/ocelot_transfer_20261227/overhead.json).
+The variations used both a saved plan after a restart and a fresh search
+of the modified snapshot. The observations cover a single supervised SDK
+change. The earlier ticket miss remains. [Preview the edit](ocelot-coding-ability.md#describe-just-the-additions)
+or [repeat the tests](../evaluation/repository_coding/transfer/README.md#supervised-sdk-routing-change).

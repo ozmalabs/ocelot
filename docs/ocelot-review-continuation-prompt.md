@@ -37,6 +37,12 @@ before interpreting any counts.
    either examples or tests. The original commits needed no edits.
    [Package measurements](ocelot-coding-transfer.md#package-results)
    cover one shared formula.
+6. [Python insertions](ocelot-coding-ability.md#describe-just-the-additions)
+   reproduced the SDK routing change with 293 bytes of guidance. The
+   ticket alone gave no patch. All 19 selected checks passed on the
+   original task and on both variants. [The longer plan](ocelot-coding-transfer.md#results-on-the-sdk-routing-change)
+   also passed after renaming, then stopped matching when the surrounding
+   calculation changed.
 
 ## Earlier independent repair milestone
 
