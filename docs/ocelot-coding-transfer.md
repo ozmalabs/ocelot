@@ -318,3 +318,99 @@ prefix of the order. Pin the next selection after two matching
 preflights. Seal both editors on subjects alone, followed by both with
 the same three methods exposed. Publish the hashes and scores, keeping
 the private responses and sources local.
+
+## Results on exposed tasks
+
+The [repeat of the original comparison](../evaluation/reports/ocelot_transfer_20261227/development)
+used `a3572c9c` after development. This editor checks which expression
+supplies a result, which one is a fallback, and whether an iteration
+or duration change requires another matching use in the same function.
+It can also use a diagnosed failure to test a small alternative at a
+particular site. The implementation and the input examples both reflect
+the first review.
+
+| Known library cases | Proposed | All listed checks passed | Automatic credit | New failures in listed checks |
+| --- | ---: | ---: | ---: | ---: |
+| Ticket | 3/10 | 3 | 2 | 0 |
+| Three public methods | 7/10 | 7 | 5 | 0 |
+| Wider public methods | 7/10 | 7 | 5 | 0 |
+| Staged methods | 7/10 | 7 | 5 | 0 |
+
+The seven assisted patches also passed the 17 extra checks associated
+with those cases. Three matched exactly and two had equivalent syntax.
+Two had different syntax. The editor withheld the earlier incorrect
+change in `de5ba0e9` and replaced the other incorrect one in `7de169f7`.
+On the exercises the small suite still admitted two regressions. The
+wider suite avoided them. The same eight sibling subjects still produced
+no changes. The earlier Django development results remained 8/20 with
+tickets and 13/20 with checks. Never combine these counts with fresh
+tasks.
+
+The [saved repair experiment](ocelot-coding-ability.md#try-a-verified-expression-on-another-function)
+uses a separately measured result from a trusted session. A two-argument
+rounding rule transferred to a function with different names. On another
+task its first prediction was wrong, the tests rejected it and the search
+found a remainder operation. In [restart and conflict tests](../tests/test_repository_repair_transfer.py)
+an unverified follow-up could not serve as an example, and a later
+regression blocked reuse. The current rule accepts a small set of
+single-return Python expressions. Every parameter must participate,
+in the same positions. These are constructed examples. No historical
+comparison used this option.
+
+## Results on the next ten
+
+The [selection](../evaluation/reports/ocelot_transfer_20261227/holdout/selection.json)
+used 32 further candidates. Eleven failed on the reference, five lacked a
+parent failure, two had no executable change and four failed preflight.
+Three preparations agreed on all inclusions, exclusions, exposed checks
+and measured results. The middle run reported a setup exception for
+one excluded revision that failed the reference in the other two runs.
+The first and third records were byte-identical and fixed before
+[submission](../evaluation/reports/ocelot_transfer_20261227/holdout/submissions.json).
+
+Across the ten cases there were 4,698 method results per full pass,
+12 failing on the parents. All reference checks passed. Both editors
+ranked the relevant module first ten times in a set of three sources.
+The two [gradings](../evaluation/reports/ocelot_transfer_20261227/holdout/grade.json)
+matched byte for byte.
+
+| Editor and input | Proposed | Passed full inventory | Lost existing passes | Automatic credit |
+| --- | ---: | ---: | ---: | ---: |
+| First editor, ticket | 0/10 | 0 | 0 | 0 |
+| Revised editor, ticket | 0/10 | 0 | 0 | 0 |
+| First editor, three public methods | 1/10 | 1 | 0 | 0 |
+| Revised editor, three public methods | 1/10 | 1 | 0 | 0 |
+
+Both editors made the same one-line change in `product_index` on
+`5a1d64d1`. Each used the materialized tuple for the length of the element
+and kept the count of input arguments on the other side. Upstream used
+the count of materialized pools there. For ordinary iterables there is one
+pool per argument. The proposed patch passed all 555 methods, including
+552 outside the public checks. It also passed [seven later checks](../evaluation/reports/ocelot_transfer_20261227/holdout/probes.json)
+including all 121 positions for zero through four three-choice pools.
+The parent passed one of seven and the reference passed seven. A
+deliberately malformed pool whose `__iter__` raises `StopIteration` can
+truncate the materialized pools. The reference then accepted a shorter
+element that the candidate rejected. The patch looks useful for the
+ordinary contract. The automatic count remains zero.
+
+**Decision.** The revised editor produced more usable proposals on
+known tasks. On fresh tasks the original editor already made the one
+plausible repair. There is no measured gain in independent repairs, no
+evidence of five accepted first answers in ten, and no estimate of
+developer time saved. Preserve this comparison as recorded. Do not
+count a later replay of either library sample as new work.
+
+## M. Check whether the instructions affect the result
+
+Before closing the supervised work, check how much of the apparent
+success depends on the instructor and how much of the resulting code
+is exercised. Keep both editors frozen. Use only the known SDK and
+Studio examples. Test each of the six SDK expectations with one
+incorrect value at a time and require a failure of the new method
+alone. In Studio withdraw the workspace text, caption, description
+link, help, failure feedback and success feedback separately.
+Measure the visible effects on a real page, including a camera that
+cannot be saved, a successful addition and a duplicate name.
+Keep negative controls, proposal hashes and outcomes. These are
+diagnostic tests written with knowledge of the requested effects.
