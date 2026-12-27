@@ -139,3 +139,60 @@ separately. Exposed follow-ups cannot revise a first result. Recheck the
 earlier supervised and Python trials and the ordinary coding suite,
 then verify the published merge. Human timing still requires separate
 participants under the [paired protocol](../evaluation/repository_coding/repair/README.md#measuring-developer-time).
+
+## Freeze before first submissions
+
+The editor is `031edfe7b469504ccbaa08b7e82999616165f5b7`. Its native source
+tree is `740caa2041c129990764ad581c7a031eac04954c`. The two local debug
+executables were built from the same checkout path. The SHA-256 digests
+are `060fe475255c13a64d13440702bcec601a07d31daf7a239a7acd3c3eb33b9ef5`
+for `705a0960` and
+`90e310abf71b3ac837c605bfc21bd80c912ab8595bd1af8421ec1896ffdc5a57`
+for the new one.
+
+Preflight used Python 3.14.10 with the pinned copy of six.py. Static
+discovery incorrectly tried to run methods on mixins as independent
+tests. One such method ID appeared in the setup diagnostic. A second
+inventory included doctests loaded from production code. Their contents
+could change as a result of editing. The final inventory uses unittest
+discovery on each concrete test class defined by the chosen test module.
+It includes inherited methods. Selection and repeated selection produced
+the same SHA-256 digest,
+`49050d1cd3f5db96cf6f759de0ec635584fc20a287252c9292cd41ddfc2b324e`.
+No patch or editor answer was inspected. Within the first stratum,
+20 candidates yielded ten reproducible tasks and 3,521 tests. In the
+separate exercises there are 141 distinct methods on 19 executable
+cases. Keep the unavailable twentieth case in all scores.
+
+The [harness](../evaluation/repository_coding/transfer) runs 206 first
+attempts or explicit unavailable entries. The input conditions are fixed.
+
+* First use commit text alone with both editors on ten library changes
+  and eight sibling subjects. Only the ten library changes have the
+  full independent grading protocol. That ticket condition is the
+  primary measure. Report file rank separately.
+* On library changes and exercises, each editor gets the first failure
+  and up to two parent passes. Prefer the same class and break ties by
+  method name. The exercise method order follows the JSON lines.
+* For a separate wider comparison, each editor may also see the next
+  two failures and three more passes. Reserve at least one distinct
+  method wherever possible. Record repeated inventories. Test the
+  current editor once more on exactly the wider checks with screening
+  enabled. Additional parent failures cannot be deferred. Search sees
+  coverage of the entire public suite. A screen can only reject.
+* On exercises only, try the new example mode on the same small set of
+  labels, permitting neighboring inputs for comparison. This mode calls
+  a function directly and requires ordinary JSON data. The conventional
+  exercise runner also materializes generators and serializes tuples as
+  arrays. Keep their scores separate. No one answers a question during
+  first submissions.
+* Use three concurrent tasks at most. Keep 300 seconds and 128 revision
+  measurements per attempt, including screens and contrast runs. Count
+  method invocations separately from revision runs. No trial uses a
+  previous graph. Do not interpret the measurements as human time.
+* Require an applicable patch, restored parent failures, every passing
+  check preserved and a surviving undisclosed method. The automatic
+  count additionally requires exactly the upstream files or the same
+  Python syntax excluding docstrings and formatting. List any different
+  but test-passing changes separately for review. Report divergent edits,
+  regressions and all withheld changes. Preserve all first attempts.
