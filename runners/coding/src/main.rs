@@ -40,6 +40,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err(format!("request exceeds {} MiB", limit >> 20).into());
     }
     match args.as_slice() {
+        [mode] if mode == "--line-example" => {
+            let request = serde_json::from_slice(&input)?;
+            let result = ocelot_code::example::instruction(request)?;
+            serde_json::to_writer(io::stdout().lock(), &result)?;
+        }
         [mode] if mode == "--discover" => {
             let request = serde_json::from_slice(&input)?;
             drop(input);
@@ -55,7 +60,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let result = ocelot_code::assessment::compare(trial)?;
             serde_json::to_writer(io::stdout().lock(), &result)?;
         }
-        _ => return Err("expected no arguments, --discover, --repair or --compare".into()),
+        _ => {
+            return Err(
+                "expected no arguments, --discover, --line-example, --repair or --compare".into(),
+            )
+        }
     }
     Ok(())
 }

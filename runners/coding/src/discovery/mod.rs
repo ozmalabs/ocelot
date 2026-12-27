@@ -211,21 +211,9 @@ fn scoped_example(input: &str) -> Result<Option<String>> {
     else {
         return Ok(None);
     };
-    let scope = scope.trim_end_matches('.');
-    if !scope.chars().all(|c| c.is_ascii_alphanumeric() || c == ' ') {
+    let Some(suffix) = crate::example::scope(scope) else {
         return Ok(None);
-    }
-    let parts = words(scope)?;
-    let suffix: Vec<_> = parts.iter().map(String::as_str).collect();
-    if !matches!(
-        suffix.as_slice(),
-        ["in", "matching", "lists", "at", _, "matches"]
-            | ["in", "functions", "matching", _]
-            | ["in", "functions", "matching", _, "at", _, "matches"]
-            | ["at", _, "matches"]
-    ) {
-        return Ok(None);
-    }
+    };
     let target = words(file)?;
     let edit = words(example)?;
     if !matches!(target.as_slice(), [keyword, _] if keyword == "in")
@@ -237,9 +225,8 @@ fn scoped_example(input: &str) -> Result<Option<String>> {
         );
     }
     Ok(Some(format!(
-        "{file}\n{} {}.",
-        example.trim_end_matches(['.', ':']),
-        suffix.join(" ")
+        "{file}\n{} {suffix}.",
+        example.trim_end_matches(['.', ':'])
     )))
 }
 

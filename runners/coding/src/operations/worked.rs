@@ -7,6 +7,7 @@ mod sequence;
 
 use crate::{
     evidence::Evidence,
+    example::{self, MAX_LINE},
     sha,
     source::{Edit, Language, Result, Source},
 };
@@ -14,8 +15,6 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     ops::Range,
 };
-
-const MAX_LINE: usize = 512;
 
 #[derive(PartialEq, Eq)]
 struct Role {
@@ -318,20 +317,10 @@ pub(super) fn repeat(
         Language::Rust => "example.rs",
         _ => return Err("line examples support Python, JavaScript and Rust".into()),
     };
-    if src.text.len() > 256 * 1024
-        || before == after
-        || [before, after].iter().any(|line| {
-            line.len() > MAX_LINE
-                || line.trim() != *line
-                || line.is_empty()
-                || line.chars().any(char::is_control)
-        })
-    {
-        return Err(
-            "give two distinct unindented lines of up to 512 bytes in one file up to 256 KiB"
-                .into(),
-        );
+    if src.text.len() > example::MAX_FILE {
+        return Err("use a file up to 256 KiB".into());
     }
+    example::check(before, after)?;
     let index = number
         .parse::<usize>()
         .ok()
@@ -445,6 +434,15 @@ pub(super) fn repeat(
             "found {} matching lines including the example, check the scope",
             sites.len()
         ));
+    }
+    if count.is_none() && !edits.is_empty() {
+        if let Some(reason) = scope::confirm(old, new) {
+            return Err(format!(
+                "{reason}. Check lines {} and add 'at {} matches' only if all are intended",
+                sites.join(", "),
+                sites.len()
+            ));
+        }
     }
     graph.operands(&sha(&outputs), None)?;
     graph.observe(

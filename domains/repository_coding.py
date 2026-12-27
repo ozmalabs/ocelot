@@ -58,6 +58,15 @@ def propose(instructions: str, sources: Mapping[str, str]) -> dict:
     return _run({"instructions": instructions, "sources": _snapshots(sources)})
 
 
+def line_example(path: str, original: str, working: str, *, scope: str | None = None) -> dict:
+    """Ask the native editor to extract one example from two versions of the same file."""
+    if not all(isinstance(value, str) for value in (path, original, working)) or (
+            scope is not None and not isinstance(scope, str)):
+        raise TypeError("supply a path, source text and optional scope as strings")
+    return _run({"original": {"path": path, "text": original},
+                 "working": {"path": path, "text": working}, "scope": scope}, "--line-example")
+
+
 def discover(ticket: str, sources: Mapping[str, str], *, instructions: str | None = None) -> dict:
     """Ask the native planner to find source bindings and preview a ticket."""
     if not isinstance(ticket, str) or (instructions is not None and not isinstance(instructions, str)):

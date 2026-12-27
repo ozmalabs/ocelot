@@ -1,8 +1,8 @@
 # What information does Ocelot need on a new change?
 
 27 December 2026. Two repositories advanced again. We saw the tips,
-counts and absence of merges before designing this experiment. We
-have yet to open the new subjects, file names, patches or tests.
+counts and absence of merges before designing this experiment. At
+that point we had yet to open the new subjects, paths, patches or tests.
 Use the [previous survey](ocelot-fresh-siblings.md#freeze-and-order)
 and [the eight first answers](ocelot-other-files.md#first-answers)
 as separate comparisons. Do not reopen or regrade them.

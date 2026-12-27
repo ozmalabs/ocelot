@@ -2,7 +2,8 @@
 
 27 December 2026
 
-Ocelot is useful for **supervised repository changes**. Start with a
+Ocelot is useful for **supervised repository changes**. Start with
+[one edited line](#repeat-an-edit-from-one-line), a
 [ticket](#start-with-a-repository), a [failing Python check](#repair-a-python-expression)
 or a [worked plan](#what-counts-as-sufficient-instruction). It can follow
 declarations across files, adapt examples, plan prerequisites, infer
@@ -634,6 +635,44 @@ calls wrapped in other context managers. It leaves these alone. The
 broader `direct` form asks for clarification when it encounters an
 unsupported combination. Both require a named binding and decline to
 overwrite an existing temporary or a shadowed `closing` import.
+
+### Repeat an edit from one line
+
+If you have already edited one line, use the [working-file
+preview](ocelot-working-example.md#try-it). For a Git checkout
+at `../project` with such a change in `queue.py`, run
+`python -m scripts.ocelot_code --root ../project --file queue.py --repeat-edit --explain`
+from Ocelot. This prints
+only additional edits. To supply an example directly, use the
+instructions below.
+
+Give the editor one change in Python, JavaScript or Rust. Include the
+one-based line number and both versions without indentation. Here
+Ocelot carries the argument `entry` through the second edit. The
+third call already specifies its own value and stays untouched.
+
+```bash
+sandbox=$(mktemp -d)
+cat > "$sandbox/queue.py" <<'PY'
+def first(item):
+    return submit(item)
+
+def second(entry):
+    return submit(entry)
+
+def background(entry):
+    return submit(entry, urgent=False)
+PY
+python -m scripts.ocelot_code --root "$sandbox" --file queue.py --explain \
+  --instruction 'Repeat line 2 from `return submit(item)` to `return submit(item, urgent=True)` at 2 matches.'
+```
+
+The optional count includes the example and any matches already in
+the desired state. The editor must find at least two sites and make
+an edit beyond the example to propose it. Check the line numbers in
+`--explain` and run tests. Matching syntax cannot tell you which
+queues should be urgent. See the [Ozagia session](ocelot-worked-edit.md#answer-a-question-about-scope)
+for a case where Ocelot asks before editing a different expression.
 
 ### Check source limits and pointer ownership
 

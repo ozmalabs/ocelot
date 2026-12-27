@@ -333,3 +333,158 @@ run([tool.other, 'go', 'next']);
     let result = apply("cmd.rs", rust, change);
     assert_eq!(result, rust.replacen("\"next\"", "\"last\"", 2));
 }
+
+fn change(path: &str, original: &str, working: &str) -> ocelot_code::example::Change {
+    let snapshot = |text: &str| Snapshot {
+        path: path.into(),
+        text: text.into(),
+    };
+    ocelot_code::example::Change {
+        original: snapshot(original),
+        working: snapshot(working),
+        scope: None,
+    }
+}
+
+#[test]
+fn infer_a_single_change_without_losing_the_example_or_the_line_endings() {
+    use ocelot_code::example::instruction;
+
+    for (path, source) in [
+        (
+            "cmd.rs",
+            "fn run() {\n    mark(\"ø\");\n    mark(\"ø\");\n}",
+        ),
+        (
+            "tasks.mjs",
+            "function act() {\n\tmark(\"ø\");\n\tmark(\"ø\");\n}\n",
+        ),
+        ("steps.py", "if True:\n    mark(\"ø\");\n    mark(\"ø\");\n"),
+    ] {
+        let source = source.replace('\n', "\r\n");
+        let working = source.replacen('ø', "台", 1);
+        let mut example = change(path, &source, &working);
+        example.scope = Some("At 2 matches.".into());
+        let plan = instruction(example).unwrap();
+        assert_eq!(plan.line, 2);
+        assert_ne!(plan.original_sha256, plan.working_sha256);
+        assert_eq!(
+            plan.instructions,
+            "Repeat line 2 from `mark(\"ø\");` to `mark(\"台\");` at 2 matches."
+        );
+        let expected = source.replace('ø', "台");
+        assert_eq!(apply(path, &working, &plan.instructions), expected);
+        let result = edit(path, &working, &plan.instructions);
+        assert_eq!(result.revisions[0].before, plan.working_sha256);
+        assert_eq!(
+            result
+                .patch
+                .lines()
+                .filter(|s| s.starts_with('-') && !s.starts_with("---"))
+                .count(),
+            1
+        );
+    }
+}
+
+#[test]
+fn reject_ambiguous_examples_instead_of_guessing_the_developers_edit() {
+    use ocelot_code::example::instruction;
+
+    let source = "one()\ntwo()\n";
+    let good = "one(1)\ntwo()\n";
+    for bad in [
+        source,
+        "one(1)\ntwo(2)\n",
+        "one(1)\n",
+        "one(1)\ntwo()\n\n",
+        "one()\n  two(2)\n",
+        "one(1)\r\ntwo()\r\n",
+        "one(1)\r\ntwo()\n",
+        "one()\ntwo(2)",
+        "one()\ntwo(`x`)\n",
+        "one()\ntwo(\0)\n",
+        "one()\ntwo(3) \n",
+        "one()\n\n",
+        "one()\ntwo(\t2)\n",
+    ] {
+        assert!(instruction(change("a.py", source, bad)).is_err(), "{bad:?}");
+    }
+    for file in ["a.yml", "../a.py", "a/.git/b.py"] {
+        assert!(instruction(change(file, source, good)).is_err());
+    }
+    let mut different = change("a.py", source, good);
+    different.working.path = "b.py".into();
+    assert!(instruction(different).is_err());
+    assert!(instruction(change("a.py", &"a".repeat(513), "b")).is_err());
+    assert!(instruction(change("a.py", &"a".repeat(256 * 1024 + 1), "b")).is_err());
+    for text in [
+        "",
+        "In b.py",
+        "At 2 matches.\nIn b.py",
+        "In functions matching `uses`.",
+    ] {
+        let mut example = change("a.py", source, good);
+        example.scope = Some(text.into());
+        assert!(instruction(example).is_err());
+    }
+}
+
+#[test]
+fn preserve_binding_mutability_and_confirm_mapping_entries_or_numeric_arguments() {
+    let file = "fn one() {\n    let mut x = next();\n    let mut x = next();\n}\n";
+    decline(
+        "a.rs",
+        file,
+        "Repeat line 2 from `let mut x = next();` to `let x = next();` at 2 matches.",
+    );
+    let file = "function one() {\n  let x = next();\n}\nfunction two() {\n  let x = next();\n}\n";
+    decline(
+        "a.js",
+        file,
+        "Repeat line 2 from `let x = next();` to `const x = next();` at 2 matches.",
+    );
+    for (file, code, old, new) in [
+        (
+            "a.py",
+            "a = {\n    'max': 5,\n}\nb = {\n    'max': 5,\n}\n",
+            "'max': 5,",
+            "'max': 7,",
+        ),
+        (
+            "a.js",
+            "open();\nwait(3);\nwait(3);\n",
+            "wait(3);",
+            "wait(5);",
+        ),
+        (
+            "a.rs",
+            "fn one() {\n    wait(3);\n    wait(3);\n}\n",
+            "wait(3);",
+            "wait(5);",
+        ),
+        (
+            "a.rs",
+            "fn a() { assert!(\n    wait(3),\n); assert!(\n    wait(3),\n); }\n",
+            "wait(3),",
+            "wait(5),",
+        ),
+        (
+            "a.py",
+            "start()\nwait(3.5)\nwait(3.5)\n",
+            "wait(3.5)",
+            "wait(5.5)",
+        ),
+    ] {
+        let edit_line = format!("Repeat line 2 from `{old}` to `{new}`");
+        let first = edit(file, code, &edit_line);
+        assert!(
+            first.reason.unwrap_or_default().contains("at 2 matches"),
+            "{file} {code}"
+        );
+        assert_eq!(
+            apply(file, code, &format!("{edit_line} at 2 matches.")),
+            code.replace(old, new)
+        );
+    }
+}

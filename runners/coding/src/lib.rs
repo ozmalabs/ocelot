@@ -3,6 +3,7 @@
 pub mod assessment;
 pub mod discovery;
 mod evidence;
+pub mod example;
 mod operations;
 pub mod repair;
 mod source;
@@ -27,6 +28,21 @@ pub struct Request {
 pub struct Snapshot {
     pub path: String,
     pub text: String,
+}
+
+impl Snapshot {
+    fn normalized(&self) -> Result<(String, bool)> {
+        check_path(&self.path)?;
+        if self.text.contains('\0') {
+            return Err("binary source".into());
+        }
+        let crlf = self.text.contains("\r\n");
+        let text = self.text.replace("\r\n", "\n");
+        if text.contains('\r') || crlf && text.replace('\n', "\r\n") != self.text {
+            return Err(format!("mixed line endings in {}", self.path));
+        }
+        Ok((text, crlf))
+    }
 }
 
 #[derive(Serialize)]
@@ -145,15 +161,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
     let mut paths = BTreeMap::new();
     let mut files = BTreeMap::new();
     for source in &request.sources {
-        check_path(&source.path)?;
-        if source.text.contains('\0') {
-            return Err("binary source".into());
-        }
-        let crlf = source.text.contains("\r\n");
-        let text = source.text.replace("\r\n", "\n");
-        if text.contains('\r') || crlf && text.replace('\n', "\r\n") != source.text {
-            return Err(format!("mixed line endings in {}", source.path));
-        }
+        let (text, crlf) = source.normalized()?;
         let id = graph.source(&source.path, &sha(&source.text))?;
         if paths.insert(source.path.as_str(), id).is_some() {
             return Err("duplicate source path".into());

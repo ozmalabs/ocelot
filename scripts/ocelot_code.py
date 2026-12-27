@@ -14,7 +14,7 @@ if __name__ == "__main__" and not __package__:
     root = Path(__file__).resolve().parents[1]
     sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
-from domains.repository_coding import discover, plan_text, propose, repair
+from domains.repository_coding import discover, line_example, plan_text, propose, repair
 from domains.repository_snapshot import EDITOR_SUFFIXES, MAX_BYTES, read_commit
 
 
@@ -249,7 +249,22 @@ def _verify(args, agent):
         return {**result, "commit": commit, **pins}
 
 
-def _session_preview(args, instructions):
+def _repeat_edit(args, scope):
+    """Bind the preview to the same working bytes that supplied the example."""
+    path, = args.files
+    commit, original, _ = read_commit(args.root, args.revision or "HEAD", args.files)
+    working = _read_sources(args.root, args.files)
+    example = line_example(path, original[path], working[path], scope=scope)
+    instructions = example.pop("instructions")
+    if args.load_session or args.save_session:
+        result = _session_preview(args, instructions, working=working)
+    else:
+        result = propose(instructions, working)
+    result.update(instructions=instructions, example={**example, "commit": commit})
+    return result
+
+
+def _session_preview(args, instructions, *, working=None):
     from substrate.world_adapter import WorldAdapter
 
     if args.load_session:
@@ -287,7 +302,8 @@ def _session_preview(args, instructions):
                                                    lessons=args.lesson)
             result.update(commit=commit, omitted=omitted)
         else:
-            result = agent.propose_code_change(instructions, _read_sources(args.root, args.files),
+            sources = working if working is not None else _read_sources(args.root, args.files)
+            result = agent.propose_code_change(instructions, sources,
                                                lessons=args.lesson)
         if args.save_session:
             _publish_session(agent, args.save_session, args.root)
@@ -502,6 +518,8 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--file", dest="files", action="append")
     action = parser.add_mutually_exclusive_group()
+    action.add_argument("--repeat-edit", action="store_true",
+                        help="preview further edits from one working line changed since --revision (default HEAD)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
     action.add_argument("--clarify", type=int, metavar="ID", help="answer a previous search on the same corpus")
     action.add_argument("--replay", type=int, metavar="ID", help="rebind a saved plan to named files")
@@ -524,7 +542,7 @@ def main(argv=None):
     parser.add_argument("--save-session", type=Path, help="create a new private checkpoint outside --root")
     parser.add_argument("--prepend", action="store_true", help="place the answer before previous explicit guidance")
     parser.add_argument("--lesson", type=int, action="append", default=[], help="reuse a saved lesson by ID")
-    parser.add_argument("--revision", help="HEAD or a commit ID for repository searches (default HEAD)")
+    parser.add_argument("--revision", help="HEAD or a commit ID for searches or --repeat-edit (default HEAD)")
     parser.add_argument("--repair", action="store_true",
                         help="preview one Python repair from the requested ticket")
     parser.add_argument("--repair-from", type=int, metavar="ID",
@@ -598,8 +616,11 @@ def main(argv=None):
         parser.error("saved IDs require --load-session")
     if args.prepend and (args.clarify is None or args.lesson):
         parser.error("--prepend needs --clarify and keeps the previous lesson selection")
-    if args.revision is not None and not search:
-        parser.error("--revision needs --ticket or --clarify")
+    if args.repeat_edit and (len(args.files or []) != 1 or args.plan or args.instructions_file or args.lesson
+                             or len(args.instruction or []) > 1 or args.prepare or args.apply):
+        parser.error("--repeat-edit previews one --file with an optional --instruction for scope")
+    if args.revision is not None and not (search or args.repeat_edit):
+        parser.error("--revision needs --ticket, --clarify or --repeat-edit")
     if args.verify_test_file and not args.verify_test:
         parser.error("--verify-test-file needs at least one --verify-test")
     if args.python_root is not None and (not args.python_root or not (args.proposal_json or checks)):
@@ -617,7 +638,7 @@ def main(argv=None):
     elif args.replay is not None:
         if not args.files or guided or args.lesson:
             parser.error("supply --file for replay, without new instructions or lessons")
-    elif args.ticket is None and not args.repair and (not guided or (not args.files and not search)):
+    elif not args.repeat_edit and args.ticket is None and not args.repair and (not guided or (not args.files and not search)):
         parser.error("supply instructions with --file or --clarify, or use --ticket")
     if (args.prepare or args.apply) and len(args.files) != 1:
         parser.error("prepare or apply exactly one file per reviewed transaction")
@@ -635,7 +656,9 @@ def main(argv=None):
             if len(raw) > 65536:
                 raise ValueError("JSON plan exceeds 64 KiB")
             instructions = plan_text(json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object))
-        if session:
+        if args.repeat_edit:
+            result = _repeat_edit(args, instructions)
+        elif session:
             result = _session_preview(args, instructions)
         elif args.ticket is not None:
             commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files, include_html=True)
@@ -658,6 +681,10 @@ def main(argv=None):
         return 0 if result["status"] in ("improved", "preservation_only") else 2
     if args.save_session and not args.json:
         print(f"Request {result['request_id']} · lessons {result['lesson_ids']}", file=sys.stderr)
+    if args.repeat_edit and not args.json:
+        example = result["example"]
+        print(f"Working edit at {example['path']}:{example['line']} since {example['commit']}. "
+              "Showing only further changes.", file=sys.stderr)
     if search and not args.json:
         print(f"Commit {result['commit']} · {result['files']} sources · {sum(result['omitted'].values())} omitted",
               file=sys.stderr)
