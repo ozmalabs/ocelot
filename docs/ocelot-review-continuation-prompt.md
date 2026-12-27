@@ -17,6 +17,14 @@ and 14 additional checks passed. Preserve the six incomplete variants
 in the [replay](../evaluation/repository_coding/transfer/README.md#recheck-scoped-edits).
 The upstream suites missed three of them.
 
+For the [third Ozagia edit](ocelot-other-files.md#try-the-wording-change)
+we supplied the three strings, named function and call for each,
+and a helper that identified the file among 853 candidates. The
+425-byte plan reproduced 349 added bytes. The result passed 20
+upstream and five additional checks. Removing either parent-facing
+string still passed all upstream tests. Keep the [individual omission
+checks](../evaluation/repository_coding/transfer/README.md#recheck-supplied-help-text).
+
 The same eight tasks also have a separate record-mode rerun.
 On OzmaOS `ccbbaa62` each partial fix exposed a later comparison.
 [The three edits](ocelot-other-files.md#try-the-three-comparisons)

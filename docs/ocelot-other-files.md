@@ -284,3 +284,91 @@ python scripts/ocelot_code.py --root ../ozmaos \
 Inspect the three steps and two incomplete observations on standard
 error. On standard output check the production diff and the
 `improved_twice` result. No working tree changes are needed.
+
+## How much guidance does a wording change take?
+
+The remaining Ozagia example, `249180a5`, changed three independent
+strings. Python's [subcommand help](https://docs.python.org/3/library/argparse.html#sub-commands)
+distinguishes a command's listing in its parent from the command's
+own help. This program also has a standalone parser. The new upstream
+test exercises the standalone route. Asking for the text it checks
+leaves the other two strings unspecified.
+
+### Experiment
+
+This is a development task. We saw the change before writing the
+[request](../evaluation/repository_coding/transfer/outcome-help.json).
+The subject and the original test observations are already scored
+above. Freeze the new request before implementing the operation.
+On `b6cbc986` the engine found the right file among 853 through
+`_add_commands`, then asked for a supported instruction. Ten files
+declare both `add_parser` and `main`. One declares `_add_commands`.
+
+```mermaid
+flowchart LR
+  A[Freeze request and record refusal] --> B[Bind named calls and keyword arguments]
+  B --> C[Replace literal text and check the result twice]
+  C --> D[Replay saved proposal against updated tests]
+  C --> E[Inspect each route and omit each edit in turn]
+  D --> F[Report test coverage and instruction size]
+  E --> F
+```
+
+* Give the editor the parent, subject and four steps. Keep the test
+  update and reference implementation out of the proposal. Supply the
+  desired text, function names, callees and keywords. No source path,
+  line numbers, replacement code or formatting example.
+* Preserve literal meaning when wrapping at word boundaries using
+  Python's [adjacent string literals](https://docs.python.org/3/reference/expressions.html#string-literal-concatenation).
+  Require a unique binding and a plain literal. Keep dynamic values
+  and ambiguous sites unchanged and explain why.
+* Require exact production bytes, replay the saved proposal and test
+  all three help surfaces separately. Compare with requests missing
+  one step each. Report the number that pass only the upstream checks.
+  Compare the request size with the added lines including indentation
+  and line endings. Count supplied wording as part of the request.
+
+### Results across three help surfaces
+
+The [saved proposal](../evaluation/reports/ocelot_transfer_20261227/other-files/wording.json)
+matched the production file. It changed three existing arguments and
+wrapped two descriptions. Running the same instructions on the result
+returned `already_satisfied`. After restarting, the reviewed proposal
+fixed one upstream failure and preserved 19 passes. Five extra checks
+cover the three help surfaces, available commands and an existing
+action description. Three failed on the parent and all five passed
+after the edit.
+
+| Request | Upstream passed | Extra passed | Missing text |
+| --- | ---: | ---: | --- |
+| Full | 20/20 | 5/5 | None |
+| Drop the listing | 20/20 | 4/5 | Summary in parent help |
+| Drop the subcommand description | 20/20 | 4/5 | Help on the registered subcommand |
+| Drop the standalone description | 19/20 | 4/5 | Help on the standalone parser |
+
+The subject used 32 bytes. The four steps used 425 bytes, of which
+232 supplied the wording. The added production lines used 349 bytes.
+The request cost more bytes than the added code even before counting
+the subject or JSON wrapper. Ocelot found the file, preserved the
+surrounding code and formatted the change. A human supplied every
+new word. This comparison does not measure development time.
+
+### Try the wording change
+
+With the editor built and Ozagia history available locally, run
+the following preview. Lines in the explanation refer to the file
+as each step read it. The first wrapped description shifts the last
+keyword by one line.
+
+```bash
+change=249180a5
+python scripts/ocelot_code.py --root ../ozagia \
+  --revision "$(git -C ../ozagia rev-parse "$change^")" \
+  --ticket "$(git -C ../ozagia log -1 --format=%s "$change")" \
+  --plan evaluation/repository_coding/transfer/outcome-help.json \
+  --explain --json
+```
+
+The preview needs no test inputs. [Repeat the separate
+review](../evaluation/repository_coding/transfer/README.md#recheck-supplied-help-text)
+to inspect the omissions and all 25 checks.

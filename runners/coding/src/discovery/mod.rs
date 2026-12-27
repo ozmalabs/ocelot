@@ -105,6 +105,7 @@ fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
     match args {
         ["extract", "tail", .., "in", owner] => owner.split_once('.').map(|(_, method)| method),
         ["end", _, "outside", _, "on", "entry", "to", function, ..]
+        | ["set", _, "on", _, "in", function, "to", _]
         | ["index" | "pair" | "choose", .., "in", function]
         | ["add", "parameter" | "keyword", .., "to", function]
         | ["require", "explicit", "true", "for", _, "in", function, ..]
@@ -153,6 +154,7 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
     // A dictionary in a test double can have the same key and method
     // name. The source binding must be present even after the edit.
     let operand = match args {
+        ["set", _, "on", callee, "in", _, "to", _] => Some(*callee),
         ["restore", "preview", "fields", "for", _, "on", value, ..]
         | ["expose", value, "as", _, "after", _, "in", _]
         | ["expand", _, "before", "first", "click", "on", value, "in", ..]
