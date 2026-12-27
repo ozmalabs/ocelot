@@ -272,3 +272,31 @@ came from the instructor. All program execution was in disposable copies.
   six missing, stale or conflicting inputs. The full comparisons retain
   their original corpus without HTML to preserve editor parity. Neither
   result establishes performance on an unseen issue or a time saving.
+
+## L. Evidence reuse and final check declared before selection
+
+The [RETRACE authors](https://arxiv.org/abs/2610.04658) distinguish a
+repair associated with a particular failure from all the changes in a
+commit. [Learning to Commit](https://arxiv.org/abs/2603.26664) looks at
+conventions from repository history. Use one reviewed, executed result
+as a source of a *hypothesis*. Generalize a small expression over its
+parameter roles. Keep the originating request, proposal, comparison
+and new measurements separate. Require explicit selection of a trusted
+saved request, matching syntax in a failing execution, a passing control
+and fresh confirmation. A summary reported by the caller cannot supply
+the execution record. Check renamed inputs, conflicting evidence, a
+changed pattern, a misleading near match and a task with a different
+answer. This is a supervised transfer experiment.
+
+For a final check without saved examples, freeze the ordinary editor
+before any further selection. Compare it to `031edfe7` on **exactly the
+next ten** eligible More Itertools changes in the existing order. Exclude
+the entire first inventory, including preflight exclusions. Use the same
+tiers, eligibility, ticket, first failing method, two public control passes,
+hidden controls, time limits and automatic credit rule. Seal all ticket
+and small-check attempts before grading. Leave these inputs closed to
+further development in this milestone. There is no claim of independence
+between histories of the same project. Changes can involve the same
+functions or even be visible in another revision. Keep the three previous
+samples, this final comparison and the supervised results separate. A
+review of developer effort remains necessary.
