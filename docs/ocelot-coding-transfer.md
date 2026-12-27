@@ -554,3 +554,37 @@ A separate check loaded an untyped checkpoint created with `a3572c9c` and
 applied it to both plain and documented code. A disagreement in explicit
 scalar types excluded the saved candidate. The ordinary edits still had
 to pass their own tests. The 40 frozen library submissions remain closed.
+
+
+## Validation on exposed work
+
+The [validation record](../evaluation/reports/ocelot_transfer_20261227/validation.json)
+compares twelve reruns with their original records. They used the native
+editor at `adde9adf`. The code in `runners/coding` was the same for all
+twelve. Neither of the two library comparisons was rescored.
+
+* The twenty Django tasks kept the same decisions, patches, trial
+  counts and test results. The number of alternatives generated changed
+  for ten assisted tasks. The record lists every difference.
+* The supervised SDK, Studio and alignment outcomes matched. Adding HTML
+  to interactive snapshots increased the SDK test inventory from 982 to
+  986 files. Both CLI previews produced the tested patches.
+* Both groups of five earlier guided changes and their renamed versions
+  reproduced their outcomes. The goal, guard and lesson comparisons also
+  matched. Checkpoint sizes changed. A first run of the second group
+  stopped during heavy disk activity. The discovery test timed out and
+  the traversal control produced no results. The repeat used the original
+  time limits and finished.
+* In a separate [guide check](ocelot-coding-ability.md#verify-a-reviewed-proposal-with-examples)
+  at `95bce92b`, a reviewer gave three JSON examples after the proposal.
+  The verifier recorded one fix and two preserved passes. On a second
+  repository, the chosen expression passed the new checks twice.
+  A [regression test](../tests/test_repository_repair_transfer.py)
+  records a contradictory case in another review and verifies that the
+  expression is then unavailable for reuse.
+
+The [comparison command](../evaluation/repository_coding/transfer/README.md#compare-an-exposed-rerun)
+checks the original file hash and the fields used to judge repeatability.
+Changes in build identifiers, raw response hashes and running times are
+reported separately or omitted. None of these repetitions earns new
+first-answer credit.

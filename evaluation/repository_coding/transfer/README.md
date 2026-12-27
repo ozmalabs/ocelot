@@ -280,6 +280,26 @@ records include the source, demonstration and test digests. Check the
 ordinary attempts separately. The earlier editor already fixed the
 multiplication error.
 
+## Compare an exposed rerun
+
+Use the [comparison tool](compare.py) to check a local result against
+one of the twelve [archived comparisons](../../reports/ocelot_transfer_20261227/validation.json).
+The first argument names a record. The second is the output of a new
+run, such as one of the supervised examples above.
+
+```bash
+python -m evaluation.repository_coding.transfer.compare sdk-test "$out/sdk-test.json"
+python -m evaluation.repository_coding.transfer.compare studio "$out/studio.json"
+python -m evaluation.repository_coding.transfer.compare effects "$out/effects.json"
+python -m evaluation.repository_coding.transfer.compare alignment "$out/alignment.json"
+```
+
+The tool checks the full hash of the archived file before comparing
+outcomes. Inspect the separately recorded differences in candidate
+counts, snapshot size and checkpoint growth when reporting a comparison.
+These checks cover development data. The sealed first answers have
+their own grading protocol.
+
 ## Remove the temporary builds
 
 After the comparisons, release the temporary worktrees. The private

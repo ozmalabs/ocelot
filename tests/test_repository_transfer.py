@@ -387,3 +387,33 @@ def test_selected_documented_formulas_are_measured_against_ordinary_search():
     ordinary = revised["cases"]["bandwidth"]["ordinary"]
     assert ordinary["operation"] == "operator" and ordinary["grid"] and ordinary["trials"] == 5
     assert ordinary["patch_sha256"] == revised["cases"]["bandwidth"]["selected"]["patch_sha256"]
+
+
+def test_latest_checks_remain_bound_to_references_and_detect_changed_results(tmp_path):
+    from evaluation.repository_coding.transfer import compare
+
+    record = json.loads(compare.VALIDATION.read_bytes())
+    rows = record["comparisons"]
+    assert set(rows) == {"initial", "followup", "guided_sdk", "sdk-test", "studio", "effects", "alignment",
+                         "replay", "remaining", "goals", "guard_repair", "reuse"}
+    source = json.loads((compare.VALIDATION.parent / "documented-after.json").read_bytes())
+    assert record["tools"]["debug_editor_sha256"] == source["engine_sha256"]
+    for name, row in rows.items():
+        assert row["equal"] and len(row["rerun_sha256"]) == 64
+        compare.check(row)
+        if name in ("initial", "followup"):
+            changed = row["candidate_count_changes"]
+            assert len(changed) == 5 and all(c["mode"] == "assisted" and c["before"] != c["after"] for c in changed)
+    assert rows["sdk-test"]["snapshots"]["after"] - rows["sdk-test"]["snapshots"]["before"] == 4
+    path = tmp_path / "local.json"
+    for name in ("studio", "sdk-test"):
+        row = rows[name]
+        result = json.loads((compare.REPORTS / row["reference"]).read_bytes())
+        assert result["patch_sha256"] == record["previews"][name]
+        result["engine_sha256"] = "1" * 64
+        path.write_text(json.dumps(result))
+        compare.check(row, path)
+        result["patch_sha256"] = "0" * 64
+        path.write_text(json.dumps(result))
+        with pytest.raises(ValueError, match="outcome differs"):
+            compare.check(row, path)

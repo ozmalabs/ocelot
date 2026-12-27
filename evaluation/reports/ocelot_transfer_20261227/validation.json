@@ -1,0 +1,249 @@
+{
+  "attempts": [
+    "An earlier second pilot group stopped before publishing a result. The renamed discovery test logged Elapsed(()) and the traversal control produced no checks during concurrent disk activity. The complete replay used the same budgets and passed.",
+    "One coding run had 858 passes and one failure in the program replay test. That test passed on its own. An early local focused run exceeded the eight-second inventory timeout. Its complete rerun passed all 183 tests."
+  ],
+  "comparisons": {
+    "alignment": {
+      "comparable_sha256": "71d4aab379626656402b80750c438500ceeddd75d6bfc639789eee674dfc27d2",
+      "equal": true,
+      "omissions": "sibling",
+      "reference": "ocelot_transfer_20261227/alignment.json",
+      "reference_sha256": "3765ae34148dc638de84b88ca0248cd98531e3828a81248f23bedf2d54e9039c",
+      "rerun_sha256": "2488116f1e88e4d47a02b630df0d9f24f14cb65c1a61d1f15fac869f87c9496e"
+    },
+    "effects": {
+      "comparable_sha256": "99272c014471db1cf093afdaf4399b11741971da820fb9dccb20f03fe74b5716",
+      "equal": true,
+      "omissions": "sibling",
+      "reference": "ocelot_transfer_20261227/effects.json",
+      "reference_sha256": "0e46e422eef95fbb81d0b8bbc6ef6645d232472d74e1319f193d9bc03ce3cf56",
+      "rerun_sha256": "c3d1c9b79aeec0758a723308064ec05e940868777aaaff67e26b154c16b59fbe"
+    },
+    "followup": {
+      "candidate_count_changes": [
+        {
+          "after": 503,
+          "before": 498,
+          "id": "django__django-14017",
+          "mode": "assisted"
+        },
+        {
+          "after": 35,
+          "before": 40,
+          "id": "django__django-14787",
+          "mode": "assisted"
+        },
+        {
+          "after": 123,
+          "before": 140,
+          "id": "django__django-11133",
+          "mode": "assisted"
+        },
+        {
+          "after": 481,
+          "before": 504,
+          "id": "django__django-11299",
+          "mode": "assisted"
+        },
+        {
+          "after": 512,
+          "before": 510,
+          "id": "django__django-16485",
+          "mode": "assisted"
+        }
+      ],
+      "comparable_sha256": "58978786cfba67249e511e284d832bcb5fb4446e61d58f315275216d799f3dbf",
+      "equal": true,
+      "omissions": "django",
+      "reference": "ocelot_repair_followup_20261227/replay.json",
+      "reference_sha256": "db3faf999a88490d939bb804ce91a2ff70df62d0d7956bcf463cf664d5f09778",
+      "rerun_sha256": "1f437a1ddad5888bbc2106ee0e4138e98fee343212b5ba35187887af8ab9f3da"
+    },
+    "goals": {
+      "checkout": "49b470c22ff07065f130ace0aa96e7680de61044",
+      "comparable_sha256": "36e539e1c408cd1c51882cb7a41b4a49f89acd11c1b464d13d1f20c60e8d17a0",
+      "equal": true,
+      "omissions": "pilot",
+      "reference": "ocelot_coding_goals_20261226.json",
+      "reference_sha256": "12f867cbdad55cea085d3d2390986a6fe264e7e33c2388760f8115e67e22fd31",
+      "rerun_sha256": "2241ba1d4d0bf2cac415750174864eaa5ce7cba68680670c5ff9efdd7ab78922"
+    },
+    "guard_repair": {
+      "comparable_sha256": "2272c193dd3cbc6d14e29bba69572cd5839051c63be82ce781d0e91cb72f6022",
+      "equal": true,
+      "omissions": "pilot",
+      "reference": "ocelot_coding_guard_repair_20261226.json",
+      "reference_sha256": "df630af3a0015b4a691b7a9da2172856e41532e46ece308510fefeae5a36b745",
+      "rerun_sha256": "7e72bb51fa35490542a55a87b7fc5b3457f9c5348e3e2b681d9c442e0e4a21ff"
+    },
+    "guided_sdk": {
+      "comparable_sha256": "5311eefbd6155797e6b4711be0190b5abf5c477a83b9f628bb1f96ced8ff050e",
+      "equal": true,
+      "omissions": "sibling",
+      "reference": "ocelot_repair_20261227/sdk-guided.json",
+      "reference_sha256": "bca0e2487944b196d6b6d895a45847fc96de8189dc3e24e45bd4c1147c44946c",
+      "rerun_sha256": "9b3168fa68cd1c4b335cf055fbb9d1fd94a9c36b31fdd916e6bd2b9ffb5de4b8"
+    },
+    "initial": {
+      "candidate_count_changes": [
+        {
+          "after": 498,
+          "before": 505,
+          "id": "django__django-13964",
+          "mode": "assisted"
+        },
+        {
+          "after": 465,
+          "before": 481,
+          "id": "django__django-10880",
+          "mode": "assisted"
+        },
+        {
+          "after": 495,
+          "before": 509,
+          "id": "django__django-15863",
+          "mode": "assisted"
+        },
+        {
+          "after": 487,
+          "before": 511,
+          "id": "django__django-16255",
+          "mode": "assisted"
+        },
+        {
+          "after": 473,
+          "before": 489,
+          "id": "django__django-11477",
+          "mode": "assisted"
+        }
+      ],
+      "comparable_sha256": "ed9dd42660ebe9c210b54b7d9facecbf8a0fae97aae754ad288243f390367e2f",
+      "equal": true,
+      "omissions": "django",
+      "reference": "ocelot_repair_20261227/replay.json",
+      "reference_sha256": "78e32df28c368aa4c8395ad21d80a662923745c1eafdafbf1f33fc8db1a8e2ab",
+      "rerun_sha256": "4a1c3eb482696d483bd46ce765a4c729175f6e984bf31aa322d521431fba7cab"
+    },
+    "remaining": {
+      "checkout": "49b470c22ff07065f130ace0aa96e7680de61044",
+      "comparable_sha256": "89d1a983d6a37c8f8456faad12cc9b1dda24ce2e6c2858ce1ddfd50a21b682ca",
+      "equal": true,
+      "omissions": "pilot",
+      "reference": "ocelot_coding_remaining_20261226.json",
+      "reference_sha256": "753f40403b36794cc9850232e9f851ecb7f9545126d7b9620883eb6fa5c0780f",
+      "rerun_sha256": "dc826ff41838cea0ed11f0edccfa02da5513e151969a89c53bf09841bd0eb16e"
+    },
+    "replay": {
+      "checkout": "d6c40f4fdd9661127054ba14413766e042460cde",
+      "comparable_sha256": "5e202d24ce4704c57a13c442e8dec488042e1887acd19e2f8614928fc503d8d4",
+      "equal": true,
+      "omissions": "pilot",
+      "reference": "ocelot_coding_replay_20261226.json",
+      "reference_sha256": "eb46dc1724f1514d3babe72e13fd2af92470838eee636380d8d6881ee45333f6",
+      "rerun_sha256": "4668716bb22a3edb3eb9bc1c966126f063610e1c859cb007b70d0fa179b29243"
+    },
+    "reuse": {
+      "checkout": "49b470c22ff07065f130ace0aa96e7680de61044",
+      "checkpoint_bytes": {
+        "repeated_growth": {
+          "after": {
+            "lessons": 248751,
+            "request": 246899
+          },
+          "before": {
+            "lessons": 275092,
+            "request": 273300
+          }
+        },
+        "taught_growth": {
+          "after": 321917,
+          "before": 349215
+        }
+      },
+      "comparable_sha256": "6a514933dd2e3676f8e9a7fa9bec70b48b76528c1c3efebfffa418fe37e335ca",
+      "equal": true,
+      "omissions": "pilot",
+      "reference": "ocelot_coding_reuse_20261226.json",
+      "reference_sha256": "c42e7e675553fded2ec10470f972d8b1db774677e13bed2641b1123c7d0d2326",
+      "rerun_sha256": "83622c8aba7fab59b0aa5f77481e866b5cedba66a5d651fece4368c5bd5c5ff5"
+    },
+    "sdk-test": {
+      "comparable_sha256": "01ee95d4ba999ad0fc54caca5a8257d25f1a50a3bc664aeb24e78e7a6d137cf4",
+      "equal": true,
+      "omissions": "sdk_test",
+      "reference": "ocelot_transfer_20261227/sdk-test.json",
+      "reference_sha256": "1aa033e45992471eb09101210b0c44a9a9ab0ae1b59bfa0bc0dce56aeefe1ee3",
+      "rerun_sha256": "c7954205bcc84fbcdfdbdaa5c3ff44a4eeb8e0e7190ac8f85d0e1af299e0a34d",
+      "snapshots": {
+        "after": 986,
+        "before": 982,
+        "reason": "Include four HTML files in the current editor inventory."
+      }
+    },
+    "studio": {
+      "comparable_sha256": "9c9b833e470995ddaa7213244094d7ee27d843d8059b1e7e57873baab7ad7e5a",
+      "equal": true,
+      "omissions": "sibling",
+      "reference": "ocelot_transfer_20261227/studio.json",
+      "reference_sha256": "4fbc0d3f0e03ccbf91a67ade174a685ca2f8b1b429e039e07451cd97ce4b8bc8",
+      "rerun_sha256": "cb8224589e8d4a1dabac58d790220f4638816c547ffbbcacd51228f71a0ad9b3"
+    }
+  },
+  "date": "2026-12-27",
+  "editor_revision": "adde9adf5f1a423786c02f061102ad05a8a4c399",
+  "editor_tree": "9bc00ad5cb5c49fe1226b101d16fd1e591a357b8",
+  "host_verification": {
+    "fixed": [
+      "example_0"
+    ],
+    "preserved": 2,
+    "public_checks": "improved_twice",
+    "reused_operation": "verified_expression",
+    "revision": "95bce92b4d138a02c68f8f14c3164046864801c8",
+    "scope": "Added the optional labelled-example verifier after the editor comparison. A separate guide run checked the original order ticket with three labelled cases, then selected it after restart on a renamed function."
+  },
+  "method": "Compared reruns to the committed reports using sorted compact UTF-8 JSON with literal Unicode. File digests cover the full files. Comparable digests omit only the named fields. Reported differences in candidate counts, snapshot size and checkpoint growth are kept separately.",
+  "omissions": {
+    "django": [
+      "config.editor_revision",
+      "config.editor_sha256",
+      "cases[*].attempts.*.milliseconds",
+      "cases[*].attempts.*.candidates",
+      "cases[*].answers_sha256"
+    ],
+    "pilot": [
+      "revision",
+      "engine_sha256",
+      "editor_inputs_sha256",
+      "inputs.domains/repository_coding.py",
+      "inputs.domains/repository_snapshot.py",
+      "inputs.substrate/world_adapter.py",
+      "inputs.runners/coding/Cargo.toml",
+      "inputs.runners/coding/Cargo.lock",
+      "inputs.runners/coding/src/**",
+      "cases[*].**.elapsed_seconds",
+      "taught_growth",
+      "repeated_growth"
+    ],
+    "sdk_test": [
+      "engine_sha256",
+      "snapshots"
+    ],
+    "sibling": [
+      "engine_sha256"
+    ]
+  },
+  "previews": {
+    "sdk-test": "2ffff8c5af5e6566e3d6ad93fcc96a48c94c40fc48c615c38b2be3e54f92051b",
+    "studio": "6051396d44de3027ee1f94de1f45ac065cb93b014f1952b64d72e40f551c7a02"
+  },
+  "schema": "ocelot.coding_transfer_validation.v1",
+  "scope": "Checks of exposed tasks after the final comparison. No new submissions on either closed library sample. No developer timing observations.",
+  "tools": {
+    "debug_editor_sha256": "74e4dc3c13737028852bb9d8df729e90afa0521c257f7cf1cf93058c5d4ecdaa",
+    "python": "Python 3.14.10",
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "substrate_sha256": "2192ef92887fe446f66f48023563130c423a18c5477c07a98dfc4bfafcf4f8b1"
+  }
+}

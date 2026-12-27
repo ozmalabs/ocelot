@@ -26,6 +26,11 @@ before interpreting any counts.
    Demonstrations used deliberate errors. The direct examples produced
    no questions on the algorithm exercises. The question mechanism
    still needs evidence on a real ambiguous task.
+4. The [twelve replay comparisons](ocelot-coding-transfer.md#validation-on-exposed-work)
+   preserved the recorded outcomes. A reviewer can now [verify with
+   JSON examples](ocelot-coding-ability.md#verify-a-reviewed-proposal-with-examples)
+   and use the checked request after restart. Supply independent
+   expected results. The search and verification runs are separate.
 
 ## Earlier independent repair milestone
 
