@@ -64,3 +64,53 @@ flowchart TD
    explicitly and how much changed in production. Apply real proposals
    and test previous behavior as well as the new paths. Count a full
    commit only if the editor supplied all changed files.
+
+## First requests
+
+All [41 answers](../evaluation/reports/ocelot_transfer_20261227/latest/answers.json)
+asked for clarification. The [review](../evaluation/reports/ocelot_transfer_20261227/latest/review.json)
+counted only paths present in the parent corpus. The two columns
+headed first and ten count tasks with a match at rank one and among
+the first ten, respectively.
+
+| Project | Subjects | Changed path present | First | Ten | Production present | First | Ten |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SDK | 40 | 26 | 9 | 22 | 12 | 7 | 12 |
+| Studio | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+
+The two selected production paths ranked second and first. We used
+the new checks, the SDK prose requirements, and parent code to write
+the two requests. The [frozen editor](../evaluation/reports/ocelot_transfer_20261227/latest/first.json)
+could not carry out either instruction. Neither requested operation
+existed. Counts include the final newline of each instruction file.
+
+| Project | Change | Parent files | Subject bytes | Extra bytes | Production lines added plus removed |
+| --- | --- | ---: | ---: | ---: | ---: |
+| SDK | `ef3d2f16` | 1,044 | 76 | 500 | 51 |
+| Studio | `ad76155c` | 138 | 69 | 75 | 15 |
+
+The [Studio instruction](../evaluation/repository_coding/transfer/studio-owner.txt)
+supplies the state, canvas and field name. It asks the first pointer
+to keep control and requests cancellation on lost capture. The parent
+has a second canvas with its own gesture handlers. Check moves,
+release, cancellation and real loss of capture on the primary canvas.
+Also try a second pointer down during a drag. The
+[Pointer Events specification](https://www.w3.org/TR/pointerevents3/#dom-pointerevent-pointerid)
+defines the identifier over active pointers. [Loss of capture](https://www.w3.org/TR/pointerevents3/#the-lostpointercapture-event)
+can follow an ordinary release. A late event must leave a committed
+edit alone.
+
+The [SDK instruction](../evaluation/repository_coding/transfer/sdk-limits.txt)
+names a new method, shared worker, two limits, error texts, an existing
+slot check and a requirement to use local blocks. It points at the
+existing inspection call and gives one-based positions for its
+limit and result. It also selects a guarded branch reader in another
+method and the size and height arguments to its block read. The
+request writer has supplied a substantial part of the design. Check
+the published append costs against actual success, insufficient
+limits, state after a refusal and previous append behavior.
+
+We will defer inspection of reference production code further, until
+both proposed edits and test observations are recorded. The editor
+developer has seen the selected parent code and new checks. This
+measures guided development using those requirements.
