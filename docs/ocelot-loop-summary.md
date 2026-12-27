@@ -116,3 +116,49 @@ attribute names and the relation between assertions. No expected
 numbers or test expressions should enter production. Preserve the
 original test-free baseline, include a run with test text withheld
 and reject ambiguous bindings before spending a trial.
+
+## Recovery results
+
+The [repair replay](../evaluation/reports/ocelot_transfer_20261227/worked/leaf-repair.json)
+uses the original subject, layout checks, four leaf checks and the same
+1,046 files. The operator chooses the import root and trusted test
+files. No source path, field identifier, loop variable, code example
+or edit instruction is supplied in the ticket.
+
+| Editor and test access | Candidate trials | Result |
+| --- | ---: | --- |
+| `8517b663` with examples | 0 | No editable frame |
+| `c1fdc97e` with outcomes, diagnostics and traces | 1 | Four failures remained |
+| `c1fdc97e` with the same checks and `--repair-records` | 2 | 12 passed twice |
+
+The [example reader](../runners/coding/src/repair/records/pair.rs)
+joins two assertions in the same test method or helper by their expected
+parameter. The missing attribute must agree with the first member of
+the pair. An unaliased import identifies the factory. Each failure
+must reach its return. The [native planner](../runners/coding/src/operations/summary/infer.rs)
+finds one loop over a named selection, its first measurement and
+the assignment that advances the unit. It runs the typed operation
+and checks the insertion again before each trial. Here the test lines
+were 21 and 26, the return was on line 91, and the inferred instruction
+and patch were byte-identical to the guided interval form.
+
+A fresh process loaded the saved result and confirmed the four fixes
+and eight passes. The wider run on that same change again passed all
+46 checks. The wider suite includes the original 12. The subject alone
+still supplies too little information.
+
+The [shipment tests](../tests/test_repository_summary.py) exercise other
+identifiers, both line endings, contradictory instructions, an unrelated
+failure, missing coverage, shadowing and multiple possible loops. They
+also show a candidate withheld when one of three failures remained.
+[Native checks](../runners/coding/tests/summary.rs) cover the case
+where a successful trial fails on confirmation.
+
+This is a narrow convention for `unittest.TestCase`. The example reader
+checks syntax and a direct call from a failed method. It cannot prove
+that every example statement ran or that the ticket specifies all
+desired behavior. An unrelated receiver, changed expected parameter,
+different measurement, ambiguous scope or unsupported recurrence can
+prevent a suggestion. A human still reviews the behavior on untested
+inputs. [Try the commands](ocelot-coding-ability.md#summarize-a-loop-on-a-frozen-record)
+or [replay the comparison](../evaluation/repository_coding/transfer/README.md#recheck-the-loop-summary).

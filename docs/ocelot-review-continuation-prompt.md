@@ -7,6 +7,17 @@ or the [earlier plan and evidence](ocelot-coding-transfer.md).
 
 ## Latest coding milestone
 
+For an [SDK example](ocelot-coding-ability.md#summarize-a-loop-on-a-frozen-record),
+Ocelot now recovers a 132-byte instruction from the subject, parent
+source and two explicit test files. It can add a count and a sum to
+a frozen record while preserving its fields and constructor. The
+[recorded comparison](ocelot-loop-summary.md#recovery-results) includes
+two passes of 12 checks, a separate verification after restart and
+46 passes in the wider run. The seven latest SDK subjects alone
+still scored zero. Keep this example in development.
+
+## Working edits
+
 [Use the working file](ocelot-working-example.md#try-it) to supply
 one edit. The preview matched typing out the examples on 55 files.
 On 75 separate controls with just one recorded change, Ocelot first

@@ -10,6 +10,12 @@ declarations across files, adapt examples, plan prerequisites, infer
 integer conditions and try a bounded set of repairs. A person chooses
 trusted tests, checks the proposed behavior and reviews the diff.
 
+In a [recent SDK example](#summarize-a-loop-on-a-frozen-record),
+the subject alone left Ocelot unsure what to edit. Giving it two
+trusted test files and permission to read them let it infer the two
+missing properties. The change passed 46 checks. We developed this
+capability on that task, so the result measures a supported workflow.
+
 On [41 further SDK and Studio subjects](ocelot-instruction-cost.md), Ocelot
 suggested a changed production file in the first ten leads in all 13
 cases where one was present. **No subject alone produced a patch.**
@@ -636,6 +642,53 @@ broader `direct` form asks for clarification when it encounters an
 unsupported combination. Both require a named binding and decline to
 overwrite an existing temporary or a shadowed `closing` import.
 
+### Summarize a loop on a frozen record
+
+If a caller needs a count and sum, look for a factory that selects a
+set of positions, measures each position and advances the unit on
+each pass. The editor can project the selection onto the initial unit
+and use the existing fields to compute two read-only properties. It
+leaves the constructor, fields and factory intact.
+
+With a trusted SDK history in `../ozma-sdk`, run these commands from
+Ocelot. They use the code before the change and two test files from
+the later commit. The source checkout stays untouched.
+
+```bash
+parent=7421a91009919c402499ba5795c61c3f0daaf3fb
+checks=d8e6a3f4f341772d2a09aa65a9610efb1451fe94
+ticket='Predict source leaf reads and bytes for bounded sparse edits'
+suite=conformance/suites/python
+python -m scripts.ocelot_code --root ../ozma-sdk --revision "$parent" \
+    --ticket "$ticket" --repair --python-root python --tests-at "$checks" \
+    --repair-suite "$suite/test_ozmapack_layouts.py" \
+    --repair-suite "$suite/test_ozmapack_sparse_leaf_estimate.py" \
+    --repair-records --trial-budget 2 --explain
+```
+
+The first assertion names the fields. Another checks the length and
+sum of observed reads against the same parameter. The four failing
+checks reached the factory return on line 91. `--explain` shows the
+two assertions, the recovered instruction and the two runs of all
+12 checks. Review the diff before applying it. The repair needs
+permission to read the examples, a single factory imported directly
+and a request that names both quantities. The observer still needs
+trusted tests and the [local test environment](#repair-a-python-expression).
+
+To preview the same change with an explicit instruction and no test
+execution, keep the shell variables above and run
+
+```bash
+python -m scripts.ocelot_code --root ../ozma-sdk --revision "$parent" \
+    --ticket "$ticket" --explain \
+    --instructions-file evaluation/repository_coding/transfer/leaf-intervals.txt
+```
+
+The [loop summary study](ocelot-loop-summary.md) compares the
+enumerating and interval forms, including allocation costs, the
+[saved result](../evaluation/reports/ocelot_transfer_20261227/worked/leaf-repair.json)
+and the limits of the example.
+
 ### Repeat an edit from one line
 
 If you have already edited one line, use the [working-file
@@ -1062,6 +1115,8 @@ both candidate runs.
   on `suite_checks` or `pytest_checks`. This selects only record edits.
   Ordinarily the observer reports outcomes, traces and diagnostics
   without passing the separately staged files to the editor.
+  A missing attribute on a frozen record can also lead to a
+  [pair of derived properties](#summarize-a-loop-on-a-frozen-record).
 * Look for a simple rejection raising `ValueError` or `AssertionError`,
   with direct `get` or subscript reads from the same name. A literal
   dictionary must match at least two other string or integer fields.

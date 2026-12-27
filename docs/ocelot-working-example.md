@@ -136,4 +136,5 @@ all requested clarification. The [review](../evaluation/reports/ocelot_transfer_
 found a changed path among the ten leads in three of six eligible
 cases, and a production path in both cases where the parent had one.
 The selected SDK change `d8e6a3f4` needs new computed properties. A
-single line cannot demonstrate it.
+single line cannot demonstrate it. The [next experiment](ocelot-loop-summary.md)
+used the factory's existing calculations and the public checks.
