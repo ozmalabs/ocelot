@@ -200,3 +200,55 @@ python -m evaluation.repository_coding.behaviour.sdk --siblings .. --output /tmp
 
 This is an inspected, supervised maintenance task. The table measures
 the exercised behavior, with no credit for omitted tests or prose.
+
+## Replay of ten exposed library changes
+
+These [ten More Itertools changes](../evaluation/reports/ocelot_transfer_20261227/holdout/selection.json)
+informed development. We read the requests, source, outcomes and fixes.
+They are useful regression tests. They cannot tell us how often a new
+request will work. The [replay](../evaluation/repository_coding/behaviour/replay.py)
+uses the same reduced checks and full inventory as the earlier exercise.
+Each editor gets the original parent without access to the reference.
+The grader checks the applied bytes and replays the full module.
+
+| Supplied information | Revision | Accepted | Other patches passing all checks | Asked for clarification | Trials |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Description | `a58ee2b8` | 0 | 0 | 10 | 0 |
+| Description | `c2e04ca7` | 0 | 0 | 10 | 0 |
+| Description and three checks | `a58ee2b8` | 0 | 1 | 9 | 274 |
+| Description and three checks | `c2e04ca7` | 8 | 0 | 2 | 47 |
+
+The [first answers](../evaluation/reports/ocelot_behaviour_20261228/replay/submissions.json)
+and [grades](../evaluation/reports/ocelot_behaviour_20261228/replay/grade.json)
+show that both editors ranked the correct file first in all ten cases.
+The newer editor used the call error to add three optional arguments.
+It used existing source relationships on five more cases, including
+the iterator-length comparison where the older editor had changed one
+operand. Neither supplied new exception wording across two functions
+or changed how differing lengths are detected in an equality test.
+There were no lost passes. Total trials count public checks inside
+the editor, excluding subsequent full-module grading.
+
+## Applying an option to later SDK work
+
+Six more SDK commits arrived during the comparison, through `9eed0ed5`.
+The published editor [asked on all six](../evaluation/reports/ocelot_behaviour_20261228/sdk-next.json).
+The [frozen revision](../evaluation/reports/ocelot_behaviour_20261228/revised-subjects.json)
+asked on all eight recent subjects including the first SDK and Ozma
+changes. The existing workspace instruction could not extend an option
+already installed by hand. Two of the newer changes give a test of
+how much extra guidance is needed to use such an option.
+
+1. On `a00f40af`, carry a checked keyword to three public entry points
+   in two modules, through their shared helper where applicable.
+   Reuse one validation routine. Check invalid input before estimates,
+   callbacks and early returns. Keep old callers working. Check all
+   three new failures and the 24 passing cases.
+2. On `5e89dc8c`, follow a separate export path into a newly created
+   file. Check both the inherited and explicit destination settings.
+   Refuse unsupported combinations before opening a file. Check the
+   first truncate as well as subsequent growth. Check both new
+   failures and all 28 passing cases.
+3. Exercise the complete sequence on a single starting tree. A solution
+   to each change in isolation may still depend on the original author's
+   choices for the preceding step. Keep this measurement separate.

@@ -14,6 +14,12 @@ from ..transfer.grade import agreement, outcome, patch
 from . import cases, select, submit
 
 
+# The original baseline manifest recorded this script even though neither
+# of its two channels staged or executed it. Only accept the older manifest
+# with a complete matching replay using the current observer inventory.
+ORIGINAL_UNUSED = "1d703e870d567fa25cb72b5de6a61cb4752828d3d3b103282630f78346f37227"
+
+
 def read(path, entry, row, mode, role):
     raw = (path.with_suffix(".private") / f"{row['id']}.{mode}.json").read_bytes()
     require(sha(raw) == entry["attempts"][mode], "a sealed answer changed")
@@ -22,11 +28,15 @@ def read(path, entry, row, mode, role):
     return record
 
 
-def verify(path, rows, role, selection_sha256):
+def verify(path, rows, role, selection_sha256, *, repeat=None):
     raw = path.read_bytes()
     data = json.loads(raw)
+    expected = submit.runtime()
+    if repeat is not None:
+        require(role == "baseline" and "conditions" not in submit.MODES[role], "only baseline has an unused script")
+        expected[submit.CONDITION_RUNNER.name] = ORIGINAL_UNUSED
     require(data["schema"] == "ocelot.behaviour.submissions.v1" and data["role"] == role
-            and data["runtime"] == submit.runtime() and data["selection_sha256"] == selection_sha256
+            and data["runtime"] == expected and data["selection_sha256"] == selection_sha256
             and data["budget"] == submit.BUDGET and data["seconds"] == submit.SECONDS
             and re.fullmatch(r"[0-9a-f]{40}", data["revision"])
             and re.fullmatch(r"[0-9a-f]{64}", data["editor_sha256"])
@@ -37,6 +47,19 @@ def verify(path, rows, role, selection_sha256):
                 "missing or mismatched submissions")
         for mode in submit.MODES[role]:
             read(path, entry, row, mode, role)
+    if repeat is not None:
+        replay, metadata = verify(repeat, rows, role, selection_sha256)
+        require(metadata["editor_sha256"] == data["editor_sha256"], "different baseline binary")
+        count = 0
+        for row, first, second in zip(rows, entries, replay, strict=True):
+            for mode in submit.MODES[role]:
+                original = read(path, first, row, mode, role)
+                repeated = read(repeat, second, row, mode, role)
+                del original["milliseconds"], repeated["milliseconds"]
+                require(original == repeated, "baseline answers differ")
+                count += 1
+        data["repeat"] = dict(submissions_sha256=metadata["submissions_sha256"], runtime=metadata["runtime"],
+                              identical_except_milliseconds=count)
     return entries, dict(**data, submissions_sha256=sha(raw))
 
 
@@ -125,7 +148,8 @@ def grade(libraries, selection, calibration, files):
     chosen, key = submit.selection(selection, calibration)
     entries, metadata = {}, {}
     for role in submit.MODES:
-        entries[role], metadata[role] = verify(files[role], chosen["cases"], role, key)
+        entries[role], metadata[role] = verify(files[role], chosen["cases"], role, key,
+                                              repeat=files.get("repeat") if role == "baseline" else None)
     require(metadata["baseline"]["editor_sha256"] != metadata["revised"]["editor_sha256"], "same editors")
     rows = [grade_case(libraries, row, files, entries, i) for i, row in enumerate(chosen["cases"])]
     return dict(schema="ocelot.behaviour.results.v1", editors=metadata, calibration=calibration,
@@ -138,9 +162,11 @@ def main():
     for name in ["libraries", "selection", "baseline", "revised", "output"]:
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--calibration", action="store_true")
+    parser.add_argument("--baseline-repeat", type=Path,
+                        help="verify the initial baseline against a second run after the unused observer changed")
     args = parser.parse_args()
     report = grade(args.libraries, args.selection, args.calibration,
-                   {role: getattr(args, role) for role in submit.MODES})
+                   dict(baseline=args.baseline, revised=args.revised, repeat=args.baseline_repeat))
     print(write(args.output, report), json.dumps(report["totals"], sort_keys=True))
 
 

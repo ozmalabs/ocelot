@@ -1,5 +1,6 @@
 """Check the independent setup and scoring rules without replaying any project."""
 import ast
+import json
 from pathlib import Path
 
 import pytest
@@ -106,6 +107,33 @@ def test_submission_requires_two_distinct_channels_and_unchanged_private_answers
                        role="baseline", revision=cases.BASE, editor_sha256="f"*64, budget=128, seconds=300,
                        submissions=[entry], runtime=submit.runtime()))
     assert grade.verify(output, [row], "baseline", submit.SELECTION)[0] == [entry]
+    original = json.loads(output.read_bytes())
+    original["runtime"][submit.CONDITION_RUNNER.name] = grade.ORIGINAL_UNUSED
+    first = tmp_path / "original.json"
+    copies = first.with_suffix(".private")
+    copies.mkdir()
+    for item in folder.iterdir():
+        earlier = dict(json.loads(item.read_bytes()), milliseconds=100)
+        original["submissions"][0]["attempts"][earlier["mode"]] = write(copies / item.name, earlier)
+    first.write_text(json.dumps(original))
+    with pytest.raises(RuntimeError):
+        grade.verify(first, [row], "baseline", submit.SELECTION)
+    _, meta = grade.verify(first, [row], "baseline", submit.SELECTION, repeat=output)
+    assert meta["repeat"]["identical_except_milliseconds"] == 2
+    active = original["runtime"][submit.ENTRY.name]
+    original["runtime"][submit.ENTRY.name] = "0"*64
+    first.write_text(json.dumps(original))
+    with pytest.raises(RuntimeError):
+        grade.verify(first, [row], "baseline", submit.SELECTION, repeat=output)
+    original["runtime"][submit.ENTRY.name] = active
+    altered = copies / file.name
+    earlier = json.loads(altered.read_bytes())
+    earlier["answer"]["reason"] = "altered explanation"
+    altered.unlink()
+    original["submissions"][0]["attempts"][earlier["mode"]] = write(altered, earlier)
+    first.write_text(json.dumps(original))
+    with pytest.raises(RuntimeError, match="answers differ"):
+        grade.verify(first, [row], "baseline", submit.SELECTION, repeat=output)
     with pytest.raises(RuntimeError):
         grade.verify(output, [row], "baseline", submit.CALIBRATION)
     file.write_bytes(file.read_bytes() + b"\n")
