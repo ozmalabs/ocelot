@@ -271,7 +271,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         pool: &Pool,
         phase: &'static str,
     ) -> Result<Vec<Prediction>> {
-        let r = self.execute(phase, Some(revision), None, Some(pool), false)?;
+        let r = self.execute(phase, Some(revision), None, Some(pool), false, None)?;
         let values = r.predictions.as_ref().ok_or("comparison could not run")?;
         let digest = sha(&serde_json::to_string(values).map_err(|e| e.to_string())?);
         graph.prediction(candidate, phase, &r, &digest, pool.inputs.len())?;

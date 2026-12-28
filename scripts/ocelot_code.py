@@ -214,7 +214,8 @@ def _repair(args, sources, agent=None):
             from domains.repository_checks import suite_checks as observe
 
         with _suite_inputs(args, sources, args.repair_suite or args.repair_pytest) as (inventory, files, pins):
-            with observe(inventory, files, python_root=args.python_root or ".", records=args.repair_records) as checks:
+            with observe(inventory, files, python_root=args.python_root or ".", records=args.repair_records,
+                         conditions=args.repair_conditions) as checks:
                 return {**run(inventory, checks=checks, budget=args.trial_budget or 32), **pins}
     if not args.repair_test:
         return run()
@@ -319,7 +320,18 @@ def _explain_repair(nodes, edges, goal):
         print(f"    Parent had {facts['passed']} passing and {facts['failed']} failing checks", file=sys.stderr)
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
+    for receipt in edges[goal, "condition_trial"]:
+        facts = nodes[receipt]["attrs"]
+        if nodes[receipt]["type"] == "CodeConditionSample":
+            print(f"    Observed {facts['visits']} visits at {facts['sites']} branch sites.", file=sys.stderr)
+        else:
+            direction = "skip" if facts["original"] == "true" else "take"
+            print(f"    Diagnostic only. Always {direction} the branch in {facts['path']}:{facts['line']}. "
+                  f"Fixed {facts['fixed']}, lost {facts['regressed']}, result {facts['status']}.", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "refines_condition"]:
+            print(f"    Test whether {nodes[proof]['attrs']['predicate']} separates the observed cases.",
+                  file=sys.stderr)
         for proof in edges[owner, "reads_collection"]:
             facts = nodes[proof]["attrs"]
             uses = ", ".join(nodes[n]["attrs"]["line"] for n in edges[proof, "iterated_by"])
@@ -607,6 +619,8 @@ def main(argv=None):
                           help="run all local unittest methods in this trusted file (repeatable, Linux)")
     evidence.add_argument("--repair-pytest", type=Path, action="append", metavar="FILE.py",
                           help="run this trusted pytest file using the installed pytest package (repeatable, Linux)")
+    parser.add_argument("--repair-conditions", action="store_true",
+                        help="sample primitive categories at selected branches and test alternate outcomes")
     parser.add_argument("--repair-records", action="store_true",
                         help="let the editor read supplied tests to match rejected fields or derive record properties")
     parser.add_argument("--tests-at", metavar="REV",
@@ -619,7 +633,7 @@ def main(argv=None):
                         help="include this trusted control in full checks and promote failures (repeatable)")
     parser.add_argument("--repair-test-file", type=Path, action="append", default=[], metavar="PATH",
                         help="add a trusted .py module for selected tests outside the Git snapshot (repeatable)")
-    parser.add_argument("--trial-budget", type=int, help="maximum candidate checks, including confirmation (2–256)")
+    parser.add_argument("--trial-budget", type=int, help="maximum trials including diagnosis and confirmation (2–256)")
     instruction = parser.add_mutually_exclusive_group()
     instruction.add_argument("--instruction", action="append")
     instruction.add_argument("--instructions-file", type=Path)
@@ -646,6 +660,9 @@ def main(argv=None):
         parser.error("--detail needs --repair --clarify and nonempty evidence")
     if checks and not args.repair:
         parser.error("repair checks need --repair")
+    if args.repair_conditions and (not (args.repair_suite or args.repair_pytest)
+                                   or args.repair_records or args.repair_from is not None):
+        parser.error("--repair-conditions needs --repair-suite or --repair-pytest without records or transfer")
     if args.repair_records and (not (args.repair_suite or args.repair_pytest) or args.repair_from is not None):
         parser.error("--repair-records needs --repair-suite or --repair-pytest without --repair-from")
     if args.tests_at is not None and not (args.repair_suite or args.repair_pytest

@@ -2,6 +2,7 @@
 //! The caller may observe a specified snapshot but cannot choose a replacement.
 mod access;
 mod analogy;
+pub(crate) mod conditions;
 mod contracts;
 mod edits;
 mod forward;
@@ -65,6 +66,8 @@ pub struct Checks {
     pub examples: Option<Contract>,
     /// Explicit, non-editable examples for validating or deriving record fields.
     pub records: Option<Vec<Snapshot>>,
+    #[serde(default)]
+    pub conditions: bool,
     pub(crate) transfer: Option<memory::Transfer>,
 }
 
@@ -77,6 +80,8 @@ pub struct Probe<'a> {
     pub suite_sha256: &'a str,
     pub corpus_sha256: &'a str,
     pub revision: Option<&'a Revision>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub watch: Option<&'a [conditions::Watch]>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub trace_revision: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -113,6 +118,8 @@ pub struct Trace {
     pub lines: Vec<usize>,
     #[serde(default)]
     pub frames: Vec<usize>,
+    #[serde(default)]
+    pub visits: Vec<conditions::Visit>,
 }
 
 #[derive(Serialize)]
@@ -132,6 +139,7 @@ pub struct Outcome {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
     Access(access::Access),
+    Condition(conditions::Proof),
     RecordSteps(Vec<records::Step>),
     Summary(records::summary::Proof),
     MeasuredRows(rows::Proof),
@@ -297,7 +305,7 @@ impl Context<'_> {
 }
 
 impl Reading {
-    fn named(&self, file: &str, digest: &str) -> Observation {
+    pub(crate) fn named(&self, file: &str, digest: &str) -> Observation {
         Observation {
             sources: BTreeMap::from([(file.to_owned(), digest.to_owned())]),
             suite_sha256: self.suite_sha256.clone(),
@@ -307,6 +315,9 @@ impl Reading {
     }
 
     fn validate(&self, probe: &Probe<'_>) -> Result<()> {
+        if probe.watch.is_none() && self.traces.iter().any(|t| !t.visits.is_empty()) {
+            return Err("branch observations require an explicit condition probe".into());
+        }
         let expected = probe
             .revision
             .map_or(probe.corpus_sha256, |r| r.after.as_str());
@@ -357,7 +368,7 @@ struct Experiment<'a, F> {
 
 impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
     fn measure(&mut self, phase: &'static str, revision: Option<&Revision>) -> Result<Reading> {
-        self.execute(phase, revision, None, None, false)
+        self.execute(phase, revision, None, None, false, None)
     }
 
     fn execute(
@@ -367,8 +378,9 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         only: Option<&[String]>,
         comparison: Option<&questions::Pool>,
         trace_revision: bool,
+        watch: Option<&[conditions::Watch]>,
     ) -> Result<Reading> {
-        if revision.is_some() {
+        if revision.is_some() || watch.is_some() {
             if self.trial >= self.checks.budget {
                 return Err("repair budget exhausted before a complete observation".into());
             }
@@ -378,7 +390,18 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         let pair_sources = comparison
             .map(|pool| &pool.sources)
             .filter(|s| !s.is_empty());
-        let selection = if trace_revision {
+        let selection = if let Some(sites) = watch {
+            if !self.checks.conditions
+                || phase != "conditions"
+                || revision.is_some()
+                || only.is_some()
+                || comparison.is_some()
+                || trace_revision
+            {
+                return Err("condition probes must observe the complete parent".into());
+            }
+            serde_json::to_string(&("watch", sites))
+        } else if trace_revision {
             if phase != "candidate"
                 || only.is_some()
                 || comparison.is_some()
@@ -410,6 +433,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             suite_sha256: &self.checks.suite_sha256,
             corpus_sha256: self.ctx.corpus,
             revision,
+            watch,
             trace_revision,
             only,
             questions,
@@ -443,7 +467,12 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             return Err("no failing public check on this snapshot".into());
         }
         let mut screen = screening::Screen::from_parent(self.checks, &parent, graph, goal)?;
-        let mut changes = trace::derive(self.ctx, &parent, leads, self.checks)?;
+        let mut watches = vec![];
+        let mut changes = trace::derive(self.ctx, &parent, leads, self.checks, &mut watches)?;
+        if !watches.is_empty() {
+            self.investigate(graph, goal, &parent, watches, &mut changes)?;
+            trace::rank(&mut changes, true);
+        }
         ticket::constrain(self.ctx, &mut changes, graph)?;
         if self.ctx.records.is_some() {
             records::confirm(self.ctx.ticket, &changes, graph)?;
@@ -473,6 +502,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                     Some(screen.methods()),
                     None,
                     false,
+                    None,
                 )?;
                 if !screen.observe(graph, candidate, &reading)? {
                     continue;
@@ -482,7 +512,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                 && self.checks.budget - self.trial >= 3
                 && matches!(changes[index].binding.as_deref(), Some(Binding::RecordSteps(steps))
                     if steps.len() < records::LIMIT);
-            let reading = self.execute(phase, Some(&revision), None, None, trace_next)?;
+            let reading = self.execute(phase, Some(&revision), None, None, trace_next, None)?;
             let comparison = if reading.invalid.is_some() {
                 None
             } else {
@@ -510,7 +540,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                         "partial record repair withheld after four different comparisons".into()
                     });
                 }
-                let mut next = trace::derive(self.ctx, &reading, leads, self.checks)?;
+                let mut next = trace::derive(self.ctx, &reading, leads, self.checks, &mut vec![])?;
                 ticket::constrain(self.ctx, &mut next, graph)?;
                 records::confirm(self.ctx.ticket, &next, graph)?;
                 let [step] = next.as_mut_slice() else {
@@ -603,6 +633,15 @@ where
         }
     }
     if let Some(checks) = &request.checks {
+        if checks.conditions
+            && (checks.records.is_some()
+                || checks.transfer.is_some()
+                || checks.examples.is_some()
+                || !checks.screen.is_empty()
+                || !checks.protected.is_empty())
+        {
+            return Err("condition probes require a separate, complete test suite".into());
+        }
         if let Some(transfer) = &checks.transfer {
             transfer.validate()?;
         }

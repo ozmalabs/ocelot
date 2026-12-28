@@ -161,6 +161,63 @@ function or method. A later clarification can supply that scope. If two
 edits both pass, `--explain` shows the replacement text for each. Supply
 a test on which they differ, including the original methods again.
 
+#### Diagnose a missing branch condition
+
+With trusted unittest or pytest files, `--repair-conditions` lets
+the editor look at how passing and failing calls took a branch.
+Try this small example from the Ocelot root after building the editor.
+
+```bash
+lab=$(mktemp -d)
+git init -q "$lab"
+cat > "$lab/jobs.py" <<'PY'
+def eligible(active, paused):
+    if active:
+        return 'ready'
+    return 'hold'
+PY
+cat > "$lab/test_jobs.py" <<'PY'
+import unittest
+from jobs import eligible
+
+class Queue(unittest.TestCase):
+    def test_paused(self):
+        self.assertEqual(eligible(True, True), 'hold')
+
+    def test_running(self):
+        self.assertEqual(eligible(True, False), 'ready')
+
+    def test_inactive(self):
+        self.assertEqual(eligible(False, False), 'hold')
+PY
+git -C "$lab" add jobs.py test_jobs.py
+git -C "$lab" -c user.name=Example -c user.email=example@example.invalid \
+    -c commit.gpgsign=false commit -qm "Reproduce a paused job starting"
+python scripts/ocelot_code.py --root "$lab" --repair --explain \
+    --ticket "Hold back paused tasks" --repair-conditions --trial-budget 4 \
+    --repair-suite test_jobs.py --tests-at HEAD
+```
+
+Expect `if active and not paused:`. Forcing the other branch first
+helps the paused job and breaks the running one. The proposed condition
+must pass both, preserve the inactive job and pass again. Only the
+proposed diff is returned. The temporary override cannot be released.
+
+The observer records categories such as present, empty and negative
+for selected parameters, the next line and repeated visits. These new
+observations omit raw values. Ordinary test names and failure messages
+can still contain data from the tests. Use trusted code and disposable
+inputs. Allow at least four trials, usually more if there are competing
+repairs. For pytest use `--repair-pytest` in place of `--repair-suite`.
+Keep record examples and transfer requests separate.
+
+A passing control needs to take the same branch as the failure. If
+two factors fit, keep the existing cases and add a test where they
+differ. Use `--clarify` on a [saved request](#answer-a-saved-question)
+with the same source and import root. Matching a handful of visits
+can still select a coincidental input. Review the result against
+other cases. See the [comparison plan](ocelot-behavioural-repair.md).
+
 #### Import from a package directory
 
 For repositories that import Python from `src` or `python`, pass

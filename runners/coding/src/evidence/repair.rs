@@ -8,6 +8,7 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+mod conditions;
 mod questions;
 mod screening;
 
@@ -38,6 +39,9 @@ impl Evidence {
         }
         if let Some(digest) = records {
             attrs.push(("records_sha256", digest));
+        }
+        if checks.is_some_and(|c| c.conditions) {
+            attrs.push(("conditions", "observed"));
         }
         let goal = self.node("CodeRepairGoal", &attrs);
         self.link(self.request, "diagnoses", goal)?;
@@ -132,6 +136,9 @@ impl Evidence {
                 self.link(alternative, "extends_repair", prior)?;
             }
             match change.binding.as_deref() {
+                Some(Binding::Condition(proof)) => {
+                    self.bind_condition(goal, alternative, proof, &change.path, change.line)?;
+                }
                 Some(Binding::Access(proof)) => {
                     let declaration = self.node(
                         "CodeCollectionAccessor",
@@ -738,7 +745,9 @@ impl Evidence {
             .repair_attr(goal, "budget")?
             .parse()
             .map_err(|_| "invalid repair budget")?;
-        let mut remaining = budget;
+        let mut remaining = budget
+            .checked_sub(self.related(goal, "condition_trial").len())
+            .ok_or("diagnoses exceed the repair budget")?;
         let mut group = Vec::new();
         let mut best = i32::MIN;
         for node in self.related(goal, "considers") {
@@ -792,6 +801,9 @@ impl Evidence {
         if let (Some(a), Some(b)) = (passed.next(), passed.next()) {
             if self.has("tests_behavior") {
                 return self.contrast(a.0, b.0);
+            }
+            if let Some(question) = self.distinguish_conditions(a.0, b.0)? {
+                return Err(question);
             }
             return Err(
                 "two equally supported repairs pass. Add a check that distinguishes them".into(),

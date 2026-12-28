@@ -18,6 +18,7 @@ from .repository_snapshot import MAX_BYTES
 
 RUNNER = Path(__file__).resolve().parents[1] / "scripts/ocelot_unittest.py"
 SUITE_RUNNER = RUNNER.with_name("ocelot_suite.py")
+CONDITION_RUNNER = RUNNER.with_name("ocelot_conditions.py")
 
 
 def sha(data):
@@ -259,11 +260,14 @@ class SuiteChecks(SnapshotChecks):
     """Observe all local unittest methods in explicit, separately staged files."""
     framework = "unittest"
 
-    def __init__(self, sources, added, folder, *, python_root=".", records=False):
+    def __init__(self, sources, added, folder, *, python_root=".", records=False, conditions=False):
         if not added:
             raise ValueError(f"supply at least one trusted {self.framework} file")
         if type(records) is not bool:
             raise ValueError("record matching requires an explicit boolean")
+        if type(conditions) is not bool or (conditions and records):
+            raise ValueError("condition observations require a separate explicit boolean")
+        self.conditions = conditions
         self.records = MappingProxyType(dict(added)) if records else None
         self.extra = frozenset(added)
         self.modules = [Path(name).stem for name in added]
@@ -273,9 +277,18 @@ class SuiteChecks(SnapshotChecks):
         self.suite_runner.write_bytes(SUITE_RUNNER.read_bytes())
         suite = b"\0".join([self.framework.encode() + b" modules", self.runner.read_bytes(), self.suite_runner.read_bytes(),
                             json.dumps(self.modules).encode(), corpus_id(added).encode()])
+        if conditions:
+            self.condition_runner = folder / "conditions.py"
+            self.condition_runner.write_bytes(CONDITION_RUNNER.read_bytes())
+            suite += b"\0conditions\0" + self.condition_runner.read_bytes()
         super().__init__(sources, suite, (), python_root=python_root)
 
     def observe(self, probe, revision):
+        if "watch" in probe or probe.get("phase") == "conditions":
+            if (probe.get("watch") is None or not self.conditions or probe.get("phase") != "conditions"
+                    or revision is not None or {"only", "questions", "trace_revision", "pair_sources"} & probe.keys()):
+                raise ValueError("observing conditions requires an explicit parent probe")
+            return self.measure(trace=True, watch=probe["watch"])
         if "trace_revision" not in probe:
             return super().observe(probe, revision)
         if (probe["trace_revision"] is not True or self.records is None or revision is None
@@ -294,8 +307,34 @@ class SuiteChecks(SnapshotChecks):
             return name.partition(".")[0] + ".py"
         return None
 
-    def measure(self, revision=None, *, trace=False):
-        command = [*self.command(revision), "--ro-bind", str(self.runner), "/check.py",
+    def _sites(self, query):
+        if not isinstance(query, list) or not 1 <= len(query) <= 16:
+            raise ValueError("expected 1–16 source locations to observe")
+        sites = {}
+        for row in query:
+            if not isinstance(row, dict) or row.keys() != {"path", "line", "names"}:
+                raise ValueError("invalid observation fields")
+            path, line, names = row["path"], row["line"], row["names"]
+            if (not isinstance(path, str) or not path.startswith(self.prefix) or not path.endswith(".py")
+                    or path not in self._sources or type(line) is not int
+                    or not 1 <= line <= self._sources[path].count("\n") + 1 or (path, line) in sites
+                    or not isinstance(names, list) or not 1 <= len(names) <= 16
+                    or not all(isinstance(n, str) and re.fullmatch(r"[a-zA-Z_]\w{0,99}", n, re.ASCII)
+                               for n in names) or len(set(names)) != len(names)):
+                raise ValueError("invalid or repeated condition observation")
+            sites[path, line] = dict(row, path=path[len(self.prefix):])
+        return list(sites.values())
+
+    def measure(self, revision=None, *, trace=False, watch=None):
+        helpers = ["--ro-bind", str(self.runner), "/check.py"]
+        if watch is not None:
+            if not self.conditions or not trace or revision is not None:
+                raise ValueError("condition observations require the unmodified parent")
+            inputs = self.folder / "watch.json"
+            inputs.write_text(json.dumps(self._sites(watch)))
+            helpers = ["--ro-bind", str(self.condition_runner), "/check.py",
+                       "--ro-bind", str(self.runner), "/original.py", "--ro-bind", str(inputs), "/watch.json"]
+        command = [*self.command(revision), *helpers,
                    "--ro-bind", str(self.suite_runner), "/suite.py", *self.invocation(),
                    "trace" if trace else "run", *self.modules]
         data = self.guest(command, revision)
@@ -313,20 +352,22 @@ class SuiteChecks(SnapshotChecks):
 
 
 @contextmanager
-def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False):
+def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False, conditions=False):
     with tempfile.TemporaryDirectory(prefix="ocelot-suite-") as folder:
         if runtime is None:
-            yield SuiteChecks(sources, added, Path(folder), python_root=python_root, records=records)
+            yield SuiteChecks(sources, added, Path(folder), python_root=python_root,
+                              records=records, conditions=conditions)
         else:
             from .repository_pytest import PytestChecks
 
-            yield PytestChecks(sources, added, Path(folder), runtime=runtime, python_root=python_root, records=records)
+            yield PytestChecks(sources, added, Path(folder), runtime=runtime, python_root=python_root,
+                               records=records, conditions=conditions)
 
 
-def suite_checks(sources, files, *, python_root=".", records=False):
+def suite_checks(sources, files, *, python_root=".", records=False, conditions=False):
     """Stage only explicitly supplied trusted test files. Collect inside the guest."""
     added = _test_files(python_view(sources, python_root), None, files)
-    return _pinned_suite(sources, added, python_root=python_root, records=records)
+    return _pinned_suite(sources, added, python_root=python_root, records=records, conditions=conditions)
 
 
 def verify_proposal(world, request_id, answer, sources, methods=(), *, test_files=(), python_root=".",

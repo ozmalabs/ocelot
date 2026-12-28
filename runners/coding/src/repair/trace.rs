@@ -228,6 +228,7 @@ pub(super) fn derive(
     reading: &Reading,
     leads: &[Lead],
     checks: &super::Checks,
+    watches: &mut Vec<super::conditions::Watch>,
 ) -> Result<Vec<Change>> {
     let hits = coverage(ctx, reading)?;
     if let Some(change) = super::records::summary::diagnosed(ctx, reading, checks)? {
@@ -339,6 +340,9 @@ pub(super) fn derive(
             records.enumerate(path, &src, &sites, reading, &mut changes);
             continue;
         }
+        if checks.conditions && checks.budget >= 4 {
+            super::conditions::select(path, &src, &sites, reading, watches);
+        }
         cues.collect(path, &src, Some(&sites), &mut changes);
         if let Some(pattern) = &checks.transfer {
             pattern.offer(path, &src, &sites, reading, &mut changes)?;
@@ -367,6 +371,11 @@ pub(super) fn derive(
             &mut changes,
         )?;
     }
+    rank(&mut changes, ctx.records.is_none());
+    Ok(changes)
+}
+
+pub(super) fn rank(changes: &mut Vec<Change>, bounded: bool) {
     changes.sort_by(|a, b| {
         b.priority
             .cmp(&a.priority)
@@ -377,12 +386,11 @@ pub(super) fn derive(
     });
     let mut distinct = BTreeSet::new();
     changes.retain(|c| distinct.insert((c.path.clone(), c.start, c.end, c.replacement.clone())));
-    if ctx.records.is_some() {
-        return Ok(changes);
+    if !bounded {
+        return;
     }
     // Never split the last tie across the graph's candidate limit.
     if let Some(cut) = changes.get(512).map(|x| x.priority) {
         changes.retain(|c| c.priority > cut);
     }
-    Ok(changes)
 }
