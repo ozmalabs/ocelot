@@ -341,3 +341,88 @@ Keep parametrizations together, reject collection failures, and require
 the entire reference inventory to pass and the parent results to repeat.
 Publish the setup counts and any shortfall. Compare `a58ee2b8` with a
 new frozen revision after working on the Boltons failures.
+
+
+## Second independent comparison
+
+Both editors answered all twenty selected PyDash changes before we
+examined any individual answer. The baseline submission digest starts
+with `5cdca832` and the new one with `07dbc44c`. The selection repeated
+byte for byte. The [PyDash report](../evaluation/reports/ocelot_behaviour_20261228/large-grade.json)
+lists fifteen setup failures, two changes without an executable change
+and one without a failure before filling both groups. The 8,709 test
+outcomes include repeated tests across revisions.
+
+| Public checks | Editor | Accepted | Other patch passed | Failed full inventory | Asked | Lost passing checks | Trials |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| One line | Both `a58ee2b8` and `3fccff48` | 1 | 2 | 1 | 6 | 22 | 397 |
+| One line with conditions | `3fccff48` | 1 | 2 | 1 | 6 | 22 | 399 |
+| Broader | Both | 0 | 0 | 0 | 10 | 0 | 410 |
+| Broader with conditions | `3fccff48` | 0 | 0 | 0 | 10 | 0 | 416 |
+
+The two editors produced the same four patches. They located the
+correct file first on 8 of 10 tasks in each group. Every ticket alone
+needed clarification. The full-inventory failure changed a shared
+flattening routine to return a set. That removed repeated positions
+for one caller while changing order, multiplicity and the result type
+for other callers. Six newly passing cases hid 22 regressions. The two
+other passing patches avoided testing an iterable's truth value and
+respected a requested sample size of zero. The zero-count patch reverses
+the arms and inverts the identity test. Both remain separate from
+automatic credit under the original rule.
+
+### Rehearsal after opening Boltons
+
+On the [same twenty Boltons cases](../evaluation/reports/ocelot_behaviour_20261228/fresh-development.json),
+`3fccff48` matched nine of ten small fixes and three of ten broader ones,
+using 99 and 587 trials with ordinary public checks. No other proposals
+were released. All three [additional probes](../evaluation/reports/ocelot_behaviour_20261228/fresh-development-extra.json)
+now passed. The nine changes involved observable relationships among
+items, groups, bounds, visible positions, stored positions and string
+endings. The work used the earlier misses for development, so it gives
+no additional independent successes.
+
+## Guided SDK results
+
+The two [route instructions](ocelot-coding-ability.md#extend-a-checked-keyword-to-other-callers)
+use 122 and 194 bytes. Each run saved the initial clarification, loaded
+it to propose the changes, saved that session and loaded it to run the
+checks. A subsequent load found the verification attached to the
+request. The published code and the generated code passed the same
+inventories. These are inspected examples.
+
+| Starting revision | Target | Changed production modules | Parent passes | Proposed passes | Uses checked again |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `d15b11c9` | `a00f40af` | 3 | 24/27 | 27/27 | 12 |
+| `a00f40af` | `5e89dc8c` | 2 | 28/30 | 30/30 | 7 |
+| `5a5bf657` | All three requests in order | 4 distinct | 45/55 | 55/55 | 8 + 12 + 7 |
+
+The last row applies each generated patch to the result of the preceding
+one. All nine test modules come from `5e89dc8c`. No intervening production
+patches were taken from the SDK. The previews omit the test and prose
+changes and leave the original docstrings in place. They use a private
+keyword-only argument where the author used an extra positional argument.
+They assume the explicitly named receiver is a compatible object.
+
+The [first run](../evaluation/reports/ocelot_behaviour_20261228/routes-initial.json)
+uncovered a gap. The upstream tests caught eleven of twelve deliberate
+omissions, while structural replay rejected all twelve. Removing the
+early check for append operations left a later workspace check in place.
+An additional probe verifies that an invalid limit prevents layout
+inspection. A second probe found that an invalid limit took priority over
+an invalid package ID on the generated route. The editor now follows
+imported validation functions with a simple rejection body before
+choosing where to place the check. The [revised run](../evaluation/reports/ocelot_behaviour_20261228/routes.json)
+preserved all passing checks and passed both extra probes.
+The ordering of every possible pair of errors remains untested.
+
+### New sibling histories
+
+We refreshed all five sibling repositories. OzmaOS and Studio were
+unchanged, and Ozma's remote tip was still `ad40c029`. We fetched Ozma
+without disturbing a local commit and an edited lockfile. Thirteen
+further SDK changes reached `f2a1d561` and eleven Ozagia changes reached
+`8947400b`. On their commit subjects alone, both the
+[old editor](../evaluation/reports/ocelot_behaviour_20261228/subjects-next-old.json)
+and the [frozen editor](../evaluation/reports/ocelot_behaviour_20261228/subjects-next-revised.json)
+asked for clarification on all 24.
