@@ -1,0 +1,148 @@
+"""Verify both sets of first answers before grading on complete test files."""
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from domains.repository_checks import corpus_id, sha
+from ..repair.fixtures import write
+from ..repair.grade import rank
+from ..run import require
+from ..transfer.grade import agreement, outcome, patch
+from . import cases, select, submit
+
+
+def read(path, entry, row, mode, role):
+    raw = (path.with_suffix(".private") / f"{row['id']}.{mode}.json").read_bytes()
+    require(sha(raw) == entry["attempts"][mode], "a sealed answer changed")
+    record = json.loads(raw)
+    submit.check(record, row, mode, role)
+    return record
+
+
+def verify(path, rows, role, selection_sha256):
+    raw = path.read_bytes()
+    data = json.loads(raw)
+    require(data["schema"] == "ocelot.behaviour.submissions.v1" and data["role"] == role
+            and data["runtime"] == submit.runtime() and data["selection_sha256"] == selection_sha256
+            and data["budget"] == submit.BUDGET and data["seconds"] == submit.SECONDS
+            and re.fullmatch(r"[0-9a-f]{40}", data["revision"])
+            and re.fullmatch(r"[0-9a-f]{64}", data["editor_sha256"])
+            and (role != "baseline" or data["revision"] == cases.BASE), "wrong editor, inputs or trial limits")
+    entries = data.pop("submissions")
+    for row, entry in zip(rows, entries, strict=True):
+        require(entry["id"] == row["id"] and set(entry["attempts"]) == set(submit.MODES[role]),
+                "missing or mismatched submissions")
+        for mode in submit.MODES[role]:
+            read(path, entry, row, mode, role)
+    return entries, dict(**data, submissions_sha256=sha(raw))
+
+
+def suites(case, public):
+    ids = {"ticket": None}
+    for mode in ("public", "conditions"):
+        with cases.observe(case.files, public, "pytest", case.root, conditions=mode == "conditions") as checks:
+            ids[mode] = checks.suite_sha256
+    return ids
+
+
+def grade_case(libraries, row, files, entries, index):
+    case = submit.load(libraries, row)
+    reference = cases.reference(libraries, row, case)
+    require(reference is not None, "missing reference code")
+    parent = case.check()
+    target = case.check(reference)
+    require(cases.digest(parent) == row["parent_sha256"] and cases.digest(target) == row["reference_sha256"]
+            and parent.keys() == target.keys() and all(target.values()) and cases.split(parent) == row["public"],
+            "the original outcomes changed")
+    ids = suites(case, case.public(row["public"]))
+    results = {}
+    cache = {}
+    for role, modes in submit.MODES.items():
+        for mode in modes:
+            record = read(files[role], entries[role][index], row, mode, role)
+            answer = record["answer"]
+            if answer["status"] not in ("timeout", "setup_or_editor_error"):
+                require(record["suite_sha256"] == ids[mode], "wrong public suite")
+            result = dict(status=answer["status"], milliseconds=record["milliseconds"],
+                          trials=answer.get("trials"), rank=rank(answer, [row["module"]]))
+            results[role + "_" + mode] = result
+            revision = patch(case.files, answer)
+            if not revision:
+                if "budget exhausted" in str(answer.get("reason")):
+                    result["exhausted"] = True
+                continue
+            path = revision["path"]
+            after = {**case.files, path: revision["updated"]}
+            same = path == row["module"]
+            label = agreement({path: after[path]}, {path: reference[path]}) if same else "different"
+            result.update(same_file=same, agreement=label, patch_sha256=sha(answer["patch"].encode()))
+            key = corpus_id(after)
+            if key not in cache:
+                try:
+                    measured = case.check(after)
+                    cache[key] = measured if measured.keys() == parent.keys() else None
+                except (ValueError, SyntaxError, OSError, subprocess.SubprocessError):
+                    cache[key] = None
+            observed = cache[key]
+            if observed is None:
+                result.update(invalid=True, accepted=False)
+                continue
+            counts = outcome(parent, observed, row["public"] if mode != "ticket" else [])
+            result.update(**counts, accepted=counts["all_passed"] and label != "different")
+    return dict(id=row["id"], project=row["project"], group=row["group"], parent=row["parent"],
+                checks=len(parent), failed=len(parent)-sum(parent.values()), public=len(row["public"]),
+                public_failed=len(row["public"])-sum(row["public"].values()), results=results)
+
+
+def summarize(rows):
+    summary = {}
+    for group in cases.GROUPS:
+        group_cases = [row for row in rows if row["group"] == group]
+        totals = {}
+        for role, modes in submit.MODES.items():
+            for mode in modes:
+                key = role + "_" + mode
+                runs = [row["results"][key] for row in group_cases]
+                totals[key] = dict(
+                    count=len(runs), status=dict(Counter(r["status"] for r in runs)),
+                    accepted=sum(r.get("accepted", False) for r in runs),
+                    passing_alternative=sum(r.get("all_passed", False) and not r["accepted"] for r in runs),
+                    invalid=sum(r.get("invalid", False) for r in runs),
+                    failing_proposals=sum(r.get("all_passed") is False for r in runs),
+                    losses=sum(r.get("regressed", 0) for r in runs),
+                    exhausted=sum(r.get("exhausted", False) for r in runs),
+                    milliseconds=sum(r["milliseconds"] for r in runs),
+                    reported_trials=sum(r["trials"] or 0 for r in runs),
+                    top_file=sum(r["rank"] == 1 for r in runs))
+        summary[group] = totals
+    return summary
+
+
+def grade(libraries, selection, calibration, files):
+    chosen, key = submit.selection(selection, calibration)
+    entries, metadata = {}, {}
+    for role in submit.MODES:
+        entries[role], metadata[role] = verify(files[role], chosen["cases"], role, key)
+    require(metadata["baseline"]["editor_sha256"] != metadata["revised"]["editor_sha256"], "same editors")
+    rows = [grade_case(libraries, row, files, entries, i) for i, row in enumerate(chosen["cases"])]
+    return dict(schema="ocelot.behaviour.results.v1", editors=metadata, calibration=calibration,
+                projects=chosen["tips"], inventory=chosen["inventory"], setup=select.summary(chosen),
+                cases=rows, totals=summarize(rows))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ["libraries", "selection", "baseline", "revised", "output"]:
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--calibration", action="store_true")
+    args = parser.parse_args()
+    report = grade(args.libraries, args.selection, args.calibration,
+                   {role: getattr(args, role) for role in submit.MODES})
+    print(write(args.output, report), json.dumps(report["totals"], sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

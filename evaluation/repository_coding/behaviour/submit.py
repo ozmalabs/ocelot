@@ -1,0 +1,134 @@
+"""Freeze one editor's first answers. No editor gets the reference or private tests."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
+import json
+from pathlib import Path
+import re
+import subprocess
+import time
+
+from domains import repository_coding
+from domains.repository_checks import RUNNER, SUITE_RUNNER, CONDITION_RUNNER, sha
+from domains.repository_pytest import ENTRY
+from ..repair.fixtures import write
+from ..run import require
+from . import cases
+
+SELECTION = "ae615c17de5792d7349ae45820d7076648b66e26a8e1ebc1c15cf126b146bdc7"
+CALIBRATION = "0b7ae43d515e19c74ee5373b3517489ee4562b7401c8f9dcfc877030cab02cf5"
+BUDGET = 128
+SECONDS = 300
+MODES = {"baseline": ("ticket", "public"), "revised": ("ticket", "public", "conditions")}
+
+
+def selection(path, calibration):
+    raw = path.read_bytes()
+    expected = CALIBRATION if calibration else SELECTION
+    require(sha(raw) == expected, "expected the original frozen selection")
+    return json.loads(raw), expected
+
+
+def runtime():
+    return {f.name: sha(f.read_bytes()) for f in (RUNNER, SUITE_RUNNER, ENTRY, CONDITION_RUNNER)}
+
+
+def load(libraries, row):
+    case = cases.load(libraries, row)
+    require(all(row[k] == v for k, v in case.identity(row["public"]).items()), "case inputs changed")
+    return case
+
+
+def attempt(editor, case, public, mode):
+    suite = None
+    start = time.monotonic()
+    try:
+        observer = (nullcontext() if mode == "ticket" else
+                    cases.observe(case.files, public, "pytest", case.root, conditions=mode == "conditions"))
+        with observer as checks:
+            if checks:
+                suite = checks.suite_sha256
+            result = repository_coding._repair(editor, case.ticket, case.files, checks=checks,
+                                               budget=BUDGET, timeout=SECONDS)
+    except (TimeoutError, subprocess.TimeoutExpired):
+        result = {"status": "timeout"}
+    except (OSError, ValueError) as exc:
+        result = {"status": "setup_or_editor_error", "error": str(exc)[:256]}
+    elapsed = round(1000 * (time.monotonic() - start))
+    if elapsed > SECONDS * 1000:
+        result = {"status": "timeout"}
+    return dict(milliseconds=elapsed, answer=result, suite_sha256=suite)
+
+
+def check(record, row, mode, role):
+    require(record["id"] == row["id"] and record["mode"] == mode and record["role"] == role,
+            "unexpected submission")
+    for k in ("corpus_sha256", "ticket_sha256", "public_sha256"):
+        require(record[k] == row[k], "wrong input binding")
+    answer = record["answer"]
+    if answer["status"] in ("timeout", "setup_or_editor_error"):
+        require(not answer.get("patch") and not answer.get("revisions"), "unexpected error output")
+        return
+    require(answer["engine"] == "ocelot:code/1" and answer["corpus_sha256"] == row["corpus_sha256"]
+            and 0 <= answer["trials"] <= BUDGET and record["milliseconds"] <= SECONDS * 1000,
+            "invalid response")
+    goals = [n["attrs"] for n in answer["native_graph"]["nodes"] if n["type"] == "CodeRepairGoal"]
+    goal, = goals
+    require(goal["suite_sha256"] == (record["suite_sha256"] or "")
+            and (mode == "conditions") == (goal.get("conditions") == "observed"), "different observation channel")
+    require((mode == "ticket") == (record["suite_sha256"] is None)
+            and int(goal["budget"]) == (0 if mode == "ticket" else BUDGET), "wrong budget")
+    if mode == "ticket":
+        require(answer["trials"] == 0, "a ticket must not run checks")
+    elif answer["status"] == "proposed":
+        require(answer["trials"] >= 2 and answer["public_checks"] == "improved_twice",
+                "missing confirmation")
+
+
+def collect(libraries, path, calibration, editor, revision, role, output, jobs):
+    require(re.fullmatch(r"[0-9a-f]{40}", revision) and (role != "baseline" or revision == cases.BASE),
+            "specify the complete editor revision")
+    data, key = selection(path, calibration)
+    digest = sha(editor.read_bytes())
+    require(not output.exists(), "choose a new output file")
+    directory = output.with_suffix(".private")
+    directory.mkdir(mode=0o700)
+    runners = runtime()
+
+    def freeze(row):
+        case = load(libraries, row)
+        public = case.public(row["public"])
+        attempts = {}
+        for mode in MODES[role]:
+            record = dict(id=row["id"], role=role, mode=mode,
+                          **{k: row[k] for k in ("corpus_sha256", "ticket_sha256", "public_sha256")},
+                          **attempt(editor, case, public, mode))
+            check(record, row, mode, role)
+            attempts[mode] = write(directory / f"{row['id']}.{mode}.json", record)
+        return dict(id=row["id"], attempts=attempts)
+
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        submissions = list(pool.map(freeze, data["cases"]))
+    require(sha(editor.read_bytes()) == digest and runners == runtime(), "editor or observer changed")
+    return write(output, dict(schema="ocelot.behaviour.submissions.v1", selection_sha256=key,
+                              revision=revision, role=role, editor_sha256=digest, runtime=runners,
+                              budget=BUDGET, seconds=SECONDS, submissions=submissions))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--libraries", type=Path, required=True)
+    parser.add_argument("--selection", type=Path, required=True)
+    parser.add_argument("--editor", type=Path, required=True)
+    parser.add_argument("--revision", required=True)
+    parser.add_argument("--role", choices=MODES, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--jobs", type=int, choices=[1, 2, 3, 4], default=1)
+    parser.add_argument("--calibration", action="store_true")
+    args = parser.parse_args()
+    print(collect(args.libraries, args.selection, args.calibration, args.editor.resolve(strict=True),
+                  args.revision, args.role, args.output, args.jobs))
+
+
+if __name__ == "__main__":
+    main()

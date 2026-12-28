@@ -79,3 +79,52 @@ def test_setup_exclusion_precedes_trials_and_does_not_count_as_a_result(monkeypa
     manifest = select.select(Path("."), {})
     assert [r["id"] for r in manifest["cases"]] == list(range(1, 11)) + [12]
     assert select.summary(manifest) == {"one": {"setup": 1, "selected": 10}, "broader": {"selected": 1}}
+
+
+def test_submission_requires_two_distinct_channels_and_unchanged_private_answers(tmp_path):
+    from evaluation.repository_coding.behaviour import submit, grade
+    from evaluation.repository_coding.repair.fixtures import write
+
+    output = tmp_path / "manifest.json"
+    folder = output.with_suffix(".private")
+    folder.mkdir()
+    row = dict(id="a"*40, ticket_sha256="b"*64, corpus_sha256="c"*64, public_sha256="d"*64)
+    attempts = {}
+    for mode in submit.MODES["baseline"]:
+        suite = None if mode == "ticket" else "e"*64
+        attrs = dict(suite_sha256=suite or "", budget="128" if suite else "0")
+        graph = {"nodes": [dict(type="CodeRepairGoal", attrs=attrs)]}
+        answer = dict(status="needs_clarification", trials=0, engine="ocelot:code/1",
+                      native_graph=graph, corpus_sha256=row["corpus_sha256"])
+        record = dict(**row, answer=answer, role="baseline", mode=mode, milliseconds=1, suite_sha256=suite)
+        file = folder / f"{row['id']}.{mode}.json"
+        attempts[mode] = write(file, record)
+        with pytest.raises(RuntimeError):
+            submit.check(dict(record, answer=dict(answer, trials=129)), row, mode, "baseline")
+    entry = dict(id=row["id"], attempts=attempts)
+    write(output, dict(schema="ocelot.behaviour.submissions.v1", selection_sha256=submit.SELECTION,
+                       role="baseline", revision=cases.BASE, editor_sha256="f"*64, budget=128, seconds=300,
+                       submissions=[entry], runtime=submit.runtime()))
+    assert grade.verify(output, [row], "baseline", submit.SELECTION)[0] == [entry]
+    with pytest.raises(RuntimeError):
+        grade.verify(output, [row], "baseline", submit.CALIBRATION)
+    file.write_bytes(file.read_bytes() + b"\n")
+    with pytest.raises(RuntimeError, match="changed"):
+        grade.verify(output, [row], "baseline", submit.SELECTION)
+
+
+def test_no_automatic_credit_for_a_different_passing_patch_or_a_refusal():
+    from evaluation.repository_coding.behaviour import grade, submit
+
+    records = []
+    for detail in [dict(all_passed=True, accepted=False), dict(all_passed=True, accepted=True),
+                   dict(all_passed=False, accepted=False, regressed=2), dict(invalid=True, accepted=False), {}]:
+        result = dict(status="proposed" if detail else "needs_clarification", trials=2, milliseconds=5,
+                      rank=2, **detail)
+        records.append(dict(group="one", results={
+            f"{role}_{mode}": result for role, modes in submit.MODES.items() for mode in modes
+        }))
+    totals = grade.summarize(records)["one"]["baseline_public"]
+    assert totals["count"] == 5 and totals["accepted"] == totals["passing_alternative"] == 1
+    assert totals["losses"] == 2 and totals["invalid"] == totals["failing_proposals"] == 1
+    assert totals["status"] == {"needs_clarification": 1, "proposed": 4}
