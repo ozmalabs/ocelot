@@ -2,7 +2,9 @@
 //! writer. Plan the caller and resource together. A partial installation
 //! or a file use with unknown effects withholds both revisions.
 mod effects;
+pub(super) use effects::initialization;
 mod lifetime;
+pub(super) use lifetime::{checked_workspace, member_import, statements, writer_origin};
 mod placements;
 
 use super::{regression::public, tail, transition::text};
@@ -46,7 +48,7 @@ pub(crate) struct Plan {
     route: Route,
 }
 
-fn dotted(s: &str) -> Result<(String, String)> {
+pub(super) fn dotted(s: &str) -> Result<(String, String)> {
     let (owner, member) = s.split_once('.').ok_or("expected Class.member")?;
     Ok((public(owner)?.into(), public(member)?.into()))
 }
@@ -133,15 +135,9 @@ impl Limit {
         let mut remaining = 512usize;
         for file in sources {
             if !file.path.ends_with(".py")
-                || !file.text.match_indices("class").any(|(pos, word)| {
-                    let tail = file.text[pos + word.len()..]
-                        .trim_start_matches(|c: char| c.is_whitespace() || c == '\\');
-                    [&self.wrapper, &self.writer].into_iter().any(|name| {
-                        tail.strip_prefix(name.as_str()).is_some_and(|rest| {
-                            !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_')
-                        })
-                    })
-                })
+                || ![&self.wrapper, &self.writer]
+                    .into_iter()
+                    .any(|name| super::coordinated::might_define(&file.text, "class", name))
             {
                 continue;
             }

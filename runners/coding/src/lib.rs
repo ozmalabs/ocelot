@@ -169,7 +169,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
         files.insert(id.0, (source, text, crlf));
     }
 
-    let limit = operations::file_limit::parse(&request.instructions)?
+    let coordinated = operations::coordinated::parse(&request.instructions)?
         .map(|goal| goal.bind(graph, &files, &request.instructions))
         .transpose()?;
     let mut selected = if paths.len() == 1 {
@@ -188,7 +188,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
         .instructions
         .lines()
         .map(str::trim)
-        .filter(|s| limit.is_none() && !s.is_empty())
+        .filter(|s| coordinated.is_none() && !s.is_empty())
     {
         let tokens = words(line)?;
         if let [verb, name, ..] = tokens.as_slice() {
@@ -278,7 +278,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
 
     drop(catalog);
     let prepared = graph.has("seeks").then(|| graph.clone());
-    if let Err(reason) = compose(graph, &mut files, &located, limit.as_ref()) {
+    if let Err(reason) = compose(graph, &mut files, &located, coordinated.as_ref()) {
         let Some(mut retry) = prepared else {
             return Err(reason);
         };
@@ -294,7 +294,7 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                 (id, (source, source.text.replace("\r\n", "\n"), crlf))
             })
             .collect();
-        compose(graph, &mut original, &located, limit.as_ref())?;
+        compose(graph, &mut original, &located, coordinated.as_ref())?;
         if files
             .iter()
             .any(|(id, (_, text, _))| original[id].1 != *text)
@@ -341,7 +341,7 @@ fn compose(
     graph: &mut Evidence,
     files: &mut Contents<'_>,
     located: &[(NodeID, &str)],
-    limit: Option<&operations::file_limit::Plan>,
+    coordinated: Option<&operations::coordinated::Plan>,
 ) -> Result<()> {
     // Compose changes in memory, then re-run every constraint on the final
     // snapshot. A later edit cannot silently invalidate an earlier request.
@@ -371,7 +371,7 @@ fn compose(
                     return Err("select a Python test module for this regression".into());
                 }
             }
-            let edits = if let Some(plan) = limit {
+            let edits = if let Some(plan) = coordinated {
                 plan.edits(&source, &file.path, graph)
             } else {
                 operations::resolve(&source, graph, &words, files)

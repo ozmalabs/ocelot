@@ -13,6 +13,7 @@ mod exports;
 mod goals;
 mod limits;
 mod repair;
+mod routes;
 
 #[derive(Clone)]
 pub(crate) struct Evidence {
@@ -250,6 +251,10 @@ impl Evidence {
         Ok(self.symbols.resolve(*digest))
     }
 
+    pub fn rechecking(&self) -> bool {
+        self.initial_read.is_some()
+    }
+
     pub fn focus(&mut self, step: NodeID, revision: &str, verifying: bool) -> Result<()> {
         self.initial_read = if verifying {
             let [original] = self.related(step, "reads")[..] else {
@@ -476,6 +481,7 @@ impl Evidence {
             revisions.push(completed[0]);
         }
         self.check_file_limits()?;
+        self.check_option_routes()?;
         let patch_hash = crate::sha(patch);
         let mut attrs = vec![
             ("patch_sha256", patch_hash.as_str()),

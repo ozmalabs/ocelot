@@ -83,7 +83,7 @@ BUFFER = '''
 '''
 
 
-def cli(repo, *args):
+def cli(repo, *args, expected_revision=PARENT):
     proc = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--root", str(repo), "--json", *args],
                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=120)
     if proc.returncode not in (0, 2) or not proc.stdout:
@@ -91,7 +91,7 @@ def cli(repo, *args):
         raise RuntimeError("empty editor response")
     row = json.loads(proc.stdout)
     require(proc.returncode == (2 if row["status"] == "needs_clarification" else 0)
-            and row["commit"] == PARENT, "unexpected editor status or source revision")
+            and row["commit"] == expected_revision, "unexpected editor status or source revision")
     return row
 
 

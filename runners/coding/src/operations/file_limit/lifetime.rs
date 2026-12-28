@@ -12,7 +12,7 @@ pub(super) struct Route {
     receiver: String,
 }
 
-pub(super) fn statements(suite: Node<'_>) -> Vec<Node<'_>> {
+pub(in crate::operations) fn statements(suite: Node<'_>) -> Vec<Node<'_>> {
     children(suite)
         .into_iter()
         .filter(|s| !s.is_extra())
@@ -26,7 +26,11 @@ fn only<'n>(mut iter: impl Iterator<Item = Node<'n>>, what: &str) -> Result<Node
     Ok(n)
 }
 
-fn member_import<'n>(s: &'n Source<'_>, name: &str, module: &str) -> Result<Node<'n>> {
+pub(in crate::operations) fn member_import<'n>(
+    s: &'n Source<'_>,
+    name: &str,
+    module: &str,
+) -> Result<Node<'n>> {
     let id = only(
         nodes(s.root(), "identifier").filter(|&id| s.get(id) == name && tail::declares(id)),
         name,
@@ -77,13 +81,18 @@ fn conditional<'n>(s: &'n Source<'_>, statement: Node<'n>) -> Result<(&'n str, &
     ))
 }
 
-fn workspace<'n>(limit: &Limit, s: &'n Source<'_>) -> Result<Workspace<'n>> {
+fn workspace<'n>(
+    owner: &str,
+    entry: &str,
+    option: &str,
+    s: &'n Source<'_>,
+) -> Result<Workspace<'n>> {
     let c = only(
-        nodes(s.root(), "class_definition").filter(|&n| s.is(n, "name", &limit.wrapper)),
+        nodes(s.root(), "class_definition").filter(|&n| s.is(n, "name", owner)),
         "wrapper class",
     )?;
     let method = only(
-        nodes(c, "function_definition").filter(|&n| s.is(n, "name", &limit.method)),
+        nodes(c, "function_definition").filter(|&n| s.is(n, "name", entry)),
         "workspace",
     )?;
     let Some(decorated) = method.parent().filter(|d| {
@@ -151,7 +160,7 @@ fn workspace<'n>(limit: &Limit, s: &'n Source<'_>) -> Result<Workspace<'n>> {
     if receiver != other
         || acquire == release
         || s.get(close_args) != "()"
-        || !(s.get(args) == "()" || s.get(args) == format!("({})", limit.parameter))
+        || !(s.get(args) == "()" || s.get(args) == format!("({option})"))
         || nodes(method, "attribute")
             .filter(|&n| {
                 s.is(n, "object", receiver)
@@ -175,6 +184,19 @@ fn workspace<'n>(limit: &Limit, s: &'n Source<'_>) -> Result<Workspace<'n>> {
     })
 }
 
+pub(in crate::operations) fn checked_workspace<'n>(
+    s: &'n Source<'_>,
+    owner: &str,
+    entry: &str,
+    option: &str,
+) -> Result<(Node<'n>, Node<'n>, String)> {
+    let w = workspace(owner, entry, option, s)?;
+    if s.get(w.args) == "()" {
+        return Err("the workspace does not forward its option".into());
+    }
+    Ok((w.method, w.opening, w.route.receiver))
+}
+
 pub(super) fn bind(limit: &Limit, s: &Source<'_>, caller: &str, delegate: &str) -> Result<Route> {
     let left = Path::new(caller);
     let right = Path::new(delegate);
@@ -185,17 +207,35 @@ pub(super) fn bind(limit: &Limit, s: &Source<'_>, caller: &str, delegate: &str) 
         .file_stem()
         .and_then(|x| x.to_str())
         .ok_or("missing writer module")?;
-    let workspace = workspace(limit, s)?;
+    let workspace = workspace(&limit.wrapper, &limit.method, &limit.parameter, s)?;
     let class = enclosing(workspace.method, "class_definition").ok_or("missing owner")?;
+    writer_origin(
+        s,
+        class,
+        &workspace.route.receiver,
+        &limit.writer,
+        &format!(".{}", identifier(module)?),
+        &limit.file,
+    )?;
+    Ok(workspace.route)
+}
+
+pub(in crate::operations) fn writer_origin(
+    s: &Source<'_>,
+    class: Node<'_>,
+    owner: &str,
+    writer: &str,
+    module: &str,
+    file: &str,
+) -> Result<()> {
     let init = only(
         nodes(class, "function_definition").filter(|&m| s.is(m, "name", "__init__")),
         "owner constructor",
     )?;
-    let import = member_import(s, &limit.writer, &format!(".{}", identifier(module)?))?;
+    let import = member_import(s, writer, module)?;
     if import.parent() != Some(s.root()) && import.parent() != Some(field(init, "body")?) {
         return Err("select an unconditional relative writer import".into());
     }
-    let owner = &workspace.route.receiver;
     let mut constructed = false;
     for attr in nodes(class, "attribute").filter(|&a| s.get(a) == owner) {
         let parent = attr.parent().ok_or("missing attribute use")?;
@@ -208,7 +248,7 @@ pub(super) fn bind(limit: &Limit, s: &Source<'_>, caller: &str, delegate: &str) 
                 continue;
             }
             if rhs.kind() != "call"
-                || !s.is(rhs, "function", &limit.writer)
+                || !s.is(rhs, "function", writer)
                 || import.start_byte() >= rhs.start_byte()
             {
                 return Err("writer has an unknown origin".into());
@@ -222,7 +262,7 @@ pub(super) fn bind(limit: &Limit, s: &Source<'_>, caller: &str, delegate: &str) 
                 | "list_pattern"
                 | "augmented_assignment"
                 | "for_statement"
-        ) || s.is(parent, "attribute", &limit.file)
+        ) || s.is(parent, "attribute", file)
         {
             return Err("untracked writer or raw file use in the owner".into());
         }
@@ -230,7 +270,7 @@ pub(super) fn bind(limit: &Limit, s: &Source<'_>, caller: &str, delegate: &str) 
     if !constructed {
         return Err("could not trace the writer constructor".into());
     }
-    Ok(workspace.route)
+    Ok(())
 }
 
 pub(super) fn caller(steps: &mut Placements<'_, '_>, limit: &Limit, route: &Route) -> Result<()> {
@@ -242,7 +282,7 @@ pub(super) fn caller(steps: &mut Placements<'_, '_>, limit: &Limit, route: &Rout
         opening,
         args,
         ..
-    } = workspace(limit, s)?;
+    } = workspace(&limit.wrapper, &limit.method, &limit.parameter, s)?;
     let params = field(method, "parameters")?;
     let signature = s.get(params);
     let arguments = children(params);

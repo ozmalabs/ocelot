@@ -496,6 +496,10 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     {rule['method']} line {rule['line']}  {rule['effect']}  {rule['bound']}",
                           file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeOptionUse":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     {rule['function']} line {rule['line']}  {rule['action']} "
+                          f"{rule['option']}  {rule['target']}", file=sys.stderr)
                 elif nodes[observation]["type"] == "GuardRule":
                     rule = nodes[observation]["attrs"]
                     print(f"     Inferred {rule['name']} in the example  {rule['expression']}  "

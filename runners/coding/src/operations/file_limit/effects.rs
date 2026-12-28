@@ -229,7 +229,7 @@ impl Uses<'_> {
 
 /// The lease does not cover construction. A second, retained reference
 /// created there would let later writes escape the direct-use inventory.
-fn initialization(s: &Source<'_>, attr: Node<'_>) -> Result<bool> {
+pub(in crate::operations) fn initialization(s: &Source<'_>, attr: Node<'_>) -> Result<bool> {
     let parent = attr.parent().ok_or("unbound file")?;
     if parent.kind() == "assignment" && parent.child_by_field_name("left") == Some(attr) {
         let rhs = field(parent, "right")?;
