@@ -85,3 +85,21 @@ def test_a_rejected_shortcut_alone_is_not_a_gap(tmp_path):
     graph = reply["native_graph"]
     assert any(n["type"] == "CodeGuardConflict" for n in graph["nodes"])
     assert not any(e["type"] == "needs_control_for" for e in graph["edges"])
+
+
+@pytest.mark.parametrize("producer, line", [("return list(tags)", 2),
+                                             ("values = list(tags)\n    return values", 3)])
+def test_changing_a_result_collection_needs_a_direct_contract(tmp_path, producer, line):
+    program = f"""def expand(tags):
+    {producer}
+
+def distinct_count(tags):
+    return len(expand(tags))
+"""
+    reply = run(tmp_path, program, "distinct_count('ab') == 2", "distinct_count('aba') == 2",
+                "Do not count duplicate tags")
+    assert reply["status"] == "needs_clarification" and not reply["patch"], reply["patch"]
+    assert "result type, ordering" in reply["reason"]
+    conflict, = [node["attrs"] for node in reply["native_graph"]["nodes"]
+                 if node["type"] == "CodeGuardConflict"]
+    assert conflict["subject"] == "expand" and conflict["witness"] == str(line)

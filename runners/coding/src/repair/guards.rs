@@ -127,6 +127,45 @@ pub(super) fn conflict(
     operation: &str,
     replacement: &str,
 ) -> Option<Binding> {
+    if operation == "paired_builtin"
+        && matches!(
+            (s.get(node), replacement),
+            ("list", "set") | ("set", "list")
+        )
+    {
+        let call = node.parent()?;
+        let owner = enclosing(call, "function_definition")?;
+        let function = owner.child_by_field_name("name")?;
+        // Reordering or dropping duplicates inside a shared producer
+        // changes all consumers, even if one call site needs uniqueness.
+        let outer = std::iter::successors(Some(call), |n| n.parent()).find(|n| {
+            n.parent()
+                .is_none_or(|p| p.kind() != "parenthesized_expression")
+        })?;
+        let parent = outer.parent()?;
+        let site = match parent.kind() {
+            "return_statement" | "yield" => parent,
+            "assignment" if parent.child_by_field_name("right") == Some(outer) => {
+                let name = parent.child_by_field_name("left")?;
+                if name.kind() != "identifier" {
+                    return None;
+                }
+                nodes(owner, "return_statement").find(|ret| {
+                    ret.start_byte() > call.end_byte()
+                        && ret
+                            .named_child(0)
+                            .is_some_and(|v| s.get(ungroup(v)) == s.get(name))
+                })?
+            }
+            _ => return None,
+        };
+        return Some(conflict_at(
+            s,
+            "changes_returned_collection",
+            function,
+            site,
+        ));
+    }
     if operation == "remove_negation" {
         return traversal(s, node);
     }

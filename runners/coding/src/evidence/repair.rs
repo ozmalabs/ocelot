@@ -812,6 +812,7 @@ impl Evidence {
                 "nonempty_return_would_skip_iteration" => format!("a nonempty {subject} where the loop on line {line} affects the result"),
                 "literal_equality_does_not_establish_order" => format!("a value on each side of {subject} that must stay outside the category on line {line}"),
                 "singleton_branch_uses_a_fixed_index" => format!("a multi-item {subject} that needs the calculated index on line {line}"),
+                "changes_returned_collection" => format!("the result type, ordering and duplicate behavior of {subject} on line {line} when called directly"),
                 _ => return Err("unrecognized guard conflict".into()),
             };
             return Err(format!(
