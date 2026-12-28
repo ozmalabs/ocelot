@@ -264,3 +264,79 @@ def test_cli_repair_and_independent_check_on_the_committed_sources(tmp_path, cap
     assert "local edits" in module.read_text()
     with pytest.raises(SystemExit):
         cli.main([*args, "--repair-records"])
+
+
+@guest
+@pytest.mark.parametrize("observe", [suite_checks, pytest_checks])
+def test_relative_order_is_bounded_and_skips_custom_comparisons(tmp_path, observe):
+    program = "def report(a, b, c, d, e, f):\n    return 'done'\n"
+    suite = tmp_path / "test_observe.py"
+    suite.write_text("""import unittest
+from lib import report
+
+class Strange(int):
+    def __hash__(self):
+        raise AssertionError('unexpected hash')
+    def __lt__(self, other):
+        raise AssertionError('unexpected comparison')
+    def __eq__(self, other):
+        raise AssertionError('unexpected equality')
+
+class Order(unittest.TestCase):
+    def test_order(self):
+        self.assertEqual(report(79486, -80.3, 79486.0, Strange(4), False, float('nan')), 'done')
+""")
+    with observe({"pkg/lib.py": program}, [suite], python_root="pkg", conditions=True) as checks:
+        row = checks(probe(checks, watch=[dict(path="pkg/lib.py", line=2, names=list("abcdef"))]))
+    assert not row["failed"]
+    assert "79486" not in str(row)
+    trace, = row["traces"]
+    assert trace["visits"] == [dict(line=2, after=0, ranks=[1, 0, 1, None, None, None],
+                                    shapes=["positive", "negative", "positive", "other", "no", "other"])]
+
+
+def examples(names, rows):
+    source = GATE.replace("paused", ", ".join(names))
+    cases = SUITE.split("    def test_a", 1)[0]
+    for i, (values, outcome) in enumerate(rows):
+        cases += f"    def test_{i}(self):\n        self.assertEqual(eligible{values}, '{outcome}')\n"
+    return source, cases
+
+
+@guest
+@native
+@pytest.mark.parametrize("observe", [suite_checks, pytest_checks])
+def test_compare_two_observed_arguments_including_equal_values(tmp_path, observe):
+    rows = [((True, 70, 40), "hold"), ((True, 30, 40), "ready"), ((False, 1, 3), "hold"),
+            ((True, 100, 100.0), "ready")]
+    source, tests = examples(["amount", "budget"], rows)
+    result = native_run(tmp_path, source, tests, budget=4, observe=observe)
+    assert result["status"] == "proposed", result.get("reason")
+    assert result["revisions"][0]["updated"] == source.replace("if active:", "if active and amount <= budget:")
+    assert "ranks" not in str(result["native_graph"])
+    assert len(attrs(result, "CodeConditionTrial")) == 1
+
+
+@guest
+@native
+def test_equal_values_distinguish_two_competing_comparisons(tmp_path):
+    rows = [((True, 78, 40), "hold"), ((True, 38, 40), "ready")]
+    answer = native_run(tmp_path, *examples(["amount", "budget"], rows))
+    assert not answer["patch"]
+    question, = attrs(answer, "CodeConditionQuestion")
+    assert {question["first"], question["second"]} == {"amount < budget", "amount <= budget"}
+
+
+@guest
+@native
+@pytest.mark.parametrize("old, operator, condition", [
+    (True, "and", "(not hidden and published)"),
+    (False, "or", "(not hidden and published)"),
+])
+def test_boolean_factors_both_have_distinguishing_evidence(tmp_path, old, operator, condition):
+    rows = [((old, h, p), "ready" if not h and p else "hold") for h in (True, False) for p in (True, False)]
+    source, tests = examples(["hidden", "published"], rows)
+    result = native_run(tmp_path, source, tests, budget=4)
+    assert result["status"] == "proposed", result.get("reason")
+    revised = source.replace("if active:", f"if active {operator} {condition}:")
+    assert result["revisions"][0]["updated"] == revised

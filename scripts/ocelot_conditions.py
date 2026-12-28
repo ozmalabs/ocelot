@@ -29,6 +29,22 @@ def shape(value):
     return "other"
 
 
+def sample(local, names, line):
+    shapes = [shape(local[n]) if n in local else "unbound" for n in names]
+    row = dict(line=line, after=0, shapes=shapes)
+    # Shape admitted only exact int and float here, excluding NaN and
+    # bool. Never hash or order user-defined objects, even subclasses.
+    numbers = {i: local[names[i]] for i, kind in enumerate(shapes)
+               if kind in ("negative", "zero", "positive")}
+    if len(numbers) > 1:
+        order = {v: i for i, v in enumerate(sorted(set(numbers.values())))}
+        ranks = [None] * len(names)
+        for i, value in numbers.items():
+            ranks[i] = order[value]
+        row["ranks"] = ranks
+    return row
+
+
 class Trace(base["Trace"]):
     def __init__(self, root):
         super().__init__(root)
@@ -56,8 +72,7 @@ class Trace(base["Trace"]):
                 # The ninth visit indicates incomplete evidence. Keep no
                 # further information about this location in this check.
                 if len(visits) < 9:
-                    local = frame.f_locals
-                    row = dict(line=line, after=0, shapes=[shape(local[n]) if n in local else "unbound" for n in names])
+                    row = sample(frame.f_locals, names, line)
                     visits.append(row)
                     self.pending[id(frame)] = row
         elif event in ("exception", "return"):

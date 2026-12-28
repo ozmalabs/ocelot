@@ -15,6 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use substrate_rs::graph::NodeID;
 use tree_sitter::Node;
 
+mod relations;
+
 const MAX_SITES: usize = 16;
 const MAX_VISITS: usize = 8;
 
@@ -42,6 +44,8 @@ pub struct Visit {
     pub line: usize,
     pub after: usize,
     pub shapes: Vec<Shape>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ranks: Option<Vec<Option<u8>>>,
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
@@ -200,6 +204,7 @@ fn validate(
             let hits = seen.entry(visit.line).or_insert(0);
             *hits += 1;
             if expected.get(&(trace.path.as_str(), visit.line)) != Some(&visit.shapes.len())
+                || !relations::consistent(visit)
                 || !lines.contains(&visit.line)
                 || (visit.after != 0 && !lines.contains(&visit.after))
                 || *hits > MAX_VISITS + 1
@@ -323,6 +328,12 @@ fn contrast<'a>(site: &'a Watch, parent: &Reading, sample: &Reading) -> Option<C
             .collect::<Vec<_>>();
         predicates.extend(terms(name, &labels));
     }
+    let decisions = rows
+        .into_iter()
+        .filter(|(_, taken, _)| *taken == original)
+        .map(|(v, _, failed)| (v, original != failed))
+        .collect::<Vec<_>>();
+    relations::extend(&site.names, &decisions, &mut predicates);
     if predicates.is_empty() || predicates.len() > 16 {
         return None;
     }

@@ -226,12 +226,23 @@ must pass both, preserve the inactive job and pass again. Only the
 proposed diff is returned. The temporary override cannot be released.
 
 The observer records categories such as present, empty and negative
-for selected parameters, the next line and repeated visits. These new
-observations omit raw values. Ordinary test names and failure messages
+for selected parameters, the next line and repeated visits. If two or
+more inputs are built-in integers or floats, it also reports their
+relative order, including ties. This excludes booleans, NaN and
+subclasses. No raw parameter values are sent by this observation.
+Ordinary test names and failure messages
 can still contain data from the tests. Use trusted code and disposable
 inputs. Allow at least four trials, usually more if there are competing
 repairs. For pytest use `--repair-pytest` in place of `--repair-suite`.
 Keep record examples and transfer requests separate.
+
+For example, a branch may need `active and amount <= budget`.
+Exercise amounts above and below the budget with the same `active`
+setting. The editor can ask whether an equal amount belongs on the
+accepted side. It can also combine two Boolean parameters when
+neither alone explains the checks. Include cases that vary them
+independently. The condition search is limited to parameters outside
+the existing predicate, one header at a time.
 
 A passing control needs to take the same branch as the failure. If
 two factors fit, keep the existing cases and add a test where they
