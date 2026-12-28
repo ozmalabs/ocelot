@@ -16,6 +16,11 @@ impl Evidence {
             &[("option", option), ("destination", destination)],
         );
         self.link(self.request, "routes_option", route)?;
+        self.link(
+            route,
+            "policy_from",
+            *steps.first().ok_or("missing policy source")?,
+        )?;
         for name in starts {
             let entry = self.node("CodeOptionEntry", &[("function", name)]);
             self.link(route, "starts_at", entry)?;
@@ -24,6 +29,54 @@ impl Evidence {
             self.link(route, "requires_step", step)?;
         }
         Ok(())
+    }
+
+    pub fn validation_predicate(&mut self, name: &str, site: Node<'_>) -> Result<()> {
+        let proof = self.node(
+            "CodeValidationPredicate",
+            &[
+                ("name", name),
+                ("line", &(site.start_position().row + 1).to_string()),
+            ],
+        );
+        self.link(self.step, "checks_predicate", proof)
+    }
+
+    /// Only a validator established on the current pass over the source
+    /// can be treated as an earlier precondition in another module.
+    pub fn route_predicates(&mut self) -> Result<BTreeMap<String, NodeID>> {
+        let [route] = self.related(self.request, "routes_option")[..] else {
+            return Err("missing route".into());
+        };
+        let [source] = self.related(route, "policy_from")[..] else {
+            return Err("missing policy source".into());
+        };
+        let relation = if self.rechecking() {
+            "rechecks"
+        } else {
+            "reads"
+        };
+        let [read] = self.related(source, relation)[..] else {
+            return Err("verify the source before its callers".into());
+        };
+        let mut result = BTreeMap::new();
+        for proof in self.related(read, "checks_predicate") {
+            result.insert(self.route_value(proof, "name")?, proof);
+        }
+        Ok(result)
+    }
+
+    pub fn prior_validation(&mut self, proof: NodeID, site: Node<'_>) -> Result<()> {
+        let name = self.route_value(proof, "name")?;
+        let call = self.node(
+            "CodePriorValidation",
+            &[
+                ("name", &name),
+                ("line", &(site.start_position().row + 1).to_string()),
+            ],
+        );
+        self.link(self.step, "observed", call)?;
+        self.link(call, "uses_validation", proof)
     }
 
     pub fn option_use(

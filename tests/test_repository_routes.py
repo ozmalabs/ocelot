@@ -321,3 +321,42 @@ def test_replay_does_not_accept_diverging_calls(instruction, path, old, new):
     assert old in revised[target]
     revised[target] = revised[target].replace(old, new, 1)
     refuse(instruction, revised)
+
+
+def test_validation_order_follows_a_proven_import_and_stops_before_callbacks():
+    api = API + """
+def demand(ok, message):
+    if not ok:
+        raise ValueError(message)
+"""
+    prefix = """from .api import demand
+
+def _flag(active):
+    demand(type(active) is bool, 'flag')
+
+def maybe(store, callback, *, enabled=True):
+    demand(store is not None, 'store')
+    _flag(enabled)
+    demand(callback(), 'callback')
+    with store.batch() as writer:
+        return writer.put(b'x')
+"""
+    files = {**FILES, "demo/api.py": api, "demo/extra.py": prefix}
+    instruction = "Route ceiling from Store.batch via store to maybe"
+    answer = coding.discover("Apply a limit", files, instructions=instruction)
+    assert answer["status"] == "proposed", answer.get("reason")
+    edges = answer["native_graph"]["edges"]
+    assert sum(e["type"] == "uses_validation" for e in edges) == 4
+    changes = {r["path"]: r["updated"] for r in answer["revisions"]}
+    result = changes["demo/extra.py"]
+    check = "    store._validate_ceiling(ceiling)\n"
+    assert result.index("_flag(enabled)") < result.index(check) < result.index("demand(callback()")
+    later = result.replace(check, "").replace("    with store", check + "    with store")
+    refuse(instruction, {**files, **changes, "demo/extra.py": later})
+
+    # A function of the same name may have other effects.
+    files["demo/api.py"] = api.replace("if not ok:", "log(ok)\n    if not ok:")
+    reply = coding.discover("Apply a limit", files, instructions=instruction)
+    assert reply["status"] == "proposed"
+    updated = next(r["updated"] for r in reply["revisions"] if r["path"] == "demo/extra.py")
+    assert updated.index(check) < updated.index("demand(store")

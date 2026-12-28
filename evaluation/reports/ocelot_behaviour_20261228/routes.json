@@ -1,0 +1,329 @@
+{
+  "engine_sha256": "0d4c5638c6d07ccf78760a296d44e8749a457c683fb68f8424a5584c6b3e97c8",
+  "routes": {
+    "copy": {
+      "additional": {},
+      "checks": {
+        "all_passed": true,
+        "fixed": 2,
+        "outcomes_sha256": "34db148dc039702c062705dad98a07f4f2843daeb71b125c91d862464c24a828",
+        "preserved": 28,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 30
+      },
+      "controls": {
+        "allow_physical_copy": {
+          "all_passed": false,
+          "fixed": 1,
+          "outcomes_sha256": "b6ea2df2aaa2caa51cf83e03bc3eb3d7fed9b3abf21b6bed4f64f2dce91d57af",
+          "preserved": 28,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 1,
+          "unseen": 30
+        },
+        "no_copy_argument": {
+          "all_passed": false,
+          "fixed": 1,
+          "outcomes_sha256": "6f73a8f428df5c1a0c350cce81d9b4b493e668132c545732a6e4b62dcb3c9874",
+          "preserved": 28,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 1,
+          "unseen": 30
+        },
+        "no_initial_bound": {
+          "all_passed": false,
+          "fixed": 1,
+          "outcomes_sha256": "6f73a8f428df5c1a0c350cce81d9b4b493e668132c545732a6e4b62dcb3c9874",
+          "preserved": 28,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 1,
+          "unseen": 30
+        },
+        "no_initializer_argument": {
+          "all_passed": false,
+          "fixed": 1,
+          "outcomes_sha256": "6f73a8f428df5c1a0c350cce81d9b4b493e668132c545732a6e4b62dcb3c9874",
+          "preserved": 28,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 1,
+          "unseen": 30
+        },
+        "no_numeric_check": {
+          "all_passed": false,
+          "fixed": 1,
+          "outcomes_sha256": "b6ea2df2aaa2caa51cf83e03bc3eb3d7fed9b3abf21b6bed4f64f2dce91d57af",
+          "preserved": 28,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 1,
+          "unseen": 30
+        },
+        "unsupported_layout": {
+          "all_passed": false,
+          "fixed": 1,
+          "outcomes_sha256": "b6ea2df2aaa2caa51cf83e03bc3eb3d7fed9b3abf21b6bed4f64f2dce91d57af",
+          "preserved": 28,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 1,
+          "unseen": 30
+        }
+      },
+      "corpus_sha256": "6dd0d353a3d18789aa7d6a36cbbf602d8bb0c085815edc06d0048355fb57ad3f",
+      "files": 1053,
+      "framework": "unittest",
+      "id": "5e89dc8cc18aae0616a452b5be924db4c20c425d",
+      "omitted": [
+        "conformance/suites/python/test_ozmapack_snapshot_file_limit.py",
+        "spec/prose/ozmapack.md"
+      ],
+      "parent": "a00f40af00eb55a93dfb92cd8f20779edd0c5819",
+      "plan": {
+        "bytes": 194,
+        "corpus_sha256": "6dd0d353a3d18789aa7d6a36cbbf602d8bb0c085815edc06d0048355fb57ad3f",
+        "guidance_sha256": "e0e160171ae0fd18bf1014492ff4a4b92f69ab8fa81772408539279ca6e06563",
+        "modules": [
+          "python/ozma_sdk/ozmapack.py",
+          "python/ozma_sdk/ozmapack_disk.py"
+        ],
+        "patch_sha256": "9fce45a699b9ccd1262a57ad1e5a99255eb34aa9b5274162ad6b43ced2199bca",
+        "rechecked": 7,
+        "replayed": true
+      },
+      "python_root": "python",
+      "reference": {
+        "all_passed": true,
+        "fixed": 2,
+        "outcomes_sha256": "34db148dc039702c062705dad98a07f4f2843daeb71b125c91d862464c24a828",
+        "preserved": 28,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 30
+      },
+      "retained_verification": true,
+      "test_files": [
+        "test_ozmapack_layouts.py",
+        "test_ozmapack_snapshot_estimate.py",
+        "test_ozmapack_snapshot_file_limit.py",
+        "test_ozmapack_snapshot_readback.py",
+        "test_ozmapack_workspace_file_limit.py"
+      ],
+      "test_sha256": "23e49328a64f5b31e3a58f86ae166a2aa18b99b05f8becd9ea693e57a77e1417",
+      "ticket_alone": "needs_clarification",
+      "ticket_sha256": "927fac70651904f73e7cc0da7090b52037360fee5188108473a708676767ddce"
+    },
+    "edit": {
+      "additional": {
+        "no_append_check": {
+          "test_order.Order.test_check_before_inspection": false,
+          "test_order.Order.test_scope_first_with_two_invalid_arguments": true
+        },
+        "proposed": {
+          "test_order.Order.test_check_before_inspection": true,
+          "test_order.Order.test_scope_first_with_two_invalid_arguments": true
+        },
+        "published": {
+          "test_order.Order.test_check_before_inspection": true,
+          "test_order.Order.test_scope_first_with_two_invalid_arguments": true
+        },
+        "sha256": "dcf861bbe916c44f4eaa103186fd6e2dc7f6a6aa58c02054d8bd2efb2a22e69f"
+      },
+      "checks": {
+        "all_passed": true,
+        "fixed": 3,
+        "outcomes_sha256": "1024240717119fcc57d90637a7e9c34d58401ea08ce1d68fbcdfe6fdfcba933f",
+        "preserved": 24,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 27
+      },
+      "controls": {
+        "no_append_check": {
+          "all_passed": true,
+          "fixed": 3,
+          "outcomes_sha256": "1024240717119fcc57d90637a7e9c34d58401ea08ce1d68fbcdfe6fdfcba933f",
+          "preserved": 24,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 0,
+          "unseen": 27
+        },
+        "no_append_limit": {
+          "all_passed": false,
+          "fixed": 2,
+          "outcomes_sha256": "b09e19faa5475404fa1cfceb1f07a899e39eb33f956e7622a37b06006acd7019",
+          "preserved": 24,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 1,
+          "unseen": 27
+        },
+        "no_batch_check": {
+          "all_passed": false,
+          "fixed": 1,
+          "outcomes_sha256": "4b01cbd6529d934dcba406e23a37e9b151af5437425ac379a14008fd50b6757c",
+          "preserved": 24,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 2,
+          "unseen": 27
+        },
+        "no_batch_limit": {
+          "all_passed": false,
+          "fixed": 2,
+          "outcomes_sha256": "55c1a3bfa1bf4c64bd0b835569fb0af10ba33bc1bb888586d317bdb684ed593b",
+          "preserved": 24,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 1,
+          "unseen": 27
+        },
+        "no_grouped_argument": {
+          "all_passed": false,
+          "fixed": 2,
+          "outcomes_sha256": "b09e19faa5475404fa1cfceb1f07a899e39eb33f956e7622a37b06006acd7019",
+          "preserved": 24,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 1,
+          "unseen": 27
+        },
+        "no_simple_argument": {
+          "all_passed": false,
+          "fixed": 2,
+          "outcomes_sha256": "b09e19faa5475404fa1cfceb1f07a899e39eb33f956e7622a37b06006acd7019",
+          "preserved": 24,
+          "public_failures": 0,
+          "regressed": 0,
+          "rejected_on_replay": true,
+          "unresolved": 1,
+          "unseen": 27
+        }
+      },
+      "corpus_sha256": "e80613b0fe4b77b83645d820a559f7ecb2268d216dc40c4884dc2866f183cea0",
+      "files": 1053,
+      "framework": "unittest",
+      "id": "a00f40af00eb55a93dfb92cd8f20779edd0c5819",
+      "omitted": [
+        "conformance/suites/python/test_ozmapack_checked_append.py",
+        "conformance/suites/python/test_ozmapack_checked_batch.py",
+        "spec/prose/ozmapack.md"
+      ],
+      "parent": "d15b11c985f6ad29bb63baa42ba02c26d01b22b3",
+      "plan": {
+        "bytes": 122,
+        "corpus_sha256": "e80613b0fe4b77b83645d820a559f7ecb2268d216dc40c4884dc2866f183cea0",
+        "guidance_sha256": "5851cfa3afe619d3e7bb562202adf6e73467dfb45a5defbf9aef5cbc3bcf92b3",
+        "modules": [
+          "python/ozma_sdk/ozmapack.py",
+          "python/ozma_sdk/ozmapack_checked_batch.py",
+          "python/ozma_sdk/ozmapack_layout.py"
+        ],
+        "patch_sha256": "b26862132c91d203adaebf3abb36209919b69d439946c45f4434e4207b21ab0a",
+        "rechecked": 12,
+        "replayed": true
+      },
+      "python_root": "python",
+      "reference": {
+        "all_passed": true,
+        "fixed": 3,
+        "outcomes_sha256": "1024240717119fcc57d90637a7e9c34d58401ea08ce1d68fbcdfe6fdfcba933f",
+        "preserved": 24,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 27
+      },
+      "retained_verification": true,
+      "test_files": [
+        "test_ozmapack_checked_append.py",
+        "test_ozmapack_checked_batch.py",
+        "test_ozmapack_layouts.py",
+        "test_ozmapack_workspace_file_limit.py"
+      ],
+      "test_sha256": "6ce5e21c113f2dc38b28f64e2805e13c5fb8525ccd8253454d0277be55bcc6dc",
+      "ticket_alone": "needs_clarification",
+      "ticket_sha256": "0fe564dce9faa09ce3c0c31f58a04d607b27f766a199760b6580a1d695673f5e"
+    }
+  },
+  "schema": "ocelot.behaviour.extensions.v1",
+  "sequence": {
+    "base": "5a5bf6572bfb0e44406724ae80eb81815c79d296",
+    "changed": [
+      "python/ozma_sdk/ozmapack.py",
+      "python/ozma_sdk/ozmapack_checked_batch.py",
+      "python/ozma_sdk/ozmapack_disk.py",
+      "python/ozma_sdk/ozmapack_layout.py"
+    ],
+    "checks": {
+      "all_passed": true,
+      "fixed": 10,
+      "outcomes_sha256": "1efbe587830ec8a3e987ef73fe48b521f043f42b6fca94139af5258e88936678",
+      "preserved": 45,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 0,
+      "unseen": 55
+    },
+    "steps": [
+      {
+        "bytes": 290,
+        "corpus_sha256": "15bf327eb52ef2049bf099f68e40cb7c9401e2ba5f0fa94b5c851ab157a51540",
+        "guidance_sha256": "0883ce996206dc98c00084cdb4fc04f7c06da088f920ec4486893583279a2f19",
+        "modules": [
+          "python/ozma_sdk/ozmapack.py",
+          "python/ozma_sdk/ozmapack_disk.py"
+        ],
+        "patch_sha256": "917afd6ecaa39cd104dc431d67314e55c4a13e91b9e3bcd7a95a3358dd028ee1",
+        "rechecked": 0,
+        "replayed": true
+      },
+      {
+        "bytes": 122,
+        "corpus_sha256": "6cca88a2a0b2e795ec2098e872d867bcd011db6ca383226e302da912d601eacb",
+        "guidance_sha256": "5851cfa3afe619d3e7bb562202adf6e73467dfb45a5defbf9aef5cbc3bcf92b3",
+        "modules": [
+          "python/ozma_sdk/ozmapack.py",
+          "python/ozma_sdk/ozmapack_checked_batch.py",
+          "python/ozma_sdk/ozmapack_layout.py"
+        ],
+        "patch_sha256": "22a3fb6cbff9cd261afcae9956a643c54cb5ff454d105e5daa7c35ec7349cf8e",
+        "rechecked": 12,
+        "replayed": true
+      },
+      {
+        "bytes": 194,
+        "corpus_sha256": "a5693cbd9fed71767d8b38e128de1088c9ebe5f81ddec88ab9af46ad16052434",
+        "guidance_sha256": "e0e160171ae0fd18bf1014492ff4a4b92f69ab8fa81772408539279ca6e06563",
+        "modules": [
+          "python/ozma_sdk/ozmapack.py",
+          "python/ozma_sdk/ozmapack_disk.py"
+        ],
+        "patch_sha256": "b14544dccbc1f352fc259f2a368c89ccf695a7efd2ec91318d024d7f4cee80e9",
+        "rechecked": 7,
+        "replayed": true
+      }
+    ],
+    "suite_sha256": "c87f28db3d46990c33800925ed3ba57860cd5ac13fd92a020379ca846c030e4d",
+    "target": "5e89dc8cc18aae0616a452b5be924db4c20c425d"
+  }
+}

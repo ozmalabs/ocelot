@@ -214,8 +214,10 @@ def one_route(repo, key):
     if extra:
         for label in ("proposed", "published", "no_append_check"):
             seen = extra[label]
-            require(len(seen) == 2 and [v for k, v in seen.items() if k.endswith("test_check_before_inspection")]
-                    == [label != "no_append_check"], "missing check-order control")
+            require(seen == {
+                "test_order.Order.test_check_before_inspection": label != "no_append_check",
+                "test_order.Order.test_scope_first_with_two_invalid_arguments": True,
+            }, "changed priority of input checks or missing validation before inspection")
     changed = git(repo, "diff", "--name-only", meta["parent"], meta["id"]).splitlines()
     omitted = [path for path in changed if path not in changes]
     return dict(**meta, plan=receipt, checks=grade.outcome(parent, actual, []),

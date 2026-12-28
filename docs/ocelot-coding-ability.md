@@ -876,6 +876,44 @@ reviewed diff. The single-file `--apply` command cannot do that.
 See the [SDK exercise](ocelot-behavioural-repair.md#the-guided-sdk-change)
 for the checks and missing parts of the original commit.
 
+### Extend a checked keyword to other callers
+
+Use `Route` on an existing Python context manager with a keyword-only
+integer limit. These two examples operate on separate SDK snapshots.
+Preview the entire patch with `--explain`. Both commands leave the sibling
+checkout untouched.
+
+```bash
+python -m scripts.ocelot_code --root ../ozma-sdk --revision d15b11c9 \
+  --ticket 'Bound both append operations and checked batches' --explain \
+  --instruction 'Route max_file_bytes from Package.workspace via pack to checked_append checked_append_grouped_large checked_batch_relayout'
+
+python -m scripts.ocelot_code --root ../ozma-sdk --revision a00f40af \
+  --ticket 'Bound the aligned snapshot' --explain \
+  --instruction 'Route max_file_bytes from Package.workspace through snapshot to Volume.file using `{"exclude":["reflink","file limit does not support reflink"],"require":"file limit requires aligned snapshot"}`'
+```
+
+* `via` names the first positional parameter of one to twelve public
+  functions. Each must enter the context manager directly or pass that
+  parameter through an unambiguous private helper. The editor extracts
+  the existing checks into an instance method. It preserves simple
+  leading validations whose definitions it can follow and inserts the
+  new check before other work, including callbacks and early returns.
+  An unknown validation can therefore change which error appears first.
+* `through` names another method on the same class. Give the flag to
+  exclude, its error message and the message to use when neither an
+  explicit nor an inherited setting enables the export. The editor
+  follows a local import to the writer constructed under `closing`. It
+  reuses the writer's existing growth guard before the initial truncate.
+  This assumes the writer already checks subsequent growth.
+
+The source and callers must live in sibling modules. The receiver
+name is your assertion about its type. Review the relative imports,
+argument checks, error order and any assumptions about properties and
+dynamic dispatch. A missing leg of a generated route, a changed use or a
+cycle withholds the whole patch. Keep tests, prose and docstrings under
+separate review. See [the sequence and its controls](ocelot-behavioural-repair.md#guided-sdk-results).
+
 ### Summarize a loop on a frozen record
 
 If a caller needs a count and sum, look for a factory that selects a

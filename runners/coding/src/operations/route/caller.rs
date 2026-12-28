@@ -59,6 +59,80 @@ fn forwarded<'s, 'n>(
     Ok((name, call))
 }
 
+/// Preserve the priority of simple, already present validation errors.
+/// Do not move past an arbitrary call, an assignment or an early exit.
+fn preconditions(
+    s: &Source<'_>,
+    g: &mut Evidence,
+    module: &str,
+) -> Result<BTreeMap<String, NodeID>> {
+    let mut known = g.route_predicates()?;
+    known.retain(|name, _| {
+        member_import(s, name, module).is_ok_and(|i| i.parent() == Some(s.root()))
+    });
+    if known.is_empty() {
+        return Ok(known);
+    }
+    let mut helpers = BTreeMap::new();
+    for f in statements(s.root())
+        .into_iter()
+        .filter(|n| n.kind() == "function_definition")
+    {
+        if !s.get(f).starts_with("def _")
+            || !matches!(children(field(f,"parameters")?).as_slice(),[a] if a.kind()=="identifier")
+        {
+            continue;
+        }
+        let [single] = statements(field(f, "body")?)[..] else {
+            continue;
+        };
+        let Ok((name, condition)) = validation::checked_call(s, single) else {
+            continue;
+        };
+        if let Some(&proof) = known.get(name) {
+            if safe_test(s, condition) && signature::unique_name(s, f).is_ok() {
+                helpers.insert(s.get(field(f, "name")?).to_owned(), proof);
+            }
+        }
+    }
+    known.extend(helpers);
+    Ok(known)
+}
+
+fn safe_test(s: &Source<'_>, expr: Node<'_>) -> bool {
+    nodes(expr, "call").all(|call| {
+        field(call, "function").is_ok_and(|callee| {
+            let name = s.get(callee);
+            matches!(name, "type" | "len" | "getattr" | "all" | "any")
+                && !nodes(s.root(), "identifier").any(|v| s.get(v) == name && tail::declares(v))
+        })
+    }) && [
+        "lambda",
+        "await",
+        "yield",
+        "named_expression",
+        "interpolation",
+        "list_splat",
+        "dictionary_splat",
+    ]
+    .iter()
+    .all(|k| nodes(expr, k).next().is_none())
+}
+
+fn existing_check(
+    s: &Source<'_>,
+    stmt: Node<'_>,
+    known: &BTreeMap<String, NodeID>,
+) -> Option<NodeID> {
+    if stmt.kind() != "expression_statement" {
+        return None;
+    }
+    let call = stmt.named_child(0)?;
+    let name = s.get(field(call, "function").ok()?);
+    let proof = known.get(name)?;
+    safe_test(s, field(call, "arguments").ok()?).then_some(*proof)
+}
+
 pub(super) fn route(
     steps: &mut Steps<'_, '_>,
     module: &str,
@@ -77,6 +151,7 @@ pub(super) fn route(
     let goal = steps.goal;
     let key = &goal.option;
     let check = goal.helper();
+    let known = preconditions(s, steps.graph, module)?;
     let mut pending = entries.iter().cloned().collect::<BTreeSet<_>>();
     let mut changed = BTreeSet::new();
     while let Some(name) = pending.pop_first() {
@@ -109,7 +184,16 @@ pub(super) fn route(
                 return Err("expected an unaliased workspace directly in the caller body".into());
             }
             let statement = format!("{receiver}.{check}({key})");
-            let first = body(f)?[0];
+            let mut anchor = None;
+            for stmt in body(f)? {
+                if let Some(proof) = existing_check(s, stmt, &known) {
+                    steps.graph.prior_validation(proof, stmt)?;
+                } else {
+                    anchor = Some(stmt);
+                    break;
+                }
+            }
+            let first = anchor.ok_or("missing executable workspace call")?;
             if steps.installed {
                 if s.get(first) != statement {
                     return Err("the preflight check must precede callbacks and early exits".into());

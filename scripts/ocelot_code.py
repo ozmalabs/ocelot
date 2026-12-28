@@ -500,6 +500,10 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     {rule['function']} line {rule['line']}  {rule['action']} "
                           f"{rule['option']}  {rule['target']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodePriorValidation":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Keep {rule['name']} validation on line {rule['line']} ahead of the new check",
+                          file=sys.stderr)
                 elif nodes[observation]["type"] == "GuardRule":
                     rule = nodes[observation]["attrs"]
                     print(f"     Inferred {rule['name']} in the example  {rule['expression']}  "

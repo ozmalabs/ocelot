@@ -63,16 +63,13 @@ fn numeric(s: &Source<'_>, n: Node<'_>, key: &str, positive: bool) -> Result<()>
     Ok(())
 }
 
-fn checked_call<'s, 'n>(s: &Source<'s>, stmt: Node<'n>) -> Result<(&'s str, Node<'n>)> {
+pub(super) fn checked_call<'s, 'n>(s: &Source<'s>, stmt: Node<'n>) -> Result<(&'s str, Node<'n>)> {
     let call = stmt.named_child(0).ok_or("missing validation call")?;
     let name = field(call, "function")?;
     let [test, message] = children(field(call, "arguments")?)[..] else {
         return Err("expected a condition and a message".into());
     };
-    if stmt.kind() != "expression_statement"
-        || call.kind() != "call"
-        || name.kind() != "identifier"
-        || s.get(stmt).contains('\n')
+    if stmt.kind() != "expression_statement" || call.kind() != "call" || name.kind() != "identifier"
     {
         return Err("expected a plain validation call".into());
     }
@@ -82,6 +79,10 @@ fn checked_call<'s, 'n>(s: &Source<'s>, stmt: Node<'n>) -> Result<(&'s str, Node
 
 fn check_predicate(s: &Source<'_>, g: &mut Evidence, name: &str) -> Result<()> {
     let f = signature::function(s, g, name)?;
+    predicate(s, f)
+}
+
+fn predicate(s: &Source<'_>, f: Node<'_>) -> Result<()> {
     let params = field(f, "parameters")?;
     let [input, msg] = children(params)[..] else {
         return Err("expected two validation arguments".into());
@@ -164,7 +165,10 @@ fn inspect(
         let (helper, expr) = checked_call(s, bounds)?;
         numeric(s, expr, key, true)?;
         let (second, test) = checked_call(s, available)?;
-        if second != helper || s.get(test) != format!("{receiver} is not None") {
+        if second != helper
+            || s.get(test) != format!("{receiver} is not None")
+            || s.get(bounds).contains('\n')
+        {
             return Err("different availability check or writer".into());
         }
         check_predicate(s, graph, helper)?;
@@ -231,6 +235,17 @@ pub(super) fn source(steps: &mut Steps<'_, '_>, class: Node<'_>) -> Result<Guard
     };
     let gate = inspect(s, steps.graph, guard, key, receiver)?;
     if via {
+        for f in statements(s.root())
+            .into_iter()
+            .filter(|n| n.kind() == "function_definition")
+        {
+            if s.get(f).starts_with("def ") && predicate(s, f).is_ok() && unique_name(s, f).is_ok()
+            {
+                steps
+                    .graph
+                    .validation_predicate(s.get(field(f, "name")?), f)?;
+            }
+        }
         if !shared {
             count(s, s.root(), &helper, 0)?;
             let code = format!(
