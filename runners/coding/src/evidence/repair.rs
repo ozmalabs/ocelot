@@ -9,6 +9,7 @@ use crate::{
 use std::collections::{BTreeMap, BTreeSet};
 
 mod conditions;
+mod parts;
 mod questions;
 mod screening;
 
@@ -136,6 +137,15 @@ impl Evidence {
                 self.link(alternative, "extends_repair", prior)?;
             }
             match change.binding.as_deref() {
+                Some(Binding::Combined(parts)) => {
+                    self.joint_sites(
+                        goal,
+                        alternative,
+                        parts,
+                        parent.ok_or("missing measurements for combined repair")?,
+                    )?;
+                    continue;
+                }
                 Some(Binding::Condition(proof)) => {
                     self.bind_condition(goal, alternative, proof, &change.path, change.line)?;
                 }

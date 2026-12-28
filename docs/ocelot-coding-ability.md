@@ -161,6 +161,28 @@ function or method. A later clarification can supply that scope. If two
 edits both pass, `--explain` shows the replacement text for each. Supply
 a test on which they differ, including the original methods again.
 
+#### Combine repairs to separate failures
+
+With ordinary full-suite checks, give each suspected problem its
+own failing check and a passing check at the same line. For example,
+the [window exercise](../tests/test_repository_repair.py) tests
+both ends of an interval separately. One comparison rejects the
+start, the other rejects the end. Changing either fixes one failure.
+The editor can combine two to four local expression changes on
+different lines of one file. Each must fix exactly the failures
+that executed its line, with no regression. Together those sets
+must cover every failure once. The editor rechecks source structure,
+tests the whole patch and requires a fresh confirmation. Look for
+`combine_repairs` and its component lines in `--explain`.
+
+Overlapping failures, several edits needed to fix a single example,
+or failures across different modules need another approach. The
+combination search handles up to 32 failures and 16 candidate
+groups. It excludes screens, labelled examples, transferred patterns
+and [record repairs](#follow-a-sequence-of-failed-comparisons),
+which have separate evidence rules. Budget at least one trial per
+component and two for the final patch, plus any competitors.
+
 #### Diagnose a missing branch condition
 
 With trusted unittest or pytest files, `--repair-conditions` lets

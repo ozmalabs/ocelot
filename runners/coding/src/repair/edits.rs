@@ -761,3 +761,41 @@ pub(super) fn enumerate(
     local_edits.truncate(1024);
     out.extend(local_edits);
 }
+
+/// Check each expression in the context left by the others. Descending
+/// offsets keep every bound span in its original byte coordinates.
+pub(super) fn combined(
+    source: &Source<'_>,
+    change: &Change,
+    parts: &[(super::NodeID, Change)],
+) -> Result<Vec<crate::source::Edit>> {
+    use crate::source::Edit;
+    if !(2..=4).contains(&parts.len())
+        || parts
+            .windows(2)
+            .any(|w| w[0].1.line >= w[1].1.line || w[0].1.end > w[1].1.start)
+    {
+        return Err("combine distinct lines in one file".into());
+    }
+    let mut text = source.text.to_owned();
+    let mut result = Vec::new();
+    for (_, part) in parts.iter().rev() {
+        if part.path != change.path
+            || part.binding.is_some()
+            || text.get(part.start..part.end) != source.text.get(part.start..part.end)
+        {
+            return Err("incompatible repair components".into());
+        }
+        let make = || Edit {
+            range: part.start..part.end,
+            value: part.replacement.clone(),
+        };
+        let before = Source::snapshot(&change.path, &text)?;
+        let next = before.rewrite(vec![make()])?;
+        let after = Source::snapshot(&change.path, &next)?;
+        check_shape(&before, &after, part, None)?;
+        result.push(make());
+        text = next;
+    }
+    Ok(result)
+}

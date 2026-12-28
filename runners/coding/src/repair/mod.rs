@@ -139,6 +139,7 @@ pub struct Outcome {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
     Access(access::Access),
+    Combined(Vec<(NodeID, Change)>),
     Condition(conditions::Proof),
     RecordSteps(Vec<records::Step>),
     Summary(records::summary::Proof),
@@ -267,6 +268,7 @@ impl Context<'_> {
         let original = self.files[path.as_str()];
         let source = Source::snapshot(path, original)?;
         let edits = match change.binding.as_deref() {
+            Some(Binding::Combined(parts)) => edits::combined(&source, change, parts)?,
             Some(Binding::Access(proof)) => access::edits(&source, change, proof)?,
             Some(Binding::RecordSteps(steps)) => records::edits(
                 self.records.as_ref().ok_or("missing record examples")?,
@@ -284,7 +286,9 @@ impl Context<'_> {
         };
         let updated = source.rewrite(edits)?;
         let revised = Source::snapshot(path, &updated)?;
-        edits::check_shape(&source, &revised, change, self.records.as_ref())?;
+        if !matches!(change.binding.as_deref(), Some(Binding::Combined(_))) {
+            edits::check_shape(&source, &revised, change, self.records.as_ref())?;
+        }
         let patch = TextDiff::from_lines(original, &updated)
             .unified_diff()
             .header(&format!("a/{path}"), &format!("b/{path}"))
@@ -530,6 +534,14 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             };
             graph.repair_observation(candidate, phase, &reading, comparison.as_ref())?;
             if phase == "candidate"
+                && self.ctx.records.is_none()
+                && self.checks.examples.is_none()
+                && self.checks.transfer.is_none()
+                && !screen.active()
+            {
+                graph.combine_repairs(goal, candidate, &parent, &mut changes)?;
+            }
+            if phase == "candidate"
                 && self.ctx.records.is_some()
                 && graph.advances(goal, candidate)?
             {
@@ -572,7 +584,9 @@ fn release(
     graph.focus(step, &revision.after, true)?;
     graph.satisfy(step)?;
     graph.release(ctx.ticket, &patch, std::slice::from_ref(&revision))?;
-    memory::record(ctx, change, &revision, &patch, graph)?;
+    if !matches!(change.binding.as_deref(), Some(Binding::Combined(_))) {
+        memory::record(ctx, change, &revision, &patch, graph)?;
+    }
     Ok((patch, revision))
 }
 

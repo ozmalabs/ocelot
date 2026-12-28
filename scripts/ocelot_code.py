@@ -415,7 +415,11 @@ def _explain_repair(nodes, edges, goal):
         print(f"    {change['path']}:{change['line']}  {change['operation']}  "
               f"{evidence['phase']} {evidence['status']}  "
               f"({evidence['passed']} passed, {evidence['failed']} failed)", file=sys.stderr)
-        if (evidence["phase"] == "candidate" and evidence["status"] == "improved"
+        if change["operation"] == "combine_repairs":
+            for component in edges[owners[receipt], "combines"]:
+                part = nodes[component]["attrs"]
+                print(f"      Line {part['line']}  {part['operation']}  {part['replacement']!r}", file=sys.stderr)
+        elif (evidence["phase"] == "candidate" and evidence["status"] == "improved"
                 and change["operation"] not in {"linked_record_fields", "summarize_record"}):
             # Two candidates can pass on the same line. Give the reviewer
             # enough information to supply a distinguishing example.

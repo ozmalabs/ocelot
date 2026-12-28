@@ -661,3 +661,58 @@ class Feed(unittest.TestCase):
         second = coding.repair(ticket, revised, checks=checks)
     assert second["reason"] == "no failing public check on this snapshot"
     assert not second["patch"] and not second["trials"]
+
+
+@native
+@guest
+def test_combine_two_covered_endpoints_and_recheck_the_whole(tmp_path, capsys):
+    from domains.repository_checks import suite_checks, verify_proposal
+    from substrate.world_adapter import WorldAdapter
+
+    source = ("def open_from(now, start):\n    return now > start\n\n\n"
+              "def open_until(now, end):\n    return now < end\n")
+    sources = {"window.py": source}
+    suite = tmp_path / "test_window.py"
+    suite.write_text("""from unittest import TestCase
+from window import open_from, open_until
+
+
+class Endpoints(TestCase):
+    def test_early(self):
+        self.assertFalse(open_from(1, 2))
+        self.assertTrue(open_from(3, 2))
+
+    def test_late(self):
+        self.assertTrue(open_until(1, 2))
+        self.assertFalse(open_until(3, 2))
+
+    def test_first(self):
+        self.assertTrue(open_from(8, 8))
+
+    def test_last(self):
+        self.assertTrue(open_until(9, 9))
+""")
+    saved = tmp_path / "agent"
+    with closing(WorldAdapter(seeds=())) as world, suite_checks(sources, [suite]) as checks:
+        ticket = "Include both endpoints of the window"
+        first = world.repair_code_change(ticket, sources, checks=checks, budget=3)
+        assert first["status"] == "needs_clarification" and not first["patch"]
+        result = world.clarify_code_repair(first["request_id"], sources, checks=checks, budget=4)
+        assert result["status"] == "proposed", result.get("reason")
+        assert result["trials"] == 4
+        assert result["revisions"][0]["updated"] == source.replace(" > ", " >= ").replace(" < ", " <= ")
+        world.save(saved)
+    cli.explain(result["native_graph"])
+    trace = capsys.readouterr().err
+    assert trace.count("candidate incomplete") == 2
+    assert "combine_repairs  confirmation improved" in trace
+    assert "Line 2  operator  '>='" in trace and "Line 6  operator  '<='" in trace
+    suite.write_text(suite.read_text() + """
+    def test_same_window(self):
+        for n in range(-3, 4):
+            self.assertIs(open_from(n, 0) and open_until(n, 0), n == 0)
+""")
+    with closing(WorldAdapter.load(saved)) as world:
+        checked = verify_proposal(world, result["request_id"], result, sources, suite_files=[suite])
+        assert checked["status"] == "improved" and len(checked["observations"]["candidate"]["passed"]) == 5
+        assert not any(n["type"] == "CodeRepairPattern" for n in result["native_graph"]["nodes"])
