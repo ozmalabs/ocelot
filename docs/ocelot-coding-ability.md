@@ -187,6 +187,26 @@ a buffer read, the editor may place it under `finally`. Check how
 cleanup behaves if the write or flush raises. Run compatibility and
 error-path tests. Without tests these commands give unmeasured previews.
 
+#### Follow an argument rejected before entry
+
+Python checks the arguments before running a function. A failing call
+might therefore have no line coverage inside it. Give `--repair` the new
+caller and a working example with the old interface. Each failure must
+report the same unexpected keyword and function. Name them both in an
+affirmative ticket. For example, `Allow wrap to forward limit.` works
+when `wrap(rows)` calls `take(rows)` and `take` declares `limit=3`.
+The editor can borrow that default for a new keyword-only parameter,
+then supply `limit=limit` at the call. It declines ambiguous calls,
+dynamic defaults and conflicting names.
+
+Other [examples](../tests/test_repository_keywords.py) toggle equality
+in an ordering test, keep a discarded delimiter as its own group or
+make a collection constructor configurable. Review the treatment of
+ties, empty groups and factory evaluation. These are specific
+interpretations of new arguments. Only checks can distinguish them
+from other plausible meanings. `--explain` identifies the rejected call,
+the source of the default and how the option is used.
+
 #### Combine repairs to separate failures
 
 With ordinary full-suite checks, give each suspected problem its

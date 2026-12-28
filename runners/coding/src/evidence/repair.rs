@@ -96,8 +96,12 @@ impl Evidence {
             }
             let diagnosis = matches!(changes, [change] if matches!(change.binding.as_deref(),
                 Some(Binding::MeasuredRows(proof)) if proof.supported_by(parent)));
+            let rejected = matches!(changes,[change] if matches!(change.binding.as_deref(),
+                Some(Binding::Api(proof)) if proof.rejected_call(parent)));
             for ((path, line), (fail, pass, frames)) in coverage {
-                let (kind, relation) = if fail + frames > 0 {
+                let (kind, relation) = if rejected {
+                    ("CodeCallSite", "rejects_keyword")
+                } else if fail + frames > 0 {
                     ("CodeRepairSite", "reaches")
                 } else if diagnosis {
                     ("CodeDiagnosticSite", "reports_widths")
@@ -115,6 +119,11 @@ impl Evidence {
                     ],
                 );
                 self.link(baseline, relation, site)?;
+                if rejected {
+                    for check in self.related(baseline, "reproduces") {
+                        self.link(site, "reported_by", check)?;
+                    }
+                }
                 sites.insert((path, line), site);
             }
         }

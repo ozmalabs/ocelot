@@ -320,6 +320,11 @@ def _explain_repair(nodes, edges, goal):
         print(f"    Parent had {facts['passed']} passing and {facts['failed']} failing checks", file=sys.stderr)
         for check in edges[receipt, "reproduces"]:
             print(f"      Failed  {nodes[check]['attrs']['name']}", file=sys.stderr)
+        for site in edges[receipt, "rejects_keyword"]:
+            location = nodes[site]["attrs"]
+            count = len(edges[site, "reported_by"])
+            print(f"    Matched a rejected argument to {location['path']} line {location['line']} "
+                  f"from {count} failing {'check' if count == 1 else 'checks'}.", file=sys.stderr)
     for receipt in edges[goal, "condition_trial"]:
         facts = nodes[receipt]["attrs"]
         if nodes[receipt]["type"] == "CodeConditionSample":
@@ -427,7 +432,7 @@ def _explain_repair(nodes, edges, goal):
                 print(f"      Line {part['line']}  {part['operation']}  {part['replacement']!r}", file=sys.stderr)
         elif (evidence["phase"] == "candidate" and evidence["status"] == "improved"
                 and change["operation"] not in {"linked_record_fields", "summarize_record",
-                                                "exception_policy", "return_field"}):
+                                                "exception_policy", "return_field", "accept_keyword"}):
             # Two candidates can pass on the same line. Give the reviewer
             # enough information to supply a distinguishing example.
             print(f"      Replacement  {change['replacement']!r}", file=sys.stderr)

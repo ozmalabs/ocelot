@@ -1,4 +1,4 @@
-//! Resolve an additive Python API request into related insertion sites.
+//! Resolve an additive Python API request into related edit sites.
 //! The caller names a public member and its owner. Every other binding
 //! must be visible in the original source. No ticket expression is run.
 use super::{Binding, Change, Context};
@@ -9,12 +9,14 @@ use crate::{
 use tree_sitter::Node;
 
 mod exceptions;
+mod keyword;
 mod result;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Effect {
     Handle(bool),
     Field,
+    Keyword,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -131,10 +133,21 @@ struct Build<'s> {
     src: &'s Source<'s>,
     proof: Proof,
     nl: &'static str,
-    insertions: Vec<Edit>,
+    edits: Vec<Edit>,
 }
 
 impl Build<'_> {
+    fn replace(&mut self, anchor: Node<'_>, role: &'static str, value: String) -> Result<()> {
+        self.src.check_reachable(anchor)?;
+        self.proof
+            .uses
+            .push((role, anchor.start_position().row + 1));
+        self.edits.push(Edit {
+            range: anchor.byte_range(),
+            value,
+        });
+        Ok(())
+    }
     fn insert(
         &mut self,
         anchor: Node<'_>,
@@ -146,7 +159,7 @@ impl Build<'_> {
         self.proof
             .uses
             .push((role, anchor.start_position().row + 1));
-        self.insertions.push(Edit::insert(at, code));
+        self.edits.push(Edit::insert(at, code));
         Ok(())
     }
 
@@ -195,7 +208,7 @@ impl Proof {
                         .is_some_and(|id| s.get(id).eq_ignore_ascii_case(&self.owner))
                 })
                 .collect(),
-            Effect::Handle(_) => {
+            Effect::Handle(_) | Effect::Keyword => {
                 let (owner, member) = self
                     .owner
                     .rsplit_once('.')
@@ -221,12 +234,13 @@ impl Proof {
                 uses: vec![],
                 ..self.clone()
             },
-            insertions: vec![],
+            edits: vec![],
         };
         let target = one(self.targets(s).into_iter(), &self.owner)?;
         let site = match self.effect {
             Effect::Field => result::forward(&mut plan, target)?,
             Effect::Handle(capture) => exceptions::policy(&mut plan, target, capture)?,
+            Effect::Keyword => keyword::extend(&mut plan, target)?,
         };
         Ok((plan, site))
     }
@@ -246,7 +260,14 @@ pub(super) fn diagnosed(
     ctx: &Context<'_>,
     paths: &[&str],
     reading: &super::Reading,
-) -> Option<Change> {
+) -> Result<Option<Change>> {
+    if let Some(proof) = keyword::diagnosed(ctx.ticket, reading) {
+        return resolve(ctx, paths, proof).map(Some);
+    }
+    Ok(missing_field(ctx, paths, reading))
+}
+
+fn missing_field(ctx: &Context<'_>, paths: &[&str], reading: &super::Reading) -> Option<Change> {
     let (owner, field) = super::records::summary::missing(reading)?;
     let words = ctx
         .ticket
@@ -312,6 +333,7 @@ fn resolve(ctx: &Context<'_>, paths: &[&str], goal: Proof) -> Result<Change> {
             operation: match goal.effect {
                 Effect::Field => "return_field",
                 Effect::Handle(_) => "exception_policy",
+                Effect::Keyword => "accept_keyword",
             },
             priority: 0,
             path: path.into(),
@@ -336,7 +358,7 @@ pub(super) fn materialize(s: &Source<'_>, change: &Change, proof: &Proof) -> Res
     {
         return Err("API bindings changed during the repair".into());
     }
-    let text = s.rewrite(plan.insertions)?;
+    let text = s.rewrite(plan.edits)?;
     let after = Source::snapshot(&change.path, &text)?;
     let target = one(proof.targets(&after).into_iter(), &proof.owner)?;
     let names = nodes(target, "identifier")
@@ -345,6 +367,13 @@ pub(super) fn materialize(s: &Source<'_>, change: &Change, proof: &Proof) -> Res
     let expected = match proof.effect {
         Effect::Field => 3,
         Effect::Handle(_) => 2,
+        Effect::Keyword => {
+            if proof.uses.iter().any(|(role, _)| *role == "pass keyword") {
+                3
+            } else {
+                2
+            }
+        }
     };
     if names != expected {
         return Err("introduced parameter or use has a different binding".into());
