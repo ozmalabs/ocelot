@@ -346,3 +346,84 @@ def test_join_a_quoted_affix_to_an_existing_branch(tmp_path, source, ticket, con
     result = evaluate(tmp_path, source, ticket, control, target)
     assert result["status"] == "proposed", result.get("reason")
     assert any(n["attrs"].get("rule") == rule for n in result["native_graph"]["nodes"])
+
+
+ERASE = """def unpack(slots):
+    return list(slots)
+
+
+def remove(records: list[str], slots: list[int]):
+    positions = unpack(slots)
+    for i in sorted(positions, reverse=True):
+        try:
+            del records[i]
+        except IndexError:
+            pass
+    return records
+"""
+
+
+def test_only_remove_requested_positions_once(tmp_path):
+    checks = """assert remove(list('abcd'), [1, 3, 88]) == ['a', 'c']
+assert unpack([0, 0, 1]) == [0, 0, 1]"""
+    change = evaluate(tmp_path, ERASE, "Delete repeated positions only once", checks,
+                      "assert remove(list('abcd'), [1, 1]) == list('acd')")
+    assert change["status"] == "proposed", change.get("reason")
+    assert "sorted(set(positions)" in change["patch"] and "return set(" not in change["patch"]
+    updated = change["revisions"][0]["updated"]
+    checked = evaluate(tmp_path, updated, "Resolve negative positions before removal", checks,
+                       """assert remove(list('abcd'), [-7, -1, -3, 1]) == ['a', 'c']
+assert remove(list('abcd'), [3, -1]) == ['a', 'b', 'c']
+assert remove([], [-1, 1]) == []""")
+    assert checked["status"] == "proposed", checked.get("reason")
+    assert any(n["attrs"].get("rule") == "original_removal_positions"
+               for n in checked["native_graph"]["nodes"])
+
+
+SEARCH = """def find(names, target):
+    pos = len(names) - 1
+    while pos:
+        if names[pos] == target:
+            return pos
+        pos -= 1
+    return -1
+"""
+SLICE = """def select(values, at, stop=None):
+    if stop is None:
+        stop = at + 1 if at >= 0 else len(values) + at + 1
+    return values[at:stop]
+"""
+SCORE = """def order(left, right):
+    return (left > right) - (left < right)
+"""
+AVERAGE = """def average(scores):
+    return sum(scores) / len(scores)
+"""
+CLEAN = """def digit(symbol):
+    return ' ' if symbol.upper() == symbol.lower() else symbol
+"""
+
+
+@pytest.mark.parametrize("source,ticket,control,target,rule", [
+    (SEARCH, "Include index zero when searching backwards", "assert find('abcb', 'b') == 3",
+     "assert find('abc', 'a') == 0\nassert find('abc', 'z') == -1", "bounded_backward_search"),
+    (SLICE, "Return an empty slice before the first item",
+     "assert select('ABC', -1) == 'C'\nassert select('ABC', 0, -1) == 'AB'",
+     "assert select('ABC', -5) == ''", "clamp_computed_stop"),
+    (SCORE, "Normalize comparisons in a comparator", "assert order(1, 1) == 0",
+     """class Result:
+    def __lt__(self, other):
+        return ['earlier']
+    def __gt__(self, other):
+        return []
+assert order(Result(), None) == -1""", "subtract_logical_results"),
+    (AVERAGE, "Return NaN for the average of empty sequences", "assert average([2, 4]) == 3",
+     "from math import isnan\nassert isnan(average([]))", "empty_mean_is_nan"),
+    (CLEAN, "Keep alphanumeric symbols when stripping punctuation",
+     "assert digit('@') == ' '\nassert digit('a') == 'a'",
+     "assert digit('8') == '8'\nassert digit('語') == '語'", "keep_alphanumeric"),
+])
+def test_repair_by_observed_boundary(tmp_path, source, ticket, control, target, rule):
+    answer = evaluate(tmp_path, source, ticket, control, target, budget=7)
+    assert answer["status"] == "proposed", answer.get("reason")
+    assert any(n["attrs"].get("rule") == rule for n in answer["native_graph"]["nodes"])

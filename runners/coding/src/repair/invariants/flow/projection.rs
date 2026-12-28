@@ -246,3 +246,144 @@ pub(super) fn message(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
     }
     None
 }
+
+/// A three-way comparison formed by subtracting two opposite predicates
+/// assumes each result is already a boolean. A user comparison may instead
+/// return another kind of truth-tested value.
+pub(super) fn comparison(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
+    let expr = stmt.named_child(0)?;
+    let f = enclosing(stmt, "function_definition")?;
+    if expr.kind() != "binary_operator"
+        || !s.is(expr, "operator", "-")
+        || !plain_scope(s, f)
+        || !stable(s, s.root(), "bool")
+        || nodes(s.root(), "wildcard_import").next().is_some()
+    {
+        return None;
+    }
+    let left = expr.child_by_field_name("left")?;
+    let right = expr.child_by_field_name("right")?;
+    let first = crate::source::ungroup(left);
+    let last = crate::source::ungroup(right);
+    let a = first.child(0)?;
+    let b = first.child(2)?;
+    if a.kind() != "identifier"
+        || b.kind() != "identifier"
+        || s.get(a) == s.get(b)
+        || first.kind() != "comparison_operator"
+        || last.kind() != "comparison_operator"
+        || first.child_count() != 3
+        || last.child_count() != 3
+        || s.get(a) != s.get(last.child(0)?)
+        || s.get(b) != s.get(last.child(2)?)
+        || !matches!(
+            (s.get(first.child(1)?), s.get(last.child(1)?)),
+            (">", "<") | ("<", ">")
+        )
+        || nodes(expr, "comment").next().is_some()
+    {
+        return None;
+    }
+    let source = argument(s, f, s.get(a))?;
+    let other = argument(s, f, s.get(b))?;
+    Some(Rewrite {
+        rule: "subtract_logical_results",
+        value: format!("{} and {}", s.get(a), s.get(b)),
+        line: line(stmt),
+        supports: vec![
+            ("first operand", line(source)),
+            ("second operand", line(other)),
+        ],
+        edits: vec![
+            Edit::replace(left, format!("bool({})", s.get(first))),
+            Edit::replace(right, format!("bool({})", s.get(last))),
+        ],
+    })
+}
+
+/// Being unaffected by casing is different from being a separator.
+pub(super) fn alphanumeric(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
+    let expr = stmt.named_child(0)?;
+    let [blank, test, item] = children(expr)[..] else {
+        return None;
+    };
+    let name = s.get(item);
+    let f = enclosing(stmt, "function_definition")?;
+    if expr.kind() != "conditional_expression"
+        || item.kind() != "identifier"
+        || test.kind() != "comparison_operator"
+        || !matches!(s.get(blank), "' '" | "\" \"")
+        || s.get(test) != format!("{name}.upper() == {name}.lower()")
+        || !plain_scope(s, f)
+    {
+        return None;
+    }
+    let saved = argument(s, f, name).or_else(|| {
+        let (var, call) = plain_assignment(stmt.prev_named_sibling()?)?;
+        let method = call.child_by_field_name("function")?;
+        (s.is(method, "attribute", "group") && s.get(var) == name && s.get(one_arg(call)?) == "0")
+            .then_some(var)
+    })?;
+    Some(Rewrite {
+        rule: "keep_alphanumeric",
+        value: name.into(),
+        line: line(stmt),
+        supports: vec![("input symbol", line(saved)), ("casing test", line(test))],
+        edits: vec![Edit::replace(
+            expr,
+            format!("{name} if {name}.isalnum() else {}", s.get(blank)),
+        )],
+    })
+}
+
+/// The caller must explicitly request NaN for an empty mean. The shape
+/// establishes that the divisor counts the very input being aggregated.
+pub(super) fn empty_mean(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
+    let expr = stmt.named_child(0)?;
+    let f = enclosing(stmt, "function_definition")?;
+    if expr.kind() != "binary_operator"
+        || !s.is(expr, "operator", "/")
+        || stmt.parent() != f.child_by_field_name("body")
+        || !plain_scope(s, f)
+        || nodes(f, "identifier").any(|v| s.get(v) == "length")
+        || !edits::builtin_at(s, "len", stmt)
+        || !stable(s, s.root(), "float")
+    {
+        return None;
+    }
+    let sum = expr.child_by_field_name("left")?;
+    let divisor = expr.child_by_field_name("right")?;
+    let arg = one_arg(divisor)?;
+    let agg = sum.child_by_field_name("function")?;
+    let inputs = children(sum.child_by_field_name("arguments")?);
+    if arg.kind() != "identifier"
+        || !s.is(divisor, "function", "len")
+        || sum.kind() != "call"
+        || agg.kind() != "identifier"
+        || !s.get(agg).split('_').any(|term| term == "sum")
+        || inputs.iter().any(|v| v.kind() != "identifier")
+        || s.get(*inputs.first()?) != s.get(arg)
+    {
+        return None;
+    }
+    simple(s, stmt)?;
+    let source = argument(s, f, s.get(arg))?;
+    let indent = s.indent(stmt).ok()?;
+    let extra = unit(s, stmt)?;
+    let nl = newline(s);
+    let count = s.get(divisor);
+    let guard = format!("length = {count}{nl}{indent}if not length:{nl}{indent}{extra}return float(\"nan\"){nl}{indent}");
+    Some(Rewrite {
+        rule: "empty_mean_is_nan",
+        value: s.get(arg).into(),
+        line: line(stmt),
+        supports: vec![
+            ("input collection", line(source)),
+            ("counted input", line(divisor)),
+        ],
+        edits: vec![
+            Edit::insert(stmt.start_byte(), guard),
+            Edit::replace(divisor, "length"),
+        ],
+    })
+}

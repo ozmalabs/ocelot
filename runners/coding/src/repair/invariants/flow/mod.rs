@@ -9,6 +9,7 @@ pub(super) mod affix;
 mod generator;
 mod index;
 mod paired;
+mod positions;
 mod projection;
 mod state;
 
@@ -43,6 +44,10 @@ fn unit<'s>(s: &Source<'s>, parent: Node<'_>) -> Option<&'s str> {
 }
 
 fn plain_scope(s: &Source<'_>, f: Node<'_>) -> bool {
+    scope(s, f, None)
+}
+
+fn scope(s: &Source<'_>, f: Node<'_>, removal: Option<Node<'_>>) -> bool {
     f.end_byte() - f.start_byte() <= 16384
         && s.get(f).starts_with("def ")
         && [
@@ -56,7 +61,7 @@ fn plain_scope(s: &Source<'_>, f: Node<'_>) -> bool {
             "match_statement",
         ]
         .iter()
-        .all(|k| nodes(f, k).all(|n| n == f))
+        .all(|k| nodes(f, k).all(|n| n == f || Some(n) == removal))
         && !nodes(f, "call").any(|n| {
             n.child_by_field_name("function")
                 .is_some_and(|v| matches!(s.get(v), "exec" | "eval" | "locals" | "vars" | "dir"))
@@ -81,6 +86,17 @@ fn argument<'n>(s: &Source<'_>, f: Node<'n>, name: &str) -> Option<Node<'n>> {
 }
 
 pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
+    if stmt.kind() == "for_statement" {
+        return positions::removal(s, stmt);
+    }
+    if stmt.kind() == "while_statement" {
+        return positions::backward(s, stmt);
+    }
+    if stmt.kind() == "return_statement" {
+        return projection::comparison(s, stmt)
+            .or_else(|| projection::alphanumeric(s, stmt))
+            .or_else(|| projection::empty_mean(s, stmt));
+    }
     if stmt.kind() == "raise_statement" {
         return projection::message(s, stmt).or_else(|| index::insertion(s, stmt));
     }
@@ -95,6 +111,9 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
         "yield" => generator::remainder(s, stmt).or_else(|| projection::unwrapped(s, stmt)),
         "assignment" => {
             let (_, value) = plain_assignment(stmt)?;
+            if value.kind() == "conditional_expression" {
+                return positions::slice_stop(s, stmt);
+            }
             if value.kind() != "call" {
                 return None;
             }
@@ -104,6 +123,43 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
                 .or_else(|| projection::flatten(s, stmt))
         }
         _ => None,
+    }
+}
+
+/// A test name or a diagnostic might mention a result while rejecting it.
+/// Bind a new return convention to an affirmative request instead.
+pub(super) fn authorized(rule: &str, ticket: &str) -> bool {
+    if !matches!(rule, "keep_alphanumeric" | "empty_mean_is_nan") {
+        return true;
+    }
+    let heading = ticket
+        .lines()
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let words: Vec<_> = heading
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    if words.iter().any(|w| {
+        matches!(
+            *w,
+            "not" | "never" | "avoid" | "without" | "instead" | "except" | "stop" | "drop"
+        )
+    }) {
+        return false;
+    }
+    if rule == "keep_alphanumeric" {
+        words.contains(&"alphanumeric")
+            && words
+                .iter()
+                .any(|w| matches!(*w, "keep" | "preserve" | "retain" | "allow"))
+    } else {
+        words.contains(&"empty")
+            && (words.contains(&"mean") || words.contains(&"average"))
+            && words
+                .windows(2)
+                .any(|p| matches!(p, ["return" | "returns" | "yield" | "use", "nan"]))
     }
 }
 
@@ -123,6 +179,54 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "bounded_backward_search" => {
+                    assertion
+                        && seen("step toward zero")
+                        && ["index", "zero", "first", "position"]
+                            .iter()
+                            .any(|w| words.mentions(w))
+                }
+                "clamp_computed_stop" => {
+                    assertion
+                        && seen("return slice")
+                        && ["slice", "slices", "slicing"]
+                            .iter()
+                            .any(|w| words.mentions(w))
+                }
+                "subtract_logical_results" => {
+                    t.frames.last() == Some(&rule.line)
+                        && msg.starts_with("TypeError: unsupported operand type(s) for -:")
+                        && [
+                            "comparison",
+                            "comparisons",
+                            "compare",
+                            "sorting",
+                            "comparator",
+                        ]
+                        .iter()
+                        .any(|w| words.mentions(w))
+                }
+                "keep_alphanumeric" => assertion && words.mentions("alphanumeric"),
+                "empty_mean_is_nan" => {
+                    t.frames.last() == Some(&rule.line)
+                        && msg.starts_with("ZeroDivisionError:")
+                        && words.mentions("nan")
+                        && words.mentions("empty")
+                }
+                "distinct_removal_positions" | "original_removal_positions" => {
+                    assertion
+                        && seen("remove at index")
+                        && ["index", "indices", "indexes", "positions"]
+                            .iter()
+                            .any(|word| words.mentions(word))
+                        && if rule.rule == "distinct_removal_positions" {
+                            ["duplicate", "duplicates", "repeated", "unique", "once"]
+                                .iter()
+                                .any(|word| words.mentions(word))
+                        } else {
+                            words.mentions("negative") && seen("position inputs")
+                        }
+                }
                 "extend_affix_case" | "preserve_affix" => assertion && seen("checked affix"),
                 "insert_at_beginning" => {
                     msg.starts_with("IndexError:")
@@ -234,6 +338,8 @@ pub(super) fn enumerate(
                 matches!(
                     n.kind(),
                     "expression_statement"
+                        | "for_statement"
+                        | "while_statement"
                         | "if_statement"
                         | "raise_statement"
                         | "return_statement"
@@ -249,7 +355,7 @@ pub(super) fn enumerate(
         else {
             continue;
         };
-        if supported(&rule, path, reading, words) {
+        if authorized(rule.rule, ticket) && supported(&rule, path, reading, words) {
             if let Some(change) = offer(s, stmt, rule, path, site.priority + 185) {
                 out.push(change);
             }

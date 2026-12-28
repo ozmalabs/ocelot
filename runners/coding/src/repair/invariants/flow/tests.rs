@@ -2,12 +2,19 @@ use super::*;
 
 fn proposals(text: &str) -> Vec<String> {
     let src = Source::snapshot("subject.py", text).unwrap();
-    ["expression_statement", "if_statement", "raise_statement"]
-        .into_iter()
-        .flat_map(|k| nodes(src.root(), k))
-        .filter_map(|stmt| derive(&src, stmt))
-        .map(|rule| src.rewrite(rule.edits).unwrap())
-        .collect()
+    [
+        "expression_statement",
+        "if_statement",
+        "raise_statement",
+        "for_statement",
+        "while_statement",
+        "return_statement",
+    ]
+    .into_iter()
+    .flat_map(|k| nodes(src.root(), k))
+    .filter_map(|stmt| derive(&src, stmt))
+    .map(|rule| src.rewrite(rule.edits).unwrap())
+    .collect()
 }
 
 const ADVANCE: &str =
@@ -263,6 +270,85 @@ fn unsplit_materialization_requires_a_group_of_the_same_input() {
         code.replace("in stream", "in other"),
         code.replace("append(item)", "append(convert(item))"),
         format!("list = set\n{code}"),
+    ] {
+        assert!(proposals(&bad).is_empty(), "{bad}");
+    }
+}
+
+#[test]
+fn only_removing_by_original_descending_positions_justifies_deduplication() {
+    let code =
+        "def erase(seq, keys):\n    for pos in sorted(keys, reverse=True):\n        del seq[pos]\n";
+    assert_eq!(
+        proposals(code),
+        [code.replace("sorted(keys,", "sorted(set(keys),")]
+    );
+    for bad in [
+        code.replace("True", "False"),
+        code.replace("pos]", "pos + 1]"),
+        code.replace("del seq[pos]", "use(seq[pos])"),
+        code.replace("del seq[pos]", "log(pos)\n        del seq[pos]"),
+        code.replace("sorted(keys,", "sorted(keys, key=by_row,"),
+        format!("set = ordered\n{code}"),
+        code.replace("in sorted(keys, reverse=True)", "in keys"),
+        code.replace("del seq[pos]", "del seq[pos], seq[0]"),
+    ] {
+        assert!(proposals(&bad).is_empty(), "{bad}");
+    }
+}
+
+#[test]
+fn a_backwards_search_needs_a_decrease_and_zero_based_access() {
+    let code="def locate(xs, value):\n    i = len(xs) - 1\n    while i:\n        if xs[i] == value:\n            return i\n        i -= 1\n    return -1\n";
+    assert_eq!(proposals(code).len(), 1);
+    for bad in [
+        code.replace("-= 1", "+= 1"),
+        code.replace("xs[i]", "xs[i - 1]"),
+        code.replace("return i", "return value"),
+        code.replace("return -1", "return 0"),
+        code.replace("len(xs) - 1", "len(xs)"),
+        code.replace("i -= 1", "i -= step"),
+    ] {
+        assert!(proposals(&bad).is_empty(), "{bad}");
+    }
+}
+
+#[test]
+fn count_the_argument_being_aggregated_and_read_the_policy_from_the_ticket() {
+    let code = "def avg(values):\n    return sum(values) / len(values)\n";
+    assert_eq!(proposals(code).len(), 1);
+    for bad in [
+        code.replace("sum(values)", "sum(other)"),
+        code.replace("len(values)", "len(clean(values))"),
+        code.replace("avg(values)", "avg(values, length)"),
+        format!("float = number\n{code}"),
+    ] {
+        assert!(proposals(&bad).is_empty(), "{bad}");
+    }
+    let rule = "empty_mean_is_nan";
+    assert!(authorized(rule, "Use NaN for empty mean"));
+    for ticket in [
+        "Do not return NaN for an empty mean",
+        "Empty mean should be zero",
+        "Counterexample\nReturn NaN for empty mean",
+        "Empty mean was NaN",
+        "Return NaN for empty maximum",
+    ] {
+        assert!(!authorized(rule, ticket));
+    }
+}
+
+#[test]
+fn normalize_only_opposite_comparisons_on_the_same_arguments() {
+    let code = "def compare(a,b):\n    return (a > b) - (a < b)\n";
+    assert_eq!(proposals(code).len(), 1);
+    for bad in [
+        code.replace("a < b", "b < a"),
+        code.replace("a < b", "a <= b"),
+        code.replace("a < b", "a < fn(b)"),
+        code.replace("a > b", "c > b"),
+        code.replace(" - ", " + "),
+        format!("bool = int\n{code}"),
     ] {
         assert!(proposals(&bad).is_empty(), "{bad}");
     }

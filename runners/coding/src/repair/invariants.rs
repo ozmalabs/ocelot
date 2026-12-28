@@ -538,6 +538,9 @@ pub(super) fn validate(
             } else {
                 flow::derive(before, n)?
             };
+            if !flow::authorized(rule.rule, ticket) {
+                return None;
+            }
             offer(before, n, rule, &edit.path, edit.priority)
         })
         .ok_or("could not reconstruct grouped edit")?;
