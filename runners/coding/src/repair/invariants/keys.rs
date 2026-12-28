@@ -106,6 +106,7 @@ fn save<'a>(src: &Source<'a>, a: Node<'_>) -> Option<Match<'a>> {
     }
     Some(Match {
         edit: Rewrite {
+            supports: vec![],
             rule: "save_before_write",
             value: format!("{}[{}]", src.get(table), src.get(key)),
             line: value.start_position().row + 1,
@@ -169,6 +170,7 @@ fn fallback<'a>(src: &Source<'a>, attr: Node<'_>) -> Option<Match<'a>> {
     }
     Some(Match {
         edit: Rewrite {
+            supports: vec![],
             rule: "missing_record_attribute",
             value: format!("{donor} if {field} is missing"),
             line: attr.start_position().row + 1,
@@ -246,6 +248,7 @@ fn duplicate<'a>(src: &Source<'a>, keyword: Node<'_>) -> Option<Match<'a>> {
     let options = src.get(local);
     Some(Match {
         edit: Rewrite {
+            supports: vec![],
             rule: "consume_forwarded_option",
             value: format!("{options}[{name}]"),
             line: keyword.start_position().row + 1,

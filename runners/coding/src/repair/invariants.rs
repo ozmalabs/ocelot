@@ -1,6 +1,7 @@
 //! A small set of whole, re-derivable changes to related uses in one
 //! statement list. Every edit is generated from a typed role in this AST.
 //! Diagnostics enable a rule. They cannot supply source text or operands.
+mod flow;
 mod keys;
 mod snapshot;
 
@@ -14,6 +15,7 @@ use crate::source::{children, enclosing, nodes, Edit, Source};
 use tree_sitter::Node;
 
 struct Rewrite {
+    supports: Vec<(&'static str, usize)>,
     rule: &'static str,
     value: String,
     line: usize,
@@ -60,6 +62,7 @@ fn offer(
         binding: Some(Box::new(Binding::Invariant {
             anchor: anchor.start_byte(),
             syntax: anchor.kind(),
+            supports: rule.supports,
             value: rule.value,
             sites,
         })),
@@ -161,6 +164,7 @@ fn counted(src: &Source<'_>, call: Node<'_>) -> Option<Rewrite> {
         edits.extend(targets.into_iter().map(|n| Edit::replace(n, "length")));
     }
     Some(Rewrite {
+        supports: vec![],
         rule: "count_consumed_input",
         value: src.get(counts).into(),
         line: call.start_position().row + 1,
@@ -199,6 +203,7 @@ fn duration(src: &Source<'_>, branch: Node<'_>) -> Option<Rewrite> {
         src.indent(branch).ok()?
     );
     Some(Rewrite {
+        supports: vec![],
         rule: "typed_zero",
         value: name.into(),
         line: value.start_position().row + 1,
@@ -316,6 +321,7 @@ fn count_limit(src: &Source<'_>, cmp: Node<'_>) -> Option<Rewrite> {
         return None;
     }
     Some(Rewrite {
+        supports: vec![],
         rule: "nonnegative_count",
         value: name.into(),
         line: sliced.start_position().row + 1,
@@ -416,6 +422,7 @@ fn window(src: &Source<'_>, add: Node<'_>) -> Option<Rewrite> {
     let end = target.end;
     let moved = format!("{}{}", &src.text[target], &src.text[line.clone()]);
     Some(Rewrite {
+        supports: vec![],
         rule: "remove_before_accumulating",
         line: add.start_position().row + 1,
         value: src.get(total).into(),
@@ -446,6 +453,7 @@ pub(super) fn enumerate(
     reading: &super::Reading,
     out: &mut Vec<Change>,
 ) {
+    flow::enumerate(path, src, sites, words, reading, out);
     snapshot::enumerate(path, src, sites, words, reading, out);
     keys::enumerate(path, src, sites, reading, out);
     let numeric = [
@@ -504,12 +512,25 @@ pub(super) fn enumerate(
 /// the complete edit from its original syntax instead of relaxing the shape
 /// check on arbitrary instructions, snippets or user-provided diffs.
 pub(super) fn validate(before: &Source<'_>, after: &Source<'_>, edit: &Change) -> Result<()> {
-    let Some(Binding::Invariant { syntax, anchor, .. }) = edit.binding.as_deref() else {
+    let Some(Binding::Invariant {
+        syntax,
+        anchor,
+        supports,
+        ..
+    }) = edit.binding.as_deref()
+    else {
         return Err("missing invariant".into());
     };
     let expected = nodes(before.root(), syntax)
         .find(|n| n.start_byte() == *anchor)
-        .and_then(|n| offer(before, n, derive(before, n)?, &edit.path, edit.priority))
+        .and_then(|n| {
+            let rule = if supports.is_empty() {
+                derive(before, n)?
+            } else {
+                flow::derive(before, n)?
+            };
+            offer(before, n, rule, &edit.path, edit.priority)
+        })
         .ok_or("could not reconstruct grouped edit")?;
     if &expected != edit
         || before.rewrite(vec![Edit {

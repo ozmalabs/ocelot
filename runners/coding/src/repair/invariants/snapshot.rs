@@ -229,6 +229,7 @@ pub(super) fn pattern<'a>(src: &Source<'a>, anchor: Node<'_>) -> Option<Pattern<
     );
     let check = Edit::insert(field.end_byte(), format!(" == {value}"));
     let rule = Rewrite {
+        supports: vec![],
         rule: "preserve_initial_field",
         value,
         line: field.start_position().row + 1,

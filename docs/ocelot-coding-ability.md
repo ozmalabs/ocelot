@@ -207,6 +207,34 @@ interpretations of new arguments. Only checks can distinguish them
 from other plausible meanings. `--explain` identifies the rejected call,
 the source of the default and how the option is used.
 
+#### Use the surrounding program as an example
+
+With a failing suite, Ocelot can check how a value moves through
+related statements. The user supplies the failure and the working
+cases. Source code supplies the operands of the proposed edit.
+
+* [Lookups and calls](../tests/test_repository_diagnosis.py) can save
+  the value at the same key about to be changed, fall back to an older
+  field only when an attribute is absent, or consume a forwarded option
+  once while leaving its default lazy.
+* A loop over `order.basket.items` can follow the project's
+  `get_items(order)` convention. The editor looks for a unique class
+  with a getter that reads the field and a second method that iterates
+  its result. It changes exercised loops together within one function.
+  The correspondence between `basket` and `Basket` is a naming clue.
+  Check the receiver's actual type.
+* [Generator and state examples](../tests/test_repository_flow.py)
+  cover suppressing empty output on an early return, handling exhaustion
+  around the advance step, releasing a removed item across a yield and
+  comparing the sizes of two materialized collections before pairing
+  them. A relative movement can use a stored position if the constructor,
+  setter and another method agree on its initialization.
+
+Use `--explain` to review which lines support a change. Some of these
+are examples in other methods. Only test coverage establishes what
+ran. In particular, check unusual comparison operators, side effects
+in predicates and properties, and what else keeps an object alive.
+
 #### Combine repairs to separate failures
 
 With ordinary full-suite checks, give each suspected problem its

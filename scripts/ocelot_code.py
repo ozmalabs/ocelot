@@ -402,6 +402,13 @@ def _explain_repair(nodes, edges, goal):
                 print(f"    Consume {facts['value']} once and evaluate the default only when absent.", file=sys.stderr)
             elif facts["rule"] == "missing_record_attribute":
                 print(f"    Try the earlier field {facts['value']}.", file=sys.stderr)
+            support = edges[proof, "supported_by"]
+            if support:
+                print(f"    {facts['rule'].replace('_', ' ')} for {facts['value']} in {facts['path']}",
+                      file=sys.stderr)
+                for point in support:
+                    source = nodes[point]["attrs"]
+                    print(f"      Line {source['line']}  {source['role']}", file=sys.stderr)
         for proof in edges[owner, "transfers"]:
             if nodes[proof]["type"] == "CodeLoopGuard":
                 loop = nodes[proof]["attrs"]

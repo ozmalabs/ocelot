@@ -166,6 +166,7 @@ pub(crate) enum Binding {
         comparison: String,
     },
     Invariant {
+        supports: Vec<(&'static str, usize)>,
         anchor: usize,
         syntax: &'static str,
         value: String,

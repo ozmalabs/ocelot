@@ -342,6 +342,7 @@ impl Evidence {
                     self.link(alternative, "adapts_repair", proof)?;
                 }
                 Some(Binding::Invariant {
+                    supports,
                     anchor,
                     syntax,
                     value,
@@ -358,6 +359,13 @@ impl Evidence {
                         ],
                     );
                     self.link(alternative, "preserves_invariant", proof)?;
+                    for (role, line) in supports {
+                        let example = self.node(
+                            "CodeFlowEvidence",
+                            &[("role", role), ("line", &line.to_string())],
+                        );
+                        self.link(proof, "supported_by", example)?;
+                    }
                     for start in sites {
                         let point =
                             self.node("CodeRepairUse", &[("start_byte", &start.to_string())]);
