@@ -7,6 +7,7 @@ pub(crate) mod conditions;
 mod contracts;
 mod edits;
 mod forward;
+mod guards;
 mod hierarchy;
 mod intent;
 mod invariants;
@@ -139,6 +140,11 @@ pub struct Outcome {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
+    GuardConflict {
+        reason: &'static str,
+        subject: String,
+        witness: usize,
+    },
     Access(access::Access),
     Api(api::Proof),
     Combined(Vec<(NodeID, Change)>),

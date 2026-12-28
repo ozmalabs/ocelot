@@ -485,7 +485,7 @@ pub(super) fn enumerate(
                 return;
             }
             local_edits.push(Change {
-                binding: None,
+                binding: super::guards::conflict(src, n, operation, replacement).map(Box::new),
                 path: path.to_owned(),
                 line,
                 start: n.start_byte(),

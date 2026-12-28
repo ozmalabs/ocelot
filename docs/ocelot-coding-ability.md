@@ -235,6 +235,19 @@ are examples in other methods. Only test coverage establishes what
 ran. In particular, check unusual comparison operators, side effects
 in predicates and properties, and what else keeps an object alive.
 
+#### Answer a question about a passing shortcut
+
+Some passing edits reveal an important gap in the examples. In an
+open search the editor can withhold a shortcut and point to another
+line it would affect. Repeat the original checks with the requested
+control. For instance, if a new rule should match an extra suffix,
+also give a nearby word that must still use the old rule. This can
+rule out an accidental alphabetical range. Use an explicit
+`Replace` instruction when the range itself is the requirement.
+The [other controls](../tests/test_repository_guard_controls.py) exercise
+a loop with nonempty input and a general path with multiple items.
+These checks can disprove an edit even if no better candidate is available.
+
 #### Combine repairs to separate failures
 
 With ordinary full-suite checks, give each suspected problem its

@@ -466,6 +466,10 @@ def explain(graph):
         print(f"  {facts['count']} integer examples for {facts['function']} in {facts['path']}", file=sys.stderr)
     for goal in edges[current, "diagnoses"]:
         _explain_repair(nodes, edges, goal)
+    for conflict in edges[current, "needs_control_for"]:
+        fact = nodes[conflict]["attrs"]
+        print(f"  A passing edit conflicts with {fact['subject']} on line {fact['witness']}  "
+              f"{fact['reason'].replace('_', ' ')}", file=sys.stderr)
     for policy in edges[current, "limits_length"]:
         facts = nodes[policy]["attrs"]
         print(f"  Forward {facts['option']} on {facts['acquire']} and clear it on {facts['release']}.",

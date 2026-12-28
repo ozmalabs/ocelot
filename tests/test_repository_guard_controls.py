@@ -1,0 +1,87 @@
+"""A passing branch shortcut exposes a gap in the supplied examples."""
+import shutil
+
+import pytest
+
+from domains import repository_coding as coding
+from domains.repository_checks import suite_checks
+from scripts.ocelot_code import explain
+
+pytestmark = pytest.mark.skipif(not coding._ENGINE.is_file() or not shutil.which("bwrap"),
+                                reason="requires native editor and bubblewrap")
+
+CATEGORIES = """def special(tag):
+    return tag == 'k'
+"""
+TRAVERSAL = """def total(items, start):
+    if not items:
+        return start
+    amount = start
+    for x in items:
+        amount += x
+    return amount
+"""
+SEGMENTS = """def lookup(groups, index):
+    if len(groups) == 1:
+        return groups[0]
+    else:
+        return groups[index]
+"""
+
+
+def run(tmp_path, program, old, new, ticket="Correct the failing result.", extra=""):
+    test = tmp_path / "test_client.py"
+    test.write_text(f'''from unittest import TestCase
+from subject import *
+
+
+class Client(TestCase):
+    def test_control(self):
+        assert {old}
+
+    def test_target(self):
+        assert {new}
+{extra}
+''')
+    files = {"subject.py": program}
+    with suite_checks(files, [test]) as checks:
+        return coding.repair(ticket, files, checks=checks, budget=48)
+
+
+@pytest.mark.parametrize("program,control,failure,hint,witness", [
+    (CATEGORIES, "special('k') and not special('b')", "special('q')", "outside the category", 2),
+    (TRAVERSAL, "total([], 5) == 5", "total([1, 2], 3) == 3", "nonempty items", 5),
+    (SEGMENTS, "lookup([3], 0) == 3", "lookup([3, 6], 1) == 3", "multi-item groups", 5),
+])
+def test_a_passing_shortcut_needs_a_distinguishing_example(tmp_path, capsys, program, control, failure,
+                                                           hint, witness):
+    reply = run(tmp_path, program, control, failure)
+    assert reply["status"] == "needs_clarification" and not reply["patch"], reply.get("patch")
+    assert hint in reply["reason"], reply["reason"]
+    graph = reply["native_graph"]
+    edges = graph["edges"]
+    conflict, = [e["tgt"] for e in edges if e["type"] == "needs_control_for"]
+    assert any(e["tgt"] == conflict and e["type"] == "exposes_gap" for e in edges)
+    fact, = [n["attrs"] for n in graph["nodes"] if n["id"] == conflict]
+    assert fact["witness"] == str(witness)
+    explain(graph)
+    assert "A passing edit conflicts" in capsys.readouterr().err
+
+
+def test_an_explicit_lexical_contract_can_be_tested(tmp_path):
+    reply = run(tmp_path, CATEGORIES, "special('k') and not special('b')", "special('q')",
+                "Replace `tag == 'k'` with `tag >= 'k'`.")
+    assert reply["status"] == "proposed" and "tag >= 'k'" in reply["patch"]
+    assert reply["public_checks"] == "improved_twice"
+
+
+def test_a_rejected_shortcut_alone_is_not_a_gap(tmp_path):
+    other = """
+    def test_sentinel(self):
+        assert not special('p')
+"""
+    reply = run(tmp_path, CATEGORIES, "special('k') and not special('b')", "special('q')", extra=other)
+    assert not reply["patch"]
+    graph = reply["native_graph"]
+    assert any(n["type"] == "CodeGuardConflict" for n in graph["nodes"])
+    assert not any(e["type"] == "needs_control_for" for e in graph["edges"])

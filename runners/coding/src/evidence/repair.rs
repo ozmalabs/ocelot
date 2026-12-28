@@ -146,6 +146,21 @@ impl Evidence {
                 self.link(alternative, "extends_repair", prior)?;
             }
             match change.binding.as_deref() {
+                Some(Binding::GuardConflict {
+                    reason,
+                    subject,
+                    witness,
+                }) => {
+                    let fact = self.node(
+                        "CodeGuardConflict",
+                        &[
+                            ("reason", reason),
+                            ("subject", subject),
+                            ("witness", &witness.to_string()),
+                        ],
+                    );
+                    self.link(alternative, "conflicts_with", fact)?;
+                }
                 Some(Binding::Api(proof)) => {
                     let contract = self.node(
                         "CodeApiChange",
@@ -626,6 +641,14 @@ impl Evidence {
             }
             if status != "improved" {
                 self.link(owner, "rejected_by", receipt)?;
+            } else if !self.has("requires_effect") {
+                // A passing shortcut is positive evidence of a missing
+                // control. Removing the shortcut and continuing to search
+                // can just find another way to bypass the same computation.
+                for conflict in self.related(owner, "conflicts_with") {
+                    self.link(receipt, "exposes_gap", conflict)?;
+                    self.link(self.request, "needs_control_for", conflict)?;
+                }
             }
         }
         Ok(())
@@ -782,6 +805,19 @@ impl Evidence {
     /// Search the highest remaining priority group. Do not let order of
     /// files, alternatives or results break a tie between viable repairs.
     pub(crate) fn next_repair(&mut self, goal: NodeID) -> Result<Action> {
+        if let Some(&guard) = self.related(self.request, "needs_control_for").first() {
+            let subject = self.repair_attr(guard, "subject")?.to_owned();
+            let line = self.repair_attr(guard, "witness")?.to_owned();
+            let example = match self.repair_attr(guard,"reason")? {
+                "nonempty_return_would_skip_iteration" => format!("a nonempty {subject} where the loop on line {line} affects the result"),
+                "literal_equality_does_not_establish_order" => format!("a value on each side of {subject} that must stay outside the category on line {line}"),
+                "singleton_branch_uses_a_fixed_index" => format!("a multi-item {subject} that needs the calculated index on line {line}"),
+                _ => return Err("unrecognized guard conflict".into()),
+            };
+            return Err(format!(
+                "a shortcut also passes the supplied checks. Add a check for {example}"
+            ));
+        }
         let budget: usize = self
             .repair_attr(goal, "budget")?
             .parse()

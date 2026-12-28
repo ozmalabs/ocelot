@@ -71,6 +71,7 @@ suite=(
     tests/test_repository_api.py
     tests/test_repository_keywords.py
     tests/test_repository_flow.py
+    tests/test_repository_guard_controls.py
     tests/test_repository_file_limit.py
     tests/test_repository_conditions.py
     tests/test_repository_boundaries.py
