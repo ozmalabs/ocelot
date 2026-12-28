@@ -11,6 +11,7 @@ use tree_sitter::Node;
 
 mod exports;
 mod goals;
+mod limits;
 mod repair;
 
 #[derive(Clone)]
@@ -474,6 +475,7 @@ impl Evidence {
             }
             revisions.push(completed[0]);
         }
+        self.check_file_limits()?;
         let patch_hash = crate::sha(patch);
         let mut attrs = vec![
             ("patch_sha256", patch_hash.as_str()),

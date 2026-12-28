@@ -443,6 +443,10 @@ def explain(graph):
         print(f"  {facts['count']} integer examples for {facts['function']} in {facts['path']}", file=sys.stderr)
     for goal in edges[current, "diagnoses"]:
         _explain_repair(nodes, edges, goal)
+    for policy in edges[current, "limits_length"]:
+        facts = nodes[policy]["attrs"]
+        print(f"  Forward {facts['option']} on {facts['acquire']} and clear it on {facts['release']}.",
+              file=sys.stderr)
     for question in edges[current, "asks_about"]:
         for proof in edges[question, "derived_from"]:
             if nodes[proof]["type"] == "CodeQuestionPattern":
@@ -461,7 +465,11 @@ def explain(graph):
               f"{nodes[current]['attrs']['instruction']}{detail}", file=sys.stderr)
         for revision in edges[current, "reads"]:
             for observation in edges[revision, "observed"]:
-                if nodes[observation]["type"] == "GuardRule":
+                if nodes[observation]["type"] == "CodeFileUse":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     {rule['method']} line {rule['line']}  {rule['effect']}  {rule['bound']}",
+                          file=sys.stderr)
+                elif nodes[observation]["type"] == "GuardRule":
                     rule = nodes[observation]["attrs"]
                     print(f"     Inferred {rule['name']} in the example  {rule['expression']}  "
                           f"[checks passed {rule['checks']}]", file=sys.stderr)

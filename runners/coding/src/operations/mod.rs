@@ -6,6 +6,7 @@ pub(crate) use blocks::binds as binds_name;
 mod counters;
 mod examples;
 mod fields;
+pub(crate) mod file_limit;
 mod fit;
 pub(crate) use fit::{check_return, plan as fit_from_examples};
 mod guards;

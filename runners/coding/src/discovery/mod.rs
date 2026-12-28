@@ -247,6 +247,9 @@ fn bind(search: &Search) -> Result<Request> {
         .as_ref()
         .or(search.instructions.as_ref())
         .unwrap_or(&search.ticket);
+    if let Some(limit) = operations::file_limit::parse(input)? {
+        return limit.request(input, &search.sources);
+    }
     for line in input.lines().map(str::trim).filter(|s| !s.is_empty()) {
         let instruction = if search.instructions.is_some() {
             line.to_owned()
