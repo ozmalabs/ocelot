@@ -1,6 +1,6 @@
 # Coding with Ocelot
 
-27 December 2026
+28 December 2026
 
 Ocelot is useful for **supervised repository changes**. Start with
 [one edited line](#repeat-an-edit-from-one-line), a
@@ -698,6 +698,45 @@ calls wrapped in other context managers. It leaves these alone. The
 broader `direct` form asks for clarification when it encounters an
 unsupported combination. Both require a named binding and decline to
 overwrite an existing temporary or a shadowed `closing` import.
+
+### Carry one limit across two modules
+
+The editor can follow a Python context manager into an imported writer.
+Give the public entry point, the file attribute, the new option and
+the error policy. This command uses an earlier SDK snapshot.
+
+```bash
+python -m scripts.ocelot_code --root ../ozma-sdk --revision 5a5bf657 \
+  --ticket 'Bound the file length during a workspace' --explain \
+  --instruction 'Cap Volume.file with max_file_bytes during Package.workspace using `{"bits":63,"invalid":"invalid file byte limit","unavailable":"file limit requires aligned package","exceeded":"file byte limit","deny":[["import_range","physical import disabled by file limit"]],"readers":["clone_range"]}`'
+```
+
+`bits` sets the unsigned range for the optional integer. `None` keeps
+unbounded behavior. The three messages cover invalid input, a missing
+writer and a file that exceeds the limit. Optional `deny` pairs forbid
+particular methods while the option is active. Each optional `readers`
+name is **your assertion** that the first positional descriptor is a
+read-only input. Check that assertion on the actual implementation.
+
+Give this operation alone. Both classes must be unique, with a
+relative import from a neighboring file. The supported lifetime
+uses a conditional call before a single yield, paired cleanup in
+`finally`, an exclusive `flock`, a protected truncate and release on
+failure. The editor follows direct file uses, local descriptors,
+positioned writes, ordinary writes and a counted copy loop. It checks
+both the current length and truncate target, then the end of each
+nonempty write. The graph pairs each original effect with a second
+reading after the edits. A missing check withholds both revisions.
+
+This assumes ordinary binary files, integer offsets, trustworthy
+reader contracts, stable instance attributes and no concurrent or
+reentrant mutation. The analysis is local to these classes. Review
+external callers, reflective access, locking and the full diff. A
+failure can leave unpublished bytes within the limit. The operation
+previews two files together. Keep both together when applying the
+reviewed diff. The single-file `--apply` command cannot do that.
+See the [SDK exercise](ocelot-behavioural-repair.md#the-guided-sdk-change)
+for the checks and missing parts of the original commit.
 
 ### Summarize a loop on a frozen record
 

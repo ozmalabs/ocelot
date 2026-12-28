@@ -1,0 +1,151 @@
+{
+  "change": "8754bc42a75b482a181669777b548e7ccc15c23a",
+  "controls": {
+    "api_only": {
+      "all_passed": false,
+      "fixed": 1,
+      "outcomes_sha256": "7d0aa1df1ba2b44c542d28bde6d93879445d403e3d5ac326ce97d3521aab582b",
+      "preserved": 16,
+      "public_failures": 0,
+      "regressed": 11,
+      "unresolved": 4,
+      "unseen": 32
+    },
+    "exclusive_end": {
+      "all_passed": false,
+      "fixed": 2,
+      "outcomes_sha256": "4f0fe5d870f5c9e3f099b2af5539b87abe82635c881910e3f41b3a9ee8e94e95",
+      "preserved": 27,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 3,
+      "unseen": 32
+    },
+    "no_catalog_limit": {
+      "all_passed": false,
+      "fixed": 3,
+      "outcomes_sha256": "3779b293560541cb725dbda5882828cf4ca56d9dd792c50f2d9060070bebab0e",
+      "preserved": 27,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 2,
+      "unseen": 32
+    },
+    "no_forwarding": {
+      "all_passed": false,
+      "fixed": 1,
+      "outcomes_sha256": "8ff0b69ef16514381e55c009f6b6b76591c9dc67fc7db9411a50a1dad576d17a",
+      "preserved": 27,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 4,
+      "unseen": 32
+    },
+    "no_payload_limit": {
+      "all_passed": false,
+      "fixed": 4,
+      "outcomes_sha256": "58521308fb869580ddf4647115ab3b83908ac4d5bcd851a48c4681d8df365181",
+      "preserved": 27,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 1,
+      "unseen": 32
+    },
+    "no_reset": {
+      "all_passed": false,
+      "fixed": 2,
+      "outcomes_sha256": "1187c7f648332604dff8e168b5a06f22e8d2e76fda10beb33cb04a63e22fd14d",
+      "preserved": 27,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 3,
+      "unseen": 32
+    },
+    "reference": {
+      "all_passed": true,
+      "fixed": 5,
+      "outcomes_sha256": "f73bb1b2e7329ca5d18749d873af1b651794eb1611ed23148de6ddfca8caec45",
+      "preserved": 27,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 0,
+      "unseen": 32
+    },
+    "writer_only": {
+      "all_passed": false,
+      "fixed": 0,
+      "outcomes_sha256": "d26a8fa3b4894210fbcaf0698425a42f839b21e5d90d263ca9c3687baf025154",
+      "preserved": 27,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 5,
+      "unseen": 32
+    }
+  },
+  "corpus_sha256": "15bf327eb52ef2049bf099f68e40cb7c9401e2ba5f0fa94b5c851ab157a51540",
+  "edited_sha256": "4835006d228438ab75492e561bacc983d3d26eba8bce84e0a46d119bd609b5d6",
+  "engine_sha256": "c8fe7bd3e3eb615801a5a35b7cc4dae4a0d2e687f8f5829ed7ee58141177d7e8",
+  "extra": {
+    "generated": {
+      "test_probe.Probe.test_byte_count_not_items": true,
+      "test_probe.Probe.test_empty_and_abort": true,
+      "test_probe.Probe.test_invalid_before_mutation": true,
+      "test_probe.Probe.test_upper_boundary_and_retry": true
+    },
+    "parent": {
+      "test_probe.Probe.test_byte_count_not_items": false,
+      "test_probe.Probe.test_empty_and_abort": false,
+      "test_probe.Probe.test_invalid_before_mutation": false,
+      "test_probe.Probe.test_upper_boundary_and_retry": false
+    },
+    "reference": {
+      "test_probe.Probe.test_byte_count_not_items": false,
+      "test_probe.Probe.test_empty_and_abort": true,
+      "test_probe.Probe.test_invalid_before_mutation": true,
+      "test_probe.Probe.test_upper_boundary_and_retry": true
+    }
+  },
+  "extra_sha256": "049993c68e3454b307b2b6a8fcc145922f12019bd99e9868b9eb767e05cd6153",
+  "files": 1052,
+  "framework": "unittest",
+  "guided": {
+    "checks": {
+      "all_passed": true,
+      "fixed": 5,
+      "outcomes_sha256": "f73bb1b2e7329ca5d18749d873af1b651794eb1611ed23148de6ddfca8caec45",
+      "preserved": 27,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 0,
+      "unseen": 32
+    },
+    "files": [
+      "python/ozma_sdk/ozmapack.py",
+      "python/ozma_sdk/ozmapack_disk.py"
+    ],
+    "patch_sha256": "917afd6ecaa39cd104dc431d67314e55c4a13e91b9e3bcd7a95a3358dd028ee1",
+    "plan_replayed": true,
+    "rechecked": 8,
+    "retained_verification": true,
+    "ticket_alone": "needs_clarification"
+  },
+  "instruction_bytes": 290,
+  "instruction_sha256": "0883ce996206dc98c00084cdb4fc04f7c06da088f920ec4486893583279a2f19",
+  "omitted": [
+    "conformance/suites/python/test_ozmapack_workspace_file_limit.py",
+    "spec/prose/ozmapack.md"
+  ],
+  "parent": "5a5bf6572bfb0e44406724ae80eb81815c79d296",
+  "python_root": "python",
+  "reference_sha256": "63b3e3c1c5374f7dcd5dd3fc0c5452e010040bb45ae5ae0e5bc505fa3465d0cb",
+  "schema": "ocelot.behaviour.sdk.v1",
+  "test_sha256": "6ef3b07de8c0edbe4beda1d08cc47e6324fe869d4048a3767eb90492c4bc98a3",
+  "tests": [
+    "conformance/suites/python/test_ozmapack_workspace_file_limit.py",
+    "conformance/suites/python/test_ozmapack_layouts.py",
+    "conformance/suites/python/test_ozmapack_new_store_limits.py",
+    "conformance/suites/python/test_ozmapack_file_growth.py",
+    "conformance/suites/python/test_ozmapack_stream_sparse.py"
+  ],
+  "ticket_sha256": "0c21ccd28ae0796c67d0a3d474bb3f55b2d533d6d4cb7eadb26e983966d1d778"
+}

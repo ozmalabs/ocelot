@@ -145,3 +145,58 @@ must collect and run without skips or additional dependencies in a
 single file of at most 128 pytest cases. Each hidden test function is
 removed from the public file with its decorators. Fixtures and helpers
 remain. An entire parameter family can supply more than one public case.
+
+## The guided SDK change
+
+The [original two subjects](../evaluation/reports/ocelot_behaviour_20261228/sibling-subjects.json)
+gave no patch. On SDK commit `8754bc42` the editor at `9a08da00`
+also asked for clarification. After inspecting the change we supplied
+[one 290-byte instruction](ocelot-coding-ability.md#carry-one-limit-across-two-modules).
+It names two classes, an attribute, an entry point, an option,
+the allowed range, error messages and two exceptional methods.
+The editor had to find the two files among 1,052, trace the constructor
+and cleanup, locate file growth sites and derive byte bounds. It
+read no new tests to make that proposal.
+
+The [recorded check](../evaluation/reports/ocelot_behaviour_20261228/sdk.json)
+used the real CLI, saved the question, resumed with guidance, saved
+and reopened the proposal and independently applied each file's diff.
+Plan replay returned the same bytes. Another pass on those bytes found
+both files satisfied. All eight original uses or policy decisions had a
+corresponding observation after editing, including one reader asserted
+by the instructor. The recorded verification survived a further restart.
+
+| Change on top of the parent | New checks passed out of 5 | Previous passes retained out of 27 |
+| --- | ---: | ---: |
+| Published change | 5 | 27 |
+| Guided proposal | 5 | 27 |
+| API only | 1 | 16 |
+| Writer only | 0 | 27 |
+| Omit forwarding | 1 | 27 |
+| Omit cleanup | 2 | 27 |
+| Refuse an exact fit | 2 | 27 |
+| Omit payload check | 4 | 27 |
+| Omit catalog check | 3 | 27 |
+
+The API-only variant broke eleven passing checks because it changed
+a call without changing its target. The paired proposal implements
+both production files. It leaves out the upstream docstring, prose
+and new test file. It also checks header writes and the truncate
+target, and counts bytes in a buffer. On three additional checks
+of entry, abort and validation both implementations passed. An
+extra internal-writer experiment passed only on the generated code.
+It handed the writer four bytes stored as one element under a one-byte
+allowance. This probes a stronger assumption than the public byte
+interface warrants. A [second writer](../tests/test_repository_file_limit.py)
+uses a different API, direct buffered writes and a separate descriptor.
+The editor fixed its four failing checks and kept its one passing check.
+
+To rerun on Linux with the local SDK Git objects, build the editor and
+native substrate, install the test dependencies and choose a new output file.
+
+```bash
+python -m evaluation.repository_coding.behaviour.sdk --siblings .. --output /tmp/ocelot-sdk.json
+```
+
+This is an inspected, supervised maintenance task. The table measures
+the exercised behavior, with no credit for omitted tests or prose.
