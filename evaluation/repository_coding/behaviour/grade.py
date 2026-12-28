@@ -28,6 +28,23 @@ def read(path, entry, row, mode, role):
     return record
 
 
+def check_repeat(original, repeated):
+    # Experiment::execute binds the trial to a fresh per-process run_id.
+    # Check freshness independently. Keep each trial's order, context,
+    # source digest, checks, outcome digest and all graph edges in equality.
+    tokens = set()
+    for record in (original, repeated):
+        del record["milliseconds"]
+        for node in record["answer"].get("native_graph", {}).get("nodes", []):
+            if node["type"] == "CodeRepairObservation":
+                trial = node["attrs"].pop("trial", "")
+                require(re.fullmatch(r"[0-9a-f]{64}", trial) and trial not in tokens,
+                        "missing or repeated trial ID")
+                tokens.add(trial)
+    require(original == repeated, "baseline answers differ")
+    return len(tokens) // 2
+
+
 def verify(path, rows, role, selection_sha256, *, repeat=None):
     raw = path.read_bytes()
     data = json.loads(raw)
@@ -50,16 +67,15 @@ def verify(path, rows, role, selection_sha256, *, repeat=None):
     if repeat is not None:
         replay, metadata = verify(repeat, rows, role, selection_sha256)
         require(metadata["editor_sha256"] == data["editor_sha256"], "different baseline binary")
-        count = 0
+        count = trials = 0
         for row, first, second in zip(rows, entries, replay, strict=True):
             for mode in submit.MODES[role]:
                 original = read(path, first, row, mode, role)
                 repeated = read(repeat, second, row, mode, role)
-                del original["milliseconds"], repeated["milliseconds"]
-                require(original == repeated, "baseline answers differ")
+                trials += check_repeat(original, repeated)
                 count += 1
         data["repeat"] = dict(submissions_sha256=metadata["submissions_sha256"], runtime=metadata["runtime"],
-                              identical_except_milliseconds=count)
+                              identical_except_time_and_trial_ids=count, repeated_observations=trials)
     return entries, dict(**data, submissions_sha256=sha(raw))
 
 

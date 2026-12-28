@@ -119,7 +119,7 @@ def test_submission_requires_two_distinct_channels_and_unchanged_private_answers
     with pytest.raises(RuntimeError):
         grade.verify(first, [row], "baseline", submit.SELECTION)
     _, meta = grade.verify(first, [row], "baseline", submit.SELECTION, repeat=output)
-    assert meta["repeat"]["identical_except_milliseconds"] == 2
+    assert meta["repeat"]["identical_except_time_and_trial_ids"] == 2
     active = original["runtime"][submit.ENTRY.name]
     original["runtime"][submit.ENTRY.name] = "0"*64
     first.write_text(json.dumps(original))
@@ -139,6 +139,20 @@ def test_submission_requires_two_distinct_channels_and_unchanged_private_answers
     file.write_bytes(file.read_bytes() + b"\n")
     with pytest.raises(RuntimeError, match="changed"):
         grade.verify(output, [row], "baseline", submit.SELECTION)
+
+
+def test_comparison_checks_fresh_trials_and_keeps_observation_facts():
+    from evaluation.repository_coding.behaviour.grade import check_repeat
+
+    def observation(token, outcome="b"):
+        node = dict(type="CodeRepairObservation", attrs=dict(trial=token*64, outcome_sha256=outcome*64))
+        return dict(milliseconds=3, answer=dict(native_graph=dict(nodes=[node])))
+
+    assert check_repeat(observation("a"), observation("c")) == 1
+    with pytest.raises(RuntimeError, match="trial ID"):
+        check_repeat(observation("a"), observation("a"))
+    with pytest.raises(RuntimeError, match="answers differ"):
+        check_repeat(observation("a"), observation("c", outcome="d"))
 
 
 def test_no_automatic_credit_for_a_different_passing_patch_or_a_refusal():

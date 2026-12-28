@@ -252,3 +252,92 @@ how much extra guidance is needed to use such an option.
 3. Exercise the complete sequence on a single starting tree. A solution
    to each change in isolation may still depend on the original author's
    choices for the preceding step. Keep this measurement separate.
+
+## Independent first attempts
+
+**The editor missed the target.** All selected changes came from Boltons.
+The baseline and the revised editor both matched the reference and passed
+the complete module on three one-line changes. Neither had a qualifying
+broader repair. Extra condition observations cost eight additional trials
+without changing any released patch. The two ticket-only runs asked for
+clarification on every case. Both editors ranked the right file first on
+seven of ten one-line cases and produced the same six public-check patches.
+
+| Sample with public checks | Accepted | Different patch passed | Failed full module | Asked | Lost passes | Trials |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| One line, either editor | 3 | 2 | 0 | 5 | 0 | 305 |
+| One line, new editor with conditions | 3 | 2 | 0 | 5 | 0 | 309 |
+| Broader, either editor | 0 | 0 | 1 | 9 | 2 | 680 |
+| Broader, new editor with conditions | 0 | 0 | 1 | 9 | 2 | 684 |
+
+There were 437 test cases across the twenty full inventories, some reused
+across revisions. Five clarifications per checked run exhausted the search
+budget. No timeouts or setup errors occurred on these selected tasks.
+The [results](../evaluation/reports/ocelot_behaviour_20261228/fresh-grade.json)
+include the two original manifest hashes, revisions, runtime file hashes,
+patch hashes and case-level outcomes.
+
+We kept the original baseline answers. Its manifest covered the branch
+observer before relative numeric comparisons were added. Neither baseline
+condition loads that script. Before opening the answers, we also ran a
+second copy of the same baseline on the final runtime. The grader checks
+both inventories and the bytes of every submitted record against the
+corresponding sealed manifest. Across 40 answers and 1,005 observations,
+all edits, graph relationships, suite IDs, observations and reasons
+agreed. The comparison excludes elapsed time and requires distinct
+per-process trial IDs. An unexpected script or changed outcome fails
+verification.
+
+### What the reduced checks missed
+
+We designed [three additional probes](../evaluation/repository_coding/behaviour/challenge.py)
+**after** reading the six patches. Both the parent and the authors' fixes
+passed all three. The [submitted patches](../evaluation/reports/ocelot_behaviour_20261228/fresh-extra.json)
+failed in these ways.
+
+* A slicing change inverted an empty-collection guard in the shared
+  index translator. Single-item lookup after a removal returned the
+  wrong item. This was also the proposal that lost two existing passes.
+* A pluralization rule used lexical ordering to accept a new suffix.
+  It also matched the final letter in `cat`.
+* An insertion change routed every nonempty list through a fast path
+  for a single segment. An insertion in the second segment went into
+  the first.
+
+### Open calibration on Click
+
+[Eight open examples](../evaluation/reports/ocelot_behaviour_20261228/cal-grade.json)
+yielded no baseline proposals. The frozen revision matched two fixes
+from their descriptions and four when given tests. Two further patches
+passed their entire modules. Two requests remained open. With condition
+observations the counts were unchanged. The same baseline comparison
+checked 16 answers and 901 observations.
+
+[Additional checks](../evaluation/reports/ocelot_behaviour_20261228/cal-extra.json)
+show why equivalent test results deserve review. A default program name
+that raises was still handled inside the command runner, while the
+published implementation lets that exception escape. A computed `name`
+property was read once by the parent and the proposal, twice by the
+reference. These observations distinguish behavior without assuming
+which behavior an application needs.
+
+### Additional sample planned after the first comparison
+
+All 95 attempted PyDash setups failed before a score could be collected.
+On a diagnostic rerun 66 lacked `typing_extensions`. Older code also
+imported modules or names removed in the installed Python. Humanize
+needed generated package metadata or missing dependencies. Five Toolz
+changes failed the reference requirement, one lacked controls and three
+had setup errors. No task will replace a result above.
+
+Use the same PyDash tip, order, groups and grading rules for a **separate**
+sample. Do not inspect its individual cases or any answers before both
+editors have submitted. Supply the locally installed `typing_extensions`
+4.16.0 as read-only test support. Allow the project test helper as a
+pinned support file, with an explicit absolute import in the isolated
+test module. Split large inventories into batches of up to eight whole
+test functions. Each batch keeps the observer limit of 128 pytest cases.
+Keep parametrizations together, reject collection failures, and require
+the entire reference inventory to pass and the parent results to repeat.
+Publish the setup counts and any shortfall. Compare `a58ee2b8` with a
+new frozen revision after working on the Boltons failures.

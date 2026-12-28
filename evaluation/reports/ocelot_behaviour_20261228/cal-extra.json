@@ -1,0 +1,42 @@
+{
+  "calibration": true,
+  "probes": [
+    {
+      "additional_sha256": "1e315127a59fd793488f570436e2ca7f4afd28bb81fbb0b2472ccff58eb7641e",
+      "id": "467fb8dfa466b2bf7daa678f6829fb01ec8fe840",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_runner_default_failure_escapes": false
+        },
+        "parent": {
+          "test_additional.py::test_runner_default_failure_escapes": false
+        },
+        "reference": {
+          "test_additional.py::test_runner_default_failure_escapes": true
+        }
+      },
+      "patch_sha256": "9bc6b659cd1f7ccc01bdf8a3efbdc93c2efd45fea972b7c3dfb5ecf4da760b9e"
+    },
+    {
+      "additional_sha256": "2070f729d0b35cd12d50f23b3f51c236faee471110a5a8c2d2670975a90f4a76",
+      "id": "d251cb0abc9b0dbda2402d4d831c18718cfb51bf",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_property_read_once": true,
+          "test_additional.py::test_property_read_twice": false
+        },
+        "parent": {
+          "test_additional.py::test_property_read_once": true,
+          "test_additional.py::test_property_read_twice": false
+        },
+        "reference": {
+          "test_additional.py::test_property_read_once": false,
+          "test_additional.py::test_property_read_twice": true
+        }
+      },
+      "patch_sha256": "ae76790c56ac0f568b0662ffe338c5fa400496a2856d5dd07babe1f3575223a6"
+    }
+  ],
+  "schema": "ocelot.behaviour.challenge.v1",
+  "submissions_sha256": "c2db76dc34a97060d4ebe216ecdb271d9767cacd8ae3e8ac021e6d5b4c1351ed"
+}
