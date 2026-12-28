@@ -6,7 +6,9 @@ use crate::operations::python_declaration;
 use crate::repair::Reading;
 
 mod generator;
+mod index;
 mod paired;
+mod projection;
 mod state;
 
 fn line(n: Node<'_>) -> usize {
@@ -78,15 +80,18 @@ fn argument<'n>(s: &Source<'_>, f: Node<'n>, name: &str) -> Option<Node<'n>> {
 }
 
 pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
+    if stmt.kind() == "raise_statement" {
+        return projection::message(s, stmt).or_else(|| index::insertion(s, stmt));
+    }
     if stmt.kind() == "if_statement" {
-        return paired::lengths(s, stmt);
+        return paired::lengths(s, stmt).or_else(|| index::branch(s, stmt));
     }
     if stmt.kind() != "expression_statement" || stmt.named_child_count() != 1 {
         return None;
     }
     let expr = stmt.named_child(0)?;
     match expr.kind() {
-        "yield" => generator::remainder(s, stmt),
+        "yield" => generator::remainder(s, stmt).or_else(|| projection::unwrapped(s, stmt)),
         "assignment" => {
             let (_, value) = plain_assignment(stmt)?;
             if value.kind() != "call" {
@@ -95,6 +100,7 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
             generator::advance(s, stmt)
                 .or_else(|| generator::consume(s, stmt))
                 .or_else(|| state::position(s, stmt))
+                .or_else(|| projection::flatten(s, stmt))
         }
         _ => None,
     }
@@ -116,6 +122,53 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "insert_at_beginning" => {
+                    msg.starts_with("IndexError:")
+                        && t.frames.last() == Some(&rule.line)
+                        && seen("negative offset")
+                        && seen("coordinate lookup")
+                        && ["negative", "beginning", "start", "clamp"]
+                            .iter()
+                            .any(|term| words.mentions(term))
+                }
+                "normalize_negative_subscript" => {
+                    (assertion || msg.starts_with("IndexError:"))
+                        && words.mentions("negative")
+                        && (seen("upper bound") || seen("indexed result"))
+                }
+                "compare_original_coordinate" => {
+                    assertion && seen("remove width") && seen("original index")
+                }
+                "slice_visible_elements" => {
+                    assertion
+                        && seen("second bound")
+                        && seen("slice of live view")
+                        && ["slice", "slicing", "bounds", "indices"]
+                            .iter()
+                            .any(|word| words.mentions(word))
+                }
+                "describe_accepted_interval" => {
+                    assertion
+                        && msg.contains(&rule.value)
+                        && ["message", "wording", "inclusive", "exclusive"]
+                            .iter()
+                            .any(|word| words.mentions(word))
+                }
+                "flatten_one_level" => {
+                    seen("iterate result")
+                        && (assertion
+                            || msg.starts_with("TypeError:") && msg.contains("unhashable"))
+                        && ["flatten", "flattening", "multiple", "iterables"]
+                            .iter()
+                            .any(|word| words.mentions(word))
+                }
+                "materialize_unsplit_input" => {
+                    assertion
+                        && seen("zero bound")
+                        && (msg.contains("[[[")
+                            || msg.contains("Lists differ:")
+                            || words.mentions("nested"))
+                }
                 "compare_materialized_lengths" => {
                     t.frames.last() == Some(&rule.line)
                         && msg.starts_with("TypeError: object of type ")
@@ -173,7 +226,12 @@ pub(super) fn enumerate(
         };
         let Some(stmt) = std::iter::successors(Some(node), |n| n.parent())
             .take_while(|n| n.start_byte() == offset)
-            .find(|n| matches!(n.kind(), "expression_statement" | "if_statement"))
+            .find(|n| {
+                matches!(
+                    n.kind(),
+                    "expression_statement" | "if_statement" | "raise_statement"
+                )
+            })
         else {
             continue;
         };

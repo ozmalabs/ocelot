@@ -2,7 +2,7 @@ use super::*;
 
 fn proposals(text: &str) -> Vec<String> {
     let src = Source::snapshot("subject.py", text).unwrap();
-    ["expression_statement", "if_statement"]
+    ["expression_statement", "if_statement", "raise_statement"]
         .into_iter()
         .flat_map(|k| nodes(src.root(), k))
         .filter_map(|stmt| derive(&src, stmt))
@@ -184,6 +184,85 @@ fn a_tail_must_exit_the_same_way_as_the_normal_path() {
         GROUPS.replace("iter(parts)", "parts"),
         GROUPS.replace("if end:", "if end:\n                output = []"),
         format!("{GROUPS}    yield output\n"),
+    ] {
+        assert!(proposals(&bad).is_empty(), "{bad}");
+    }
+}
+
+#[test]
+fn inequalities_must_describe_the_same_two_endpoints_and_variable() {
+    let code="def run(level):\n    if level <= 5 or level > 10:\n        raise ValueError('need 5 < level < 10')\n    return level\n";
+    assert_eq!(proposals(code), [code.replace("level < 10", "level <= 10")]);
+    for bad in [
+        code.replace(" or ", " and "),
+        code.replace("level < 10", "level < 100"),
+        code.replace("5 < level", "25 < level"),
+        code.replace("5 < level", "-5 < level"),
+        code.replace("level < 10", "level < 10.5"),
+        code.replace("level < 10", "width < 10"),
+        code.replace("5 < level", "5 <= level"),
+        code.replace("level >", "size >"),
+        code.replace("ValueError(", "OtherError("),
+        code.replace("level <= 5", "level <= minimum()"),
+        format!("ValueError = Wrong\n{code}"),
+    ] {
+        assert!(proposals(&bad).is_empty(), "{bad}");
+    }
+}
+
+#[test]
+fn subtract_only_finished_source_intervals() {
+    let code="def offset(point, ranges):\n    shifted = point\n    for low, high in ranges:\n        if shifted < low:\n            break\n        shifted -= high - low\n    return shifted\n";
+    assert_eq!(
+        proposals(code),
+        [code.replace("shifted < low", "point < low")]
+    );
+    for bad in [
+        code.replace("-=", "+="),
+        code.replace("high - low", "low - high"),
+        code.replace("break", "continue"),
+        code.replace("shifted < low", "shifted < high"),
+        code.replace("point\n", "correct(point)\n"),
+        code.replace("for low", "for point")
+            .replace("< low", "< point")
+            .replace("- low", "- point"),
+    ] {
+        assert!(proposals(&bad).is_empty(), "{bad}");
+    }
+}
+
+#[test]
+fn negative_subscripts_require_the_real_length_and_the_index_protocol() {
+    let code="class Group:\n    def __len__(self):\n        return self.limit\n    def __getitem__(self, offset):\n        if offset >= self.limit:\n            raise IndexError\n        return offset + 1\n";
+    assert_eq!(proposals(code).len(), 1);
+    for bad in [
+        code.replace("__getitem__", "adjust"),
+        code.replace("return self.limit", "return self.count"),
+        code.replace("IndexError", "ValueError"),
+        code.replace("offset + 1", "42"),
+        code.replace(">= self.limit", ">= self.report()"),
+        code.replace("getitem__(self", "getitem__(other"),
+        code.replace("len__(self", "len__(self, arg"),
+        format!("{code}    __getitem__ = calculate\n"),
+        format!("{code}    __len__ = size\n"),
+        code.replace("class Group:", "if flag:"),
+    ] {
+        assert!(proposals(&bad).is_empty(), "{bad}");
+    }
+}
+
+#[test]
+fn unsplit_materialization_requires_a_group_of_the_same_input() {
+    let code="def lines(stream, count):\n    if count == 0:\n        yield [stream]\n        return\n    line = []\n    for item in stream:\n        line.append(item)\n        yield line\n";
+    assert_eq!(proposals(code), [code.replace("[stream]", "list(stream)")]);
+    for bad in [
+        code.replace("count == 0", "count == 0 < limit"),
+        code.replace("count == 0", "stream == 0"),
+        code.replace("[stream]", "[stream, count]"),
+        code.replace("yield line", "yield item"),
+        code.replace("in stream", "in other"),
+        code.replace("append(item)", "append(convert(item))"),
+        format!("list = set\n{code}"),
     ] {
         assert!(proposals(&bad).is_empty(), "{bad}");
     }

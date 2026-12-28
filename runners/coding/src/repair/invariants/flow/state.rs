@@ -4,14 +4,14 @@
 //! the temporary variable to the field.
 use super::*;
 
-fn member<'s>(s: &Source<'s>, n: Node<'_>) -> Option<&'s str> {
+pub(super) fn member<'s>(s: &Source<'s>, n: Node<'_>) -> Option<&'s str> {
     if n.kind() != "attribute" || !s.is(n, "object", "self") {
         return None;
     }
     Some(s.get(n.child_by_field_name("attribute")?))
 }
 
-fn method<'n>(s: &Source<'_>, body: Node<'n>, name: &str) -> Option<Node<'n>> {
+pub(super) fn method<'n>(s: &Source<'_>, body: Node<'n>, name: &str) -> Option<Node<'n>> {
     let f = unique(
         suite(body)
             .into_iter()

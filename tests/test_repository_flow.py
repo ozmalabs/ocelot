@@ -161,3 +161,147 @@ def test_unrelated_error_does_not_license_an_exhaustion_handler(tmp_path):
                      "assert next(states(abs, -3)) == -3", "list(states(lambda x: {}[x], 1))", budget=2)
     assert not reply["patch"]
     assert not any(n["type"] == "CodeFlowEvidence" for n in reply["native_graph"]["nodes"])
+
+
+STREAMS = """from itertools import chain
+
+def merge(*streams):
+    items = []
+    if not streams:
+        return []
+    elif len(streams) == 1:
+        source = streams[0]
+    else:
+        source = chain(streams)
+    for x in source:
+        items.append(x)
+    return items
+"""
+
+PARTITION = """def split(source, limit):
+    if limit == 0:
+        yield [source]
+        return
+    piece = []
+    for token in source:
+        if token == ',':
+            yield piece
+            piece = []
+        else:
+            piece.append(token)
+    yield piece
+"""
+
+RANGE = """def limit(amount):
+    if amount <= 2 or amount >= 8:
+        raise ValueError('need 2 < amount <= 8')
+    return amount
+"""
+
+ADJUST = """def translate(offset, gaps):
+    position = offset
+    for lo, hi in gaps:
+        if position < lo:
+            break
+        position -= hi - lo
+    return position
+"""
+
+COORDINATE = """class Labels:
+    def __init__(self, count):
+        self.count = count
+
+    def __len__(self):
+        return self.count
+
+    def __getitem__(self, number):
+        if number >= self.count:
+            raise IndexError(number)
+        return f'row{number}'
+"""
+
+VIEW = """from itertools import islice
+
+
+class Visible:
+    def __init__(self):
+        self.slots = [4, None, 6, 7]
+
+    def __iter__(self):
+        return (slot for slot in self.slots if slot is not None)
+
+    def __len__(self):
+        return sum(1 for _ in self)
+
+    def _position(self, number):
+        if number < 0:
+            number += len(self)
+        result = number
+        for hole in [1]:
+            if result >= hole:
+                result += 1
+        return result
+
+    def window(self, lo, hi):
+        if lo is not None:
+            lo = self._position(lo)
+        if hi is not None:
+            hi = self._position(hi)
+        return islice(self, lo, hi)
+"""
+
+SEGMENTS = """class Chapters(list):
+    def __init__(self):
+        self.parts = [[2, 3], [4, 5]]
+
+    def locate(self, index):
+        if index < 0:
+            index += sum(map(len, self.parts))
+        pos = index
+        for k, part in enumerate(self.parts):
+            if pos < len(part):
+                break
+            pos -= len(part)
+        if pos < 0:
+            return None, None
+        return k, pos
+
+    def insert(self, index, value):
+        k, pos = self.locate(index)
+        if k is None:
+            raise IndexError()
+        self.parts[k].insert(pos, value)
+"""
+
+
+@pytest.mark.parametrize("source, ticket, old, new, rule", [
+    (STREAMS, "Flatten multiple streams", "assert merge('abc') == ['a', 'b', 'c']",
+     "assert merge(['ab'], ['cd']) == ['ab', 'cd']", "flatten_one_level"),
+    (PARTITION, "Avoid a nested group when the limit is zero",
+     "assert list(split('a,b', 1)) == [['a'], ['b']]",
+     "assert list(split(iter('a,b'), 0)) == [['a', ',', 'b']]", "materialize_unsplit_input"),
+    (RANGE, "Correct the interval in the error message", "assert limit(3) == 3",
+     "with self.assertRaisesRegex(ValueError, 'need 2 < amount < 8'):\n    limit(8)",
+     "describe_accepted_interval"),
+    (ADJUST, "Locate the offset after two gaps",
+     "assert translate(2, [(0, 2), (5, 7)]) == 0",
+     "assert translate(10, [(0, 5), (6, 9)]) == 2", "compare_original_coordinate"),
+    (COORDINATE, "Handle negative indexing",
+     "assert Labels(6)[2] == 'row2'\nwith self.assertRaises(IndexError):\n    Labels(3)[3]",
+     "assert Labels(3)[-1] == 'row2'\nwith self.assertRaises(IndexError):\n    Labels(3)[-4]",
+     "normalize_negative_subscript"),
+    (VIEW, "Keep slice bounds in visible positions",
+     "assert list(Visible().window(None, None)) == [4, 6, 7]",
+     "assert list(Visible().window(1, 2)) == [6]\nassert list(Visible().window(-99, -1)) == [4, 6]",
+     "slice_visible_elements"),
+    (SEGMENTS, "Clamp insert before the beginning",
+     "c = Chapters()\nc.insert(3, 0)\nassert c.parts == [[2, 3], [4, 0, 5]]",
+     "c = Chapters()\nc.insert(-8, 1)\nassert c.parts == [[1, 2, 3], [4, 5]]",
+     "insert_at_beginning"),
+])
+def test_follow_sequence_and_interval_roles(tmp_path, source, ticket, old, new, rule):
+    result = evaluate(tmp_path, source, ticket, old, new, budget=10)
+    assert result["status"] == "proposed", result.get("reason")
+    assert result["public_checks"] == "improved_twice"
+    graph = result["native_graph"]
+    assert any(n["attrs"].get("rule") == rule for n in graph["nodes"])

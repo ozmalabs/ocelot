@@ -229,6 +229,14 @@ cases. Source code supplies the operands of the proposed edit.
   comparing the sizes of two materialized collections before pairing
   them. A relative movement can use a stored position if the constructor,
   setter and another method agree on its initialization.
+* For sequences, Ocelot can distinguish an item from a collection
+  by following the uses of a variadic argument or the values yielded
+  in a loop. For indexed containers it can compare a lookup with
+  `__len__`, preserve the original coordinate when subtracting gaps,
+  keep slices in the visible iterator's coordinates or clamp a
+  segmented list insertion at the beginning. Test both sides of each
+  boundary. A message describing an interval can also be corrected
+  when its two endpoints and variable agree with the rejection tests.
 
 Use `--explain` to review which lines support a change. Some of these
 are examples in other methods. Only test coverage establishes what
