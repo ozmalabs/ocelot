@@ -2,6 +2,7 @@
 //! The caller may observe a specified snapshot but cannot choose a replacement.
 mod access;
 mod analogy;
+mod api;
 pub(crate) mod conditions;
 mod contracts;
 mod edits;
@@ -139,6 +140,7 @@ pub struct Outcome {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Binding {
     Access(access::Access),
+    Api(api::Proof),
     Combined(Vec<(NodeID, Change)>),
     Condition(conditions::Proof),
     RecordSteps(Vec<records::Step>),
@@ -263,11 +265,10 @@ impl Context<'_> {
                 .any(|p| matches!(p, "tests" | "test" | "fixtures" | "vendor"))
     }
 
-    fn materialize(&self, change: &Change) -> Result<(String, Revision)> {
+    fn update(&self, source: Source<'_>, change: &Change) -> Result<String> {
         let path = &change.path;
-        let original = self.files[path.as_str()];
-        let source = Source::snapshot(path, original)?;
         let edits = match change.binding.as_deref() {
+            Some(Binding::Api(proof)) => return api::materialize(&source, change, proof),
             Some(Binding::Combined(parts)) => edits::combined(&source, change, parts)?,
             Some(Binding::Access(proof)) => access::edits(&source, change, proof)?,
             Some(Binding::RecordSteps(steps)) => records::edits(
@@ -289,6 +290,13 @@ impl Context<'_> {
         if !matches!(change.binding.as_deref(), Some(Binding::Combined(_))) {
             edits::check_shape(&source, &revised, change, self.records.as_ref())?;
         }
+        Ok(updated)
+    }
+
+    fn materialize(&self, change: &Change) -> Result<(String, Revision)> {
+        let path = &change.path;
+        let original = self.files[path.as_str()];
+        let updated = self.update(Source::snapshot(path, original)?, change)?;
         let patch = TextDiff::from_lines(original, &updated)
             .unified_diff()
             .header(&format!("a/{path}"), &format!("b/{path}"))
@@ -584,7 +592,10 @@ fn release(
     graph.focus(step, &revision.after, true)?;
     graph.satisfy(step)?;
     graph.release(ctx.ticket, &patch, std::slice::from_ref(&revision))?;
-    if !matches!(change.binding.as_deref(), Some(Binding::Combined(_))) {
+    if !matches!(
+        change.binding.as_deref(),
+        Some(Binding::Combined(_) | Binding::Api(_))
+    ) {
         memory::record(ctx, change, &revision, &patch, graph)?;
     }
     Ok((patch, revision))

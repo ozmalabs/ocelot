@@ -62,7 +62,7 @@ fn requested(ticket: &str, fields: &pair::Pair) -> bool {
         && !except.iter().any(|w| words.contains(w))
 }
 
-fn missing(reading: &Reading) -> Option<(&str, &str)> {
+pub(in crate::repair) fn missing(reading: &Reading) -> Option<(&str, &str)> {
     let msg = reading.diagnostics.get(reading.failed.first()?)?;
     if reading
         .failed

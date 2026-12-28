@@ -329,6 +329,12 @@ def _explain_repair(nodes, edges, goal):
             print(f"    Diagnostic only. Always {direction} the branch in {facts['path']}:{facts['line']}. "
                   f"Fixed {facts['fixed']}, lost {facts['regressed']}, result {facts['status']}.", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "extends_api"]:
+            facts = nodes[proof]["attrs"]
+            print(f"    Add {facts['member']} to {facts['owner']}.", file=sys.stderr)
+            for site in edges[proof, "needs_site"]:
+                anchor = nodes[site]["attrs"]
+                print(f"      Line {anchor['line']}  {anchor['role']}", file=sys.stderr)
         for proof in edges[owner, "refines_condition"]:
             print(f"    Test whether {nodes[proof]['attrs']['predicate']} separates the observed cases.",
                   file=sys.stderr)
@@ -420,7 +426,8 @@ def _explain_repair(nodes, edges, goal):
                 part = nodes[component]["attrs"]
                 print(f"      Line {part['line']}  {part['operation']}  {part['replacement']!r}", file=sys.stderr)
         elif (evidence["phase"] == "candidate" and evidence["status"] == "improved"
-                and change["operation"] not in {"linked_record_fields", "summarize_record"}):
+                and change["operation"] not in {"linked_record_fields", "summarize_record",
+                                                "exception_policy", "return_field"}):
             # Two candidates can pass on the same line. Give the reviewer
             # enough information to supply a distinguishing example.
             print(f"      Replacement  {change['replacement']!r}", file=sys.stderr)

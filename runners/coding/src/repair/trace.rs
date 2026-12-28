@@ -289,6 +289,12 @@ pub(super) fn derive(
     // Validate all supplied coverage before admitting a scoped repair.
     // Never substitute it for a separate example or transfer experiment.
     if ctx.records.is_none() && checks.transfer.is_none() && checks.examples.is_none() {
+        let paths = super::ticket::paths(ctx)?;
+        if let Some(change) = super::api::requested(ctx, &paths)?
+            .or_else(|| super::api::diagnosed(ctx, &paths, reading))
+        {
+            return Ok(vec![change]);
+        }
         if let Some(change) = super::patterns::requested(ctx, Some(reading))? {
             return Ok(vec![change]);
         }

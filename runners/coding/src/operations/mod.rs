@@ -25,6 +25,7 @@ mod parameters;
 mod python;
 mod refactor;
 mod regression;
+pub(crate) use regression::public as public_name;
 pub(crate) use regression::supporting_api;
 mod report;
 mod requirements;

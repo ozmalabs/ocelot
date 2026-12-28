@@ -137,6 +137,20 @@ impl Evidence {
                 self.link(alternative, "extends_repair", prior)?;
             }
             match change.binding.as_deref() {
+                Some(Binding::Api(proof)) => {
+                    let contract = self.node(
+                        "CodeApiChange",
+                        &[("owner", &proof.owner), ("member", &proof.name)],
+                    );
+                    self.link(alternative, "extends_api", contract)?;
+                    for &(role, line) in &proof.uses {
+                        let anchor = self.node(
+                            "CodeApiSite",
+                            &[("role", role), ("line", &line.to_string())],
+                        );
+                        self.link(contract, "needs_site", anchor)?;
+                    }
+                }
                 Some(Binding::Combined(parts)) => {
                     self.joint_sites(
                         goal,

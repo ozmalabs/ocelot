@@ -384,6 +384,8 @@ pub(super) fn preview(
         vec![contract.fit(ctx, graph)?]
     } else if let Some(change) = super::patterns::requested(ctx, None)? {
         vec![change]
+    } else if let Some(change) = super::api::requested(ctx, &paths)? {
+        vec![change]
     } else if let Some(change) = super::semantics::requested(ctx, &paths)? {
         vec![change]
     } else if let Some(change) = super::member::bind(ctx, &paths)? {
@@ -424,7 +426,7 @@ pub(super) fn constrain(
     let paths = paths(ctx)?;
     let examples = contracts::Examples::bind(ctx, graph, &paths)?;
     let scoped = matches!(changes.as_slice(), [change] if matches!(
-        change.binding.as_deref(), Some(super::Binding::WholeMatch { .. } | super::Binding::MeasuredRows(_)
+        change.binding.as_deref(), Some(super::Binding::WholeMatch { .. } | super::Binding::MeasuredRows(_) | super::Binding::Api(_)
             | super::Binding::Summary(_))
     ));
     let edits = if scoped {

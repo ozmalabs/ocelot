@@ -161,6 +161,32 @@ function or method. A later clarification can supply that scope. If two
 edits both pass, `--explain` shows the replacement text for each. Supply
 a test on which they differ, including the original methods again.
 
+#### Add a result field or an error-handling option
+
+The following are short `--repair --ticket` inputs for the
+[example programs](../tests/test_repository_api.py).
+
+| Ticket | Required evidence |
+| --- | --- |
+| `Add count field to Summary.` | The producer has a parameter or definite local named `count`. Its only return constructs `Summary` with named arguments. |
+| `Add exc_info to Receipt.` | The producer imports `sys` and returns the captured error. Each handler supplies that same variable. |
+| `Add raise_on_error parameter to Queue.submit` | The method has one general `except Exception` handler. A new flag defaults to false and allows a bare re-raise. |
+
+The first two extend a plain constructor, store the field and forward
+it at the call. Old constructor calls can omit it. `exc_info` starts as
+`None` and captures the exception tuple inside each handler. Review
+the lifetime of traceback references in long-running programs.
+With tests, a description such as “The count is missing from Summary”
+can also work if the failures name that exact member and all reach
+the same return call.
+
+The third form accepts `catch_exceptions` for the opposite polarity
+with a true default. Specific handlers keep precedence. Where the
+handler is followed by a short cleanup sequence such as a flush and
+a buffer read, the editor may place it under `finally`. Check how
+cleanup behaves if the write or flush raises. Run compatibility and
+error-path tests. Without tests these commands give unmeasured previews.
+
 #### Combine repairs to separate failures
 
 With ordinary full-suite checks, give each suspected problem its
