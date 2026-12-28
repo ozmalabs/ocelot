@@ -170,3 +170,43 @@ def test_no_automatic_credit_for_a_different_passing_patch_or_a_refusal():
     assert totals["count"] == 5 and totals["accepted"] == totals["passing_alternative"] == 1
     assert totals["losses"] == 2 and totals["invalid"] == totals["failing_proposals"] == 1
     assert totals["status"] == {"needs_clarification": 1, "proposed": 4}
+
+
+def test_large_modules_keep_every_parameter_and_test_function_in_one_batch():
+    from evaluation.repository_coding.behaviour import large
+
+    code = """\
+from pytest import mark
+
+@mark.parametrize("number", [1, 2, 3])
+def test_first(number):
+    assert number > 0
+
+class TestOther:
+    def test_last(self):
+        assert True
+"""
+    name = "test_batches.py"
+    first, last = large.methods(name, code)
+    assert first == "test_batches.py::test_first" and last == "test_batches.py::TestOther::test_last"
+    assert large.methods(name, cases.reduce_module(name, code, {first})) == [first]
+    assert large.methods(name, cases.reduce_module(name, code, {last})) == [last]
+    with pytest.raises(ValueError):
+        large.methods(name, code + "\ndef test_first(): pass\n")
+
+
+def test_large_batches_receive_separate_pinned_support(monkeypatch):
+    from evaluation.repository_coding.behaviour import large
+
+    monkeypatch.setattr(large, "installed", lambda: "VERSION = 'sample'")
+    monkeypatch.setattr(large, "read_commit", lambda *a: (None, {"tests/helpers.py": "value = 1"}, {}))
+    name = "test_demo.py"
+    code = "from . import helpers\n\ndef test_one(): assert helpers.value == 1\n"
+    case = cases.Case("suggest", {"pydash/core.py": "value = 2"}, {name: code}, ".")
+    row = dict(project="pydash", test="tests/" + name, id="0"*40)
+    result = large.supported(None, row, case)
+    assert result.files == case.files and result.tests[name].startswith("import helpers\n")
+    assert result.support == {"helpers.py": "value = 1", "typing_extensions.py": "VERSION = 'sample'"}
+    assert "support_sha256" in result.identity({name + "::test_one": False})
+    with pytest.raises(ValueError):
+        large.supported(None, {**row, "test": "tests/other/" + name}, case)

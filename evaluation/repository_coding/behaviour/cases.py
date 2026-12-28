@@ -143,6 +143,9 @@ class Case:
         with observe(self.files if files is None else files, self.tests, "pytest", self.root) as checks:
             return results(checks.measure())
 
+    def observer(self, tests, *, conditions=False):
+        return observe(self.files, tests, "pytest", self.root, conditions=conditions)
+
     def public(self, exposed):
         (name, text), = self.tests.items()
         return {name: reduce_module(name, text, exposed)}
@@ -163,7 +166,11 @@ def load(root, row):
     if path not in files:
         raise ValueError("missing implementation")
     tests = {Path(test).name: read_commit(repo, commit, [test])[1][test]}
-    return Case(ticket, files, tests, "src" if path.startswith("src/") else ".")
+    case = Case(ticket, files, tests, "src" if path.startswith("src/") else ".")
+    if row.get("profile") == "pydash-batches":
+        from .large import supported
+        return supported(repo, row, case)
+    return case
 
 
 def reference(root, row, case):
@@ -188,7 +195,7 @@ def qualify(root, row):
         return "reference"
     if case.check() != parent:
         return "unstable"
-    with observe(case.files, case.public(public), "pytest", case.root) as checks:
+    with case.observer(case.public(public)) as checks:
         if results(checks.measure(trace=True)) != public:
             return "public_mismatch"
     return dict(**row, **case.identity(public), parent_sha256=digest(parent),

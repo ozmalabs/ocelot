@@ -1,0 +1,143 @@
+"""A separate PyDash comparison with pinned support and whole-function batches."""
+import argparse
+import ast
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from importlib import metadata
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from domains.repository_checks import _pinned_suite, corpus_id, sha
+from domains.repository_pytest import framework
+from domains.repository_snapshot import read_commit
+from ..repair.fixtures import write
+from ..run import require
+from ..transfer.sibling_history import results
+from . import cases, select
+
+EXTENSIONS = "4040ca1a1ecbee00d1385c12a93084d1c5bd46f0b774f07e5ae7e91c4f55e696"
+TIPS = {"pydash": cases.TIPS["pydash"]}
+BATCH = 8
+
+
+def installed():
+    entry = metadata.distribution("typing_extensions").locate_file("typing_extensions.py")
+    raw = Path(entry).read_bytes()
+    require(sha(raw) == EXTENSIONS, "use the pinned typing_extensions 4.16.0 module")
+    return raw.decode()
+
+
+def methods(name, code):
+    declared = []
+
+    def visit(body, owner):
+        for node in body:
+            if isinstance(node, ast.ClassDef):
+                visit(node.body, owner + "::" + node.name)
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
+                declared.append(owner + "::" + node.name)
+
+    visit(cases.tree(code).body, name)
+    if not declared or len(declared) > 512 or len(declared) != len(set(declared)):
+        raise ValueError("expected distinct declared functions")
+    return declared
+
+
+@dataclass
+class Batched(cases.Case):
+    support: dict
+
+    def observer(self, tests, *, conditions=False):
+        return self._stage(self.files, tests, conditions)
+
+    def _stage(self, files, tests, conditions=False):
+        runtime = framework()
+        require(not (runtime.keys() & self.support.keys()), "support shadows pytest")
+        return _pinned_suite(files, tests, python_root=self.root, runtime={**runtime, **self.support},
+                             conditions=conditions)
+
+    def check(self, files=None):
+        (name, code), = self.tests.items()
+        functions = methods(name, code)
+        outcomes = {}
+        for offset in range(0, len(functions), BATCH):
+            wanted = set(functions[offset:offset + BATCH])
+            part = {name: cases.reduce_module(name, code, wanted)}
+            with self._stage(self.files if files is None else files, part) as checks:
+                current = results(checks.measure())
+            if {cases.function(k) for k in current} != wanted or outcomes.keys() & current.keys():
+                raise ValueError("missing, duplicated or extra test functions")
+            outcomes.update(current)
+        return dict(sorted(outcomes.items()))
+
+    def identity(self, exposed):
+        return dict(**super().identity(exposed), support_sha256=corpus_id(self.support), batch=BATCH)
+
+
+def supported(repo, row, case):
+    require(row["project"] == "pydash", "unexpected support project")
+    (name, source), = case.tests.items()
+    if not re.fullmatch(r"test_\w+\.py", name, re.ASCII):
+        raise ValueError("unexpected test name")
+    support = {"typing_extensions.py": installed()}
+    # Only the explicitly declared helper may accompany the tests. No
+    # conftest, plugins or host packages are imported into a guest.
+    source, count = re.subn(r"(?m)^from \. import helpers[ \t]*(?=\r?$)", "import helpers", source)
+    if count:
+        if count != 1 or row["test"] != "tests/" + name:
+            raise ValueError("ambiguous helper")
+        support["helpers.py"] = read_commit(repo, row["id"], ["tests/helpers.py"])[1]["tests/helpers.py"]
+    return Batched(case.ticket, case.files, {name: source}, case.root, support)
+
+
+def qualify(item):
+    root, row = item
+    try:
+        return cases.qualify(root, dict(row, profile="pydash-batches"))
+    except (ValueError, SyntaxError, OSError, subprocess.SubprocessError, RecursionError):
+        return "setup"
+
+
+def prepare(root, jobs):
+    installed()
+    rows, inventory = cases.ordered(root, TIPS)
+    counts = Counter()
+    chosen, screening = [], []
+    # Limit speculative work to one wave. Selection consumes results in
+    # their original order, independent of worker completion times.
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        for start in range(0, len(rows), jobs):
+            if all(counts[group] == 10 for group in cases.GROUPS):
+                break
+            wave = [r for r in rows[start:start + jobs] if counts[r["group"]] < 10]
+            for row, result in zip(wave, pool.map(qualify, [(root, r) for r in wave]), strict=True):
+                group = row["group"]
+                if counts[group] >= 10:
+                    continue
+                reason = result if isinstance(result, str) else "selected"
+                screening.append(dict(id=row["id"], group=group, reason=reason))
+                if reason == "selected":
+                    counts[group] += 1
+                    chosen.append(result)
+            if start % (jobs * 5) == 0:
+                print(len(screening), dict(counts), flush=True)
+    return dict(schema="ocelot.behaviour.selection.v1", order=cases.ORDER, tips=TIPS, inventory=inventory,
+                screening=screening, cases=chosen)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--libraries", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
+    args = parser.parse_args()
+    require(not args.output.exists(), "choose a new file")
+    answer = prepare(args.libraries, args.jobs)
+    print(write(args.output, answer), json.dumps(select.summary(answer), sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

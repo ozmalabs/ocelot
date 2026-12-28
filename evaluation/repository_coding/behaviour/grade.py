@@ -82,7 +82,7 @@ def verify(path, rows, role, selection_sha256, *, repeat=None):
 def suites(case, public):
     ids = {"ticket": None}
     for mode in ("public", "conditions"):
-        with cases.observe(case.files, public, "pytest", case.root, conditions=mode == "conditions") as checks:
+        with case.observer(public, conditions=mode == "conditions") as checks:
             ids[mode] = checks.suite_sha256
     return ids
 
