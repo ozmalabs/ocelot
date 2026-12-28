@@ -65,6 +65,7 @@ pub(super) fn check_shape(
     after: &Source<'_>,
     edit: &Change,
     records: Option<&super::records::Catalog>,
+    ticket: &str,
 ) -> Result<()> {
     if before.text.contains('\r') && before.text.replace("\r\n", "").contains(['\r', '\n']) {
         return Err("mixed line endings".into());
@@ -97,7 +98,7 @@ pub(super) fn check_shape(
         edit.binding.as_deref(),
         Some(super::Binding::Invariant { .. })
     ) {
-        return super::invariants::validate(before, after, edit);
+        return super::invariants::validate(before, after, edit, ticket);
     }
     let filter = (edit.operation == "omit_missing_entries"
         && edit.replacement == super::mapping::filter(&before.text[edit.start..edit.end]))
@@ -793,7 +794,7 @@ pub(super) fn combined(
         let before = Source::snapshot(&change.path, &text)?;
         let next = before.rewrite(vec![make()])?;
         let after = Source::snapshot(&change.path, &next)?;
-        check_shape(&before, &after, part, None)?;
+        check_shape(&before, &after, part, None, "")?;
         result.push(make());
         text = next;
     }

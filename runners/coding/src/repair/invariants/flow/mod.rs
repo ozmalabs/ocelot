@@ -5,6 +5,7 @@ use super::*;
 use crate::operations::python_declaration;
 use crate::repair::Reading;
 
+pub(super) mod affix;
 mod generator;
 mod index;
 mod paired;
@@ -122,6 +123,7 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "extend_affix_case" | "preserve_affix" => assertion && seen("checked affix"),
                 "insert_at_beginning" => {
                     msg.starts_with("IndexError:")
                         && t.frames.last() == Some(&rule.line)
@@ -210,8 +212,10 @@ pub(super) fn enumerate(
     sites: &[Site],
     words: &Vocabulary,
     reading: &Reading,
+    ticket: &str,
     out: &mut Vec<Change>,
 ) {
+    let requested = affix::parse(ticket);
     for site in sites.iter().take(512) {
         if out.len() >= 16384 {
             return;
@@ -229,13 +233,20 @@ pub(super) fn enumerate(
             .find(|n| {
                 matches!(
                     n.kind(),
-                    "expression_statement" | "if_statement" | "raise_statement"
+                    "expression_statement"
+                        | "if_statement"
+                        | "raise_statement"
+                        | "return_statement"
                 )
             })
         else {
             continue;
         };
-        let Some(rule) = derive(s, stmt) else {
+        let Some(rule) = requested
+            .as_ref()
+            .and_then(|a| a.derive(s, stmt))
+            .or_else(|| derive(s, stmt))
+        else {
             continue;
         };
         if supported(&rule, path, reading, words) {

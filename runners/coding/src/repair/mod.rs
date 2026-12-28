@@ -295,7 +295,13 @@ impl Context<'_> {
         let updated = source.rewrite(edits)?;
         let revised = Source::snapshot(path, &updated)?;
         if !matches!(change.binding.as_deref(), Some(Binding::Combined(_))) {
-            edits::check_shape(&source, &revised, change, self.records.as_ref())?;
+            edits::check_shape(
+                &source,
+                &revised,
+                change,
+                self.records.as_ref(),
+                self.ticket,
+            )?;
         }
         Ok(updated)
     }

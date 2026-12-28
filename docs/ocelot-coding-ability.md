@@ -256,6 +256,16 @@ The [other controls](../tests/test_repository_guard_controls.py) exercise
 a loop with nonempty input and a general path with multiple items.
 These checks can disprove an edit even if no better candidate is available.
 
+To extend an existing string rule, name one short prefix or suffix
+in the first line and repeat it in the instruction. For example, use
+`Include the suffix '.zip'. Add '.zip' to the archive type.` A failing
+example must reach the old fallback. Use `Keep labels beginning with '__'
+unchanged` to exempt that prefix from a final one-character strip
+when an earlier branch already returns the original value. Only short
+quoted ASCII letters, digits, dots, underscores and hyphens qualify.
+The editor checks the literal against the request again when it builds
+the patch. It never takes the replacement from the test output.
+
 #### Combine repairs to separate failures
 
 With ordinary full-suite checks, give each suspected problem its

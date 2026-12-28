@@ -1,6 +1,7 @@
 //! A small set of whole, re-derivable changes to related uses in one
 //! statement list. Every edit is generated from a typed role in this AST.
 //! Diagnostics enable a rule. They cannot supply source text or operands.
+//! A requested affix must be independently read again from the ticket.
 mod flow;
 mod keys;
 mod snapshot;
@@ -451,9 +452,10 @@ pub(super) fn enumerate(
     sites: &[Site],
     words: &Vocabulary,
     reading: &super::Reading,
+    ticket: &str,
     out: &mut Vec<Change>,
 ) {
-    flow::enumerate(path, src, sites, words, reading, out);
+    flow::enumerate(path, src, sites, words, reading, ticket, out);
     snapshot::enumerate(path, src, sites, words, reading, out);
     keys::enumerate(path, src, sites, reading, out);
     let numeric = [
@@ -511,7 +513,12 @@ pub(super) fn enumerate(
 /// A grouped repair can introduce one local name or move an update. Rebuild
 /// the complete edit from its original syntax instead of relaxing the shape
 /// check on arbitrary instructions, snippets or user-provided diffs.
-pub(super) fn validate(before: &Source<'_>, after: &Source<'_>, edit: &Change) -> Result<()> {
+pub(super) fn validate(
+    before: &Source<'_>,
+    after: &Source<'_>,
+    edit: &Change,
+    ticket: &str,
+) -> Result<()> {
     let Some(Binding::Invariant {
         syntax,
         anchor,
@@ -526,6 +533,8 @@ pub(super) fn validate(before: &Source<'_>, after: &Source<'_>, edit: &Change) -
         .and_then(|n| {
             let rule = if supports.is_empty() {
                 derive(before, n)?
+            } else if matches!(edit.operation, "preserve_affix" | "extend_affix_case") {
+                flow::affix::parse(ticket)?.derive(before, n)?
             } else {
                 flow::derive(before, n)?
             };

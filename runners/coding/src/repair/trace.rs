@@ -367,7 +367,15 @@ pub(super) fn derive(
         );
         super::loop_guard::enumerate(path, &src, &sites, &mut changes);
         super::sequence::enumerate(path, &src, &sites, &words, &mut changes);
-        super::invariants::enumerate(path, &src, &sites, &words, reading, &mut changes);
+        super::invariants::enumerate(
+            path,
+            &src,
+            &sites,
+            &words,
+            reading,
+            ctx.ticket,
+            &mut changes,
+        );
         edits::enumerate(path, &src, &sites, &words, &mut changes);
         super::forward::enumerate(
             ctx,

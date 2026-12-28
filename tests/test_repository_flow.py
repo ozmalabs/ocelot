@@ -305,3 +305,44 @@ def test_follow_sequence_and_interval_roles(tmp_path, source, ticket, old, new, 
     assert result["public_checks"] == "improved_twice"
     graph = result["native_graph"]
     assert any(n["attrs"].get("rule") == rule for n in graph["nodes"])
+
+
+TAGS = """def tag(key):
+    if not key:
+        return 'none'
+    elif key[0] == 'B' or key.startswith('id'):
+        return 'important'
+    else:
+        return 'normal'
+"""
+TYPES = """def archived(path):
+    if path.endswith('.tar'):
+        return True
+    else:
+        return False
+"""
+DROP = """def clean(label):
+    if not label:
+        return label
+    elif not label.startswith('_'):
+        return label
+    else:
+        return label[1:]
+"""
+
+
+@pytest.mark.parametrize("source,ticket,control,target,rule", [
+    (TAGS, "Mark labels starting with 'D'. Add 'D' to the rule.",
+     "assert tag('id42') == tag('B') == 'important'\nassert tag('Cat') == tag('E') == 'normal'",
+     "assert tag('Dusk') == 'important'", "extend_affix_case"),
+    (TYPES, "Include the suffix '.zip'. Add '.zip' to the archive type.",
+     "assert archived('a.tar') and not archived('a.zip.tmp')",
+     "assert archived('b.zip')", "extend_affix_case"),
+    (DROP, "Keep labels beginning with '__' unchanged",
+     "assert clean('_abc') == clean('abc') == 'abc'",
+     "assert clean('__doc__') == '__doc__'", "preserve_affix"),
+])
+def test_join_a_quoted_affix_to_an_existing_branch(tmp_path, source, ticket, control, target, rule):
+    result = evaluate(tmp_path, source, ticket, control, target)
+    assert result["status"] == "proposed", result.get("reason")
+    assert any(n["attrs"].get("rule") == rule for n in result["native_graph"]["nodes"])
