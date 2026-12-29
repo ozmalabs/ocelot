@@ -104,8 +104,9 @@ def available_inputs():
     local = And(Gt(Count(reads), L(0)), Not(Exists(reads, "op", Not(fast))))
     available = And(Not(In(L("LOAD_FAST_CHECK"), reads)),
                     Or(Eq(get(V("item"), "lexical"), L(True)), local))
-    return IfThenElse(addressed, And(Eq(names, A("trial", "parameters")),
-                                    Not(Exists(inputs, "item", Not(available)))), L(True))
+    return choose((collections.MARKED, collections.available()),
+                  (addressed, And(Eq(names, A("trial", "parameters")),
+                                  Not(Exists(inputs, "item", Not(available))))), default=L(True))
 
 
 def collect():
@@ -643,16 +644,22 @@ def selection_values():
                fits=positions(V("labels"), "label", Eq(V("label"), at(V("vector"), V("i")))))))
 
 
-def selection_guards(*, arity=None, predicate=PREDICATE):
+def selection_guards(*, arity=None, predicate=PREDICATE, spell=None):
     a, b = V("a"), V("b")
+
+    def expression(symbol):
+        if spell is not None:
+            return spell(a, symbol, b)
+        return StringConcat(get(a, "name"), L(symbol), get(b, "name"))
+
     ops = ((Eq, " == "), (Gt, " > "), (Lt, " < "), (Gte, " >= "), (Lte, " <= "))
     tests = Vec(*(record(
-        expression=StringConcat(get(a, "name"), L(symbol), get(b, "name")),
+        expression=expression(symbol),
         term=record(type=L(op.__name__), a=get(a, "term"), b=get(b, "term")),
         mask=positions(get(a, "vector"), "left", op(V("left"), at(get(b, "vector"), V("i")))))
         for op, symbol in ops))
     unequal = record(
-        expression=StringConcat(get(a, "name"), L(" != "), get(b, "name")),
+        expression=expression(" != "),
         term=record(type=L("Not"), arg=record(type=L("Eq"), a=get(a, "term"), b=get(b, "term"))),
         mask=positions(get(a, "vector"), "left", Not(Eq(V("left"), at(get(b, "vector"), V("i"))))))
     tests = Let("simple", tests, IfThenElse(predicate, Append(V("simple"), unequal), V("simple")))
@@ -946,7 +953,7 @@ def file_status():
         (And(present(A("trial", "comparison")), Not(present(A("trial", "site")))), L("withheld")),
         (Not(present(A("trial", "site"))), L(None)),
         (Not(Eq(A("trial", "input_status"), L("ready"))), L("withheld")),
-        (Not(present(A("trial", "baseline"))), L("withheld")),
+        (And(Not(collections.MARKED), Not(present(A("trial", "baseline")))), L("withheld")),
         (Gt(Count(get(A("trial", "baseline"), "outside_range")), L(0)), L("outside_range")),
         (passed(A("trial", "baseline")), L("unchanged")),
         (Not(passed(A("trial", "validation"))), L("withheld")),
@@ -1040,7 +1047,9 @@ def rules():
         ("trial", "definition", IfThenElse(found, definition(), L(""))),
         ("trial", "draft", join(concat(definitions, Vec(A("trial", "definition"))), "\n")),
         # Predicates and comprehensions are already complete expressions.
-        ("trial", "inline", IfThenElse(And(found, Or(PREDICATE, collections.ACTIVE)), result("term_str"), L(None))),
+        ("trial", "inline", choose(
+            (And(found, collections.ACTIVE), get(A("trial", "selection"), "inline")),
+            (And(found, PREDICATE), result("term_str")), default=L(None))),
         ("trial", "render_inline", And(present(A("trial", "site")), found,
                                       Not(passed(A("trial", "baseline"))))),
         ("trial", "evidence", evidence),
@@ -1075,7 +1084,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.25.0", "depends_on": [],
+    return {"id": SEED, "version": "1.26.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 

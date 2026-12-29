@@ -1,7 +1,7 @@
 """Graph terms for inducing an ordered projection from examples of the entire result."""
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
-    A, And, Append, Argmin, Count, Eq, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
+    A, And, Append, Argmin, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
     MapList, MapSet, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, Sum, Union, V, Vec, ZipWith,
 )
 
@@ -16,6 +16,41 @@ WIDTH = IfThenElse(ZIPPED, L(2), L(1))
 PARAMS = Slice(ARGS, WIDTH, L(None))
 EXAMPLES = A("trial", "examples")
 SAMPLES = Count(EXAMPLES)
+
+
+APPLICATION = get(A("trial", "site"), "application")
+MARKED = And(ACTIVE, Not(Eq(APPLICATION, L(None))))
+ARGUMENTS = get(APPLICATION, "arguments")
+ACTUAL = MapList(ARGUMENTS, "arg", get(V("arg"), "text"))
+
+
+def available():
+    # The caller explicitly marks one missing expression. Require
+    # evidence for local reads and unshadowed global lookups here.
+    def reads(ops):
+        observed = get(V("arg"), "reads")
+        return And(Gt(Count(observed), L(0)), Not(Exists(observed, "op", Not(In(V("op"), ops)))))
+
+    local = reads(Vec(L("LOAD_FAST"), L("LOAD_FAST_BORROW")))
+    lookups = get(APPLICATION, "lookups")
+    names = MapList(lookups, "arg", get(V("arg"), "name"))
+    expected = Vec(A("trial", "name"), L("tuple"), L("zip"))
+    binders = MapSet(FIELDS, "field", at(V("field"), 0))
+    # A sequence expression is evaluated once, including either side
+    # of zip. A scalar in the filter can be read once per item.
+    scalar_path = Not(Eq(get(V("arg"), "text"), get(V("arg"), "root")))
+    return And(Eq(concat(Vec(), names), expected), Not(Exists(lookups, "arg", Not(reads(Vec(L("LOAD_GLOBAL")))))),
+               Eq(Count(ARGUMENTS), Count(ARGS)), Eq(Count(MapSet(ACTUAL, "arg", V("arg"))), Count(ARGS)),
+               Not(Exists(ARGUMENTS, "arg", Or(Not(local), In(get(V("arg"), "text"), binders)))),
+               Not(Exists(Slice(ARGUMENTS, WIDTH, L(None)), "arg", scalar_path)))
+
+
+def comparison(a, symbol, b):
+    # The left operand must be an item field. Only a right operand
+    # referring to a parameter needs the caller's spelling.
+    left = get(a, "name")
+    return record(formal=StringConcat(left, L(symbol), get(b, "name")),
+                  actual=StringConcat(left, L(symbol), get(b, "binding")))
 
 
 def stamp(trial):
@@ -111,11 +146,16 @@ def tables():
 
 def values():
     numbers = FilterList(V("fields"), "field", Eq(get(V("field"), "kind"), L("integer")))
-    params = IndexedMap(PARAMS, "p", "i", record(index=Plus(Count(FIELDS), V("i")), name=V("p")))
+    parameter = record(index=Plus(Count(FIELDS), V("i")), name=V("p"),
+                       argument=at(ACTUAL, Plus(WIDTH, V("i"))))
+    params = IndexedMap(PARAMS, "p", "i", parameter)
     name = get(V("field"), "name")
     vector = MapList(V("flat"), "row", at(V("row"), get(V("field"), "index")))
+    arg = get(V("field"), "argument")
+    binding = IfThenElse(Eq(arg, L(None)), name, arg)
     columns = IndexedMap(concat(numbers, params), "field", "i",
-                         record(index=V("i"), name=name, vector=vector, term=record(type=L("Var"), name=name)))
+                         record(index=V("i"), name=name, binding=binding, vector=vector,
+                                term=record(type=L("Var"), name=name)))
     return columns
 
 
@@ -139,12 +179,12 @@ def candidates(collect_all):
     return Let("groups", groups, collect_all(V("fields"), "field", MapList(V("guards"), "guard", candidate)))
 
 
-def render(join):
+def render(join, arguments=ARGS, spelling="formal"):
     row = join(MapList(FIELDS, "field", at(V("field"), 0)), ", ")
-    zipped = StringConcat(L("zip("), at(ARGS, 0), L(", "), at(ARGS, 1), L(")"))
-    guard = get(V("fit"), "guard")
+    zipped = StringConcat(L("zip("), at(arguments, 0), L(", "), at(arguments, 1), L(")"))
+    guard = get(get(V("fit"), "guard"), spelling)
     return StringConcat(IfThenElse(TUPLE, L("tuple("), L("[")), get(V("fit"), "field"),
-                        L(" for "), row, L(" in "), IfThenElse(ZIPPED, zipped, at(ARGS, 0)),
+                        L(" for "), row, L(" in "), IfThenElse(ZIPPED, zipped, at(arguments, 0)),
                         IfThenElse(Eq(guard, L(None)), L(""), StringConcat(L(" if "), guard)),
                         IfThenElse(TUPLE, L(")"), L("]")))
 
@@ -162,13 +202,14 @@ def search(guards, menu, collect_all, join):
     fields = IndexedMap(FIELDS, "item", "i", record(name=at(V("item"), 0), kind=at(V("item"), 1), index=V("i")))
     # A scalar-only comparison cannot select a row by its contents.
     arity = Count(FilterList(V("fields"), "field", Eq(get(V("field"), "kind"), L("integer"))))
-    options = concat(Vec(record(mask=L(None), expression=L(None))), guards(arity=arity, predicate=L(True)))
+    options = concat(Vec(record(mask=L(None), expression=L(None))), guards(arity=arity, predicate=L(True), spell=comparison))
     correct = And(Not(get(V("option"), "equivalent")),
                   Eq(Slice(get(V("option"), "outputs"), L(0), SAMPLES), V("expected")))
     count = Count(V("fits"))
     unique = Eq(count, L(1))
     reason = choose((unique, L("unique")), (Gt(count, L(1)), L("ambiguous")), default=L("unresolved"))
     expression = Let("fit", at(V("fits"), 0), render(join))
+    inline = Let("fit", at(V("fits"), 0), render(join, ACTUAL, "actual"))
     return bind(
         ("fields", fields), ("labelled", MapList(EXAMPLES, "row", get(V("row"), "inputs"))),
         ("inputs", probes(collect_all)), ("tables", tables()), ("flat", collect_all(V("tables"), "group", V("group"))),
@@ -178,4 +219,5 @@ def search(guards, menu, collect_all, join):
         ("expression", IfThenElse(unique, expression, L(None))),
         record(search=record(tested=Count(V("options")), matches=count, found=unique, halt_reason=reason,
                              term=V("expression"), term_str=V("expression")),
+               inline=IfThenElse(And(unique, MARKED), inline, V("expression")),
                question=IfThenElse(Gt(count, L(1)), question(menu), L(None))))

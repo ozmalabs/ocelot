@@ -247,3 +247,86 @@ def test_distinguish_same_names_in_two_text_fields_without_making_up_a_decision(
     assert left != right
     done = world.answer_function(task["request_id"], [right])
     assert "return [owner for author, owner in rows]" in done["source"]
+
+
+MARKER = "select(order.names, counts, maximum)"
+MARKED = ("class Page:\n    def show(self, order, counts, maximum):\n"
+          "        return self.present(" + MARKER + ")  # keep\n")
+FILLED = "tuple(item for item, end in zip(order.names, counts) if end <= maximum)"
+
+
+def marked(code=MARKED, line=3):
+    return dict(path="view.py", working=code, target_site=line)
+
+
+def test_apply_the_solution_to_a_marked_call_after_restart(world, tmp_path):
+    ask = learn(world, probes=[TIE["inputs"]], **marked())
+    assert ask["status"] == "ambiguous" and not ask["patch"] and ask["baseline"] is None
+    world.save(tmp_path / "lesson")
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as agent:
+        stale = agent.answer_function(ask["request_id"], TIE["output"], **marked(MARKED + "\n"))
+        assert stale["status"] == "stale_question" and not stale["patch"]
+        done = agent.answer_function(ask["request_id"], TIE["output"], **marked())
+        assert done["source"] == SOURCE and done["file_status"] == "preview" and done["baseline"] is None
+        assert "+        return self.present(" + FILLED + ")  # keep\n" in done["patch"]
+        assert done["validation"]["count"] == 3 and not done["validation"]["failed"]
+        # The same question cannot be answered again at a different site.
+        moved = marked("def other(xs, ys, n):\n    return select(xs, ys, n)\n", 2)
+        old = agent.answer_function(ask["request_id"], [], **moved)
+        assert old["status"] == "stale_question" and not old["patch"]
+        again = agent.challenge_function(ask["lesson_ids"][0], [case("rs", [2, 1], 1, "s")], **moved)
+        assert again["status"] == "confirmed"
+        assert "return tuple(item for item, end in zip(xs, ys) if end <= n)" in again["patch"]
+
+
+@pytest.mark.parametrize("source", [
+    "def f(xs, ys, end):\n    return select(xs, ys, end)",
+    "def f(xs, ys, m):\n    return select(xs, xs, m)",
+    "def f(xs, ys, m):\n    return select(xs, ys, m.cap)",
+    "def f(xs, ys, m):\n    return select(xs(), ys, m)",
+    "def f(xs, ys, m):\n    return select(xs, ys[1], m)",
+    "def f(xs, ys, m):\n    return select(xs, ys, limit=m)",
+    "def f(xs, ys, m):\n    return select(xs, ys)",
+    "def f(xs, ys, m):\n    return select(xs, ys, missing)",
+    "def f(xs, ys, m):\n    return select(xs, ys, m), select(xs, ys, m)",
+    "def f(xs, ys, m):\n    return select(xs, ys, m)\nselect = other",
+    "def f(xs, ys, m):\n    return select(xs, ys, m)\nfrom elsewhere import *",
+    "def f(xs, ys, m):\n    return select(xs, ys, m)\nzip = other",
+    "def f(xs, ys, m):\n    return select(xs, ys, m)\ndef wrap():\n    global tuple\n    tuple = other",
+    "def f(xs, ys, m):\n    return select(xs, ys, # why\n                  m)",
+    "def f(xs, ys, m, select):\n    return select(xs, ys, m)",
+    "def f(xs, ys, m, tuple):\n    return select(xs, ys, m)",
+    "def f(xs, ys, m, zip):\n    return select(xs, ys, m)",
+    "def f(xs, ys, m):\n    if xs: target = m\n    return select(xs, ys, target)",
+    "def f(xs, ys, m):\n    return print(xs, ys, m)",
+])
+def test_marking_a_call_cannot_introduce_a_capture_or_duplicate_an_effect(world, source):
+    line = next(i for i, s in enumerate(source.splitlines(), 1) if "return " in s)
+    with pytest.raises(ValueError):
+        learn(world, [*OBSERVED, TIE], **marked(source, line))
+
+
+def test_an_aliased_read_must_match_the_argument_position_at_readback(world, monkeypatch):
+    from domains import function_site
+
+    abstract = function_site._abstract
+    monkeypatch.setattr(function_site, "_abstract",
+                        lambda site, text: abstract(site, text.replace("order.names, counts", "counts, order.names")))
+    result = learn(world, [*OBSERVED, TIE], **marked())
+    assert result["file_status"] == "render_mismatch" and not result["patch"]
+
+
+def test_address_by_byte_and_keep_a_second_marker_and_unicode_intact(world):
+    src = 'def run(box, values, n):\n    return "ø", select(box.data, values, n), select(box.items, values, n)\n'
+    col = src.splitlines()[1].encode().rindex(b"select(") + 1
+    result = learn(world, [*OBSERVED, TIE], **marked(src, f"2:{col}"))
+    assert '+    return "ø", select(box.data, values, n), tuple(item for item, end in zip(box.items, values)' in result["patch"]
+
+
+def test_marked_single_input_and_two_limits_use_the_correct_formal_position(world):
+    baseline = "def f(values, maximum, floor):\n    return retain(values, floor, maximum)\n"
+    points = [dict(inputs=dict(numbers=[1, 2, 3, 4], lo=1, hi=3), output=[1, 2, 3]),
+              dict(inputs=dict(numbers=[2, 3, 4, 6], lo=0, hi=4), output=[2, 3, 4])]
+    result = world.learn_function("retain", ["numbers", "lo", "hi"], points,
+                                  collection=dict(fields=[["x", "integer"]]), **marked(baseline, 2))
+    assert "+    return [x for x in values if x <= maximum]" in result["patch"]

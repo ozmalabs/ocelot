@@ -6,6 +6,7 @@ over named inputs. The graph chooses any location and replacement.
 from __future__ import annotations
 
 import ast
+import builtins
 from dataclasses import dataclass, replace
 import dis
 import hashlib
@@ -29,6 +30,8 @@ class Site:
     column: int | None = None
     inputs: tuple[tuple[str, bool, tuple[str, ...]], ...] | None = None
     comparison: tuple[bytes, bytes, bytes] | None = None
+    application: dict | None = None
+    binders: tuple[str, ...] = ()
 
     def observation(self):
         data = dict(path=self.path, sha256=hashlib.sha256(self.raw).hexdigest(),
@@ -39,9 +42,13 @@ class Site:
             data["inputs"] = [dict(name=n, lexical=seen, reads=list(reads)) for n, seen, reads in self.inputs]
         if self.comparison is not None:
             data["measurement"] = self.raw[self.start:self.end].decode()
+        if self.application is not None:
+            data["application"] = self.application
         return data
 
     def function(self, expression):
+        if self.application is not None:
+            expression = _abstract(self, expression)
         return f"def {self.name}({', '.join(self.parameters)}):\n    return {expression}\n"
 
     def patch(self, replacement):
@@ -59,7 +66,13 @@ class Site:
             replacement = (prefix + match[2].encode() + gap + match[3].encode() + suffix).decode()
         updated = self.raw[:self.start] + replacement.encode() + self.raw[self.end:]
         parsed = ast.parse(updated.decode("utf-8-sig"))
-        if self.column is not None:
+        if self.application is not None:
+            expected = ast.dump(ast.parse(replacement, mode="eval").body)
+            matches = [n for n in ast.walk(parsed) if isinstance(n, ast.expr) and n.lineno == self.line
+                       and n.col_offset + 1 == self.column and ast.dump(n) == expected]
+            if len(matches) != 1:
+                raise ValueError("the replacement changed its expression boundary")
+        elif self.column is not None:
             # The entire expression must occupy the same condition in
             # the reparsed file. Parsing the expression alone is weaker.
             guard = _condition(parsed, self.line, self.column)
@@ -106,6 +119,49 @@ class _Bindings(ast.NodeVisitor):
     def visit_MatchMapping(self, node):
         self.names.append(node.rest)
         self.generic_visit(node)
+
+
+def _application(module, site, call, layout):
+    """Observe an explicitly marked call and the compiler's reads at that site."""
+    if len(call.args) != len(site.parameters) or call.keywords:
+        raise ValueError("mark the expression with one positional argument per parameter")
+    names = _Bindings()
+    names.visit(module)
+    globals_ = [site.name, "tuple", "zip"]
+    declarations = {n for part in ast.walk(module) if isinstance(part, ast.Global) for n in part.names}
+    if hasattr(builtins, site.name) or any(n in names.names or n in declarations for n in [*globals_, "*"]):
+        raise ValueError("use an undefined marker and unshadowed tuple and zip")
+    arguments = []
+    for arg in call.args:
+        root = arg
+        while isinstance(root, ast.Attribute):
+            root = root.value
+        text = ast.unparse(arg)
+        if not isinstance(root, ast.Name) or not text.isascii() or len(text) > 256:
+            raise ValueError("use local names or dotted paths of at most 256 characters")
+        arguments.append(dict(text=text, root=root.id, reads=_reads(site, root.id)))
+    lookups = [dict(name=k, reads=_reads(site, k)) for k in globals_]
+    observed = dict(arguments=arguments, lookups=lookups)
+    return replace(site, application=observed, binders=tuple(k for k, _ in layout["fields"]))
+
+
+def _abstract(site, text):
+    """Translate concrete operand reads back to the original input vocabulary."""
+    names = {a["text"]: name for a, name in zip(site.application["arguments"], site.parameters, strict=True)}
+
+    class Reader(ast.NodeTransformer):
+        def visit_Name(self, node):
+            if isinstance(node.ctx, ast.Load):
+                key = ast.unparse(node)
+                if key in names:
+                    return ast.Name(id=names[key], ctx=ast.Load())
+                if key not in (*site.binders, "zip", "tuple"):
+                    raise ValueError("the inline draft used an unknown operand")
+            return node
+
+        visit_Attribute = visit_Name
+
+    return ast.unparse(Reader().visit(ast.parse(text, mode="eval").body))
 
 
 def _check_expression(expr, parameters):
@@ -313,8 +369,8 @@ def locate(path, working, name, parameters, *, predicate=False, target_site=None
     """Address one expression or expose all readable guards over the requested vocabulary."""
     if discover and (not predicate or path is None or target_site is not None):
         raise ValueError("supply observations with a predicate and one file without a target site")
-    if target_site is not None and (not predicate or path is None):
-        raise ValueError("select a condition only in a predicate exercise with a file")
+    if target_site is not None and (path is None or (not predicate and collection is None)):
+        raise ValueError("select a condition or a collection marker in a file")
     if path is None and working is None:
         return None
     if threshold and (target_site is None or len(parameters) != 1 or not predicate or discover):
@@ -349,8 +405,19 @@ def locate(path, working, name, parameters, *, predicate=False, target_site=None
     else:
         if (type(target_site) not in (int, str)
                 or not re.fullmatch(r"[1-9][0-9]*(?::[1-9][0-9]*)?", str(target_site))):
-            raise ValueError("give the condition position as LINE or LINE:BYTE")
+            raise ValueError("give the expression position as LINE or LINE:BYTE")
         line, _, byte = str(target_site).partition(":")
+        if collection is not None:
+            calls = [n for n in ast.walk(module) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                     and n.func.id == name and n.lineno == int(line)
+                     and (not byte or n.col_offset + 1 == int(byte))]
+            if len(calls) != 1:
+                raise ValueError("identify one marked call by line and optional byte column")
+            call, = calls
+            site = _span(path, raw, call, name, parameters, call.col_offset + 1)
+            if b"#" in raw[site.start:site.end]:
+                raise ValueError("a marked call cannot contain comments")
+            return _application(module, site, call, collection)
         expr = _condition(module, int(line), int(byte) if byte else None)
         column = expr.col_offset + 1
     if collection is not None:

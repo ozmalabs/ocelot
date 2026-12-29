@@ -94,6 +94,8 @@ def _readback(world, source, name, parameters, *, collection=False):
 
 
 def _read_site(world, site, **options):
+    if site.application is not None:
+        return dict(site=site.observation())
     baseline = _readback(world, site.function(site.expression), site.name, site.parameters, **options)
     if "read_error" in baseline:
         raise ValueError(baseline["read_error"])
@@ -138,6 +140,9 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
     if attrs["phase"] != "complete":
         raise PracticeError("the graph did not finish checking the function")
     if attrs["status"] == "unavailable_input":
+        if site and site.application is not None:
+            raise PracticeError("use distinct, definitely assigned local inputs without shadowing the marker, "
+                                "collection fields or builtins, and simple names for integer limits")
         raise PracticeError("use inputs available at this condition, including definitely assigned locals")
     keys = ("name", "parameters", "status", "search", "offered", "called", "reusable", "cuts",
             "source", "verification", "validation", "read_error", "question")
@@ -199,7 +204,7 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
     if collection is not None:
         from domains import practice_collections as tables
 
-        if predicate or choices is not None or observed is not None or target_site is not None:
+        if predicate or choices is not None or observed is not None:
             raise ValueError("supply collection examples separately from scalar and condition options")
         collection = tables.layout(name, parameters, collection)
         rows = tables.observations(parameters, collection, examples)

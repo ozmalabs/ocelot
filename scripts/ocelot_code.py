@@ -670,7 +670,8 @@ def main(argv=None):
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
                         help="teach a scalar function, comprehension or predicate. For a condition in a Python --file, "
                              "give --target-site or include observed results in the examples file. "
-                             "Use threshold=true for one measured input at an addressed comparison.")
+                             "Use threshold=true for one measured input at an addressed comparison. "
+                             "For a collection, address a placeholder call with --target-site.")
     action.add_argument("--answer-function", type=_label, nargs=2, metavar=("REQUEST", "VALUE"),
                         help="answer a saved function question with an integer, true, false or a JSON array")
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
@@ -817,9 +818,9 @@ def main(argv=None):
         parser.error("--teach-site needs --learn-edits")
     if args.target_site and function:
         if len(args.target_site) != 1 or not args.files:
-            parser.error("a predicate site needs one --target-site and one --file")
+            parser.error("a condition or placeholder needs one --target-site and one --file")
     elif args.target_site and not (args.learn_edits or args.recall_edits is not None or args.ask_edit is not None):
-        parser.error("--target-site needs --learn-edits, --ask-edit, --recall-edits or a predicate")
+        parser.error("--target-site needs --learn-edits, --ask-edit, --recall-edits or a function")
     if args.keep_line and not practice:
         parser.error("--keep-line needs --learn-edits, --ask-edit or --recall-edits")
     session = args.load_session or args.save_session
