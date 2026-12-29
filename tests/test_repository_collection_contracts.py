@@ -361,3 +361,109 @@ def test_no_dispatch_without_evidence(tmp_path, parent, child, suite, extra):
     result = attempt(tmp_path, {**FILES, SOURCE: parent, CHILD: child, **extra}, HOOK, suite)
     assert result["status"] == "needs_clarification" and not result["patch"]
     assert not result["trials"]
+
+
+SERIAL = "Synchronize creation with table updates"
+TABLE = '''from threading import RLock
+
+class Table:
+    def __init__(self, create):
+        self.create = create
+        self.mutex = RLock()
+        self._rows = {}
+
+    def view(self):
+        with self.mutex:
+            return self._rows.copy()
+
+    def ensure(self, name):
+        """Keep this docstring."""
+        if name not in self._rows:
+            # Initialize exactly once.
+            self.add(name, self.create(name))
+
+    def add(self, name, value):
+        self._rows[name] = value
+
+    def remove(self, name):
+        del self._rows[name]
+'''
+RESERVE = """import unittest
+from library.shelf import Table
+
+class Probe:
+    def __init__(self):
+        self.depth = 0
+        self.calls = []
+    def __enter__(self):
+        self.depth += 1
+    def __exit__(self, *args):
+        self.depth -= 1
+    def make(self, name):
+        self.calls.append((self.depth, name))
+        return name.upper()
+
+class Atomic(unittest.TestCase):
+    def test_views(self):
+        rows = Table(str)
+        rows.ensure("a")
+        snapshot = rows.view()
+        rows.remove("a")
+        self.assertEqual(snapshot, {"a": "a"})
+        self.assertFalse(rows.view())
+    def test_creation(self):
+        probe = Probe()
+        rows = Table(probe.make)
+        rows.mutex = probe
+        rows.ensure("x")
+        rows.ensure("x")
+        rows.remove("x")
+        self.assertEqual(probe.calls, [(1, "x")])
+        self.assertEqual(probe.depth, 0)
+"""
+
+
+def reserve(tmp_path, table, suite=RESERVE):
+    return attempt(tmp_path, {"library/__init__.py": "", SOURCE: table}, SERIAL, suite)
+
+
+@pytest.mark.parametrize("nl", ["\n", "\r\n"])
+@pytest.mark.parametrize("lookup", ["contains", "try"])
+def test_guard_each_writer_and_preserve_readers(tmp_path, capsys, nl, lookup):
+    table = TABLE
+    if lookup == "try":
+        table = table.replace("if name not in self._rows:", "try:\n            return self._rows[name]\n        except KeyError:")
+    result = reserve(tmp_path, table.replace("\n", nl))
+    updated = edit(result, SOURCE)
+    assert updated.count("with self.mutex:") == 4
+    assert f'"""Keep this docstring."""{nl}        with self.mutex:' in updated
+    assert f'        with self.mutex:{nl}            del self._rows[name]' in updated
+    assert updated.count("\n") == table.count("\n") + 3 and updated.count(nl) == updated.count("\n")
+    assert updated.split("    def ensure")[0] == table.split("    def ensure")[0].replace("\n", nl)
+    assert f"                # Initialize exactly once.{nl}                self.add(" in updated
+    explain(result["native_graph"])
+    summary = capsys.readouterr().err
+    assert "In Table, use self.mutex for self._rows" in summary
+    assert "remove removes an item in every failing check" in summary
+
+
+@pytest.mark.parametrize("table", [
+    TABLE.replace("RLock", "Lock"),
+    TABLE.replace("from threading import RLock", "from threading import Lock as RLock"),
+    TABLE.replace("with self.mutex:", "with RLock():"),
+    TABLE.replace("    def ensure", "    def raw(self): return self._rows\n\n    def ensure"),
+    TABLE.replace("    def ensure", "    def reset(self): self._rows.clear()\n\n    def ensure"),
+    TABLE.replace("self.create(name)", "name.upper()"),
+    TABLE.replace("self.add(name,", "self.add('x',"),
+    TABLE.replace("    def add", "    def other(self): self.mutex = None\n\n    def add"),
+    TABLE.replace("        self._rows[name] = value", "        alias = self._rows\n        alias[name] = value"),
+    TABLE.replace('        if name', '        text = """first\nsecond"""\n        if name'),
+])
+def test_guard_refuses_partial_or_unproven_coverage(tmp_path, table):
+    result = reserve(tmp_path, table)
+    assert result["status"] == "needs_clarification" and not result["patch"] and not result["trials"]
+
+
+def test_no_unobserved_deletion(tmp_path):
+    result = reserve(tmp_path, TABLE, RESERVE.replace('        rows.remove("x")\n', ''))
+    assert result["status"] == "needs_clarification" and not result["patch"] and not result["trials"]

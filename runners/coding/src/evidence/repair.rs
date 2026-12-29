@@ -207,6 +207,32 @@ impl Evidence {
                     );
                     self.link(alternative, "conflicts_with", fact)?;
                 }
+                Some(Binding::Relation(proof)) => {
+                    if !parent.is_some_and(|reading| proof.supported(reading, &change.path)) {
+                        return Err("class relationship is missing required coverage".into());
+                    }
+                    let fact = self.node(
+                        "CodeClassContract",
+                        &[
+                            ("class", &proof.owner),
+                            ("subject", &proof.subject),
+                            ("target", &change.replacement),
+                        ],
+                    );
+                    self.link(alternative, "uses_class_contract", fact)?;
+                    for site in &proof.sites {
+                        let evidence = self.node(
+                            "CodeMemberSite",
+                            &[
+                                ("member", &site.member),
+                                ("role", site.role),
+                                ("line", &site.line.to_string()),
+                                ("every_failure", &site.required.to_string()),
+                            ],
+                        );
+                        self.link(fact, "needs_site", evidence)?;
+                    }
+                }
                 Some(Binding::Hook(proof)) => {
                     let fact = self.node(
                         "CodeBatchHook",

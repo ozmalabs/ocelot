@@ -23,6 +23,7 @@ mod program;
 mod protocol;
 mod questions;
 mod records;
+mod relations;
 pub(crate) mod routes;
 mod rows;
 mod screening;
@@ -163,6 +164,7 @@ pub(crate) enum Binding {
     Access(access::Access),
     Api(api::Proof),
     Hook(hook::Proof),
+    Relation(relations::Proof),
     Combined(Vec<(NodeID, Change)>),
     Condition(conditions::Proof),
     RecordSteps(Vec<records::Step>),
@@ -297,6 +299,9 @@ impl Context<'_> {
         let path = &change.path;
         let edits = match change.binding.as_deref() {
             Some(Binding::Api(proof)) => return api::materialize(&source, change, proof, self),
+            Some(Binding::Relation(proof)) => {
+                return relations::materialize(&source, change, proof, self)
+            }
             Some(Binding::Combined(parts)) => edits::combined(&source, change, parts)?,
             Some(Binding::Invariant { .. }) => invariants::edits(change),
             Some(Binding::Access(proof)) => access::edits(&source, change, proof)?,
@@ -697,7 +702,7 @@ fn release(
     graph.release(ctx.ticket, &patch, std::slice::from_ref(&revision))?;
     if !matches!(
         change.binding.as_deref(),
-        Some(Binding::Combined(_) | Binding::Api(_) | Binding::Hook(_))
+        Some(Binding::Combined(_) | Binding::Api(_) | Binding::Hook(_) | Binding::Relation(_))
     ) && !matches!(
         change.binding.as_deref(),
         Some(Binding::Invariant { dependencies, related_methods, import_edit, .. })

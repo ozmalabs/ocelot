@@ -512,7 +512,7 @@ pub(super) fn constrain(
     let examples = contracts::Examples::bind(ctx, graph, &paths)?;
     let scoped = matches!(changes.as_slice(), [change] if matches!(
         change.binding.as_deref(), Some(super::Binding::WholeMatch { .. } | super::Binding::MeasuredRows(_) | super::Binding::Api(_)
-            | super::Binding::Summary(_) | super::Binding::Hook(_))
+            | super::Binding::Summary(_) | super::Binding::Hook(_) | super::Binding::Relation(_))
     ));
     let edits = if scoped {
         if !requested.is_empty() || examples.is_some() {
