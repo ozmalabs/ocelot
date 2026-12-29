@@ -179,3 +179,109 @@ def test_missing_field_requires_agreement_between_brief_result_and_failure(tmp_p
         assert "Summary(total=sum(groups), count=count)" in answer["patch"]
     else:
         assert not answer["patch"]
+
+
+SERIALIZER = """import json
+
+
+class Archive:
+    def __init__(self, stream):
+        self.channel = stream
+
+    def encode(self, payload):
+        json.dump(payload, self.channel)
+
+    def decode(self):
+        self.channel.seek(0)
+        return json.load(self.channel)
+"""
+EXTRA_OPTIONS = "Support additional keyword arguments for Archive"
+SERIAL_TESTS = """from unittest import TestCase
+from io import StringIO
+from subject import Archive
+
+
+class Check(TestCase):
+    def test_roundtrip(self):
+        stream = StringIO()
+        archive = Archive(stream)
+        archive.encode([2, 1])
+        self.assertEqual(archive.decode(), [2, 1])
+
+    def test_sorted(self):
+        stream = StringIO()
+        archive = Archive(stream, sort_keys=True)
+        archive.encode({'b': 3, 'a': 2})
+        self.assertEqual(stream.getvalue(), '{"a": 2, "b": 3}')
+"""
+SERIAL_EXTRA = """from unittest import TestCase
+from io import StringIO
+from subject import Archive
+
+
+class Check(TestCase):
+    def test_read_back_and_isolate_options(self):
+        left, right = StringIO(), StringIO()
+        a = Archive(left, indent=2, ensure_ascii=False)
+        b = Archive(right, sort_keys=True)
+        doc = {'z': 'ä', 'a': 3}
+        a.encode(doc)
+        b.encode(doc)
+        self.assertIn('ä', left.getvalue())
+        self.assertEqual(len(left.getvalue().splitlines()), 4)
+        self.assertNotIn('ä', right.getvalue())
+        self.assertTrue(right.getvalue().startswith('{"a"'))
+        self.assertEqual(a.decode(), doc)
+        self.assertEqual(b.decode(), doc)
+"""
+
+
+def with_writer(tmp_path, text=SERIALIZER, ticket=EXTRA_OPTIONS, suite=SERIAL_TESTS):
+    files = {"subject.py": text}
+    probe = tmp_path / "test_write.py"
+    probe.write_text(suite)
+    with suite_checks(files, [probe]) as checks:
+        return coding.repair(ticket, files, checks=checks, budget=3)
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_forward_only_requested_output_options(tmp_path, newline, capsys):
+    original = SERIALIZER.replace("\n", newline)
+    assert not coding.repair(EXTRA_OPTIONS, {"subject.py": original})["patch"]
+    answer = with_writer(tmp_path, original)
+    assert answer["status"] == "proposed" and answer["public_checks"] == "improved_twice", answer.get("reason")
+    updated = answer["revisions"][0]["updated"]
+    expected = (SERIALIZER.replace("self, stream)", "self, stream, **kwargs)")
+                .replace("self.channel = stream", "self.kwargs = kwargs\n        self.channel = stream")
+                .replace("payload, self.channel)", "payload, self.channel, **self.kwargs)"))
+    assert updated == expected.replace("\n", newline)
+    explain(answer["native_graph"])
+    assert "forward options to serializer" in capsys.readouterr().err
+    probe = tmp_path / "test_more.py"
+    probe.write_text(SERIAL_EXTRA)
+    with suite_checks({"subject.py": updated}, [probe]) as checks:
+        assert len(checks.measure()["passed"]) == 1
+
+
+@pytest.mark.parametrize("source,ticket,suite", [
+    (SERIALIZER, "Do not support additional arguments for Archive", SERIAL_TESTS),
+    (SERIALIZER, "Support additional arguments for Another", SERIAL_TESTS),
+    (SERIALIZER, "Fix sorting in Archive", SERIAL_TESTS),
+    (SERIALIZER, EXTRA_OPTIONS, SERIAL_TESTS.replace("sort_keys", "parse_int")),
+    (SERIALIZER.replace("json.load(self.channel)", "json.load(self.other)"), EXTRA_OPTIONS, SERIAL_TESTS),
+    (SERIALIZER.replace("self.channel = stream", "self.kwargs = {}\n        self.channel = stream"),
+     EXTRA_OPTIONS, SERIAL_TESTS),
+    (SERIALIZER.replace("import json", "import json\njson = None"), EXTRA_OPTIONS, SERIAL_TESTS),
+    (SERIALIZER.replace("import json", "import json as local_provider"), EXTRA_OPTIONS, SERIAL_TESTS),
+    (SERIALIZER.replace("self.channel = stream", "if stream:\n            self.channel = stream"),
+     EXTRA_OPTIONS, SERIAL_TESTS),
+    (SERIALIZER.replace("class Archive:", "class Archive:\n    __slots__ = ('channel',)"),
+     EXTRA_OPTIONS, SERIAL_TESTS),
+])
+def test_writer_needs_a_consistent_diagnosis_and_a_single_stream(tmp_path, source, ticket, suite):
+    # Keep the same rejection even when the read path is unavailable.
+    head, tail = suite.split("    def test_sorted")
+    suite = head.split("        archive.encode")[0] + "        self.assertIsNotNone(archive)\n    def test_sorted" + tail
+    answer = with_writer(tmp_path, source, ticket, suite)
+    assert not answer["patch"]
+    assert not any(n["type"] == "CodeApiChange" for n in answer["native_graph"]["nodes"])

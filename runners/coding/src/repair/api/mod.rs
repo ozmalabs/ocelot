@@ -12,12 +12,14 @@ mod exceptions;
 mod keyword;
 pub(super) use keyword::rejected_keyword;
 mod result;
+mod writer;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Effect {
     Handle(bool),
     Field,
     Keyword,
+    Writer(&'static str),
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -203,7 +205,7 @@ impl Build<'_> {
 impl Proof {
     fn targets<'n>(&self, s: &'n Source<'_>) -> Vec<Node<'n>> {
         match self.effect {
-            Effect::Field => nodes(s.root(), "class_definition")
+            Effect::Field | Effect::Writer(_) => nodes(s.root(), "class_definition")
                 .filter(|&c| {
                     c.child_by_field_name("name")
                         .is_some_and(|id| s.get(id).eq_ignore_ascii_case(&self.owner))
@@ -242,6 +244,7 @@ impl Proof {
             Effect::Field => result::forward(&mut plan, target)?,
             Effect::Handle(capture) => exceptions::policy(&mut plan, target, capture)?,
             Effect::Keyword => keyword::extend(&mut plan, target)?,
+            Effect::Writer(_) => writer::forward(&mut plan, target)?,
         };
         Ok((plan, site))
     }
@@ -263,6 +266,9 @@ pub(super) fn diagnosed(
     reading: &super::Reading,
 ) -> Result<Option<Change>> {
     if let Some(proof) = keyword::diagnosed(ctx.ticket, reading) {
+        return resolve(ctx, paths, proof).map(Some);
+    }
+    if let Some(proof) = writer::diagnosed(ctx.ticket, reading) {
         return resolve(ctx, paths, proof).map(Some);
     }
     Ok(missing_field(ctx, paths, reading))
@@ -335,6 +341,7 @@ fn resolve(ctx: &Context<'_>, paths: &[&str], goal: Proof) -> Result<Change> {
                 Effect::Field => "return_field",
                 Effect::Handle(_) => "exception_policy",
                 Effect::Keyword => "accept_keyword",
+                Effect::Writer(_) => "forward_writer_options",
             },
             priority: 0,
             path: path.into(),
@@ -348,7 +355,15 @@ fn resolve(ctx: &Context<'_>, paths: &[&str], goal: Proof) -> Result<Change> {
     result.ok_or_else(|| "requested API was not found in the supplied modules".into())
 }
 
-pub(super) fn materialize(s: &Source<'_>, change: &Change, proof: &Proof) -> Result<String> {
+pub(super) fn materialize(
+    s: &Source<'_>,
+    change: &Change,
+    proof: &Proof,
+    ticket: &str,
+) -> Result<String> {
+    if matches!(proof.effect, Effect::Writer(_)) && !writer::requested(ticket, &proof.owner) {
+        return Err("the constructor request changed before materialization".into());
+    }
     if s.text.contains('\r') && s.text.replace("\r\n", "").contains(['\r', '\n']) {
         return Err("mixed line endings".into());
     }
@@ -367,6 +382,7 @@ pub(super) fn materialize(s: &Source<'_>, change: &Change, proof: &Proof) -> Res
         .count();
     let expected = match proof.effect {
         Effect::Field => 3,
+        Effect::Writer(_) => 4,
         Effect::Handle(_) => 2,
         Effect::Keyword => {
             if proof.uses.iter().any(|(role, _)| *role == "pass keyword") {

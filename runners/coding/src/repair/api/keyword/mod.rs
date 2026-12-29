@@ -41,8 +41,9 @@ pub(crate) fn rejected_keyword(diagnostic: &str) -> Option<(&str, &str)> {
 
 impl Proof {
     pub(crate) fn rejected_call(&self, reading: &Reading) -> bool {
-        matches!(self.effect, Effect::Keyword | Effect::Handle(_))
-            && missing(reading) == Some((&self.owner, &self.name))
+        writer::matches(self, reading)
+            || matches!(self.effect, Effect::Keyword | Effect::Handle(_))
+                && missing(reading) == Some((&self.owner, &self.name))
     }
 }
 
