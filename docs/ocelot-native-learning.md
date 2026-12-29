@@ -338,7 +338,8 @@ those lines and on another line.
 I wrote four more demonstrations in two small files. They showed
 two forms of an integer range check, each with two variable names.
 The [CLI exercise](../evaluation/repository_coding/guided_sdk.py) uses
-a fresh process for each instruction or recall. The harness accepts
+a fresh process for each instruction or recall. A [joint review](ocelot-combining-lessons.md)
+can now apply both range lessons in one preview. The harness accepts
 the previews with Git in a disposable directory. The [final bytes](../evaluation/reports/ocelot_native_20261229/guided-sdk.json)
 match the recorded change. Another similar comparison correctly stayed
 unchanged. The reviewer supplied six examples, the grammar view and

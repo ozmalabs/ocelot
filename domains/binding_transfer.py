@@ -69,7 +69,21 @@ def request(world, lesson, cases, *, contexts=None, document=None, steps=1024):
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
     if len(rows) != len(roles):
         raise ValueError("supply one context per case")
-    node = _add(world, lesson, "binding_request", "BindingRequest",
-                status="pending", cases=rows, contexts=roles, document=document)
+    def submit(owner):
+        return _add(world, owner, "binding_request", "BindingRequest", status="pending",
+                    cases=rows, contexts=roles, document=document, lesson=owner)
+
+    if isinstance(lesson, (list, tuple)):
+        if not 2 <= len(lesson) <= 16 or len(set(lesson)) != len(lesson):
+            raise ValueError("supply two to sixteen distinct practices for a review")
+        if any(not world.inner.has_edge(world.agent, "practises_binding", item) for item in lesson):
+            raise ValueError("unknown practice for this agent")
+        unit = world.s.node(lesson[0])["attrs"].get("unit")
+        node = _add(world, world.agent, "reviews_bindings", "BindingReview", status="pending",
+                    size=len(lesson), method="agreement", unit=unit, document=document)
+        for item in lesson:
+            world.s.add_edge(node, "considers_binding", submit(item))
+    else:
+        node = submit(lesson)
     world.s.tick(max_steps=steps)
     return node

@@ -461,3 +461,66 @@ def test_two_operator_choices_survive_reload_and_leave_unrelated_comparisons_alo
         actual = apply(tmp_path, reply, text)
         assert actual == text.replace("== West", "is West").replace("!= East", "is not East")
         assert not agent.preview_working_edits("two.py", actual, lesson_id=response["lesson_ids"][0])["patch"]
+
+
+def teach_calls(world, name, action, *, unit="call/argument_list"):
+    before = f"{name}(a, b)\n{name}(c, d)\n"
+    after = f"{action}(b, a)\n{action}(d, c)\n"
+    return world.preview_working_edits("sample.py", after, parent=before, unit=unit)["lesson_ids"][0]
+
+
+def test_one_review_can_disagree_and_change_another_call_on_the_same_line(world, tmp_path):
+    lessons = [teach_calls(world, "put", "send"), teach_calls(world, "put", "post"),
+               teach_calls(world, "add", "push")]
+    session = tmp_path / "practices"
+    world.save(session)
+    root = tmp_path / "source"
+    root.mkdir()
+    working = "π = put(x, y), add(one, two)\n"
+    (root / "new.py").write_text(working, encoding="utf-8")
+    args = ["--file", "new.py", "--load-session", str(session)]
+    for lesson in lessons:
+        args.extend(["--recall-edits", str(lesson)])
+    response = cli(root, *args)
+    assert response["method"] == "agreement"
+    assert response["lesson_ids"] == lessons and response["changed"] == [1]
+    assert (root / "new.py").read_text(encoding="utf-8") == working
+    assert apply(tmp_path, response, working) == "π = put(x, y), push(two, one)\n"
+    issue, = response["questions"]
+    assert (issue["line"], issue["column"]) == (1, 6)
+    assert {c["lesson"]: c["output"] for c in issue["claims"]} == {
+        lessons[0]: "send(y, x)", lessons[1]: "post(y, x)"}
+    approved = cli(root, *args[:6], *args[-2:])
+    assert not approved["questions"]
+    assert apply(tmp_path, approved, working) == "π = send(y, x), push(two, one)\n"
+
+
+def test_line_review_and_call_review_must_use_separate_inputs(world):
+    lessons = [teach_calls(world, "put", "send"), teach_calls(world, "add", "push", unit=None)]
+    new = "put(x, y)\n"
+    for flags, reason in [
+        (dict(lesson_ids=lessons), "syntax unit"),
+        (dict(lesson_ids=lessons[:1] * 2), "distinct"),
+        (dict(lesson_ids=lessons, parent="put(a, b)\n"), "one practice"),
+        (dict(lesson_ids=lessons, keep_lines=[1]), "one practice"),
+    ]:
+        with pytest.raises(ValueError, match=reason):
+            world.preview_working_edits("new.py", new, **flags)
+    assert not world.s.nodes("BindingReview")
+
+
+def test_independent_functions_observe_the_same_inputs_in_a_joint_review(world, tmp_path):
+    lessons = [teach_calls(world, "wrap", "tag"), teach_calls(world, "combine", "gather")]
+    target = """def evaluate(x, y):
+    return wrap(x, y), combine(y, x), ignore(x, y)
+"""
+    response = world.preview_working_edits("check.py", target, lesson_ids=lessons)
+    source = apply(tmp_path, response, target)
+    assert not response["questions"] and len(response["changed_sites"]) == 2
+    # Execute only the controlled fixture in this test. No project imports.
+    namespace = {"__builtins__": {}, "tag": lambda a, b: a - b, "gather": lambda a, b: (a, b),
+                 "ignore": lambda a, b: b}
+    exec(source, namespace)
+    for x in range(-6, 7):
+        for y in range(-6, 7):
+            assert namespace["evaluate"](x, y) == (y - x, (x, y), y)

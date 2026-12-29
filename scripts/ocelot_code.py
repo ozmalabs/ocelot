@@ -273,7 +273,7 @@ def _practice(args, agent):
         return dict(agent.preview_working_edits(path, working, parent=originals[path],
                                                 lesson_id=lesson, keep_lines=args.keep_line,
                                                 unit=args.unit), commit=commit)
-    return agent.preview_working_edits(path, working, lesson_id=args.recall_edits,
+    return agent.preview_working_edits(path, working, lesson_ids=args.recall_edits,
                                        keep_lines=args.keep_line, unit=args.unit)
 
 
@@ -598,8 +598,8 @@ def main(argv=None):
                         help="teach the graph from working replacements in one file, optionally extending --lesson")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
                         help="teach an integer function or extend --lesson ID, optionally preview in one --file")
-    action.add_argument("--recall-edits", type=int, metavar="ID",
-                        help="use an edit pattern from --load-session on one working file")
+    action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
+                        help="use a saved edit lesson on one file (repeat to check agreement)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
     parser.add_argument("--unit", help="observe syntax nodes, e.g. call/argument_list for Python")
     parser.add_argument("--keep-line", type=int, action="append", default=[], metavar="N",
@@ -808,6 +808,14 @@ def main(argv=None):
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
             for question in result["questions"]:
+                if "claims" in question:
+                    claims = ", ".join(f"{c['lesson']} ({c['decision']})" for c in question["claims"])
+                    site = f"line {question['line']}"
+                    if "column" in question:
+                        site += f", byte {question['column']}"
+                    print(f"Review {site} with lessons {claims}. Refine one lesson or select fewer.",
+                          file=sys.stderr)
+                    continue
                 if "exception" in question:
                     print(f"Line {question['line']} partly matches an exception. "
                           "Show an edit or mark it with --keep-line.", file=sys.stderr)

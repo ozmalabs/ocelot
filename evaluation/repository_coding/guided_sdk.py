@@ -67,17 +67,23 @@ def trial(inputs, sdk, scratch):
 
     first = cli(target, "--learn-edits", "--unit", "comparison_operator/call/argument_list", save="first")
     results = [check(first)]
+    common = tracked.read_bytes()
+    recalls = []
     previous = "first"
     for form in samples:
         new = cli(form + ".py", "--learn-edits", load=previous, save=form)
         require(len(new["given"]) == 2 and not new["changed"], "different teacher")
-        change = cli(target, "--recall-edits", new["lesson_ids"][0], load=form)
+        recalls.extend(["--recall-edits", new["lesson_ids"][0]])
+        change = cli(target, *recalls[-2:], load=form)
         results.append(check(change))
         previous = form
     final = tracked.read_bytes()
+    tracked.write_bytes(common)
+    combined = check(cli(target, *recalls, load=previous))
+    require(tracked.read_bytes() == final, "joint review differs from separate previews")
     answer = study.version(sdk, entry["id"], target).encode()
     require(study.sha(answer) == entry["target_sha256"], "different target")
-    return dict(commit=entry["id"], examples=2 + len(samples) * 2, stages=results, exact=final == answer)
+    return dict(commit=entry["id"], examples=2 + len(samples) * 2, stages=results, combined=combined, exact=final == answer)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, IndexAt,
-    Argmin, In, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
+    Argmin, In, InN, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
     Lte, Or, Pick, Plus, Sort, StringConcat,
     SetT, Slice, T, ToJsonString, Union, V, Vec, ZipWith, productions,
 )
@@ -705,6 +705,69 @@ def questions(status="uncertain_scope"):
                    MapList(maximal, "need", prompt)))
 
 
+def agreement():
+    # Each response reads the same observation. A nonmatch is silent.
+    # Keep objections and their provenance, even against a majority.
+    vote = at(A("member", "answers"), V("i"))
+    position = Let("vote", vote,
+                   record(lesson=A("member", "lesson"), decision=get(V("vote"), "status"),
+                          output=get(V("vote"), "output")))
+    claims = FilterList(MapList(V("members"), "member", position), "claim",
+                        Not(Eq(get(V("claim"), "decision"), L("outside_pattern"))))
+    statuses = MapSet(V("claims"), "claim", get(V("claim"), "decision"))
+    outputs = MapSet(V("claims"), "claim", get(V("claim"), "output"))
+    keep = SetT(L("unchanged"), L("preserved"), L("target_present"))
+    safe = Not(Exists(V("statuses"), "state", Not(In(V("state"), keep))))
+    accepted = And(Eq(V("statuses"), SetT(L("prediction"))), Eq(Count(V("outputs")), L(1)))
+    decision = bind(
+        ("claims", claims), ("statuses", statuses), ("outputs", outputs),
+        choose((safe, L(None)),
+               (accepted, record(index=V("i"), output=Pick(V("outputs")))),
+               default=record(index=V("i"), objections=V("claims"))))
+    return Let("members", Sort(MapList(N("review", "considers_binding"), "member", V("member"))),
+               IndexedMap(A("first", "cases"), "case", "i", decision))
+
+
+def review_rule():
+    members = N("review", "considers_binding")
+    # No cross-document votes, expired lessons or partially populated
+    # reviews. Recheck evidence in case a tick stopped between predictions.
+    used = N("member", "used_binding_pattern")
+    parents = InN("member", "binding_request")
+    same = And(*(Eq(A("member", key), A("first", key)) for key in ("cases", "contexts", "document")))
+    live = bind(
+        ("practice", A("member", "lesson")),
+        ("pattern", Pick(used)),
+        And(OWNER, Eq(parents, SetT(V("practice"))), Eq(Count(used), L(1)),
+            In(V("practice"), N("agent", "practises_binding")),
+            In(V("pattern"), N("practice", "has_binding_pattern")),
+            CURRENT, Eq(A("member", "status"), L("supported")),
+            Eq(Count(A("member", "answers")), Count(A("member", "cases"))),
+            Eq(A("pattern", "unit"), A("review", "unit")), same))
+    supported = Let("first", Pick(members), Not(Exists(members, "member", Not(live))))
+    answers = A("review", "decisions")
+    blocked = Not(Eq(A("review", "status"), L("supported")))
+    conflicts = FilterList(answers, "entry", Not(Eq(get(V("entry"), "objections"), L(None))))
+    edits = FilterList(answers, "entry", Not(Eq(get(V("entry"), "output"), L(None))))
+    return {
+        "name": "binding_agree", "match": [["agent", "reviews_bindings", "review"]],
+        "where": And(Eq(A("review", "owner"), V("agent")), Eq(A("review", "status"), L("pending")),
+                     Eq(Count(members), A("review", "size")),
+                     Not(Exists(members, "member", Eq(A("member", "outcome"), L(None))))),
+        "effects": [
+            ["set_attr", "review", "status", T(IfThenElse(supported, L("supported"), L("unsupported_review")))],
+            ["set_attr", "review", "decisions", T(IfThenElse(blocked, Vec(), Let("first", Pick(members), agreement())))],
+            ["set_attr", "review", "predictions", T(edits)],
+            ["set_attr", "review", "disputes", T(conflicts)],
+            ["set_attr", "review", "decisions", T(Vec())],
+            ["set_attr", "review", "outcome", T(choose(
+                (Gt(Count(A("review", "predictions")), L(0)), L("preview")),
+                (Or(blocked, Gt(Count(A("review", "disputes")), L(0))), L("needs_clarification")),
+                default=L("no_change")))],
+        ],
+    }
+
+
 def rules():
     prediction = choose((Eq(A("pattern", "method"), L("span")), local_prediction()),
                         (Eq(A("pattern", "method"), L("choice")), choice_prediction()),
@@ -765,6 +828,7 @@ def rules():
                 default=L("needs_clarification")))],
         ],
     }
+    yield review_rule()
     # A document can be presented again by digest. Retain the sparse
     # result, positions and link to the evidence. Direct observations
     # without a retrievable source stay available in full.
@@ -772,6 +836,7 @@ def rules():
         "name": "binding_archive", "match": [["request", "used_binding_pattern", "pattern"]],
         "where": And(Not(Eq(A("request", "document"), L(None))),
                      Not(Eq(A("request", "outcome"), L(None))),
+                     Not(Exists(InN("request", "considers_binding"), "review", Eq(A("review", "outcome"), L(None)))),
                      Not(Eq(A("request", "archived"), L(True)))),
         "effects": [
             ["set_attr", "request", field, T(Vec())] for field in ("cases", "contexts", "answers")
@@ -781,6 +846,8 @@ def rules():
 
 def build_seed():
     grammar = productions(SEED, [
+        ("Agent", "reviews_bindings", "BindingReview"),
+        ("BindingReview", "considers_binding", "BindingRequest"),
         ("Agent", "practises_binding", "BindingPractice"),
         ("BindingPractice", "binding_example", "BindingExample"),
         ("BindingPractice", "binding_keep", "BindingExclusion"),
@@ -792,7 +859,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.11.0", "depends_on": [],
+        "id": SEED, "version": "1.12.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

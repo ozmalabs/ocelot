@@ -48,7 +48,7 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed == build_seed()
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
-        "binding_induce", "binding_replay", "binding_predict", "binding_report", "binding_archive"}
+        "binding_induce", "binding_replay", "binding_predict", "binding_report", "binding_agree", "binding_archive"}
     for term in ("AntiUnifyWitness", "ShapeDecode", "Covers"):
         assert term in str(seed)
 
@@ -594,3 +594,95 @@ def test_equal_kinds_require_independent_support_for_each_choice(world):
                                  {"status": "outside_pattern"}]
     assert learn.withdraw(world, lesson, evidence)
     assert not ask(world, lesson, *cases)["predictions"]
+
+
+def mapping(world, old, new, **options):
+    lesson = learn.practice(world, **options)
+    for item in ("a", "b"):
+        learn.observe(world, lesson, row(old, item), row(new, item))
+    return lesson
+
+
+def test_review_joins_distinct_channels_and_never_outvotes_a_dissent(world, tmp_path):
+    blue = mapping(world, "port", "blue")
+    extra = mapping(world, "port", "blue")
+    yellow = mapping(world, "left", "yellow")
+    red = mapping(world, "port", "red")
+    rows = [row("port", 9), row("right", 4), row("left", 3)]
+    checkpoint = tmp_path / "agent"
+    world.save(checkpoint)
+    with closing(WorldAdapter.load(checkpoint)) as agent:
+        request = learn.request(agent, [blue, yellow, extra], rows)
+        items = agent.s.node(request)["attrs"]
+        assert items["predictions"] == [
+            {"index": 0, "output": row("blue", 9)}, {"index": 2, "output": row("yellow", 3)}]
+        assert not items["disputes"]
+        for lessons in ([blue, extra, yellow, red], [red, yellow, extra, blue]):
+            review = learn.request(agent, lessons, rows, document={"digest": "AB"})
+            reply = agent.s.node(review)["attrs"]
+            assert reply["predictions"] == items["predictions"][1:]
+            issue, = reply["disputes"]
+            assert issue["index"] == 0
+            assert {x["lesson"]: x["output"] for x in issue["objections"]} == {
+                blue: row("blue", 9), extra: row("blue", 9), red: row("red", 9)}
+            members = agent.s.neighbours(review, "considers_binding")
+            assert len(members) == 4
+            assert all(agent.s.node(n)["attrs"]["archived"] for n in members)
+            assert all(len(agent.s.neighbours(n, "used_binding_pattern")) == 1 for n in members)
+            assert agent.s.tick(8) == 0
+        example = agent.s.neighbours(red, "binding_example")[0]
+        learn.withdraw(agent, red, example)
+        withdrawn = learn.request(agent, [blue, red], rows)
+        assert not agent.s.node(withdrawn)["attrs"]["predictions"]
+        assert agent.s.node(withdrawn)["attrs"]["status"] == "unsupported_review"
+        assert agent.s.node(review)["attrs"] == reply
+
+
+@pytest.mark.parametrize("other", ["unchanged", "preserved", "need_contrast", "uncertain_scope"])
+def test_review_withholds_any_objection_and_reports_the_reason(world, other):
+    general = mapping(world, "out", "ship")
+    second = learn.practice(world)
+    for x in ("red", "reed"):
+        # Distinguish a matching identity, a protected record, an alias
+        # ambiguity and a question about the scope of the examples.
+        if other == "need_contrast":
+            learn.observe(world, second, row(x, x), row(x))
+        else:
+            old = "ship" if other == "preserved" else "out"
+            new = "out" if other == "unchanged" else "ship"
+            learn.observe(world, second, row(old, x), row(new, x))
+    candidate = row("out", "red" if other == "unchanged" else "z")
+    if other == "preserved":
+        learn.keep(world, second, candidate)
+    review = learn.request(world, [general, second], [candidate])
+    result = world.s.node(review)["attrs"]
+    assert not result["predictions"] and result["outcome"] == "needs_clarification"
+    problem, = result["disputes"]
+    assert {c["decision"] for c in problem["objections"]} == {"prediction", other}
+
+
+def test_missing_review_rule_does_not_allow_the_first_prediction_to_escape(world):
+    lessons = [mapping(world, "a", "b"), mapping(world, "a", "c")]
+    assert world.inner.remove_rule(world.inner.rule_names().index("binding_agree"))
+    result = learn.request(world, lessons, [row("a", "1")])
+    assert world.s.node(result)["attrs"]["status"] == "pending"
+    assert "predictions" not in world.s.node(result)["attrs"]
+    assert len(world.s.neighbours(result, "considers_binding")) == 2
+    # Resume the final rule after an example has been withdrawn.
+    learn.withdraw(world, lessons[0], world.s.neighbours(lessons[0], "binding_example")[0])
+    world.inner.add_rule(next(r for r in build_seed()["rules"] if r["name"] == "binding_agree"))
+    assert world.s.tick(8)
+    assert world.s.node(result)["attrs"]["status"] == "unsupported_review"
+    assert not world.s.node(result)["attrs"]["predictions"]
+
+
+def test_a_review_requires_the_same_live_view_and_distinct_members(world):
+    one = mapping(world, "a", "b")
+    other = mapping(world, "b", "a", unit="signals")
+    with pytest.raises(ValueError, match="distinct"):
+        learn.request(world, [one, one], [])
+    mixed = learn.request(world, [one, other], [row("a", "whistle")])
+    assert world.s.node(mixed)["attrs"]["status"] == "unsupported_review"
+    foreign = world.s.add_node("BindingPractice", {})
+    with pytest.raises(ValueError, match="unknown practice"):
+        learn.request(world, [one, foreign], [])

@@ -163,18 +163,23 @@ def _lesson(world, lesson_id):
     return lesson
 
 
-def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=(), unit=None):
+def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(), unit=None):
     """Ingest a named working file and optional original. Return a preview only."""
     language = LANGUAGE.get(Path(path).suffix)
     if (not language or not re.fullmatch(r"[a-zA-Z0-9_./+-]+", path)
             or any(p.lower() in ("", ".", "..", ".git", ".ozagia") for p in path.split("/"))):
         raise ValueError("expected a supported source path")
-    lesson = _lesson(world, lesson_id) if lesson_id is not None else None
-    if lesson is not None:
-        saved = world.s.node(lesson)["attrs"].get("unit")
-        if unit is not None and unit != saved:
-            raise ValueError("use the syntax unit recorded with this practice")
-        unit = saved
+    if lesson_ids and (parent is not None or lesson_id is not None or (len(lesson_ids) > 1 and keep_lines)):
+        raise ValueError("teach or correct one practice at a time")
+    ids = list(lesson_ids) if lesson_id is None else [lesson_id]
+    lessons = [_lesson(world, i) for i in ids]
+    if len(lessons) > 16 or len(set(lessons)) != len(lessons):
+        raise ValueError("choose at most sixteen distinct practices")
+    if lessons:
+        saved = {world.s.node(item)["attrs"].get("unit") for item in lessons}
+        if len(saved) != 1 or (unit is not None and unit not in saved):
+            raise ValueError("use the syntax unit recorded with every practice")
+        unit, = saved
 
     def split(text, stage):
         return lines(text, language, stage) if unit is None else units(text, language, unit, stage)
@@ -199,14 +204,15 @@ def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=(),
             inputs.append(index)
     if len(edits) > 64 or (parent is not None and not edits):
         raise ValueError("supply between 1 and 64 working replacements")
-    if parent is None and lesson_id is None:
+    if parent is None and not lessons:
         raise ValueError("supply working edits or a saved practice")
     keep = list(keep_lines)
     eligible = {current[i].line for i in inputs} - {current[i].line for i in edits}
     if len(keep) > 64 or any(type(i) is not int or i not in eligible for i in keep):
         raise ValueError("supply at most 64 nonempty unchanged lines to preserve")
-    if lesson is None:
-        lesson = binding_transfer.practice(world, path, unit=unit)
+    if not lessons:
+        lessons.append(binding_transfer.practice(world, path, unit=unit))
+    lesson = lessons[0] if len(lessons) == 1 else lessons
 
     def site(index):
         return f"{path}:{unit}:{index + 1}" if unit else f"{path}:{index + 1}"
@@ -238,6 +244,11 @@ def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=(),
         emitted[i] = current[i].render(item["output"])
         changed.append(current[i].line)
         predicted[i] = item["output"]
+    for item in reply.get("disputes", ()):
+        claims = [{"lesson": claim["lesson"].value, "decision": claim["decision"],
+                   "output": "".join(t for _, t in claim["output"]) if claim["output"] else None}
+                  for claim in item["objections"]]
+        questions.append({**position(inputs[item["index"]]), "claims": claims})
     for item in reply.get("contrasts", ()):
         i = inputs[item["index"]]
         questions.append({**position(i),
@@ -274,7 +285,7 @@ def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=(),
         _tree(updated, language, "proposal")
     return {**metadata, "status": reply.get("outcome", "pending"), "pattern": reply["status"],
             "method": reply.get("method"),
-            "request_id": request.value, "lesson_ids": [lesson.value],
+            "request_id": request.value, "lesson_ids": [item.value for item in lessons],
             "path": path, "given": document["given"], "kept": keep, "changed": sorted(set(changed)),
             "questions": questions, "patch": _patch(path, working, updated),
             "before": document["sha256"],

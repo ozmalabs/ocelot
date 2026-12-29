@@ -1,9 +1,67 @@
 {
  "id": "binding_transfer",
- "version": "1.11.0",
+ "version": "1.12.0",
  "depends_on": [],
  "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
  "productions": [
+  {
+   "provenance": "seed:binding_transfer:reviews_bindings:Agent:BindingReview",
+   "src": {
+    "type": "Agent",
+    "var": "src"
+   },
+   "edge_type": "reviews_bindings",
+   "tgt": {
+    "type": "BindingReview",
+    "var": "tgt"
+   },
+   "where": {
+    "type": "Eq",
+    "a": {
+     "type": "Var",
+     "name": "src"
+    },
+    "b": {
+     "type": "Attr",
+     "node": {
+      "type": "Var",
+      "name": "tgt"
+     },
+     "key": "owner"
+    }
+   }
+  },
+  {
+   "provenance": "seed:binding_transfer:considers_binding:BindingReview:BindingRequest",
+   "src": {
+    "type": "BindingReview",
+    "var": "src"
+   },
+   "edge_type": "considers_binding",
+   "tgt": {
+    "type": "BindingRequest",
+    "var": "tgt"
+   },
+   "where": {
+    "type": "Eq",
+    "a": {
+     "type": "Attr",
+     "node": {
+      "type": "Var",
+      "name": "src"
+     },
+     "key": "owner"
+    },
+    "b": {
+     "type": "Attr",
+     "node": {
+      "type": "Var",
+      "name": "tgt"
+     },
+     "key": "owner"
+    }
+   }
+  },
   {
    "provenance": "seed:binding_transfer:practises_binding:Agent:BindingPractice",
    "src": {
@@ -15350,6 +15408,1054 @@
    ]
   },
   {
+   "name": "binding_agree",
+   "match": [
+    [
+     "agent",
+     "reviews_bindings",
+     "review"
+    ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "review"
+       },
+       "key": "owner"
+      },
+      "b": {
+       "type": "Var",
+       "name": "agent"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "review"
+       },
+       "key": "status"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "pending"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Count",
+       "source": {
+        "type": "Neighbours",
+        "node": {
+         "type": "Var",
+         "name": "review"
+        },
+        "edge_type": "considers_binding",
+        "any_type": false
+       }
+      },
+      "b": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "review"
+       },
+       "key": "size"
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Exists",
+       "source": {
+        "type": "Neighbours",
+        "node": {
+         "type": "Var",
+         "name": "review"
+        },
+        "edge_type": "considers_binding",
+        "any_type": false
+       },
+       "var_name": "member",
+       "predicate": {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "member"
+         },
+         "key": "outcome"
+        },
+        "b": {
+         "type": "Lit",
+         "value": null
+        }
+       }
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "set_attr",
+     "review",
+     "status",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "Let",
+        "name": "first",
+        "value": {
+         "type": "Pick",
+         "source": {
+          "type": "Neighbours",
+          "node": {
+           "type": "Var",
+           "name": "review"
+          },
+          "edge_type": "considers_binding",
+          "any_type": false
+         }
+        },
+        "body": {
+         "type": "Not",
+         "arg": {
+          "type": "Exists",
+          "source": {
+           "type": "Neighbours",
+           "node": {
+            "type": "Var",
+            "name": "review"
+           },
+           "edge_type": "considers_binding",
+           "any_type": false
+          },
+          "var_name": "member",
+          "predicate": {
+           "type": "Not",
+           "arg": {
+            "type": "Let",
+            "name": "practice",
+            "value": {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "member"
+             },
+             "key": "lesson"
+            },
+            "body": {
+             "type": "Let",
+             "name": "pattern",
+             "value": {
+              "type": "Pick",
+              "source": {
+               "type": "Neighbours",
+               "node": {
+                "type": "Var",
+                "name": "member"
+               },
+               "edge_type": "used_binding_pattern",
+               "any_type": false
+              }
+             },
+             "body": {
+              "type": "And",
+              "items": [
+               {
+                "type": "Eq",
+                "a": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "practice"
+                 },
+                 "key": "owner"
+                },
+                "b": {
+                 "type": "Var",
+                 "name": "agent"
+                }
+               },
+               {
+                "type": "Eq",
+                "a": {
+                 "type": "InNeighbours",
+                 "node": {
+                  "type": "Var",
+                  "name": "member"
+                 },
+                 "edge_type": "binding_request"
+                },
+                "b": {
+                 "type": "SetT",
+                 "items": [
+                  {
+                   "type": "Var",
+                   "name": "practice"
+                  }
+                 ]
+                }
+               },
+               {
+                "type": "Eq",
+                "a": {
+                 "type": "Count",
+                 "source": {
+                  "type": "Neighbours",
+                  "node": {
+                   "type": "Var",
+                   "name": "member"
+                  },
+                  "edge_type": "used_binding_pattern",
+                  "any_type": false
+                 }
+                },
+                "b": {
+                 "type": "Lit",
+                 "value": 1
+                }
+               },
+               {
+                "type": "In",
+                "member": {
+                 "type": "Var",
+                 "name": "practice"
+                },
+                "container": {
+                 "type": "Neighbours",
+                 "node": {
+                  "type": "Var",
+                  "name": "agent"
+                 },
+                 "edge_type": "practises_binding",
+                 "any_type": false
+                }
+               },
+               {
+                "type": "In",
+                "member": {
+                 "type": "Var",
+                 "name": "pattern"
+                },
+                "container": {
+                 "type": "Neighbours",
+                 "node": {
+                  "type": "Var",
+                  "name": "practice"
+                 },
+                 "edge_type": "has_binding_pattern",
+                 "any_type": false
+                }
+               },
+               {
+                "type": "And",
+                "items": [
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "MapSet",
+                   "source": {
+                    "type": "Union",
+                    "a": {
+                     "type": "Neighbours",
+                     "node": {
+                      "type": "Var",
+                      "name": "practice"
+                     },
+                     "edge_type": "binding_example",
+                     "any_type": false
+                    },
+                    "b": {
+                     "type": "Neighbours",
+                     "node": {
+                      "type": "Var",
+                      "name": "practice"
+                     },
+                     "edge_type": "binding_keep",
+                     "any_type": false
+                    }
+                   },
+                   "var_name": "ex",
+                   "value": {
+                    "type": "Vec",
+                    "items": [
+                     {
+                      "type": "Var",
+                      "name": "ex"
+                     },
+                     {
+                      "type": "ToJsonString",
+                      "value": {
+                       "type": "Vec",
+                       "items": [
+                        {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "ex"
+                         },
+                         "key": "before"
+                        },
+                        {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "ex"
+                         },
+                         "key": "after"
+                        },
+                        {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "ex"
+                         },
+                         "key": "site"
+                        },
+                        {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "ex"
+                         },
+                         "key": "context"
+                        },
+                        {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "ex"
+                         },
+                         "key": "source"
+                        }
+                       ]
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  "b": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "pattern"
+                   },
+                   "key": "evidence"
+                  }
+                 },
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "practice"
+                   },
+                   "key": "unit"
+                  },
+                  "b": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "pattern"
+                   },
+                   "key": "unit"
+                  }
+                 }
+                ]
+               },
+               {
+                "type": "Eq",
+                "a": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "member"
+                 },
+                 "key": "status"
+                },
+                "b": {
+                 "type": "Lit",
+                 "value": "supported"
+                }
+               },
+               {
+                "type": "Eq",
+                "a": {
+                 "type": "Count",
+                 "source": {
+                  "type": "Attr",
+                  "node": {
+                   "type": "Var",
+                   "name": "member"
+                  },
+                  "key": "answers"
+                 }
+                },
+                "b": {
+                 "type": "Count",
+                 "source": {
+                  "type": "Attr",
+                  "node": {
+                   "type": "Var",
+                   "name": "member"
+                  },
+                  "key": "cases"
+                 }
+                }
+               },
+               {
+                "type": "Eq",
+                "a": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "pattern"
+                 },
+                 "key": "unit"
+                },
+                "b": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "review"
+                 },
+                 "key": "unit"
+                }
+               },
+               {
+                "type": "And",
+                "items": [
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "member"
+                   },
+                   "key": "cases"
+                  },
+                  "b": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "first"
+                   },
+                   "key": "cases"
+                  }
+                 },
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "member"
+                   },
+                   "key": "contexts"
+                  },
+                  "b": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "first"
+                   },
+                   "key": "contexts"
+                  }
+                 },
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "member"
+                   },
+                   "key": "document"
+                  },
+                  "b": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "first"
+                   },
+                   "key": "document"
+                  }
+                 }
+                ]
+               }
+              ]
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "then": {
+        "type": "Lit",
+        "value": "supported"
+       },
+       "other": {
+        "type": "Lit",
+        "value": "unsupported_review"
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "review",
+     "decisions",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "Not",
+        "arg": {
+         "type": "Eq",
+         "a": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "review"
+          },
+          "key": "status"
+         },
+         "b": {
+          "type": "Lit",
+          "value": "supported"
+         }
+        }
+       },
+       "then": {
+        "type": "Vec",
+        "items": []
+       },
+       "other": {
+        "type": "Let",
+        "name": "first",
+        "value": {
+         "type": "Pick",
+         "source": {
+          "type": "Neighbours",
+          "node": {
+           "type": "Var",
+           "name": "review"
+          },
+          "edge_type": "considers_binding",
+          "any_type": false
+         }
+        },
+        "body": {
+         "type": "Let",
+         "name": "members",
+         "value": {
+          "type": "Sort",
+          "seq": {
+           "type": "MapList",
+           "source": {
+            "type": "Neighbours",
+            "node": {
+             "type": "Var",
+             "name": "review"
+            },
+            "edge_type": "considers_binding",
+            "any_type": false
+           },
+           "var_name": "member",
+           "value": {
+            "type": "Var",
+            "name": "member"
+           }
+          }
+         },
+         "body": {
+          "type": "IndexedMap",
+          "source": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "first"
+           },
+           "key": "cases"
+          },
+          "item_name": "case",
+          "index_name": "i",
+          "value": {
+           "type": "Let",
+           "name": "claims",
+           "value": {
+            "type": "FilterList",
+            "source": {
+             "type": "MapList",
+             "source": {
+              "type": "Var",
+              "name": "members"
+             },
+             "var_name": "member",
+             "value": {
+              "type": "Let",
+              "name": "vote",
+              "value": {
+               "type": "IndexAt",
+               "seq": {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "member"
+                },
+                "key": "answers"
+               },
+               "index": {
+                "type": "Var",
+                "name": "i"
+               }
+              },
+              "body": {
+               "type": "MkDict",
+               "items": [
+                {
+                 "type": "Lit",
+                 "value": "lesson"
+                },
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "member"
+                 },
+                 "key": "lesson"
+                },
+                {
+                 "type": "Lit",
+                 "value": "decision"
+                },
+                {
+                 "type": "DictGet",
+                 "dict": {
+                  "type": "Var",
+                  "name": "vote"
+                 },
+                 "key": {
+                  "type": "Lit",
+                  "value": "status"
+                 }
+                },
+                {
+                 "type": "Lit",
+                 "value": "output"
+                },
+                {
+                 "type": "DictGet",
+                 "dict": {
+                  "type": "Var",
+                  "name": "vote"
+                 },
+                 "key": {
+                  "type": "Lit",
+                  "value": "output"
+                 }
+                }
+               ]
+              }
+             }
+            },
+            "var_name": "claim",
+            "predicate": {
+             "type": "Not",
+             "arg": {
+              "type": "Eq",
+              "a": {
+               "type": "DictGet",
+               "dict": {
+                "type": "Var",
+                "name": "claim"
+               },
+               "key": {
+                "type": "Lit",
+                "value": "decision"
+               }
+              },
+              "b": {
+               "type": "Lit",
+               "value": "outside_pattern"
+              }
+             }
+            }
+           },
+           "body": {
+            "type": "Let",
+            "name": "statuses",
+            "value": {
+             "type": "MapSet",
+             "source": {
+              "type": "Var",
+              "name": "claims"
+             },
+             "var_name": "claim",
+             "value": {
+              "type": "DictGet",
+              "dict": {
+               "type": "Var",
+               "name": "claim"
+              },
+              "key": {
+               "type": "Lit",
+               "value": "decision"
+              }
+             }
+            },
+            "body": {
+             "type": "Let",
+             "name": "outputs",
+             "value": {
+              "type": "MapSet",
+              "source": {
+               "type": "Var",
+               "name": "claims"
+              },
+              "var_name": "claim",
+              "value": {
+               "type": "DictGet",
+               "dict": {
+                "type": "Var",
+                "name": "claim"
+               },
+               "key": {
+                "type": "Lit",
+                "value": "output"
+               }
+              }
+             },
+             "body": {
+              "type": "IfThenElse",
+              "cond": {
+               "type": "Not",
+               "arg": {
+                "type": "Exists",
+                "source": {
+                 "type": "Var",
+                 "name": "statuses"
+                },
+                "var_name": "state",
+                "predicate": {
+                 "type": "Not",
+                 "arg": {
+                  "type": "In",
+                  "member": {
+                   "type": "Var",
+                   "name": "state"
+                  },
+                  "container": {
+                   "type": "SetT",
+                   "items": [
+                    {
+                     "type": "Lit",
+                     "value": "unchanged"
+                    },
+                    {
+                     "type": "Lit",
+                     "value": "preserved"
+                    },
+                    {
+                     "type": "Lit",
+                     "value": "target_present"
+                    }
+                   ]
+                  }
+                 }
+                }
+               }
+              },
+              "then": {
+               "type": "Lit",
+               "value": null
+              },
+              "other": {
+               "type": "IfThenElse",
+               "cond": {
+                "type": "And",
+                "items": [
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Var",
+                   "name": "statuses"
+                  },
+                  "b": {
+                   "type": "SetT",
+                   "items": [
+                    {
+                     "type": "Lit",
+                     "value": "prediction"
+                    }
+                   ]
+                  }
+                 },
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Count",
+                   "source": {
+                    "type": "Var",
+                    "name": "outputs"
+                   }
+                  },
+                  "b": {
+                   "type": "Lit",
+                   "value": 1
+                  }
+                 }
+                ]
+               },
+               "then": {
+                "type": "MkDict",
+                "items": [
+                 {
+                  "type": "Lit",
+                  "value": "index"
+                 },
+                 {
+                  "type": "Var",
+                  "name": "i"
+                 },
+                 {
+                  "type": "Lit",
+                  "value": "output"
+                 },
+                 {
+                  "type": "Pick",
+                  "source": {
+                   "type": "Var",
+                   "name": "outputs"
+                  }
+                 }
+                ]
+               },
+               "other": {
+                "type": "MkDict",
+                "items": [
+                 {
+                  "type": "Lit",
+                  "value": "index"
+                 },
+                 {
+                  "type": "Var",
+                  "name": "i"
+                 },
+                 {
+                  "type": "Lit",
+                  "value": "objections"
+                 },
+                 {
+                  "type": "Var",
+                  "name": "claims"
+                 }
+                ]
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "review",
+     "predictions",
+     {
+      "__term__": {
+       "type": "FilterList",
+       "source": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "review"
+        },
+        "key": "decisions"
+       },
+       "var_name": "entry",
+       "predicate": {
+        "type": "Not",
+        "arg": {
+         "type": "Eq",
+         "a": {
+          "type": "DictGet",
+          "dict": {
+           "type": "Var",
+           "name": "entry"
+          },
+          "key": {
+           "type": "Lit",
+           "value": "output"
+          }
+         },
+         "b": {
+          "type": "Lit",
+          "value": null
+         }
+        }
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "review",
+     "disputes",
+     {
+      "__term__": {
+       "type": "FilterList",
+       "source": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "review"
+        },
+        "key": "decisions"
+       },
+       "var_name": "entry",
+       "predicate": {
+        "type": "Not",
+        "arg": {
+         "type": "Eq",
+         "a": {
+          "type": "DictGet",
+          "dict": {
+           "type": "Var",
+           "name": "entry"
+          },
+          "key": {
+           "type": "Lit",
+           "value": "objections"
+          }
+         },
+         "b": {
+          "type": "Lit",
+          "value": null
+         }
+        }
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "review",
+     "decisions",
+     {
+      "__term__": {
+       "type": "Vec",
+       "items": []
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "review",
+     "outcome",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "Gt",
+        "a": {
+         "type": "Count",
+         "source": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "review"
+          },
+          "key": "predictions"
+         }
+        },
+        "b": {
+         "type": "Lit",
+         "value": 0
+        }
+       },
+       "then": {
+        "type": "Lit",
+        "value": "preview"
+       },
+       "other": {
+        "type": "IfThenElse",
+        "cond": {
+         "type": "Or",
+         "items": [
+          {
+           "type": "Not",
+           "arg": {
+            "type": "Eq",
+            "a": {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "review"
+             },
+             "key": "status"
+            },
+            "b": {
+             "type": "Lit",
+             "value": "supported"
+            }
+           }
+          },
+          {
+           "type": "Gt",
+           "a": {
+            "type": "Count",
+            "source": {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "review"
+             },
+             "key": "disputes"
+            }
+           },
+           "b": {
+            "type": "Lit",
+            "value": 0
+           }
+          }
+         ]
+        },
+        "then": {
+         "type": "Lit",
+         "value": "needs_clarification"
+        },
+        "other": {
+         "type": "Lit",
+         "value": "no_change"
+        }
+       }
+      }
+     }
+    ]
+   ]
+  },
+  {
    "name": "binding_archive",
    "match": [
     [
@@ -15394,6 +16500,36 @@
        "b": {
         "type": "Lit",
         "value": null
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Exists",
+       "source": {
+        "type": "InNeighbours",
+        "node": {
+         "type": "Var",
+         "name": "request"
+        },
+        "edge_type": "considers_binding"
+       },
+       "var_name": "review",
+       "predicate": {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "review"
+         },
+         "key": "outcome"
+        },
+        "b": {
+         "type": "Lit",
+         "value": null
+        }
        }
       }
      },
