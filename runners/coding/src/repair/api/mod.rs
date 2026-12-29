@@ -10,6 +10,7 @@ use tree_sitter::Node;
 
 mod exceptions;
 mod keyword;
+mod predicate;
 mod rename;
 pub(super) use keyword::rejected_keyword;
 mod result;
@@ -17,6 +18,7 @@ mod writer;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Effect {
+    Predicate,
     Handle(bool),
     Field,
     Keyword,
@@ -211,7 +213,7 @@ impl Build<'_> {
 impl Proof {
     fn targets<'n>(&self, s: &'n Source<'_>) -> Vec<Node<'n>> {
         match self.effect {
-            Effect::Field | Effect::Writer(_) | Effect::Rename { .. } => {
+            Effect::Predicate | Effect::Field | Effect::Writer(_) | Effect::Rename { .. } => {
                 nodes(s.root(), "class_definition")
                     .filter(|&c| {
                         c.child_by_field_name("name")
@@ -249,6 +251,7 @@ impl Proof {
         };
         let target = one(self.targets(s).into_iter(), &self.owner)?;
         let site = match self.effect {
+            Effect::Predicate => predicate::forward(&mut plan, target)?,
             Effect::Field => result::forward(&mut plan, target)?,
             Effect::Handle(capture) => exceptions::policy(&mut plan, target, capture)?,
             Effect::Keyword => keyword::extend(&mut plan, target)?,
@@ -274,6 +277,9 @@ pub(super) fn diagnosed(
     paths: &[&str],
     reading: &super::Reading,
 ) -> Result<Option<Change>> {
+    if let Some(proof) = predicate::diagnosed(ctx.ticket, reading) {
+        return resolve(ctx, paths, proof).map(Some);
+    }
     if let Some(proof) = keyword::diagnosed(ctx.ticket, reading) {
         return resolve(ctx, paths, proof).map(Some);
     }
@@ -357,6 +363,7 @@ fn resolve(ctx: &Context<'_>, paths: &[&str], goal: Proof) -> Result<Change> {
         let (plan, site) = bound.build(&s)?;
         result = Some(Change {
             operation: match goal.effect {
+                Effect::Predicate => "status_from_guards",
                 Effect::Field => "return_field",
                 Effect::Handle(_) => "exception_policy",
                 Effect::Keyword => "accept_keyword",
@@ -384,6 +391,11 @@ pub(super) fn materialize(
     if rename::external(ctx, &change.path, proof, s)? != proof.inherited() {
         return Err("the imported class hierarchy changed before renaming".into());
     }
+    if matches!(proof.effect, Effect::Predicate)
+        && !predicate::requested(ctx.ticket, &proof.owner, &proof.name)
+    {
+        return Err("the status query changed before materialization".into());
+    }
     if matches!(proof.effect, Effect::Writer(_)) && !writer::requested(ctx.ticket, &proof.owner) {
         return Err("the constructor request changed before materialization".into());
     }
@@ -404,6 +416,7 @@ pub(super) fn materialize(
         .filter(|&id| after.get(id) == proof.name)
         .count();
     let expected = match proof.effect {
+        Effect::Predicate => 1,
         Effect::Field => 3,
         Effect::Writer(_) => 4,
         Effect::Rename { .. } => {

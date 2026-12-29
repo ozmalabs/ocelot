@@ -63,6 +63,9 @@ impl Proof {
         }
     }
     pub(crate) fn missing_method(&self, reading: &Reading) -> bool {
+        if matches!(self.effect, Effect::Predicate) {
+            return summary::missing(reading) == Some((&self.owner, &self.name));
+        }
         self.rename().is_some_and(|(_, observed)| {
             summary::missing(reading) == Some((observed, self.name.as_str()))
         })
