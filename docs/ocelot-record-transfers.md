@@ -47,3 +47,37 @@ flowchart LR
   runs. Publish counts and digests. Keep the review set closed until
   after freezing the new rules. A complete case still leaves the
   unrelated work in the revision undone.
+
+## Development
+
+The [first submissions](../evaluation/reports/ocelot_native_20261229/scoped-first.json)
+at `81f27ea6` yielded the following results. The 90 development
+revisions include 46 previously referenced ones. Thirty more revisions
+remain reserved.
+
+| View | Complete | Wrong | Withheld | Correct remaining sites | Controls changed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Lines | 0 | 1 | 29 | 0/87 | 1/60 |
+| Syntax | 2 | 0 | 28 | 5/87 | 0/60 |
+
+The first two replacements in one Ozagia file involved different
+functions. Five later calls resembled the second demonstration. Another
+file showed the same change twice, then a similar record with a different
+middle value. The original pair could not tell us whether that middle
+value mattered.
+
+Test a new question. When a lesson cannot continue, look for records
+matching the original values at the demonstrated changes. Ask the
+teacher about one such record. Offer no edit on the strength of that
+similarity alone. Accept the instructor's explicit selection of sites
+in the working file, recording all other working edits outside the
+new practice. Preserve the original lesson.
+
+For one prompted exercise, show the selected site's actual outcome
+from the scoped revision. For an unchanged site give an instruction
+to preserve it. For a changed site teach a new practice including
+the suggested demonstration and the answered site. Compare to showing
+the first available site in source order with the same suggested
+demonstration. Count the cost and check only the remaining work. If
+a demonstration finishes the exercise count it separately. Use the
+same procedure in the reserved set.
