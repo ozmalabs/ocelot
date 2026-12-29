@@ -52,63 +52,80 @@ pub(super) fn declares_module(s: &Source<'_>, name: &str) -> bool {
         .any(|n| n.kind() == "mod_item" && same(s, n, name))
 }
 
-// Attributes precede the declaration in the Rust grammar, with optional
-// intervening doc comments. A path, macro or configuration can change
-// what name the client sees on a different build.
-pub(super) fn plain_item(s: &Source<'_>, item: Node<'_>) -> Result<()> {
+// Attribute and comment nodes are siblings of the corresponding item.
+// Reject attributes that can replace the item or change module resolution.
+fn attribute(s: &Source<'_>, node: Node<'_>, conditions: &mut Vec<Guard>) -> Result<()> {
+    let attr = node.named_child(0).ok_or("missing attribute")?;
+    if attr.kind() != "attribute" {
+        return Err("expected a plain Rust attribute".into());
+    }
+    let key = s.get(attr.named_child(0).ok_or("missing attribute name")?);
+    match key {
+        "cfg" if conditions.len() < 8 => conditions.push(Guard::parse(s, attr)?),
+        "derive" | "repr" | "allow" | "warn" | "deny" | "forbid" | "must_use" | "inline"
+        | "deprecated" | "non_exhaustive" | "serde" | "cold" | "no_std" => (),
+        "doc" if !nodes(attr, "identifier").any(|id| s.get(id) == "hidden") => (),
+        _ => return Err("cannot establish a public name under this attribute".into()),
+    }
+    Ok(())
+}
+
+pub(super) fn guard(s: &Source<'_>, item: Node<'_>) -> Result<Guard> {
     let mut prior = item.prev_named_sibling();
+    let mut conditions = vec![];
     while let Some(attr) = prior {
         prior = attr.prev_named_sibling();
         match attr.kind() {
             "line_comment" | "block_comment" => continue,
-            "attribute_item" => {
-                let attr = s.get(attr).split_whitespace().collect::<String>();
-                let key = attr.trim_start_matches("#[").split(['(', ']', '=']).next();
-                if !matches!(
-                    key,
-                    Some(
-                        "derive"
-                            | "repr"
-                            | "allow"
-                            | "warn"
-                            | "deny"
-                            | "forbid"
-                            | "must_use"
-                            | "inline"
-                            | "deprecated"
-                            | "non_exhaustive"
-                            | "serde"
-                            | "doc"
-                            | "cold"
-                    )
-                ) || attr.contains("doc(hidden")
-                    || attr.contains("rustfmt::skip")
-                {
-                    return Err(
-                        "cannot establish an unconditional item under this attribute".into(),
-                    );
-                }
-            }
+            "attribute_item" => attribute(s, attr, &mut conditions)?,
             _ => break,
         }
     }
-    Ok(())
+    Ok(Guard::conjunction(conditions))
 }
 
-pub(super) fn explicit(s: &Source<'_>) -> Result<()> {
+// A conditional literal compile_error! diagnostic does not introduce
+// declarations. Do not assume other macros have the same property.
+fn diagnostic(s: &Source<'_>, n: Node<'_>, call: Node<'_>) -> bool {
+    if !s.is(call, "macro", "compile_error")
+        || n.named_child(0) != Some(call)
+        || !guard(s, n).is_ok_and(|g| !g.unconditional())
+    {
+        return false;
+    }
+    let Some(args) = call.named_child(1) else {
+        return false;
+    };
+    args.kind() == "token_tree"
+        && args.named_child_count() == 1
+        && args
+            .named_child(0)
+            .is_some_and(|v| v.kind() == "string_literal")
+        && !children(s.root()).into_iter().any(|item| {
+            conflict(s, item, "compile_error")
+                || item.kind() == "use_declaration" && nodes(item, "use_wildcard").next().is_some()
+                || item.kind() == "attribute_item" && s.get(item).contains("macro_use")
+        })
+}
+
+pub(super) fn explicit(s: &Source<'_>) -> Result<Guard> {
+    let mut conditions = vec![];
     for n in children(s.root()) {
-        if matches!(n.kind(), "macro_invocation" | "foreign_mod_item")
-            || n.kind() == "expression_statement" && nodes(n, "macro_invocation").next().is_some()
-            || n.kind() == "inner_attribute_item"
-                && nodes(n, "identifier").any(|v| matches!(s.get(v), "cfg" | "cfg_attr" | "path"))
+        if n.kind() == "inner_attribute_item" {
+            attribute(s, n, &mut conditions)?;
+        }
+        if n.kind() == "macro_invocation"
+            || n.kind() == "foreign_mod_item" && nodes(n, "macro_invocation").next().is_some()
+            || n.kind() == "expression_statement"
+                && nodes(n, "macro_invocation").any(|m| !diagnostic(s, n, m))
         {
-            return Err("a generated or conditional module can change the bindings".into());
+            return Err("generated names can change the bindings".into());
         }
     }
-    Ok(())
+    Ok(Guard::conjunction(conditions))
 }
 
-pub(super) fn module(s: &Source<'_>, module: &str) -> Result<()> {
+pub(super) fn module(s: &Source<'_>, module: &str) -> Result<Guard> {
     plain(module)?;
     let items = children(s.root())
         .into_iter()
@@ -121,11 +138,14 @@ pub(super) fn module(s: &Source<'_>, module: &str) -> Result<()> {
     {
         return Err(format!("expected mod {module} in a separate file"));
     }
-    plain_item(s, n)
+    guard(s, n)
 }
 
 pub(super) fn conflict(s: &Source<'_>, n: Node<'_>, name: &str) -> bool {
     same(s, n, name)
+        || n.kind() == "foreign_mod_item"
+            && n.child_by_field_name("body")
+                .is_none_or(|body| children(body).into_iter().any(|item| same(s, item, name)))
         || matches!(n.kind(), "use_declaration" | "extern_crate_declaration")
             && nodes(n, "identifier").any(|id| s.get(id).trim_start_matches("r#") == name)
 }
@@ -134,21 +154,40 @@ pub(super) fn public(
     s: &Source<'_>,
     names: &BTreeSet<String>,
     path: &str,
+    scope: &Guard,
     g: &mut Evidence,
 ) -> Result<()> {
-    explicit(s)?;
+    let common = explicit(s)?;
     for name in names {
-        let n = g.one(
-            &format!("declaration of {name} in {path}"),
-            children(s.root())
-                .into_iter()
-                .filter(|&n| conflict(s, n, name)),
-        )?;
-        if !direct(n) || !s.is(n, "name", name) || !visible(s, n) {
-            return Err(format!("expected a public declaration of {name} in {path}. Its visibility will not be changed"));
+        let mut alternatives = vec![];
+        let mut variants = vec![];
+        let mut kind = None;
+        for n in children(s.root())
+            .into_iter()
+            .filter(|&n| conflict(s, n, name))
+        {
+            if !direct(n) || !s.is(n, "name", name) || !visible(s, n) {
+                return Err(format!("expected a public declaration of {name} in {path}. Its visibility will not be changed"));
+            }
+            if kind.replace(n.kind()).is_some_and(|k| k != n.kind()) || variants.len() >= 16 {
+                return Err(format!(
+                    "inconsistent or excessive definitions of {name} in {path}"
+                ));
+            }
+            let condition = Guard::conjunction([common.clone(), guard(s, n)?]);
+            variants.push((n.start_position().row + 1, condition.to_string()));
+            alternatives.push(condition);
         }
-        plain_item(s, n)?;
-        g.public_item(path, name, n.kind(), n.start_position().row + 1)?;
+        scope
+            .covers(&alternatives)
+            .map_err(|e| format!("{path}, {name}. {e}"))?;
+        g.public_item(
+            path,
+            name,
+            kind.ok_or("missing a declaration")?,
+            &scope.to_string(),
+            &variants,
+        )?;
     }
     Ok(())
 }

@@ -1,10 +1,12 @@
 //! Re-export only named items from an existing direct module. A full
 //! discovery search and a scoped replay must agree on the provider,
 //! library and any sibling whose glob could also supply a name.
+mod conditions;
 mod group;
 mod items;
 
 use crate::{check_path, evidence::Evidence, sha, source::*, Contents, Request, Snapshot};
+use conditions::Guard;
 use std::collections::{BTreeMap, BTreeSet};
 use substrate_rs::graph::NodeID;
 
@@ -86,6 +88,7 @@ pub(crate) struct Plan {
     provider: String,
     module: String,
     names: BTreeSet<String>,
+    scope: Guard,
     globs: BTreeMap<String, String>,
 }
 
@@ -163,6 +166,7 @@ impl Goal {
             provider: provider.into(),
             module: module.into(),
             names: self.names.clone(),
+            scope: group.scope,
             globs,
         })
     }
@@ -218,12 +222,15 @@ impl Goal {
 impl Plan {
     pub(crate) fn edits(&self, s: &Source<'_>, path: &str, g: &mut Evidence) -> Result<Vec<Edit>> {
         if path == self.provider {
-            items::public(s, &self.names, path, g)?;
+            items::public(s, &self.names, path, &self.scope, g)?;
         } else if let Some(module) = self.globs.get(path) {
             items::exclude(s, &self.names)?;
             g.observe("CodeCheckedGlob", &[("module", module), ("path", path)])?;
         } else if path == self.library {
             let group = group::inspect(s, &self.module, &self.names)?;
+            if group.scope != self.scope {
+                return Err("the build configuration changed".into());
+            }
             if group.globs != self.globs.values().cloned().collect() {
                 return Err("the glob imports changed".into());
             }

@@ -643,6 +643,13 @@ def explain(graph):
                 verb = "Keep" if route["present"] == "true" else "Add"
                 print(f"     {verb} {route['module']}::{route['name']} at line {route['line']}. "
                       f"Declared in {source['path']} on line {source['line']}.", file=sys.stderr)
+                if source.get("scope", "true") != "true":
+                    print(f"       Available under cfg({source['scope']}).", file=sys.stderr)
+                for variant in edges[item, "defined_when"]:
+                    facts = nodes[variant]["attrs"]
+                    if facts["condition"] != "true":
+                        print(f"       Definition on line {facts['line']} under cfg({facts['condition']}).",
+                              file=sys.stderr)
             for observation in edges[revision, "observed"]:
                 if nodes[observation]["type"] == "CodeVisitLifecycle":
                     rule = nodes[observation]["attrs"]

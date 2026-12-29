@@ -6,6 +6,7 @@ pub(super) struct Group<'n> {
     prefix: String,
     names: Vec<String>,
     pub line: usize,
+    pub scope: Guard,
     pub globs: BTreeSet<String>,
 }
 
@@ -45,8 +46,8 @@ pub(super) fn inspect<'s>(
     module: &str,
     wanted: &BTreeSet<String>,
 ) -> Result<Group<'s>> {
-    items::explicit(s)?;
-    items::module(s, module)?;
+    let root = items::explicit(s)?;
+    let module_guard = items::module(s, module)?;
     let mut globs = BTreeSet::new();
     let mut found = None;
     for n in children(s.root()) {
@@ -71,13 +72,13 @@ pub(super) fn inspect<'s>(
                 if found.is_some() {
                     return Err(format!("more than one public group for {module}"));
                 }
-                items::plain_item(s, n)?;
+                let guard = items::guard(s, n)?;
                 let prefix = s.get(field(arg, "path")?).to_string();
                 let names = members(s, arg)?;
                 if !s.indent(n)?.is_empty() || !s.get(n).starts_with("pub use ") {
                     return Err("expected a top-level public use".into());
                 }
-                found = Some((arg, prefix, names));
+                found = Some((arg, prefix, names, guard));
                 continue;
             }
         }
@@ -85,9 +86,10 @@ pub(super) fn inspect<'s>(
             return Err("a requested name is already bound elsewhere in the library".into());
         }
     }
-    let (node, prefix, names) =
+    let (node, prefix, names, guard) =
         found.ok_or_else(|| format!("expected one existing public group for {module}"))?;
     Ok(Group {
+        scope: root.route(module_guard, guard)?,
         node,
         line: node.start_position().row + 1,
         prefix,

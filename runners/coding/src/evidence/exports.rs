@@ -68,17 +68,27 @@ impl Evidence {
         path: &str,
         name: &str,
         kind: &str,
-        line: usize,
+        scope: &str,
+        variants: &[(usize, String)],
     ) -> Result<()> {
+        let (line, _) = variants.first().ok_or("missing public declaration")?;
         let item = self.node(
             "CodePublicItem",
             &[
                 ("name", name),
                 ("path", path),
                 ("declaration", kind),
+                ("scope", scope),
                 ("line", &line.to_string()),
             ],
         );
+        for (position, condition) in variants {
+            let definition = self.node(
+                "CodeItemVariant",
+                &[("line", &position.to_string()), ("condition", condition)],
+            );
+            self.link(item, "defined_when", definition)?;
+        }
         self.link(self.step, "declares_item", item)
     }
 

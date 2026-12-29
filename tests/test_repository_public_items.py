@@ -243,3 +243,90 @@ def test_grader_checks_the_read_only_dependencies_too(editor):
     provider["after"] = "0" * 64
     with pytest.raises(RuntimeError):
         grade.patch(FILES, answer)
+
+
+def guarded(module, group):
+    return f"#[cfg({module})]\nmod shapes;\n#[cfg({group})]\npub use shapes::Arc;\n"
+
+
+@pytest.mark.parametrize("module,group", [
+    ("one", "two"), ("one", "not(one)"), ("one", "all()"), ("any()", "any()"),
+    ("all(one,not(one))", "all(one,not(one))"), ("all(one,two)", "one"),
+    ('feature="ab"', 'feature="a b"'), ('target_os="linux"', 'target_os="macos"'),
+    ("not(one,two)", "not(one,two)"), ("bad(one)", "bad(one)"),
+    ("any(one,two,three,four,five,six,seven,eight,nine)", "any(one,two)"),
+    ("one two", "one two"), ("all(one, /* note */ two)", "all(one, two)"),
+])
+def test_configuration_must_bind_the_module_and_route_together(editor, module, group):
+    refused(editor.discover("Re-export Face.", {**FILES, LIB: guarded(module, group)}))
+
+
+@pytest.mark.parametrize("provider", [
+    "#[cfg(one)] pub struct Face;",
+    "#[cfg(one)] pub struct Face;\n#[cfg(two)] pub struct Face;",
+    "#[cfg(one)] pub struct Face;\n#[cfg(not(one))] pub type Face = i32;",
+    "#[cfg(one)] pub struct Face;\n#[cfg(not(one))] pub(crate) struct Face;",
+    "#[cfg(one)] pub struct Face;\n#[cfg(not(one))] pub struct Face;\n#[cfg(three)] pub struct Face;",
+    "#![cfg(one)]\npub struct Face;",
+    "#![cfg_attr(one, cfg(two))]\npub struct Face;",
+    'unsafe extern "C" { fn Face(); }\npub struct Face;',
+    'unsafe extern "C" { declare!(); }\npub struct Face;',
+    'macro_rules! compile_error { () => {}; }\n#[cfg(one)] compile_error!("x");\npub struct Face;',
+    '#[cfg(one)] generate!("x");\npub struct Face;',
+    '#[cfg(one)] compile_error!(make_name!());\npub struct Face;',
+])
+def test_never_pick_just_the_host_variant_or_expand_unknown_macros(editor, provider):
+    refused(editor.discover("Re-export Face.", {**FILES, PROVIDER: provider}))
+
+
+def test_conditional_groups_preserve_scope_and_partition_evidence(editor, capsys):
+    from scripts.ocelot_code import explain
+
+    library = '#![cfg(target_os = "custom")]\n' + guarded("all(one,two)", "all(two, one,)")
+    provider = """#[cfg(all(debug_assertions, not(one)))]
+compile_error!("unsupported");
+unsafe extern "C" { fn other(); }
+pub struct Arc;
+#[cfg(mode)]
+pub struct Face;
+#[cfg(not(mode))]
+pub struct Face(u8);
+"""
+    answer = editor.discover("Re-export Face.", {LIB: library, PROVIDER: provider})
+    assert changed(answer) == library.replace("shapes::Arc", "shapes::{Arc, Face}")
+    graph = answer["native_graph"]
+    assert [n["attrs"]["condition"] for n in graph["nodes"] if n["type"] == "CodeItemVariant"] == [
+        "mode", "not(mode)", "mode", "not(mode)"]
+    explain(graph)
+    output = capsys.readouterr().err
+    assert 'Available under cfg(all(target_os = "custom", all(two, one)))' in output
+    assert 'Definition on line 8 under cfg(not(mode))' in output
+    refused(editor.discover("Re-export Face.", {LIB: library, PROVIDER: provider.replace("not(mode)", "not(two)")}))
+    refused(editor.discover("Re-export Face.", {LIB: library.replace("cfg(target_os", "cfg_attr(target_os"),
+                                               PROVIDER: provider}))
+
+
+def test_compile_the_edited_rust_interface_with_each_feature_setting(editor, tmp_path):
+    import shutil
+    import subprocess
+
+    if not shutil.which("rustc"):
+        pytest.skip("requires rustc")
+    library = guarded('feature = "draw"', 'feature="draw"')
+    provider = """pub struct Arc;
+#[cfg(any(one,two))]
+pub struct Face;
+#[cfg(all(not(one), not(two)))]
+pub struct Face(u32);
+"""
+    output = changed(editor.discover("Re-export Face.", {LIB: library, PROVIDER: provider}))
+    (tmp_path / "shapes.rs").write_text(provider)
+    (tmp_path / "lib.rs").write_text(output + '\n#[cfg(feature = "draw")]\npub type Selected = Face;\n')
+    command = ["rustc", "--edition=2021", "--crate-type=lib", "--emit=metadata", "lib.rs"]
+    for flags in ([], ["one"], ["two"], ["one", "two"]):
+        args = [part for flag in flags for part in ("--cfg", flag)]
+        for selected in ([], ["--cfg", 'feature="draw"']):
+            subprocess.run([*command, *args, *selected], cwd=tmp_path, timeout=15, check=True, capture_output=True)
+    (tmp_path / "lib.rs").write_text(library + "\npub use shapes::Face;\n")
+    failed = subprocess.run(command, cwd=tmp_path, timeout=15, capture_output=True)
+    assert failed.returncode and b"E0432" in failed.stderr
