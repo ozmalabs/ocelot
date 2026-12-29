@@ -9148,6 +9148,12 @@ class WorldAdapter:
         return preview(self, path, working, parent=parent, lesson_id=lesson_id,
                        lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit, teach_sites=teach_sites)
 
+    def answer_working_edit(self, path, working, request_id, choice):
+        """Choose carry, fixed or keep on the original working source and preview again."""
+        from domains.code_practice import preview
+
+        return preview(self, path, working, answer=(request_id, choice))
+
     def propose_code_change(self, instructions, sources, *, lessons=()):
         """Propose an edit to explicit path-to-text snapshots and retain its graph.
 

@@ -29,10 +29,12 @@ class Line:
     indent: str = ""
     groups: tuple[tuple[int, int, str], ...] = ()
 
+    def body(self, fields):
+        return "".join(text.replace("\n", "\n" + self.indent) if kind.endswith("/relative_gap") else text
+                       for kind, text in fields)
+
     def render(self, fields):
-        middle = "".join(text.replace("\n", "\n" + self.indent) if kind.endswith("/relative_gap") else text
-                         for kind, text in fields)
-        return self.prefix + middle + self.ending
+        return self.prefix + self.body(fields) + self.ending
 
 
 def _tree(source, language, stage):
@@ -229,13 +231,39 @@ def _teaching(current, edits, sites):
     return sorted(selected)
 
 
+def _question(world, path, working, request_id):
+    """Find a saved question on this exact source snapshot."""
+    from substrate_rs import NodeID
+
+    if type(request_id) is not int or not 0 <= request_id < 2**32:
+        raise ValueError("expected a world-local edit request ID")
+    request = NodeID(request_id)
+    if request not in world.s.nodes("BindingRequest"):
+        raise ValueError("unknown edit request in this agent")
+    prior = world.s.node(request)["attrs"]
+    lesson = prior.get("lesson")
+    document = prior.get("document") or {}
+    if (lesson is None or not world.inner.has_edge(lesson, "binding_request", request)
+            or not prior.get("question") or not document.get("unit")):
+        raise ValueError("expected a request with an edit choice")
+    if document.get("path") != path or document.get("sha256") != hashlib.sha256(working.encode()).hexdigest():
+        raise ValueError("the edit question needs the same working file and contents")
+    return request, lesson.value, document
+
+
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
-            unit=None, teach_sites=()):
+            unit=None, teach_sites=(), answer=None):
     """Ingest a named working file and optional original. Return a preview only."""
     language = LANGUAGE.get(Path(path).suffix)
     if (not language or not re.fullmatch(r"[a-zA-Z0-9_./+-]+", path)
             or any(p.lower() in ("", ".", "..", ".git", ".ozagia") for p in path.split("/"))):
         raise ValueError("expected a supported source path")
+    answer_to = choice = None
+    if answer is not None:
+        if parent is not None or lesson_ids or lesson_id is not None or keep_lines or unit is not None or teach_sites:
+            raise ValueError("supply only the file and an answer")
+        request_id, choice = answer
+        answer_to, lesson_id, saved = _question(world, path, working, request_id)
     if lesson_ids and (parent is not None or lesson_id is not None or (len(lesson_ids) > 1 and keep_lines)):
         raise ValueError("teach or correct one practice at a time")
     ids = list(lesson_ids) if lesson_id is None else [lesson_id]
@@ -243,10 +271,10 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
     if len(lessons) > 16 or len(set(lessons)) != len(lessons):
         raise ValueError("choose at most sixteen distinct practices")
     if lessons:
-        saved = {world.s.node(item)["attrs"].get("unit") for item in lessons}
-        if len(saved) != 1 or (unit is not None and unit not in saved):
+        saved_units = {world.s.node(item)["attrs"].get("unit") for item in lessons}
+        if len(saved_units) != 1 or (unit is not None and unit not in saved_units):
             raise ValueError("use the syntax unit recorded with every practice")
-        unit, = saved
+        unit, = saved_units
 
     def split(text, stage):
         return lines(text, language, stage) if unit is None else units(text, language, unit, stage)
@@ -292,18 +320,33 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
     for i in inputs:
         if current[i].line in keep:
             binding_transfer.keep(world, lesson, current[i].fields, site=site(i), context=current[i].context)
+    if answer_to is not None:
+        # A previously edited unit is evidence or an unrelated working change.
+        # Neither becomes a target when the parent is no longer present.
+        ids = {site(i): i for i in inputs}
+        try:
+            examples = [ids[key] for key in saved["examples"]]
+            others = [ids[key] for key in saved.get("other", ())]
+        except KeyError as exc:
+            raise ValueError("the original examples are no longer addressable") from exc
+        excluded = set(examples + others)
+        inputs = [i for i in inputs if i not in excluded]
+        keep = saved["kept"]
     document = {"path": path, "sha256": hashlib.sha256(working.encode()).hexdigest(),
                 "given": sorted({current[i].line for i in examples}), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
     if others:
         document["other"] = [site(i) for i in others]
     if unit:
-        document.update(unit=unit, columns=[current[i].column for i in inputs])
+        document.update(unit=unit, columns=[current[i].column for i in inputs],
+                        examples=[site(i) for i in examples], sites=[site(i) for i in inputs])
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
                                        groups=(current[i].groups for i in inputs),
                                        contexts=(current[i].context for i in inputs), document=document,
-                                       introduced=shown if unit else ())
+                                       introduced=shown if unit else (), answer_to=answer_to, choice=choice)
     reply = world.s.node(request)["attrs"]
+    if answer_to is not None and not reply.get("answered"):
+        raise ValueError("this edit question is no longer current")
     emitted = [row.render(row.fields) for row in current]
 
     def position(i):
@@ -318,14 +361,21 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         emitted[i] = current[i].render(item["output"])
         changed.append(current[i].line)
         predicted[i] = item["output"]
+    if question := reply.get("question"):
+        i = inputs[question["index"]]
+        options = {key: current[i].body(question[key]) for key in ("carry", "fixed")}
+        options["keep"] = current[i].body(current[i].fields)
+        questions.append({**position(i), "options": options,
+                          "covers": [position(inputs[j]) for j in question["covers"]]})
     if hint := reply.get("demonstration"):
         questions.append({**position(inputs[hint["index"]]), "like": position(examples[hint["example"]]),
                           "similar": hint["count"]})
     for item in reply.get("disputes", ()):
+        i = inputs[item["index"]]
         claims = [{"lesson": claim["lesson"].value, "decision": claim["decision"],
-                   "output": "".join(t for _, t in claim["output"]) if claim["output"] else None}
+                   "output": current[i].body(claim["output"]) if claim["output"] else None}
                   for claim in item["objections"]]
-        questions.append({**position(inputs[item["index"]]), "claims": claims})
+        questions.append({**position(i), "claims": claims})
     for item in reply.get("contrasts", ()):
         i = inputs[item["index"]]
         questions.append({**position(i),
@@ -362,6 +412,8 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         _tree(updated, language, "proposal")
     if others:
         metadata.update(other_sites=[position(i) for i in others])
+    if reply.get("answered"):
+        metadata.update(answered_site=position(inputs[reply["answered_index"]]), choice=choice)
     if reply.get("grouping"):
         metadata["grouping"] = reply["grouping"]
     if reply.get("groupings"):

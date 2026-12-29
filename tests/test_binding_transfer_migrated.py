@@ -48,7 +48,8 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed == build_seed()
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
-        "binding_induce", "binding_replay", "binding_predict", "binding_report", "binding_agree", "binding_archive"}
+        "binding_induce", "binding_replay", "binding_predict", "binding_report", "binding_agree", "binding_archive",
+        "binding_teach_answer", "binding_preserve_answer", "binding_refuse_answer"}
     for term in ("AntiUnifyWitness", "ShapeDecode", "Covers"):
         assert term in str(seed)
 
@@ -961,3 +962,113 @@ def test_a_literal_pair_and_a_different_compatible_partition_are_a_tie(world):
     # fixed replacement and all three unit conversions together.
     answer = ask(world, lesson, row(1, "kg", 10))
     assert not answer["grouping"] and not answer["predictions"]
+
+
+def dispatch(world):
+    lesson = learn.practice(world, unit="parcel")
+    for destination in ("one", "two"):
+        learn.observe(world, lesson, row("from", 1, destination, 2), row("to", 2, 1, destination),
+                      site=destination)
+    cases = [row("from", 4, "three", 2), row("from", 1, "four", 5), row("from", 7, "five", 9)]
+    return lesson, cases, learn.request(world, lesson, cases)
+
+
+@pytest.mark.parametrize("choice", ["carry", "fixed"])
+def test_one_answer_on_the_most_informative_record_transfers_after_restart(world, tmp_path, choice):
+    lesson, cases, first = dispatch(world)
+    original = world.s.node(first)["attrs"]
+    assert original["outcome"] == "needs_clarification" and not original["predictions"]
+    question = original["question"]
+    assert question["index"] == 2 and question["positions"] == [1, 3]
+    assert question["covers"] == [0, 1, 2]
+    assert question["carry"] == row("to", 9, 7, "five")
+    assert question["fixed"] == row("to", 2, 1, "five")
+    path = tmp_path / "request"
+    world.save(path)
+    with closing(WorldAdapter.load(path)) as agent:
+        new = learn.request(agent, lesson, cases, answer_to=first, choice=choice)
+        result = agent.s.node(new)["attrs"]
+        assert result["answered"] and result["answered_index"] == 2 and not result.get("question")
+        assert agent.s.neighbours(new, "answers_binding") == [first]
+        assert len(agent.s.neighbours(lesson, "binding_example")) == 3
+        for i, (_, a, b, c) in enumerate(cases):
+            right, left = (c[1], a[1]) if choice == "carry" else (2, 1)
+            assert result["answers"][i] == prediction("to", right, left, b[1])
+        follow = ask(agent, lesson, row("from", 6, "six", 3))
+        right, left = (3, 6) if choice == "carry" else (2, 1)
+        assert follow["answers"] == [prediction("to", right, left, "six")]
+        stale = learn.request(agent, lesson, cases, answer_to=first, choice="keep")
+        assert agent.s.node(stale)["attrs"]["status"] == "stale_question"
+        assert not agent.s.neighbours(lesson, "binding_keep")
+
+
+def test_negative_answer_keeps_one_record_and_leaves_another_question(world):
+    lesson, cases, first = dispatch(world)
+    new = learn.request(world, lesson, cases, answer_to=first, choice="keep")
+    result = world.s.node(new)["attrs"]
+    assert result["answers"][2] == {"status": "preserved"}
+    assert result["question"]["index"] in (0, 1)
+    assert result["question"]["covers"] == [result["question"]["index"]]
+    assert len(world.s.neighbours(lesson, "binding_example")) == 2
+    protected, = world.s.neighbours(lesson, "binding_keep")
+    assert world.s.node(protected)["attrs"]["before"] == cases[2]
+    # A partial match to a negative is not a candidate for positive labelling.
+    overlap = ask(world, lesson, row("from", 7, "different", 9))
+    assert not overlap.get("question") and overlap["exceptions"]
+
+
+@pytest.mark.parametrize("damage", ["evidence", "withdrawn", "question", "proof", "unit", "case",
+                                    "role", "group", "document", "lesson", "pattern", "signature", "choice"])
+def test_interrupted_answer_is_rechecked_before_recording_evidence(world, damage):
+    lesson, cases, first = dispatch(world)
+    pattern, = world.s.neighbours(first, "used_binding_pattern")
+    if damage == "lesson":
+        lesson, _, _ = dispatch(world)
+    if damage == "case":
+        cases[2] = row("from", 0, "five", 9)
+    extra = {"role": dict(contexts=[(), (), ("elsewhere",)]), "group": dict(groups=[(), (), ((1, 2, "n"),)]),
+             "document": dict(document={"path": "other"})}
+    reply = learn.request(world, lesson, cases, answer_to=first, choice="carry", steps=0,
+                          **extra.get(damage, {}))
+    example = world.s.neighbours(lesson, "binding_example")[0]
+    if damage == "evidence":
+        world.s.set_attr(example, "site", "other")
+    elif damage == "withdrawn":
+        learn.withdraw(world, lesson, example)
+    elif damage == "unit":
+        world.s.set_attr(lesson, "unit", "new")
+    elif damage == "question":
+        question = world.s.node(first)["attrs"]["question"]
+        world.s.set_attr(first, "question", dict(question, carry=row("bad")))
+    elif damage == "proof":
+        world.s.set_attr(first, "question_proof", None)
+    elif damage == "pattern":
+        world.s.set_attr(pattern, "method", "span")
+    elif damage == "signature":
+        world.s.set_attr(pattern, "signature", None)
+    elif damage == "choice":
+        world.s.set_attr(reply, "choice", "maybe")
+    before = world.s.neighbours(lesson, "binding_example")
+    world.s.tick(32)
+    assert world.s.node(reply)["attrs"]["status"] == "stale_question"
+    assert before == world.s.neighbours(lesson, "binding_example")
+    assert not world.s.neighbours(lesson, "binding_keep")
+
+
+@pytest.mark.parametrize(("choice", "rule"), [("carry", "binding_teach_answer"), ("keep", "binding_preserve_answer")])
+def test_no_host_fallback_when_the_answer_rule_is_missing(world, choice, rule):
+    lesson, cases, first = dispatch(world)
+    assert world.inner.remove_rule(world.inner.rule_names().index(rule))
+    result = learn.request(world, lesson, cases, answer_to=first, choice=choice)
+    assert world.s.node(result)["attrs"]["status"] == "answering"
+    assert len(world.s.neighbours(lesson, "binding_example")) == 2
+    assert not world.s.neighbours(lesson, "binding_keep")
+
+
+def test_repeated_constants_and_dropped_fields_have_no_unambiguous_choice(world):
+    for before, after in (([1, 1], [1]), ([1], [1, 1]), ([1], [2])):
+        lesson = learn.practice(world, unit="package")
+        for x in ("a", "b"):
+            learn.observe(world, lesson, row(x, *before), row(*after, x))
+        result = ask(world, lesson, row("c", 3, *before[1:]))
+        assert not result["predictions"] and not result.get("question")

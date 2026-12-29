@@ -170,7 +170,7 @@ def respect_exclusions(proposal):
         {"type": "Intersect", "a": V("guard"), "b": V("facts")}), L(0)))
     check = choose(
         (match, record(status=L("preserved"))),
-        (And(Eq(get(V("answer"), "status"), L("prediction")), partial),
+        (And(In(get(V("answer"), "status"), SetT(L("prediction"), L("uncertain_constant"))), partial),
          record(status=L("uncertain_exception"), reasons=L("partial_match"))),
         default=V("answer"))
     current = facts(V("case"), at(A("request", "contexts"), V("case_index")))
@@ -967,10 +967,64 @@ def replay():
 def recognized(fields):
     # Scope the decoder to this practice. A different activity in the same
     # agent may have the very same field order and a different response.
-    return Eq({"type": "ShapeDecode", "goal": signature(fields),
-                     "codebook_type": "BindingPattern",
-                     "codebook_scope": SetT(A("pattern", "name")),
-                     "max_steps": 1, "field": "covered_count"}, L(1))
+    decoded = Eq({"type": "ShapeDecode", "goal": signature(fields),
+                  "codebook_type": "BindingPattern",
+                  "codebook_scope": SetT(A("pattern", "name")),
+                  "max_steps": 1, "field": "covered_count"}, L(1))
+    # The decoder expects a well-formed part. A missing or altered
+    # signature cannot stand in for the one learned at replay.
+    return IfThenElse(Eq(A("pattern", "signature"), signature(learned("before"))), decoded, L(False))
+
+
+def uncertain_constant():
+    # A fixed value may be an argument that has never varied. Only
+    # ask if there is exactly one source and one destination for it.
+    fields, template = V("case"), learned("before")
+    changed = IndexedMap(template, "f", "i",
+                         IfThenElse(And(constant(V("f")), Not(Eq(V("f"), at(fields, V("i"))))),
+                                    V("i"), L(None)))
+    positions = FilterList(changed, "i", Not(Eq(V("i"), L(None))))
+
+    def unique(side):
+        indexes = FilterList(side, "f", Eq(V("f"), at(template, V("pos"))))
+        return Eq(Count(indexes), L(1))
+
+    usable = And(Gt(Count(V("lost")), L(0)),
+                 Not(Exists(V("lost"), "pos", Not(And(unique(template), unique(learned("after")))))))
+    enabled = And(Not(Eq(A("pattern", "unit"), L(None))),
+                  Eq(A("pattern", "method"), L("record")), Lte(Count(template), L(128)),
+                  Eq(Count(learned("structure")), L(0)), Eq(Count(disagreements(fields)), L(0)))
+    outside = record(status=L("outside_pattern"))
+    ask = record(status=L("uncertain_constant"), positions=MapSet(V("lost"), "pos", V("pos")))
+    return IfThenElse(enabled, Let("lost", positions, IfThenElse(usable, ask, outside)), outside)
+
+
+def constant_question():
+    # Count all cases whose differences are contained in this one.
+    # A subset is a prediction about the usefulness of a question.
+    # The actual effect is measured only after the answer.
+    missing = get(V("item"), "positions")
+    related = FilterList(V("items"), "item", Covers(missing, V("candidate")))
+    position = get(at(FilterList(V("items"), "item", Eq(missing, V("best"))), 0), "index")
+    votes = MapSet(V("items"), "item", missing)
+    ranked = Argmax(V("options"), "candidate", Count(related))
+    covers = MapList(FilterList(V("items"), "item", Covers(missing, V("best"))),
+                     "item", get(V("item"), "index"))
+    source = FilterList(V("best"), "pos", Eq(at(learned("before"), V("pos")), V("field")))
+    copied = IndexedMap(learned("after"), "field", "i", Let("src", source,
+                         IfThenElse(Eq(Count(V("src")), L(1)), at(V("row"), at(V("src"), 0)),
+                                    at(V("fixed"), V("i")))))
+    result = bind(
+        ("best", ranked), ("index", position), ("row", at(A("request", "cases"), V("index"))),
+        ("fixed", render(V("row"))), ("carry", copied),
+        record(index=V("index"), positions=Sort(MapList(V("best"), "j", V("j"))), covers=covers,
+               before=V("row"), fixed=V("fixed"), carry=V("carry"),
+               context=at(A("request", "contexts"), V("index")),
+               groups=at(A("request", "groups"), V("index"))))
+    return bind(
+        ("items", messages("uncertain_constant", "positions")), ("options", votes),
+        IfThenElse(And(Gt(Count(V("options")), L(0)), Lte(Count(V("options")), L(128)),
+                       Eq(Count(InN("request", "considers_binding")), L(0))), result, L(None)))
 
 
 def predict():
@@ -983,13 +1037,14 @@ def predict():
     scoped = Let("missing", missing,
                  IfThenElse(Exists(V("missing"), "loss", Gt(Count(V("loss")), L(0))),
                             record(status=L("uncertain_scope"), missing=V("missing")), candidate))
-    return IfThenElse(
-        And(recognized(V("case")), Covers(values(learned("before")), values(V("case")))),
+    classify = IfThenElse(
+        Covers(values(learned("before")), values(V("case"))),
         Let("divergent", disagreements(V("case")),
             IfThenElse(Gt(Count(V("divergent")), L(0)),
                        record(status=L("need_contrast"), positions=V("divergent")),
                        IfThenElse(Eq(A("pattern", "method"), L("frame")), frame_prediction(), scoped))),
-        record(status=L("outside_pattern")))
+        uncertain_constant())
+    return IfThenElse(recognized(V("case")), classify, record(status=L("outside_pattern")))
 
 
 def recall():
@@ -1157,7 +1212,80 @@ def review_rule():
     }
 
 
+def question_identity(name):
+    return Vec(A(name, "owner"), A(name, "lesson"), A(name, "question"), A(name, "document"),
+               N(name, "used_binding_pattern"))
+
+
+def accepts_answer():
+    q = A("previous", "question")
+    i = get(q, "index")
+    used = N("previous", "used_binding_pattern")
+    prior = N("request", "answers_binding")
+    checked = And(
+        OWNER, CURRENT, VERIFIED, Eq(A("request", "owner"), V("agent")),
+        Eq(A("request", "lesson"), V("practice")), Eq(Count(prior), L(1)), Eq(Count(used), L(1)),
+        In(V("previous"), N("practice", "binding_request")),
+        In(V("pattern"), N("practice", "has_binding_pattern")),
+        Eq(A("pattern", "status"), L("supported")), Eq(A("previous", "lesson"), V("practice")),
+        Eq(A("previous", "owner"), V("agent")), Not(Eq(q, L(None))),
+        Eq(question_identity("previous"), A("previous", "question_proof")),
+        Eq(A("previous", "document"), A("request", "document")),
+        Eq(at(A("request", "cases"), i), get(q, "before")),
+        Eq(at(A("request", "contexts"), i), get(q, "context")),
+        Eq(at(A("request", "groups"), i), get(q, "groups")),
+        recognized(get(q, "before")),
+        In(A("request", "choice"), SetT(L("carry"), L("fixed"), L("keep"))),
+        Not(Exists(InN("previous", "answers_binding"), "reply", Eq(A("reply", "answered"), L(True)))))
+    return bind(("previous", Pick(prior)), ("pattern", Pick(used)), checked)
+
+
+def answer_rules():
+    # Recheck on the tick that adds the observation. A stale answer
+    # cannot revive a practice, even after a restart or an interruption.
+    choice = A("request", "choice")
+    pending = And(OWNER, Eq(A("request", "status"), L("answering")))
+    match = [PRACTICE, ["practice", "binding_request", "request"]]
+    yield {
+        "name": "binding_refuse_answer", "match": match,
+        "where": And(pending, Not(accepts_answer())),
+        "effects": [
+            ["set_attr", "request", "status", "stale_question"],
+            ["set_attr", "request", "outcome", "needs_clarification"],
+        ],
+    }
+    for keep, name, edge, kind in (
+            (True, "binding_preserve_answer", "binding_keep", "BindingExclusion"),
+            (False, "binding_teach_answer", "binding_example", "BindingExample")):
+        def item(field):
+            return Let("previous", Pick(N("request", "answers_binding")),
+                       get(A("previous", "question"), field))
+
+        doc = A("request", "document")
+        sites = get(doc, "sites")
+        observation = dict(
+            owner=T(V("agent")), before=T(item("before")), context=T(item("context")),
+            site=T(IfThenElse(Eq(sites, L(None)), L(""), at(sites, item("index")))))
+        if not keep:
+            observation.update(
+                after=T(IfThenElse(Eq(choice, L("carry")), item("carry"), item("fixed"))),
+                source=T(IfThenElse(Eq(get(doc, "path"), L(None)), L(""), get(doc, "path"))),
+                groups=T(item("groups")), result_groups=T(Vec()))
+        yield {
+            "name": name, "match": match,
+            "where": And(pending, Eq(Eq(choice, L("keep")), L(keep)), accepts_answer()),
+            "effects": [
+                ["add_node", "label", kind, observation],
+                ["add_edge", "practice", edge, "label", {}],
+                ["set_attr", "request", "answered", True],
+                ["set_attr", "request", "answered_index", T(item("index"))],
+                ["set_attr", "request", "status", "pending"],
+            ],
+        }
+
+
 def rules():
+    yield from answer_rules()
     training = IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)
     retry = And(FOCUSED, Not(A("pattern", "used_focus")))
     prediction = choose((Eq(A("pattern", "method"), L("span")), local_prediction()),
@@ -1216,6 +1344,9 @@ def rules():
             ["set_attr", "request", "ambiguous", T(messages("multiple_sites", "positions"))],
             ["set_attr", "request", "exceptions", T(messages("uncertain_exception", "reasons"))],
             ["set_attr", "request", "uncertain", T(concat(questions(), questions("new_context")))],
+            ["set_attr", "request", "question", T(constant_question())],
+            ["set_attr", "request", "question_proof",
+             T(IfThenElse(Eq(A("request", "question"), L(None)), L(None), question_identity("request")))],
             ["set_attr", "request", "demonstration", T(demonstration_question())],
             ["set_attr", "request", "outcome", T(choose(
                 (Gt(Count(A("request", "predictions")), L(0)), L("preview")),
@@ -1223,6 +1354,7 @@ def rules():
                 (Gt(Count(A("request", "uncertain")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "ambiguous")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "exceptions")), L(0)), L("needs_clarification")),
+                (Not(Eq(A("request", "question"), L(None))), L("needs_clarification")),
                 (Not(Eq(A("request", "demonstration"), L(None))), L("needs_clarification")),
                 (Eq(A("request", "status"), L("supported")), L("no_change")),
                 default=L("needs_clarification")))],
@@ -1254,12 +1386,13 @@ def build_seed():
         ("BindingPractice", "has_binding_pattern", "BindingPattern"),
         ("BindingPractice", "binding_request", "BindingRequest"),
         ("BindingRequest", "used_binding_pattern", "BindingPattern"),
+        ("BindingRequest", "answers_binding", "BindingRequest"),
     ])
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.18.0", "depends_on": [],
+        "id": SEED, "version": "1.19.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

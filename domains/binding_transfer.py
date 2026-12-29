@@ -75,7 +75,8 @@ def unkeep(world, lesson, observation):
     return world.s.remove_edge(lesson, "binding_keep", observation)
 
 
-def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(), steps=1024):
+def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
+            answer_to=None, choice=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -85,10 +86,18 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
         _groups(parts, row) for parts, row in zip(groups, rows, strict=True)]
 
     introductions = list(introduced)
+    if answer_to is not None or choice is not None:
+        if (answer_to is None or choice not in ("carry", "fixed", "keep") or introductions
+                or isinstance(lesson, (list, tuple))):
+            raise ValueError("answer one question with carry, fixed or keep")
 
     def submit(owner):
-        return _add(world, owner, "binding_request", "BindingRequest", status="pending",
+        status = "pending" if answer_to is None else "answering"
+        node = _add(world, owner, "binding_request", "BindingRequest", status=status, choice=choice,
                     cases=rows, contexts=roles, groups=spans, document=document, lesson=owner, introduced=introductions)
+        if answer_to is not None:
+            world.s.add_edge(node, "answers_binding", answer_to)
+        return node
 
     if isinstance(lesson, (list, tuple)):
         if not 2 <= len(lesson) <= 16 or len(set(lesson)) != len(lesson):

@@ -269,6 +269,9 @@ def _repeat_edit(args, scope):
 def _practice(args, agent):
     path, = args.files
     working = _read_sources(args.root, args.files)[path]
+    if args.answer_edit:
+        request, choice = args.answer_edit
+        return agent.answer_working_edit(path, working, int(request), choice)
     if args.learn_edits:
         commit, originals, _ = read_commit(args.root, args.revision or "HEAD", args.files)
         lesson = args.lesson[0] if args.lesson else None
@@ -313,7 +316,7 @@ def _session_preview(args, instructions, *, working=None):
     with closing(agent):
         if args.learn_function or args.answer_function:
             result = _function(args, agent)
-        elif args.learn_edits or args.recall_edits is not None:
+        elif args.learn_edits or args.recall_edits is not None or args.answer_edit is not None:
             result = _practice(args, agent)
         elif args.proposal_json is not None:
             result = _verify(args, agent)
@@ -600,6 +603,8 @@ def main(argv=None):
                         help="preview further edits from one working line changed since --revision (default HEAD)")
     action.add_argument("--learn-edits", action="store_true",
                         help="teach the graph from working replacements in one file, optionally extending --lesson")
+    action.add_argument("--answer-edit", nargs=2, metavar=("REQUEST", "CHOICE"),
+                        help="answer one saved edit question with carry, fixed or keep")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
                         help="teach an integer function or extend --lesson ID, optionally preview in one --file")
     action.add_argument("--answer-function", type=int, nargs=2, metavar=("REQUEST", "VALUE"),
@@ -673,8 +678,10 @@ def main(argv=None):
     parser.add_argument("--review")
     args = parser.parse_args(argv)
     search = args.ticket is not None or args.clarify is not None
-    practice = args.learn_edits or args.recall_edits is not None
+    practice = args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
     function = args.learn_function or args.answer_function
+    if args.answer_edit and (not args.load_session or args.lesson or args.keep_line or args.unit is not None):
+        parser.error("--answer-edit REQUEST CHOICE needs --load-session without --lesson, --keep-line or --unit")
     if args.answer_function and (not args.load_session or args.lesson):
         parser.error("--answer-function REQUEST VALUE needs --load-session and no --lesson")
     if args.unit is not None and not practice:
@@ -826,6 +833,18 @@ def main(argv=None):
             if result.get("other_sites"):
                 print(f"Other working edits excluded from the lesson {result['other_sites']}", file=sys.stderr)
             for question in result["questions"]:
+                if "options" in question:
+                    point = f"{question['line']}:{question['column']}"
+                    print(f"Which result at {point}? This could resolve {len(question['covers'])} sites.",
+                          file=sys.stderr)
+                    for label, body in question["options"].items():
+                        print(f"  {label}  {body!r}", file=sys.stderr)
+                    if args.save_session:
+                        print(f"Load the saved session with --answer-edit {result['request_id']} CHOICE.",
+                              file=sys.stderr)
+                    else:
+                        print("Use --save-session to keep this question.", file=sys.stderr)
+                    continue
                 if "like" in question:
                     example = question["like"]
                     pos = f"{question['line']}:{question['column']}"

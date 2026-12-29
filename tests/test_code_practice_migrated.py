@@ -668,3 +668,67 @@ def test_grouping_is_visible_on_new_files_and_in_a_joint_review(world, tmp_path)
         joint = agent.preview_working_edits("new.py", source, lesson_ids=[first, second])
         assert joint["groupings"] == [{"lesson": first, **result["grouping"]}]
         assert apply(tmp_path, joint, source) == "send(b, a)\npack(customer.id)\nlog(b)\n"
+
+
+def test_answer_edit_in_a_different_process_without_reteaching_working_changes(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    file = root / "outbox.py"
+    first, second = str(tmp_path / "first"), str(tmp_path / "second")
+    initial = ("a=old(1); b=post(1, a, 2); c=post(1, b, 2)\n"
+               "ω=post(4, c, 2); δ=post(1, d, 5); q=post(7, e, 9)\n")
+    file.write_text(initial)
+    for command in (["init", "-q"], ["add", file.name],
+                    ["-c", "user.email=t@example.org", "-c", "user.name=T", "commit", "-qm", "Fixture"]):
+        subprocess.run(["git", *command], cwd=root, check=True)
+    edit = "a=new(1); b=mail(2, 1, a); c=mail(2, 1, b)\n"
+    working = edit + initial.splitlines(keepends=True)[1]
+    file.write_text(working)
+    question = cli(root, "--learn-edits", "--unit", "call/argument_list", "--file", file.name,
+                   "--teach-site", "1:13", "--teach-site", "1:30", "--save-session", first, code=2)
+    sites = [{"line": 2, "column": col} for col in (4, 22, 39)]
+    options = {"carry": "mail(9, 7, e)", "fixed": "mail(2, 1, e)", "keep": "post(7, e, 9)"}
+    assert not question["patch"] and question["questions"] == [{**sites[2], "options": options, "covers": sites}]
+    flags = ["--file", file.name, "--load-session", first, "--answer-edit", str(question["request_id"])]
+    reply = cli(root, *flags, "carry", "--save-session", second)
+    assert reply["changed_sites"] == sites and reply["answered_site"] == sites[2]
+    assert reply["given_sites"] == question["given_sites"] and reply["other_sites"] == [{"line": 1, "column": 3}]
+    assert reply["choice"] == "carry" and not reply["questions"]
+    assert apply(tmp_path, reply, working) == edit + "ω=mail(2, 4, c); δ=mail(5, 1, d); q=mail(9, 7, e)\n"
+    fixed = cli(root, *flags, "fixed")
+    assert apply(tmp_path, fixed, working) == edit + "ω=mail(2, 1, c); δ=mail(2, 1, d); q=mail(2, 1, e)\n"
+    held = cli(root, *flags, "keep", code=2)
+    assert not held["patch"] and held["answered_site"] == sites[2]
+    assert sites[2] not in held["questions"][0]["covers"] and held["questions"][0]["line"] == 2
+    fresh = root / "new.py"
+    fresh.write_text("post(3, extra(), 8)\n")
+    recall = cli(root, "--file", fresh.name, "--load-session", second, "--recall-edits", str(reply["lesson_ids"][0]))
+    assert apply(tmp_path, recall, fresh.read_text()) == "mail(8, 3, extra())\n"
+    assert file.read_text() == working and fresh.read_text() == "post(3, extra(), 8)\n"
+
+
+def test_edit_answer_rejects_a_different_snapshot_prior_request_or_lesson(world):
+    before = "place(a, 0)\nplace(b, 0)\nplace(c, 1)\n"
+    work = before.replace("place", "book", 2)
+    reply = world.preview_working_edits("x.py", work, parent=before, unit="call/argument_list")
+    req = reply["request_id"]
+    for path, source, target, label in [
+            ("y.py", work, req, "carry"), ("x.py", work + "\n", req, "carry"),
+            ("x.py", work, reply["lesson_ids"][0], "fixed"), ("x.py", work, -1, "fixed"),
+            ("x.py", work, req, "guess")]:
+        with pytest.raises(ValueError):
+            world.answer_working_edit(path, source, target, label)
+    assert len(world.s.nodes("BindingExample")) == 2
+    assert world.answer_working_edit("x.py", work, req, "fixed")["changed"] == [3]
+    with pytest.raises(ValueError, match="no longer current"):
+        world.answer_working_edit("x.py", work, req, "carry")
+    assert len(world.s.nodes("BindingExample")) == 3
+
+
+@pytest.mark.parametrize("args", [[], ["--load-session", "s", "--keep-line", "3"],
+                                  ["--load-session", "s", "--unit", "call"],
+                                  ["--load-session", "s", "--lesson", "4"]])
+def test_edit_answer_needs_one_unmodified_saved_context(args, capsys):
+    with pytest.raises(SystemExit):
+        ocelot_code.main(["--file", "x.py", "--answer-edit", "1", "fixed", *args])
+    assert "--answer-edit REQUEST CHOICE needs --load-session" in capsys.readouterr().err
