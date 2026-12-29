@@ -14,6 +14,98 @@ from ..transfer.sibling_history import observe, results
 from . import cases, grade, large, submit
 
 PROBES = {
+    "b3c9b00aaab32ed74e5be79bf5960772d3e63467": """
+import networkx as nx
+
+
+def test_first_edge_present_in_own_view():
+    graph = nx.Graph()
+    graph.add_edge(0, 1)
+    assert (0, 1) in graph.edges
+
+
+def test_nonnumeric_endpoints():
+    graph = nx.Graph()
+    graph.add_edge('left', 'right')
+    assert graph.edges == graph.copy().edges
+""",
+    "c70ef2a552438ab2b6af2749cb42f4897f459fe9": """
+import networkx as nx
+
+
+def test_callable_sees_edge_on_search_and_confirmation():
+    visited = []
+    graph = nx.DiGraph()
+    graph.add_edge('v', 'v', cost=-3)
+
+    def weight(start, end, data):
+        assert start == end == 'v'
+        assert data is graph[start][end]
+        visited.append(data['cost'])
+        return data['cost']
+
+    assert nx.find_negative_cycle(graph, 'v', weight=weight) == ['v', 'v']
+    assert len(visited) >= 2
+
+
+def test_parallel_loops():
+    graph = nx.MultiDiGraph()
+    graph.add_edge(5, 5, cost=3)
+    graph.add_edge(5, 5, cost=-1)
+    assert nx.find_negative_cycle(graph, 5, weight='cost') == [5, 5]
+""",
+    "dde1c9e22bf3ea872c882b417418099435d14be8": """
+from itertools import combinations, combinations_with_replacement
+import networkx as nx
+
+
+def test_each_pair_has_a_shared_ancestor_when_possible():
+    vertices = (-1, 0, 1, 2)
+    edges = list(combinations(vertices, 2))
+    for mask in range(1 << len(edges)):
+        graph = nx.DiGraph()
+        graph.add_nodes_from(vertices)
+        graph.add_edges_from(e for i, e in enumerate(edges) if mask & (1 << i))
+        result = dict(nx.all_pairs_lowest_common_ancestor(graph))
+        ancestors = {v: nx.ancestors(graph, v) | {v} for v in vertices}
+        for u, v in combinations_with_replacement(vertices, 2):
+            shared = ancestors[u] & ancestors[v]
+            answer = result.get((u, v), result.get((v, u)))
+            if shared:
+                assert answer in shared
+            else:
+                assert answer is None
+
+
+def test_a_vertex_is_its_own_lowest_ancestor():
+    graph = nx.DiGraph()
+    graph.add_nodes_from((-1, 0, 1, 2))
+    graph.add_edges_from([(-1, 2), (0, 1), (1, 2)])
+    result = dict(nx.all_pairs_lowest_common_ancestor(graph))
+    assert result[(2, 2)] == 2
+""",
+    "139259c6c5479b35ddde9318203ae715b25a3192": """
+from networkx.algorithms.isomorphism import ISMAGS
+import networkx as nx
+
+
+def test_two_edge_kinds_one_node_kind():
+    graph = nx.Graph()
+    graph.add_edge(0, 1, color='a')
+    graph.add_edge(1, 2, color='b')
+    match = ISMAGS(graph, graph.copy(), edge_match=lambda x, y: x == y)
+    assert match.is_isomorphic()
+
+
+def test_extra_node_color():
+    graph = nx.Graph()
+    graph.add_node(1, color='a')
+    graph.add_node(2, color='b')
+    single = nx.Graph()
+    single.add_node(3, color='b')
+    match = ISMAGS(graph, single, node_match=lambda x, y: x == y)
+    assert list(match.find_isomorphisms()) == [{2: 3}]
+""",
     "f8fbb41e4134f460d2d5ac67088596bdfacf7cc8": """
 from pydash import join
 
@@ -152,7 +244,8 @@ def compare(libraries, selection, revised, calibration):
                 "unexpected extra test selection")
         items.append(dict(id=row["id"], additional_sha256=sha(probe.encode()), observations=observations,
                           patch_sha256=sha(record["answer"]["patch"].encode())))
-    require(len(items) == (2 if calibration or key == submit.LARGE else 3), "wrong challenge set")
+    counts = {submit.CROSS: 4, submit.LARGE: 2, submit.SELECTION: 3, submit.CALIBRATION: 2}
+    require(len(items) == counts[key], "wrong challenge set")
     return dict(schema="ocelot.behaviour.challenge.v1", calibration=calibration,
                 submissions_sha256=metadata["submissions_sha256"], probes=items)
 

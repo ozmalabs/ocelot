@@ -90,3 +90,60 @@ on the **same selected cases** with added return observations. Seal
 all four sets of answers before looking at any score or individual case.
 Neither run replaces the other. Preserve the original selection and
 grading rules even where a change is lost to a time limit.
+
+## Independent results on 29 December
+
+**One accepted change in twenty for each editor.** The original editor
+`a58ee2b8` and revised `98ea9387` made the same five proposals with
+public checks. They located the right file first for 15 requests and
+proposed nothing on tickets alone. The five-in-ten target was missed.
+The [PyDash development gains](ocelot-behavioural-repair.md#reasoning-about-iteration-and-mapping-keys)
+did not transfer.
+
+The sample contains 16 NetworkX and four Marshmallow changes with
+1,345 checks across their test files. No Packaging change qualified
+before the cutoffs. Of 209 screened changes, 183 had setup problems.
+Eleven had no executable change, two had no failure and two had too
+few controls. One failed the reference check. The selection favors
+changes that can run without optional dependencies. Some tasks come
+from different revisions of the same module.
+
+| Public checks, either editor | Agreed and passed | Other passes | Failed proposals | Withheld | Lost checks | Reported trials |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Single line | 1 | 2 | 1 | 6 | 9 | 617 |
+| Broader | 0 | 0 | 1 | 9 | 0 | 693 |
+
+The [primary run](../evaluation/reports/ocelot_behaviour_20261228/cross.json)
+and [return-observation comparison](../evaluation/reports/ocelot_behaviour_20261228/cross-returns.json)
+agree on the outcome of every public proposal. Enabling condition
+observations produced the same proposals in 1,198 reported trials. One
+additional run on modularity stopped before a result in each condition
+comparison. A diagnostic replay reproduced the guest CPU limit after
+four seconds. This run counts as an error. No task was replaced.
+
+### Independent probes after opening
+
+* **Chordality** was the one match. A subgraph call needed the new
+  candidate clique instead of the previous one.
+* **Sparse blocks** changed membership in an edge view in another
+  file, making the equality test unreliable. It missed a second failure
+  upstream. Neither the first edge of a graph nor string endpoints
+  worked correctly in the [additional checks](../evaluation/reports/ocelot_behaviour_20261228/cross-extra.json).
+* **Negative cycles** passed 58 checks by short-circuiting a weight
+  callback. A callable showed that the last check of the loop cost was
+  gone. The published fix passes the endpoints and edge data. Counting
+  callback invocations distinguishes the two implementations. The API
+  does not promise that count.
+* **Lowest common ancestors** passed 25 checks. The candidate effectively
+  restored tree edges by inverting part of a filter. The published fix
+  queries the original graph directly. Both found a common ancestor when
+  possible for every pair on 64 four-vertex graphs. Both also returned
+  vertex 1 as the lowest ancestor of vertex 2 with itself on the edges
+  `(-1, 2), (0, 1), (1, 2)`. Vertex 2 should be its own lowest ancestor.
+* **Isomorphism** used a node count for an edge comparison, breaking nine
+  previously passing checks. The change also failed a graph with two
+  edge colors and one node color. The published fix changes how
+  partitions are padded.
+
+These probes were written after seeing the answers. They help diagnose
+the search and leave the original scores intact.

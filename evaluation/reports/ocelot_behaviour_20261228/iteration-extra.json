@@ -1,0 +1,51 @@
+{
+  "calibration": false,
+  "probes": [
+    {
+      "additional_sha256": "22ac50c718f5b887e6b6d2b7bba22cbc2577d2ea7c414f8b20bdb21a88cc735a",
+      "id": "f8fbb41e4134f460d2d5ac67088596bdfacf7cc8",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_falsy_contents": true,
+          "test_additional.py::test_no_truth_check": true,
+          "test_additional.py::test_none": true
+        },
+        "parent": {
+          "test_additional.py::test_falsy_contents": false,
+          "test_additional.py::test_no_truth_check": false,
+          "test_additional.py::test_none": true
+        },
+        "reference": {
+          "test_additional.py::test_falsy_contents": true,
+          "test_additional.py::test_no_truth_check": true,
+          "test_additional.py::test_none": true
+        }
+      },
+      "patch_sha256": "aa2ee18cc22966a6279087bac08cdc30d00c6bbd32cd9dd977f8218cc74289fa"
+    },
+    {
+      "additional_sha256": "78d03ec570514b69259d18010a634d7ce446bcb9a4c37abfe422ee1eb96eaba7",
+      "id": "d0a00fb86062f1b80f0f256fef3b9ff46f6d9bd6",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_fewer_than_requested": true,
+          "test_additional.py::test_none_is_default": true,
+          "test_additional.py::test_zero_is_a_count": true
+        },
+        "parent": {
+          "test_additional.py::test_fewer_than_requested": true,
+          "test_additional.py::test_none_is_default": true,
+          "test_additional.py::test_zero_is_a_count": false
+        },
+        "reference": {
+          "test_additional.py::test_fewer_than_requested": true,
+          "test_additional.py::test_none_is_default": true,
+          "test_additional.py::test_zero_is_a_count": true
+        }
+      },
+      "patch_sha256": "8e6291824e2589498720220f70009e2a282c3ef544cdbdde52b2cf526e537f02"
+    }
+  ],
+  "schema": "ocelot.behaviour.challenge.v1",
+  "submissions_sha256": "5b7f74725d74bc61d4583d3656822632d18666f1f14d4a256fa2a84575ede76d"
+}

@@ -407,6 +407,34 @@ iterable containing values, and a requested sample size of zero. The
 other three cases covered two uses of `None` and a request larger than the
 collection. The two proposals remain outside automatic credit.
 
+### Reasoning about iteration and mapping keys
+
+In a [later PyDash rehearsal](../evaluation/reports/ocelot_behaviour_20261228/iteration.json)
+the editor followed existing iteration helpers across an import, checked
+which callback arguments carry positions and reused an existing
+comparator-aware operation at the consumer. The graph binds the proof
+to the actual helper source. The observer now includes a return reached
+after loop exhaustion when Python emits no corresponding line event.
+
+The revised editor `98ea9387` matched 7/10 single-line and 6/10 broader
+changes in 34 and 230 trials respectively. Two other proposals passed
+the upstream checks and [six extra checks](../evaluation/reports/ocelot_behaviour_20261228/iteration-extra.json).
+Across the 8,709 upstream observations it lost no passing checks.
+Condition observations used 37 and 236 trials for the same score.
+Two test IDs contain the current date. To audit the original selection,
+the grader verified both full outcome hashes with only the date in that
+one private ID per run restored to the day of selection. The actual
+inputs and comparison against the candidate used the current date.
+
+On one withheld case, a change to literal key matching and a reversal
+of arguments at a caller both passed. Ocelot asked which mapping could
+have an extra key. We [added one example](../evaluation/reports/ocelot_behaviour_20261228/iteration-guided.json)
+based on the parent documentation, `is_match({'x': 1, 'y': 2}, {'x': 1})`
+should be true. With this guidance the same binary produced the
+published executable change in three trials, fixing 22 failures and
+preserving 289 passing checks. This result is separate from the
+automatic score. See the [independent test of transfer](ocelot-cross-package-repair.md#independent-results-on-29-december).
+
 ## Guided SDK results
 
 The two [route instructions](ocelot-coding-ability.md#extend-a-checked-keyword-to-other-callers)
