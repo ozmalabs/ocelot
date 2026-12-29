@@ -9135,7 +9135,7 @@ class WorldAdapter:
         return answer_question(self, request_id, output, path=path, working=working)
 
     def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
-                              keep_lines=(), unit=None):
+                              keep_lines=(), unit=None, teach_sites=()):
         """Show the graph a working edit or ask it to use a saved practice.
 
         Supply the original text as parent for new observations. Omit it to
@@ -9146,7 +9146,7 @@ class WorldAdapter:
         from domains.code_practice import preview
 
         return preview(self, path, working, parent=parent, lesson_id=lesson_id,
-                       lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit)
+                       lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit, teach_sites=teach_sites)
 
     def propose_code_change(self, instructions, sources, *, lessons=()):
         """Propose an edit to explicit path-to-text snapshots and retain its graph.

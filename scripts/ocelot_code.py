@@ -274,7 +274,7 @@ def _practice(args, agent):
         lesson = args.lesson[0] if args.lesson else None
         return dict(agent.preview_working_edits(path, working, parent=originals[path],
                                                 lesson_id=lesson, keep_lines=args.keep_line,
-                                                unit=args.unit), commit=commit)
+                                                unit=args.unit, teach_sites=args.teach_site), commit=commit)
     return agent.preview_working_edits(path, working, lesson_ids=args.recall_edits,
                                        keep_lines=args.keep_line, unit=args.unit)
 
@@ -608,6 +608,8 @@ def main(argv=None):
                         help="use a saved edit lesson on one file (repeat to check agreement)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
     parser.add_argument("--unit", help="observe syntax nodes, e.g. call/argument_list for Python")
+    parser.add_argument("--teach-site", action="append", default=[], metavar="LINE[:BYTE]",
+                        help="use only these working replacements as examples (repeatable)")
     parser.add_argument("--keep-line", type=int, action="append", default=[], metavar="N",
                         help="show the practice an unchanged counterexample (1-based, repeatable)")
     action.add_argument("--clarify", type=int, metavar="ID", help="answer a previous search on the same corpus")
@@ -677,6 +679,8 @@ def main(argv=None):
         parser.error("--answer-function REQUEST VALUE needs --load-session and no --lesson")
     if args.unit is not None and not practice:
         parser.error("--unit needs --learn-edits or --recall-edits")
+    if args.teach_site and not args.learn_edits:
+        parser.error("--teach-site needs --learn-edits")
     if args.keep_line and not practice:
         parser.error("--keep-line needs --learn-edits or --recall-edits")
     session = args.load_session or args.save_session
@@ -819,7 +823,16 @@ def main(argv=None):
         if args.explain or not args.json:
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
+            if result.get("other_sites"):
+                print(f"Other working edits excluded from the lesson {result['other_sites']}", file=sys.stderr)
             for question in result["questions"]:
+                if "like" in question:
+                    example = question["like"]
+                    pos = f"{question['line']}:{question['column']}"
+                    given = f"{example['line']}:{example['column']}"
+                    print(f"Should {pos} follow the edit at {given}? Show that edit and select the two "
+                          f"working positions with --teach-site {given} --teach-site {pos}.", file=sys.stderr)
+                    continue
                 if "claims" in question:
                     claims = ", ".join(f"{c['lesson']} ({c['decision']})" for c in question["claims"])
                     site = f"line {question['line']}"

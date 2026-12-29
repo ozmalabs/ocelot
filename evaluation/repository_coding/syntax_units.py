@@ -172,14 +172,14 @@ def submit(folder):
     print(write(folder / "submissions.json", dict(selection=study.sha(manifest), responses=pins)))
 
 
-def score(raw, actual, edits):
+def score(raw, actual, edits, given=2):
     """Accept a partial result only if it is exactly a subset of expected replacements."""
     got = actual.encode()
-    if got == replace(raw, edits[:2]):
+    if got == replace(raw, edits[:given]):
         return "withheld", 0
     if got == replace(raw, edits):
-        return "complete", len(edits) - 2
-    taught = {i for i, _, _ in edits[:2]}
+        return "complete", len(edits) - given
+    taught = {i for i, _, _ in edits[:given]}
     # Keep both alignments if a complete new expression starts with the old one.
     states = {0: 0}
     last = 0

@@ -686,3 +686,20 @@ def test_a_review_requires_the_same_live_view_and_distinct_members(world):
     foreign = world.s.add_node("BindingPractice", {})
     with pytest.raises(ValueError, match="unknown practice"):
         learn.request(world, [one, foreign], [])
+
+
+def test_a_question_can_distinguish_an_example_without_assuming_it_applies(world):
+    lesson = learn.practice(world, unit="order")
+    addition = learn.observe(world, lesson, row("rate", "x"), row("rate", 1, "x"))
+    change = learn.observe(world, lesson, row("at", 2), row("by", 2))
+    candidates = [row("rate", "q"), row("at", 2), row("at", 8), row("at", 1)]
+    def next_question(shown):
+        request = learn.request(world, lesson, candidates, introduced=shown)
+        result = world.s.node(request)["attrs"]
+        assert not result["predictions"] and result["outcome"] == "needs_clarification"
+        return result["demonstration"]
+    assert next_question([addition, change]) == {"index": 2, "example": 1, "count": 2}
+    learn.keep(world, lesson, candidates[2])
+    assert next_question([change, addition]) == {"index": 3, "example": 0, "count": 1}
+    learn.withdraw(world, lesson, change)
+    assert next_question([change, addition]) is None

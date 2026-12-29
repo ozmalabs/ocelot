@@ -524,3 +524,48 @@ def test_independent_functions_observe_the_same_inputs_in_a_joint_review(world, 
     for x in range(-6, 7):
         for y in range(-6, 7):
             assert namespace["evaluate"](x, y) == (y - x, (x, y), y)
+
+
+def test_distinct_working_edits_can_teach_separate_lessons_across_restart(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    file = root / "target.py"
+    before = "log(a)\nmove(a, b)\nmove(p, q)\nmove(x, y)\n"
+    file.write_text(before)
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(["git", "add", file.name], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=Teacher", "-c", "user.email=teacher@example.test",
+                    "commit", "-qm", "fixture"], cwd=root, check=True)
+    work = before.replace("log(a)", "emit(a, 1)").replace("move(a, b)", "save(a, b)")
+    file.write_text(work)
+    flags = ["--learn-edits", "--file", file.name, "--unit", "call/argument_list"]
+    one, two = str(tmp_path / "one"), str(tmp_path / "two")
+    initial = cli(root, *flags, "--save-session", one, code=2)
+    assert not initial["patch"]
+    assert initial["questions"] == [{"line": 3, "column": 1, "like": {"line": 2, "column": 1}, "similar": 2}]
+    answer = work.replace("move(p, q)", "save(p, q)")
+    file.write_text(answer)
+    choice = cli(root, *flags, "--load-session", one, "--save-session", two,
+                 "--teach-site", "2:1", "--teach-site", "3")
+    assert choice["given"] == [2, 3] and choice["other_sites"] == [{"line": 1, "column": 1}]
+    assert choice["changed"] == [4] and file.read_text() == answer
+    assert apply(tmp_path, choice, answer) == answer.replace("move(x, y)", "save(x, y)")
+    with closing(WorldAdapter.load(Path(two))) as restored:
+        studies = restored.s.nodes("BindingPractice")
+        assert len(studies) == 2 and [x.value for x in studies] == initial["lesson_ids"] + choice["lesson_ids"]
+        assert [len(restored.s.neighbours(item, "binding_example")) for item in studies] == [2, 2]
+
+
+def test_filtering_teaching_sites_never_edits_excluded_changes(world):
+    source = "a(x), a(y), a(z), b(one)\na(q)\n"
+    working = "b(x), b(y), a(z), a(one)\na(q)\n"
+    unit = "call/argument_list"
+    for sites in (["1"], ["1:4"], ["1:1", "1:1"], ["2"], ["one"], ["-1:0"]):
+        with pytest.raises(ValueError, match="teaching site"):
+            world.preview_working_edits("next.py", working, parent=source, unit=unit, teach_sites=sites)
+    assert not world.s.nodes("BindingPractice")
+    reply = world.preview_working_edits("next.py", working, parent=source, unit=unit,
+                                        teach_sites=["1:1", "1:7"])
+    assert reply["other_sites"] == [{"line": 1, "column": 19}]
+    assert reply["changed_sites"] == [{"line": 1, "column": 13}, {"line": 2, "column": 1}]
+    assert "b(one)" not in reply["patch"]

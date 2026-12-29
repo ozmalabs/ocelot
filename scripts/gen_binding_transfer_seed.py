@@ -6,8 +6,8 @@ from pathlib import Path
 
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, IndexAt,
-    Argmin, In, InN, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
-    Lte, Or, Pick, Plus, Sort, StringConcat,
+    Argmax, Argmin, In, InN, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
+    Lte, Or, Pick, Plus, Sort, StringConcat, Times,
     SetT, Slice, T, ToJsonString, Union, V, Vec, ZipWith, productions,
 )
 
@@ -705,6 +705,50 @@ def questions(status="uncertain_scope"):
                    MapList(maximal, "need", prompt)))
 
 
+def demonstration_question():
+    # A nearby record is grounds for a question only. If two edits do
+    # different things, look for another record with the same values at
+    # the positions one of them changed. Let the teacher decide its fate.
+    rows = A("request", "cases")
+    shown = A("request", "introduced")
+    before, after = A("example", "before"), A("example", "after")
+    changed = IndexedMap(before, "field", "j",
+                         IfThenElse(Eq(V("field"), at(after, V("j"))), L(None), V("j")))
+    known = MapSet(Union(EXAMPLES, KEPT), "ex", A("ex", "before"))
+    different = Not(In(V("probe"), V("observed")))
+    same_cue = Not(Exists(V("changed"), "j",
+                          Not(Eq(at(before, V("j")), at(V("probe"), V("j"))))))
+    relevant = And(Eq(Count(before), Count(V("probe"))), same_cue, different,
+                   Eq(layout(V("probe")), V("layout")))
+    distance = Count(FilterList(ZipWith(before, V("probe"), "x", "y", Eq(V("x"), V("y"))),
+                                "equal", Not(V("equal"))))
+    candidate = record(index=V("i"), distance=distance)
+    scores = IndexedMap(rows, "probe", "i", IfThenElse(relevant, candidate, L(None)))
+    others = FilterList(scores, "score", Not(Eq(V("score"), L(None))))
+    possible = bind(
+        ("changed", FilterList(changed, "position", Not(Eq(V("position"), L(None))))),
+        ("layout", layout(before)),
+        ("nearby", others),
+        ("nearest", Argmin(V("nearby"), "item", get(V("item"), "distance"))),
+        IfThenElse(And(Gt(Count(V("changed")), L(0)), Gt(Count(V("nearby")), L(0))),
+                   record(index=get(V("nearest"), "index"), example=V("number"),
+                          count=Count(V("nearby"))), L(None)))
+    valid = And(In(V("example"), EXAMPLES), Eq(Count(before), Count(after)), Lte(Count(before), L(128)))
+    requests = IndexedMap(shown, "example", "number", IfThenElse(valid, possible, L(None)))
+    prompts = FilterList(requests, "question", Not(Eq(V("question"), L(None))))
+    quiet = And(*(Eq(Count(A("request", key)), L(0)) for key in
+                  ("predictions", "uncertain", "ambiguous", "contrasts", "exceptions")))
+    eligible = Or(*(Eq(A("request", "status"), L(reason)) for reason in
+                    ("unbound_output", "inconsistent_layout", "need_distinct_examples")),
+                  And(Eq(A("request", "status"), L("supported")), Eq(A("request", "method"), L("recall"))))
+    # Keep the search finite even when the observation stream is large.
+    active = And(Gt(Count(shown), L(0)), Lte(Times(Count(shown), Count(rows)), L(8192)),
+                 eligible, quiet)
+    return IfThenElse(active, bind(
+        ("practice", A("request", "lesson")), ("observed", known),
+        Argmax(prompts, "q", get(V("q"), "count"))), L(None))
+
+
 def agreement():
     # Each response reads the same observation. A nonmatch is silent.
     # Keep objections and their provenance, even against a majority.
@@ -818,12 +862,14 @@ def rules():
             ["set_attr", "request", "ambiguous", T(messages("multiple_sites", "positions"))],
             ["set_attr", "request", "exceptions", T(messages("uncertain_exception", "reasons"))],
             ["set_attr", "request", "uncertain", T(concat(questions(), questions("new_context")))],
+            ["set_attr", "request", "demonstration", T(demonstration_question())],
             ["set_attr", "request", "outcome", T(choose(
                 (Gt(Count(A("request", "predictions")), L(0)), L("preview")),
                 (Gt(Count(A("request", "contrasts")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "uncertain")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "ambiguous")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "exceptions")), L(0)), L("needs_clarification")),
+                (Not(Eq(A("request", "demonstration"), L(None))), L("needs_clarification")),
                 (Eq(A("request", "status"), L("supported")), L("no_change")),
                 default=L("needs_clarification")))],
         ],
@@ -859,7 +905,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.12.0", "depends_on": [],
+        "id": SEED, "version": "1.13.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

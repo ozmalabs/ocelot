@@ -163,7 +163,27 @@ def _lesson(world, lesson_id):
     return lesson
 
 
-def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(), unit=None):
+def _teaching(current, edits, sites):
+    """Map explicit working coordinates to demonstrations. Never turn the rest into targets."""
+    if not sites:
+        return edits
+    if isinstance(sites, str) or len(sites) > 64:
+        raise ValueError("supply up to 64 teaching sites")
+    selected = set()
+    for site in sites:
+        if not isinstance(site, str) or not re.fullmatch(r"[1-9][0-9]{0,6}(:[1-9][0-9]{0,6})?", site):
+            raise ValueError("use LINE or LINE:BYTE as the teaching site")
+        line, _, column = site.partition(":")
+        matches = [i for i in edits if current[i].line == int(line)
+                   and (not column or current[i].column == int(column))]
+        if len(matches) != 1 or matches[0] in selected:
+            raise ValueError("each teaching site must identify one distinct working replacement")
+        selected.add(matches[0])
+    return sorted(selected)
+
+
+def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
+            unit=None, teach_sites=()):
     """Ingest a named working file and optional original. Return a preview only."""
     language = LANGUAGE.get(Path(path).suffix)
     if (not language or not re.fullmatch(r"[a-zA-Z0-9_./+-]+", path)
@@ -206,6 +226,8 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         raise ValueError("supply between 1 and 64 working replacements")
     if parent is None and not lessons:
         raise ValueError("supply working edits or a saved practice")
+    examples = _teaching(current, edits, teach_sites)
+    others = [i for i in edits if i not in examples]
     keep = list(keep_lines)
     eligible = {current[i].line for i in inputs} - {current[i].line for i in edits}
     if len(keep) > 64 or any(type(i) is not int or i not in eligible for i in keep):
@@ -217,21 +239,24 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
     def site(index):
         return f"{path}:{unit}:{index + 1}" if unit else f"{path}:{index + 1}"
 
-    for i in edits:
-        binding_transfer.observe(world, lesson, original[i].fields, current[i].fields,
-                                 site=site(i), source=path, context=original[i].context)
+    shown = [binding_transfer.observe(world, lesson, original[i].fields, current[i].fields,
+                                      site=site(i), source=path, context=original[i].context) for i in examples]
     for i in inputs:
         if current[i].line in keep:
             binding_transfer.keep(world, lesson, current[i].fields, site=site(i), context=current[i].context)
     document = {"path": path, "sha256": hashlib.sha256(working.encode()).hexdigest(),
-                "given": sorted({current[i].line for i in edits}), "kept": keep,
+                "given": sorted({current[i].line for i in examples}), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
+    if others:
+        document["other"] = [site(i) for i in others]
     if unit:
         document.update(unit=unit, columns=[current[i].column for i in inputs])
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
-                                       contexts=(current[i].context for i in inputs), document=document)
+                                       contexts=(current[i].context for i in inputs), document=document,
+                                       introduced=shown if unit else ())
     reply = world.s.node(request)["attrs"]
     emitted = [row.render(row.fields) for row in current]
+
     def position(i):
         point = {"line": current[i].line}
         if unit:
@@ -244,6 +269,9 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         emitted[i] = current[i].render(item["output"])
         changed.append(current[i].line)
         predicted[i] = item["output"]
+    if hint := reply.get("demonstration"):
+        questions.append({**position(inputs[hint["index"]]), "like": position(examples[hint["example"]]),
+                          "similar": hint["count"]})
     for item in reply.get("disputes", ()):
         claims = [{"lesson": claim["lesson"].value, "decision": claim["decision"],
                    "output": "".join(t for _, t in claim["output"]) if claim["output"] else None}
@@ -279,10 +307,12 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
                 (a.prefix, a.ending, list(map(tuple, predicted.get(i, a.fields)))) !=
                 (b.prefix, b.ending, b.fields) for i, (a, b) in enumerate(zip(current, checked))):
             raise ValueError("the rendered proposal changed a syntax boundary")
-        metadata = dict(unit=unit, given_sites=[position(i) for i in edits],
+        metadata = dict(unit=unit, given_sites=[position(i) for i in examples],
                         changed_sites=[position(i) for i in predicted])
     else:
         _tree(updated, language, "proposal")
+    if others:
+        metadata.update(other_sites=[position(i) for i in others])
     return {**metadata, "status": reply.get("outcome", "pending"), "pattern": reply["status"],
             "method": reply.get("method"),
             "request_id": request.value, "lesson_ids": [item.value for item in lessons],
