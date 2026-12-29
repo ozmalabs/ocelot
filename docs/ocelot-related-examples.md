@@ -45,3 +45,54 @@ flowchart TD
   orders. Compare with the full lesson before this change and a teacher
   explicitly selecting the related pair. Evaluate all three on the same
   files. Separate this constructed exercise from recorded changes.
+
+## Development replay
+
+The graph at `8a639f3c` uses the same three demonstrated edits and
+reports the sites in its chosen group and those outside it. Removing,
+changing or adding evidence can change the selection. The first
+attempt must have left an output unexplained or had inconsistent
+layouts. A missing rule, a contradictory demonstration and an objection
+to a supported rule cannot trigger a second attempt.
+
+| View and instruction | Complete | Partial | Withheld | Correct sites |
+| --- | ---: | ---: | ---: | ---: |
+| Syntax, [earlier full lesson](../evaluation/reports/ocelot_native_20261229/scoped-third.json) | 3 | 1 | 12 | 5/68 |
+| Syntax, [automatic grouping](../evaluation/reports/ocelot_native_20261229/scoped-third-grouped.json) | 4 | 2 | 10 | 11/68 |
+| Syntax, teacher marks last two | 4 | 2 | 10 | 11/68 |
+| Terminals, earlier full lesson | 2 | 1 | 13 | 4/68 |
+| Terminals, automatic grouping | 4 | 2 | 10 | 10/68 |
+| Terminals, teacher marks last two | 3 | 2 | 11 | 9/68 |
+
+Each comparison had 16 unfinished revisions and 21 controls. No wrong
+edits or changes on controls occurred. Reproduce with `--third` as in
+the earlier comparison. The lessons and all three demonstrations
+still come from the teacher.
+
+## Constructed comparison before file selection
+
+Use the current source trees at the [five pinned tips](ocelot-native-learning.md).
+Skip the paths used in the [previous constructed exercise](ocelot-syntax-units.md).
+Keep the same parser, outermost calls, safety filters and one path per
+source digest. Inspect at most 1,000 further files per project. Pick
+up to 12 with remaining work and 12 controls from each. Explain the
+composition of any shortfalls.
+
+* Choose a called name with two to 64 occurrences, all ordinary
+  two-argument calls and at least two distinct spellings. Pick the first
+  two distinct calls in source order to teach. Insert one unrelated
+  demonstration by wrapping a different call in another call. Use
+  digest order to select names and the unrelated site. Its source
+  position can come before, between or after the two examples.
+* Run two tasks on the same files. First rename the called function
+  throughout. Next rename it and exchange its two arguments. Leave the
+  rest byte-identical. The second task varies the literal replacement
+  from one example to the next. Compare using all three examples with
+  explicitly marking the related pair. The agent sees the parent, the
+  working file and the view. Only the teacher and grader see the targets.
+* Freeze every response before grading. Apply with Git and compare with
+  the expected source, allowing exact subsets as partial. Report
+  unintended changes including changes on controls. Change just the
+  graph seed between the two automatic runs. Do not run project code.
+  The produced call names are artificial and executable correctness
+  is outside this test.
