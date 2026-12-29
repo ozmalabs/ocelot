@@ -50,7 +50,7 @@ def seal(var):
         "name", "parameters", "examples", "status", "search", "used", "definition", "source",
         "dependencies", "read_root", "expanded", "verification", "validation", "reusable",
         "site", "baseline", "file_status", "replacement", "question", "probes", "choices", "predicate",
-        "comparison", "location", "location_proof", "threshold", "cuts")))
+        "comparison", "location", "location_proof", "threshold", "cuts", "anchor")))
 
 
 def bound(study, trial):
@@ -397,6 +397,17 @@ def literals():
     return IfThenElse(THRESHOLD, A("trial", "cuts"), A("trial", "choices"))
 
 
+def previous_boundary():
+    # The typed old comparison has one literal on the right, possibly
+    # negated. Inequality wraps equality. No part of the file is run.
+    def child(node, field):
+        return at(MapList(N(node, "child." + field), "part", V("part")), 0)
+    unequal = Eq({"type": "TypeOf", "node": V("root")}, L("Term.Not"))
+    return bind(("root", A("trial", "site_root")),
+                ("op", IfThenElse(unequal, child("root", "arg"), V("root"))),
+                {"type": "EvalSubgraph", "node": child("op", "b")})
+
+
 def representatives():
     # Within this language only order and equality matter. Keep every
     # boundary and up to arity distinct values per intervening interval,
@@ -416,11 +427,13 @@ def representatives():
     ordered = Sort(MapList(V("seen"), "v", V("v")))
     arity = Count(A("trial", "parameters"))
     enough = And(PREDICATE, Eq(Count(V("literals")), L(0)), Lte(arity, Count(V("seen"))))
+    anchor = A("trial", "anchor")
+    nearby = IfThenElse(present(anchor), Vec(*(Plus(anchor, L(i)) for i in range(-2, 3))), Vec())
     return bind(
         ("literals", Sort(literals())), ("offsets", offsets),
         ("seen", IfThenElse(PREDICATE, seen, SetT())),
         ("first", IfThenElse(Gt(Count(V("literals")), L(0)), at(V("literals"), 0), L(0))),
-        ("samples", concat(V("literals"), concat(below, above))),
+        ("samples", concat(nearby, concat(V("literals"), concat(below, above)))),
         IfThenElse(enough, Slice(ordered, L(0), arity),
                    Sort(MapList(FilterList(MapSet(V("samples"), "x", V("x")), "v", valid_integer(V("v"))),
                                 "v", V("v")))))
@@ -461,7 +474,7 @@ def probe_grid():
             "acc_name": "grid", "var_name": "parameter", "body": step}
     ordered = present(A("trial", "choices"))
     return bind(("available", IfThenElse(ordered, representatives(), default)),
-                ("links", IfThenElse(ordered, order_links(), Vec())), grid)
+                ("links", IfThenElse(And(ordered, Not(THRESHOLD)), order_links(), Vec())), grid)
 
 
 def valid_integer(value):
@@ -567,9 +580,13 @@ def informative_question():
     # votes as a midpoint. Split the interval before breaking such ties.
     value = {"type": "DictGet", "dict": get(V("choice"), "inputs"),
              "key": at(A("trial", "parameters"), 0)}
-    midpoint = And(THRESHOLD, Eq(Count(A("trial", "cuts")), L(3)),
-                   Eq(value, at(A("trial", "cuts"), 1)), Gt(Count(get(V("choice"), "answers")), L(1)))
-    score = IfThenElse(midpoint, L(-1), get(V("choice"), "agreeing_pairs"))
+    anchor = A("trial", "anchor")
+    distance = Max(Minus(value, anchor), Minus(anchor, value))
+    differs = And(THRESHOLD, Gt(Count(get(V("choice"), "answers")), L(1)))
+    near = And(differs, present(anchor), Lte(distance, L(2)))
+    midpoint = And(differs, Eq(Count(A("trial", "cuts")), L(3)), Eq(value, at(A("trial", "cuts"), 1)))
+    score = choose((near, Minus(distance, L(4))), (midpoint, L(-1)),
+                   default=get(V("choice"), "agreeing_pairs"))
     return bind(
         ("labelled", MapList(A("trial", "examples"), "row", get(V("row"), "inputs"))),
         ("probes", trial_probes()),
@@ -965,6 +982,8 @@ def rules():
     found = Eq(result("found"), L(True))
     selecting = present(A("trial", "choices"))
     yield rule("function_search", "collected", "searched", [
+        ("trial", "anchor", IfThenElse(And(ready, THRESHOLD, present(A("trial", "site_root"))),
+                                       previous_boundary(), L(None))),
         ("trial", "cuts", IfThenElse(And(ready, THRESHOLD), threshold_cuts(), L(None))),
         ("trial", "pool", IfThenElse(And(ready, Not(selecting)), registrations(), Vec())),
         ("trial", "selection", IfThenElse(And(ready, selecting), selection(), L(None))),
@@ -985,7 +1004,7 @@ def rules():
     # The observations, candidates and probe vocabulary must still
     # belong together when the renderer supplies the draft for checking.
     evidence = IfThenElse(present(A("trial", "selection")), Vec(*(A("trial", key) for key in (
-        "parameters", "examples", "choices", "cuts", "probes", "predicate", "threshold",
+        "parameters", "examples", "choices", "cuts", "anchor", "probes", "predicate", "threshold",
         "selection", "search", "baseline", "inline", "render_inline", "draft"))), L(None))
     yield rule("function_write", "searched", "written", [
         ("trial", "definition", IfThenElse(found, definition(), L(""))),
@@ -1024,7 +1043,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.22.0", "depends_on": [],
+    return {"id": SEED, "version": "1.23.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 

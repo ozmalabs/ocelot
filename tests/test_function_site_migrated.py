@@ -885,3 +885,45 @@ def test_the_preview_rechecks_measurement_evidence_on_readback(agent, monkeypatc
     answer = agent.learn_function(**threshold_request("if len(rows) == 3: pass", lambda n: n == 4))
     assert answer["status"] == "stale_observation"
     assert not answer["patch"] and not answer["question"] and not answer["source"]
+
+
+@pytest.mark.parametrize("start", [-2147483644, -33, 0, 6, 2147483647])
+@pytest.mark.parametrize("old_op", ["<", "!="])
+def test_a_near_change_can_be_confirmed_by_two_adjacent_observations(agent, start, old_op):
+    source = f"assert read() {old_op} {start}"
+    values = sorted({1 - 2**31, start, 2**31 - 1})
+    first = threshold_request(source, lambda n: n < start - 1, values=values)
+    result = agent.learn_function(**first)
+    for value, label in ((start - 1, False), (start - 2, True)):
+        assert result["question"]["inputs"] == {"n": value} and not result["patch"]
+        result = agent.answer_function(result["request_id"], label,
+                                       path="sample.py", working=source, target_site=1)
+    assert result["file_status"] == "preview" and not result["question"]
+    assert f"+assert read() < {start - 1}" in result["patch"] or f"+assert read() <= {start - 2}" in result["patch"]
+
+
+@pytest.mark.parametrize("start", [1 - 2**31, -1024, 0, 10000])
+def test_a_distant_change_still_bisects_after_the_local_probes(agent, start):
+    source = f"assert meter.total <= {start}"
+    limit, bound = 2**31 - 1, 999999999
+    values = sorted({-limit, start, limit})
+    result = agent.learn_function(**threshold_request(source, lambda n: n <= bound, values=values))
+    for step in range(36):
+        if not result["question"]:
+            break
+        n = result["question"]["inputs"]["n"]
+        if step < 2:
+            assert n == start + step + 1
+        else:
+            assert n == result["cuts"][1]
+        assert n not in values and abs(n) <= limit
+        values.append(n)
+        result = agent.answer_function(result["request_id"], n <= bound,
+                                       path="sample.py", working=source, target_site=1)
+    assert not result["question"] and f"+assert meter.total <= {bound}" in result["patch"]
+
+
+def test_no_measurement_is_repeated_just_because_it_was_near_the_old_boundary(agent):
+    trial = threshold_request("if value >= 0: go()", lambda n: n != 9, values=[-3, 1, 9, 10])
+    answer = agent.learn_function(**trial)
+    assert not answer["question"] and "+if value != 9: go()" in answer["patch"]
