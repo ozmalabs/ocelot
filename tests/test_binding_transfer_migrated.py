@@ -2896,3 +2896,17 @@ def test_a_destination_may_already_have_been_provided_in_a_different_place(world
         assert reply["possible_results"] == [1]
     else:
         assert reply["predictions"] == [dict(index=0, output=target)] and not reply["possible_results"]
+
+
+@pytest.mark.parametrize("conflict", [False, True])
+def test_explicitly_selected_records_cannot_both_rewrite_the_same_source_range(world, conflict):
+    lesson, _ = routing(world)
+    cases = [row("dry", "oats"), row("damp", "hay"), row("dry", "beans")]
+    doc = dict(path="book", targets=[0, 1, 2], extents=[(1, 8 if conflict else 4), (2, 3), (4, 7)])
+    query = learn.request(world, lesson, cases, instruction="miv dry dar store", document=doc)
+    result = world.s.node(query)["attrs"]
+    assert result["overlap"] is conflict
+    if conflict:
+        assert not result["predictions"] and [s["index"] for s in result["locations"]] == [0, 2]
+    else:
+        assert [s["index"] for s in result["predictions"]] == [0, 2]

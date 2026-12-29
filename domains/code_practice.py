@@ -31,6 +31,7 @@ class Line:
     reserved: frozenset[str] = frozenset()
     subject: tuple[str, str] | None = None
     origin: tuple[int, int] | None = None
+    extent: tuple[int, int] | None = None
 
     def body(self, fields):
         return "".join(text.replace("\n", "\n" + self.indent) if kind.endswith("/relative_gap") else text
@@ -171,16 +172,17 @@ def lines(source, language, stage="source"):
     return result
 
 
-def _selected(root, kind, field=""):
-    """Outermost named occurrences of a kind or its field, in source order."""
+def _selected(root, kind, field="", *, nested=False):
+    """Named occurrences of a kind or its field in source order, outermost by default."""
     todo = [(root, False)]
     while todo:
         node, selected = todo.pop()
         if selected or (not field and node.type == kind and node.is_named):
             yield node
-        else:
-            matches = set(node.children_by_field_name(field)) if field and node.type == kind else ()
-            todo.extend((child, child in matches) for child in reversed(node.named_children))
+            if not nested:
+                continue
+        matches = set(node.children_by_field_name(field)) if field and node.type == kind else ()
+        todo.extend((child, child in matches) for child in reversed(node.named_children))
 
 
 def _views(source, language, stage, catalog=None):
@@ -295,8 +297,8 @@ def _reading(raw, node, chain, *, categories):
     return fields, tuple(parts), ""
 
 
-def units(source, language, unit, stage="source", *, typed_children=False):
-    """Split at named grammar nodes. Every byte outside those nodes stays literal."""
+def units(source, language, unit, stage="source", *, typed_children=False, nested=False):
+    """Partition a document or expose all occurrences as overlapping byte ranges."""
     if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
         raise ValueError("supply a syntax kind or kind.field with optional child kinds or a final /*")
     terminals = unit.endswith("/*")
@@ -310,7 +312,11 @@ def units(source, language, unit, stage="source", *, typed_children=False):
     symbols = _local_symbols(source, language)
     rows, last = [], 0
     categories = _categories(grammar) if typed_children and not terminals else None
-    for node in _selected(root, kind, field):
+    observed = 0
+    for node in _selected(root, kind, field, nested=nested):
+        observed += node.end_byte - node.start_byte
+        if nested and (len(rows) >= 8192 or observed > 2 * 1024 * 1024):
+            raise ValueError("the nested syntax ranges exceed the observation budget")
         fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts, ancestor = [], node
@@ -322,14 +328,57 @@ def units(source, language, unit, stage="source", *, typed_children=False):
                     contexts.append(ancestor.type + " " + raw[name.start_byte:name.end_byte].decode())
             ancestor = ancestor.parent
         line, col = node.start_point
-        rows.append(Line(raw[last:node.start_byte].decode(), cells, "", tuple(contexts), line + 1, col + 1,
-                         indent, groups, *_environment(node, symbols)))
+        prefix = "" if nested else raw[last:node.start_byte].decode()
+        extent = (node.start_byte, node.end_byte) if nested else None
+        rows.append(Line(prefix, cells, "", tuple(contexts), line + 1, col + 1,
+                         indent, groups, *_environment(node, symbols), extent))
         last = node.end_byte
+    if nested:
+        return rows
     if rows:
         rows[-1] = replace(rows[-1], ending=raw[last:].decode())
     elif raw:
         rows.append(Line(source, [], "", (), 1, 1))
     return rows
+
+
+def _render_occurrences(source, rows, replacements, parse):
+    """Splice disjoint byte ranges. Verify every enclosing and enclosed reading."""
+    if not replacements:
+        return source, rows
+    raw = source.encode()
+    chunks, changes, last = [], [], 0
+    for i in sorted(replacements):
+        start, end = rows[i].extent
+        if start < last:
+            raise ValueError("the proposed syntax ranges overlap")
+        body = rows[i].body(replacements[i]).encode()
+        chunks.extend((raw[last:start], body))
+        last = end
+        changes.append((start, end, len(body) - (end - start)))
+    chunks.append(raw[last:])
+    updated = b"".join(chunks).decode()
+    checked = parse(updated)
+    error = "the rendered proposal changed a syntax boundary"
+    if len(rows) != len(checked):
+        raise ValueError(f"{error}. Expected {len(rows)} occurrences of the selected named group, "
+                         f"found {len(checked)}")
+    for i, (old, new) in enumerate(zip(rows, checked, strict=True)):
+        start, end = old.extent
+        # A surrounding node includes the changed bytes. A nested
+        # node may move within a rewritten parent but must be intact.
+        encloses = i not in replacements and any(start <= a and b <= end for a, b, _ in changes)
+        enclosed = i not in replacements and any(a <= start and end <= b for a, b, _ in changes)
+        if not enclosed:
+            left = start + sum(d for _, b, d in changes if b <= start)
+            right = end + sum(d for _, b, d in changes if b <= end)
+            if new.extent != (left, right):
+                raise ValueError(error)
+        if not encloses and new.fields != list(map(tuple, replacements.get(i, old.fields))):
+            raise ValueError(error)
+        if old.context != new.context or (i not in replacements and old.groups != new.groups):
+            raise ValueError(error)
+    return updated, checked
 
 
 def _chains(*roots):
@@ -389,8 +438,8 @@ def _lesson(world, lesson_id):
     return lesson
 
 
-def _positions(current, candidates, sites, role, paths=None):
-    """Translate working coordinates to exactly one observation per address."""
+def _positions(current, candidates, sites, role, paths=None, *, coincident=False):
+    """An explicit byte may expose several nested readings of that exact address."""
     if isinstance(sites, str) or len(sites) > 64:
         raise ValueError(f"supply up to 64 {role} sites")
     selected = set()
@@ -405,9 +454,9 @@ def _positions(current, candidates, sites, role, paths=None):
         matches = [i for i in candidates if current[i].line == int(line)
                    and (paths is None or paths[i] == path)
                    and (not column or current[i].column == int(column))]
-        if len(matches) != 1 or matches[0] in selected:
+        if not matches or (len(matches) > 1 and not (coincident and column)) or selected.intersection(matches):
             raise ValueError(f"each {role} site must identify one distinct eligible occurrence")
-        selected.add(matches[0])
+        selected.update(matches)
     return sorted(selected)
 
 
@@ -468,7 +517,7 @@ def _observe_declarations(world, request, advice, sources, paths, current, input
                 if unit is None:
                     rows = lines(sources[path], language)
                 else:
-                    rows = units(sources[path], language, unit, typed_children=True)
+                    rows = units(sources[path], language, unit, typed_children=True, nested=True)
             except ValueError:
                 # A lesson may use a different grammar.
                 rows = ()
@@ -658,12 +707,14 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                         selection=selection, request_id=view.value, lesson_ids=[], given=[], kept=[],
                         changed=[], questions=[], patch="")
 
+    nested = bool(instructed and unit and parents is None)
+
     def split(path, text, stage):
         language = LANGUAGE[Path(path).suffix]
         if unit is None:
             return lines(text, language, stage)
         if instructed:
-            return units(text, language, unit, stage, typed_children=True)
+            return units(text, language, unit, stage, typed_children=True, nested=nested)
         return units(text, language, unit, stage)
 
     # Never allow a line, neighbouring context or syntax unit to
@@ -707,7 +758,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         examples = _positions(current, edits, teach_sites, "teaching", addresses) if teach_sites else edits
     targets = _targets
     if target_sites:
-        selected = set(_positions(current, inputs, target_sites, "target", addresses))
+        selected = set(_positions(current, inputs, target_sites, "target", addresses, coincident=nested))
         targets = [j for j, i in enumerate(inputs) if i in selected]
     others = [i for i in edits if i not in examples]
 
@@ -773,6 +824,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         document.update(sources=[numbers[paths[i]] for i in inputs], examples=[site(i) for i in examples])
     if targets is not None:
         document["targets"] = targets
+        if nested and len(targets) > 1:
+            document["extents"] = [current[i].extent for i in inputs]
     if others:
         document["other"] = [site(i) for i in others]
     if unit:
@@ -786,6 +839,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
     def read_proposal(path, replacements):
         span = ranges[path]
+        if nested:
+            changes = {i - span.start: value for i, value in replacements.items() if span.start <= i < span.stop}
+            return _render_occurrences(sources[path], current[span], changes,
+                                       lambda text: split(path, text, "proposal"))
         updated = "".join(current[i].render(replacements.get(i, current[i].fields))
                           for i in range(span.start, span.stop))
         if unit or updated != sources[path]:
@@ -872,6 +929,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         predicted[i] = item["output"]
     if locations := reply.get("locations"):
         prompt = {"candidates": [position(inputs[m["index"]]) for m in locations]}
+        if reply.get("overlap"):
+            prompt["overlap"] = True
         if possible := reply.get("possible_results"):
             prompt["possible_results"] = [position(inputs[i]) for i in possible]
         questions.append(prompt)
@@ -974,7 +1033,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if unit or multi:
         metadata.update(given_sites=[position(i) for i in examples], changed_sites=[position(i) for i in predicted])
     if targets is not None:
-        metadata.update(target_sites=[position(inputs[i]) for i in targets])
+        metadata.update(target_sites=[])
+        for i in targets:
+            point = position(inputs[i])
+            if not metadata["target_sites"] or metadata["target_sites"][-1] != point:
+                metadata["target_sites"].append(point)
     if others:
         metadata.update(other_sites=[position(i) for i in others])
     if within:

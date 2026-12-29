@@ -118,3 +118,50 @@ rule for a varying list checks keys in the insertion.
 The same ten changes matched without an address and the same 19 with
 one. None of the 32 repeated requests produced another patch. All
 three conflicts above now require a position.
+
+### Nested calls and addresses
+
+The [first nested replay](../evaluation/reports/ocelot_native_20261229/calls-nested.json)
+exposed inner records. It reproduced 16 changes from the names and 23
+with an address. A chain such as `read(x).render()` has two calls
+starting at the exact same byte. The explicit position originally
+failed because the reader required one call at that byte.
+
+The [address replay](../evaluation/reports/ocelot_native_20261229/calls-locations.json)
+supplies all readings starting at an explicitly requested byte.
+The graph checks the learned input and declines overlapping predictions.
+Two disjoint inner calls can be changed in one preview. The reader
+splices byte ranges and reparses the complete file. It requires the
+expected fields and ranges, intact children and unchanged enclosing
+grammar. The observation limit is 8,192 records or two MiB of
+overlapping ranges per file. Other lessons still use a partition
+of the source. The original examples here use outermost occurrences.
+
+| With the third demonstration | Earlier | Unlisted | Total exact | Withheld | Other edits | Complete files |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Names only | 9 | 7 | 16 | 16 | 0 | 0 |
+| Also supply an address | 20 | 9 | 29 | 3 | 0 | 0 |
+
+There were no patches on the 32 controls in either replay. The three
+withheld requests with locations would change references to local
+names in Python. The other languages lack equivalent compiler scope
+checks. A matching fragment can still depend on other changes from
+the same commit. No project was executed here.
+
+## Reproduce
+
+From the [history environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+with the five repositories in the parent directory, run the following.
+Use the implementation at each measurement to reproduce earlier
+answers. The selection phase reads history and the grader reads
+the held references. The request phase reads the parent and two
+names for each task.
+
+```bash
+folder="$(mktemp -d)/calls"
+python -m evaluation.repository_coding.call_history "$folder" --prepare ..
+python -m evaluation.repository_coding.call_history "$folder" --run simple
+python -m evaluation.repository_coding.call_history "$folder" --grade simple
+python -m evaluation.repository_coding.call_history "$folder" --varied --run varied
+python -m evaluation.repository_coding.call_history "$folder" --varied --grade varied
+```

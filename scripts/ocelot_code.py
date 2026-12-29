@@ -964,6 +964,10 @@ def main(argv=None):
             for question in result["questions"]:
                 if "candidates" in question:
                     choices = " ".join(map(_edit_site, question["candidates"]))
+                    if question.get("overlap"):
+                        print("The selected regions overlap. Use one --target-site at a time among", choices,
+                              file=sys.stderr)
+                        continue
                     if possible := question.get("possible_results"):
                         print("A possible result already appears at", *map(_edit_site, possible), file=sys.stderr)
                     if (result["method"] == "within" and

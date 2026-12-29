@@ -3104,6 +3104,21 @@ def possible_results():
                       IfThenElse(Eq(Count(V("sites")), L(1)), found, Vec())), Vec())
 
 
+def overlapping_predictions():
+    # Readings are in source order. If two requested ranges overlap,
+    # at least one consecutive pair overlaps. Byte offsets are local
+    # to one file. The text adapter also checks for overlap on output.
+    extents = get(A("request", "document"), "extents")
+    prediction = Eq(get(V("a"), "status"), L("prediction"))
+    span = Vec(request_path(V("j")), at(extents, V("j")))
+    entries = IndexedMap(V("candidates"), "a", "j", IfThenElse(prediction, span, L(None)))
+    selected = FilterList(entries, "item", Not(Eq(V("item"), L(None))))
+    first, second = V("earlier"), V("later")
+    intersects = And(Eq(at(first, 0), at(second, 0)), Gt(at(at(first, 1), 1), at(at(second, 1), 0)))
+    checks = ZipWith(V("spans"), Slice(V("spans"), L(1), L(None)), "earlier", "later", intersects)
+    return And(Not(Eq(extents, L(None))), Let("spans", selected, In(L(True), checks)))
+
+
 def instruction_sites():
     # A phrase identifies an operation. Require a site when no word
     # identifies an input, or when several locations still fit.
@@ -3113,8 +3128,10 @@ def instruction_sites():
     specific = Or(Not(Eq(learned("enclosing"), L(None))),
                   Exists(A("request", "word_roles"), "role", Gt(Count(get(V("role"), "inputs")), L(0))))
     narrow = And(Eq(get(A("request", "document"), "targets"), L(None)), Or(repeated, Not(specific)))
-    locations = MapList(answers, "a", IfThenElse(candidate, record(status=L("select_site")), V("a")))
-    return IfThenElse(narrow, locations, answers)
+    reason = IfThenElse(V("overlap"), record(status=L("select_site"), overlap=L(True)),
+                        record(status=L("select_site")))
+    locations = MapList(answers, "a", IfThenElse(candidate, reason, V("a")))
+    return Let("overlap", overlapping_predictions(), IfThenElse(Or(narrow, V("overlap")), locations, answers))
 
 
 def instruction_lessons():
@@ -3633,6 +3650,8 @@ def rules():
                                ("parts", IfThenElse(supported, Vec(), Let("sample", Pick(OBSERVED), named_parts()))),
                                ("word_delta", IfThenElse(adding, residual(learned("before"), learned("after")), L(None))),
                                ("addition", A("request", "addition")), decisions), Vec()))],
+            ["set_attr", "request", "overlap", T(And(instructed,
+                Exists(A("request", "answers"), "a", Eq(get(V("a"), "overlap"), L(True)))))],
             ["set_attr", "request", "possible_results", T(IfThenElse(instructed, possible_results(), Vec()))],
             ["set_attr", "request", "answers", T(IfThenElse(Gt(Count(A("request", "possible_results")), L(0)),
                 MapList(A("request", "answers"), "a", IfThenElse(Eq(get(V("a"), "status"), L("prediction")),
@@ -3732,7 +3751,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.55.0", "depends_on": [],
+        "id": SEED, "version": "1.56.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

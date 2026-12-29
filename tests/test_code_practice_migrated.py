@@ -2687,3 +2687,70 @@ def test_an_existing_output_in_another_function_or_file_needs_an_address(world):
     other = world.preview_working_files({"a.py": "add(x)\n", "b.py": "emit(y)\n"}, instruction=ask)
     assert not other["patch"]
     assert other["questions"][0]["possible_results"] == [dict(path="b.py", line=1, column=1)]
+
+
+def test_teaching_from_a_nested_occurrence_rechecks_it_after_restart(world, tmp_path):
+    words = "route fetch through read"
+    first = world.preview_working_edits("a.py", "post(x)\n", parent="send(x)\n",
+                                        instruction="route send through post", unit="auto")
+    text = "π=outer(fetch(item), keep(unchanged))  # keep\n"
+    request = world.preview_working_edits("b.py", text, instruction=words, lesson_id=first["lesson_ids"][0])
+    assert not request["patch"]
+    prompt, = request["questions"]
+    assert prompt["options"] == {"use": "read(item)", "keep": "fetch(item)"}
+    assert prompt["column"] == len("π=outer(".encode()) + 1
+    world.save(tmp_path / "question")
+    with closing(WorldAdapter.load(tmp_path / "question")) as answerer:
+        reply = answerer.answer_working_edit("b.py", text, request["request_id"], "use")
+        assert apply(tmp_path, reply, text) == text.replace("fetch", "read")
+        assert reply["pattern"] == "supported"
+        source = "outer(build(add(x, fn(y))), spare(n))\n"
+        reuse = answerer.preview_working_edits("c.py", source, instruction="route add through collection")
+        assert apply(tmp_path, reuse, source) == source.replace("add", "collection")
+
+
+def test_nested_instruction_allows_disjoint_targets_and_returns_a_question_on_overlap(world, tmp_path):
+    teach_route(world, "a.py", "call")
+    text = "send(add(left), add(right))\n"
+    words = "route add through emit"
+    result = world.preview_working_edits("a.py", text, instruction=words, target_sites=["1:6", "1:17"])
+    assert apply(tmp_path, result, text) == "send(emit(left), emit(right))\n"
+    nested = "add(add(item))\n"
+    both = world.preview_working_edits("a.py", nested, instruction=words, target_sites=["1:1", "1:5"])
+    assert not both["patch"] and both["questions"] == [dict(overlap=True, candidates=[
+        dict(line=1, column=1), dict(line=1, column=5)])]
+    inner = world.preview_working_edits("a.py", nested, instruction=words, target_sites=["1:5"])
+    assert apply(tmp_path, inner, nested) == "add(emit(item))\n"
+    outer = world.preview_working_edits("a.py", nested, instruction=words, target_sites=["1:1"])
+    assert apply(tmp_path, outer, nested) == "emit(add(item))\n"
+
+
+def test_multiple_readings_of_one_byte_are_distinguished_by_the_instruction(world, tmp_path):
+    teach_route(world, "a.py", "call")
+    source = "add(x).running().value(y)\n"
+    words = "route add through replace"
+    result = world.preview_working_edits("b.py", source, instruction=words, target_sites=["1:1"])
+    assert result["target_sites"] == result["changed_sites"] == [dict(line=1, column=1)]
+    assert apply(tmp_path, result, source) == source.replace("add", "replace")
+    with pytest.raises(ValueError, match="distinct"):
+        world.preview_working_edits("b.py", source, instruction=words, target_sites=["1:1", "1:1"])
+    local = world.preview_working_edits("b.py", "def f(replace):\n    outer(add(x))\n", instruction=words)
+    assert not local["patch"] and local["questions"][0]["exception"] == "reserved"
+
+
+def test_rendering_checks_nesting_even_if_the_proposed_ranges_are_inconsistent():
+    source = "add(add(x))\n"
+
+    def parse(text):
+        return code_practice.units(text, "python", "call", nested=True, typed_children=True)
+
+    readings = parse(source)
+    outer, inner = readings
+    assert [r.extent for r in readings] == [(0, 11), (4, 10)]
+    with pytest.raises(ValueError, match="overlap"):
+        code_practice._render_occurrences(source, readings, {0: outer.fields, 1: inner.fields}, parse)
+    # A changed opaque argument must not silently erase a nested occurrence.
+    for body in ("(name)", "(other(x))"):
+        changed = outer.fields[:-1] + [(outer.fields[-1][0], body)]
+        with pytest.raises(ValueError, match="syntax boundary"):
+            code_practice._render_occurrences(source, readings, {0: changed}, parse)
