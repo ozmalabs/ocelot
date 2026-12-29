@@ -14,17 +14,9 @@ from .run import require
 from .transfer.inputs import digest, tree
 
 
-def keywords():
-    for name, args, option, default in [("sample", "data", "quality", "None"),
-                                       ("count", "catalog, label, size", "trim", "False")]:
-        source = f"def {name}({args}): pass\n"
-        yield (f"give {name} keyword {option} default {default}", source,
-               source.replace("):", f", *, {option}={default}):"))
-
-
 def examples(parameters):
     if parameters:
-        yield "function_definition.parameters/default_parameter", keywords()
+        yield "function_definition.parameters/default_parameter", taught_words.keywords()
         yield "function_definition.parameters/typed_default_parameter", forward_option.declarations()
     else:
         yield forward_option.DEFINE, forward_option.declarations()
@@ -92,7 +84,7 @@ def grade(counts, trials, held):
         counts["matching_both"] += call and correct
 
 
-def changes(source, words, world, path):
+def changes(source, words, world, path, *, combined=False):
     query = world.preview_working_edits(path, source, instruction=words)
     counts, trials = Counter(), []
     for q in query["questions"]:
@@ -126,6 +118,27 @@ def changes(source, words, world, path):
                 counts["unblocked"] += 1
                 actual = study.apply(dict(working=generated, path=path), final)
                 tree(actual)
+            if combined:
+                arguments = dict(instruction=words, supply=text)
+                result = world.preview_dependent_edit(path, source, **arguments)
+                observed = study.apply(dict(working=source, path=path), result)
+                require(observed == (source if actual is None else actual), "combined result differs")
+                if actual is None:
+                    counts["withheld_both"] += 1
+                    require(not result["patch"], "partial result")
+                    # Ask separately about each reported site. These additional
+                    # previews are never graded as first or unassisted answers.
+                    site = f"{q['line']}:{q['column']}"
+                    chosen = world.preview_dependent_edit(path, source, target_sites=[site], **arguments)
+                    if chosen["patch"]:
+                        counts["preview_with_site"] += 1
+                        tree(study.apply(dict(working=source, path=path), chosen))
+                else:
+                    counts["combined"] += 1
+                    require(result["steps"][0]["after"] == answer["after"], "different intermediate source")
+                    repeat = world.preview_dependent_edit(path, observed, **arguments)
+                    require(not repeat["patch"], "combined edit recurred")
+                    counts["unchanged_repeat"] += 1
             trials.append((scope, previous, args, actual))
     return counts, trials
 
@@ -144,14 +157,14 @@ def compare_copies(folder, manifest, details):
                                            for ids in families.values()))
 
 
-def measure(folder, temp, parameters=False):
+def measure(folder, temp, parameters=False, *, combined=False):
     manifest = json.loads((folder / "selection.json").read_bytes())
     saved = library(temp, parameters)
     counts, details = Counter(), {}
     for revision, entry in manifest["cases"].items():
         data = forward_history.read(folder, revision + ".json", entry["task"])
         with closing(WorldAdapter.load(saved)) as world:
-            result, trials = changes(data["working"], data["words"], world, data["path"])
+            result, trials = changes(data["working"], data["words"], world, data["path"], combined=combined)
         if parameters and trials:
             grade(result, trials, forward_history.read(folder, revision + ".held", entry["reference"]))
             result["files_with_preview"] = 1
@@ -173,6 +186,7 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--parameters", action="store_true", help="Teach a narrower field and compare to history")
+    parser.add_argument("--combined", action="store_true", help="Compare a single preview with the two staged edits")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        print(write(args.output, measure(args.folder, Path(tmp), args.parameters)))
+        print(write(args.output, measure(args.folder, Path(tmp), args.parameters or args.combined, combined=args.combined)))

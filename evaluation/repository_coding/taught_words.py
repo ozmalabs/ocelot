@@ -19,6 +19,14 @@ def parameters():
         yield f"let {old} accept {new}", before, before.replace("):", f", *, {new}=None):")
 
 
+def keywords():
+    for name, args, option, default in [("sample", "data", "quality", "None"),
+                                       ("count", "catalog, label, size", "trim", "False")]:
+        source = f"def {name}({args}): pass\n"
+        yield (f"give {name} keyword {option} default {default}", source,
+               source.replace("):", f", *, {option}={default}):"))
+
+
 def guards():
     for old, ev, key in (("hold", "cursor", "number"), ("token", "touch", "idx")):
         before = f"action={ev}=>{{\n  if(!{old})return;\n}};\n"

@@ -7,7 +7,7 @@ repeated edit, ask about a decision the examples leave open, then
 reuse the answer on a different file. You can [describe an edit
 in your own words](ocelot-learning-instructions.md) and use those
 words with new values. Try [learning the scope](ocelot-teaching-scope.md)
-or [asking about a missing input](ocelot-missing-inputs.md).
+or [previewing a prerequisite and its use together](ocelot-dependent-edits.md#try-one-combined-preview).
 It can learn [which second
 edit follows a first one](ocelot-linked-edits.md) from paired examples.
 Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch)

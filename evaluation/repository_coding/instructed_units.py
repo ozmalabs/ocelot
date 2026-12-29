@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 
 from substrate.world_adapter import WorldAdapter
-from . import binding_transfer as study, forward_option, prerequisite_checks, taught_words
+from . import binding_transfer as study, forward_option, taught_words
 from .repair.fixtures import write
 from .run import require
 
@@ -22,7 +22,7 @@ def exercises():
         yield f"callee.{suffix}", kind, examples, "route add through emit", original, original.replace("add", "emit")
 
     source = "def batch(a, b) -> int:\n    return len(a) + b\n"
-    yield ("keyword.py", "function_definition.parameters/default_parameter", prerequisite_checks.keywords(),
+    yield ("keyword.py", "function_definition.parameters/default_parameter", taught_words.keywords(),
            "give batch keyword trace default True", source, source.replace("b)", "b, *, trace=True)"))
     source = "def join(x, y, *, rank: int = None) -> int:\n    return x + y\n"
     yield ("typed.py", "function_definition.parameters/typed_default_parameter", forward_option.declarations(),

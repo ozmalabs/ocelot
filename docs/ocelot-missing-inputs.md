@@ -93,8 +93,10 @@ If `trace` is absent the agent can show
 `give batch keyword trace default <word 6>`. The default remains
 a question. The JSON `suggestions` contain lesson IDs and arrays
 of words. A `null` needs input. If a parameter is appropriate,
-request `--ask-edit 'give batch keyword trace default False'` with
-the chosen lesson. Review the patch, apply it to a copy and repeat
+use [a combined preview](ocelot-dependent-edits.md#try-one-combined-preview)
+with `--supply-edit 'give batch keyword trace default False'`.
+For separate steps, request `--ask-edit 'give batch keyword trace default False'`
+with the chosen lesson. Review the patch, apply it to a copy and repeat
 the first request. The agent checks the changed source again.
 It cannot decide whether a local assignment, module reference
 or interface change is appropriate.
