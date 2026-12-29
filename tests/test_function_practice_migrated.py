@@ -89,6 +89,8 @@ def test_restore_and_compose_in_a_new_signature_with_the_same_budget(tmp_path, w
         held = agent.challenge_function(result["lesson_ids"][0], rows(bundle, [5, 6], "v"))
         assert held["status"] == "confirmed" and held["reusable"]
         assert held["verification"] == {"count": 8, "failed": []}
+        assert held["search"]["halt_reason"] == "verified" and held["search"]["tested"] == 0
+        assert held["source"] == result["source"] and held["called"] == ["cost"]
         assert agent.s.tick(12) == 0
 
 
@@ -99,6 +101,7 @@ def test_challenge_revises_and_needs_new_evidence_before_reuse(world):
     revised = world.challenge_function(lesson, rows(abs, [-1, -2]))
     assert revised["status"] == "revised" and not revised["reusable"]
     assert revised["verification"] == {"count": 5, "failed": [3, 4]}
+    assert revised["search"]["tested"] > 0
     exercise(revised, abs, [(v,) for v in (-7, 0, 13)])
     assert world.challenge_function(lesson, rows(abs, [-1]))["status"] == "need_new_input"
     assert world.challenge_function(lesson, rows(abs, [0]))["reusable"]

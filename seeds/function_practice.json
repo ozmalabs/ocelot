@@ -1,6 +1,6 @@
 {
  "id": "function_practice",
- "version": "1.1.0",
+ "version": "1.2.0",
  "depends_on": [],
  "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
  "productions": [
@@ -1852,144 +1852,132 @@
         }
        },
        "then": {
-        "type": "SynthEnumerate",
-        "examples": {
+        "type": "Let",
+        "name": "old",
+        "value": {
          "type": "Attr",
          "node": {
           "type": "Var",
           "name": "trial"
          },
-         "key": "examples"
+         "key": "previous"
         },
-        "ops": {
-         "type": "Fold",
-         "source": {
-          "type": "Vec",
+        "body": {
+         "type": "IfThenElse",
+         "cond": {
+          "type": "And",
           "items": [
            {
-            "type": "Lit",
-            "value": "Plus"
-           },
-           {
-            "type": "Lit",
-            "value": "Minus"
-           },
-           {
-            "type": "Lit",
-            "value": "Times"
-           },
-           {
-            "type": "Lit",
-            "value": "Min"
-           },
-           {
-            "type": "Lit",
-            "value": "Max"
-           }
-          ]
-         },
-         "var_name": "cell",
-         "acc_name": "joined",
-         "init": {
-          "type": "MapList",
-          "source": {
-           "type": "Attr",
-           "node": {
-            "type": "Var",
-            "name": "trial"
-           },
-           "key": "pool"
-          },
-          "var_name": "prior",
-          "value": {
-           "type": "Attr",
-           "node": {
-            "type": "Var",
-            "name": "prior"
-           },
-           "key": "name"
-          }
-         },
-         "body": {
-          "type": "Append",
-          "seq": {
-           "type": "Var",
-           "name": "joined"
-          },
-          "item": {
-           "type": "Var",
-           "name": "cell"
-          }
-         }
-        },
-        "derived_ops": {
-         "type": "MapList",
-         "source": {
-          "type": "Attr",
-          "node": {
-           "type": "Var",
-           "name": "trial"
-          },
-          "key": "pool"
-         },
-         "var_name": "prior",
-         "value": {
-          "type": "ToJsonString",
-          "value": {
-           "type": "MkDict",
-           "items": [
-            {
-             "type": "Lit",
-             "value": "name"
-            },
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "prior"
+            "type": "Not",
+            "arg": {
+             "type": "Eq",
+             "a": {
+              "type": "Attr",
+              "node": {
+               "type": "Var",
+               "name": "trial"
+              },
+              "key": "verification"
              },
-             "key": "name"
+             "b": {
+              "type": "Lit",
+              "value": null
+             }
+            }
+           },
+           {
+            "type": "Eq",
+            "a": {
+             "type": "Count",
+             "source": {
+              "type": "DictGet",
+              "dict": {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "trial"
+               },
+               "key": "verification"
+              },
+              "key": {
+               "type": "Lit",
+               "value": "failed"
+              }
+             }
             },
-            {
+            "b": {
              "type": "Lit",
-             "value": "params"
-            },
-            {
-             "type": "MapList",
+             "value": 0
+            }
+           },
+           {
+            "type": "Not",
+            "arg": {
+             "type": "Exists",
              "source": {
               "type": "Attr",
               "node": {
                "type": "Var",
-               "name": "prior"
+               "name": "old"
               },
-              "key": "parameters"
+              "key": "used"
              },
-             "var_name": "p",
-             "value": {
-              "type": "MkDict",
-              "items": [
-               {
-                "type": "Lit",
-                "value": "name"
-               },
-               {
+             "var_name": "helper",
+             "predicate": {
+              "type": "Not",
+              "arg": {
+               "type": "In",
+               "member": {
                 "type": "Var",
-                "name": "p"
+                "name": "helper"
                },
-               {
-                "type": "Lit",
-                "value": "pool"
-               },
-               {
-                "type": "Lit",
-                "value": "general"
+               "container": {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "trial"
+                },
+                "key": "pool"
                }
-              ]
+              }
              }
+            }
+           }
+          ]
+         },
+         "then": {
+          "type": "Let",
+          "name": "prior",
+          "value": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "old"
+           },
+           "key": "search"
+          },
+          "body": {
+           "type": "MkDict",
+           "items": [
+            {
+             "type": "Lit",
+             "value": "found"
             },
             {
              "type": "Lit",
-             "value": "extra_cost"
+             "value": true
+            },
+            {
+             "type": "Lit",
+             "value": "halt_reason"
+            },
+            {
+             "type": "Lit",
+             "value": "verified"
+            },
+            {
+             "type": "Lit",
+             "value": "tested"
             },
             {
              "type": "Lit",
@@ -1997,44 +1985,238 @@
             },
             {
              "type": "Lit",
-             "value": "template"
+             "value": "size"
             },
             {
-             "type": "FromJsonString",
-             "text": {
-              "type": "Attr",
-              "node": {
-               "type": "Var",
-               "name": "prior"
-              },
-              "key": "expanded"
+             "type": "DictGet",
+             "dict": {
+              "type": "Var",
+              "name": "prior"
+             },
+             "key": {
+              "type": "Lit",
+              "value": "size"
+             }
+            },
+            {
+             "type": "Lit",
+             "value": "term"
+            },
+            {
+             "type": "DictGet",
+             "dict": {
+              "type": "Var",
+              "name": "prior"
+             },
+             "key": {
+              "type": "Lit",
+              "value": "term"
+             }
+            },
+            {
+             "type": "Lit",
+             "value": "term_str"
+            },
+            {
+             "type": "DictGet",
+             "dict": {
+              "type": "Var",
+              "name": "prior"
+             },
+             "key": {
+              "type": "Lit",
+              "value": "term_str"
              }
             }
            ]
           }
+         },
+         "other": {
+          "type": "SynthEnumerate",
+          "examples": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "examples"
+          },
+          "ops": {
+           "type": "Fold",
+           "source": {
+            "type": "Vec",
+            "items": [
+             {
+              "type": "Lit",
+              "value": "Plus"
+             },
+             {
+              "type": "Lit",
+              "value": "Minus"
+             },
+             {
+              "type": "Lit",
+              "value": "Times"
+             },
+             {
+              "type": "Lit",
+              "value": "Min"
+             },
+             {
+              "type": "Lit",
+              "value": "Max"
+             }
+            ]
+           },
+           "var_name": "cell",
+           "acc_name": "joined",
+           "init": {
+            "type": "MapList",
+            "source": {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "trial"
+             },
+             "key": "pool"
+            },
+            "var_name": "prior",
+            "value": {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "prior"
+             },
+             "key": "name"
+            }
+           },
+           "body": {
+            "type": "Append",
+            "seq": {
+             "type": "Var",
+             "name": "joined"
+            },
+            "item": {
+             "type": "Var",
+             "name": "cell"
+            }
+           }
+          },
+          "derived_ops": {
+           "type": "MapList",
+           "source": {
+            "type": "Attr",
+            "node": {
+             "type": "Var",
+             "name": "trial"
+            },
+            "key": "pool"
+           },
+           "var_name": "prior",
+           "value": {
+            "type": "ToJsonString",
+            "value": {
+             "type": "MkDict",
+             "items": [
+              {
+               "type": "Lit",
+               "value": "name"
+              },
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "prior"
+               },
+               "key": "name"
+              },
+              {
+               "type": "Lit",
+               "value": "params"
+              },
+              {
+               "type": "MapList",
+               "source": {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "prior"
+                },
+                "key": "parameters"
+               },
+               "var_name": "p",
+               "value": {
+                "type": "MkDict",
+                "items": [
+                 {
+                  "type": "Lit",
+                  "value": "name"
+                 },
+                 {
+                  "type": "Var",
+                  "name": "p"
+                 },
+                 {
+                  "type": "Lit",
+                  "value": "pool"
+                 },
+                 {
+                  "type": "Lit",
+                  "value": "general"
+                 }
+                ]
+               }
+              },
+              {
+               "type": "Lit",
+               "value": "extra_cost"
+              },
+              {
+               "type": "Lit",
+               "value": 0
+              },
+              {
+               "type": "Lit",
+               "value": "template"
+              },
+              {
+               "type": "FromJsonString",
+               "text": {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "prior"
+                },
+                "key": "expanded"
+               }
+              }
+             ]
+            }
+           }
+          },
+          "consts": {
+           "type": "Vec",
+           "items": [
+            {
+             "type": "Lit",
+             "value": -1
+            },
+            {
+             "type": "Lit",
+             "value": 0
+            },
+            {
+             "type": "Lit",
+             "value": 1
+            }
+           ]
+          },
+          "max_size": 5,
+          "max_candidates": 8000,
+          "saturate_k": 3,
+          "field": ""
          }
-        },
-        "consts": {
-         "type": "Vec",
-         "items": [
-          {
-           "type": "Lit",
-           "value": -1
-          },
-          {
-           "type": "Lit",
-           "value": 0
-          },
-          {
-           "type": "Lit",
-           "value": 1
-          }
-         ]
-        },
-        "max_size": 5,
-        "max_candidates": 8000,
-        "saturate_k": 3,
-        "field": ""
+        }
        },
        "other": {
         "type": "Lit",
