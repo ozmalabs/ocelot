@@ -55,3 +55,23 @@ flowchart LR
    against the revision and run the test in a temporary copy.
    Repeat on the parent and on changed behaviour that a useful test
    would detect. Keep source execution outside the agent.
+
+## Constructed checks
+
+Freeze the inference code at `265d1582`. Select eight different
+truth tables by digest for each combination of one to three
+parameters and one or two comparisons. Exclude constant tasks
+and any two-comparison behaviour that can be expressed with one.
+Give the agent the argument names, literals −3 and 7, a placeholder
+condition and four inputs including one true and one false case.
+Check every draft and the final applied patch on the Cartesian
+product of 15 integers, including both extremes of the input range
+and at least three distinct values on each side of the literals
+and in the interval between them.
+
+Allow at most six additional labels. For each input start a second
+agent with the same examples, then give it the same number of
+extra labels from the same set of possible questions, in a fixed
+digest order. Save and load between labels in both runs. Count
+drafts separately from actual previews applied with Git. These
+are tasks from the learner's own expression language.
