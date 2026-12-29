@@ -89,3 +89,45 @@ Count draft correctness and releases separately. If agreement is reached
 early in the comparison, still charge and supply the remaining answers.
 Then measure the cost of following the questions further on the
 unsettled exercises. Treat both as replays.
+
+## Results on the 48 constructed functions
+
+The protocol was fixed at `a3bbaddb`. Half of the functions needed
+one comparison and half needed two. Every condition includes the 288
+initial labels. The extra label column sums the further answers.
+
+| Method | Extra labels | Correct drafts | Correct previews | Wrong previews | Held |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Arithmetic](../evaluation/reports/ocelot_native_20261229/conditional-arithmetic.json) | 0 | 4 | 3 | 6 | 39 |
+| [One comparison](../evaluation/reports/ocelot_native_20261229/conditional-first.json) | 0 | 15 | 12 | 9 | 27 |
+| One comparison with up to four answers | 38 | 24 | 24 | 16 | 8 |
+| [Two comparisons](../evaluation/reports/ocelot_native_20261229/conditional-both.json) | 0 | 17 | 8 | 0 | 40 |
+| [Pseudorandom](../evaluation/reports/ocelot_native_20261229/conditional-random.json) | 134 | 22 | 11 | 0 | 37 |
+| Two comparisons with up to four answers | 134 | 41 | 28 | 0 | 20 |
+| [Further answers](../evaluation/reports/ocelot_native_20261229/conditional-extended.json) | 169 | 48 | 48 | 0 | 0 |
+
+[Direct enumeration](../evaluation/reports/ocelot_native_20261229/conditional-direct.json)
+tried 191,617 candidates across the 48 functions. Eight expressions
+were correct. It returned 21 wrong integer expressions and eight
+noninteger expressions, and found no answer on eleven. This direct
+engine control has no file review stage. The arithmetic condition
+tried 120,651 candidates plus projections. The one-comparison graph
+counted 3,710 possible ordered return pairs and tests of those pairs
+against comparisons on the first round. The two-comparison graph
+counted 96,872 before pruning. These counts omit the different costs
+of testing examples, probing, rendering and verification.
+
+At `3e9f7377` all 16 wrong releases after questions were in the
+two-comparison group. At `19d0706c` the graph considered conjunctions
+of two comparisons. A candidate was admissible only if it reproduced
+the observations. A disagreement on any default probe withheld the
+edit. Deduplicate by behaviour on the grid before counting votes.
+The full replay took zero to seven answers per exercise. Its first
+four answers or fewer reproduced the shorter run on all 48. Use
+`random` and `extended` for the two additional conditions.
+
+The generator and learner share a small language of comparisons,
+argument references and constants. These are structured teaching
+exercises with an instructor able to supply exact labels and an
+independent execution check on a finite domain. They establish
+neither arbitrary program synthesis nor autonomous repair.

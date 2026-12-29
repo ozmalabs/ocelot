@@ -12,6 +12,7 @@ import tempfile
 from domains.function_site import render
 from scripts.track_i_seed_lib import L
 from substrate.world_adapter import WorldAdapter
+from .binding_transfer import REPORT
 from .repair.fixtures import write
 from .run import require
 from .transfer.inputs import digest
@@ -101,19 +102,30 @@ def run(key, rule, domain, mode, saved):
         with closing(WorldAdapter(seeds=())) as world:
             source, tested = direct(world, names, examples)
         return [(check(source, rule, domain) if source else "withheld", tested)]
-    extra = {"choices": list(LITERALS)} if mode == "select" else {}
+    budget = 16 if mode == "extended" else 4
+    if mode == "random":
+        reference = json.loads((REPORT / "conditional-both.json").read_bytes())
+        budget = len(reference["results"][key]) - 1
+        grid = product((0, -1, 1, -2, 2, -4, 4), repeat=len(names))
+        order = sorted((x for x in grid if x not in shown), key=lambda x: digest([key, x]))
+    extra = {} if mode == "arithmetic" else {"choices": list(LITERALS)}
     with closing(WorldAdapter(seeds=())) as world:
         answer = world.learn_function("choose", names, examples, **target, **extra)
         world.save(saved)
     stages = []
-    for turn in range(5):
+    for turn in range(budget + 1):
         draft = check(answer["source"], rule, domain) if answer["source"] else "withheld"
         question = answer.get("question")
         stages.append((draft, (answer["search"] or {}).get("tested"), answer["file_status"]))
-        if mode == "arithmetic" or not question or turn == 4:
+        if mode == "arithmetic" or turn == budget:
             break
-        require(not answer["patch"], "question accompanied by an edit")
-        point = tuple(question["inputs"][name] for name in names)
+        if mode == "random":
+            point = order[turn]
+        elif not question:
+            break
+        else:
+            require(not answer["patch"], "question accompanied by an edit")
+            point = tuple(question["inputs"][name] for name in names)
         require(point not in shown, "repeated question")
         shown.append(point)
         with closing(WorldAdapter.load(saved)) as restored:
@@ -124,7 +136,7 @@ def run(key, rule, domain, mode, saved):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("direct", "arithmetic", "select"))
+    parser.add_argument("mode", choices=("direct", "arithmetic", "select", "random", "extended"))
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     results, roster = {}, {}
