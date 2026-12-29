@@ -153,3 +153,41 @@ out="$(mktemp -d)"
 python -m evaluation.repository_coding.condition_holes "$out/inputs" --prepare ..
 python -m evaluation.repository_coding.condition_holes "$out/inputs" --run "$out/run.json"
 ```
+
+## Replaying the 47 files
+
+With [the same inputs](../evaluation/reports/ocelot_native_20261229/guard-holes-locals.json)
+at `f8068b37`, the learner could place 42 results. The original 14
+kept exactly the same grades and costs. All 47 isolated results
+and question counts were unchanged.
+
+| Working file on CPython 3.14.10 | Original spelling | Other spelling matching the integer tests | Wrong on a tested input | Unavailable | Extra answers |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| First attempt | 3 | 11 | 0 | 33 | 62 |
+| Replay with compiler observations | 15 | 27 | 0 | 5 | 178 |
+
+The 42 previews covered 19 conjunctions and 23 disjunctions.
+All 8,087 integer checks on the applied changes passed and every
+byte outside the condition stayed in place. The repeats needed
+another 178 answers and suggested no further edits. Three of the
+other sites needed a cell or closure name, one used module scope
+and one lacked a matching instruction. There was no execution of
+the source modules. In particular, we have no evidence that all
+the names in those files are actually integers. Behaviour of
+overloaded comparisons or reordered operands can differ.
+
+For a condition addressed by `--target-site`, the
+[reader](../domains/function_site.py) supplies the lexical bindings
+and instruction observations for added names. Only CPython 3.12
+and later with detailed positions can supply the additional
+evidence. The [graph](../scripts/gen_function_practice_seed.py)
+requires each new name to have an unambiguous local read. It
+rejects `LOAD_FAST_CHECK` even for a newly referenced parameter
+or loop variable. Both the question and the preview are tied to
+the observed file and input evidence. Existing references in the
+original expression are treated as given. This does not prove
+that the original program was valid or that changing the order of
+a short-circuit test would be harmless.
+
+A separate checkout at `f8068b37` reconstructed the selection
+from the five Git histories and produced the identical report.
