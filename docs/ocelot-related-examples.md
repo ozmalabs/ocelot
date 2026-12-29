@@ -140,3 +140,33 @@ deliberate conflicting example on the target function as a separate
 control. The inputs should give no preference to either interpretation.
 Report an unwanted preview on those controls even if the output
 matches one of the plausible transformations.
+
+### Replay and transfer protocol
+
+At `013ec2e3` the [replay](../evaluation/reports/ocelot_native_20261229/grouping-replay.json)
+matched the marked pair's counts in both tasks. The rename result stayed
+the same. The swap now completed 43 files with nine partials and eight
+withheld, or 228 correct sites of 287. The new controls and the 37
+earlier recorded revisions retained their outcomes. Grouping still
+needs a shared input prefix and exactly one supported partition. Two
+possible groupings, even one contained in another, block the second
+attempt.
+
+Freeze that graph. Exclude the 120 constructed paths above as well
+as those excluded last time. Keep the same filters. Inspect up to
+1,000 additional files per repository with a cap of 12 selections
+each. Look for three to 64 outer calls to a single named function,
+each with three ordinary arguments. Choose two different calls with
+three distinct arguments each. Require a different function called
+with three arguments in the same file.
+
+* Show a rename and a left rotation in the first two selected calls,
+  and a different rename without rotation at one unrelated call.
+  The intended result continues the first rename and rotation.
+* On the identical input, change the direction of rotation at the
+  second teaching site. The two examples now require different
+  arrangements. Count any further suggestion on this variant as
+  unwanted.
+* Compare `8a639f3c` with `013ec2e3` and the explicit pair on the same
+  reader. Keep the held outputs in the grader. Count partial results,
+  wrong changes and controls as above.
