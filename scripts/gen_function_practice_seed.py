@@ -172,8 +172,39 @@ def passed(checks):
     return And(present(checks), Eq(Count(get(checks, "failed")), L(0)))
 
 
+def order_signature(point):
+    # The rank of each operand in the combined list determines every
+    # comparison, including ties and comparisons against a literal.
+    read = {"type": "DictGet", "dict": point, "key": V("p")}
+    values = concat(MapList(A("trial", "parameters"), "p", read), A("trial", "choices"))
+    rank = Count(FilterList(V("values"), "y", Lt(V("y"), V("x"))))
+    return Let("values", values, MapList(V("values"), "x", rank))
+
+
+def observed_coverage(observed, desired):
+    # Include the old expression's actual literal operands. A negative
+    # literal has a Neg root. Its unsigned child is not a second bound.
+    item = at(A("trial", "readings"), get(V("first"), "index"))
+    root = get(item, "site_root")
+    terms = Union(SetT(root), descendants(root))
+    operands = {"type": "Fold", "source": terms, "var_name": "op", "acc_name": "bound", "init": SetT(),
+                "body": Union(V("bound"), Union(N("op", "child.a"), N("op", "child.b")))}
+    literal = In({"type": "TypeOf", "node": V("arg")}, Vec(L("Term.Lit"), L("Term.Neg")))
+    known = In({"type": "EvalSubgraph", "node": V("arg")}, A("trial", "choices"))
+    outside = Exists(operands, "arg", And(literal, Not(known)))
+    seen = MapSet(observed, "row", get(V("row"), "inputs"))
+    paired = FilterList(desired, "row", In(get(V("row"), "inputs"), V("seen")))
+    supplied = MapSet(paired, "row", order_signature(get(V("row"), "inputs")))
+    full = MapSet(probe_grid(), "point", order_signature(V("point")))
+    missing = Exists(V("full"), "order", Not(In(V("order"), V("supplied"))))
+    return bind(("seen", seen), ("supplied", supplied), ("full", full), ("outside", outside),
+                record(covered=Count(V("supplied")), required=Count(V("full")), extra_literal=V("outside"),
+                       complete=And(Gt(Count(V("full")), L(0)), Not(V("outside")), Not(missing))))
+
+
 def condition_location():
-    # Require both one agreement and one disagreement at shared inputs.
+    # A reversal has no preserved example. Require complete coverage
+    # before accepting one instead of weakening the evidence threshold.
     # The observations identify the old behaviour. Only the desired rows
     # are allowed to train its replacement.
     observed = get(A("trial", "comparison"), "observed")
@@ -202,21 +233,23 @@ def condition_location():
         return MapList(items, "m", record(line=get(V("m"), "line"), column=get(V("m"), "column")))
 
     unique = Eq(Count(V("matched")), L(1))
+    coverage = IfThenElse(And(unique, Not(V("agreement"))), observed_coverage(observed, desired), L(None))
     result = choose(
         (conflict(observed), L("contradictory_observations")),
         (conflict(desired), L("contradictory_examples")),
         (Not(evidence(Not(equal))), L("need_failure")),
-        (Not(evidence(equal)), L("need_agreement")),
         (Eq(Count(V("matched")), L(0)), L("no_matching_condition")),
         (Not(unique), L("ambiguous_condition")),
         (Gt(Count(V("existing")), L(0)), L("possible_current_result")),
         (get(V("first"), "protected"), L("protected_condition")),
+        (Not(Or(V("agreement"), Eq(get(V("coverage"), "complete"), L(True)))), L("need_agreement")),
         default=L("matched"))
     return bind(("results", FilterList(tests, "test", present(V("test")))),
                 ("matched", matched), ("existing", existing),
-                ("first", at(V("matched"), 0)), ("decision", result),
+                ("first", at(V("matched"), 0)), ("agreement", evidence(equal)),
+                ("coverage", coverage), ("decision", result),
                 record(status=V("decision"), candidates=sites(V("results")), matches=sites(V("matched")),
-                       existing=sites(V("existing")),
+                       existing=sites(V("existing")), coverage=V("coverage"),
                        index=IfThenElse(Eq(V("decision"), L("matched")), get(V("first"), "index"), L(None))))
 
 
@@ -225,7 +258,8 @@ def location_proof(trial="trial"):
     # rule must invalidate the selection before a draft is released.
     roots = MapList(A(trial, "readings"), "r", body_identity(get(V("r"), "site_root")))
     return Vec(roots, *(A(trial, key) for key in (
-        "comparison", "parameters", "readings", "location", "site", "site_root", "site_term", "new")))
+        "comparison", "parameters", "choices", "predicate", "readings", "location", "site", "site_root",
+        "site_term", "new")))
 
 
 def location_valid():
@@ -812,6 +846,9 @@ def rules():
     yield rule("function_locate", "observing", "supplied", [
         ("trial", "parameters", A("study", "parameters")),
         ("trial", "comparison", A("study", "comparison")),
+        ("trial", "predicate", A("study", "predicate")),
+        ("trial", "choices", A("study", "choices")),
+        ("trial", "examples", get(A("trial", "comparison"), "desired")),
         ("trial", "location", condition_location()),
         *(("trial", field, IfThenElse(present(index), get(selected, field), L(None)))
           for field in ("site", "site_root", "site_term")),
@@ -887,7 +924,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.18.0", "depends_on": [],
+    return {"id": SEED, "version": "1.19.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 

@@ -348,7 +348,7 @@ def test_find_the_matching_condition_by_observed_behaviour_even_when_it_comes_se
     reply = agent.learn_function(**data)
     first, second = [dict(line=n, column=4) for n in (1, 2)]
     assert reply["location"] == dict(index=1, status="matched", candidates=[first, second],
-                                     matches=[second], existing=[])
+                                     matches=[second], existing=[], coverage=None)
     assert reply["file_status"] == "preview" and reply["baseline"]["failed"] == [1]
     assert reply["validation"]["count"] == 3
     path = tmp_path / data["path"]
@@ -365,7 +365,8 @@ def test_find_the_matching_condition_by_observed_behaviour_even_when_it_comes_se
     ({"working": "assert n != 1\nassert n < k\n"}, "no_matching_condition"),
     ({"working": "assert (n  # quantity\n        < 4)\n"}, "protected_condition"),
     ({"observed": rows(lambda n: n <= 4, values=[3, 4, 5])}, "need_failure"),
-    ({"observed": rows(lambda n: n < 4, values=[4, 8])}, "need_agreement"),
+    ({"observed": rows(lambda n: n < 4, values=[4, 8])}, "ambiguous_condition"),
+    ({"working": "assert n < 4\n", "observed": rows(lambda n: n < 4, values=[4, 8])}, "need_agreement"),
     ({"observed": rows(lambda n: n < 4, values=[3, 4]) + rows(lambda n: True, values=[4])},
      "contradictory_observations"),
     ({"examples": rows(lambda n: n <= 4, values=[3, 4]) + rows(lambda n: False, values=[4])},
@@ -513,3 +514,56 @@ def test_condition_evidence_is_rechecked_at_release(agent, monkeypatch, fault):
     result = agent.learn_function(**locate_request())
     assert result["status"] == "stale_observation" and result["file_status"] == "withheld"
     assert not result["source"] and not result["patch"] and not result["question"]
+
+
+@pytest.mark.parametrize("boundary", [-2**31 + 1, -5, 0, 8, 2**31 - 1])
+def test_a_reversal_has_no_preserved_row_but_can_have_complete_evidence(agent, boundary):
+    points = [x for x in (boundary - 1, boundary, boundary + 1) if abs(x) < 2**31]
+    spec = locate_request(working=f"assert n != {boundary}\n", choices=[boundary],
+                          observed=rows(lambda n: n != boundary, values=points),
+                          examples=rows(lambda n: n == boundary, values=points))
+    result = agent.learn_function(**spec)
+    assert result["location"]["coverage"] == dict(covered=len(points), required=len(points),
+                                                  extra_literal=False, complete=True)
+    assert result["file_status"] == "preview" and not result["validation"]["failed"]
+
+
+@pytest.mark.parametrize("points,choices,covered,required,extra", [
+    ([-7, 2, 3, 50], [0], 2, 3, False),
+    ([-7, 0, 3, 50], [-1, 0], 3, 4, False),
+    ([-5, -4, -3], [-4], 3, 3, True),
+    ([-5, -4, -3, 0, 1], [-4], 3, 3, True),
+])
+def test_a_missing_order_or_unlisted_literal_cannot_establish_a_reversal(
+        agent, points, choices, covered, required, extra):
+    result = agent.learn_function(**locate_request(
+        working="if n == 0: pass\n", choices=choices, observed=rows(lambda n: n == 0, values=points),
+        examples=rows(lambda n: n != 0, values=points)))
+    assert result["location"]["coverage"] == dict(covered=covered, required=required,
+                                                  extra_literal=extra, complete=False)
+    assert not result["patch"] and result["status"] == "need_agreement"
+
+
+@pytest.mark.parametrize("complete", [True, False])
+def test_reversed_operand_order_uses_shared_values_and_requires_a_tie(agent, complete):
+    measured = [(10, 5), (-5, 8), (6, 6)]
+    intended = measured if complete else measured[:2] + [(7, 7)]
+    result = agent.learn_function(
+        "compare", ["u", "v"], [dict(inputs=dict(u=a, v=b), output=a >= b) for a, b in intended],
+        observed=[dict(inputs=dict(u=a, v=b), output=b > a) for a, b in measured],
+        predicate=True, path="a.py", working="while v > u: break\n")
+    info = result["location"]["coverage"]
+    assert info["complete"] is complete and info["required"] == 3 and info["covered"] == (3 if complete else 2)
+    assert bool(result["patch"]) is complete
+
+
+def test_coverage_of_the_old_guard_does_not_guarantee_a_representable_replacement(agent):
+    from itertools import product
+
+    observed = [dict(inputs=dict(x=a, y=b, z=c), output=a > b > c)
+                for a, b, c in product([-6, 11, 12], repeat=3)]
+    result = agent.learn_function("guard", ["x", "y", "z"], [dict(r, output=not r["output"]) for r in observed],
+                                  observed=observed, predicate=True, path="a.py",
+                                  working="assert x > y and y > z\n")
+    assert result["location"]["coverage"] == dict(complete=True, covered=13, required=13, extra_literal=False)
+    assert result["status"] == "unresolved" and not result["patch"]

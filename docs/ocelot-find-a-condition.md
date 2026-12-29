@@ -133,3 +133,40 @@ Try missing ties, inconsistent labels, unseen literal boundaries,
 negative values, reversed inputs and several parameters. Keep an
 independent comparison with a different change and fresh files
 apart from this development replay.
+
+## Coverage replay
+
+The [second submission](../evaluation/reports/ocelot_native_20261229/conditions-orders.json)
+on the same files had **25 correct previews**. Of these, 22
+matched exactly and three differed only within the condition.
+There were no incorrect proposals or edits on the 94 controls.
+One case had several matching sites. In 21 others a peer already
+produced the intended results. The combined simple filter located
+the same 25 sites. This comparison does not show an advantage
+over a short script for position selection alone.
+
+For each shared input, the graph ranks every argument and allowed
+literal by counting smaller operands. The resulting list determines
+all pairwise comparisons. For a complete reversal it requires
+coverage of every such list on the ordering grid and checks for
+unlisted literals in the old guard. A repeated ordering never
+substitutes for a missing tie. The old and proposed expressions
+must both belong to the comparison language. This check does
+not generalise to arithmetic over the operands. Even complete
+labels can leave no expressible answer.
+
+## Fresh comparison plan
+
+Keep the same pins. Exclude all 47 blobs in the first study.
+Use the next up to 12 eligible files per project in the same
+digest order. Instead of reversing or widening a comparison,
+shift its integer boundary by one in a direction chosen from
+the digest. Use the current boundary and both adjacent integers
+as the set of allowable literals. Show the observed and desired
+values at the current boundary and at offsets −2, −1, 1 and 2.
+These inputs describe every ordering for the single name and
+three consecutive literals. They can describe several different
+ways to write the original comparison. Measure each first
+submission before revealing the location or results on separate
+inputs. Keep the controls. This selects new source blobs for
+this exercise. Earlier work may have encountered the same code.

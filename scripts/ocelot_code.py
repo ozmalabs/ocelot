@@ -895,6 +895,16 @@ def main(argv=None):
                 for key, label in (("matches", "Observed results"), ("existing", "Intended results")):
                     if location[key]:
                         print(label, *map(_edit_site, location[key]), file=sys.stderr)
+                if coverage := location.get("coverage"):
+                    print(f"Paired examples cover {coverage['covered']} of {coverage['required']} orderings.",
+                          file=sys.stderr)
+                    if coverage["extra_literal"]:
+                        print("The condition also compares a literal outside choices.", file=sys.stderr)
+                if location["status"] == "need_agreement":
+                    print("Include a decision to preserve, or cover every ordering and tie for a reversal.",
+                          file=sys.stderr)
+                if location["status"] == "need_failure":
+                    print("Show a current result that should change on the same inputs.", file=sys.stderr)
                 if location["status"] in {"ambiguous_condition", "possible_current_result"}:
                     print("Review the locations. To identify one directly, omit observed and use --target-site.",
                           file=sys.stderr)
