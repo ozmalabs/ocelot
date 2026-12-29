@@ -211,8 +211,10 @@ def respect_reservations(proposal):
     question = And(Eq(A("request", "status"), L("need_distinct_examples")), unconfirmed,
                    Or(conflict(reserved, learned("before"), learned("after")),
                       Exists(OBSERVED, "ex", conflict(A("ex", "reserved"), A("ex", "before"), A("ex", "after")))))
-    parts = IfThenElse(Eq(status, L("named_part")), get(V("proposal"), "parts"), Vec(A("pattern", "relation")))
-    grouped = Or(Eq(status, L("named_part")), And(Eq(status, L("prediction")),
+    proposed = get(V("proposal"), "parts")
+    has_parts = Gt(Count(proposed), L(0))
+    parts = IfThenElse(has_parts, proposed, Vec(A("pattern", "relation")))
+    grouped = Or(has_parts, And(Eq(status, L("prediction")),
                  Eq(A("pattern", "method"), L("span")), Not(Eq(learned("group"), L(None)))))
 
     def changed(names):
@@ -1562,7 +1564,13 @@ def named_parts():
     span = V("g")
     start, end, name = at(span, 0), at(span, 1), at(span, 2)
     moved = Plus(end, Minus(new, old))
-    aligned = And(Lte(start, left), Lte(Plus(left, old), end), Gt(Minus(end, start), old),
+    # A whole value can change shape without changing the role it
+    # occupies. Require a named field of the same enclosing structure.
+    # Keep the original single-field question for atomic exchanges.
+    width = Minus(end, start)
+    whole = And(Eq(width, old), Gt(old, L(0)), Gt(new, L(0)), Or(Gt(old, L(1)), Gt(new, L(1))))
+    shape = IfThenElse(Eq(role_kind(name), L(None)), Gt(width, old), whole)
+    aligned = And(Lte(start, left), Lte(Plus(left, old), end), shape,
                   In(Vec(start, moved, name), A("sample", "result_groups")))
     parts = MapList(FilterList(A("sample", "groups"), "g", aligned), "g",
                     record(group=name, before=Slice(before, start, end), after=Slice(after, start, moved)))
@@ -1594,7 +1602,9 @@ def part_question(other):
     # A longer group can be incidental. Look for the most specific
     # boundary shared across records and ask at a site where fewer
     # other explanations apply. Keep exact whole-record trials first.
-    entries = messages("named_part", "parts")
+    entries = FilterList(IndexedMap(A("request", "answers"), "answer", "i",
+                         record(index=V("i"), parts=get(V("answer"), "parts"))),
+                         "m", Gt(Count(get(V("m"), "parts")), L(0)))
     options = get(V("m"), "parts")
     common = FilterList(get(at(V("matches"), 0), "parts"), "part",
                         Not(Exists(V("matches"), "m", Not(In(V("part"), options)))))
@@ -1611,8 +1621,7 @@ def part_question(other):
                groups=at(A("request", "groups"), V("index"))))
     fallback = IfThenElse(Eq(V("ordinary"), L(None)), field_question(), V("ordinary"))
     exact = Exists(V("items"), "item", Eq(Count(get(V("item"), "positions")), L(0)))
-    consider = And(Gt(Count(V("matches")), L(0)), Not(exact),
-                   Or(Gt(Count(V("matches")), L(1)), Eq(V("ordinary"), L(None))))
+    consider = And(Not(exact), Gt(Count(V("matches")), Count(get(V("ordinary"), "covers"))))
     return bind(("matches", entries), ("ordinary", other),
                 ("common", IfThenElse(consider, common, Vec())),
                 IfThenElse(Gt(Count(V("common")), L(0)), prompt, fallback))
@@ -1655,12 +1664,15 @@ def displaced_field(fields):
 def second_observation():
     site = request_site(V("case_index"))
     distinct = And(Gt(Count(site), L(0)), Not(Exists(OBSERVED, "prior", Eq(A("prior", "site"), site))))
-    question = Let("same_order", uncertain_constant(single=True),
-                   IfThenElse(Eq(get(V("same_order"), "status"), L("outside_pattern")),
-                              Let("pieces", part_matches(),
-                                  IfThenElse(Eq(Count(V("pieces")), L(0)), displaced_field(V("case")),
-                                             record(status=L("named_part"), parts=V("pieces")))),
-                              V("same_order")))
+    # One record can support both a positional trial and a smaller
+    # shared part. Retain both possibilities until we know coverage.
+    outside = Eq(get(V("same_order"), "status"), L("outside_pattern"))
+    question = bind(
+        ("same_order", uncertain_constant(single=True)), ("pieces", part_matches()),
+        choose((Eq(Count(V("pieces")), L(0)), IfThenElse(outside, displaced_field(V("case")), V("same_order"))),
+               (outside, record(status=L("named_part"), parts=V("pieces"))),
+               default=record(status=L("uncertain_constant"), parts=V("pieces"),
+                              positions=get(V("same_order"), "positions"))))
     return IfThenElse(distinct, question, record(status=L("outside_pattern")))
 
 
@@ -2468,7 +2480,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.38.0", "depends_on": [],
+        "id": SEED, "version": "1.39.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

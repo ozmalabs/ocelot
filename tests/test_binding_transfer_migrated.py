@@ -1996,3 +1996,35 @@ def test_a_named_trial_needs_live_scope_and_both_examples(world, change):
         assert result["status"] == "stale_question" and not result.get("answered")
     else:
         assert result["answered"] and world.s.neighbours(lesson, "binding_keep")
+
+
+@pytest.mark.parametrize("change", ["confirm", "keep", "destroy_role", "withdraw"])
+def test_one_value_can_replace_multiple_fields_in_the_same_role(world, change):
+    lesson = learn.practice(world)
+    role = ("ticket", "route")
+    initial = learn.observe(world, lesson, row("via", "a", "b"), row("via", "fast"), site="p",
+                            groups=[(1, 3, role)], result_groups=[(1, 2, role)])
+    inputs = [row("from", "a", "b"), row("a", "b", "today", 7), row("a", "b", "notes"),
+              row("special", "a", "b", 4), row("a", "b", "a", "b")]
+    options = dict(groups=[[(1, 3, role)], [(0, 2, role)], [(0, 2, ("ticket", "note"))],
+                           [(1, 3, ("package", "route"))], [(0, 2, role), (2, 4, role)]],
+                   document={"sites": list("qrstu")})
+    handle = learn.request(world, lesson, inputs, **options)
+    start = world.s.node(handle)["attrs"]
+    assert not start["predictions"]
+    question = start["question"]
+    assert question["covers"] == [0, 1] and question["part"]["group"] == role
+    assert question["boundary"] == (1, 2, role)
+    if change == "withdraw":
+        learn.withdraw(world, lesson, initial)
+    if change == "destroy_role":
+        world.s.set_attr(initial, "result_groups", [(1, 2, ("ticket", "other"))])
+    choice = "keep" if change == "keep" else "use"
+    answer = learn.request(world, lesson, inputs, **options, answer_to=handle, choice=choice)
+    result = world.s.node(answer)["attrs"]
+    if change == "confirm":
+        assert result["predictions"] == [dict(index=0, output=row("from", "fast")),
+                                         dict(index=1, output=row("fast", "today", 7))]
+    else:
+        assert not result.get("predictions")
+        assert bool(result.get("answered")) == (change == "keep")

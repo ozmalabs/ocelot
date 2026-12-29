@@ -32,6 +32,11 @@ def practice(world, label="", *, unit=None, linked=False):
     return _add(world, world.agent, "practises_binding", "BindingPractice", label=label, unit=unit, linked=linked)
 
 
+def _named(value):
+    return (isinstance(value, tuple) and len(value) == 2
+            and all(isinstance(item, str) and item for item in value))
+
+
 def _context(names, *, named=True):
     """Order roles from inside out. A named role pairs its kind and identity."""
     if isinstance(names, str):
@@ -40,8 +45,7 @@ def _context(names, *, named=True):
     for name in roles:
         if isinstance(name, str) and name:
             continue
-        if (named and isinstance(name, tuple) and len(name) == 2
-                and all(isinstance(value, str) and value for value in name)):
+        if named and _named(name):
             continue
         raise ValueError("expected nonempty role names")
     return roles
@@ -51,7 +55,7 @@ def _groups(groups, fields):
     spans = []
     for start, end, label in groups:
         if (type(start) is not int or type(end) is not int or not 0 <= start < end <= len(fields)
-                or not isinstance(label, str) or not label):
+                or not ((isinstance(label, str) and label) or _named(label))):
             raise ValueError("supply named half-open field ranges inside the observation")
         spans.append((start, end, label))
     return tuple(spans)

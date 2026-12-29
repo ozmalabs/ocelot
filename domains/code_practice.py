@@ -27,7 +27,7 @@ class Line:
     line: int
     column: int
     indent: str = ""
-    groups: tuple[tuple[int, int, str], ...] = ()
+    groups: tuple[tuple[int, int, str | tuple[str, str]], ...] = ()
     reserved: frozenset[str] = frozenset()
 
     def body(self, fields):
@@ -92,14 +92,22 @@ def _spans(root):
 
 
 def _line_groups(root):
-    """Report intact named ranges only. A token spanning two lines stays split."""
-    found, todo = {}, [root]
+    """Report intact named ranges and the grammar fields they occupy."""
+    found, todo = {}, [(root, None)]
     while todo:
-        node = todo.pop()
+        node, field = todo.pop()
+        if node.is_named and node.start_point.row == node.end_point.row:
+            span = node.start_byte, node.end_byte
+            if node.child_count:
+                found.setdefault(node.start_point.row, []).append((*span, node.type))
+            if field:
+                found.setdefault(node.start_point.row, []).append((*span, (node.parent.type, field)))
         if node.child_count:
-            if node.is_named and node.start_point.row == node.end_point.row:
-                found.setdefault(node.start_point.row, []).append((node.start_byte, node.end_byte, node.type))
-            todo.extend(reversed(node.children))
+            children = node.children
+            for i in reversed(range(len(children))):
+                child = children[i]
+                if child.is_named or child.child_count:
+                    todo.append((child, node.field_name_for_child(i)))
     return found
 
 
@@ -577,7 +585,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                 # The same spelling can associate differently inside a
                 # larger expression. Check this before displaying a choice.
                 render_checked(paths[i], {i: question["use"]}, [(i, question["boundary"])])
-                prompt["group"] = part["group"]
+                label = part["group"]
+                prompt["group"] = label if isinstance(label, str) else ".".join(label)
             if question.get("moved"):
                 prompt["moved"] = True
         questions.append(prompt)

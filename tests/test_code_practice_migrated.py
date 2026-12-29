@@ -1603,3 +1603,58 @@ def test_grouped_edit_must_survive_precedence_at_teaching_and_recall(world, tmp_
             world.preview_working_edits("math.py", bad, **selection)
         proposal = world.preview_working_edits("math.py", good, **selection)
         assert apply(tmp_path, proposal, good) == "right = 5 - (a + b)\n"
+
+
+@pytest.mark.parametrize("old,new", [("lib.parse", "read"), ("read", "lib.parse")])
+def test_change_the_function_only_in_call_position_after_restart(world, tmp_path, old, new):
+    source = (f"def collect(x, y):\n    first = {old}(x)\n    second = {old}(y)\n"
+              f"    return first + second + sum([{old}(x, y)])\n"
+              f"stored = {old}\n# {old}(z)\ntext = '{old}(z)'\n")
+    working = source.replace(old, new, 1)
+    path = "table.py"
+    first = world.preview_working_edits(path, working, parent=source)
+    assert not first["patch"]
+    trial, = first["questions"]
+    assert trial["group"] == "call.function" and trial["covers"] == [{"line": 3}, {"line": 4}]
+    world.save(tmp_path / "review")
+    with closing(WorldAdapter.load(tmp_path / "review")) as reviewing:
+        lesson, = first["lesson_ids"]
+        result = reviewing.answer_working_edit(path, working, first["request_id"], "use")
+        assert result["changed"] == [3, 4] and not result["questions"]
+        actual = apply(tmp_path, result, working)
+        assert actual == source.replace(old, new, 3)
+        # Exercise the authored fixture independently of the graph.
+        a, b = (lambda *items: sum(items) + 1), (lambda *items: sum(items) - 1)
+        from types import SimpleNamespace
+        scope = {"lib": SimpleNamespace(parse=a), "read": b}
+        exec(actual, scope)
+        assert scope["stored"] is (b if old == "read" else a)
+        assert scope["collect"](2, 5) == (17 if new == "lib.parse" else 11)
+        reviewing.save(tmp_path / "approved")
+    with closing(WorldAdapter.load(tmp_path / "approved")) as restored:
+        other = f"out = convert({old}(page, name, bias=2))\nexternal = {old}\n"
+        proposal = restored.preview_working_edits("more.py", other, lesson_id=lesson)
+        assert proposal["changed"] == [1]
+        assert apply(tmp_path, proposal, other) == other.replace(old, new, 1)
+        for binding in ("lib", "read"):
+            shadow = f"def wrapper({binding}):\n    return {old}(1)\n"
+            blocked = restored.preview_working_edits("other.py", shadow, lesson_id=lesson)
+            assert not blocked["patch"] and blocked["questions"] == [{"line": 2, "exception": "reserved"}]
+        twice = f"both = ({old}(x), {old}(y))\n"
+        ambiguous = restored.preview_working_edits("next.py", twice, lesson_id=lesson)
+        assert not ambiguous["patch"] and len(ambiguous["questions"][0]["sites"]) == 2
+
+
+def test_the_replacement_must_fill_the_same_field_on_both_sides_of_an_edit(world):
+    text = "x + a\nuse(y + a)\nappend(4, z + a)\n"
+    edited = text.replace("a", "b * c", 1)
+    # In x + b * c the right operand is b * c. In x * b * c it is c.
+    invalid = "use(x * a)\n"
+    with pytest.raises(ValueError, match="lost its named group"):
+        world.preview_working_edits("study.py", "x + b * c\n" + invalid, parent="x + a\n" + invalid)
+    query = world.preview_working_edits("study.py", edited, parent=text)
+    assert query["questions"][0]["group"] == "binary_operator.right"
+    answer = world.answer_working_edit("study.py", edited, query["request_id"], "use")
+    assert answer["changed"] == [2, 3]
+    with pytest.raises(ValueError, match="lost its named group"):
+        world.preview_working_edits("later.py", invalid, lesson_id=answer["lesson_ids"][0])
