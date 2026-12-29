@@ -26,9 +26,12 @@ class Line:
     context: tuple[str, ...]
     line: int
     column: int
+    indent: str = ""
 
     def render(self, fields):
-        return self.prefix + "".join(text for _, text in fields) + self.ending
+        middle = "".join(text.replace("\n", "\n" + self.indent) if kind.endswith("/relative_gap") else text
+                         for kind, text in fields)
+        return self.prefix + middle + self.ending
 
 
 def _tree(source, language, stage):
@@ -119,24 +122,51 @@ def _children(raw, node, chain):
         yield node.type, raw[offset:node.end_byte].decode()
 
 
+def _terminals(raw, node, indent):
+    # Indent only gaps that round-trip relative to the opening line.
+    # Never normalise the contents of a token, even on a continuation.
+    offset = node.start_byte
+    for start, end, kind in _spans(node):
+        if offset < start:
+            gap = raw[offset:start].decode()
+            parts = gap.split("\n")
+            if len(parts) > 1 and all(item.startswith(indent) for item in parts[1:]):
+                yield "relative_gap", "\n".join([parts[0], *(p[len(indent):] for p in parts[1:])])
+            else:
+                yield "gap", gap
+        yield kind, raw[start:end].decode()
+        offset = end
+    if offset < node.end_byte:
+        yield "gap", raw[offset:node.end_byte].decode()
+
+
 def units(source, language, unit, stage="source"):
     """Split at named grammar nodes. Every byte outside those nodes stays literal."""
-    if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:/\w+)*", unit, re.ASCII):
-        raise ValueError("supply a syntax kind and optional child kinds separated by /")
-    kind, *chain = unit.split("/")
+    if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:(?:/\w+)*|/\*)", unit, re.ASCII):
+        raise ValueError("supply a syntax kind with optional child kinds separated by / or a final /*")
+    terminals = unit.endswith("/*")
+    kind, *chain = unit.removesuffix("/*").split("/")
     grammar = ts_ingest._language(language)
     if len(chain) > 32 or any(grammar.id_for_node_kind(k, True) is None for k in (kind, *chain)):
         raise ValueError(f"unknown or excessively deep {language} syntax unit")
     raw, root = _tree(source, language, stage)
     rows, last = [], 0
     for node in _selected(root, kind):
-        cells = [(f"{language}/{unit}/{role}", text) for role, text in _children(raw, node, chain)]
+        indent = ""
+        if terminals:
+            start = node.start_byte - node.start_point.column
+            leading = raw[start:node.start_byte]
+            indent = leading[:len(leading) - len(leading.lstrip(b" \t"))].decode()
+            fields = _terminals(raw, node, indent)
+        else:
+            fields = _children(raw, node, chain)
+        cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts, ancestor = [], node
         while ancestor:
             contexts.append(ancestor.type)
             ancestor = ancestor.parent
         line, col = node.start_point
-        rows.append(Line(raw[last:node.start_byte].decode(), cells, "", tuple(contexts), line + 1, col + 1))
+        rows.append(Line(raw[last:node.start_byte].decode(), cells, "", tuple(contexts), line + 1, col + 1, indent))
         last = node.end_byte
     if rows:
         rows[-1] = replace(rows[-1], ending=raw[last:].decode())

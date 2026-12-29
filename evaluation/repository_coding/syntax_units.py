@@ -155,21 +155,25 @@ def checked(path, expected):
     return json.loads(data)
 
 
-def submit(folder):
+def submit(folder, terminals=False):
     from substrate.world_adapter import WorldAdapter
     manifest = (folder / "selection.json").read_bytes()
     pins = {}
     for key, row in json.loads(manifest)["files"].items():
         item = checked(folder / f"{key}.json", row["input"])
         pins[key] = {}
-        for label, unit in (("lines", None), ("syntax", row["unit"])):
+        view = row["unit"].split("/")[0] + "/*" if terminals else row["unit"]
+        for label, unit in (("lines", None), ("syntax", view)):
             with closing(WorldAdapter(seeds=())) as agent:
                 try:
                     reply = agent.preview_working_edits(**item, unit=unit)
                 except ValueError as exc:
                     reply = dict(status="refusal", reason=str(exc), patch="")
             pins[key][label] = write(folder / f"{key}.{label}", reply)
-    print(write(folder / "submissions.json", dict(selection=study.sha(manifest), responses=pins)))
+    seal = dict(selection=study.sha(manifest), responses=pins)
+    if terminals:
+        seal["terminals"] = True
+    print(write(folder / "submissions.json", seal))
 
 
 def score(raw, actual, edits, given=2):
@@ -229,10 +233,14 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--siblings", type=Path, default=Path(".."))
     parser.add_argument("--mode", choices=("recorded", "constructed"), default="recorded")
+    parser.add_argument("--terminals", action="store_true",
+                        help="submit the same records opened down to terminal tokens")
     args = parser.parse_args()
+    if args.terminals and args.operation != "submit":
+        parser.error("--terminals only applies to submit")
     if args.operation == "select":
         selection(args.siblings, args.mode, args.folder)
     elif args.operation == "submit":
-        submit(args.folder)
+        submit(args.folder, args.terminals)
     else:
         grade(args.folder)

@@ -569,3 +569,26 @@ def test_filtering_teaching_sites_never_edits_excluded_changes(world):
     assert reply["other_sites"] == [{"line": 1, "column": 19}]
     assert reply["changed_sites"] == [{"line": 1, "column": 13}, {"line": 2, "column": 1}]
     assert "b(one)" not in reply["patch"]
+
+
+def test_terminal_view_reindents_only_the_inserted_separators(world, tmp_path):
+    before = ('a = {\n    "name": 2,\n}\nif w:\n    b = {\n        "name": f(1),\n    }\n'
+              '    if p:\n        c = {\n            "name": x,\n        }\n').replace("\n", "\r\n")
+    working = before.replace('    "name": 2', '    "last": 5,\r\n    "name": 2').replace(
+        '        "name": f', '        "last": 5,\r\n        "name": f')
+    result = world.preview_working_edits("demo.py", working, parent=before, unit="dictionary/*")
+    assert result["changed_sites"] == [{"line": 11, "column": 13}]
+    assert apply(tmp_path, result, working) == working.replace('"name": x', '"last": 5,\r\n            "name": x')
+
+
+def test_terminal_view_round_trips_multiline_tokens_and_mixed_white_space():
+    text = 'if α:\n\tβ = call(\n\t\t"""α\n\t\tβ\nγ""", # note\n\n\t  nested(3)\n\t)\n'
+    node, = code_practice.units(text, "python", "call/*")
+    assert node.render(node.fields) == text
+    assert node.indent == "\t"
+    assert ("python/call/*/string_content", "α\n\t\tβ\nγ") in node.fields
+    assert ("python/call/*/gap", "\n\n\t  ") in node.fields
+    assert ("python/call/*/relative_gap", "\n\t") in node.fields
+    for invalid in ("*", "call/**", "call/*/identifier", "call/argument_list/*"):
+        with pytest.raises(ValueError):
+            code_practice.units(text, "python", invalid)
