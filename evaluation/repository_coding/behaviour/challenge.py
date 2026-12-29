@@ -12,6 +12,7 @@ from ..run import require
 from ..transfer import grade as patches
 from ..transfer.sibling_history import observe, results
 from . import cases, grade, large, submit
+from .cross_probes import EXTRA
 
 PROBES = {
     "b3c9b00aaab32ed74e5be79bf5960772d3e63467": """
@@ -226,27 +227,36 @@ def check(case, files, probe):
         return results(checks.measure())
 
 
-def compare(libraries, selection, revised, calibration):
+def compare(libraries, selection, revised, calibration, *, development=False):
     rows, key = submit.selection(selection, calibration)
+    require(not development or key == submit.CROSS, "additional controls require the cross-package selection")
+    probes = {**PROBES, **EXTRA} if development else PROBES
     entries, metadata = grade.verify(revised, rows["cases"], "revised", key)
     items = []
     for row, entry in zip(rows["cases"], entries, strict=True):
-        if row["id"] not in PROBES:
+        if row["id"] not in probes:
             continue
         case = submit.load(libraries, row)
         record = grade.read(revised, entry, row, "public", "revised")
         edit = patches.patch(case.files, record["answer"])
-        probe = PROBES[row["id"]]
-        variants = dict(parent=case.files, reference=cases.reference(libraries, row, case),
-                        candidate={**case.files, edit["path"]: edit["updated"]})
+        probe = probes[row["id"]]
+        variants = dict(parent=case.files, reference=cases.reference(libraries, row, case))
+        if edit is None:
+            require(development and record["answer"]["status"] == "needs_clarification",
+                    "expected a confirmed patch or an explicit development refusal")
+        else:
+            variants["candidate"] = {**case.files, edit["path"]: edit["updated"]}
         observations = {label: check(case, files, probe) for label, files in variants.items()}
         require(all(set(v) == set(observations["reference"]) for v in observations.values()),
                 "unexpected extra test selection")
         items.append(dict(id=row["id"], additional_sha256=sha(probe.encode()), observations=observations,
-                          patch_sha256=sha(record["answer"]["patch"].encode())))
+                          patch_sha256=sha(record["answer"]["patch"].encode()) if edit else None))
+        if development:
+            items[-1]["status"] = record["answer"]["status"]
     counts = {submit.CROSS: 4, submit.LARGE: 2, submit.SELECTION: 3, submit.CALIBRATION: 2}
-    require(len(items) == counts[key], "wrong challenge set")
-    return dict(schema="ocelot.behaviour.challenge.v1", calibration=calibration,
+    require(len(items) == (10 if development else counts[key]), "wrong challenge set")
+    schema = "ocelot.behaviour.challenge.development.v1" if development else "ocelot.behaviour.challenge.v1"
+    return dict(schema=schema, calibration=calibration,
                 submissions_sha256=metadata["submissions_sha256"], probes=items)
 
 
@@ -255,8 +265,11 @@ def main():
     for name in ("libraries", "selection", "revised", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--calibration", action="store_true")
+    parser.add_argument("--development", action="store_true",
+                        help="Include six later cross-package examples and report refusals separately.")
     args = parser.parse_args()
-    print(write(args.output, compare(args.libraries, args.selection, args.revised, args.calibration)))
+    print(write(args.output, compare(args.libraries, args.selection, args.revised, args.calibration,
+                                     development=args.development)))
 
 
 if __name__ == "__main__":
