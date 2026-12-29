@@ -144,3 +144,46 @@ form. Both variants are chosen before grading. Check the reversed
 control on the file with just the expected change. Grade by
 independent Python syntax trees and count whole files separately.
 No project code will run.
+
+### Historical results
+
+The [selection](../evaluation/reports/ocelot_native_20261229/forward-history/selection.json)
+contains 18 cases. Eight are from revisions unlisted in the
+records at `c9e55fc5`. The other ten are from previously mentioned
+revisions. An unlisted commit can still contain previously seen
+code. We reached nine changes in Ozagia, six in the SDK and
+three in Ozma. No qualifying Python change survived these
+filters in OzmaOS or Studio.
+
+The [proposals](../evaluation/reports/ocelot_native_20261229/forward-history/responses.json)
+at `deb6e598` were recorded before
+[grading](../evaluation/reports/ocelot_native_20261229/forward-history/grade.json).
+Both lessons in the initial condition used assignments of calls
+to methods with the first argument on a new line. They proposed
+nothing. Changing one demonstration per lesson to an inline,
+bare call in a return statement gave one exact file on the
+previously listed cases and **zero of eight unlisted**. Neither
+condition changed any of the 18 controls. The isolated reference
+is the parent with only the selected call replaced. The full-file
+comparison includes every other change in that file.
+
+On inspection after grading, the one success already had the
+local it needed. Twelve of the 18 reference changes introduced
+a parameter in the enclosing function. Four assigned a local.
+One referred to a function outside this scope. The more varied
+demonstrations produced a reservation question in 15 cases.
+The next experiment will ask whether a blocked operation can
+identify which value it lacks and another activity that might
+supply it. These 18 cases are now development examples.
+
+To repeat, keep the same Ocelot history and the five pinned Git
+objects available. The output includes private source. Run
+from the [same environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+and keep the directory private.
+
+```bash
+out="$(mktemp -d)/cases"
+python -m evaluation.repository_coding.forward_history prepare "$out" --siblings ..
+python -m evaluation.repository_coding.forward_history submit "$out"
+python -m evaluation.repository_coding.forward_history grade "$out"
+```
