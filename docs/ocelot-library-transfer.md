@@ -144,3 +144,67 @@ The results rule out treating the large gains on the preceding replay
 as estimates of independent performance. See the
 [reproduction guide](../evaluation/repository_coding/behaviour/README.md)
 for the separate environments and scoring rules.
+
+
+## Development replay after reading the fifteen tasks
+
+Use the [original trial](#blind-results) for independent performance.
+After inspection we developed and tested the following changes. The
+[replay](../evaluation/reports/ocelot_behaviour_20261228/general-storage-grade.json)
+used editor `ba0eacf7` and the same observer, task inputs and original
+baseline as the initial trial.
+
+| Public checks | Agreed and passed | Other passes | Failed proposals | Withheld | Lost checks | Trials |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Single line | 4/5 | 1 | 0 | 0 | 0 | 18 |
+| Broader | 4/10 | 1 | 0 | 5 | 0 | 212 |
+
+Five changes matched the reference exactly and three had the same
+executable syntax. Of the ten proposals, nine were for TinyDB and one
+was for Lark. No ticket alone produced a patch. The file ranked first
+on 13 tasks. Extra condition observations reproduced the same proposals
+in 238 trials. Ordinary runs used 230 trials, down from 450. Of the
+remaining 230, 127 went to precompiled JSONPath expressions and 63
+to leading zeros in JSON pointers. Both were withheld. The other
+unresolved requests involved two new query operations and the
+four-part Pyparsing change.
+
+### Why the ten changes passed
+
+* A mapping's containment test, insertion branch and refresh call
+  identify the key that owns the value. An update must store the new
+  value even if the old one is false. A stored null is different from
+  a missing key in both `get` and `__getitem__`. Ocelot chose membership
+  checks in both readers. This adds lookups. The reference uses a
+  private sentinel and a type cast.
+* Two query builders used the same option in distinct callbacks but
+  omitted it from the operation keys. The request named both methods.
+  The editor added the option to both keys. Substituting the callback
+  for the key would defeat reuse by equivalent operations.
+* A display method appended to a list shared with a later reader.
+  Taking a shallow copy before appending preserves the original list.
+  Another builder could reuse the runtime class from a sibling method
+  to construct a subclass.
+* The sequence request specified the collection interface and three
+  excluded types. The editor extended the existing import and changed
+  the named predicate. A rejected serialization keyword and a request
+  for extra arguments justified storing options on the writer.
+* For the rename the editor followed a local override, updated a
+  documented example and a cross-reference, and checked that the
+  reverse rename recovered the original source. In Lark the failing
+  stack connected a wrapper to its caller's handler. The editor
+  extended a bare re-raise to preserve that control exception.
+
+The [additional checks](../evaluation/reports/ocelot_behaviour_20261228/general-storage-controls.json)
+included all four initial proposals and seven further cases. On the ten
+replayed proposals the parents passed 6/22, published changes 20/22
+and proposals 22/22. One difference concerned a false old value during
+an update. The other concerned a stale documentation reference.
+Among the other three probes on the withheld Pyparsing change, the
+parent passed none and the reference passed two. There is no
+candidate score for a refusal. We designed these checks after opening
+the cases. Passing them cannot establish that other callers, invalid
+inputs or new projects are covered.
+
+The [collection trial](ocelot-collection-repair.md) limits how many
+tasks one project can contribute to each size group.
