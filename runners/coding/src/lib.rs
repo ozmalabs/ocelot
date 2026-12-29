@@ -16,6 +16,9 @@ use source::{Result, Source};
 use std::collections::BTreeMap;
 use substrate_rs::graph::NodeID;
 
+// A creation has no parent blob. Never conflate it with a tracked empty file.
+const ABSENT: &str = "absent";
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Request {
@@ -177,7 +180,32 @@ fn stage(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revisio
         files.insert(id.0, (source, text, crlf));
     }
 
-    let coordinated = operations::coordinated::parse(&request.instructions)?
+    let goal = operations::coordinated::parse(&request.instructions)?;
+    let created = goal
+        .as_ref()
+        .and_then(|g| g.output())
+        .filter(|name| !paths.contains_key(name))
+        .map(|path| Snapshot {
+            path: path.into(),
+            text: String::new(),
+        });
+    let mut creation = None;
+    if let Some(source) = &created {
+        check_path(&source.path)?;
+        if paths.len() >= 16
+            || paths.keys().any(|p| {
+                source.path.starts_with(&format!("{p}/"))
+                    || p.starts_with(&format!("{}/", source.path))
+            })
+        {
+            return Err("provide a free output path within the 16-file limit".into());
+        }
+        let id = graph.source(&source.path, ABSENT)?;
+        paths.insert(&source.path, id);
+        files.insert(id.0, (source, String::new(), false));
+        creation = Some(id);
+    }
+    let coordinated = goal
         .map(|goal| goal.bind(graph, &files, &request.instructions))
         .transpose()?;
     let mut selected = if paths.len() == 1 {
@@ -286,7 +314,7 @@ fn stage(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revisio
 
     drop(catalog);
     let prepared = graph.has("seeks").then(|| graph.clone());
-    if let Err(reason) = compose(graph, &mut files, &located, coordinated.as_ref()) {
+    if let Err(reason) = compose(graph, &mut files, &located, coordinated.as_ref(), creation) {
         let Some(mut retry) = prepared else {
             return Err(reason);
         };
@@ -302,7 +330,13 @@ fn stage(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revisio
                 (id, (source, source.text.replace("\r\n", "\n"), crlf))
             })
             .collect();
-        compose(graph, &mut original, &located, coordinated.as_ref())?;
+        compose(
+            graph,
+            &mut original,
+            &located,
+            coordinated.as_ref(),
+            creation,
+        )?;
         if files
             .iter()
             .any(|(id, (_, text, _))| original[id].1 != *text)
@@ -320,9 +354,13 @@ fn stage(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revisio
         } else {
             text
         };
+        let new = Some(id) == creation;
+        if new && next.is_empty() {
+            return Err("new file has no contents".into());
+        }
         revisions.push(Revision {
             path: path.to_owned(),
-            before: sha(&file.text),
+            before: if new { ABSENT.into() } else { sha(&file.text) },
             after: sha(&next),
             updated: (next != file.text).then(|| next.clone()),
         });
@@ -330,10 +368,15 @@ fn stage(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revisio
             continue;
         }
         let diff = TextDiff::from_lines(&file.text, &next);
+        let left = if new {
+            "/dev/null".into()
+        } else {
+            format!("a/{path}")
+        };
         patch.push_str(
             &diff
                 .unified_diff()
-                .header(&format!("a/{path}"), &format!("b/{path}"))
+                .header(&left, &format!("b/{path}"))
                 .to_string(),
         );
     }
@@ -349,6 +392,7 @@ fn compose(
     files: &mut Contents<'_>,
     located: &[(NodeID, &str)],
     coordinated: Option<&operations::coordinated::Plan>,
+    creation: Option<NodeID>,
 ) -> Result<()> {
     // Compose changes in memory, then re-run every constraint on the final
     // snapshot. A later edit cannot silently invalidate an earlier request.
@@ -362,7 +406,9 @@ fn compose(
         }
         for (step, id, instruction) in graph.program()? {
             let (file, text, crlf) = files.get(&id.0).ok_or("missing source")?;
-            let digest = if *crlf {
+            let digest = if creation == Some(id) && !verifying {
+                ABSENT.into()
+            } else if *crlf {
                 sha(&text.replace('\n', "\r\n"))
             } else {
                 sha(text)

@@ -28,6 +28,33 @@ def _git(root, *args, data=None):
         raise TimeoutError("local Git read exceeded 60 seconds") from exc
 
 
+def check_creations(root: Path, result, *, commit=None):
+    """Check missing output paths against the original tree, even outside --file."""
+    for row in result.get("revisions", ()):
+        if not isinstance(row, dict) or row.get("before") != "absent":
+            continue
+        name = row.get("path")
+        if (not isinstance(name, str) or len(name) > 512 or not re.fullmatch(r"[a-zA-Z0-9_./+-]+\.py", name)
+                or any(p.lower() in ("", ".", "..", ".git", ".ozagia") for p in name.split("/"))):
+            raise ValueError("expected a relative Python module path")
+        parent = Path(name).parent
+        occupied = (name, name[:-3])
+        if commit is not None:
+            if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit):
+                raise ValueError("expected a full Git commit for an output path")
+            if parent.parts and not _git(root, "ls-tree", "-z", commit, "--",
+                                        ":(literal)" + parent.as_posix()).startswith(b"040000 tree "):
+                raise ValueError(f"expected an existing output directory for {name}")
+            if _git(root, "ls-tree", "-z", commit, "--", *(":(literal)" + p for p in occupied)):
+                raise ValueError(f"output path or package already exists at {commit}: {name}")
+        else:
+            folder = root.resolve() / parent
+            if (folder.resolve(strict=True) != folder or not folder.is_dir()
+                    or any(os.path.lexists(root / p) for p in occupied)):
+                raise ValueError(f"expected an unoccupied output module in a regular directory: {name}")
+    return result
+
+
 def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = None, *, include_html=False):
     """Return the commit, eligible snapshots and counts of omitted sources."""
     if _git(root, "rev-parse", "--show-prefix").strip():

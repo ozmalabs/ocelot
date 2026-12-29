@@ -15,6 +15,7 @@ mod decision;
 pub(crate) use decision::{Branch, Rule};
 mod exports;
 mod goals;
+mod history;
 mod limits;
 mod repair;
 mod routes;
@@ -96,7 +97,12 @@ impl Evidence {
         self.graph.neighbours(n, Some(self.symbols.intern(rel)))
     }
     pub fn source(&mut self, path: &str, digest: &str) -> Result<NodeID> {
-        let id = self.node("CodeSource", &[("path", path), ("sha256", digest)]);
+        let key = if digest == crate::ABSENT {
+            "state"
+        } else {
+            "sha256"
+        };
+        let id = self.node("CodeSource", &[("path", path), (key, digest)]);
         self.link(self.request, "has_source", id)?;
         Ok(id)
     }
@@ -269,7 +275,12 @@ impl Evidence {
         } else {
             None
         };
-        let binding = self.node("SourceRevision", &[("sha256", revision)]);
+        let key = if revision == crate::ABSENT {
+            "state"
+        } else {
+            "sha256"
+        };
+        let binding = self.node("SourceRevision", &[(key, revision)]);
         self.link(step, if verifying { "rechecks" } else { "reads" }, binding)?;
         self.step = binding;
         Ok(())
@@ -487,6 +498,7 @@ impl Evidence {
         }
         self.check_file_limits()?;
         self.check_option_routes()?;
+        self.check_histories()?;
         let patch_hash = crate::sha(patch);
         let mut attrs = vec![
             ("patch_sha256", patch_hash.as_str()),

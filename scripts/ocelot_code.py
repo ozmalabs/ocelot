@@ -15,7 +15,7 @@ if __name__ == "__main__" and not __package__:
     sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
 from domains.repository_coding import discover, line_example, plan_text, propose, repair
-from domains.repository_snapshot import EDITOR_SUFFIXES, MAX_BYTES, read_commit
+from domains.repository_snapshot import EDITOR_SUFFIXES, MAX_BYTES, check_creations, read_commit
 
 
 def source_path(root: Path, name: str) -> Path:
@@ -48,7 +48,7 @@ def _read_sources(root: Path, files: list[str]) -> dict[str, str]:
 
 
 def preview(root: Path, files: list[str], instructions: str) -> dict:
-    return propose(instructions, _read_sources(root, files))
+    return check_creations(root, propose(instructions, _read_sources(root, files)))
 
 
 def edit(root, script, *, write=False):
@@ -243,6 +243,7 @@ def _verify(args, agent):
     revision, sources, _ = read_commit(args.root, commit, args.files, include_html=True)
     if revision != commit:
         raise ValueError("could not resolve the original Git commit")
+    check_creations(args.root, answer, commit=commit)
     with _suite_inputs(args, sources, args.verify_suite or args.verify_pytest) as (inventory, files, pins):
         result = verify_proposal(agent, args.record_checks, answer, inventory, args.verify_test or (),
                                  examples=_load_examples(args.verify_examples) if args.verify_examples else None,
@@ -307,6 +308,7 @@ def _session_preview(args, instructions, *, working=None):
             sources = working if working is not None else _read_sources(args.root, args.files)
             result = agent.propose_code_change(instructions, sources,
                                                lessons=args.lesson)
+        check_creations(args.root, result, commit=result.get("commit"))
         if args.save_session:
             _publish_session(agent, args.save_session, args.root)
         return result
@@ -546,6 +548,11 @@ def explain(graph):
         facts = nodes[policy]["attrs"]
         print(f"  Forward {facts['option']} on {facts['acquire']} and clear it on {facts['release']}.",
               file=sys.stderr)
+    for policy in edges[current, "tracks_changes"]:
+        facts = nodes[policy]["attrs"]
+        print(f"  Keep the last {facts['limit']} completed changes to {facts['class']}.{facts['field']}. "
+              f"Read {facts['member']}.{facts['reader']} for one {facts['owner']} at a time. "
+              f"Use the examples in {facts['examples']}.", file=sys.stderr)
     for question in edges[current, "asks_about"]:
         for proof in edges[question, "derived_from"]:
             if nodes[proof]["type"] == "CodeQuestionPattern":
@@ -564,7 +571,11 @@ def explain(graph):
               f"{nodes[current]['attrs']['instruction']}{detail}", file=sys.stderr)
         for revision in edges[current, "reads"]:
             for observation in edges[revision, "observed"]:
-                if nodes[observation]["type"] == "CodeFileUse":
+                if nodes[observation]["type"] == "CodeVisitLifecycle":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Record after {rule['effects']} effects of {rule['writer']}. "
+                          f"Remove stale visits during {rule['removal']}.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeFileUse":
                     rule = nodes[observation]["attrs"]
                     print(f"     {rule['method']} line {rule['line']}  {rule['effect']}  {rule['bound']}",
                           file=sys.stderr)
@@ -903,6 +914,7 @@ def main(argv=None):
             commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files, include_html=True)
             result = _repair(args, sources) if args.repair else discover(args.ticket, sources, instructions=instructions)
             result.update(commit=commit, omitted=omitted)
+            check_creations(args.root, result, commit=commit)
         elif args.prepare or args.apply:
             result = reviewed_edit(args.root.resolve(), args.files[0], instructions,
                                    base_sha256=args.base_sha256, review=args.review,

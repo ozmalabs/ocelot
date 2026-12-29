@@ -89,7 +89,7 @@ pub fn compare(trial: Trial) -> Result<Assessment> {
     let mut after = BTreeMap::new();
     for file in revisions {
         check_path(&file.path)?;
-        if !digest_ok(&file.before)
+        if !(digest_ok(&file.before) || file.before == crate::ABSENT && file.after != sha(""))
             || !digest_ok(&file.after)
             || before.insert(file.path.clone(), file.before).is_some()
         {

@@ -20,6 +20,7 @@ mod fit;
 mod route;
 pub(crate) use fit::{check_return, plan as fit_from_examples};
 mod guards;
+mod history;
 mod html;
 mod indexes;
 mod insert;

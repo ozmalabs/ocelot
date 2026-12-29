@@ -277,7 +277,7 @@ def reviewed_revisions(world, request_id, answer, sources):
         attrs = binding["attrs"]
         path = attrs.get("path")
         if (binding["type"] != "CodeRevision" or not isinstance(path, str) or path in pins
-                or path not in sources or sha(sources[path].encode()) != attrs.get("before")):
+                or (sha(sources[path].encode()) if path in sources else "absent") != attrs.get("before")):
             raise ValueError("invalid saved revision")
         pins[path] = attrs
     rows = answer.get("revisions")
@@ -289,11 +289,11 @@ def reviewed_revisions(world, request_id, answer, sources):
         pin = pins.pop(path, None) if isinstance(path, str) else None
         if pin is None or any(row.get(k) != pin.get(k) for k in ("before", "after")):
             raise ValueError("revision does not match the saved proposal")
-        updated = row.get("updated", sources[path])
+        updated = row.get("updated", sources.get(path))
         if not isinstance(updated, str) or sha(updated.encode()) != pin.get("after"):
             raise ValueError("edited bytes differ from the saved proposal")
         updates[path] = updated
-    if not any(sources[path] != text for path, text in updates.items()):
+    if not any(sources.get(path) != text for path, text in updates.items()):
         raise ValueError("expected a nonempty proposal")
     return updates
 

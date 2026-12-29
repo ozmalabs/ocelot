@@ -431,10 +431,11 @@ def verify_proposal(world, request_id, answer, sources, methods=(), *, test_file
 
     updates = reviewed_revisions(world, request_id, answer, sources)
     prefix = _python_prefix(python_root)
-    if any(not k.startswith(prefix) or not k.endswith(".py") for k in updates):
-        raise ValueError("all proposed revisions must be Python files within the import root")
+    changed = {k: v for k, v in updates.items() if sources.get(k) != v}
+    if any(not k.startswith(prefix) or not k.endswith(".py") for k in changed):
+        raise ValueError("all changed files must be Python files within the import root")
     before = {k[len(prefix):]: v for k, v in sources.items() if k.startswith(prefix) and k.endswith(".py")}
-    edits = {k[len(prefix):]: v for k, v in updates.items()}
+    edits = {k[len(prefix):]: v for k, v in changed.items()}
     # Pin inputs once for both disposable runs. Verification never
     # passes additional labels back to the editor.
     if examples is not None:
@@ -471,10 +472,11 @@ def verify_proposal(world, request_id, answer, sources, methods=(), *, test_file
                 raise ValueError("incomplete verification")
             identity = [answer["corpus_sha256"], prefix, corpus_id(extras), observer.suite_sha256]
             return {"suite_sha256": sha(json.dumps(identity).encode()),
-                    "sources": {path: sha(text.encode()) for path, text in revisions.items()},
+                    "sources": {path: sha(text.encode()) if text is not None else "absent"
+                                for path, text in revisions.items()},
                     "passed": result["passed"], "failed": result["failed"]}
 
-    parent = measure(before, {path: sources[path] for path in updates})
+    parent = measure(before, {path: sources.get(path) for path in updates})
     candidate = measure({**before, **edits}, updates)
     comparison = world.record_code_checks(request_id, parent=parent, candidate=candidate)
     # A caller-reported comparison may have the very same digest. Only
