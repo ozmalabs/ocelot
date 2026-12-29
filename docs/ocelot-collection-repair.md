@@ -257,3 +257,25 @@ the original ticket.
 
 [Try a full file](ocelot-coding-ability.md#follow-assertions-in-a-trusted-test)
 or [reproduce the paired trial](../evaluation/repository_coding/behaviour/README.md#compare-which-test-information-the-editor-can-use).
+
+### Replay on earlier work
+
+We ran the same editor at `39ab2ada` on the earlier 83 tasks with
+the original tickets, reduced suites and condition probes. Compared
+with the previous storage repair runs, the statuses, accepted changes,
+patch digests and full test outcomes stayed identical in all three
+modes. The table counts checks in the complete modules for each task.
+The last two columns describe the ordinary reduced-suite runs.
+
+| Earlier sample | Tasks | Checks | Accepted | Other passing |
+| --- | ---: | ---: | ---: | ---: |
+| [Calibration](../evaluation/reports/ocelot_behaviour_20261228/cal-relations-grade.json) | 8 | 103 | 4 | 2 |
+| [Second sample](../evaluation/reports/ocelot_behaviour_20261228/fresh-relations-grade.json) | 20 | 437 | 12 | 0 |
+| [Larger suites](../evaluation/reports/ocelot_behaviour_20261228/large-relations-grade.json) | 20 | 8,709 | 13 | 2 |
+| [Other projects](../evaluation/reports/ocelot_behaviour_20261228/cross-relations-grade.json) | 20 | 1,345 | 12 | 2 |
+| [Further projects](../evaluation/reports/ocelot_behaviour_20261228/general-relations-grade.json) | 15 | 319 | 8 | 2 |
+
+Only two calibration tasks received a patch from the ticket alone.
+These replays check for interference after the newer changes.
+All 83 tasks had been opened. This comparison did not send the text
+of assertions to the editor.
