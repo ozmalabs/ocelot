@@ -116,9 +116,57 @@ def run():
     return dict(summary=summary, tasks=digest(details))
 
 
+def follow_ups():
+    """Development replay. Give random selection as many labels as active selection used."""
+    summary, results = {}, {}
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for group, (given, functions) in GROUPS.items():
+            arity = len(given[0])
+            names = list("xyz"[:arity])
+            pool = set(product((0, -1, 1, -2, 2, -4, 4), repeat=arity)) - set(given)
+            order = sorted(pool, key=lambda p: digest([group, p]))
+            independent = set(product(range(-7, 8), repeat=arity)) - pool - set(given)
+            working = f"def total({', '.join(names)}):\n    return 0\n"
+            dest = dict(path="example.py", working=working)
+            start = root / "start"
+            with closing(WorldAdapter(seeds=())) as agent:
+                first = agent.learn_function("total", names, rows(names, functions[0], given), **dest)
+                agent.save(start)
+            for i, target in enumerate(functions):
+                require(rows(names, target, given) == rows(names, functions[0], given), "changed labels")
+                budget = 6
+                for policy in ("active", "random"):
+                    state, trial, asked = start, first, []
+                    for step in range(budget):
+                        if policy == "active":
+                            if not trial["question"]:
+                                break
+                            inputs = trial["question"]["inputs"]
+                            point = tuple(inputs[k] for k in names)
+                        else:
+                            point = order[step]
+                        require(point in pool and point not in asked, "asked about a labelled example")
+                        asked.append(point)
+                        with closing(WorldAdapter.load(state)) as agent:
+                            trial = agent.challenge_function(first["lesson_ids"][0],
+                                                             rows(names, target, [point]), **dest)
+                            state = root / "continue"
+                            agent.save(state)
+                    budget = len(asked)
+                    detail = check(root, working, trial, target, given + asked, independent)
+                    results[f"{group}/{i}/{policy}"] = dict(asked=asked, **detail)
+                    stats = summary.setdefault(policy, Counter())
+                    stats.update({"tasks": 1, "labels": len(asked), f"used_{len(asked)}": 1,
+                                  "draft_" + detail["draft"]: 1, "released_" + detail["released"]: 1,
+                                  "questions": int(detail["question"]), "patches": int(detail["patch"])})
+    return dict(summary=summary, tasks=digest(results))
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("output", type=Path)
+    cli.add_argument("--follow-up", action="store_true", help="continue for up to six labels")
     args = cli.parse_args()
     require(not args.output.exists(), "choose a fresh path")
-    print(write(args.output, run()))
+    print(write(args.output, follow_ups() if args.follow_up else run()))

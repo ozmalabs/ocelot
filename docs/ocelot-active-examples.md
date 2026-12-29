@@ -120,3 +120,37 @@ release remained. The square capped at two matches the absolute value
 on every integer from −2 through 2. One more input in that range
 cannot tell them apart. A caller needs a way to choose inputs that
 reflect the intended domain.
+
+## Follow-up questions and permitted inputs
+
+At `3620c24d` the default grid also includes ±4. A caller can supply
+one to 128 distinct `probes`, each a dictionary of named, unlabelled
+integer inputs. The graph retains these with the lesson, asks only
+about fresh inputs and checks for changes after restart. This
+restricts the question set. It does not certify behaviour beyond the
+specified inputs. Explicitly supplying the original grid reproduced
+the second comparison byte for byte.
+
+For a [further replay](../evaluation/reports/ocelot_native_20261229/questions-turns.json),
+restore before each answer and allow at most six answers. Give
+pseudorandom selection the exact number of labels consumed by active
+selection on each task. Hold back the full integer grid from −7 to 7
+excluding both the initial rows and the entire default probe pool.
+Run Git on each preview in a temporary directory, then execute the
+fixture on those held inputs.
+
+| Development replay | Labels | Correct drafts | Correct released | Wrong released | Still open |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Graph selection | 94 | 38 | 38 | 0 | 0 |
+| Pseudorandom | 94 | 33 | 12 | 0 | 26 |
+
+Active selection used one answer on six tasks, two on 16, three on
+nine, four on six and five on one. One correct result kept the
+original file. Two full runs produced the same report. This is a
+diagnostic on inspected tasks in a small arithmetic language. The
+cost of an actual person's answers is unknown.
+
+```sh
+python -m evaluation.repository_coding.function_questions /tmp/questions.json
+python -m evaluation.repository_coding.function_questions /tmp/turns.json --follow-up
+```
