@@ -91,7 +91,7 @@ def example(lesson):
     return old, new, ["--teach-pair", a, b, "--teach-pair", c, d]
 
 
-def trial(folder, item, first, destination, lesson):
+def teach(folder, item, lesson, previous=None):
     old, new, flags = example(lesson)
     work = folder / "work"
     path = item["path"]
@@ -115,9 +115,20 @@ def trial(folder, item, first, destination, lesson):
         return json.loads(result.stdout)
 
     state = folder / "lesson"
-    trained = cli(teacher.name, *flags, "--save-session", state)
+    prior = ["--load-session", previous] if previous else []
+    trained = cli(teacher.name, *flags, *prior, "--save-session", state)
     require(trained["given"] == [flags[i] for i in (1, 2, 4, 5)] and not trained["patch"], "training drift")
-    instruction = ["--lesson", trained["lesson_ids"][0], "--load-session", state, "--follow-site", first]
+    record = dict(pairs=2, teacher_bytes=len((old + new).encode()), evidence=digest([old, new, flags]),
+                  trained=trained["pattern"])
+    return state, trained["lesson_ids"][0], record, source, cli
+
+
+def trial(item, first, destination, taught, library=None, labels=None):
+    state, lesson, record, source, cli = taught
+    path = item["path"]
+    instruction = ["--load-session", library or state, "--follow-site", first]
+    if not library:
+        instruction.extend(["--lesson", lesson])
     unguided = cli(path, *instruction)
     require(not unguided["patch"], "unexpected prediction with no destination")
     candidates = [c["line"] for q in unguided["questions"] for c in q.get("candidates", [])]
@@ -128,26 +139,40 @@ def trial(folder, item, first, destination, lesson):
     source.write_bytes(actual.encode())
     again = cli(path, *instruction)
     require(not again["patch"], "unexpected patch on resubmission")
-    record = dict(pairs=2, teacher_bytes=len((old + new).encode()), evidence=digest([old, new, flags]),
-                  trained=trained["pattern"], first=first, destination=destination,
-                  candidates=len(candidates), found=destination in candidates, status=preview["pattern"],
-                  changed=preview["changed"], result=study.sha(actual.encode()))
+    if library:
+        require(preview["lesson_ids"] == unguided["lesson_ids"], "target affected lesson selection")
+        record.update(matches=sorted(labels[n] for n in preview["lesson_ids"]), questions=len(preview["questions"]))
+    record.update(first=first, destination=destination, candidates=len(candidates), found=destination in candidates,
+                  status=preview["pattern"], changed=preview["changed"], result=study.sha(actual.encode()))
     return record, actual
 
 
-def run(branch, output):
+def run(branch, output, library=None):
     manifest = json.loads((study.REPORT / "branch-history.json").read_bytes())
     rows = units.checked(branch / "selection.json", manifest["selection"])
     records = {}
-    for label, (first, destination, lesson) in EXAMPLES.items():
-        key, = [k for k, r in manifest["sources"].items() if r["revision"].startswith(label)]
-        item = units.checked(branch / (key + ".json"), rows[key]["input"])
-        with tempfile.TemporaryDirectory() as folder:
-            record, actual = trial(Path(folder), item, first, destination, lesson)
+    taught, labels, sources, submissions = {}, {}, {}, {}
+    state = None
+    with tempfile.TemporaryDirectory() as folder:
+        for label in reversed(EXAMPLES) if library == "reverse" else EXAMPLES:
+            key, = [k for k, r in manifest["sources"].items() if r["revision"].startswith(label)]
+            item = units.checked(branch / (key + ".json"), rows[key]["input"])
+            sources[label] = key, item
+            result = teach(Path(folder) / label, item, EXAMPLES[label][2], state)
+            taught[label] = result
+            if library:
+                state, lesson = result[:2]
+                require(lesson not in labels, "a lesson was overwritten")
+                labels[lesson] = label
+        for label, (first, destination, _) in EXAMPLES.items():
+            key, item = sources[label]
+            records[label], submissions[label] = trial(item, first, destination, taught[label], state, labels)
+    for label, record in records.items():
+        key = sources[label][0]
         reference = units.checked(branch / (key + ".held"), rows[key]["held"])
-        record["exact"] = actual == reference
-        records[label] = record
-        print(label, record["trained"], record["status"], record["candidates"], record["found"], record["exact"])
+        record["exact"] = submissions[label] == reference
+        print(label, record["trained"], record["status"], record["candidates"], record["found"], record["exact"],
+              record.get("matches", []))
     print(write(output, records))
 
 
@@ -155,5 +180,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("branch", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--library", choices=("forward", "reverse"), help="share one session and omit lesson IDs")
     args = parser.parse_args()
-    run(args.branch, args.output)
+    run(args.branch, args.output, args.library)

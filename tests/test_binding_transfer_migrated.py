@@ -49,6 +49,7 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
         "binding_induce", "binding_replay", "binding_predict", "binding_report", "binding_agree", "binding_archive",
+        "binding_find_links", "binding_consider_link",
         "binding_teach_answer", "binding_preserve_answer", "binding_refuse_answer"}
     for term in ("AntiUnifyWitness", "ShapeDecode", "Covers"):
         assert term in str(seed)
@@ -1597,3 +1598,83 @@ def test_a_value_can_change_role_but_two_possible_origins_need_another_pair(worl
     supply(2, "brown", "paper")
     assert propose("black", "white")["predictions"][0]["output"] == row(5) + [("print", "black")] + row("box")
     assert not propose("black", "white", [("print", "black")] + row(5, "box"))["predictions"]
+
+
+def package_lesson(agent, action="add", *, unit=None):
+    lesson = learn.practice(agent, linked=True, unit=unit)
+    add_pair(agent, lesson, 1, "tin", label=action)
+    second = add_pair(agent, lesson, 2, "wool", label=action)
+    return lesson, second
+
+
+def test_find_paired_lessons_from_the_change_without_a_practice_id(world, tmp_path):
+    miss = world.s.node(linked_request(world, None))["attrs"]
+    assert miss["status"] == "no_matching_lesson" and not miss["selected"]
+    assert not world.s.nodes("BindingPractice")
+    paired(world)
+    matching, _ = package_lesson(world)
+    duplicate, _ = package_lesson(world)
+    package_lesson(world, "reserve", unit="shop")
+    other = learn.practice(world, linked=True)
+    for n, value in enumerate(["a", "b"]):
+        learn.observe(world, other, row(n, "note"), row(n, "new", value, "note"),
+                      follow=(row(n, "file"), row(n, value, "file")))
+    state = tmp_path / "lessons"
+    world.save(state)
+    with closing(WorldAdapter.load(state)) as agent:
+        candidates = agent.s.node(linked_request(agent, None, select=None))["attrs"]
+        assert candidates["selected"] == [matching, duplicate]
+        assert candidates["locations"] == [{"status": "select_site", "index": 0}]
+        assert not candidates["predictions"] and candidates["outcome"] == "needs_clarification"
+        agreed = linked_request(agent, None)
+        result = agent.s.node(agreed)["attrs"]
+        assert result["selected"] == candidates["selected"] and result["outcome"] == "preview"
+        assert result["predictions"] == [{"index": 0, "output": row(5, "paper", "add", "paper", "box")}]
+        assert not result["cases"] and not result["disputes"]
+        assert all(agent.s.node(m)["attrs"]["archived"] for m in agent.s.neighbours(agreed, "considers_binding"))
+        wrong, second = package_lesson(agent, "remove")
+        contested = agent.s.node(linked_request(agent, None))["attrs"]
+        assert not contested["predictions"] and contested["outcome"] == "needs_clarification"
+        dispute, = contested["disputes"]
+        assert {c["lesson"] for c in dispute["objections"]} == {matching, duplicate, wrong}
+        assert learn.withdraw(agent, wrong, second)
+        assert agent.s.node(linked_request(agent, None))["attrs"]["predictions"] == result["predictions"]
+        learn.keep(agent, matching, row(5, "box"))
+        kept = agent.s.node(linked_request(agent, None))["attrs"]
+        assert not kept["predictions"] and kept["disputes"]
+        assert agent.s.node(agreed)["attrs"] == result
+        assert agent.s.tick(8) == 0
+
+
+@pytest.mark.parametrize("rule", ["binding_find_links", "binding_consider_link", "binding_agree"])
+def test_missing_recall_rules_leave_no_patch_and_a_new_dissent_invalidates_selection(world, rule):
+    original, _ = package_lesson(world)
+    assert world.s.tick(20)
+    assert world.inner.remove_rule(world.inner.rule_names().index(rule))
+    request = linked_request(world, None)
+    stopped = world.s.node(request)["attrs"]
+    assert not stopped.get("predictions") and not stopped.get("outcome")
+    assert bool(world.s.neighbours(request, "considers_binding")) == (rule == "binding_agree")
+    other, _ = package_lesson(world, "undo")
+    world.inner.add_rule(next(r for r in build_seed()["rules"] if r["name"] == rule))
+    assert world.s.tick(64)
+    done = world.s.node(request)["attrs"]
+    assert done["outcome"] == "needs_clarification" and not done["predictions"]
+    if rule == "binding_find_links":
+        assert done["selected"] == [original, other] and done["disputes"]
+    else:
+        assert done["status"] == "unsupported_review"
+
+
+def test_shared_recall_never_truncates_disagreeing_lessons(world):
+    for _ in range(16):
+        package_lesson(world)
+    assert world.s.node(linked_request(world, None))["attrs"]["outcome"] == "preview"
+    package_lesson(world, "refuse")
+    refused = linked_request(world, None)
+    result = world.s.node(refused)["attrs"]
+    assert result["status"] == "too_many_linked_lessons" and len(result["selected"]) == 17
+    assert not result.get("predictions") and not result["cases"]
+    assert not world.s.neighbours(refused, "considers_binding")
+    with pytest.raises(ValueError, match="change"):
+        learn.request(world, None, [row("box")])

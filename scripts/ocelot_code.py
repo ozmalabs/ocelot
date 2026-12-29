@@ -624,7 +624,7 @@ def main(argv=None):
     parser.add_argument("--teach-pair", action="append", nargs=2, default=[], metavar=("FIRST", "NEXT"),
                         help="mark two connected working edits in order (repeat for each demonstration)")
     parser.add_argument("--follow-site", metavar="[PATH:]LINE[:BYTE]",
-                        help="supply a new working change whose follow-up should be inferred from paired examples")
+                        help="infer a follow-up edit from paired examples or matching lessons in --load-session")
     parser.add_argument("--target-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="limit predictions to these unchanged working positions (repeatable)")
     parser.add_argument("--keep-line", type=lambda v: v if ":" in v else int(v), action="append",
@@ -702,8 +702,8 @@ def main(argv=None):
     if args.teach_pair or args.follow_site is not None:
         if not args.learn_edits or args.teach_site:
             parser.error("--teach-pair and --follow-site need --learn-edits without --teach-site")
-        if args.follow_site is not None and not (args.teach_pair or args.lesson):
-            parser.error("--follow-site needs --teach-pair or --lesson")
+        if args.follow_site is not None and not (args.teach_pair or args.load_session):
+            parser.error("--follow-site needs --teach-pair or --load-session")
         if args.target_site and args.follow_site is None:
             parser.error("use --follow-site to apply paired examples")
     if args.teach_site and not args.learn_edits:
@@ -852,6 +852,13 @@ def main(argv=None):
         if args.explain or not args.json:
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
+            if args.follow_site and not args.teach_pair and not args.lesson:
+                if result["lesson_ids"]:
+                    print("Matching lessons", *result["lesson_ids"], file=sys.stderr)
+                if result["pattern"] == "no_matching_lesson":
+                    print("Check --unit or teach at least two related changes with --teach-pair.", file=sys.stderr)
+                if result["pattern"] == "too_many_linked_lessons":
+                    print("More than sixteen lessons match. Select one with --lesson.", file=sys.stderr)
             if result.get("other_sites"):
                 print(f"Other working edits excluded from the lesson {result['other_sites']}", file=sys.stderr)
             for question in result["questions"]:

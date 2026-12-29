@@ -1155,6 +1155,14 @@ def test_a_new_option_needs_a_different_change_at_its_destination(tmp_path):
     assert not ask_first["patch"] and ask_first["given"] == [3]
     reply = cli(root, *opts, "--target-site", "4")
     assert reply["changed"] == [4] and reply["follow_site"] == "app.py:3"
+    automatic = ["--file", "app.py", "--load-session", state, "--learn-edits", "--follow-site", "3"]
+    candidates = cli(root, *automatic, code=2)
+    assert candidates["questions"] == ask_first["questions"] and candidates["lesson_ids"] == [lesson]
+    session = tmp_path / "reuse"
+    recalled = cli(root, *automatic, "--target-site", "4", "--save-session", session)
+    assert recalled["patch"] == reply["patch"] and recalled["lesson_ids"] == [lesson]
+    with closing(WorldAdapter.load(session)) as agent:
+        assert len(agent.s.nodes("BindingPractice")) == 1 and len(agent.s.nodes("BindingExample")) == 2
     assert (root / "app.py").read_text() == current
     patched = apply(tmp_path, reply, current)
     assert patched == current.replace("display(view)", "display(view, fast=fast)", 1)
@@ -1196,10 +1204,12 @@ def test_pair_and_trigger_coordinates_are_disjoint_and_lesson_modes_cannot_mix(w
     working = "f(a, p)\nf(b, q)\ng(c, p)\ng(d)\n"
     for opts in (dict(teach_pairs=[("1", "1")]), dict(teach_pairs=[("1", "3")], follow_site="1"),
                  dict(teach_pairs=[("3", "4")]), dict(teach_pairs=[("2", "3")], follow_site="4"),
-                 dict(follow_site="1"), dict(teach_pairs=[("1", "3")], teach_sites=["1"]),
+                 dict(follow_site="1", keep_lines=[4]), dict(teach_pairs=[("1", "3")], teach_sites=["1"]),
                  dict(teach_pairs=[("1", "3")], target_sites=["4"])):
         with pytest.raises(ValueError):
             world.preview_working_edits("one.py", working, parent=old, **opts)
+    miss = world.preview_working_edits("one.py", working, parent=old, follow_site="1")
+    assert miss["pattern"] == "no_matching_lesson" and not miss["patch"] and not miss["lesson_ids"]
     assert not world.s.nodes("BindingPractice")
     regular = world.preview_working_edits("one.py", working, parent=old)
     paired = world.preview_working_edits("one.py", working, parent=old, teach_pairs=[("1", "3")])
@@ -1231,3 +1241,24 @@ def test_paired_js_does_not_guess_unseen_fixed_names(world):
     args["parent"] = src.replace("move(", "route(")
     reply = world.preview_working_edits("a.js", current.replace("move(", "route("), **args)
     assert reply["pattern"] == "supported" and not reply["patch"]
+
+
+def test_recalled_follow_up_edits_can_agree_on_a_site_and_disagree_on_a_patch(world):
+    old = "start(a)\nfinish(a)\nstart(b)\nfinish(b)\n"
+    training = "start(a, red)\nfinish(a, red)\nstart(b, blue)\nfinish(b, blue)\n"
+    ids = []
+    for name in ("", "tone="):
+        example = training.replace("finish(a, ", "finish(a, " + name).replace("finish(b, ", "finish(b, " + name)
+        lesson = world.preview_working_edits("pair.py", example, parent=old, teach_pairs=[("1", "2"), ("3", "4")])
+        ids.extend(lesson["lesson_ids"])
+    case = dict(path="apply.py", working="start(c, grey)\nfinish(c)\nfinish(d)\n",
+                parent="start(c)\nfinish(c)\nfinish(d)\n", follow_site="1")
+    assert world.preview_working_edits(**case)["questions"] == [{"candidates": [{"line": 2}]}]
+    disputed = world.preview_working_edits(**case, target_sites=["2"])
+    assert disputed["lesson_ids"] == ids and not disputed["patch"]
+    question, = disputed["questions"]
+    assert question["line"] == 2
+    assert {claim["lesson"]: claim["output"] for claim in question["claims"]} == {
+        ids[0]: "finish(c, grey)", ids[1]: "finish(c, tone=grey)"}
+    chosen = world.preview_working_edits(**case, target_sites=["2"], lesson_id=ids[1])
+    assert chosen["changed"] == [2] and "+finish(c, tone=grey)" in chosen["patch"]

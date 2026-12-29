@@ -339,11 +339,12 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("expected source text")
         files.append({"path": path, "sha256": hashlib.sha256(working.encode()).hexdigest()})
     linked = bool(teach_pairs) or follow_site is not None
+    recalling = follow_site is not None and not teach_pairs and lesson_id is None
     if linked:
         if parents is None or answer is not None or teach_sites or lesson_ids:
             raise ValueError("use paired changes with parents and without single teaching sites")
-        if not teach_pairs and lesson_id is None:
-            raise ValueError("supply a saved paired lesson or examples")
+        if recalling and keep_lines:
+            raise ValueError("name one paired lesson to correct with a protected line")
         if target_sites and follow_site is None:
             raise ValueError("supply a new edit to follow at the selected sites")
     multi = len(files) > 1
@@ -422,9 +423,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     line_type = str if multi else int
     if len(keep) > 64 or any(type(i) is not line_type or i not in eligible for i in keep):
         raise ValueError("supply at most 64 nonempty unchanged lines to preserve")
-    if not lessons:
+    if not lessons and not recalling:
         lessons.append(binding_transfer.practice(world, ", ".join(sources), unit=unit, linked=linked))
-    lesson = lessons[0] if len(lessons) == 1 else lessons
+    lesson = lessons[0] if len(lessons) == 1 else lessons or None
 
     def site(index):
         path = paths[index]
@@ -476,12 +477,14 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         document.update(pairs=[(site(i), site(j)) for i, j in pairs],
                         trigger=site(trigger) if trigger is not None else None)
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
-                                       trigger=change(trigger) if linked and trigger is not None else None,
+                                       trigger=change(trigger) if linked and trigger is not None else None, unit=unit,
                                        groups=(current[i].groups for i in inputs),
                                        reserved=(current[i].reserved for i in inputs),
                                        contexts=(current[i].context for i in inputs), document=document,
                                        introduced=shown if unit and not linked else (), answer_to=answer_to, choice=choice)
     reply = world.s.node(request)["attrs"]
+    if recalling:
+        lessons = reply.get("selected", ())
     if answer_to is not None and not reply.get("answered"):
         raise ValueError("this edit question is no longer current")
     emitted = [row.render(row.fields) for row in current]

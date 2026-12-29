@@ -88,7 +88,7 @@ def unkeep(world, lesson, observation):
 
 
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
-            reserved=None, trigger=None, answer_to=None, choice=None, steps=1024):
+            reserved=None, trigger=None, unit=None, answer_to=None, choice=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -111,16 +111,26 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
         if answer_to not in world.s.nodes("BindingRequest"):
             raise ValueError("unknown binding request for this agent")
 
+    shared = dict(cases=rows, contexts=roles, groups=spans, document=document, reservations=list(catalog),
+                  environments=indexes, trigger=_change(trigger))
+
     def submit(owner):
         status = "pending" if answer_to is None else "answering"
         node = _add(world, owner, "binding_request", "BindingRequest", status=status, choice=choice,
-                    cases=rows, contexts=roles, groups=spans, document=document, lesson=owner, introduced=introductions,
-                    reservations=list(catalog), environments=indexes, trigger=_change(trigger))
+                    lesson=owner, introduced=introductions, **shared)
         if answer_to is not None:
             world.s.add_edge(node, "answers_binding", answer_to)
         return node
 
-    if isinstance(lesson, (list, tuple)):
+    if lesson is None:
+        if trigger is None or introductions or answer_to is not None:
+            raise ValueError("supply a new change to recall linked practices")
+        if unit is not None and (not isinstance(unit, str) or not unit):
+            raise ValueError("expected a nonempty unit name")
+        ensure_native_seeds(world.s, world.agent, (SEED,))
+        node = _add(world, world.agent, "reviews_bindings", "BindingReview",
+                    status="recalling", unit=unit, method="linked", **shared)
+    elif isinstance(lesson, (list, tuple)):
         if not 2 <= len(lesson) <= 16 or len(set(lesson)) != len(lesson):
             raise ValueError("supply two to sixteen distinct practices for a review")
         if any(not world.inner.has_edge(world.agent, "practises_binding", item) for item in lesson):

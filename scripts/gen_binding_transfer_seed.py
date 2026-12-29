@@ -539,8 +539,8 @@ def linked_replay():
         default=L("supported"))
 
 
-def linked_input():
-    trigger = A("request", "trigger")
+def linked_input(source="request"):
+    trigger = A(source, "trigger")
     before, after = at(trigger, 0), at(trigger, 1)
     extra = V("extra")
     valid = And(Eq(Count(get(V("change"), "old")), L(0)),
@@ -1661,6 +1661,71 @@ def demonstration_question():
         Argmax(prompts, "q", get(V("q"), "count"))), L(None))
 
 
+REVIEW = ["agent", "reviews_bindings", "review"]
+SHARED = ("cases", "contexts", "groups", "reservations", "environments")
+REVIEW_INPUT = (*SHARED, "trigger", "document")
+
+
+def linked_library():
+    return FilterList(N("agent", "practises_binding"), "practice",
+                      And(OWNER, Eq(A("practice", "linked"), L(True)),
+                          Eq(A("practice", "unit"), A("review", "unit"))))
+
+
+def library_ready():
+    # Let induction and replay finish first. A second lesson may dissent.
+    tested = Exists(N("practice", "has_binding_pattern"), "pattern", And(CURRENT, Not(UNTESTED)))
+    return Not(Exists(linked_library(), "practice", Not(tested)))
+
+
+def find_links():
+    matches = And(CURRENT, VERIFIED, Eq(A("pattern", "status"), L("supported")),
+                  Not(Eq(linked_input("review"), L(None))))
+    return Sort(FilterList(linked_library(), "practice",
+                           Exists(N("practice", "has_binding_pattern"), "pattern", matches)))
+
+
+def release_inputs(finished=None):
+    # The review can discard its copy of the observations once the
+    # search stops. Keep the original query and document metadata.
+    def remaining(field):
+        return Vec() if finished is None else IfThenElse(finished, Vec(), A("review", field))
+
+    return [["set_attr", "review", field, T(remaining(field))] for field in SHARED]
+
+
+def recall_rules():
+    selected = A("review", "selected")
+    finished = Not(Eq(A("review", "status"), L("pending")))
+    yield {
+        "name": "binding_find_links", "match": [REVIEW],
+        "where": And(Eq(A("review", "owner"), V("agent")), Eq(A("review", "status"), L("recalling")),
+                     library_ready()),
+        "effects": [
+            ["set_attr", "review", "selected", T(find_links())],
+            ["set_attr", "review", "size", T(Count(selected))],
+            ["set_attr", "review", "status", T(choose(
+                (Eq(Count(selected), L(0)), L("no_matching_lesson")),
+                (Gt(Count(selected), L(16)), L("too_many_linked_lessons")),
+                default=L("pending")))],
+            ["set_attr", "review", "outcome", T(IfThenElse(finished, L("needs_clarification"), L(None)))],
+        ] + release_inputs(finished),
+    }
+    yield {
+        "name": "binding_consider_link", "match": [REVIEW, PRACTICE],
+        "where": And(OWNER, Eq(A("review", "owner"), V("agent")), Eq(A("review", "status"), L("pending")),
+                     In(V("practice"), selected),
+                     Not(Exists(N("review", "considers_binding"), "m", Eq(A("m", "lesson"), V("practice"))))),
+        "effects": [
+            ["add_node", "new", "BindingRequest", {
+                "owner": T(V("agent")), "lesson": T(V("practice")), "status": "pending", "introduced": T(Vec()),
+                **{field: T(A("review", field)) for field in REVIEW_INPUT}}],
+            ["add_edge", "review", "considers_binding", "new", {}],
+            ["add_edge", "practice", "binding_request", "new", {}],
+        ],
+    }
+
+
 def agreement():
     # Each response reads the same observation. A nonmatch is silent.
     # Keep objections and their provenance, even against a majority.
@@ -1679,6 +1744,7 @@ def agreement():
         ("claims", claims), ("statuses", statuses), ("outputs", outputs),
         choose((safe, L(None)),
                (accepted, record(index=V("i"), output=Pick(V("outputs")))),
+               (Eq(V("statuses"), SetT(L("select_site"))), record(index=V("i"), status=L("select_site"))),
                default=record(index=V("i"), objections=V("claims"))))
     return Let("members", Sort(MapList(N("review", "considers_binding"), "member", V("member"))),
                IndexedMap(A("first", "cases"), "case", "i", decision))
@@ -1690,7 +1756,10 @@ def review_rule():
     # reviews. Recheck evidence in case a tick stopped between predictions.
     used = N("member", "used_binding_pattern")
     parents = InN("member", "binding_request")
-    same = And(*(Eq(A("member", key), A("first", key)) for key in ("cases", "contexts", "groups", "document")))
+    selected = A("review", "selected")
+    lookup = Not(Eq(selected, L(None)))
+    reference = IfThenElse(lookup, V("review"), V("first"))
+    same = Let("reference", reference, And(*(Eq(A("member", k), A("reference", k)) for k in REVIEW_INPUT)))
     live = bind(
         ("practice", A("member", "lesson")),
         ("pattern", Pick(used)),
@@ -1701,7 +1770,11 @@ def review_rule():
             Eq(A("pattern", "status"), L("supported")),
             Eq(Count(A("member", "answers")), Count(A("member", "cases"))),
             Eq(A("pattern", "unit"), A("review", "unit")), same))
-    supported = Let("first", Pick(members), Not(Exists(members, "member", Not(live))))
+    lessons = MapSet(members, "member", A("member", "lesson"))
+    complete = And(Eq(Count(lessons), A("review", "size")),
+                   Or(Not(lookup), And(library_ready(), Eq(find_links(), selected),
+                                       Eq(lessons, MapSet(selected, "p", V("p"))))))
+    supported = And(complete, Let("first", Pick(members), Not(Exists(members, "member", Not(live)))))
     focused = FilterList(members, "member", Not(Eq(A("member", "grouping"), L(None))))
     groups = MapList(Sort(focused), "member",
                      record(lesson=A("member", "lesson"), selection=A("member", "grouping")))
@@ -1709,8 +1782,9 @@ def review_rule():
     blocked = Not(Eq(A("review", "status"), L("supported")))
     conflicts = FilterList(answers, "entry", Not(Eq(get(V("entry"), "objections"), L(None))))
     edits = FilterList(answers, "entry", Not(Eq(get(V("entry"), "output"), L(None))))
+    locations = FilterList(answers, "entry", Eq(get(V("entry"), "status"), L("select_site")))
     return {
-        "name": "binding_agree", "match": [["agent", "reviews_bindings", "review"]],
+        "name": "binding_agree", "match": [REVIEW],
         "where": And(Eq(A("review", "owner"), V("agent")), Eq(A("review", "status"), L("pending")),
                      Eq(Count(members), A("review", "size")),
                      Not(Exists(members, "member", Eq(A("member", "outcome"), L(None))))),
@@ -1720,12 +1794,14 @@ def review_rule():
             ["set_attr", "review", "groupings", T(IfThenElse(blocked, Vec(), groups))],
             ["set_attr", "review", "predictions", T(edits)],
             ["set_attr", "review", "disputes", T(conflicts)],
+            ["set_attr", "review", "locations", T(locations)],
             ["set_attr", "review", "decisions", T(Vec())],
             ["set_attr", "review", "outcome", T(choose(
                 (Gt(Count(A("review", "predictions")), L(0)), L("preview")),
-                (Or(blocked, Gt(Count(A("review", "disputes")), L(0))), L("needs_clarification")),
+                (Or(blocked, Gt(Count(A("review", "disputes")), L(0)),
+                    Gt(Count(A("review", "locations")), L(0))), L("needs_clarification")),
                 default=L("no_change")))],
-        ],
+        ] + release_inputs(),
     }
 
 
@@ -1923,6 +1999,7 @@ def rules():
                 default=L("needs_clarification")))],
         ],
     }
+    yield from recall_rules()
     yield review_rule()
     # A document can be presented again by digest. Retain the sparse
     # result, positions and link to the evidence. Direct observations
@@ -1956,7 +2033,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.30.0", "depends_on": [],
+        "id": SEED, "version": "1.31.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
