@@ -9,6 +9,7 @@ use crate::source::{children, enclosing, nodes, Edit, Result, Source};
 use tree_sitter::Node;
 
 mod guard;
+mod shallow;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Site {
@@ -82,6 +83,7 @@ fn summary(ticket: &str) -> Option<&str> {
 #[derive(Clone, Copy)]
 enum Rule {
     Guard,
+    Shallow,
 }
 
 impl Rule {
@@ -90,9 +92,12 @@ impl Rule {
         if guard::requested(summary) {
             return Some(Self::Guard);
         }
+        if shallow::requested(summary) {
+            return Some(Self::Shallow);
+        }
         None
     }
-    fn derive<'n>(self, s: &'n Source<'_>, cls: Node<'n>) -> Option<Plan<'n>> {
+    fn derive<'n>(self, ctx: &Context<'_>, s: &'n Source<'_>, cls: Node<'n>) -> Option<Plan<'n>> {
         if cls.parent() != Some(s.root())
             || hierarchy::class(s, s.root(), s.get(cls.child_by_field_name("name")?)) != Some(cls)
         {
@@ -101,6 +106,7 @@ impl Rule {
         s.check_reachable(cls).ok()?;
         match self {
             Self::Guard => guard::derive(s, cls),
+            Self::Shallow => shallow::derive(ctx, s, cls),
         }
     }
 }
@@ -131,7 +137,7 @@ pub(super) fn diagnosed(
                 return Err("narrow the repair to one module".into());
             }
             budget -= 1;
-            let Some(plan) = rule.derive(&s, cls) else {
+            let Some(plan) = rule.derive(ctx, &s, cls) else {
                 continue;
             };
             if !plan.proof.supported(reading, path) {
@@ -142,7 +148,9 @@ pub(super) fn diagnosed(
             }
         }
     }
-    result.map(Some).ok_or_else(||"show one matching class and exercise its related methods together in every failing check".into())
+    result.map(Some).ok_or_else(||{
+        "show one matching class and exercise its related methods together in every failing check".into()
+    })
 }
 
 pub(super) fn materialize(
@@ -156,13 +164,14 @@ pub(super) fn materialize(
     }
     let rule = Rule::requested(ctx.ticket).ok_or("changed class request")?;
     let plan = hierarchy::class(s, s.root(), &proof.owner)
-        .and_then(|cls| rule.derive(s, cls))
+        .and_then(|cls| rule.derive(ctx, s, cls))
         .filter(|p| p.change(&change.path) == *change)
         .ok_or("class relationship changed before release")?;
     let text = s.rewrite(plan.edits)?;
     let after = Source::snapshot(&change.path, &text)?;
     match rule {
         Rule::Guard => guard::verify(s, &after, change, proof)?,
+        Rule::Shallow => super::edits::check_shape(s, &after, change, Some(ctx))?,
     }
     Ok(text)
 }

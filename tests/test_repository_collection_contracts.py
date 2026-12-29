@@ -467,3 +467,63 @@ def test_guard_refuses_partial_or_unproven_coverage(tmp_path, table):
 def test_no_unobserved_deletion(tmp_path):
     result = reserve(tmp_path, TABLE, RESERVE.replace('        rows.remove("x")\n', ''))
     assert result["status"] == "needs_clarification" and not result["patch"] and not result["trials"]
+
+
+BASKET = """import copy
+
+class Basket(dict):
+    def __init__(self, rows):
+        for label, parts in rows.items():
+            self[label] = list(parts)
+
+    def copy(self):
+        return type(self)(self)
+
+    def __deepcopy__(self, memo):
+        return Basket(copy.deepcopy(dict(self), memo))
+"""
+SHARE = """import unittest
+from library.shelf import Basket
+
+class Shallow(unittest.TestCase):
+    def test_copy(self):
+        b = Basket({"first": [1, 3]})
+        c = b.copy()
+        self.assertIsNot(c, b)
+        self.assertIsInstance(c, Basket)
+        self.assertIs(c["first"], b["first"])
+        del c["first"]
+        self.assertIn("first", b)
+    def test_preserved(self):
+        source = {"first": [1, 3]}
+        b = Basket(source)
+        self.assertIsNot(b["first"], source["first"])
+"""
+CLONE = "Preserve nested identity in copy"
+
+
+@pytest.mark.parametrize("alias", ["copy", "replica"])
+@pytest.mark.parametrize("creation", ["type(self)", "Basket", "self.__class__"])
+def test_shallow_copy_uses_distinct_protocol(tmp_path, capsys, alias, creation):
+    before = BASKET.replace("type(self)", creation)
+    if alias != "copy":
+        before = before.replace("import copy", f"import copy as {alias}").replace("copy.deepcopy", f"{alias}.deepcopy")
+    result = attempt(tmp_path, {"library/__init__.py": "", SOURCE: before}, CLONE, SHARE)
+    assert edit(result, SOURCE) == before.replace(f"return {creation}(self)", f"return {alias}.copy(self)")
+    explain(result["native_graph"])
+    assert "rebuilds stored values in every failing check" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("source, extra", [
+    (BASKET + "\n    def __copy__(self): return self.copy()\n", {}),
+    (BASKET + "\n    __copy__ = copy\n", {}),
+    (BASKET.replace("copy.deepcopy", "dict").replace("dict(dict(self), memo)", "dict(self)"), {}),
+    (BASKET.replace("import copy", "from collections import abc as copy"), {}),
+    (BASKET.replace("import copy", "import copy\ncopy = None"), {}),
+    (BASKET.replace("        return type(self)", '        """Return a deep copy."""\n        return type(self)'), {}),
+    (BASKET.replace("self[label] = list(parts)", "self[label] = parts[:]"), {}),
+    (BASKET, {"copy.py": "def copy(x): return x\n"}),
+])
+def test_no_library_copy_when_shadowed_or_ambiguous(tmp_path, source, extra):
+    result = attempt(tmp_path, {"library/__init__.py": "", SOURCE: source, **extra}, CLONE, SHARE)
+    assert result["status"] == "needs_clarification" and not result["patch"] and not result["trials"]
