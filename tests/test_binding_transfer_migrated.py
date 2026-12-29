@@ -804,3 +804,28 @@ def test_groups_must_describe_the_observed_fields(world):
     with pytest.raises(ValueError):
         learn.request(world, lesson, [row("old")], groups=[])
     assert not world.s.nodes("BindingExample") and not world.s.nodes("BindingRequest")
+
+
+@pytest.mark.parametrize(("key", "altered"), [
+    ("method", "recall"), ("relation", {}), ("exclusions", frozenset([1])),
+    ("status", "pending"), ("name", "another"),
+])
+def test_mutating_a_replayed_pattern_withdraws_its_authority(world, key, altered, tmp_path):
+    first = mapping(world, "dock", "go")
+    second = mapping(world, "dock", "go")
+    cases = [row("dock", "q")]
+    original = learn.request(world, first, cases)
+    pattern, = world.s.neighbours(original, "used_binding_pattern")
+    world.save(tmp_path / "original")
+    world.s.set_attr(pattern, key, altered)
+    result = world.s.node(learn.request(world, first, cases))["attrs"]
+    assert result["status"] == "stale_pattern" and not result["predictions"]
+    combined = world.s.node(learn.request(world, [first, second], cases))["attrs"]
+    assert combined["status"] == "unsupported_review" and not combined["predictions"]
+    assert world.s.node(original)["attrs"]["predictions"]
+    world.save(tmp_path / "changed")
+    with closing(WorldAdapter.load(tmp_path / "changed")) as saved:
+        request = learn.request(saved, first, cases)
+        assert saved.s.node(request)["attrs"]["status"] == "stale_pattern"
+    with closing(WorldAdapter.load(tmp_path / "original")) as saved:
+        assert ask(saved, first, *cases)["answers"] == [prediction("go", "q")]

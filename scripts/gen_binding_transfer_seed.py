@@ -32,6 +32,14 @@ def proof():
 
 CURRENT = And(Eq(proof(), A("pattern", "evidence")),
               Eq(A("practice", "unit"), A("pattern", "unit")))
+# A change to the learned transformation or one of its exceptions can
+# invalidate the replay even when the examples are still current. Keep
+# the decoded signature separate so a missing shape remains a nonmatch.
+DECISION = Vec(*(A("pattern", key) for key in (
+    "owner", "unit", "evidence", "exclusions", "relation", "method", "status", "name")))
+VERIFIED = And(Eq(A("pattern", "owner"), V("agent")),
+               Eq(A("pattern", "seal"), DECISION))
+UNTESTED = And(Eq(A("pattern", "status"), L("pending")), Eq(A("pattern", "seal"), L(None)))
 
 
 def at(seq, index):
@@ -934,7 +942,8 @@ def review_rule():
         And(OWNER, Eq(parents, SetT(V("practice"))), Eq(Count(used), L(1)),
             In(V("practice"), N("agent", "practises_binding")),
             In(V("pattern"), N("practice", "has_binding_pattern")),
-            CURRENT, Eq(A("member", "status"), L("supported")),
+            CURRENT, VERIFIED, Eq(A("member", "status"), L("supported")),
+            Eq(A("pattern", "status"), L("supported")),
             Eq(Count(A("member", "answers")), Count(A("member", "cases"))),
             Eq(A("pattern", "unit"), A("review", "unit")), same))
     supported = Let("first", Pick(members), Not(Exists(members, "member", Not(live))))
@@ -979,27 +988,27 @@ def rules():
     }
     yield {
         "name": "binding_replay", "match": [PRACTICE, MEMORY],
-        "where": And(OWNER, Eq(A("pattern", "status"), L("pending")), CURRENT),
+        "where": And(OWNER, UNTESTED, CURRENT),
         "effects": [
             ["set_attr", "pattern", "method",
              T(IfThenElse(Eq(learned("method"), L(None)), L("span"), learned("method")))],
             ["set_attr", "pattern", "name", T({"type": "Str", "value": V("pattern")})],
             ["set_attr", "pattern", "signature", T(signature(learned("before")))],
             ["set_attr", "pattern", "status", T(replay())],
+            ["set_attr", "pattern", "seal", T(DECISION)],
         ],
     }
     yield {
         "name": "binding_predict",
         "match": [PRACTICE, MEMORY, ["practice", "binding_request", "request"]],
-        "where": And(OWNER, Eq(A("request", "status"), L("pending")), CURRENT,
-                     Not(Eq(A("pattern", "status"), L("pending")))),
+        "where": And(OWNER, Eq(A("request", "status"), L("pending")), CURRENT, Not(UNTESTED)),
         "effects": [
+            ["set_attr", "request", "status", T(IfThenElse(VERIFIED, A("pattern", "status"), L("stale_pattern")))],
             ["set_attr", "request", "answers",
-             T(IfThenElse(Eq(A("pattern", "status"), L("supported")),
+             T(IfThenElse(Eq(A("request", "status"), L("supported")),
                           IndexedMap(A("request", "cases"), "case", "case_index",
                                      respect_exclusions(prediction)), Vec()))],
             ["set_attr", "request", "method", T(A("pattern", "method"))],
-            ["set_attr", "request", "status", T(A("pattern", "status"))],
             ["add_edge", "request", "used_binding_pattern", "pattern", {}],
         ],
     }
@@ -1055,7 +1064,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.15.0", "depends_on": [],
+        "id": SEED, "version": "1.15.1", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

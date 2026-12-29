@@ -1,6 +1,6 @@
 {
  "id": "binding_transfer",
- "version": "1.15.0",
+ "version": "1.15.1",
  "depends_on": [],
  "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
  "productions": [
@@ -9789,19 +9789,39 @@
       }
      },
      {
-      "type": "Eq",
-      "a": {
-       "type": "Attr",
-       "node": {
-        "type": "Var",
-        "name": "pattern"
+      "type": "And",
+      "items": [
+       {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "status"
+        },
+        "b": {
+         "type": "Lit",
+         "value": "pending"
+        }
        },
-       "key": "status"
-      },
-      "b": {
-       "type": "Lit",
-       "value": "pending"
-      }
+       {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "seal"
+        },
+        "b": {
+         "type": "Lit",
+         "value": null
+        }
+       }
+      ]
      },
      {
       "type": "And",
@@ -13770,6 +13790,82 @@
        }
       }
      }
+    ],
+    [
+     "set_attr",
+     "pattern",
+     "seal",
+     {
+      "__term__": {
+       "type": "Vec",
+       "items": [
+        {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "owner"
+        },
+        {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "unit"
+        },
+        {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "evidence"
+        },
+        {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "exclusions"
+        },
+        {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "relation"
+        },
+        {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "method"
+        },
+        {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "status"
+        },
+        {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "name"
+        }
+       ]
+      }
+     }
     ]
    ]
   },
@@ -13961,8 +14057,152 @@
      {
       "type": "Not",
       "arg": {
-       "type": "Eq",
-       "a": {
+       "type": "And",
+       "items": [
+        {
+         "type": "Eq",
+         "a": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "pattern"
+          },
+          "key": "status"
+         },
+         "b": {
+          "type": "Lit",
+          "value": "pending"
+         }
+        },
+        {
+         "type": "Eq",
+         "a": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "pattern"
+          },
+          "key": "seal"
+         },
+         "b": {
+          "type": "Lit",
+          "value": null
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "set_attr",
+     "request",
+     "status",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "And",
+        "items": [
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "pattern"
+           },
+           "key": "owner"
+          },
+          "b": {
+           "type": "Var",
+           "name": "agent"
+          }
+         },
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "pattern"
+           },
+           "key": "seal"
+          },
+          "b": {
+           "type": "Vec",
+           "items": [
+            {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "pattern"
+             },
+             "key": "owner"
+            },
+            {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "pattern"
+             },
+             "key": "unit"
+            },
+            {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "pattern"
+             },
+             "key": "evidence"
+            },
+            {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "pattern"
+             },
+             "key": "exclusions"
+            },
+            {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "pattern"
+             },
+             "key": "relation"
+            },
+            {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "pattern"
+             },
+             "key": "method"
+            },
+            {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "pattern"
+             },
+             "key": "status"
+            },
+            {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "pattern"
+             },
+             "key": "name"
+            }
+           ]
+          }
+         }
+        ]
+       },
+       "then": {
         "type": "Attr",
         "node": {
          "type": "Var",
@@ -13970,15 +14210,13 @@
         },
         "key": "status"
        },
-       "b": {
+       "other": {
         "type": "Lit",
-        "value": "pending"
+        "value": "stale_pattern"
        }
       }
      }
-    ]
-   },
-   "effects": [
+    ],
     [
      "set_attr",
      "request",
@@ -13992,7 +14230,7 @@
          "type": "Attr",
          "node": {
           "type": "Var",
-          "name": "pattern"
+          "name": "request"
          },
          "key": "status"
         },
@@ -19340,21 +19578,6 @@
      }
     ],
     [
-     "set_attr",
-     "request",
-     "status",
-     {
-      "__term__": {
-       "type": "Attr",
-       "node": {
-        "type": "Var",
-        "name": "pattern"
-       },
-       "key": "status"
-      }
-     }
-    ],
-    [
      "add_edge",
      "request",
      "used_binding_pattern",
@@ -22025,12 +22248,127 @@
                 ]
                },
                {
+                "type": "And",
+                "items": [
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "pattern"
+                   },
+                   "key": "owner"
+                  },
+                  "b": {
+                   "type": "Var",
+                   "name": "agent"
+                  }
+                 },
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "pattern"
+                   },
+                   "key": "seal"
+                  },
+                  "b": {
+                   "type": "Vec",
+                   "items": [
+                    {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "pattern"
+                     },
+                     "key": "owner"
+                    },
+                    {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "pattern"
+                     },
+                     "key": "unit"
+                    },
+                    {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "pattern"
+                     },
+                     "key": "evidence"
+                    },
+                    {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "pattern"
+                     },
+                     "key": "exclusions"
+                    },
+                    {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "pattern"
+                     },
+                     "key": "relation"
+                    },
+                    {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "pattern"
+                     },
+                     "key": "method"
+                    },
+                    {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "pattern"
+                     },
+                     "key": "status"
+                    },
+                    {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "pattern"
+                     },
+                     "key": "name"
+                    }
+                   ]
+                  }
+                 }
+                ]
+               },
+               {
                 "type": "Eq",
                 "a": {
                  "type": "Attr",
                  "node": {
                   "type": "Var",
                   "name": "member"
+                 },
+                 "key": "status"
+                },
+                "b": {
+                 "type": "Lit",
+                 "value": "supported"
+                }
+               },
+               {
+                "type": "Eq",
+                "a": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "pattern"
                  },
                  "key": "status"
                 },
