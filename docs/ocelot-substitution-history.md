@@ -40,3 +40,46 @@ flowchart LR
 * The target is exact file content. No task asks for the intended
   meaning of an issue or an independent choice of spelling. The
   evaluation never executes sibling code.
+
+## First results
+
+At `05a79c16` the [inventory](../evaluation/reports/ocelot_native_20261229/substitution-selection.json)
+found 15 files. All were previously listed. Five were from Ozagia,
+four each from Ozma and OzmaOS and two from the SDK. None qualified
+in Studio. The graph learned 13 lessons on artificial examples.
+The [saved responses](../evaluation/reports/ocelot_native_20261229/substitution-responses.json)
+and [file scores](../evaluation/reports/ocelot_native_20261229/substitution-first.json)
+give the complete comparison.
+
+| Method | Exact | Different edit | Withheld |
+| --- | ---: | ---: | ---: |
+| Replace every matching string | 11 | 4 | 0 |
+| Require word boundaries | 12 | 3 | 0 |
+| Learned instruction | 11 | 0 | 4 |
+| Also give every address | 14 | 0 | 1 |
+
+The graph made no changes on the 15 completed inputs. A local
+name prevented the remaining SDK edit even with an address.
+These files are small in the number of distinct operations.
+Seven substitutions changed the contents of a string. This is
+a limited reason to prefer an agent over ordinary text editing.
+
+## Can one answer replace a list of addresses?
+
+Three requests needed a choice of locations. Two required every
+candidate, four and 19 occurrences respectively. One required
+three of five numbers. Always choosing every occurrence would
+have made a mistake.
+
+1. Let the graph group proposed changes by enclosing record and
+   role. Include all compatible sites as a separate choice.
+   Show the affected records. Withhold if the changes overlap
+   or an exception is unresolved.
+2. Save and reload. Approve a named group for this one version.
+   Recompute the same choices and require the same lesson,
+   instruction and input. Do not turn the choice into a general
+   instruction to change every future match.
+3. Try stale and altered requests, incompatible choices, partial
+   overlap, a second answer and non-code records. Replay the
+   same files. Report when a reviewer can identify the right
+   group separately from what the agent chose alone.
