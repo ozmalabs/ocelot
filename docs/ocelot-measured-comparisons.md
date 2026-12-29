@@ -1,0 +1,85 @@
+# Learning a comparison from readings of an expression
+
+30 December 2026. Start at `3f815f7c`.
+
+The [missing condition study](ocelot-alternative-conditions.md)
+uses names and integer literals. Could Ocelot have used it for
+the Python conditions that actually changed in recent history?
+**None of 95 changed conditions in the aligned lines fit that
+language on the new side.** A useful agent often has to leave an
+existing expression alone while changing what its result means.
+
+## What to try
+
+In the preliminary count, 11 changes preserved a call or lookup
+and changed an integer on the right of a comparison. Ten were
+assertions. In that case just copying a new expected count might
+do as well as learning. The other change was a less-than comparison.
+These are syntax counts. Several can come from the same file.
+Keep all the other changes in the denominator.
+
+[TEBench](https://arxiv.org/abs/2605.06125) separates identifying
+tests that need changes from writing the changes. Here a teacher
+identifies the condition and specifies the desired outcomes. A
+failed assertion on its own never authorises updating an expected
+result. As in [Nopol](https://arxiv.org/abs/1811.04211), use the
+required boolean outcomes at the condition. Accept a supplied
+integer reading of the left operand. The agent does not run the
+program to collect it.
+
+[Active learning of thresholds](https://courses.cs.washington.edu/courses/cse541/25sp/resources/lecture_notes.pdf#page=66)
+can use bisection. Our comparison can also accept or exclude a
+single value. Preserve those alternatives until contradicted.
+
+```mermaid
+flowchart LR
+ A[Freeze aligned parent and result spans] --> B[Grade copy of a single positive example]
+ A --> C[Read the expression and the old comparison]
+ D[Supply intended outcomes on integer readings] --> E[Bound the consistent comparisons]
+ C --> E
+ E --> F{Do they disagree}
+ F -->|Yes| G[Ask about an input and save]
+ G --> H[Restore and check the same site]
+ H --> E
+ F -->|No| I[Check the draft and preserve the measured expression once]
+ I --> J[Apply privately and compare with history and control files]
+```
+
+* Give the graph one real or hypothetical integer input and both
+  outcomes. Supply no list of possible constants. Fit one of
+  `== != < <= > >=` against an integer with magnitude below
+  2³¹. Require both outcomes before drawing a conclusion. A site
+  must already compare a reading to an integer. No chained tests
+  or added reads of a function, property or index.
+* Keep the nearest opposing labels and a midpoint when there can
+  be a boundary between them. For equality the only possible
+  value is a unique positive input. For inequality it is a unique
+  negative input. When a threshold is possible the extreme
+  consistent cuts bound every intermediate cut. Check separately
+  for a remaining disagreement on either tail. Ask before
+  releasing an edit if any behaviours still differ. Check small
+  domains exhaustively, large gaps, ties, disagreements, stale
+  answers and the number and order of operand evaluations.
+* Reuse the [call history](ocelot-call-history.md) tips and
+  exclusion rules. Cover eligible Python path changes in the
+  latest 2,000 first-parent commits per repository. Compare
+  changed conditions starting at the same byte column on matching
+  lines of equal-length hunks. Count syntactically different pairs.
+  Select single comparisons with unchanged left syntax and
+  different integer bounds. Include repeated occurrences as
+  separate edits. Preserve hashes and counts by revision and file.
+* Start with the two extremes of the permitted integer range and
+  the old bound. When a truth value is absent, add the first
+  witness at the new bound or an immediate neighbour. This gives
+  away the target value for equality. Compare with keeping the
+  old operator and copying the sole positive observation. Answer
+  at most 36 further questions and restart between each. Keep
+  teacher answers distinct from predictions.
+* Apply each preview to the parent in isolation. Check the
+  original bytes outside the condition, the operand and the
+  truth value at both extremes, at all boundaries and on both
+  sides of each. Count exact spans and entire files separately.
+  Run the same lesson on the already corrected condition. Never
+  run historical project sources. Compare with constructed
+  examples covering the other operators in executable fixtures.
+  Treat the historical sample as guided and already counted.
