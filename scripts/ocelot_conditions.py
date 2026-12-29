@@ -53,7 +53,32 @@ class Trace(base["Trace"]):
         # The coverage monitor records only the first visit to a line.
         # Also observe transitions and repeated visits for this probe.
         if getattr(sys, "monitoring", None) is not None:
-            sys.settrace(self)
+            self.watched = {}
+            for path, line in WATCH:
+                self.watched.setdefault(self.prefix + path, set()).add(line)
+            self.by_code = {}
+            sys.settrace(self.enter)
+
+    def enter(self, frame, event, arg):
+        # The monitor already covers the rest of the guest. Installing
+        # per-line callbacks in every function can exhaust the CPU budget
+        # just tracing unobserved setup and loops.
+        code = frame.f_code
+        watched = self.watched.get(code.co_filename)
+        if not watched:
+            return None
+        key = id(code)
+        if key not in self.by_code:
+            lines = watched.intersection(number for _, _, number in code.co_lines())
+            if len(self.by_code) < 4096:
+                self.by_code[key] = (code, lines)
+        else:
+            lines = self.by_code[key][1]
+        if lines:
+            events = self.events.get(code.co_filename[len(self.prefix):], {})
+            if any(len(events.get(line, ())) < 9 for line in lines):
+                return self
+        return None
 
     def __call__(self, frame, event, arg):
         name = frame.f_code.co_filename

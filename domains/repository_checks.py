@@ -215,7 +215,9 @@ class SnapshotChecks(Observer):
             if result.returncode or out.tell() > 7 << 20:
                 if revision is None:
                     err.seek(0)
-                    raise ValueError("parent check failed to run: " + err.read(512).decode(errors="replace"))
+                    reason = f"guest exit {result.returncode}" if result.returncode else "guest output over 7 MiB"
+                    detail = err.read(512).decode(errors="replace").strip()
+                    raise ValueError(f"parent check failed to run ({reason})" + (f": {detail}" if detail else ""))
                 return {"passed": [], "failed": [], "invalid": "incomplete test run"}
             out.seek(0)
             data = json.load(out)

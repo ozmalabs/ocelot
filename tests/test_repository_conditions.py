@@ -69,6 +69,60 @@ def test_guest_reports_only_requested_categories(tmp_path, observe):
         assert "local data" not in str(report)
 
 
+@guest
+@pytest.mark.parametrize("observe", [suite_checks, pytest_checks])
+def test_saturated_site_keeps_coverage_and_other_visits(tmp_path, observe):
+    code = """\
+from helper import identity
+def process(i):
+    if i:
+        return i
+    return identity(i)
+
+def repeat(n):
+    for i in range(n):
+        process(i + 1)
+    return process(0)
+"""
+    file = tmp_path / "test_loops.py"
+    file.write_text("""\
+import unittest
+import lib
+
+class Loops(unittest.TestCase):
+    def test_many(self):
+        self.assertEqual(lib.repeat(1000), 0)
+
+    def test_one(self):
+        self.assertEqual(lib.repeat(1), 0)
+""")
+    files = {"lib.py": code, "helper.py": "def identity(i):\n    return i\n"}
+    watch = [dict(path="lib.py", line=3, names=["i"]), dict(path="lib.py", line=10, names=["n"])]
+    with observe(files, [file], conditions=True) as checks:
+        parent = checks.measure(trace=True)
+        sample = checks.measure(trace=True, watch=watch)
+    for trace in sample["traces"]:
+        if trace["path"] == "lib.py":
+            visits = trace.pop("visits")
+            branch = [v for v in visits if v["line"] == 3]
+            assert len(branch) == (9 if trace["check"].endswith("test_many") else 2)
+            assert [v for v in visits if v["line"] == 10] == [dict(line=10, after=0, shapes=["positive"])]
+        else:
+            assert trace["path"] == "helper.py"
+            assert "visits" not in trace
+    assert sample == parent
+
+
+def test_silent_guest_failure_reports_the_exit_code(tmp_path, monkeypatch):
+    import subprocess
+    file = tmp_path / "test_lib.py"
+    file.write_text(CHECKS)
+    with suite_checks({"lib.py": CODE}, [file], conditions=True) as checks:
+        monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess([], 152))
+        with pytest.raises(ValueError, match="guest exit 152"):
+            checks.guest([], None)
+
+
 def test_observations_need_validated_scope_and_explicit_permission(tmp_path):
     file = tmp_path / "test_demo.py"
     file.write_text(CHECKS)
