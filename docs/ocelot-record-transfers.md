@@ -81,3 +81,30 @@ the first available site in source order with the same suggested
 demonstration. Count the cost and check only the remaining work. If
 a demonstration finishes the exercise count it separately. Use the
 same procedure in the reserved set.
+
+### Results and a finer observation
+
+At `9931a408` the graph requested five demonstrations in development.
+[One answer](../evaluation/reports/ocelot_native_20261229/scoped-answer.json)
+completed two Ozagia changes, one with four sites still to edit and
+one with a single remaining site. A third response finished an OzmaOS
+exercise by itself. Both controls stayed put. The first-site comparison
+made no further changes. The direct answers before instruction retained
+both successes, the same five correct edits and no errors. These
+examples informed the design.
+
+Two other files motivate a separate observation. One record includes
+several nested calls inside a single value. A different change adds
+a nested field in records at different indentation depths. Try exposing
+terminal grammar tokens and their gaps for the same named record.
+Represent indentation in separators relative to the opening line
+when possible. Preserve the original spelling of all tokens, including
+strings and comments.
+
+Compare the two views separately on the same files. The instructor
+chooses how far to open a record. Do not take the better score per file.
+Check that a change observed once in one example and several times in a
+second can generalise to all non-overlapping matches in a new observation.
+Block overlap, a previously written target and unexplained differences.
+Compare the finer view before and after trying to learn multiplicity.
+Keep the direct and single-answer comparisons on the original view.
