@@ -23,7 +23,7 @@ class Line:
     prefix: str
     fields: list[tuple[str, str]]
     ending: str
-    context: tuple[str, ...]
+    context: tuple[str | tuple[str, str], ...]
     line: int
     column: int
     indent: str = ""
@@ -124,10 +124,17 @@ def lines(source, language, stage="source"):
         if pos < limit:
             node = root.named_descendant_for_byte_range(pos, limit)
             reserved = _enclosing_symbols(node, symbols)
+            # Keep the original depths of syntax kinds. Also report named
+            # ancestors, including a declaration on this line, inside out.
+            owners = []
             while node:
                 if node.is_named:
                     context.append(node.type)
+                    name = node.child_by_field_name("name")
+                    if name and name.end_byte <= limit:
+                        owners.append((node.type, name.text.decode()))
                 node = node.parent
+            context.extend(owners)
         cells, boundaries = [], {pos: 0}
         while pos < limit:
             while end <= pos:

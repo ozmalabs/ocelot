@@ -438,6 +438,69 @@ def test_identical_input_in_a_new_context_gets_one_question_per_role(world, tmp_
         assert again["changed"] == [11] and not again["questions"]
         assert apply(tmp_path, again, answered) == answered.replace("tick()\nd()", "run()\nd()")
 
+
+@pytest.mark.parametrize("choice", ["use", "keep"])
+@pytest.mark.parametrize("suffix", ["py", "js"])
+def test_repeated_fragments_in_other_functions_need_evidence(world, tmp_path, choice, suffix):
+    def section(name, copies):
+        if suffix == "py":
+            return f"def {name}():\n" + "    (api\n     .read(\n         data))\n" * copies
+        return f"function {name}() {{\n" + "    api\n     .read(\n         data);\n" * copies + "}\n"
+
+    # Every call has identical adjacent lines and ancestry kinds.
+    path = "one." + suffix
+    text = section("main", 3) + section("fallback", 2) + section("later", 1)
+    working = text.replace(".read(", ".fetch(", 1)
+    sites = [i for i, row in enumerate(text.splitlines(), 1) if ".read(" in row]
+    first = world.preview_working_edits(path, working, parent=text)
+    assert not first["patch"] and first["questions"][0]["line"] == sites[1]
+    second = world.answer_working_edit(path, working, first["request_id"], "use")
+    assert second["changed"] == sites[1:3]
+    question, = second["questions"]
+    assert question["line"] == sites[3]
+    assert any(role[1] == "main" for _, role in question["missing_roles"])
+    assert apply(tmp_path, second, working) == text.replace(".read(", ".fetch(", 3)
+    world.save(tmp_path / "review")
+
+    with closing(WorldAdapter.load(tmp_path / "review")) as agent:
+        result = agent.answer_working_edit(path, working, second["request_id"], choice)
+        last = 5 if choice == "use" else 3
+        assert result["changed"] == sites[1:last]
+        assert result["questions"][0]["line"] == sites[-1]
+        assert apply(tmp_path, result, working) == text.replace(".read(", ".fetch(", last)
+
+
+@pytest.mark.parametrize("separator", ["", "\n"])
+def test_a_shared_declaration_does_not_erase_other_uncertainty(world, tmp_path, separator):
+    def section(name, method="fetch"):
+        return f"class {name}:\n{separator}    def {method}(self):\n        return self.data\n"
+
+    text = section("Box") + section("File") + section("Store") + section("Table", "load")
+    working = text.replace("fetch(self)", "fetch(self, fresh=False)", 2)
+    result = world.preview_working_edits("records.py", working, parent=text)
+    if not separator:
+        # Adjacent text also varies. Its independent constraint survives.
+        question, = result["questions"]
+        assert not result["patch"] and question["new_roles"] == [(0, "above class Store:")]
+        result = world.answer_working_edit("records.py", working, result["request_id"], "use")
+    assert result["changed"] == [11 if separator else 8] and not result["questions"]
+    assert apply(tmp_path, result, working) == text.replace("fetch(self)", "fetch(self, fresh=False)")
+
+
+def test_same_method_name_alone_cannot_cross_a_consistent_class_boundary(world, tmp_path):
+    def section(name):
+        return f"class {name}:\n    def flush(self):\n" + "        begin()\n        send()\n        end()\n" * 3
+
+    text = section("Fast") + section("Slow")
+    working = text.replace("send()", "post()", 2)
+    result = world.preview_working_edits("records.py", working, parent=text)
+    assert result["changed"] == [10]
+    assert apply(tmp_path, result, working) == text.replace("send()", "post()", 3)
+    question, = result["questions"]
+    assert question["covers"] == [15, 18, 21]
+    assert [role for _, role in question["missing_roles"]] == [("class_definition", "Fast")]
+
+
 def test_neighbouring_fields_anchor_an_edit_within_a_name(world, tmp_path):
     original = "set_zone(job_north, 0)\nset_zone(job_south, 0)\n"
     teaching = original.replace("job_", "cold_job_")

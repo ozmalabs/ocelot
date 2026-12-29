@@ -250,6 +250,12 @@ def location(name):
     return Vec(A(name, "source"), A(name, "site"))
 
 
+def role_kind(role):
+    # Context may contain a bare role or a (kind, identity) pair.
+    paired = And(Eq(Count(role), L(2)), Eq(role, Vec(at(role, 0), at(role, 1))))
+    return IfThenElse(paired, at(role, 0), L(None))
+
+
 def provisional_roles():
     # Two observations can disagree about a role just once. Require an
     # independent witness of that variability, or an explicit exception
@@ -276,9 +282,20 @@ def provisional_roles():
                                          Not(In(role("keep"), V("known")))))
     provisional = And(Gt(Count(V("known")), L(1)), Not(In(L(None), V("known"))),
                       fragile, Not(excepted))
+    # A shared named part seen in different named containers provides
+    # evidence for varying the container's identity within the same kind.
+    # A single container stays in the intersection. An unanchored name
+    # still needs the independent contrast above.
+    inner = Exists(V("common"), "fact", And(Gt(V("depth"), at(V("fact"), 0)),
+                   Not(Eq(role_kind(at(V("fact"), 1)), L(None)))))
+    names = MapSet(V("known"), "value", role_kind(V("value")))
+    named = And(Gt(Count(V("known")), L(1)), Eq(Count(V("kinds")), L(1)),
+                Not(In(L(None), V("kinds"))))
+    test = Let("tentative", provisional,
+               IfThenElse(named, Vec(V("depth"), V("known"), Pick(V("kinds")), Or(Not(V("tentative")), inner)),
+                          IfThenElse(V("tentative"), Vec(V("depth"), V("known")), L(None))))
     return FilterList(
-        IndexedMap(A("sample", "context"), "role", "depth",
-                   Let("known", known, IfThenElse(provisional, Vec(V("depth"), V("known")), L(None)))),
+        IndexedMap(A("sample", "context"), "role", "depth", bind(("known", known), ("kinds", names), test)),
         "test", Not(Eq(V("test"), L(None))))
 
 
@@ -1886,8 +1903,11 @@ def recall():
     context = at(A("request", "contexts"), V("case_index"))
     missing = {"type": "Difference", "a": learned("roles"), "b": roles(context)}
     value = at(context, at(V("test"), 0))
-    novel = FilterList(learned("provisional"), "test",
-                       And(Not(Eq(value, L(None))), Not(In(value, at(V("test"), 1)))))
+    unseen = Not(In(value, at(V("test"), 1)))
+    kind = at(V("test"), 2)
+    novel = FilterList(learned("provisional"), "test", And(unseen,
+                       IfThenElse(Eq(kind, L(None)), Not(Eq(value, L(None))),
+                                  Not(And(at(V("test"), 3), Eq(kind, role_kind(value)))))))
     disputed = MapSet(V("novel"), "test", at(V("test"), 0))
     generalise = Let("novel", novel, IfThenElse(Gt(Count(V("novel")), L(0)),
                      record(status=L("new_context"), missing=Vec(disputed)),
@@ -2448,7 +2468,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.37.0", "depends_on": [],
+        "id": SEED, "version": "1.38.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

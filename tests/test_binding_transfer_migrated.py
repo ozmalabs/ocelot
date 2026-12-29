@@ -487,6 +487,50 @@ def test_exact_recall_requests_a_contrast_until_role_variation_survives_omitting
     teach("coast", "white")
     assert len(query()["predictions"]) == 4
 
+
+def test_shared_named_part_can_move_between_containers_of_the_same_kind(world):
+    lesson = learn.practice(world)
+    hammer = ("tool", "hammer")
+
+    def put(site, tray):
+        return learn.observe(world, lesson, row("old"), row("new"), site=site, context=[hammer, ("tray", tray)])
+
+    def check():
+        contexts = [[hammer, ("tray", "east")], [hammer, ("box", "east")], [hammer],
+                    [("tool", "saw"), ("tray", "east")]]
+        request = learn.request(world, lesson, [row("old")] * len(contexts), contexts=contexts)
+        return world.s.node(request)["attrs"]["answers"]
+
+    put("first", "west")
+    put("second", "west")
+    assert check()[0]["status"] == "uncertain_scope"
+    other = put("third", "north")
+    answer, box, missing, changed = check()
+    assert answer == prediction("new")
+    assert box["status"] == missing["status"] == "new_context"
+    assert changed["status"] == "uncertain_scope"
+    assert learn.withdraw(world, lesson, other)
+    assert check()[0]["status"] == "uncertain_scope"
+
+
+@pytest.mark.parametrize("inner", [("tool", "hammer"), "id"])
+def test_arbitrary_role_variation_still_needs_confirmation(world, inner):
+    lesson = learn.practice(world)
+    for site in ["A", "B"]:
+        learn.observe(world, lesson, row(1), row(2), site=site, context=[inner, "x" + site])
+    request = learn.request(world, lesson, [row(1)], contexts=[[inner, "xC"]])
+    assert world.s.node(request)["attrs"]["answers"][0]["status"] == "new_context"
+
+
+def test_named_context_requires_an_identity_and_cannot_replace_a_symbol(world):
+    lesson = learn.practice(world)
+    for invalid in [("tray", ""), ("tray",), (1, "west"), ["tray", "west"]]:
+        with pytest.raises(ValueError, match="role names"):
+            learn.observe(world, lesson, row(0), row(1), context=[invalid])
+    with pytest.raises(ValueError, match="role names"):
+        learn.request(world, lesson, [row(0)], reserved=[[("tray", "west")]])
+
+
 def test_an_independent_source_can_disprove_a_replicated_context_constraint(world):
     lesson = learn.practice(world)
 

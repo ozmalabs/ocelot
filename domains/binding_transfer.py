@@ -32,11 +32,17 @@ def practice(world, label="", *, unit=None, linked=False):
     return _add(world, world.agent, "practises_binding", "BindingPractice", label=label, unit=unit, linked=linked)
 
 
-def _context(names):
+def _context(names, *, named=True):
+    """Order roles from inside out. A named role pairs its kind and identity."""
     if isinstance(names, str):
         raise ValueError("expected a sequence of role names")
     roles = tuple(names)
-    if any(not isinstance(name, str) or not name for name in roles):
+    for name in roles:
+        if isinstance(name, str) and name:
+            continue
+        if (named and isinstance(name, tuple) and len(name) == 2
+                and all(isinstance(value, str) and value for value in name)):
+            continue
         raise ValueError("expected nonempty role names")
     return roles
 
@@ -67,7 +73,7 @@ def observe(world, lesson, before, after, *, site="", context=(), source="", gro
     return _add(world, lesson, "binding_example", "BindingExample",
                 before=before, after=after, site=site, source=source, context=_context(context),
                 groups=_groups(groups, before), result_groups=_groups(result_groups, after),
-                reserved=frozenset(_context(reserved)), follow=_change(follow), follow_site=follow_site)
+                reserved=frozenset(_context(reserved, named=False)), follow=_change(follow), follow_site=follow_site)
 
 
 def withdraw(world, lesson, example):
@@ -103,7 +109,7 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
     indexes = []
     if reserved is not None:
         for names, _ in zip(reserved, rows, strict=True):
-            indexes.append(catalog.setdefault(frozenset(_context(names)), len(catalog)))
+            indexes.append(catalog.setdefault(frozenset(_context(names, named=False)), len(catalog)))
     introductions = list(introduced)
     if answer_to is not None or choice is not None:
         if (answer_to is None or choice not in ("carry", "fixed", "use", "keep") or introductions
