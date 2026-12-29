@@ -1,0 +1,92 @@
+{
+  "calibration": false,
+  "probes": [
+    {
+      "additional_sha256": "fd21c2d008db055e984b042c7311a2f27b6e35f05b389e2cc5946d3a7daccdde",
+      "id": "dcf0a0137b62d5a2d7bfea842d60cc529ebfba2e",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_ignore_truthiness": true,
+          "test_additional.py::test_refresh_null_key_before_eviction": false
+        },
+        "parent": {
+          "test_additional.py::test_ignore_truthiness": false,
+          "test_additional.py::test_refresh_null_key_before_eviction": false
+        },
+        "reference": {
+          "test_additional.py::test_ignore_truthiness": true,
+          "test_additional.py::test_refresh_null_key_before_eviction": true
+        }
+      },
+      "patch_sha256": "d5927e36d652bf04f42724d202be86041db6ce6de6fd7575149b992f54bce3bf"
+    },
+    {
+      "additional_sha256": "998c0c7fcf85eeee27323062bb2bef0303b10b8df8095ce9bc17e332b003ce14",
+      "id": "e83efcdf7df0a57db52c650f4bdf4fd9ae084f87",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_distinct_options_cannot_share_an_entry": true,
+          "test_additional.py::test_equivalent_operations_can_share_an_entry": false,
+          "test_additional.py::test_field_and_operation_still_matter": true
+        },
+        "parent": {
+          "test_additional.py::test_distinct_options_cannot_share_an_entry": false,
+          "test_additional.py::test_equivalent_operations_can_share_an_entry": true,
+          "test_additional.py::test_field_and_operation_still_matter": true
+        },
+        "reference": {
+          "test_additional.py::test_distinct_options_cannot_share_an_entry": true,
+          "test_additional.py::test_equivalent_operations_can_share_an_entry": true,
+          "test_additional.py::test_field_and_operation_still_matter": true
+        }
+      },
+      "patch_sha256": "b8bb0e12c2849b8d4ea6728e9ea73f630584fbb90bf6045011f0ba852a76ad1e"
+    },
+    {
+      "additional_sha256": "7add972a24bbc2079eb53b73590bca9eebbe9670addcbda4c7c7f74c59c2c1d8",
+      "id": "13065174b69ff9b412795b1bc043d0acedfdf6d6",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_capacity_matches_class_description": false,
+          "test_additional.py::test_deep_input": false,
+          "test_additional.py::test_duplicates_and_separate_runs": true
+        },
+        "parent": {
+          "test_additional.py::test_capacity_matches_class_description": false,
+          "test_additional.py::test_deep_input": false,
+          "test_additional.py::test_duplicates_and_separate_runs": false
+        },
+        "reference": {
+          "test_additional.py::test_capacity_matches_class_description": false,
+          "test_additional.py::test_deep_input": true,
+          "test_additional.py::test_duplicates_and_separate_runs": true
+        }
+      },
+      "patch_sha256": "4a4205258bb7dde7de65064b6f6253096628b55e09e25fa5d49f90a710b56027"
+    },
+    {
+      "additional_sha256": "d6ab3cd93964c554e6d484f766cf678c39d563f0ea783671f583badc5bc52023",
+      "id": "781fb6ca72ee9e26389d3c162854bbf1c570b15d",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_replace_an_entry_with_a_falsy_old_value": false,
+          "test_additional.py::test_value_that_is_also_a_key": false,
+          "test_additional.py::test_value_without_hash": false
+        },
+        "parent": {
+          "test_additional.py::test_replace_an_entry_with_a_falsy_old_value": false,
+          "test_additional.py::test_value_that_is_also_a_key": false,
+          "test_additional.py::test_value_without_hash": false
+        },
+        "reference": {
+          "test_additional.py::test_replace_an_entry_with_a_falsy_old_value": false,
+          "test_additional.py::test_value_that_is_also_a_key": true,
+          "test_additional.py::test_value_without_hash": true
+        }
+      },
+      "patch_sha256": "b19bf0d04bdc2de941c32b575d40dbd63ffd2323a99e10065a34b00fa989b803"
+    }
+  ],
+  "schema": "ocelot.behaviour.challenge.v1",
+  "submissions_sha256": "b290fe53ab754c865b060622319259d319942c26c3e9043a84817b1d1379cb68"
+}

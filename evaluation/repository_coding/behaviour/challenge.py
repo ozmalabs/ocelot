@@ -13,6 +13,7 @@ from ..transfer import grade as patches
 from ..transfer.sibling_history import observe, results
 from . import cases, grade, large, submit
 from .cross_probes import EXTRA
+from .library_probes import PROBES as LIBRARY
 
 PROBES = {
     "b3c9b00aaab32ed74e5be79bf5960772d3e63467": """
@@ -230,7 +231,7 @@ def check(case, files, probe):
 def compare(libraries, selection, revised, calibration, *, development=False):
     rows, key = submit.selection(selection, calibration)
     require(not development or key == submit.CROSS, "additional controls require the cross-package selection")
-    probes = {**PROBES, **EXTRA} if development else PROBES
+    probes = LIBRARY if key == submit.GENERAL else {**PROBES, **EXTRA} if development else PROBES
     entries, metadata = grade.verify(revised, rows["cases"], "revised", key)
     items = []
     for row, entry in zip(rows["cases"], entries, strict=True):
@@ -253,7 +254,7 @@ def compare(libraries, selection, revised, calibration, *, development=False):
                           patch_sha256=sha(record["answer"]["patch"].encode()) if edit else None))
         if development:
             items[-1]["status"] = record["answer"]["status"]
-    counts = {submit.CROSS: 4, submit.LARGE: 2, submit.SELECTION: 3, submit.CALIBRATION: 2}
+    counts = {submit.CROSS: 4, submit.LARGE: 2, submit.SELECTION: 3, submit.CALIBRATION: 2, submit.GENERAL: 4}
     require(len(items) == (10 if development else counts[key]), "wrong challenge set")
     schema = "ocelot.behaviour.challenge.development.v1" if development else "ocelot.behaviour.challenge.v1"
     return dict(schema=schema, calibration=calibration,

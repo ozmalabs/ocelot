@@ -1,0 +1,187 @@
+{
+  "calibration": false,
+  "probes": [
+    {
+      "additional_sha256": "0c55e3a1a562b5cb91513ab5a63ad7429aba6fe87b00a79edc63cb87ea6e5639",
+      "id": "39e7c833e9c8711a49d6d710f7e3ee5cf2effbbe",
+      "observations": {
+        "parent": {
+          "test_additional.py::test_mixed_case_and_repeated_prefix": false,
+          "test_additional.py::test_unrelated_scheme_still_rejected": true
+        },
+        "reference": {
+          "test_additional.py::test_mixed_case_and_repeated_prefix": true,
+          "test_additional.py::test_unrelated_scheme_still_rejected": true
+        }
+      },
+      "patch_sha256": null,
+      "status": "needs_clarification"
+    },
+    {
+      "additional_sha256": "a407cd9310b39ae37ddaadbeb31c9b886c4cff3abd746617d4bacd2524d0730e",
+      "id": "5cfb44f7afa9b46a863e501f817e12a572eca94b",
+      "observations": {
+        "parent": {
+          "test_additional.py::test_reject_directed_multigraph": false,
+          "test_additional.py::test_retain_disconnected_cliques": true
+        },
+        "reference": {
+          "test_additional.py::test_reject_directed_multigraph": true,
+          "test_additional.py::test_retain_disconnected_cliques": true
+        }
+      },
+      "patch_sha256": null,
+      "status": "needs_clarification"
+    },
+    {
+      "additional_sha256": "5371e6d4d42e2b9e34c5235011a192a2affddf09098a508c8d82dd5c93b8282a",
+      "id": "b3c9b00aaab32ed74e5be79bf5960772d3e63467",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_first_edge_present_in_own_view": true,
+          "test_additional.py::test_nonnumeric_endpoints": true
+        },
+        "parent": {
+          "test_additional.py::test_first_edge_present_in_own_view": true,
+          "test_additional.py::test_nonnumeric_endpoints": true
+        },
+        "reference": {
+          "test_additional.py::test_first_edge_present_in_own_view": true,
+          "test_additional.py::test_nonnumeric_endpoints": true
+        }
+      },
+      "patch_sha256": "c4bce8e631685845f57f0942aa3ce044f03c93ddbccab8474ae05d92e7a43db6",
+      "status": "proposed"
+    },
+    {
+      "additional_sha256": "bc67acf19bbf750a8d2d04a9dc06016553bb81312790ff5b630f78913ea72fc9",
+      "id": "c70ef2a552438ab2b6af2749cb42f4897f459fe9",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_callable_sees_edge_on_search_and_confirmation": true,
+          "test_additional.py::test_parallel_loops": true
+        },
+        "parent": {
+          "test_additional.py::test_callable_sees_edge_on_search_and_confirmation": false,
+          "test_additional.py::test_parallel_loops": false
+        },
+        "reference": {
+          "test_additional.py::test_callable_sees_edge_on_search_and_confirmation": true,
+          "test_additional.py::test_parallel_loops": true
+        }
+      },
+      "patch_sha256": "84369eecd08ffbce7cfc4eb3038b0c6c7e0f29743c689dd59cbc80f0b360f928",
+      "status": "proposed"
+    },
+    {
+      "additional_sha256": "49a36fffe31a9a9c174d920d0afdc4beb7cce782cf89e50145e9a7224cdca900",
+      "id": "d475ffe7b24633934b5e566974fe7e72a9400cf4",
+      "observations": {
+        "parent": {
+          "test_additional.py::test_positions_are_valid_but_name_different_nodes": false,
+          "test_additional.py::test_weighted_pairs_with_nonconsecutive_labels": false
+        },
+        "reference": {
+          "test_additional.py::test_positions_are_valid_but_name_different_nodes": true,
+          "test_additional.py::test_weighted_pairs_with_nonconsecutive_labels": false
+        }
+      },
+      "patch_sha256": null,
+      "status": "needs_clarification"
+    },
+    {
+      "additional_sha256": "3c31086c1fb5250dc102d92fce9e97fef96bae58b3d05584808f21f2837daf3c",
+      "id": "65374df0c31cdc45acc4435741779298201306a2",
+      "observations": {
+        "parent": {
+          "test_additional.py::test_observe_label_update_after_creation": true,
+          "test_additional.py::test_pad_but_never_invent_choices": false,
+          "test_additional.py::test_read_secondary_only_on_demand": false,
+          "test_additional.py::test_value_callback_only_for_choices": false
+        },
+        "reference": {
+          "test_additional.py::test_observe_label_update_after_creation": false,
+          "test_additional.py::test_pad_but_never_invent_choices": true,
+          "test_additional.py::test_read_secondary_only_on_demand": false,
+          "test_additional.py::test_value_callback_only_for_choices": true
+        }
+      },
+      "patch_sha256": null,
+      "status": "needs_clarification"
+    },
+    {
+      "additional_sha256": "87e5a4df72930d53d95f8a5dd6e20a0b4e88429afc306f65a1ccc34391a474ed",
+      "id": "b15b5168d5648e4e33b62b7a316b0d7886f60dcf",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_empty_valid_missing_and_repeated": false,
+          "test_additional.py::test_missing_vertex_in_undirected_multigraph": false
+        },
+        "parent": {
+          "test_additional.py::test_empty_valid_missing_and_repeated": false,
+          "test_additional.py::test_missing_vertex_in_undirected_multigraph": false
+        },
+        "reference": {
+          "test_additional.py::test_empty_valid_missing_and_repeated": true,
+          "test_additional.py::test_missing_vertex_in_undirected_multigraph": true
+        }
+      },
+      "patch_sha256": "087c5346c5b2db8484d1efbd636705bd759c1f056415510eb9b6dc4c1f16dd7c",
+      "status": "proposed"
+    },
+    {
+      "additional_sha256": "4a9d84d8f1fcebf3f419d2b5d19db0a60f3bf233f9d2967128926aa9c53b7fbc",
+      "id": "dde1c9e22bf3ea872c882b417418099435d14be8",
+      "observations": {
+        "parent": {
+          "test_additional.py::test_a_vertex_is_its_own_lowest_ancestor": false,
+          "test_additional.py::test_each_pair_has_a_shared_ancestor_when_possible": false
+        },
+        "reference": {
+          "test_additional.py::test_a_vertex_is_its_own_lowest_ancestor": false,
+          "test_additional.py::test_each_pair_has_a_shared_ancestor_when_possible": true
+        }
+      },
+      "patch_sha256": null,
+      "status": "needs_clarification"
+    },
+    {
+      "additional_sha256": "e557a55fa5104f28f060e2050d58fed08d6d792e5de4736db1b5cb01fc35ad2d",
+      "id": "139259c6c5479b35ddde9318203ae715b25a3192",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_extra_node_color": true,
+          "test_additional.py::test_two_edge_kinds_one_node_kind": true
+        },
+        "parent": {
+          "test_additional.py::test_extra_node_color": false,
+          "test_additional.py::test_two_edge_kinds_one_node_kind": true
+        },
+        "reference": {
+          "test_additional.py::test_extra_node_color": true,
+          "test_additional.py::test_two_edge_kinds_one_node_kind": true
+        }
+      },
+      "patch_sha256": "fcc6f483a6a1cef89d269e4005b570f2f7463aa28f3315ee17978b4b2b4c3be1",
+      "status": "proposed"
+    },
+    {
+      "additional_sha256": "3d9b277ab6c7e237c9934c05513bef21a071cb5580a90c11af8a64db7b5feebd",
+      "id": "fbd96ecfb58b39d0265c6011504a00f1534eb727",
+      "observations": {
+        "parent": {
+          "test_additional.py::test_present_in_first_graph_only": false,
+          "test_additional.py::test_root_present_in_second_graph_only": true
+        },
+        "reference": {
+          "test_additional.py::test_present_in_first_graph_only": true,
+          "test_additional.py::test_root_present_in_second_graph_only": true
+        }
+      },
+      "patch_sha256": null,
+      "status": "needs_clarification"
+    }
+  ],
+  "schema": "ocelot.behaviour.challenge.development.v1",
+  "submissions_sha256": "cd371e34a2f2f3359651a817aea65e751df6cb6cc15977906902524ca12ee27a"
+}
