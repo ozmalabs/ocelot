@@ -206,3 +206,32 @@ of the same form with the same integer on the right. Check all
 other bytes including unrelated assertions. Report agreement on
 these isolated changes separately from a complete historical
 file. No new tickets or unseen tasks enter this replay.
+
+### First result with the same saved agent
+
+At `d3a40f45` the [four files](../evaluation/reports/ocelot_native_20261229/comparison-transfer.json)
+came to the same result in two checkouts. No changes to the graph
+were needed to use both lessons in the same agent.
+
+| Revision | Taught in place | Answer to second lesson | Further exact predictions | Whole file exact |
+| --- | ---: | --- | ---: | --- |
+| SDK `07c23e71` | 1 | None | 0 | Yes |
+| Ozagia `1b73a5da` | 1 | Keep | 0 | No |
+| Ozagia `3b4fd4ee` | 1 | Use | 2 | No |
+| Ozagia `f76fc1ae` | 1 | Use | 2 | No |
+
+The four initial assertions cost 16 labelled examples, including
+the desired values. The instructor answered three questions about
+another change. Two authorised a specific second edit. Four
+other predictions were exact. The isolated assertions matched in
+all four files. Literal substitution also matched three but
+changed too much in `1b73a5da`. The teacher's negative answer
+mattered. The six taught or approved changes are excluded from
+the prediction count. There was no autonomous decision that the
+tests needed updating.
+
+Use the prepared inputs above and a fresh output file.
+
+```bash
+python -m evaluation.repository_coding.comparison_transfer "$out/private" "$out/transfer.json"
+```
