@@ -2342,3 +2342,71 @@ def test_recheck_uses_the_original_file_and_obeys_the_suppliers_exceptions(world
     after = world.preview_working_files(files, instruction=words)
     assert not any(q["suggestions"] for q in after["questions"])
     assert not after["patch"]
+
+
+def teach_keyword(agent):
+    lesson = None
+    for name, args, option, default in [("sample", "data", "quality", "None"),
+                                       ("count", "catalog, label, size", "trim", "False")]:
+        src = f"def {name}({args}): pass\n"
+        changed = src.replace("):", f", *, {option}={default}):")
+        taught = agent.preview_working_edits("app.py", changed, parent=src, lesson_id=lesson,
+                                             unit="function_definition.parameters/default_parameter",
+                                             instruction=f"give {name} keyword {option} default {default}")
+        lesson, = taught["lesson_ids"]
+    assert taught["pattern"] == "supported"
+    return lesson
+
+
+def test_a_word_can_identify_the_owner_of_a_grammar_field(world, tmp_path):
+    teach_keyword(world)
+    first = "def before(x, y) -> tuple:\n    return x, y\n"
+    second = first.replace("before", "after")
+    words = "give after keyword order default None"
+    answer = world.preview_working_edits("pair.py", first + second, instruction=words)
+    assert answer["changed_sites"] == [dict(line=3, column=10)]
+    assert answer["word_roles"][0] == dict(index=1, inputs=[], outputs=[], subject="function_definition")
+    new = apply(tmp_path, answer, first + second)
+    assert new == first + second.replace("x, y)", "x, y, *, order=None)")
+    for control in (new, second.replace("x, y)", "x, *, y)"), first):
+        held = world.preview_working_edits("pair.py", control, instruction=words)
+        assert not held["patch"]
+    wrong = world.preview_working_edits("pair.py", first + second, instruction=words, target_sites=["1"])
+    assert not wrong["patch"]
+
+
+def test_identifying_the_containing_function_can_also_select_a_call(world, tmp_path):
+    lesson = None
+    for name, args, new in [("start", "x", "warm"), ("reset", "y", "cold")]:
+        src = f"def {name}():\n    make({args})\n"
+        taught = world.preview_working_edits("events.py", src.replace("make", new), parent=src, unit="call/*",
+                                             instruction=f"inside {name} use {new}", lesson_id=lesson)
+        lesson, = taught["lesson_ids"]
+    code = "def down():\n    make(order)\n\ndef up():\n    make(order)\n"
+    result = world.preview_working_edits("events.py", code, instruction="inside up use deliver")
+    assert result["changed"] == [5] and apply(tmp_path, result, code) == code.replace("up():\n    make",
+                                                                                      "up():\n    deliver")
+    doubled = code + "    make(note)\n"
+    more = world.preview_working_edits("events.py", doubled, instruction="inside up use deliver")
+    assert not more["patch"] and more["questions"]
+
+
+def test_a_supplier_can_use_only_the_header_field_when_the_implementation_varies(world, tmp_path):
+    teach_forward(world)
+    supplier = teach_keyword(world)
+    code = ("def batch(one, two) -> tuple:\n    record = (one, two)\n"
+            "    result = service.process(record)\n    return result\n")
+    request = "forward trace to service.process"
+    first = world.preview_working_edits("service.py", code, instruction=request)
+    question, = first["questions"]
+    option, = question["suggestions"]
+    assert option == dict(lesson=supplier, words=["give", "batch", "keyword", "trace", "default", None])
+    given = " ".join(w or "False" for w in option["words"])
+    definition = world.preview_working_edits("service.py", code, instruction=given)
+    middle = apply(tmp_path, definition, code)
+    answer = world.preview_working_edits("service.py", middle, instruction=request)
+    assert apply(tmp_path, answer, middle) == code.replace(
+        "batch(one, two)", "batch(one, two, *, trace=False)").replace("process(record)", "process(record, trace=trace)")
+    existing = code.replace("one, two)", "one, *, two)", 1)
+    blocked = world.preview_working_edits("service.py", existing, instruction=request)
+    assert not blocked["questions"][0]["suggestions"]

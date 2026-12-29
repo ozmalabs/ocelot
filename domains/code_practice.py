@@ -416,12 +416,13 @@ def _observe_declarations(world, request, advice, sources, paths, current, input
             except ValueError:
                 # A lesson may use a different grammar.
                 rows = ()
-            locations[key] = {(r.line, r.column): r for r in rows}
-        row = locations[key].get(current[i].origin)
-        if row is None:
-            return None
-        return dict(unit=unit, fields=row.fields, context=row.context, groups=row.groups,
-                    subject=row.subject, reserved=row.reserved)
+            view = locations[key] = {}
+            for row in rows:
+                if row.origin is not None:
+                    view.setdefault(row.origin, []).append(dict(
+                        unit=unit, fields=row.fields, context=row.context, groups=row.groups,
+                        subject=row.subject, reserved=row.reserved))
+        return locations[key].get(current[i].origin, [])
 
     readings = [[read(item["index"], option["unit"]) for option in item["options"]] for item in advice]
     world.s.set_attr(request, "observations", readings)

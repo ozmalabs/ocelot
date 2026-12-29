@@ -352,7 +352,7 @@ def induce(*, leading=False, linked=False, joined=False, instructed=False):
 
     if instructed:
         details = dict(method=L("instruction"), length=V("length"), scope=V("scope"),
-                       local_words=V("local_words"), span=V("span"), effect=V("effect"),
+                       local_words=V("local_words"), span=V("span"), effect=V("effect"), enclosing=V("enclosing"),
                        groups=V("groups"), result_groups=V("result_groups"))
     elif linked:
         details = dict(method=L("linked"), first=V("first_site"), next=V("next_site"), agreements=link_agreements())
@@ -2697,24 +2697,34 @@ def missing_binding(reserved, output):
         resolved, record(value=Pick(V("absent")), subject=subject), L(None)))
 
 
-def introduced_binding():
-    # Learn which word names the enclosing record and which newly
-    # available value appeared in it. Both positions must be unique.
+def word_for(value):
+    indexes = IndexedMap(A("ex", "instruction"), "word", "pos",
+                         IfThenElse(Eq(at(V("word"), 1), value), V("pos"), L(None)))
+    found = FilterList(indexes, "pos", Not(Eq(V("pos"), L(None))))
+    return Let("positions", found, IfThenElse(Eq(Count(V("positions")), L(1)), at(V("positions"), 0), L(None)))
+
+
+def enclosing_word():
+    # A word may name the enclosing record without ever appearing in
+    # the field being edited. Require that correspondence to vary too.
     subject = A("ex", "subject")
+    entry = record(kind=at(subject, 0), index=word_for(at(subject, 1)))
+    valid = And(Not(Eq(subject, L(None))), Eq(subject, A("ex", "result_subject")))
+    seen = MapSet(EXAMPLES, "ex", IfThenElse(valid, entry, L(None)))
+    shared = And(Gt(Count(MapSet(EXAMPLES, "ex", subject)), L(1)), Eq(Count(V("seen")), L(1)),
+                 Not(Eq(get(Pick(V("seen")), "index"), L(None))))
+    return Let("seen", seen, IfThenElse(shared, Pick(V("seen")), L(None)))
+
+
+def introduced_binding():
+    # Each lesson must agree on the word that becomes available.
     before, after = A("ex", "reserved"), A("ex", "result_reserved")
     extra = {"type": "Difference", "a": after, "b": before}
-
-    def position(value):
-        indexes = IndexedMap(A("ex", "instruction"), "word", "pos",
-                             IfThenElse(Eq(at(V("word"), 1), value), V("pos"), L(None)))
-        found = FilterList(indexes, "pos", Not(Eq(V("pos"), L(None))))
-        return Let("positions", found, IfThenElse(Eq(Count(V("positions")), L(1)), at(V("positions"), 0), L(None)))
-
-    stable = And(Not(Eq(subject, L(None))), Eq(subject, A("ex", "result_subject")),
-                 Not(Eq(after, L(None))), Covers(before, after), Eq(Count(extra), L(1)))
-    effect = record(kind=at(subject, 0), subject=position(at(subject, 1)), result=position(Pick(extra)))
-    observations = MapSet(EXAMPLES, "ex", IfThenElse(stable, effect, L(None)))
-    return Let("effects", observations, IfThenElse(Eq(Count(V("effects")), L(1)), Pick(V("effects")), L(None)))
+    stable = And(Not(Eq(after, L(None))), Covers(before, after), Eq(Count(extra), L(1)))
+    slots = MapSet(EXAMPLES, "ex", IfThenElse(stable, word_for(Pick(extra)), L(None)))
+    effect = record(kind=get(V("enclosing"), "kind"), subject=get(V("enclosing"), "index"), result=Pick(V("slots")))
+    valid = And(Not(Eq(V("enclosing"), L(None))), Eq(Count(V("slots")), L(1)), Not(In(L(None), V("slots"))))
+    return Let("slots", slots, IfThenElse(valid, effect, L(None)))
 
 
 def named_prefix():
@@ -2796,7 +2806,8 @@ def instruction_relation():
 
     fit = bind(("scope", shared_containers()), ("length", Pick(V("lengths"))),
                ("masks", masks), ("local_words", IfThenElse(Eq(Count(V("masks")), L(1)), Pick(V("masks")), L(None))),
-               ("effect", introduced_binding()), ("training", MapList(EXAMPLES, "ex", demonstrated_instruction())),
+               ("enclosing", enclosing_word()), ("effect", introduced_binding()),
+               ("training", MapList(EXAMPLES, "ex", demonstrated_instruction())),
                ("groups", shared("groups")), ("result_groups", shared("result_groups")), induce(instructed=True))
 
     def failed(reason):
@@ -2827,7 +2838,11 @@ def instruction_roles():
     def present(seq):
         return FilterList(seq, "pos", Not(Eq(V("pos"), L(None))))
 
-    role = record(index=index, inputs=present(inputs), outputs=present(outputs))
+    scope = learned("enclosing")
+    plain = record(index=index, inputs=V("inputs"), outputs=V("outputs"))
+    named = record(index=index, inputs=V("inputs"), outputs=V("outputs"), subject=get(scope, "kind"))
+    from_scope = And(Eq(index, get(scope, "index")), Eq(Count(V("inputs")), L(0)))
+    role = bind(("inputs", present(inputs)), ("outputs", present(outputs)), IfThenElse(from_scope, named, plain))
     return present(IndexedMap(Slice(learned("before"), L(0), width), "word", "i",
                               IfThenElse(constant(V("word")), L(None), role)))
 
@@ -2847,9 +2862,16 @@ def instructed_result(fields):
     # case. At least one changing value must serve as a fresh key.
     span, extra = learned("span"), V("extra")
     variable = Gt(Count(at(learned("routes"), V("i"))), L(0))
-    key = And(variable, In(at(V("cell"), 0), get(span, "unique")))
-    fresh = IndexedMap(extra, "cell", "i",
-                       IfThenElse(key, Not(In(V("cell"), fields)), L(None)))
+    # A named, one-field marker that occurs only once in every
+    # demonstrated result is evidence against appending it twice.
+    # Anonymous punctuation alone cannot establish a new entry.
+    standalone = Exists(learned("result_groups"), "part", And(
+        Eq(at(V("part"), 0), V("i")), Eq(at(V("part"), 1), Plus(V("i"), L(1)))))
+    distinct = In(at(V("cell"), 0), get(span, "unique"))
+    key = And(variable, distinct)
+    fresh = IndexedMap(extra, "cell", "i", choose(
+        (key, Not(In(V("cell"), fields))),
+        (And(distinct, standalone, In(V("cell"), fields)), L(False)), default=L(None)))
     supported = And(In(L(True), V("fresh")), Not(In(L(False), V("fresh"))))
     inserted = concat(concat(Slice(fields, L(0), V("stop")), extra), Slice(fields, V("stop"), L(None)))
     growth = bind(("fresh", fresh), ("stop", insertion_point(fields, span)),
@@ -2866,7 +2888,8 @@ def instruction_replay():
     test = bind(("combined", concat(words, opening(before, learned("span")))),
                 ("output", instructed_result(before)),
                 And(fits_insertion(before), Not(Eq(V("output"), L(None))), same_fields(V("output"), A("ex", "after"))))
-    unused = And(Eq(Count(get(V("role"), "inputs")), L(0)), Eq(Count(get(V("role"), "outputs")), L(0)))
+    unused = And(Eq(Count(get(V("role"), "inputs")), L(0)), Eq(Count(get(V("role"), "outputs")), L(0)),
+                 Eq(get(V("role"), "subject"), L(None)))
     # Do not drop an arbitrary observed variable. It must be named in
     # the request or copied into the result, possibly to another role.
     width = learned("length")
@@ -2895,9 +2918,11 @@ def understands(words):
                Not(Exists(learned("aliases"), "group", different)))
 
 
-def instruction_fits(groups):
-    fields = V("combined")
-    return And(recognized(fields), Covers(values(learned("before")), values(fields)),
+def instruction_fits(groups, subject):
+    fields, enclosing = V("combined"), learned("enclosing")
+    expected = Vec(get(enclosing, "kind"), payload(fields, get(enclosing, "index")))
+    addressed = Or(Eq(enclosing, L(None)), Eq(subject, expected))
+    return And(addressed, recognized(fields), Covers(values(learned("before")), values(fields)),
                Covers(learned("groups"), containers(groups)), Eq(Count(disagreements(values(fields))), L(0)),
                fits_insertion(V("case")))
 
@@ -2905,7 +2930,8 @@ def instruction_fits(groups):
 def instruction_prediction():
     outside = record(status=L("outside_pattern"))
     span, case = learned("span"), V("case")
-    aligned = instruction_fits(at(A("request", "groups"), V("case_index")))
+    aligned = instruction_fits(at(A("request", "groups"), V("case_index")),
+                               at(A("request", "subjects"), V("case_index")))
     point = insertion_point(case, span)
     detail = IfThenElse(Eq(span, L(None)), L(None),
                         record(start=point, end=Plus(point, Count(learned("after")))))
@@ -2925,7 +2951,8 @@ def instruction_sites():
     answers = V("candidates")
     candidate = Eq(get(V("a"), "status"), L("prediction"))
     repeated = Gt(Count(FilterList(answers, "a", candidate)), L(1))
-    specific = Exists(A("request", "word_roles"), "role", Gt(Count(get(V("role"), "inputs")), L(0)))
+    specific = Or(Not(Eq(learned("enclosing"), L(None))),
+                  Exists(A("request", "word_roles"), "role", Gt(Count(get(V("role"), "inputs")), L(0))))
     narrow = And(Eq(get(A("request", "document"), "targets"), L(None)), Or(repeated, Not(specific)))
     locations = MapList(answers, "a", IfThenElse(candidate, record(status=L("select_site")), V("a")))
     return IfThenElse(narrow, locations, answers)
@@ -2959,7 +2986,7 @@ def suggested_words():
 
     match = And(Not(Eq(effect, L(None))), Not(Eq(place, L(None))),
                 Eq(get(effect, "kind"), at(place, 0)), Not(Eq(subject, name)),
-                Let("roles", instruction_roles(), And(role(subject, "inputs"), role(name, "outputs"))))
+                Let("roles", instruction_roles(), role(name, "outputs")))
     word = choose((constant(V("word")), at(V("word"), 1)),
                   (Eq(V("i"), subject), at(place, 1)),
                   (Eq(V("i"), name), get(V("need"), "value")), default=L(None))
@@ -3002,7 +3029,7 @@ def applicable_instruction():
                 In(V("pattern"), N("practice", "has_binding_pattern")), verified_instruction(),
                 Eq(suggested_words(), option), Eq(A("pattern", "unit"), get(view, "unit")),
                 Eq(get(V("need"), "subject"), get(view, "subject")), Covers(learned("scope"), containers(context)))
-    compatible = And(instruction_fits(get(view, "groups")), permitted,
+    compatible = And(instruction_fits(get(view, "groups"), get(view, "subject")), permitted,
                      Let("output", instructed_result(V("case")), And(
                          Not(Eq(V("output"), L(None))), Not(same_fields(V("case"), V("output"))),
                          instructed_bindings(get(view, "reserved"), V("output"), V("words"), instruction_roles()))))
@@ -3014,8 +3041,9 @@ def applicable_instruction():
 
 
 def check_prerequisites_rule():
-    view = at(at(A("request", "observations"), V("row")), V("column"))
-    decide = Let("view", view, IfThenElse(applicable_instruction(), V("option"), L(None)))
+    sites = at(at(A("request", "observations"), V("row")), V("column"))
+    fits = FilterList(sites, "view", applicable_instruction())
+    decide = IfThenElse(Eq(Count(fits), L(1)), V("option"), L(None))
     checked = IndexedMap(get(V("item"), "options"), "option", "column", decide)
     entry = Let("need", get(at(A("request", "needs"), V("row")), "missing"),
                 record(index=get(V("item"), "index"),
@@ -3347,7 +3375,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.49.0", "depends_on": [],
+        "id": SEED, "version": "1.50.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

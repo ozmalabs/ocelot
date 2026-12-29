@@ -900,6 +900,8 @@ def main(argv=None):
                 print("Output fields are numbered within the insertion.", file=sys.stderr)
             for role in result.get("word_roles", []):
                 details = []
+                if subject := role.get("subject"):
+                    details.append(f"names the enclosing {subject}")
                 for key, description in (("inputs", "matches input"), ("outputs", "supplies output")):
                     if positions := role[key]:
                         fields = "fields" if len(positions) > 1 else "field"

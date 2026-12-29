@@ -2622,3 +2622,28 @@ def test_an_enclosing_record_needs_both_kind_and_identity(world):
     with pytest.raises(ValueError, match="kind and name"):
         learn.observe(world, lesson, row("bowl"), row("bowl", "pear"), subject=("tray", ""),
                       instruction="pack pear for bowl")
+
+
+def test_an_enclosing_name_can_choose_between_equal_records_after_restart(world, tmp_path):
+    practice = learn.practice(world, unit="shelf", instructed=True)
+    observations = []
+    for region, color, item in [("hill", "red", "apples"), ("river", "blue", "plums")]:
+        scope = "store", region
+        observations.append(learn.observe(world, practice, row(item), row(item, color), subject=scope,
+                                           result_subject=scope, instruction=f"mark {region} in {color}"))
+    world.save(tmp_path / "stores")
+    with closing(WorldAdapter.load(tmp_path / "stores")) as agent:
+        shelves = [row("cherries")] * 3
+        words = "mark meadow in green"
+        places = [("store", "hill"), ("store", "meadow"), ("truck", "meadow")]
+        proposal = learn.request(agent, practice, shelves, instruction=words, subjects=places)
+        result = agent.s.node(proposal)["attrs"]
+        assert result["predictions"] == [dict(index=1, output=row("cherries", "green"))]
+        assert result["word_roles"][0] == dict(index=1, inputs=[], outputs=[], subject="store")
+        for subset in (None, [("truck", "meadow")], [("store", "hill")]):
+            explicit = learn.request(agent, practice, shelves[:1], instruction=words, subjects=subset,
+                                     document={"targets": [0]})
+            assert not agent.s.node(explicit)["attrs"]["predictions"]
+        agent.s.set_attr(observations[0], "result_subject", ("store", "harbour"))
+        heard = learn.interpret(agent, words)
+        assert agent.s.node(heard)["attrs"]["status"] == "unknown_instruction"
