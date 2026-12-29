@@ -105,7 +105,7 @@ def prepare(root, folder):
     print(write(folder / "selection.json", dict(tips=TIPS, cases=selected)))
 
 
-def teach(folder, prompt, target, teacher):
+def teach(folder, prompt, target, teacher, *, budget=12):
     checkpoint = folder / "study"
     with closing(WorldAdapter(seeds=())) as agent:
         try:
@@ -114,7 +114,7 @@ def teach(folder, prompt, target, teacher):
             return dict(status="unavailable", message=str(error), answers=[])
         agent.save(checkpoint)
     answers = []
-    while reply.get("question") and len(answers) < 12:
+    while reply.get("question") and len(answers) < budget:
         point = reply["question"]["inputs"]
         output = teacher(point)
         answers.append(dict(inputs=point, output=output))

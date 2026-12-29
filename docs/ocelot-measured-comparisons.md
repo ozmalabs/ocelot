@@ -83,3 +83,18 @@ flowchart LR
   run historical project sources. Compare with constructed
   examples covering the other operators in executable fixtures.
   Treat the historical sample as guided and already counted.
+
+## Before teaching the graph
+
+The [reader and grader](../evaluation/repository_coding/comparison_history.py)
+found the same 95 changes in 2,912 candidate Python file entries.
+The selection covered nine Ozagia expressions, one Ozma expression
+and one SDK expression. They came from five revisions of five
+file snapshots. The selection file hash was
+`3a7bcfce740a9228af9e76016bdd45c77de93d7a3b0f4cc0428b97b53a5a6737`.
+
+Copying the sole positive example reproduced all ten assertions
+exactly. It chose a wrong boundary for the remaining condition.
+Only that condition offers a historical opportunity to improve
+on this shortcut. No test has been run to determine whether a
+different expectation should be accepted.
