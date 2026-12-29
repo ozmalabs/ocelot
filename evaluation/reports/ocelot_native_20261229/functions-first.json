@@ -1,0 +1,978 @@
+{
+  "counts": {
+    "controls": {
+      "combined": {
+        "called": 1,
+        "gains": 0,
+        "losses": 2,
+        "passed": 4,
+        "tested": 16954,
+        "unresolved": 2
+      },
+      "empty": {
+        "called": 0,
+        "gains": 0,
+        "losses": 0,
+        "passed": 6,
+        "tested": 16310
+      }
+    },
+    "related": {
+      "combined": {
+        "called": 13,
+        "gains": 10,
+        "losses": 0,
+        "passed": 14,
+        "tested": 166962,
+        "unresolved": 16
+      },
+      "empty": {
+        "called": 0,
+        "gains": 0,
+        "losses": 0,
+        "passed": 4,
+        "tested": 210468,
+        "unresolved": 26
+      },
+      "other": {
+        "called": 0,
+        "gains": 0,
+        "losses": 0,
+        "passed": 4,
+        "tested": 216273,
+        "unresolved": 26
+      },
+      "related": {
+        "called": 30,
+        "gains": 26,
+        "losses": 0,
+        "passed": 30,
+        "tested": 56418
+      }
+    }
+  },
+  "outcomes_sha256": "c06cc3ab2754165e93e5f4b8adc3f74853b059b6f0770704c9400f3bbae4c2cc",
+  "preparation": {
+    "cap": {
+      "bytes": 38579,
+      "functions": {
+        "cap": {
+          "ready": true,
+          "status": "confirmed",
+          "tests": 276
+        }
+      }
+    },
+    "combined": {
+      "bytes": 97992,
+      "functions": {
+        "cap": {
+          "ready": true,
+          "status": "confirmed",
+          "tests": 334
+        },
+        "cube": {
+          "ready": false,
+          "status": "unresolved",
+          "tests": 14914
+        },
+        "depth": {
+          "ready": true,
+          "status": "confirmed",
+          "tests": 1937
+        },
+        "magnitude": {
+          "ready": false,
+          "status": "unresolved",
+          "tests": 12643
+        },
+        "offset": {
+          "ready": true,
+          "status": "confirmed",
+          "tests": 3351
+        },
+        "pairs": {
+          "ready": false,
+          "status": "unresolved",
+          "tests": 12501
+        }
+      }
+    },
+    "cube": {
+      "bytes": 40578,
+      "functions": {
+        "cube": {
+          "ready": true,
+          "status": "confirmed",
+          "tests": 10345
+        }
+      }
+    },
+    "depth": {
+      "bytes": 40324,
+      "functions": {
+        "depth": {
+          "ready": true,
+          "status": "confirmed",
+          "tests": 1937
+        }
+      }
+    },
+    "magnitude": {
+      "bytes": 40669,
+      "functions": {
+        "magnitude": {
+          "ready": true,
+          "status": "confirmed",
+          "tests": 10208
+        }
+      }
+    },
+    "none": {
+      "bytes": 1195,
+      "functions": {}
+    },
+    "offset": {
+      "bytes": 40333,
+      "functions": {
+        "offset": {
+          "ready": true,
+          "status": "confirmed",
+          "tests": 1152
+        }
+      }
+    },
+    "pairs": {
+      "bytes": 40528,
+      "functions": {
+        "pairs": {
+          "ready": true,
+          "status": "confirmed",
+          "tests": 5494
+        }
+      }
+    }
+  },
+  "results": {
+    "cap/after": {
+      "combined": [
+        "passed",
+        490,
+        [
+          "cap"
+        ]
+      ],
+      "empty": [
+        "passed",
+        3106,
+        []
+      ],
+      "other": [
+        "passed",
+        3894,
+        []
+      ],
+      "related": [
+        "passed",
+        263,
+        [
+          "cap"
+        ]
+      ]
+    },
+    "cap/delta": {
+      "combined": [
+        "passed",
+        6334,
+        [
+          "cap"
+        ]
+      ],
+      "empty": [
+        "unresolved",
+        7794,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        2946,
+        [
+          "cap"
+        ]
+      ]
+    },
+    "cap/scale": {
+      "combined": [
+        "passed",
+        1105,
+        [
+          "cap"
+        ]
+      ],
+      "empty": [
+        "passed",
+        2989,
+        []
+      ],
+      "other": [
+        "passed",
+        3930,
+        []
+      ],
+      "related": [
+        "passed",
+        483,
+        [
+          "cap"
+        ]
+      ]
+    },
+    "cap/sum": {
+      "combined": [
+        "passed",
+        3489,
+        [
+          "cap"
+        ]
+      ],
+      "empty": [
+        "unresolved",
+        5768,
+        []
+      ],
+      "other": [
+        "unresolved",
+        6643,
+        []
+      ],
+      "related": [
+        "passed",
+        1180,
+        [
+          "cap"
+        ]
+      ]
+    },
+    "cap/twice": {
+      "combined": [
+        "passed",
+        19,
+        [
+          "cap"
+        ]
+      ],
+      "empty": [
+        "passed",
+        118,
+        []
+      ],
+      "other": [
+        "passed",
+        128,
+        []
+      ],
+      "related": [
+        "passed",
+        7,
+        [
+          "cap"
+        ]
+      ]
+    },
+    "controls/add": {
+      "combined": [
+        "passed",
+        91,
+        []
+      ],
+      "empty": [
+        "passed",
+        13,
+        []
+      ]
+    },
+    "controls/area": {
+      "combined": [
+        "passed",
+        204,
+        []
+      ],
+      "empty": [
+        "passed",
+        138,
+        []
+      ]
+    },
+    "controls/charge": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "passed",
+        5787,
+        []
+      ]
+    },
+    "controls/difference": {
+      "combined": [
+        "passed",
+        169,
+        []
+      ],
+      "empty": [
+        "passed",
+        100,
+        []
+      ]
+    },
+    "controls/greater": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "passed",
+        7166,
+        []
+      ]
+    },
+    "controls/lower": {
+      "combined": [
+        "passed",
+        490,
+        [
+          "cap"
+        ]
+      ],
+      "empty": [
+        "passed",
+        3106,
+        []
+      ]
+    },
+    "cube/after": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        645,
+        [
+          "cube"
+        ]
+      ]
+    },
+    "cube/delta": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        4788,
+        [
+          "cube"
+        ]
+      ]
+    },
+    "cube/scale": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        771,
+        [
+          "cube"
+        ]
+      ]
+    },
+    "cube/sum": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        5285,
+        [
+          "cube"
+        ]
+      ]
+    },
+    "cube/twice": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        6888,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        17,
+        [
+          "cube"
+        ]
+      ]
+    },
+    "depth/after": {
+      "combined": [
+        "passed",
+        614,
+        [
+          "depth"
+        ]
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        532,
+        [
+          "depth"
+        ]
+      ]
+    },
+    "depth/delta": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        6455,
+        [
+          "depth"
+        ]
+      ]
+    },
+    "depth/scale": {
+      "combined": [
+        "passed",
+        2336,
+        [
+          "depth"
+        ]
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        1316,
+        [
+          "depth"
+        ]
+      ]
+    },
+    "depth/sum": {
+      "combined": [
+        "passed",
+        6894,
+        [
+          "depth"
+        ]
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        3318,
+        [
+          "depth"
+        ]
+      ]
+    },
+    "depth/twice": {
+      "combined": [
+        "passed",
+        41,
+        [
+          "depth"
+        ]
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        21,
+        [
+          "depth"
+        ]
+      ]
+    },
+    "magnitude/after": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        427,
+        [
+          "magnitude"
+        ]
+      ]
+    },
+    "magnitude/delta": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        3276,
+        [
+          "magnitude"
+        ]
+      ]
+    },
+    "magnitude/scale": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        7608,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        527,
+        [
+          "magnitude"
+        ]
+      ]
+    },
+    "magnitude/sum": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        2018,
+        [
+          "magnitude"
+        ]
+      ]
+    },
+    "magnitude/twice": {
+      "combined": [
+        "passed",
+        6648,
+        []
+      ],
+      "empty": [
+        "passed",
+        3745,
+        []
+      ],
+      "other": [
+        "passed",
+        4361,
+        []
+      ],
+      "related": [
+        "passed",
+        9,
+        [
+          "magnitude"
+        ]
+      ]
+    },
+    "offset/after": {
+      "combined": [
+        "passed",
+        1028,
+        [
+          "offset"
+        ]
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        761,
+        [
+          "offset"
+        ]
+      ]
+    },
+    "offset/delta": {
+      "combined": [
+        "passed",
+        7817,
+        [
+          "offset"
+        ]
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        4410,
+        [
+          "offset"
+        ]
+      ]
+    },
+    "offset/scale": {
+      "combined": [
+        "passed",
+        2084,
+        [
+          "offset"
+        ]
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        1146,
+        [
+          "offset"
+        ]
+      ]
+    },
+    "offset/sum": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        4250,
+        [
+          "offset"
+        ]
+      ]
+    },
+    "offset/twice": {
+      "combined": [
+        "passed",
+        63,
+        [
+          "offset"
+        ]
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        21,
+        [
+          "offset"
+        ]
+      ]
+    },
+    "pairs/after": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        534,
+        [
+          "pairs"
+        ]
+      ]
+    },
+    "pairs/delta": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        6052,
+        [
+          "pairs"
+        ]
+      ]
+    },
+    "pairs/scale": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        1001,
+        [
+          "pairs"
+        ]
+      ]
+    },
+    "pairs/sum": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "other": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "related": [
+        "passed",
+        3944,
+        [
+          "pairs"
+        ]
+      ]
+    },
+    "pairs/twice": {
+      "combined": [
+        "unresolved",
+        8000,
+        []
+      ],
+      "empty": [
+        "unresolved",
+        4452,
+        []
+      ],
+      "other": [
+        "unresolved",
+        5317,
+        []
+      ],
+      "related": [
+        "passed",
+        15,
+        [
+          "pairs"
+        ]
+      ]
+    }
+  }
+}

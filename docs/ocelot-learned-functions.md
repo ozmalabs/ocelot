@@ -88,3 +88,38 @@ Compare every emitted candidate with the reference on every remaining
 input in the integer interval `[−10, 10]` or its Cartesian square.
 These are **deliberately constructed** tasks. Success would show
 whether reuse can pay off when a useful building block is available.
+
+## First results
+
+[Search and execution totals](../evaluation/reports/ocelot_native_20261229/functions-first.json),
+protocol `40e35753` and agent `ec25783d`. No emitted program
+disagreed with the reference on the measured grid. All other requests
+ran out of candidates or reached the size limit.
+
+| Prior instruction | Passed out of 30 | Candidates for the 30 requests |
+| --- | ---: | ---: |
+| None | 4 | 210,468 |
+| One related function | 30 | 56,418 |
+| One different function | 4 | 216,273 |
+| All six functions | 14 | 166,962 |
+
+With all six lessons, the agent lost two of the six simple controls
+that the empty world solved. Only three of six lessons became reusable
+when taught together. The three missing functions had first drafts.
+A second search on more labels ran out of budget. Teaching all six cost
+54 labelled examples and 45,680 candidates. In isolation all six
+lessons qualified. Giving exactly the right lesson is strong supervision.
+
+## Plan after inspection
+
+1. The second search predates the reader check. If the recovered program
+   computes all observations, use it directly. Check the freshness of
+   its dependencies and require new inputs. Reopen search on failure.
+2. Compare intermediate outputs on the supplied inputs, inspired by
+   [BUSTLE](https://arxiv.org/abs/2007.14381). Try calls to prior
+   functions as intermediate values. Preserve a route for ordinary
+   arithmetic when nothing in memory helps. Count candidate expressions,
+   projected calls and input rows separately.
+3. Repeat the inspected tasks under the same total limit. Check new
+   compositions, library order and simple controls separately. A
+   template supplied by the evaluator cannot enter the library.
