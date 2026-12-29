@@ -97,6 +97,33 @@ correct answers and a known set of possible conditions. They say
 little about discovering a condition outside that set, choosing a
 location or understanding an issue report.
 
+## Cost of choosing a question
+
+A comparison can only distinguish order and ties. Between two
+consecutive literals the graph now retains the first tuple for
+each possible order, including equal inputs. It preserves the
+earliest witness when several questions have equal value. Arithmetic
+still needs actual magnitudes and keeps its full set of probes.
+
+We timed one call to `learn_function` in a new world on a shared
+machine, five times per revision, alternating which revision ran
+first in each pair. The [measurements](../evaluation/reports/ocelot_native_20261229/guard-cost.json)
+include CPU time, wall time, run order and the question returned.
+Rerun the same [script](../evaluation/repository_coding/guard_cost.py)
+from each checkout using `python - < /path/to/guard_cost.py` with
+that checkout on the Python path.
+
+| Parameters | Literals | Probes before → after | Median wall seconds at `1733b876` | At `eb615645` |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 | 0 | 27 → 13 | 0.0325 | 0.0319 |
+| 2 | 2 | 64 → 31 | 0.0229 | 0.0176 |
+| 3 | 2 | 1,331 → 233 | 5.6994 | 0.2333 |
+| 3 | 3 | 3,374 → 535 | 53.9433 | 1.4711 |
+
+Each pair selected the same inputs and counted the same behaviours
+for each answer. The 48 task results above also reproduced exactly.
+These times exclude process and world startup.
+
 ## An SDK test with a missing condition
 
 In the [guided SDK exercise](../evaluation/repository_coding/guided_layouts.py)
