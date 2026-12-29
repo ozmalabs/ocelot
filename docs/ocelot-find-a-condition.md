@@ -85,3 +85,51 @@ The test assumes that inputs are integers, that the intended
 condition uses the named inputs and that the developer can observe
 its output. It cannot show that a fault in a running project can
 be diagnosed from an issue or a failing test alone.
+
+## First submissions
+
+The [first comparison](../evaluation/reports/ocelot_native_20261229/conditions-first.json)
+at `e2830f61` had **47 cases**. There were 12 each from Ozagia,
+Ozma and the SDK, eight from OzmaOS and three from Studio. Every
+case had competing names by design. We held out the original
+source, the coordinates and extra test values. The instructor
+supplied the path, parameter, integer literal and three pairs of
+current and wanted decisions.
+
+| Method | Located the intended condition | Correct patches | Other outcomes |
+| --- | ---: | ---: | --- |
+| First position with the name | 14 | Not tested | 33 wrong positions |
+| Only occurrence of the name | 0 | Not tested | 47 withheld |
+| Only match to the observed results | 46 | Not tested | One ambiguous |
+| Graph given both sets of results | 7 | 7 | 40 withheld |
+| Graph given the location and desired results | 47 supplied | 47 | None |
+
+Six of the seven changed files matched byte for byte. One
+differed within the expected condition and passed the independent
+comparison checks. The directed run had 43 identical files and
+four other correct conditions. The graph left 47 completed files
+and 47 duplicate controls alone. Requiring only a unique observed
+output vector would have selected a location on one completed
+file. Adding the check for an existing intended result to that
+simple filter leaves 25 locations and no selections on controls.
+These baselines only select positions.
+
+## Why 40 were withheld
+
+In 33 cases the old and new results **always disagree**. Changing
+`==` to `!=` makes it impossible to demonstrate one preserved
+outcome. In seven more cases a different condition already
+reproduced all the desired results. Insisting on one agreement
+was intended to avoid localising from failing examples alone.
+It also ruled out a complete specification of a reversal.
+
+Test an alternative on this closed set. If the observations
+show no agreement, require a pair of current and intended labels
+for **every possible ordering and tie** of the names and literals.
+Verify that the old condition mentions no other literal. Reuse
+the graph's [ordering grid](ocelot-conditional-functions.md#a-cutoff-outside-the-default-probes).
+Keep the checks for an existing result and a unique location.
+Try missing ties, inconsistent labels, unseen literal boundaries,
+negative values, reversed inputs and several parameters. Keep an
+independent comparison with a different change and fresh files
+apart from this development replay.
