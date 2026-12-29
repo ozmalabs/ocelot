@@ -66,3 +66,91 @@ def test_only_measured_history_entry_can_reference_a_separate_suite(tmp_path, na
 def test_unknown_ambiguous_or_explicit_scopes_still_bind(tmp_path, ticket, filename, extra):
     result = repair(tmp_path, BEFORE, TEST, ticket, filename=filename, extra=extra)
     assert not result["patch"] and result["trials"] == 0
+
+
+AVERAGE = """def average(scores=None):
+    if scores is not None:
+        value = sum(scores) / len(scores)
+    else:
+        scores = {name: 0 for name in ['a', 'b']}
+        value = 0
+    for key in scores:
+        assert scores[key] >= 0
+    return value
+"""
+AVERAGE_TEST = """from demo.menu import average
+
+def test_strings():
+    assert average({'a': 3, 'b': 7}) == 5
+
+def test_other():
+    assert average() == 0
+"""
+
+
+def test_use_values_in_an_average_when_both_branches_index_the_mapping(tmp_path):
+    answer = repair(tmp_path, AVERAGE, AVERAGE_TEST, "Correct average")
+    changed(answer, AVERAGE.replace("sum(scores)", "sum(scores.values())"))
+    assert attrs(answer, "CodeRepairInvariant")[0]["rule"] == "sum_mapping_values"
+
+
+EXCLUDE = """def select(exact=None, low=None, high=None):
+    if exact is not None and any([low, high]):
+        raise ValueError("choose a single style")
+    return exact, low, high
+"""
+EXCLUDE_TEST = """import pytest
+from demo.menu import select
+
+def test_exclude():
+    with pytest.raises(ValueError):
+        select(1, high=0)
+
+def test_none():
+    assert select(1) == (1, None, None)
+    assert select(low=0) == (None, 0, None)
+
+def test_both():
+    with pytest.raises(ValueError):
+        select(1, low=2)
+"""
+
+
+def test_false_optional_arguments_are_provided(tmp_path):
+    answer = repair(tmp_path, EXCLUDE, EXCLUDE_TEST, "Reject an exact size with zero upper bound")
+    changed(answer, EXCLUDE.replace("[low, high]", "(low is not None, high is not None)"))
+    assert attrs(answer, "CodeRepairInvariant")[0]["rule"] == "check_optional_group"
+
+
+UPDATE = """class Ledger(dict):
+    def has_item(self, sku):
+        return sku in self
+    def set_item(self, sku, **values):
+        self[sku] = values
+
+def highest(records, price):
+    ledger = Ledger()
+    for sku, row in records:
+        value = row[price]
+        if not ledger.has_item(sku):
+            ledger.set_item(sku, price=value)
+        else:
+            best = max(value, ledger[sku][price])
+            ledger.set_item(sku, price=best)
+    return ledger
+"""
+UPDATE_TEST = """from demo.menu import highest
+
+def test_custom_currency():
+    assert highest([('a', {'eur': 9}), ('a', {'eur': 3})], 'eur') == {'a': {'price': 9}}
+
+def test_normal():
+    assert highest([('b', {'price': 3}), ('b', {'price': 8})], 'price') == {'b': {'price': 8}}
+"""
+
+
+def test_use_the_keyword_of_both_writers_for_an_internal_read(tmp_path):
+    answer = repair(tmp_path, UPDATE, UPDATE_TEST, "Update the running price with a different input field")
+    changed(answer, UPDATE.replace("ledger[sku][price]", 'ledger[sku]["price"]'))
+    assert attrs(answer, "CodeRepairInvariant")[0]["rule"] == "read_stored_keyword"
+    assert {n["role"] for n in attrs(answer, "CodeFlowEvidence")} >= {"tested keys", "initial writer", "update writer"}

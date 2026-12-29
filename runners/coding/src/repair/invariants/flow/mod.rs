@@ -11,6 +11,7 @@ mod distinct;
 mod generator;
 mod index;
 pub(super) mod iteration;
+mod mapping;
 mod paired;
 mod positions;
 mod projection;
@@ -106,7 +107,9 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
         return projection::message(s, stmt).or_else(|| index::insertion(s, stmt));
     }
     if stmt.kind() == "if_statement" {
-        return paired::lengths(s, stmt).or_else(|| index::branch(s, stmt));
+        return paired::lengths(s, stmt)
+            .or_else(|| index::branch(s, stmt))
+            .or_else(|| mapping::optional_group(s, stmt));
     }
     if stmt.kind() != "expression_statement" || stmt.named_child_count() != 1 {
         return None;
@@ -116,6 +119,9 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
         "yield" => generator::remainder(s, stmt).or_else(|| projection::unwrapped(s, stmt)),
         "assignment" => {
             let (_, value) = plain_assignment(stmt)?;
+            if value.kind() == "binary_operator" {
+                return mapping::average(s, stmt);
+            }
             if value.kind() == "conditional_expression" {
                 return positions::slice_stop(s, stmt);
             }
@@ -123,6 +129,7 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
                 return None;
             }
             consumer::parent(s, stmt)
+                .or_else(|| mapping::stored_field(s, stmt))
                 .or_else(|| generator::advance(s, stmt))
                 .or_else(|| generator::consume(s, stmt))
                 .or_else(|| state::position(s, stmt))
@@ -138,6 +145,7 @@ pub(super) fn authorized(rule: &str, ticket: &str) -> bool {
     if !matches!(
         rule,
         "keep_alphanumeric"
+            | "check_optional_group"
             | "empty_mean_is_nan"
             | "pass_callback_parent"
             | "independent_pattern_checks"
@@ -162,7 +170,17 @@ pub(super) fn authorized(rule: &str, ticket: &str) -> bool {
     }) {
         return false;
     }
-    if rule == "distinct_by_comparison" {
+    if rule == "check_optional_group" {
+        words
+            .iter()
+            .any(|w| matches!(*w, "zero" | "0" | "false" | "falsy" | "empty"))
+            && words.iter().any(|w| {
+                matches!(
+                    *w,
+                    "reject" | "exclude" | "mutually" | "conflict" | "conflicting"
+                )
+            })
+    } else if rule == "distinct_by_comparison" {
         words
             .iter()
             .any(|w| matches!(*w, "comparator" | "comparison" | "equality"))
@@ -227,6 +245,20 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "check_optional_group" => {
+                    msg == "Failed: DID NOT RAISE <class 'ValueError'>"
+                        || msg == "AssertionError: ValueError not raised"
+                }
+                "read_stored_keyword" => {
+                    t.frames.contains(&rule.line)
+                        && msg.starts_with("KeyError:")
+                        && seen("tested keys")
+                        && seen("initial writer")
+                }
+                "sum_mapping_values" => {
+                    t.frames.last() == Some(&rule.line)
+                        && msg.starts_with("TypeError: unsupported operand type(s) for +:")
+                }
                 "distinct_by_comparison" => assertion && seen("consumed comparison"),
                 "pass_callback_parent" => assertion && seen("parent traversal"),
                 "independent_pattern_checks" => {

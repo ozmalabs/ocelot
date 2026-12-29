@@ -456,3 +456,93 @@ fn reuse_comparison_for_the_final_result() {
         assert!(proposals(&bad).is_empty(), "{bad}");
     }
 }
+
+#[test]
+fn mapping_average_requires_a_common_lookup_and_unshadowed_operations() {
+    let source = "def rate(items=None):
+    if items is not None:
+        rate = sum(items) / len(items)
+    else:
+        items = {'a': 1}
+        rate = 1
+    for n in items:
+        save(n, items[n])
+    return rate
+";
+    assert_eq!(
+        proposals(source),
+        [source.replace("sum(items)", "sum(items.values())")]
+    );
+    for other in [
+        source.replace("items[n]", "other[n]"),
+        source.replace("in items:", "in other:"),
+        source.replace("{'a': 1}", "[1]"),
+        source.replace("len(items)", "len(other)"),
+        source.replace("if items", "if other"),
+        format!("sum=custom\n{source}"),
+        source.replace("rate = sum", "items = []\n        rate = sum"),
+    ] {
+        assert!(proposals(&other).is_empty(), "{other}");
+    }
+}
+
+#[test]
+fn require_matching_writer_keywords_and_subscript_order() {
+    let source = "def record(now, rows, amount):
+    for x, y, current in rows:
+        if not now.has_pair(x, y):
+            now.add_pair(x, y, amount=current)
+        else:
+            v = min(current, now[x][y][amount])
+            now.add_pair(x, y, amount=v)
+    return now
+";
+    assert_eq!(
+        proposals(source),
+        [source.replace("[amount]", r#"["amount"]"#)]
+    );
+    for other in [
+        source.replace("amount=v", "tax=v"),
+        source.replace("amount=current", "fee=current"),
+        source.replace("amount=v", "amount=total"),
+        source.replace("has_pair", "has_row"),
+        source.replace("now[x][y]", "now[y][x]"),
+        source.replace("now[x][y]", "previous[x][y]"),
+        source.replace("now[x][y]", "now[choose(x)][y]"),
+        source.replace("    for x", "    amount = 'field'\n    for x"),
+        source.replace("if not now", "if not previous"),
+        source.replace("min(", "roll("),
+        source.replace("rows, amount", "rows, amount, min"),
+    ] {
+        assert!(proposals(&other).is_empty(), "{other}");
+    }
+}
+
+#[test]
+fn distinguish_default_marker_from_boolean_aggregation() {
+    let source = "def configure(bound=None, *, before=None, after=None):
+    if bound is not None and any([before, after]):
+        raise ValueError()
+";
+    assert_eq!(
+        proposals(source),
+        [source.replace("[before, after]", "(before is not None, after is not None)")]
+    );
+    for other in [
+        source.replace("bound is not None", "bound"),
+        source.replace("after=None", "after=0"),
+        source.replace("bound=None", "bound=False"),
+        source.replace("before, after", "before, before"),
+        source.replace("and any", "or any"),
+        source.replace("after=None", "after=None, any=None"),
+        source.replace("raise ValueError()", "return False"),
+    ] {
+        assert!(proposals(&other).is_empty(), "{other}");
+    }
+    assert!(authorized(
+        "check_optional_group",
+        "Reject mixed values including 0"
+    ));
+    assert!(!authorized("check_optional_group", "Do not reject zero"));
+    assert!(!authorized("check_optional_group", "Reject large sizes"));
+}
