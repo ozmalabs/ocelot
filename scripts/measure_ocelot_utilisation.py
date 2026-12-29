@@ -26,7 +26,7 @@ CODING_SEEDS = (
     "code_constructions", "code_write_constructions", "write_shape_predication",
     "code_write_gap", "program_synthesis", "program_synthesis_grounding",
     "code_write_request_cues", "exact_families", "program_synthesis_opgrammar",
-    "mbpp_exemplars", "binding_transfer",
+    "mbpp_exemplars", "binding_transfer", "function_practice",
 )
 PROFILES = ("core", "cognition", "chat", *CONVERSATION, *CODING, "bulk")
 TESTS = ("tests/test_boot_utilisation.py", "tests/test_seed_installation.py",
@@ -200,7 +200,7 @@ def failures(result):
 def coding_readers(world):
     from domains import code_reading, code_writing, code_write_growth, prog_synthesis
     from substrate.boot_core import ensure_native_seeds
-    ensure_native_seeds(world.s, world.agent, ("binding_transfer",))
+    ensure_native_seeds(world.s, world.agent, ("binding_transfer", "function_practice"))
     code_reading.ensure_codebook(world)
     code_writing.ensure_write_codebook(world)
     code_write_growth.ensure_growth_rules(world)
@@ -259,6 +259,36 @@ def probe_transfer(world):
             and len(before) == 1 and before == after)
 
 
+def probe_function(world):
+    """Observe working code, challenge it and check reuse on independent inputs."""
+    from domains.function_practice import PracticeError
+    from substrate_rs import NodeID
+
+    def rows(param, values, power=1):
+        return [{"inputs": {param: x}, "output": (x * x + 1)**power} for x in values]
+
+    run = str(len(world.s.nodes("FunctionPractice")))
+    prior, target = "cost_" + run, "total_" + run
+    data = [-4, -2, 0, 1, 3, 7]
+    try:
+        seen = world.learn_function(prior, ["x"], rows("x", data), path="cost.py",
+                                    working=f"def {prior}(x): return x * x + 1\n")
+        checked = world.challenge_function(seen["lesson_ids"][0], rows("x", [5, 6]))
+        actual = world.learn_function(target, ["q"], rows("q", data, 2), path="billing.py",
+                                      working=f"def {target}(q): return q\n")
+    except PracticeError:
+        return False
+    if not (seen["file_status"] == "unchanged" and seen["search"]["halt_reason"] == "observed"
+            and checked["reusable"] and actual["called"] and actual["file_status"] == "preview"
+            and actual["patch"] and not actual["validation"]["failed"]):
+        return False
+    root = world.s.node(NodeID(actual["request_id"]))["attrs"]["read_root"]
+    return all(world.inner.evaluate(
+        {"type": "Let", "name": "__arg0", "value": {"type": "Lit", "value": q},
+         "body": {"type": "EvalSubgraph", "node": {"type": "Var", "name": "body"}}},
+        {"body": root}) == (q * q + 1)**2 for q in [-11, 12, 19])
+
+
 def probe_coding(world):
     """Read, write and run functions, then transfer an edit across files."""
     from domains import code_reading, code_writing, prog_synthesis
@@ -288,10 +318,11 @@ def probe_coding(world):
             if out["halted"] and out["trap"] is None and out["result"] == a + b:
                 verified += 1
     transfer = probe_transfer(world)
-    return {"probe": "coding", "area_round_trip": round_trip, "edit_transfer": transfer,
+    function = probe_function(world)
+    return {"function_transfer": function, "probe": "coding", "area_round_trip": round_trip, "edit_transfer": transfer,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
-            "passed": round_trip and transfer and attempt.get("status") == "accepted"
+            "passed": round_trip and transfer and function and attempt.get("status") == "accepted"
             and verified == len(held_out)}
 
 
