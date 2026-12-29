@@ -1,14 +1,158 @@
 # Coding with Ocelot
 
-27 December 2026
+29 December 2026
 
-Ocelot is useful for **supervised repository changes**. Start with
+Start with **a change you can demonstrate**. Ocelot can learn a
+repeated edit, ask about a decision the examples leave open, then
+reuse the answer on a different file. It can also draft small Python
+functions from integer examples. These are supervised previews.
+You choose the examples, check the patch and run appropriate tests.
+It still struggles with independent tickets. On the
+[earlier ten library tasks](ocelot-coding-transfer.md#results-on-the-next-ten)
+neither tested editor earned credit.
+
+## Learn from a working edit
+
+Use a checkout with the existing native substrate and the parsers
+in [requirements-dev.txt](../requirements-dev.txt). From the Ocelot
+root run `bash evaluation/repository_coding/check.sh --practice` to
+check this path. The graph uses the
+[binding](../scripts/gen_binding_transfer_seed.py) and
+[function](../scripts/gen_function_practice_seed.py) rules. The CLI
+reads source, exposes observations and prints a patch. These commands
+use the existing engine directly. They leave the source files alone
+and never execute the code in them.
+
+Run the following Bash blocks in order. The first makes a temporary
+repository. Change a logging call and two send calls, then teach
+Ocelot from the Git difference.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+work="$(mktemp -d)"
+repo="$work/repo"
+git init -q "$repo"
+printf 'log(a)\nsend(a, 0)\nsend(b, 0)\n' > "$repo/first.py"
+git -C "$repo" add first.py
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm baseline
+printf 'note(a, b)\npost(0, a)\npost(0, b)\n' > "$repo/first.py"
+python -m scripts.ocelot_code --root "$repo" --file first.py --learn-edits \
+  --unit call/argument_list --save-session "$work/lesson" --json > "$work/first.json"
+lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/first.json")
+```
+
+Look at `$work/first.json`. Its `grouping` shows which two examples
+Ocelot used. The third change has a different shape. The status is
+`no_change` because there is nothing left to edit in this file.
+
+Now try the lesson in a new process on calls whose last arguments
+are different. Ask for an explanation. Both examples used zero, so
+the answer could be a constant or a value taken from the call.
+
+```bash
+printf 'send(customer, 1)\nsend(batch, 2)\nlog(c)\n' > "$repo/next.py"
+python -m scripts.ocelot_code --root "$repo" --file next.py --load-session "$work/lesson" \
+  --recall-edits "$lesson" --save-session "$work/asked" --json --explain > "$work/query.json" || test "$?" -eq 2
+request=$(python -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' < "$work/query.json")
+python -m scripts.ocelot_code --root "$repo" --file next.py --load-session "$work/asked" \
+  --answer-edit "$request" fixed --save-session "$work/answered"
+```
+
+The question at line 1, byte 1 offers `post(1, customer)`,
+`post(0, customer)` and the original `send(customer, 1)`.
+Here `fixed` teaches the second result. The patch also changes the
+next call to `post(0, batch)` and leaves `log(c)` alone.
+To see a different answer, reload `$work/asked`, choose `carry`
+or `keep` and use a fresh save path. Keep the question's original
+working file unmodified. An answer is addressed to a **request ID**.
+Use the **lesson ID** for the next file.
+
+```bash
+printf 'send(group, 3)\n' > "$repo/later.py"
+python -m scripts.ocelot_code --root "$repo" --file later.py \
+  --load-session "$work/answered" --recall-edits "$lesson"
+```
+
+The expected preview changes `send(group, 3)` to `post(0, group)`.
+Keep sessions private and outside the source directory. Pick a new
+file for each save. Load only trusted local sessions. IDs are local
+to the saved agent. The CLI can return 2 for a question, a refusal or
+an error. Check status and diagnostics. A partial preview can have
+both a patch and unresolved questions.
+
+### Specify the evidence
+
+* `--learn-edits` compares one file with `HEAD` or `--revision REV`.
+  It takes 1 to 64 nonempty replacements. Keep the number of lines
+  or outer syntax units and the bytes around those units unchanged.
+  Source must parse as Python, JavaScript or Rust and fit in 256 KiB.
+* Omit `--unit` for line edits. Choose `call/argument_list` for
+  Python calls with whole arguments, `call_expression/arguments`
+  for JavaScript or Rust calls, or quote `'call/*'` to expose the
+  terminals and named groups of Python calls. Only outermost
+  occurrences of the requested kind are selected.
+* Repeat `--teach-site LINE[:BYTE]` to mark demonstrations in the
+  working file. Coordinates start at 1. Give the UTF-8 byte column
+  for multiple edits on a line. Other working edits are excluded.
+  Repeat `--keep-line N` to give counterexamples on unchanged lines.
+* Extend a single practice with `--load-session FILE --learn-edits
+  --lesson ID` and more working replacements. To
+  [check agreement](ocelot-combining-lessons.md), repeat
+  `--recall-edits ID` for up to 16 lessons with the same unit.
+  A contrary prediction can withhold an edit.
+* `--answer-edit` applies to questions with `options`. Other
+  questions may need a demonstrated replacement or a preserved line.
+  See the [answer comparison](ocelot-edit-questions.md), the
+  [group extension test](ocelot-group-extensions.md) and the
+  [guided SDK change](ocelot-native-learning.md#one-fully-guided-sdk-file).
+
+## Teach a small function
+
+Use the temporary repository above. These observations leave open
+which result to return at the boundary. `choices` supplies permitted
+integer constants for a conditional expression.
+
+```bash
+printf 'def rate(x):\n    return 0\n' > "$repo/rate.py"
+cat > "$work/values.json" <<'JSON'
+{
+  "name": "rate", "parameters": ["x"], "choices": [20, 100],
+  "examples": [
+    {"inputs": {"x": 10}, "output": 10},
+    {"inputs": {"x": 61}, "output": 61},
+    {"inputs": {"x": 101}, "output": 20},
+    {"inputs": {"x": 250}, "output": 20}
+  ]
+}
+JSON
+python -m scripts.ocelot_code --root "$repo" --file rate.py --learn-function "$work/values.json" \
+  --save-session "$work/function" --json --explain > "$work/trial.json" || test "$?" -eq 2
+trial=$(python -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' < "$work/trial.json")
+python -m scripts.ocelot_code --root "$repo" --file rate.py \
+  --load-session "$work/function" --answer-function "$trial" 100
+```
+
+Ocelot asks about `x = 100` before offering a patch. The answer
+above yields `return (x if (x <= 100) else 20)`. This is a revision.
+To test it on further labels, save the answering session too, then
+load it with `--lesson ID --learn-function MORE.json` where the new
+file contains only an `examples` array. Check `reusable` before relying
+on the [learned helper](ocelot-learned-functions.md) in a new task.
+
+One to three parameters, integer inputs and outputs of magnitude
+below `2**31` and a single eligible return expression are the current
+scope. Omit `--file` to request source alone. Omit `choices` for
+arithmetic search. Read the [conditional comparison](ocelot-conditional-functions.md)
+for the number of labels needed and the limits of these exercises.
+
+## Existing repository editor
+
+The remaining sections cover the separate editor already in this
+checkout. It can follow declarations across files, adapt examples,
+plan prerequisites and try a bounded set of repairs. Start with
 [one edited line](#repeat-an-edit-from-one-line), a
 [ticket](#start-with-a-repository), a [failing Python check](#repair-a-python-expression)
-or a [worked plan](#what-counts-as-sufficient-instruction). It can follow
-declarations across files, adapt examples, plan prerequisites, infer
-integer conditions and try a bounded set of repairs. A person chooses
-trusted tests, checks the proposed behavior and reviews the diff.
+or a [worked plan](#what-counts-as-sufficient-instruction).
 
 In a [recent SDK example](#summarize-a-loop-on-a-frozen-record),
 the subject alone left Ocelot unsure what to edit. Giving it two

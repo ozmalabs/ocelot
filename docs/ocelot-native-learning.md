@@ -45,6 +45,35 @@ flowchart LR
   literal repetition on exactly the same inputs. Keep replays of previously
   inspected files separate from first attempts.
 
+## Environment for the history exercises
+
+The [interactive examples](ocelot-coding-ability.md#learn-from-a-working-edit)
+need only a temporary repository. To repeat the private history
+experiments, run from an Ocelot checkout with the pinned Git objects
+in the five sibling repositories. The published selection retains
+the original labels for prior exposure, so repeating it does not
+require the experimental branch.
+
+The runs used the checkout's existing native module and Tree-sitter
+0.26.1 with the Python and JavaScript grammars at 0.25.0 and Rust
+at 0.24.2. The development requirements include these parsers.
+Use this checkout's module path in each shell that runs evaluation
+modules. The interactive CLI sets its own path.
+
+```bash
+export PYTHONPATH="$PWD:$PWD/runners/dsl/python:$PWD/../ozagia/src"
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 OCELOT_TEST_LIVE_STATE=0 OZAGIA_EVAL_LIVE=0
+export RAYON_NUM_THREADS=2 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+bash evaluation/repository_coding/check.sh --practice
+```
+
+Use private temporary directories for inputs, sessions and detailed
+submissions. Use new output names for each run. Only the independent
+grader reads held replacements and applies patches in temporary
+directories. Where an answer is part of the experiment, the teacher
+also sees the expected result. Keep those labels separate from
+the predictions. Do not run the historical projects.
+
 ## Sibling comparison before viewing the edits
 
 Use the same [Git inventory and line filters](../evaluation/repository_coding/transfer/worked_inputs.py)
@@ -300,6 +329,7 @@ DEMONSTRATIONS SUBMISSIONS --same-file --output NEW_DIR` against the
 inputs and responses from `binding_transfer`. Confirm that the initial
 questions match. Check that the protected and taught rows receive
 no credit and that a fresh restore reuses the same pattern.
+
 ## Two further replays on the inspected files
 
 The [first change](../evaluation/reports/ocelot_native_20261229/bracketed.json)

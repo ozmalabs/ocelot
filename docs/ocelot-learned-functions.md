@@ -14,6 +14,12 @@ the existing [derived operator support](research/program_synthesis/DERIVED_OPERA
 That earlier study reported unchanged battery results because the
 tasks supplied no derived operators.
 
+For a runnable example see [Teach a small function](ocelot-coding-ability.md#teach-a-small-function).
+The [question study](ocelot-active-examples.md) and
+[conditional returns](ocelot-conditional-functions.md) extend this
+arithmetic experiment. A pending question blocks release of a patch
+and reuse as a helper.
+
 ## Experiment
 
 `SynthEnumerate` already supports a temporary operator vocabulary.
@@ -27,11 +33,12 @@ two calls by hand. Keep it in development.
 flowchart LR
   A[Observe input and output pairs] --> B[Propose an expression]
   B --> C[Obtain new labels separately]
-  C --> D[Search again with the larger specification]
-  D -->|Changed| E[Retain revision and ask for new evidence]
+  C --> D[Check the saved expression against all labels]
+  D -->|Fails| S[Search for a revision]
+  S --> E[Keep revision and ask for new evidence]
   E --> C
   D -->|Conflict| F[Withhold and stop reusing]
-  D -->|Same expression| G[Make eligible operations available]
+  D -->|Passes with dependencies available| G[Offer eligible operations after confirmation]
   G --> H[Save and restart]
   H --> I[Learn a new function with different arguments]
   H --> J[Repeat without access to the earlier solution]
@@ -43,11 +50,14 @@ flowchart LR
   multiplication, minimum and maximum. Limit every search to five
   expression nodes and 8,000 candidates. Charge for the examples and
   searches that supplied each prior function separately.
-* Hold back new labels until a first program exists. Repeat the search
-  on all observations. Only an unchanged expression on additional
-  distinct inputs can supply a new operator. A changed answer requires
-  further evidence. Repetition cannot exclude another solution that
-  agrees on the observed inputs.
+* Hold back new labels until a first program exists. The initial
+  experiment repeated the search on all observations. The current
+  graph first checks the saved expression on new and old labels and
+  checks availability of its dependencies. When it can retain the
+  expression, `halt_reason` is `verified` with zero new search candidates.
+  Otherwise it can inspect the supplied implementation or search again.
+  A revised answer requires further evidence. Confirmation on additional
+  distinct inputs cannot rule out another solution.
 * Native operator templates can contain the arithmetic primitives.
   A call to a learned helper is valid in a new solution. The engine
   cannot read a call inside a registry template. Keep this limitation
