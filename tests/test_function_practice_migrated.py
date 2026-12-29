@@ -66,7 +66,10 @@ def test_seed_only_composes_existing_engine_operations():
 def test_restore_and_compose_in_a_new_signature_with_the_same_budget(tmp_path, world):
     cold = world.learn_function("cold", ["v"], rows(bundle, arg="v"))
     assert cold["status"] == "unresolved" and not cold["source"]
-    assert cold["search"]["tested"] == 8000 and cold["search"]["halt_reason"] == "budget"
+    receipt = cold["search"]
+    assert receipt["halt_reason"] == "budget" and receipt["probe"] and receipt["reserve"]
+    assert receipt["probe"] + receipt["reserve"] == receipt["tested"]
+    assert receipt["tested"] + receipt["projected"] <= 8000
     raw = world.learn_function("cost", ["x"], rows(cost))
     lesson, = raw["lesson_ids"]
     p = tmp_path / "acquisition"
@@ -123,7 +126,7 @@ def test_unrelated_operator_not_emitted_and_shadowing_is_avoided(world):
     assert second["status"] == "name_in_use" and not second["source"]
 
 
-@pytest.mark.parametrize("key", ["examples", "definition", "search", "removed"])
+@pytest.mark.parametrize("key", ["examples", "definition", "search", "read_root", "expanded", "removed"])
 def test_mutated_or_detached_evidence_disables_future_reuse(world, key):
     lesson, reply = admitted(world)
     record = NodeID(reply["request_id"])
@@ -222,7 +225,8 @@ def test_third_generation_uses_a_checked_body_and_retires_with_its_dependency(wo
         old = agent.s.node(NodeID(prior))["attrs"]["current"]
         body = agent.s.node(old)["attrs"]
         assert "Call" not in body["expanded"]
-        assert "cost(cost(" in body["source"]
+        assert body["called"] == ["cost"] and body["definition"].count("cost(") >= 2
+        exercise({"source": body["source"], "name": "bundle"}, bundle, [(9,), (-15,)])
         assert agent.challenge_function(start, rows(lambda x: 0, [3]))["status"] == "contradictory_examples"
         again = agent.learn_function("fee", ["units"], rows(parcel, arg="units"))
         assert not again["source"] and not again["offered"]
@@ -235,9 +239,11 @@ def test_third_generation_uses_a_checked_body_and_retires_with_its_dependency(wo
 ])
 def test_reader_allows_nested_call_arguments_and_integer_extrema(world, source, wanted):
     from domains.function_practice import _readback
-    observed = _readback(world, source, "g")
+    observed = _readback(world, source, "g", ["y"])
     term = {"type": "EvalSubgraph", "node": {"type": "Var", "name": "root"}}
-    assert world.inner.evaluate(term, {"root": observed["read_root"], "y": 3}) == wanted
+    from scripts.track_i_seed_lib import L, Let
+    bound = Let("__arg0", L(3), term)
+    assert world.inner.evaluate(bound, {"root": observed["read_root"]}) == wanted
 
 
 @pytest.mark.parametrize("source, reason", [
@@ -249,7 +255,7 @@ def test_reader_allows_nested_call_arguments_and_integer_extrema(world, source, 
 ])
 def test_reader_rejects_recursion_shadowed_extrema_and_overdeep_calls(world, source, reason):
     from domains.function_practice import _readback
-    observed = _readback(world, source, "g")
+    observed = _readback(world, source, "g", ["y"])
     assert reason in observed["read_error"] and "read_root" not in observed
 
 
@@ -261,7 +267,7 @@ def test_no_promotion_if_the_read_back_program_cannot_be_verified(world, monkeyp
     missing = world.challenge_function(lesson, rows(cost, [9]))
     assert missing["status"] == "unverified" and not missing["reusable"]
 
-    def interrupted(agent, source, name):
+    def interrupted(agent, source, name, parameters):
         false = {"type": "Lit", "value": 4}
         return {"read_source": source, "read_root": agent.inner.add_term_subgraph(false),
                 "expanded": json.dumps(false)}
@@ -271,3 +277,60 @@ def test_no_promotion_if_the_read_back_program_cannot_be_verified(world, monkeyp
     assert wrong["verification"]["failed"]
     assert not wrong["reusable"]
     assert not world.learn_function("bundle", ["v"], rows(bundle, arg="v"))["offered"]
+
+
+def test_two_argument_reuse_tracks_the_role_of_each_argument_after_restart(world, tmp_path):
+    inputs = [(-6, 4), (0, -3), (2, 2), (1, 4), (4, 1), (3, -2), (0, -1), (5, 3)]
+    checks = [(-8, 1), (7, 5), (9, 6)]
+
+    def pairs(names, fn, cases=inputs):
+        return [{"inputs": dict(zip(names, p, strict=True)), "output": fn(*p)} for p in cases]
+
+    def balance(z, a):
+        return z * z - a
+
+    def scaled(first, second):
+        return first * balance(second, first)
+
+    old = ["z", "a"]
+    lesson, = world.learn_function("balance", old, pairs(old, balance))["lesson_ids"]
+    assert world.challenge_function(lesson, pairs(old, balance, checks))["reusable"]
+    path = tmp_path / "relations"
+    world.save(path)
+    with closing(WorldAdapter.load(path)) as agent:
+        args = ["first", "second"]
+        answer = agent.learn_function("scaled", args, pairs(args, scaled))
+        json.dumps(answer)
+        assert answer["called"] == ["balance"]
+        search = answer["search"]
+        assert search["projected"] == 24  # five arithmetic and one learned operator on four pairs
+        assert search["probe"] == search["tested"] and not search["reserve"]
+        assert search["columns"] == [{"helper": "balance", "name": "balance(second, first)"}]
+        assert agent.challenge_function(answer["lesson_ids"][0], pairs(args, scaled, checks))["reusable"]
+        exercise(answer, scaled, [(x, y) for x in range(-7, 8) for y in range(-7, 8)])
+
+
+def test_reuse_depends_on_the_read_back_body_even_when_one_column_was_sufficient(world):
+    def area(x):
+        return x * x
+
+    _, result = admitted(world, area, "square")
+    assert result["search"]["size"] == 1
+    assert result["verification"]["failed"] == []
+    assert result["reusable"]
+    for name, fn in [("identity", lambda x: x), ("constant", lambda x: 3)]:
+        trial = world.learn_function(name, ["x"], rows(fn))
+        answer = world.challenge_function(trial["lesson_ids"][0], rows(fn, [9]))
+        assert answer["status"] == "confirmed" and not answer["reusable"]
+
+
+def test_cost_of_a_mixed_library_includes_all_the_columns_and_both_attempts(world):
+    admitted(world, cost, "cost")
+    admitted(world, abs, "magnitude")
+    unknown = world.learn_function("unknown", ["x"], rows(lambda x: x**7))
+    search = unknown["search"]
+    assert unknown["status"] == "unresolved" and not unknown["source"]
+    assert search["projected"] == 7
+    assert search["probe"] + search["reserve"] == search["tested"]
+    assert 0 < search["tested"] + search["projected"] <= 8000
+    assert not search["columns"]

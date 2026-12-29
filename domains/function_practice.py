@@ -34,9 +34,10 @@ def _observations(parameters, examples):
     return rows
 
 
-def _readback(world, source, name):
+def _readback(world, source, name, parameters):
     """Ingest the previous Python output as a native Term without running it."""
     from domains import ast_to_term
+    from domains.code_writing import _rename_term_vars
 
     if not source:
         return {}
@@ -48,7 +49,11 @@ def _readback(world, source, name):
         tree = emitter.emit_function(parsed["func_roots"][name])
     except (KeyError, ast_to_term.EmitError) as exc:
         return {"read_error": str(exc)}
-    return {"read_source": source, "read_root": world.inner.add_term_subgraph(tree),
+    # Positional binding keeps graph calls independent of the signature
+    # used at the original site. Preserve the named term for the registry.
+    positions = {p: f"__arg{i}" for i, p in enumerate(parameters)}
+    body = _rename_term_vars(tree, positions)
+    return {"read_source": source, "read_root": world.inner.add_term_subgraph(body),
             "expanded": json.dumps(tree, sort_keys=True, separators=(",", ":"))}
 
 
@@ -93,4 +98,4 @@ def challenge(world, lesson_id, examples):
     load_seeds_into(world.s, world.agent, (SEED,))
     current = data.get("current")
     source = world.s.node(current)["attrs"].get("source") if current is not None else None
-    return _send(world, study, rows, **_readback(world, source, data["name"]))
+    return _send(world, study, rows, **_readback(world, source, data["name"], data["parameters"]))
