@@ -107,3 +107,50 @@ the edits left after review. Compare with literal repetition both
 before and after the same review. This tests replay on other
 revisions of familiar projects. Related histories can share code
 even where the exact file and demonstration are different.
+
+### Result
+
+We froze the [roster](../evaluation/reports/ocelot_native_20261229/branch-history.json)
+and [earlier](../evaluation/reports/ocelot_native_20261229/branch-before.json)
+and [later](../evaluation/reports/ocelot_native_20261229/branch-after.json)
+questions at `b9ad5d14`. Of 85 files, 18 had a path already seen
+during development or earlier in selection. All 85 could be parsed.
+The 21 multi-edit files were from Ozma (12), Ozagia (8) and OzmaOS
+(1). Four SDK files were controls. No Studio file qualified.
+
+| Version | Questions on 21 files | Confirmed / kept | Additional changes | Questions on 64 controls |
+| --- | ---: | ---: | ---: | ---: |
+| [Earlier](../evaluation/reports/ocelot_native_20261229/branch-before-grade.json) | 2 | 2 / 0 | 0 of 27 | 2 |
+| [Later](../evaluation/reports/ocelot_native_20261229/branch-after-grade.json) | 4 | 3 / 1 | 0 of 26 | 6 |
+
+Both versions reproduced their approved sites and left all other
+lines alone. Both used the teacher's choice to finish two files with
+nothing left to predict. Neither made progress on the remaining 19.
+Unconditional repetition got no credit either. It edited one control
+in error. Taking account of the reviewer eliminated that error.
+
+**No improvement in independent work here.** Asking four more
+questions on the controls cost attention. In 17 of the 21 files
+the demonstration left a single edit. The second change often
+played a different role. For example several Ozma changes added
+an option in one place and forwarded it in another. A relationship
+between those two changes is a different lesson from repeating
+the first one.
+
+### Reproduce
+
+Run the [one-example preparation](ocelot-one-example.md#repeat)
+through `prepare`. Use directories with the five pinned siblings,
+the existing native engine and the [study environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+Run the selection at `62cb24aa` or a later revision with the same
+selection code.
+
+```bash
+python -m evaluation.repository_coding.branch_history "$study/one" "$study/later"
+cp -r "$study/later" "$study/earlier"
+```
+
+Run `python -m evaluation.repository_coding.second_example ask "$study/earlier"`
+at `b30541b6` and the equivalent command for `"$study/later"`
+at `533fbce6`. Compare the two question digests to the reports above
+before repeating with `answer` and then `grade` in the respective checkouts.

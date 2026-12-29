@@ -118,7 +118,11 @@ both a patch and unresolved questions.
   `trial` offers a possible second example. Choose `use` to teach
   the displayed change or `keep` to protect the original. Leave the
   question unanswered if neither fits. Check the resulting patch
-  for changes beyond the example.
+  for changes beyond the example. The graph lists the possible
+  sites and limits that preview to the list. A [field that moved](ocelot-local-questions.md)
+  can match an unrelated name. For named Python functions and
+  classes, the graph checks for conflicts with local names. Inspect
+  the patch and unresolved questions even when the source parses.
   An [edit remembered in a new context](ocelot-context-answers.md)
   offers `use` to repeat it or `keep` to protect that occurrence.
   Inspect other changes after either response. Other
