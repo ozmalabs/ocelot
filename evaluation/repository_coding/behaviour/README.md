@@ -151,6 +151,7 @@ checks, counting distinct file and line pairs once per task.
 | PyDash | `large` | Same PyDash tip, additional pinned support |
 | Cross-package trial | `large --cross` | [Three packages](../../../docs/ocelot-cross-package-repair.md#sampling-fixed-before-setup) |
 | Later library trial | `large --general` | [Eleven packages](../../../docs/ocelot-library-transfer.md#decisions-before-screening) |
+| Collections | `large --collections` | [Twelve packages](../../../docs/ocelot-collection-repair.md#independent-selection-fixed-before-screening) |
 
 Pass `--libraries` and `--output` to each selector. For Click, repeat
 `--calibration` during submission and grading. A dated PyDash parameter
@@ -166,6 +167,56 @@ probes run `challenge --development` at `a2b47add` with
 `--libraries`, `--selection`, `--revised` and `--output`.
 This evaluator runs extra parent and reference checks even when the
 editor withheld a patch. The report omits the candidate for a refusal.
+
+Use `237f1213` for the later library selection, ordinary submissions
+and grading. Its four additional challenges were run with the probes
+from `c3317c9c`. Repeat `challenge --development` with the extended
+probes from `841ba847` for the fifteen-task replay. Preserve the
+original guest. When replaying probes from a later commit, place only
+`challenge.py`, `cross_probes.py` and `library_probes.py` in the
+disposable evaluator if they are present in the specified version.
+The cross-package test-order follow-up used editor `c46ac99c`. It
+distinguishes relocated object addresses in pytest diagnostics.
+
+## Compare which test information the editor can use
+
+Use the [collection package names and tips](../../../docs/ocelot-collection-repair.md)
+for bare clones in `$libs`. Check out `a146e9ed` as the evaluator for
+`large --collections` and for ordinary grading. Use the same commands as
+the [earlier comparison](#freeze-and-grade), replacing `--general` with
+`--collections` and the three revisions with `a58ee2b8`, `90971e11`
+and `ba0eacf7`. Use `39ab2ada` as an additional revised editor for the
+development replay. Use fresh names for every manifest.
+
+Run the following from a separate checkout of `39ab2ada`, building
+the editor in that checkout. Set `selection` to the full path of
+the collection selection JSON from the previous step. The role
+`assertions` repeats ordinary checks and then gives the editor the
+same reduced file as evidence. Separate digests cover test source
+and the guest execution environment. When a proposal uses the
+assertions, the evaluator checks its link to method entry and each
+observed example in that revision. The confirmation runs without tracing.
+
+```bash
+set -eu
+package=evaluation.repository_coding.behaviour
+cargo build --locked --manifest-path runners/coding/Cargo.toml
+python -m "$package.submit" --role assertions --revision "$(git rev-parse HEAD)" \
+    --editor "$PWD/runners/coding/target/debug/ocelot-code" --libraries "$libs" \
+    --selection "$selection" --jobs 2 --output "$out/assertions.json"
+python -m "$package.study" --role assertions --libraries "$libs" --selection "$selection" \
+    --submissions "$out/assertions.json" --output "$out/assertions-grade.json"
+python -m "$package.challenge" --development --examples assertions --libraries "$libs" \
+    --selection "$selection" --revised "$out/assertions.json" --output "$out/assertions-extra.json"
+python -m "$package.precedence" --libraries "$libs" --selection "$selection" \
+    --output "$out/constructor-policy.json"
+```
+
+For the ordinary replay use `challenge --development` without
+`--examples`, pointing `--revised` at the ordinary revised manifest.
+For the earlier record comparison run `submit` and `study` with
+`--role records` at `1d5da8ec` using editor `6cd63b0c`. Keep those
+results separate. Record mode restricts the operations being tried.
 
 For the sibling workloads see [guided transfer](../../../docs/ocelot-guided-transfer.md),
 [repository methods](../../../docs/ocelot-repository-methods.md)

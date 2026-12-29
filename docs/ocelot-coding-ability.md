@@ -10,6 +10,13 @@ declarations across files, adapt examples, plan prerequisites, infer
 integer conditions and try a bounded set of repairs. A person chooses
 trusted tests, checks the proposed behavior and reviews the diff.
 
+On the [12 latest collection tasks](ocelot-collection-repair.md#first-proposals)
+the first comparison yielded one accepted change. After studying the
+tasks, the editor proposed eight passing changes with ordinary checks
+and eleven when allowed to [read assertions](#follow-assertions-in-a-trusted-test).
+Six matched the published executable syntax. Count the latter numbers
+as development replays.
+
 For a three-file feature, see [Ozma owner presets](ocelot-owner-presets.md#read-the-two-clients).
 The first generated controller passed all the supplied tests, yet both
 clients discarded 186 of its 338 outputs. Giving Ocelot the two existing
@@ -1611,6 +1618,59 @@ Use a plain list or tuple of 3–64 strings with no escapes. The editor
 can trim up to eight trailing spaces from one longer row. This uses
 Python character counts. Without the diagnostic it cannot infer
 the desired padding. [Run both examples](ocelot-other-files.md#try-the-two-examples).
+
+### Follow assertions in a trusted test
+
+Use `--repair-assertions` when a test describes a missing operation
+through its effect on a value. Supply the same kind of file as for
+`--repair-suite` or `--repair-pytest`. The option makes the staged
+source and its executed lines available to the editor. The tests
+stay outside the editable inputs.
+
+For example, inspect the [test file](https://github.com/mewwts/addict/blob/226ff29caacafc01a57bb91f654dc40f338e6d96/test_addict.py)
+and the [parent implementation](https://github.com/mewwts/addict/blob/6949147d9a3e0745913d0dbe917dfad5d464bf67/addict/addict.py)
+before running this example on Linux. Set `libs` to the directory
+containing a bare clone of `mewwts/addict` named `addict.git`.
+
+```bash
+(
+  set -eu
+  example=$(mktemp -d)
+  git clone --quiet --local --no-checkout "$libs/addict.git" "$example/project"
+  git -C "$example/project" show 226ff29c:test_addict.py > "$example/test_addict.py"
+  python scripts/ocelot_code.py --root "$example/project" --revision 6949147d \
+    --file addict/__init__.py --file addict/addict.py --ticket 'Define __add__' \
+    --repair --repair-pytest "$example/test_addict.py" --repair-assertions \
+    --trial-budget 2 --explain
+)
+```
+
+The parent passed 64 of 65 checks. A missing nested value acted like
+an empty mapping. The tests expected adding to it to produce the
+operand, adding to a populated subtree to raise a type error and
+adding to a number to perform ordinary arithmetic. Ocelot proposed a
+new `__add__` method and passed all 65 checks twice. The first run of
+the revision reached the method body and all three assertion lines.
+The confirmation ran without tracing. Inspect the diff for behavior
+on other types. For example, returning the operand on an empty path
+does not restrict the operand to integers.
+
+The [native rules](../runners/coding/src/repair/assertions/mod.rs)
+also cover selected cases of `__mul__` and `__xor__`, deep copying a
+mapping, dropping a derived cache during tuple serialization and
+building a mapping from multiple arguments. Each requires particular
+examples and production code. Ocelot can still try ordinary repair on
+an unrelated ticket. Keep records, route trials, reordered checks and
+condition probes in separate runs.
+
+When a constructor question asks which entries win, [answer the saved
+question](#answer-a-saved-question) with the original repair files,
+import root, test runner and `--repair-assertions`. For example, use
+`--detail 'Skip falsy inputs. Merge dictionaries or indexed pairs in order. Apply keywords last.'`
+only if that is the intended policy. Supply different tests in a separate
+[verification](#verify-a-reviewed-proposal) after reviewing the diff.
+[Both orders](ocelot-collection-repair.md#which-value-wins) passed
+the original tests. A further example distinguished them.
 
 ### Compare a failing record with a trusted test
 

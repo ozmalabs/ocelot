@@ -170,3 +170,90 @@ example. Do not copy literal answers from test source into a patch.
 Keep refusals when an example is incomplete or two relationships
 conflict. Check that the new path preserves previously justified edits
 and report any different answers, additional cost and lost checks.
+
+### Compare the same editor with and without assertions
+
+The [ordinary run](../evaluation/reports/ocelot_behaviour_20261228/collections-relations-grade.json)
+and [paired trial](../evaluation/reports/ocelot_behaviour_20261228/collections-assertions-grade.json)
+used editor `39ab2ada`. All twelve tasks had been opened. The paired
+trial ran the same reduced pytest files for both methods. It checked
+their suite identities as well as the separate digest of the texts sent
+to the editor. The grader ran the complete modules. All 382 checks
+contribute to the score across tasks. A withheld proposal leaves the
+parent unchanged.
+
+| Evidence | Accepted | Other passing | Withheld | Lost checks | Trials |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ticket alone | 0 | 0 | 12 | 0 | 0 |
+| Ordinary checks | 6 | 2 | 4 | 0 | 65 |
+| Condition probes | 6 | 2 | 4 | 0 | 67 |
+| Checks and assertion source | 6 | 5 | 1 | 0 | 22 |
+
+Five proposals were identical to the published file. The sixth used
+the same executable syntax. The remaining five passed the full suite
+with different implementations. Only the first six earn credit under
+the original rule. **Every ordinary proposal kept its patch digest**
+in the paired run. The three new proposals were all alternatives.
+The shorter search counts include the confirmation. Each accepted or
+alternative proposal in assertion mode took two trials. The unanswered
+question took none.
+
+* **Ordinary repair.** The editor resolved a subclass in a different
+  module, followed repeated guards on updates, identified a missing
+  predicate default and observed dispatch through an override. It
+  related a lock used by snapshots to writers, preserved the identity
+  of children in a shallow copy and passed an instance through a
+  decorator without changing what the default callback receives.
+  The earlier accepted rename still passed.
+* **Assertions.** Ocelot compared the effects of mutation through two
+  copies, identified arithmetic on a newly allocated path and
+  separated transient state from tuple contents during serialization.
+  Each rule checks the source relationship, the diagnosis and a passing
+  control. In the traced candidate the formerly failing test must
+  enter the relevant method. Every cited assertion line must run.
+  A fresh untraced confirmation is still required. Ordinary checks can
+  run when no assertion rule applies.
+* **Limits.** Line coverage establishes that execution reached a line.
+  It cannot show which subexpressions ran or establish what the
+  developer meant. For instance a receiver may also be reachable by
+  an alias. The rules recognize selected forms of direct calls and
+  imports. The independent score remains **one of twelve**.
+
+### Further checks
+
+The first patch passed [three more tests](../evaluation/reports/ocelot_behaviour_20261228/collections-extra.json).
+We then wrote [27 tests](../evaluation/reports/ocelot_behaviour_20261228/collections-unassisted-extra.json)
+across the twelve tasks. During setup we corrected a sharing example
+whose list was copied on assignment and supplied positional pairs
+separately in the constructor example. The parents passed 3 of 27 and
+the published versions 27. The [ordinary proposals](../evaluation/reports/ocelot_behaviour_20261228/collections-relations-extra.json)
+passed 19 of 19 applicable checks. The [assertion run](../evaluation/reports/ocelot_behaviour_20261228/collections-assertions-extra.json)
+passed 25 of 25. Refusals have no candidate result. These checks were
+written after inspection and cannot be used for an independent score.
+
+The tuple case illustrates why two edits can be necessary. Removing
+the stored hash value alone left a newly deserialized separator that
+compared unequal. Replacing just the separator still left stale state.
+Removing either part from the proposed change made the original
+serialization test fail again. The [regression tests](../tests/test_repository_assertions.py)
+repeat both withdrawals on another tuple class and check that custom
+attributes survive across pickle protocols. The new separator uses a
+private type that must remain importable for the lifetime of the
+serialized data. Migration of previously saved keys was not tested.
+
+### Which value wins?
+
+The mapping constructor tests distinguished a dictionary, a scalar and
+a short indexed value. They never supplied conflicting values under
+the same key. Ocelot asked for a policy before offering an edit.
+The [comparison](../evaluation/reports/ocelot_behaviour_20261228/collections-policy.json)
+reopened the saved question twice, once for each answer. The parent
+passed 31 of 35 tests. Both orders passed 35 of 35. Only applying
+keywords last matched the published outcome on both additional tests.
+That answer cost 85 bytes including the policy for falsy inputs and
+positional pairs. The difference between the answers is one word.
+There is no independent evidence here for choosing that word from
+the original ticket.
+
+[Try a full file](ocelot-coding-ability.md#follow-assertions-in-a-trusted-test)
+or [reproduce the paired trial](../evaluation/repository_coding/behaviour/README.md#compare-which-test-information-the-editor-can-use).

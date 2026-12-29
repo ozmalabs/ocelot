@@ -1,0 +1,240 @@
+{
+  "calibration": false,
+  "probes": [
+    {
+      "additional_sha256": "54dc8180113f6252e6729f0a9e732631952a63797e41c803b665e6c977392587",
+      "id": "7edf6b2e6afebb3ad59e270c4c92e61e7b3890f0",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_creation_and_lookup_are_inside_same_guard": true,
+          "test_additional.py::test_failure_releases_guard_without_installing": true
+        },
+        "parent": {
+          "test_additional.py::test_creation_and_lookup_are_inside_same_guard": false,
+          "test_additional.py::test_failure_releases_guard_without_installing": false
+        },
+        "reference": {
+          "test_additional.py::test_creation_and_lookup_are_inside_same_guard": true,
+          "test_additional.py::test_failure_releases_guard_without_installing": true
+        }
+      },
+      "patch_sha256": "20467f03a32fd64688efd931cae2f6faf81d5370ebbad3c6e1d72f6763bf4a08",
+      "status": "proposed"
+    },
+    {
+      "additional_sha256": "55910caaf7a96912ee4567845788c2e8739f4ef96e2ea84b87f60859d93311b2",
+      "id": "0f4c82ca1161734813d72458b97d7d410bfe866d",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_paused_and_enabled": true,
+          "test_additional.py::test_queries_are_read_only": true,
+          "test_additional.py::test_resume_does_not_imply_enabled": true
+        },
+        "parent": {
+          "test_additional.py::test_paused_and_enabled": false,
+          "test_additional.py::test_queries_are_read_only": false,
+          "test_additional.py::test_resume_does_not_imply_enabled": false
+        },
+        "reference": {
+          "test_additional.py::test_paused_and_enabled": true,
+          "test_additional.py::test_queries_are_read_only": true,
+          "test_additional.py::test_resume_does_not_imply_enabled": true
+        }
+      },
+      "patch_sha256": "4eda27e80ea51bb3439e853aa61ad81ff1b0e01bfb07fa826173895d992fb15b",
+      "status": "proposed"
+    },
+    {
+      "additional_sha256": "f825f4f6c0fef80eab0050c6ea8e58e6589e981281db6bf9f7fed72aea489406",
+      "id": "bdbdeec604368ce0ffd5440d13f11441d98dd697",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_inherited_method_uses_the_same_storage": true,
+          "test_additional.py::test_no_inherited_old_name": true
+        },
+        "parent": {
+          "test_additional.py::test_inherited_method_uses_the_same_storage": false,
+          "test_additional.py::test_no_inherited_old_name": false
+        },
+        "reference": {
+          "test_additional.py::test_inherited_method_uses_the_same_storage": true,
+          "test_additional.py::test_no_inherited_old_name": true
+        }
+      },
+      "patch_sha256": "436d03d20a60f7bdfa0859bba18fe87c03888555240a458f1db31a9be5313e57",
+      "status": "proposed"
+    },
+    {
+      "additional_sha256": "21fd922f5434b9194b2454c7cbba7de690502855c23174028d392904546dbbae",
+      "id": "1fbd7fac53bd762fe190ffb3bea4c4c051defadf",
+      "observations": {
+        "parent": {
+          "test_additional.py::test_detach_mutable_children": false,
+          "test_additional.py::test_repeated_references": false
+        },
+        "reference": {
+          "test_additional.py::test_detach_mutable_children": true,
+          "test_additional.py::test_repeated_references": true
+        }
+      },
+      "patch_sha256": null,
+      "status": "needs_clarification"
+    },
+    {
+      "additional_sha256": "c2139c66417b4f7dac347655eac0f4d1e2bcd2c964e49f2be1a55faa0822f05e",
+      "id": "ae194583e915d2c427637fa2cbef4e5c21b2fde8",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_constructor_observes_override": true,
+          "test_additional.py::test_keep_older_items_and_timer": true,
+          "test_additional.py::test_removed_method": true
+        },
+        "parent": {
+          "test_additional.py::test_constructor_observes_override": false,
+          "test_additional.py::test_keep_older_items_and_timer": false,
+          "test_additional.py::test_removed_method": false
+        },
+        "reference": {
+          "test_additional.py::test_constructor_observes_override": true,
+          "test_additional.py::test_keep_older_items_and_timer": true,
+          "test_additional.py::test_removed_method": true
+        }
+      },
+      "patch_sha256": "fec57208c8488243eb37cf9404bb4b6651328b0b9622ce824616ec910d21b03a",
+      "status": "proposed"
+    },
+    {
+      "additional_sha256": "749396bc7255c3ebf6378247ca58de089707640294f8e097287e0a6bcae170eb",
+      "id": "ec52a653e112347a21881d02f0012d08d204f468",
+      "observations": {
+        "parent": {
+          "test_additional.py::test_pairs_and_precedence": false,
+          "test_additional.py::test_values_of_later_arguments_converted": false
+        },
+        "reference": {
+          "test_additional.py::test_pairs_and_precedence": true,
+          "test_additional.py::test_values_of_later_arguments_converted": true
+        }
+      },
+      "patch_sha256": null,
+      "status": "needs_clarification"
+    },
+    {
+      "additional_sha256": "2e4a2e78d5b48ca4321207634fc767fcc89fcbe2b0025c78ba6ad1e02acc46a5",
+      "id": "226ff29caacafc01a57bb91f654dc40f338e6d96",
+      "observations": {
+        "parent": {
+          "test_additional.py::test_empty_has_additive_identity": false,
+          "test_additional.py::test_nonempty_rejects_even_if_false_value": true
+        },
+        "reference": {
+          "test_additional.py::test_empty_has_additive_identity": true,
+          "test_additional.py::test_nonempty_rejects_even_if_false_value": true
+        }
+      },
+      "patch_sha256": null,
+      "status": "needs_clarification"
+    },
+    {
+      "additional_sha256": "fad832ed487f74702a28dbec31d9e47db6afcdac5392cc2f2e817b1e332a9455",
+      "id": "462e867950883c8ffbcfff715efd767b20c6c749",
+      "observations": {
+        "parent": {
+          "test_additional.py::test_different_keyword_orders_still_agree": false,
+          "test_additional.py::test_local_round_trip_does_not_copy_cached_result": false
+        },
+        "reference": {
+          "test_additional.py::test_different_keyword_orders_still_agree": true,
+          "test_additional.py::test_local_round_trip_does_not_copy_cached_result": true
+        }
+      },
+      "patch_sha256": null,
+      "status": "needs_clarification"
+    },
+    {
+      "additional_sha256": "cf2430fdddddda01e861d6559810ef617001c8b92a6572be24e376ad0fda424d",
+      "id": "83ed348195a432d7794862527b1361a736118256",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_argument_flow_and_one_hook_per_key": true,
+          "test_additional.py::test_batch_and_singles_have_the_same_eviction_behavior": true
+        },
+        "parent": {
+          "test_additional.py::test_argument_flow_and_one_hook_per_key": false,
+          "test_additional.py::test_batch_and_singles_have_the_same_eviction_behavior": false
+        },
+        "reference": {
+          "test_additional.py::test_argument_flow_and_one_hook_per_key": true,
+          "test_additional.py::test_batch_and_singles_have_the_same_eviction_behavior": true
+        }
+      },
+      "patch_sha256": "8ff092030bf3ab8105412a8d517701c4d974d87d0a9f094ae5b45a7b8d3bbe3f",
+      "status": "proposed"
+    },
+    {
+      "additional_sha256": "0cb3fd058de669184c0d3e783808ab77d276400c0f1cfc65170a85c1bd1dbb8e",
+      "id": "bf3b6673e4d28e19333464f5a662bef3bd564263",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_false_predicate_object_is_still_callable": true,
+          "test_additional.py::test_lazy_even_with_no_predicate": true,
+          "test_additional.py::test_mixed_stream_consumed_in_reverse_order": true
+        },
+        "parent": {
+          "test_additional.py::test_false_predicate_object_is_still_callable": true,
+          "test_additional.py::test_lazy_even_with_no_predicate": false,
+          "test_additional.py::test_mixed_stream_consumed_in_reverse_order": false
+        },
+        "reference": {
+          "test_additional.py::test_false_predicate_object_is_still_callable": true,
+          "test_additional.py::test_lazy_even_with_no_predicate": true,
+          "test_additional.py::test_mixed_stream_consumed_in_reverse_order": true
+        }
+      },
+      "patch_sha256": "62cb4d5aaf21da1601a3e43cbb35b970bacb6288f87404a5cb789a9a74af274f",
+      "status": "proposed"
+    },
+    {
+      "additional_sha256": "8240fa1d2dbbcb6dab789d58d8c809eddd10ab9ed03678a4680757c2b6da5676",
+      "id": "9dda91f99b2adc5aec772bae24908dbb31fdb130",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_custom_policy_receives_instance": true,
+          "test_additional.py::test_default_still_omits_unhashable_owner": true
+        },
+        "parent": {
+          "test_additional.py::test_custom_policy_receives_instance": false,
+          "test_additional.py::test_default_still_omits_unhashable_owner": true
+        },
+        "reference": {
+          "test_additional.py::test_custom_policy_receives_instance": true,
+          "test_additional.py::test_default_still_omits_unhashable_owner": true
+        }
+      },
+      "patch_sha256": "7c284c97d2c9d35ccc005c68688fec6432921fe38d9e8c404dae0c60016e72d9",
+      "status": "proposed"
+    },
+    {
+      "additional_sha256": "d261b54e3269a1d593875a36495f819eb37793aa65710a0ae6f6892c2f51839b",
+      "id": "5e9322318843e507361583c93fcdfc111f48a47e",
+      "observations": {
+        "candidate": {
+          "test_additional.py::test_copy_of_subtype": true,
+          "test_additional.py::test_fresh_outer_object_preserving_shared_nested_identity": true
+        },
+        "parent": {
+          "test_additional.py::test_copy_of_subtype": false,
+          "test_additional.py::test_fresh_outer_object_preserving_shared_nested_identity": false
+        },
+        "reference": {
+          "test_additional.py::test_copy_of_subtype": true,
+          "test_additional.py::test_fresh_outer_object_preserving_shared_nested_identity": true
+        }
+      },
+      "patch_sha256": "742979a26bc777bd911137ec98c9689b56636f4564b57f5fbba027f3bb995a2c",
+      "status": "proposed"
+    }
+  ],
+  "schema": "ocelot.behaviour.challenge.development.v1",
+  "submissions_sha256": "f0f966e8a748baaec5a78a2f528555728e0684824de070c1d44e772f3aefe667"
+}
