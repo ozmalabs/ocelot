@@ -321,3 +321,75 @@ Run `python -m evaluation.repository_coding.second_example ask "$study/mixed-ear
 at `32e27a64` and the same command for `"$study/mixed"` at
 `cc302900`. Check the question digests, then repeat with `answer` and
 `grade` in order at each revision.
+
+### Keep context across an exact repetition
+
+All four occurrences of the first change in OzmaOS `0c5d30e7`
+had the same text, adjacent lines and kinds of ancestors. The two
+intended sites belonged to one function. The other two belonged to
+different functions. In the first replay the source reader exposed
+every name as a separate text observation. That stopped the two
+wrong edits. It also lost four right ones on the earlier line tasks
+and six when reusing a lesson in other files. There the demonstrations
+shared a method name across classes.
+
+At `7bc79137` the [reader](../domains/code_practice.py) supplies
+ordered pairs of kind and name. The [graph](../scripts/gen_binding_transfer_seed.py)
+retains shared names. A named part observed under more than one name
+for an outer container can be recognised under another of that kind.
+For example the same method seen in two classes can carry across to
+a third. A pair of calls in one class still needs more evidence to
+cross that boundary. The [test outside code](../tests/test_binding_transfer_migrated.py)
+moves the same tool between trays, tries a different kind of container
+and withdraws the evidence for varying the tray.
+
+On the [mixed replay](../evaluation/reports/ocelot_native_20261229/owners-mixed.json)
+the graph asked before crossing into another function. It made no
+wrong changes and still predicted **zero of the 75** remaining lines.
+The [first-parent replay](../evaluation/reports/ocelot_native_20261229/owners-history.json)
+recovered all four lost method signatures. The other-branch report
+was identical to the [previous one](../evaluation/reports/ocelot_native_20261229/parts-branch.json).
+All three first-question digests stayed the same. The two-example
+study kept the same grades on 110 teaching files and 783 other files.
+In the [one-answer experiment](ocelot-context-answers.md) four
+answers again recovered 17 of 195 lines on the 27 other changed files.
+
+This affects exact repetition. A name is evidence about context.
+It cannot identify a symbol uniquely. The [two layouts](../tests/test_code_practice_migrated.py)
+of a method declaration also show why the same method immediately
+below a new class header can cost an extra question. The adjacent
+line varies independently.
+
+## Can a replacement keep its role while its shape changes?
+
+30 December 2026. Start at `7bc79137`. In one mixed file the same
+qualified name became a single identifier in three calls. The earlier
+graph asked about the second and missed the third. Varying the
+arguments and the surrounding lines should be possible if the call
+receives the same function in each example.
+
+[Refazer](https://arxiv.org/abs/1608.09000) studies which parts of
+an edit can vary across syntax trees. [Prefactory](https://arxiv.org/abs/2607.17211)
+separates looking for possible library substitutions from making a
+change. Here the supplier of evidence is still a developer. The
+graph has to identify the role and check every candidate after use.
+
+```mermaid
+flowchart LR
+ A[Observe named fields in the parse tree] --> B[Compare their roles before and after]
+ B --> C[Ask about one occurrence]
+ C --> D[Reload the choice and replay both examples]
+ D --> E[Apply the relation at the same role]
+ E --> F[Reparse and check the role]
+ F --> G[Check behaviour and count errors on all three samples]
+```
+
+* Reject ambiguous matches. Check the same text outside a call,
+  a conflicting binding, a repeated occurrence, the inverse edit,
+  changed grouping after parsing, an invalidated lesson and a task
+  outside programming.
+* Test whether showing a group instead of a whole line helps when
+  the whole line covers fewer possible occurrences. Preserve an
+  exact match and require a teacher's choice. Measure the extra
+  prompts and any loss of precision on the same three samples.
+  These are development data now.
