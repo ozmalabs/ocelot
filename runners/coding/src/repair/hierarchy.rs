@@ -77,3 +77,58 @@ pub(super) fn member<'t>(
     }
     found
 }
+
+/// One direct base imported from a supplied sibling in a regular package.
+/// No module search, aliases, star imports, decorators or computed ancestry.
+pub(super) fn sibling_base(
+    ctx: &super::Context<'_>,
+    definition: &str,
+    candidate: &str,
+    src: &Source<'_>,
+    class_node: Node<'_>,
+    parent: &str,
+) -> bool {
+    let Some((package, file)) = definition.rsplit_once('/') else {
+        return false;
+    };
+    let Some(module) = file.strip_suffix(".py") else {
+        return false;
+    };
+    if candidate.rsplit_once('/').map(|p| p.0) != Some(package)
+        || module == "__init__"
+        || !ctx
+            .files
+            .contains_key(format!("{package}/__init__.py").as_str())
+        || ctx
+            .files
+            .contains_key(format!("{package}/{module}/__init__.py").as_str())
+        || class_node.parent() != Some(src.root())
+        || nodes(src.root(), "wildcard_import").next().is_some()
+    {
+        return false;
+    }
+    let Some(bases) = class_node.child_by_field_name("superclasses") else {
+        return false;
+    };
+    if !matches!(children(bases).as_slice(),[base] if base.kind()=="identifier" &&src.get(*base)==parent)
+    {
+        return false;
+    }
+    let mut bindings = nodes(src.root(), "identifier")
+        .filter(|&id| src.get(id) == parent && crate::operations::python_declaration(id));
+    let Some(name) = bindings
+        .next()
+        .and_then(|id| id.parent())
+        .filter(|n| n.kind() == "dotted_name")
+    else {
+        return false;
+    };
+    bindings.next().is_none()
+        && name.parent().is_some_and(|import| {
+            import.kind() == "import_from_statement"
+                && import.parent() == Some(src.root())
+                && import.end_byte() < class_node.start_byte()
+                && src.is(import, "module_name", &format!(".{module}"))
+                && src.get(name) == parent
+        })
+}

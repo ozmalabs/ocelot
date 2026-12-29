@@ -377,6 +377,10 @@ def _explain_repair(nodes, edges, goal):
             if "old" in facts:
                 print(f"    Rename {facts['owner']}.{facts['old']} to {facts['member']}. "
                       f"{facts['receiver']} reported the missing method.", file=sys.stderr)
+                for node in edges[proof, "inherited_by"]:
+                    child = nodes[node]["attrs"]
+                    print(f"      {child['class']} inherits the method in {child['path']} on line {child['line']}.",
+                          file=sys.stderr)
             else:
                 print(f"    Add {facts['member']} to {facts['owner']}.", file=sys.stderr)
             for site in edges[proof, "needs_site"]:

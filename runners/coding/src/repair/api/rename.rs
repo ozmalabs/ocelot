@@ -41,6 +41,7 @@ pub(super) fn diagnosed(ticket: &str, reading: &Reading) -> Option<Proof> {
         effect: Effect::Rename {
             old: old.into(),
             observed: observed.into(),
+            inherited: vec![],
         },
         uses: vec![],
     })
@@ -48,10 +49,17 @@ pub(super) fn diagnosed(ticket: &str, reading: &Reading) -> Option<Proof> {
 
 impl Proof {
     pub(crate) fn rename(&self) -> Option<(&str, &str)> {
-        if let Effect::Rename { old, observed } = &self.effect {
+        if let Effect::Rename { old, observed, .. } = &self.effect {
             Some((old, observed))
         } else {
             None
+        }
+    }
+    pub(crate) fn inherited(&self) -> &[(String, String, usize)] {
+        if let Effect::Rename { inherited, .. } = &self.effect {
+            inherited
+        } else {
+            &[]
         }
     }
     pub(crate) fn missing_method(&self, reading: &Reading) -> bool {
@@ -160,39 +168,102 @@ pub(super) fn external(
     path: &str,
     proof: &Proof,
     source: &Source<'_>,
-) -> Result<()> {
+) -> Result<Vec<(String, String, usize)>> {
     let Some((old, _)) = proof.rename() else {
-        return Ok(());
+        return Ok(vec![]);
     };
     if request(ctx.ticket) != Some((&proof.owner, old, &proof.name)) {
         return Err("changed method rename".into());
     }
     let base = one(proof.targets(source).into_iter(), &proof.owner)?;
     let family = family(source, base, old, &proof.name)?;
+    let mut inherited = Vec::new();
+    let names = [old, proof.name.as_str()];
     for (&p, &text) in &ctx.files {
         if p == path
             || !ctx.editable(p)
-            || !(text.contains(old) || family.iter().any(|&n| text.contains(n)))
+            || !(names.iter().any(|n| text.contains(n)) || family.iter().any(|&n| text.contains(n)))
         {
             continue;
         }
         let s = Source::snapshot(p, text)?;
-        if nodes(s.root(), "class_definition").any(|n| {
-            bases(n)
-                .iter()
-                .any(|&b| nodes(b, "identifier").any(|id| family.contains(s.get(id))))
+        if nodes(s.root(), "assignment").any(|n| {
+            n.child_by_field_name("right")
+                .is_some_and(|r| family.contains(s.get(r)))
         }) || nodes(s.root(), "aliased_import")
             .any(|n| nodes(n, "identifier").any(|id| family.contains(s.get(id))))
         {
-            return Err("a subclass in another file needs review".into());
+            return Err("aliased external class in a method rename".into());
         }
-        for attr in nodes(s.root(), "attribute").filter(|&n| s.is(n, "attribute", old)) {
-            if !independent(&s, attr, old) {
+        for child in nodes(s.root(), "class_definition").filter(|&n| {
+            bases(n)
+                .iter()
+                .any(|&b| nodes(b, "identifier").any(|id| family.contains(s.get(id))))
+        }) {
+            if family.len() != 1
+                || inherited.len() >= 16
+                || !hierarchy::sibling_base(ctx, path, p, &s, child, &proof.owner)
+                || names.iter().any(|n| has(&s, child, n))
+            {
+                return Err("a subclass in another file needs review".into());
+            }
+            protected(&s, child, old, &proof.name)?;
+            let class = s.get(field(child, "name")?);
+            if inherited.iter().any(|(_, name, _)| name == class) {
+                return Err("ambiguous external subclass".into());
+            }
+            inherited.push((
+                p.to_owned(),
+                class.to_owned(),
+                child.start_position().row + 1,
+            ));
+        }
+        for attr in
+            nodes(s.root(), "attribute").filter(|&n| names.iter().any(|k| s.is(n, "attribute", k)))
+        {
+            if !independent(&s, attr, s.get(field(attr, "attribute")?)) {
                 return Err("check callers in other modules before renaming the method".into());
             }
         }
+        if dynamic(&s, old, &proof.name) {
+            return Err("dynamic method lookup in another module".into());
+        }
     }
-    Ok(())
+    // Do not accidentally extend this single edge to a second level
+    // imported elsewhere or to an unresolved qualified base.
+    if !inherited.is_empty() {
+        for (&p, &text) in &ctx.files {
+            if !ctx.editable(p) || !inherited.iter().any(|(_, name, _)| text.contains(name)) {
+                continue;
+            }
+            let s = Source::snapshot(p, text)?;
+            if nodes(s.root(), "assignment").any(|n| {
+                n.child_by_field_name("right")
+                    .is_some_and(|r| inherited.iter().any(|(_, name, _)| s.get(r) == name))
+            }) || nodes(s.root(), "class_definition")
+                .flat_map(bases)
+                .chain(nodes(s.root(), "aliased_import"))
+                .any(|item| {
+                    nodes(item, "identifier")
+                        .any(|id| inherited.iter().any(|(_, name, _)| s.get(id) == name))
+                })
+            {
+                return Err("unresolved further use of an inherited method".into());
+            }
+        }
+    }
+    Ok(inherited)
+}
+
+fn dynamic(s: &Source<'_>, old: &str, new: &str) -> bool {
+    nodes(s.root(), "call").any(|n| {
+        n.child_by_field_name("function").is_some_and(|name| {
+            matches!(s.get(name), "getattr" | "hasattr" | "setattr" | "delattr")
+        }) && n
+            .child_by_field_name("arguments")
+            .and_then(|args| args.named_child(1))
+            .is_some_and(|arg| [old, new].contains(&s.get(arg).trim_matches(['\'', '"'])))
+    })
 }
 
 fn independent(s: &Source<'_>, access: Node<'_>, name: &str) -> bool {
@@ -267,7 +338,7 @@ pub(super) fn forward<'s>(plan: &mut Build<'s>, class: Node<'s>) -> Result<Node<
     let (old, observed) = goal.rename().ok_or("missing member names")?;
     let new = goal.name.as_str();
     let classes = family(s, class, old, new)?;
-    if !classes.contains(observed)
+    if !(classes.contains(observed) || goal.inherited().iter().any(|(_, name, _)| name == observed))
         || !s.is(class, "name", &goal.owner)
         || nodes(s.root(), "wildcard_import").next().is_some()
     {
@@ -370,16 +441,7 @@ pub(super) fn forward<'s>(plan: &mut Build<'s>, class: Node<'s>) -> Result<Node<
             new.to_owned(),
         )?;
     }
-    if plan.edits.len() > 64
-        || nodes(s.root(), "call").any(|n| {
-            n.child_by_field_name("function").is_some_and(|name| {
-                matches!(s.get(name), "getattr" | "hasattr" | "setattr" | "delattr")
-            }) && n
-                .child_by_field_name("arguments")
-                .and_then(|args| args.named_child(1))
-                .is_some_and(|arg| [old, new].contains(&s.get(arg).trim_matches(['\'', '"'])))
-        })
-    {
+    if plan.edits.len() > 64 || dynamic(s, old, new) {
         return Err("too many uses or a dynamic method lookup".into());
     }
     anchor.ok_or_else(|| "method must be declared by the named class".into())
@@ -393,6 +455,7 @@ pub(super) fn verify(s: &Source<'_>, after: &Source<'_>, proof: &Proof) -> Resul
         effect: Effect::Rename {
             old: proof.name.clone(),
             observed: observed.into(),
+            inherited: proof.inherited().to_vec(),
         },
         uses: vec![],
     };

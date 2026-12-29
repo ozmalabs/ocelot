@@ -21,7 +21,11 @@ enum Effect {
     Field,
     Keyword,
     Writer(&'static str),
-    Rename { old: String, observed: String },
+    Rename {
+        old: String,
+        observed: String,
+        inherited: Vec<(String, String, usize)>,
+    },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -346,7 +350,11 @@ fn resolve(ctx: &Context<'_>, paths: &[&str], goal: Proof) -> Result<Change> {
         if result.is_some() {
             return Err("ambiguous public API declaration".into());
         }
-        let (plan, site) = goal.build(&s)?;
+        let mut bound = goal.clone();
+        if let Effect::Rename { inherited, .. } = &mut bound.effect {
+            *inherited = rename::external(ctx, path, &goal, &s)?;
+        }
+        let (plan, site) = bound.build(&s)?;
         result = Some(Change {
             operation: match goal.effect {
                 Effect::Field => "return_field",
@@ -373,7 +381,9 @@ pub(super) fn materialize(
     proof: &Proof,
     ctx: &Context<'_>,
 ) -> Result<String> {
-    rename::external(ctx, &change.path, proof, s)?;
+    if rename::external(ctx, &change.path, proof, s)? != proof.inherited() {
+        return Err("the imported class hierarchy changed before renaming".into());
+    }
     if matches!(proof.effect, Effect::Writer(_)) && !writer::requested(ctx.ticket, &proof.owner) {
         return Err("the constructor request changed before materialization".into());
     }

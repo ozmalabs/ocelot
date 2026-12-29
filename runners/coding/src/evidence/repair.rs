@@ -220,6 +220,13 @@ impl Evidence {
                     };
                     let contract = self.node(kind, &attrs);
                     self.link(alternative, link, contract)?;
+                    for (path, name, line) in proof.inherited() {
+                        let child = self.node(
+                            "CodeInheritedMethod",
+                            &[("path", path), ("class", name), ("line", &line.to_string())],
+                        );
+                        self.link(contract, "inherited_by", child)?;
+                    }
                     for &(role, line) in &proof.uses {
                         let anchor = self.node(
                             "CodeApiSite",
