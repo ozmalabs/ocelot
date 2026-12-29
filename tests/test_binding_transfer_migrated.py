@@ -48,7 +48,7 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed == build_seed()
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
-        "binding_interpret", "binding_choose_unit", "binding_isolate", "binding_induce", "binding_replay", "binding_predict", "binding_report",
+        "binding_prerequisites", "binding_interpret", "binding_choose_unit", "binding_isolate", "binding_induce", "binding_replay", "binding_predict", "binding_report",
         "binding_agree", "binding_archive",
         "binding_find_links", "binding_consider_link", "binding_read_change", "binding_require_keys",
         "binding_teach_answer", "binding_preserve_answer", "binding_refuse_answer"}
@@ -2525,3 +2525,100 @@ def test_instruction_requires_a_supported_insertion_in_every_record(world, fault
         edit = start[:-1] if fault == "replacement" and i else start
         learn.observe(world, lesson, row(*start, *end), row(*edit, *extra, *end), instruction=words)
     assert ask(world, lesson, row("plate", "holds", "rice", "end"))["status"] != "supported"
+
+
+def provisioning(world, *, verb="load", kind="stall", field=False):
+    lesson = learn.practice(world, unit="bin", instructed=True)
+    items = []
+    for place, item, size in (("left", "apples", "pound"), ("right", "bread", "loaf")):
+        scope = (kind, place)
+        value = [size] if field else []
+        items.append(learn.observe(world, lesson, row(place), row(place, item, *value), subject=scope,
+                                   result_subject=scope, reserved=["base"], result_reserved=["base", item],
+                                   instruction=f"{verb} {place} with {item}" + (f" by {size}" if field else "")))
+    return lesson, items
+
+
+def packing(world):
+    lesson = learn.practice(world, unit="pack", instructed=True)
+    for box, item in (("tray", "rice"), ("plate", "tea")):
+        learn.observe(world, lesson, row(box), row(box, item), instruction=f"pack {item} for {box}",
+                      reserved=[item])
+    return lesson
+
+
+def shortage(world, lesson, *, kind="stall", steps=256):
+    request = learn.request(world, lesson, [row("kit")], subjects=[(kind, "west")],
+                            instruction="pack milk for kit", steps=steps)
+    return world.s.node(request)["attrs"]
+
+
+def test_a_blocked_instruction_finds_likely_suppliers_and_keeps_unanswered_words_open(world, tmp_path):
+    use = packing(world)
+    supplier, _ = provisioning(world, verb="fetch", field=True)
+    second, _ = provisioning(world)
+    provisioning(world, kind="truck")
+    saved = tmp_path / "practice"
+    world.save(saved)
+    with closing(WorldAdapter.load(saved)) as agent:
+        blocked = shortage(agent, use)
+        assert not blocked["predictions"]
+        assert blocked["needs"] == [dict(index=0, missing=dict(value="milk", subject=("stall", "west")))]
+        entry, = blocked["advice"]
+        assert entry["index"] == 0
+        assert [(o["lesson"], o["words"]) for o in entry["options"]] == [
+            (supplier, ["fetch", "west", "with", "milk", "by", None]),
+            (second, ["load", "west", "with", "milk"])]
+        assert not shortage(agent, use, kind="room")["advice"][0]["options"]
+        assert agent.inner.remove_rule(agent.inner.rule_names().index("binding_prerequisites"))
+        without = shortage(agent, use)
+        assert "advice" not in without and without["needs"] == blocked["needs"] and not without["predictions"]
+
+
+@pytest.mark.parametrize("change", ["owner", "stale", "after", "removed", "more", "renamed", "withdrawn", "signature"])
+def test_only_a_current_practice_with_one_consistent_effect_can_offer_help(world, change):
+    supplier, obs = provisioning(world)
+    use = packing(world)
+    first = shortage(world, use)
+    option, = first["advice"][0]["options"]
+    assert option["lesson"] == supplier
+    if change == "owner":
+        world.s.set_attr(supplier, "owner", world.s.add_node("Agent", {}))
+    elif change in ("after", "removed", "more"):
+        names = {"after": ["base"], "removed": ["bread"], "more": ["base", "bread", "tea"]}[change]
+        world.s.set_attr(obs[1], "result_reserved", frozenset(names))
+    elif change == "renamed":
+        world.s.set_attr(obs[1], "result_subject", ("stall", "north"))
+    elif change == "withdrawn":
+        learn.withdraw(world, supplier, obs[0])
+    elif change == "signature":
+        world.s.set_attr(option["pattern"], "signature", [])
+    elif change == "stale":
+        world.s.set_attr(option["pattern"], "relation", {})
+    second = shortage(world, use)
+    assert second["needs"] == first["needs"] and not second["predictions"]
+    assert not second["advice"][0]["options"]
+    assert first["advice"][0]["options"][0]["words"] == ["load", "west", "with", "milk"]
+
+
+def test_an_extra_local_will_not_fix_a_second_conflict(world):
+    lesson = learn.practice(world, instructed=True)
+    for box, item in (("tray", "rice"), ("plate", "tea")):
+        learn.observe(world, lesson, row(box, "old"), row(box, item), instruction=f"pack {item} for {box}",
+                      reserved=[item])
+    request = learn.request(world, lesson, [row("kit", "old")], subjects=[("stall", "west")],
+                            instruction="pack milk for kit", reserved=[["old"]])
+    reply = world.s.node(request)["attrs"]
+    assert reply["exceptions"] and not reply["needs"] and not reply.get("advice")
+    assert not reply["predictions"]
+
+
+def test_an_enclosing_record_needs_both_kind_and_identity(world):
+    lesson = packing(world)
+    with pytest.raises(ValueError, match="kind and name"):
+        learn.request(world, lesson, [row("kit")], subjects=["west"], instruction="pack milk for kit")
+    with pytest.raises(ValueError):
+        learn.request(world, lesson, [row("kit")], subjects=[], instruction="pack milk for kit")
+    with pytest.raises(ValueError, match="kind and name"):
+        learn.observe(world, lesson, row("bowl"), row("bowl", "pear"), subject=("tray", ""),
+                      instruction="pack pear for bowl")

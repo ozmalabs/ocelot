@@ -29,6 +29,7 @@ class Line:
     indent: str = ""
     groups: tuple[tuple[int, int, str | tuple[str, str]], ...] = ()
     reserved: frozenset[str] = frozenset()
+    subject: tuple[str, str] | None = None
 
     def body(self, fields):
         return "".join(text.replace("\n", "\n" + self.indent) if kind.endswith("/relative_gap") else text
@@ -70,15 +71,21 @@ def _local_symbols(source, language):
     return symbols
 
 
-def _enclosing_symbols(node, symbols):
+def _environment(node, symbols):
     names = frozenset()
+    subject = None
     while node and symbols:
         if node.type in ("function_definition", "class_definition"):
             name = node.child_by_field_name("name")
             if name:
-                names |= symbols.get((node.start_point.row + 1, name.text.decode()), frozenset())
+                text = name.text.decode()
+                local = symbols.get((node.start_point.row + 1, text))
+                if local is not None:
+                    names |= local
+                    if subject is None:
+                        subject = (node.type, text)
         node = node.parent
-    return names
+    return names, subject
 
 
 def _spans(root):
@@ -129,9 +136,10 @@ def lines(source, language, stage="source"):
         context = ["above " + bodies[i - 1] if i else "start of file",
                    "below " + bodies[i + 1] if i + 1 < len(physical) else "end of file"]
         reserved = frozenset()
+        subject = None
         if pos < limit:
             node = root.named_descendant_for_byte_range(pos, limit)
-            reserved = _enclosing_symbols(node, symbols)
+            reserved, subject = _environment(node, symbols)
             # Keep the original depths of syntax kinds. Also report named
             # ancestors, including a declaration on this line, inside out.
             owners = []
@@ -155,7 +163,7 @@ def lines(source, language, stage="source"):
         parts = tuple((boundaries[a], boundaries[b], name) for a, b, name in groups.get(i, ())
                       if a in boundaries and b in boundaries and a < b)
         result.append(Line(line[:size].decode(), cells, raw[limit:offset + len(line)].decode(),
-                           tuple(context), i + 1, size + 1, groups=parts, reserved=reserved))
+                           tuple(context), i + 1, size + 1, groups=parts, reserved=reserved, subject=subject))
         offset += len(line)
     return result
 
@@ -295,7 +303,7 @@ def units(source, language, unit, stage="source", *, typed_children=False):
             ancestor = ancestor.parent
         line, col = node.start_point
         rows.append(Line(raw[last:node.start_byte].decode(), cells, "", tuple(contexts), line + 1, col + 1,
-                         indent, groups, _enclosing_symbols(node, symbols)))
+                         indent, groups, *_environment(node, symbols)))
         last = node.end_byte
     if rows:
         rows[-1] = replace(rows[-1], ending=raw[last:].decode())
@@ -580,6 +588,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         shown = [binding_transfer.observe(world, lesson, *change(i),
                                           groups=original[i].groups, result_groups=current[i].groups,
                                           reserved=original[i].reserved, site=site(i), instruction=instruction,
+                                          subject=original[i].subject, result_subject=current[i].subject,
+                                          result_reserved=current[i].reserved,
                                           source=paths[i], context=original[i].context, isolate=within) for i in examples]
     for i in inputs:
         if address(i) in keep:
@@ -622,6 +632,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                        trigger=change(trigger) if linked and trigger is not None else None, unit=unit,
                                        groups=(current[i].groups for i in inputs),
                                        reserved=(current[i].reserved for i in inputs),
+                                       subjects=(current[i].subject for i in inputs) if instructed else None,
                                        contexts=(current[i].context for i in inputs), document=document,
                                        introduced=shown if unit and not linked and not within and not instructed else (),
                                        instruction=instruction if parents is None else None,
@@ -737,8 +748,15 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     for item in reply.get("ambiguous", ()):
         i = inputs[item["index"]]
         questions.append({**position(i), "sites": [j + 1 for j in item["positions"]]})
+    needs = {item["index"]: item["missing"] for item in reply.get("needs", ())}
+    advice = {item["index"]: item["options"] for item in reply.get("advice", ())}
     for item in reply.get("exceptions", ()):
-        questions.append({**position(inputs[item["index"]]), "exception": item["reasons"]})
+        index = item["index"]
+        prompt = {**position(inputs[index]), "exception": item["reasons"]}
+        if index in needs:
+            options = [dict(lesson=a["lesson"].value, words=a["words"]) for a in advice.get(index, ())]
+            prompt.update(missing=needs[index]["value"], subject=needs[index]["subject"], suggestions=options)
+        questions.append(prompt)
     if set(keep).intersection(changed):
         raise ValueError("the preview contradicts a protected line")
     patches, versions = [], []

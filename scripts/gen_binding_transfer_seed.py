@@ -33,7 +33,8 @@ def proof():
                       A("ex", "site"), A("ex", "context"), A("ex", "source"), A("ex", "part"),
                       A("ex", "groups"), A("ex", "result_groups"), A("ex", "follow"), A("ex", "follow_site"),
                       A("ex", "isolate"), A("ex", "frame")))))
-    words = MapSet(OBSERVED, "ex", Vec(V("ex"), ToJsonString(A("ex", "instruction"))))
+    words = MapSet(OBSERVED, "ex", Vec(V("ex"), ToJsonString(A("ex", "instruction")),
+                                       A("ex", "subject"), A("ex", "result_subject"), A("ex", "result_reserved")))
     return Let("facts", facts, IfThenElse(INSTRUCTED, Vec(V("facts"), words), V("facts")))
 
 
@@ -234,10 +235,11 @@ def respect_reservations(proposal):
                  captures_added(V("case"), output))
     prediction = And(Eq(status, L("prediction")), IfThenElse(
         INSTRUCTED, Not(instructed_bindings(reserved, output)), Or(conflict(reserved, V("case"), output), longer)))
+    blocked = record(status=L("uncertain_exception"), reasons=L("reserved"),
+                     missing=IfThenElse(INSTRUCTED, missing_binding(reserved, output), L(None)))
     return bind(
         ("proposal", proposal), ("reserved", reserved_at(V("case_index"))),
-        IfThenElse(Or(question, prediction, capture), record(status=L("uncertain_exception"), reasons=L("reserved")),
-                   V("proposal")))
+        IfThenElse(Or(question, prediction, capture), blocked, V("proposal")))
 
 
 def respect_exclusions(proposal):
@@ -249,6 +251,8 @@ def respect_exclusions(proposal):
         {"type": "Intersect", "a": V("guard"), "b": V("facts")}), L(0)))
     check = choose(
         (match, record(status=L("preserved"))),
+        (And(partial, Not(Eq(get(V("answer"), "missing"), L(None)))),
+         record(status=L("uncertain_exception"), reasons=L("partial_match"))),
         (And(In(get(V("answer"), "status"), SetT(L("prediction"), L("uncertain_constant"), L("select_site"),
                                                   L("displaced_field"), L("same_field"), L("named_part"), L("uncertain_scope"),
                                                   L("new_context"), L("word_offer"))), partial),
@@ -348,7 +352,7 @@ def induce(*, leading=False, linked=False, joined=False, instructed=False):
 
     if instructed:
         details = dict(method=L("instruction"), length=V("length"), scope=V("scope"),
-                       local_words=V("local_words"), span=V("span"),
+                       local_words=V("local_words"), span=V("span"), effect=V("effect"),
                        groups=V("groups"), result_groups=V("result_groups"))
     elif linked:
         details = dict(method=L("linked"), first=V("first_site"), next=V("next_site"), agreements=link_agreements())
@@ -2679,6 +2683,38 @@ def instructed_bindings(reserved, output):
                Eq(learned("local_words"), added_locals(reserved, V("case"), output, A("request", "instruction"))))
 
 
+def missing_binding(reserved, output):
+    # Only say what is missing when providing that one name, without
+    # changing anything else, resolves the observed binding conflict.
+    needed = MapSet(learned("local_words"), "i", payload(A("request", "instruction"), V("i")))
+    absent = {"type": "Difference", "a": needed, "b": reserved}
+    supplied = Union(reserved, V("absent"))
+    subject = at(A("request", "subjects"), V("case_index"))
+    resolved = And(Eq(Count(V("absent")), L(1)), instructed_bindings(supplied, output))
+    return Let("absent", absent, IfThenElse(
+        resolved, record(value=Pick(V("absent")), subject=subject), L(None)))
+
+
+def introduced_binding():
+    # Learn which word names the enclosing record and which newly
+    # available value appeared in it. Both positions must be unique.
+    subject = A("ex", "subject")
+    before, after = A("ex", "reserved"), A("ex", "result_reserved")
+    extra = {"type": "Difference", "a": after, "b": before}
+
+    def position(value):
+        indexes = IndexedMap(A("ex", "instruction"), "word", "pos",
+                             IfThenElse(Eq(at(V("word"), 1), value), V("pos"), L(None)))
+        found = FilterList(indexes, "pos", Not(Eq(V("pos"), L(None))))
+        return Let("positions", found, IfThenElse(Eq(Count(V("positions")), L(1)), at(V("positions"), 0), L(None)))
+
+    stable = And(Not(Eq(subject, L(None))), Eq(subject, A("ex", "result_subject")),
+                 Not(Eq(after, L(None))), Covers(before, after), Eq(Count(extra), L(1)))
+    effect = record(kind=at(subject, 0), subject=position(at(subject, 1)), result=position(Pick(extra)))
+    observations = MapSet(EXAMPLES, "ex", IfThenElse(stable, effect, L(None)))
+    return Let("effects", observations, IfThenElse(Eq(Count(V("effects")), L(1)), Pick(V("effects")), L(None)))
+
+
 def named_prefix():
     # A different spelling may be the same word position. Use those
     # references only to locate the opening part shared by the examples.
@@ -2758,7 +2794,7 @@ def instruction_relation():
 
     fit = bind(("scope", shared_containers()), ("length", Pick(V("lengths"))),
                ("masks", masks), ("local_words", IfThenElse(Eq(Count(V("masks")), L(1)), Pick(V("masks")), L(None))),
-               ("training", MapList(EXAMPLES, "ex", demonstrated_instruction())),
+               ("effect", introduced_binding()), ("training", MapList(EXAMPLES, "ex", demonstrated_instruction())),
                ("groups", shared("groups")), ("result_groups", shared("result_groups")), induce(instructed=True))
 
     def failed(reason):
@@ -2889,25 +2925,75 @@ def instruction_sites():
     return IfThenElse(narrow, locations, answers)
 
 
+def instruction_lessons():
+    return FilterList(N("agent", "practises_binding"), "practice", And(OWNER, INSTRUCTED))
+
+
+def lessons_ready():
+    pending = Not(Exists(N("practice", "has_binding_pattern"), "pattern", And(CURRENT, Not(UNTESTED))))
+    return Not(Exists(instruction_lessons(), "practice", pending))
+
+
+def verified_instruction():
+    return And(CURRENT, Not(UNTESTED), VERIFIED, Eq(A("pattern", "status"), L("supported")),
+               Eq(A("pattern", "method"), L("instruction")),
+               Eq(A("pattern", "signature"), signature(learned("before"))))
+
+
+def suggested_words():
+    # Only substitute words which played these roles in all demonstrations.
+    # Other variables require an answer, even for a single candidate.
+    effect = learned("effect")
+    subject, name = get(effect, "subject"), get(effect, "result")
+    place = get(V("need"), "subject")
+
+    def role(index, key):
+        return Exists(V("roles"), "role", And(Eq(get(V("role"), "index"), index),
+                                               Gt(Count(get(V("role"), key)), L(0))))
+
+    match = And(Not(Eq(effect, L(None))), Not(Eq(place, L(None))),
+                Eq(get(effect, "kind"), at(place, 0)), Not(Eq(subject, name)),
+                Let("roles", instruction_roles(), And(role(subject, "inputs"), role(name, "outputs"))))
+    word = choose((constant(V("word")), at(V("word"), 1)),
+                  (Eq(V("i"), subject), at(place, 1)),
+                  (Eq(V("i"), name), get(V("need"), "value")), default=L(None))
+    words = IndexedMap(Slice(learned("before"), L(0), learned("length")), "word", "i", word)
+    return IfThenElse(match, record(lesson=V("practice"), pattern=V("pattern"), words=words), L(None))
+
+
+def prerequisite_rule():
+    patterns = FilterList(N("practice", "has_binding_pattern"), "pattern", verified_instruction())
+    option = Let("patterns", patterns, IfThenElse(
+        And(Not(Eq(V("practice"), A("request", "lesson"))), Eq(Count(V("patterns")), L(1))),
+        Let("pattern", Pick(V("patterns")), suggested_words()), L(None)))
+    candidates = FilterList(MapList(V("lessons"), "practice", option), "option", Not(Eq(V("option"), L(None))))
+    entry = Let("need", get(V("gap"), "missing"),
+                record(index=get(V("gap"), "index"), options=candidates))
+    advice = Let("lessons", Sort(instruction_lessons()), MapList(A("request", "needs"), "gap", entry))
+    return {
+        "name": "binding_prerequisites",
+        "match": [PRACTICE, ["practice", "binding_request", "request"],
+                  ["request", "used_binding_pattern", "pattern"], MEMORY],
+        "where": And(Eq(A("request", "advice"), L(None)), Gt(Count(A("request", "needs")), L(0)),
+                     OWNER, INSTRUCTED, Eq(A("request", "owner"), V("agent")),
+                     Eq(A("request", "lesson"), V("practice")), verified_instruction(), lessons_ready()),
+        "effects": [["set_attr", "request", "advice", T(advice)]],
+    }
+
+
 def instruction_rule():
     # Wait for the latest evidence to be replayed. A stale, unsealed
     # or foreign decision cannot be used to route a new request.
-    practices = FilterList(N("agent", "practises_binding"), "practice", And(OWNER, INSTRUCTED))
-    tested = And(CURRENT, Not(UNTESTED))
-    pending = Not(Exists(N("practice", "has_binding_pattern"), "pattern", tested))
-    suitable = And(tested, VERIFIED, Eq(A("pattern", "status"), L("supported")),
-                   Eq(A("pattern", "method"), L("instruction")),
-                   Eq(A("pattern", "signature"), signature(learned("before"))),
-                   understands(A("utterance", "instruction")))
-    found = FilterList(V("lessons"), "practice",
+    suitable = And(verified_instruction(), understands(A("utterance", "instruction")))
+    found = FilterList(instruction_lessons(), "practice",
                        Exists(N("practice", "has_binding_pattern"), "pattern", suitable))
     matches = A("utterance", "matches")
     return {
         "name": "binding_interpret", "match": [["agent", "issues_instruction", "utterance"]],
         "where": And(Eq(A("utterance", "owner"), V("agent")), Eq(A("utterance", "status"), L("pending")),
-                     Not(Exists(practices, "practice", pending))),
+                     lessons_ready()),
         "effects": [
-            ["set_attr", "utterance", "matches", T(Let("lessons", practices, found))],
+            ["set_attr", "utterance", "matches", T(found)],
             ["set_attr", "utterance", "status", T(choose(
                 (Eq(Count(matches), L(0)), L("unknown_instruction")),
                 (Gt(Count(matches), L(1)), L("ambiguous_instruction")), default=L("selected")))],
@@ -3034,6 +3120,7 @@ def unit_rule():
 
 def rules():
     yield instruction_rule()
+    yield prerequisite_rule()
     yield unit_rule()
     yield frame_rule()
     yield from answer_rules()
@@ -3141,6 +3228,9 @@ def rules():
                 concat(messages("select_site", "window"), concat(messages("prediction", "window"),
                        messages("review_site", "window"))), Vec()))],
             ["set_attr", "request", "exceptions", T(messages("uncertain_exception", "reasons"))],
+            ["set_attr", "request", "needs", T(IfThenElse(Eq(A("pattern", "method"), L("instruction")),
+                FilterList(messages("uncertain_exception", "missing"), "gap",
+                           Not(Eq(get(V("gap"), "missing"), L(None)))), Vec()))],
             ["set_attr", "request", "uncertain", T(context_prompts())],
             ["set_attr", "request", "question", T(IfThenElse(within, inside_question(), edit_question()))],
             ["set_attr", "request", "question_reserved",
@@ -3177,7 +3267,7 @@ def rules():
                      Not(Eq(A("request", "archived"), L(True)))),
         "effects": [
             ["set_attr", "request", field, T(Vec())] for field in
-            ("cases", "contexts", "groups", "answers", "reservations", "environments")
+            ("cases", "contexts", "subjects", "groups", "answers", "reservations", "environments")
         ] + [["set_attr", "request", "archived", True]],
     }
 
@@ -3203,7 +3293,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.47.0", "depends_on": [],
+        "id": SEED, "version": "1.48.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

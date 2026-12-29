@@ -91,6 +91,12 @@ def _named(value):
             and all(isinstance(item, str) and item for item in value))
 
 
+def _subject(value):
+    if value is not None and not _named(value):
+        raise ValueError("supply the kind and name of the enclosing record")
+    return value
+
+
 def _context(names, *, named=True):
     """Order roles from inside out. A named role pairs its kind and identity."""
     if isinstance(names, str):
@@ -123,7 +129,8 @@ def _change(pair):
 
 
 def observe(world, lesson, before, after, *, site="", context=(), source="", groups=(), result_groups=(),
-            reserved=(), follow=None, follow_site="", isolate=False, instruction=None):
+            reserved=(), follow=None, follow_site="", isolate=False, instruction=None,
+            subject=None, result_subject=None, result_reserved=None):
     """Supply one pair. A named source can provide several distinct sites."""
     if type(isolate) is not bool or (isolate and follow is not None):
         raise ValueError("isolate a sequence in one unpaired observation")
@@ -134,7 +141,12 @@ def observe(world, lesson, before, after, *, site="", context=(), source="", gro
     if (bool(words) != _instructed(world, lesson)
             or (words and (isolate or follow is not None))):
         raise ValueError("supply an instruction for each example in an instructed practice only")
-    return _add(world, lesson, "binding_example", "BindingExample", instruction=words,
+    effects = {}
+    if words:
+        effects.update(subject=_subject(subject), result_subject=_subject(result_subject),
+                       result_reserved=None if result_reserved is None else frozenset(
+                           _context(result_reserved, named=False)))
+    return _add(world, lesson, "binding_example", "BindingExample", instruction=words, **effects,
                 before=before, after=after, site=site, source=source, context=_context(context), isolate=isolate,
                 groups=_groups(groups, before), result_groups=_groups(result_groups, after),
                 reserved=frozenset(_context(reserved, named=False)), follow=_change(follow), follow_site=follow_site)
@@ -159,7 +171,7 @@ def unkeep(world, lesson, observation):
 
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
             reserved=None, trigger=None, changes=None, unit=None, within=False, answer_to=None, choice=None,
-            instruction=None, steps=1024):
+            instruction=None, subjects=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -191,6 +203,8 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
     shared = dict(cases=rows, contexts=roles, groups=spans, document=document, reservations=list(catalog),
                   instruction=words,
                   environments=indexes, trigger=_change(trigger))
+    if subjects is not None:
+        shared["subjects"] = [_subject(s) for _, s in zip(rows, subjects, strict=True)]
 
     def submit(owner):
         status = "pending" if answer_to is None else "answering"

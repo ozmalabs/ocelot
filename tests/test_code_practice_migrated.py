@@ -2247,3 +2247,61 @@ def test_instruction_rechecks_the_syntax_kind_inside_an_insertion(world):
     for value in ("other()", "store.item", "n+1"):
         with pytest.raises(ValueError, match="named group"):
             world.preview_working_edits("app.py", source, instruction=f"extend put by {value}")
+
+
+def teach_parameters(world):
+    lesson = None
+    for name, item, option, kind in (("measure", "food", "weight", "float"),
+                                     ("pack", "box", "category", "str")):
+        old = f"def {name}({item}):\n    return {item}\n"
+        new = old.replace("):", f", *, {option}: {kind} = None):")
+        reply = world.preview_working_edits("sample.py", new, parent=old,
+                                            unit="function_definition/parameters/typed_default_parameter",
+                                            instruction=f"give {name} a {option} of {kind}", lesson_id=lesson)
+        lesson, = reply["lesson_ids"]
+    assert reply["pattern"] == "supported"
+    return lesson
+
+
+def test_cli_finds_a_prerequisite_after_reload_and_rechecks_the_body_after_an_edit(world, tmp_path):
+    source = "def show(record):\n    view = service.render(record)\n    return view\n"
+    target = tmp_path / "app.py"
+    target.write_text(source)
+    teach_forward(world)
+    words = "forward rows to service.render"
+    only = world.preview_working_edits("app.py", source, instruction=words)
+    assert only["questions"][0]["missing"] == "rows" and not only["questions"][0]["suggestions"]
+    producer = teach_parameters(world)
+    checked = tmp_path / "checked"
+    world.save(checked)
+    args = ["--file", "app.py", "--load-session", checked, "--ask-edit"]
+    blocked = cli(tmp_path, *args, words, code=2)
+    assert not blocked["patch"] and target.read_text() == source
+    question, = blocked["questions"]
+    assert question["missing"] == "rows" and question["subject"] == ["function_definition", "show"]
+    candidate, = question["suggestions"]
+    assert candidate == dict(lesson=producer, words=["give", "show", "a", "rows", "of", None])
+    supplied = " ".join("int" if w is None else w for w in candidate["words"])
+    first = cli(tmp_path, *args, supplied, "--lesson", str(candidate["lesson"]))
+    middle = apply(tmp_path, first, source)
+    assert middle == source.replace("record):", "record, *, rows: int = None):")
+    second = cli(tmp_path, *args, words)
+    final = apply(tmp_path, second, middle)
+    assert final == middle.replace("render(record)", "render(record, rows=rows)")
+    assert not cli(tmp_path, *args, words)["patch"]
+    helper = "from types import SimpleNamespace\nservice = SimpleNamespace(render=lambda x, **q: (x, q))\n"
+    tests = "assert show(5) == (5, {'rows': None})\nassert show(7, rows=3) == (7, {'rows': 3})\n"
+    subprocess.run([sys.executable, "-I", "-S", "-c", helper + final + tests], check=True, timeout=5)
+
+
+def test_missing_input_is_different_from_capture_or_a_protected_location(world):
+    teach_forward(world)
+    teach_parameters(world)
+    words = "forward color to service.draw"
+    app = "def paint(shape):\n    image = service.draw(shape)\n    return image\n"
+    protected = world.preview_working_edits("paint.py", app, instruction=words, keep_lines=[2])
+    assert not protected["patch"] and not protected["questions"]
+    teach_route(world, "other.py", "call/*")
+    capture = world.preview_working_edits("q.py", "def f(color):\n    draw(x)\n",
+                                          instruction="route draw through color")
+    assert capture["questions"] == [dict(line=2, column=5, exception="reserved")]
