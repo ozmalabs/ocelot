@@ -629,3 +629,86 @@ def test_cli_prefers_checkout_engine_when_an_old_installation_is_visible(tmp_pat
                             cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=30)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["validation"]["failed"] == []
+
+
+@pytest.mark.parametrize("choose", [True, False])
+def test_predicate_question_uses_the_same_boundary_and_distinct_truth_labels(world, tmp_path, choose):
+    examples = [dict(inputs=dict(length=4, capacity=9), output=True),
+                dict(inputs=dict(length=9, capacity=4), output=False)]
+    first = world.learn_function("fits", ["length", "capacity"], examples, predicate=True)
+    assert first["status"] == "draft"
+    assert first["search"]["guards"] == 6 and first["search"]["tested"] == 21
+    question = first["question"]
+    assert question["inputs"]["length"] == question["inputs"]["capacity"] in (4, 9)
+    assert question["behaviours"] == 2
+    assert {type(v) for v, _ in question["answers"]} == {bool}
+    world.save(tmp_path / "prompt")
+    with closing(WorldAdapter.load(tmp_path / "prompt")) as agent:
+        for wrong in (0, 1, None, "true"):
+            with pytest.raises(ValueError, match="boolean"):
+                agent.answer_function(first["request_id"], wrong)
+        answered = agent.answer_function(first["request_id"], choose)
+        assert answered["question"] is None and not answered["validation"]["failed"]
+        assert not answered["reusable"]
+        scope = {}
+        exec(answered["source"], scope)
+        for x in (-2000, 0, 31, 2**31 - 1):
+            for y in (-2000, 1, 31, 2**31 - 1):
+                assert scope["fits"](x, y) is (x <= y if choose else x < y)
+        old = agent.answer_function(first["request_id"], not choose)
+        assert old["status"] == "stale_question" and not old["source"]
+        # A boolean helper must not enter an arithmetic search, even
+        # after a second independent check of its expression.
+        lesson, = answered["lesson_ids"]
+        check = agent.challenge_function(lesson, [dict(inputs=dict(length=5, capacity=5), output=choose)])
+        assert check["status"] == "confirmed" and not check["reusable"]
+        assert not agent.learn_function("next", ["x"], rows(cost))["offered"]
+
+
+@pytest.mark.parametrize("op", ["<", "<=", ">", ">=", "==", "!="])
+def test_single_comparison_predicates_return_booleans_on_both_sides_and_at_a_tie(world, op):
+    import operator
+    test = {"<": operator.lt, "<=": operator.le, ">": operator.gt,
+            ">=": operator.ge, "==": operator.eq, "!=": operator.ne}[op]
+    answer = world.learn_function("filtering", ["x"], rows(lambda x: test(x, 31), [3, 31, 90]),
+                                  choices=[31], predicate=True)
+    assert answer["question"] is None and answer["search"]["term_str"] == f"x {op} 31"
+    ns = {}
+    exec(answer["source"], ns)
+    assert all(ns["filtering"](x) is test(x, 31) for x in range(-8, 108))
+
+
+def test_distinguishing_predicate_examples_recover_a_conjunction(world):
+    test = lambda x: x > -8 and x != 21
+    result = world.learn_function("admit", ["x"], rows(test, [-10, -8, -7, 21, 25]),
+                                  choices=[-8, 21], predicate=True)
+    assert not result["question"] and " and " in result["source"]
+    exercise(result, test, ((x,) for x in range(-100, 100)))
+    flipped = world.challenge_function(result["lesson_ids"][0], rows(lambda x: False, [-7]))
+    assert flipped["status"] == "contradictory_examples" and not flipped["source"]
+
+
+@pytest.mark.parametrize("changes", [dict(predicate=1), dict(probes=[{"x": 8}]),
+                                     dict(examples=rows(lambda x: 1)), dict(choices=[True])])
+def test_predicate_has_a_typed_signature_and_complete_grid(world, changes):
+    kwargs = dict(predicate=True, choices=[0], examples=rows(lambda x: x <= 0))
+    with pytest.raises(ValueError):
+        world.learn_function("check", ["x"], **(kwargs | changes))
+
+
+@pytest.mark.parametrize("rule", ["function_collect", "function_search", "function_write", "function_release"])
+def test_a_missing_graph_phase_cannot_produce_a_predicate_from_the_adapter(rule):
+    from domains.function_practice import PracticeError
+    with closing(WorldAdapter(seeds=("function_practice",))) as agent:
+        assert agent.inner.remove_rule(agent.inner.rule_names().index(rule))
+        with pytest.raises(PracticeError):
+            agent.learn_function("admit", ["x"], rows(lambda x: x <= 3, [1, 3, 8]), choices=[3],
+                                 predicate=True, path="a.py", working="if x < 3: pass\n", target_site=1)
+
+
+def test_a_prior_boolean_trial_cannot_be_reinterpreted_as_an_integer_trial(world):
+    reply = world.learn_function("fit", ["x"], rows(lambda x: x <= 3, [1, 3, 8]), choices=[3], predicate=True)
+    study, = reply["lesson_ids"]
+    world.s.set_attr(NodeID(study), "predicate", False)
+    revised = world.challenge_function(study, rows(lambda x: int(x <= 3), [7, 9]))
+    assert revised["status"] == "stale_trial" and not revised["source"]

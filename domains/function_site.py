@@ -9,6 +9,7 @@ import ast
 from dataclasses import dataclass
 import hashlib
 from pathlib import PurePosixPath
+import re
 
 
 @dataclass(frozen=True)
@@ -21,10 +22,14 @@ class Site:
     name: str
     parameters: tuple[str, ...]
     expression: str
+    column: int | None = None
 
     def observation(self):
-        return dict(path=self.path, sha256=hashlib.sha256(self.raw).hexdigest(),
+        data = dict(path=self.path, sha256=hashlib.sha256(self.raw).hexdigest(),
                     start=self.start, end=self.end, line=self.line, expression=self.expression)
+        if self.column is not None:
+            data["column"] = self.column
+        return data
 
     def function(self, expression):
         return f"def {self.name}({', '.join(self.parameters)}):\n    return {expression}\n"
@@ -35,7 +40,13 @@ class Site:
         if not replacement:
             return ""
         updated = self.raw[:self.start] + replacement.encode() + self.raw[self.end:]
-        ast.parse(updated.decode("utf-8-sig"))
+        parsed = ast.parse(updated.decode("utf-8-sig"))
+        if self.column is not None:
+            # The entire expression must occupy the same condition in
+            # the reparsed file. Parsing the expression alone is weaker.
+            guard = _condition(parsed, self.line, self.column)
+            if ast.dump(guard) != ast.dump(ast.parse(replacement, mode="eval").body):
+                raise ValueError("the replacement changed its condition boundary")
         return _patch(self.path, self.raw.decode(), updated.decode())
 
 
@@ -111,21 +122,72 @@ def _check_expression(expr, parameters):
             raise ValueError(f"unsupported expression component {type(part).__name__}")
 
 
-def locate(path, working, name, parameters):
-    """Address the return value by Python's UTF-8 byte offsets."""
-    if path is None and working is None:
-        return None
-    if (not isinstance(path, str) or not path.endswith(".py") or PurePosixPath(path).is_absolute()
-            or any(p.lower() in ("", ".", "..", ".git", ".ozagia") for p in path.split("/"))
-            or not path.isprintable() or "\\" in path or '"' in path or not isinstance(working, str)):
-        raise ValueError("provide a relative Python file name and UTF-8 working text")
-    raw = working.encode()
-    if len(raw) > 256 * 1024 or b"\r" in raw.replace(b"\r\n", b""):
-        raise ValueError("provide at most 256 KiB with LF or CRLF line endings")
-    try:
-        module = ast.parse(working.removeprefix("\ufeff"))
-    except (SyntaxError, RecursionError) as exc:
-        raise ValueError("cannot parse the working module") from exc
+def _conditions(module):
+    for node in ast.walk(module):
+        if isinstance(node, (ast.If, ast.While, ast.IfExp, ast.Assert)):
+            yield node.test
+        elif isinstance(node, ast.comprehension):
+            yield from node.ifs
+        elif isinstance(node, ast.match_case) and node.guard is not None:
+            yield node.guard
+
+
+def _condition(module, line, column):
+    matches = [n for n in _conditions(module) if n.lineno == line
+               and (column is None or n.col_offset + 1 == column)]
+    if len(matches) != 1:
+        raise ValueError("identify one complete condition by starting line and optional byte column")
+    return matches[0]
+
+
+def _inputs(module, expr):
+    """Names already read here, parameters and enclosing loop bindings."""
+    names = {n.id for n in ast.walk(expr) if isinstance(n, ast.Name)}
+    parents = {c: n for n in ast.walk(module) for c in ast.iter_child_nodes(n)}
+
+    def include(target):
+        names.update(n.id for n in ast.walk(target) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store))
+
+    child = expr
+    while node := parents.get(child):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and child in node.body:
+                args = node.args
+                names.update(a.arg for a in args.posonlyargs + args.args + args.kwonlyargs)
+            break
+        if isinstance(node, (ast.For, ast.AsyncFor)) and child in node.body:
+            include(node.target)
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            for item in node.generators:
+                if item is child and expr in ast.walk(item.iter):
+                    break
+                include(item.target)
+                if item is child:
+                    break
+        child = node
+    return names
+
+
+def _check_condition(expr, parameters):
+    if isinstance(expr, ast.Constant) and type(expr.value) is bool:
+        return
+    comparisons = expr.values if isinstance(expr, ast.BoolOp) and isinstance(expr.op, ast.And) else [expr]
+    if len(comparisons) > 2:
+        raise ValueError("use at most two comparisons")
+    for test in comparisons:
+        if (not isinstance(test, ast.Compare) or len(test.ops) != 1
+                or not isinstance(test.ops[0], (ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Eq, ast.NotEq))):
+            raise ValueError("use a boolean literal or integer comparisons optionally joined by and")
+        for part in (test.left, test.comparators[0]):
+            if isinstance(part, ast.Name) and part.id in parameters:
+                continue
+            if isinstance(part, ast.UnaryOp) and isinstance(part.op, ast.USub):
+                part = part.operand
+            if not isinstance(part, ast.Constant) or type(part.value) is not int or abs(part.value) >= 2**31:
+                raise ValueError("compare only the named inputs and small integer literals")
+
+
+def _return(module, name, parameters):
     defs = [n for n in module.body if isinstance(n, ast.FunctionDef) and n.name == name]
     names = _Bindings()
     names.visit(module)
@@ -141,14 +203,51 @@ def locate(path, working, name, parameters):
     statements = fn.body[1:] if ast.get_docstring(fn, clean=False) is not None else fn.body
     if len(statements) != 1 or not isinstance(statements[0], ast.Return) or statements[0].value is None:
         raise ValueError("the function body must consist of a single return expression")
-    expr = statements[0].value
-    _check_expression(expr, parameters)
+    return statements[0].value
+
+
+def locate(path, working, name, parameters, *, predicate=False, target_site=None):
+    """Address a return value or one complete condition by Python's UTF-8 byte offsets."""
+    if target_site is not None and (not predicate or path is None):
+        raise ValueError("select a condition only in a predicate exercise with a file")
+    if path is None and working is None:
+        return None
+    if (not isinstance(path, str) or not path.endswith(".py") or PurePosixPath(path).is_absolute()
+            or any(p.lower() in ("", ".", "..", ".git", ".ozagia") for p in path.split("/"))
+            or not path.isprintable() or "\\" in path or '"' in path or not isinstance(working, str)):
+        raise ValueError("provide a relative Python file name and UTF-8 working text")
+    raw = working.encode()
+    if len(raw) > 256 * 1024 or b"\r" in raw.replace(b"\r\n", b""):
+        raise ValueError("provide at most 256 KiB with LF or CRLF line endings")
+    try:
+        module = ast.parse(working.removeprefix("\ufeff"))
+    except (SyntaxError, RecursionError) as exc:
+        raise ValueError("cannot parse the working module") from exc
+    column = None
+    if target_site is None:
+        expr = _return(module, name, parameters)
+    else:
+        if (type(target_site) not in (int, str)
+                or not re.fullmatch(r"[1-9][0-9]*(?::[1-9][0-9]*)?", str(target_site))):
+            raise ValueError("give the condition position as LINE or LINE:BYTE")
+        line, _, byte = str(target_site).partition(":")
+        expr = _condition(module, int(line), int(byte) if byte else None)
+        column = expr.col_offset + 1
+        if not set(parameters) <= _inputs(module, expr):
+            raise ValueError("use inputs from this condition, function parameters or enclosing loops")
+    if predicate:
+        _check_condition(expr, parameters)
+    else:
+        _check_expression(expr, parameters)
     lines = raw.split(b"\n")
     start = sum(len(line) + 1 for line in lines[:expr.lineno - 1]) + expr.col_offset
     end = sum(len(line) + 1 for line in lines[:expr.end_lineno - 1]) + expr.end_col_offset
+    if working.startswith("\ufeff"):
+        start += 3 if expr.lineno == 1 else 0
+        end += 3 if expr.end_lineno == 1 else 0
     if b"#" in raw[start:end]:
         raise ValueError("cannot replace an expression containing comments without losing them")
-    return Site(path, raw, start, end, expr.lineno, name, tuple(parameters), ast.unparse(expr))
+    return Site(path, raw, start, end, expr.lineno, name, tuple(parameters), ast.unparse(expr), column)
 
 
 def render(world, tree):

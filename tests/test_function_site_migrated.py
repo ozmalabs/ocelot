@@ -230,3 +230,107 @@ def test_can_read_an_existing_chained_condition_and_edit_a_boundary(agent):
                                       working=source.replace("< cap", "<= cap"))
         assert change["file_status"] == "preview" and change["baseline"]["failed"]
         assert not change["validation"]["failed"] and " and " in change["patch"]
+
+
+def labels():
+    return dict(name="fits", predicate=True, parameters=["end", "cap"],
+                examples=[dict(inputs=dict(cap=12, end=3), output=True),
+                          dict(inputs=dict(cap=4, end=9), output=False)])
+
+
+def test_learn_a_comprehension_filter_over_a_loop_and_answer_after_restart(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    source = ("\ufeffdef table(ends, caps):\r\n    for cap in caps:\r\n"
+              "        yield ['✓' for end in ends if False]  # result")
+    path = root / "module.py"
+    path.write_bytes(source.encode())
+    specification = tmp_path / "inputs.json"
+    specification.write_text(json.dumps(labels()))
+    saved = tmp_path / "saved"
+
+    def cli(*args, code=0):
+        child = subprocess.run(
+            [sys.executable, "-m", "scripts.ocelot_code", "--root", str(root), "--file", path.name,
+             "--json", "--explain", *map(str, args)],
+            cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=30)
+        assert child.returncode == code, child.stderr
+        return json.loads(child.stdout), child.stderr
+
+    query, err = cli("--learn-function", specification, "--save-session", saved,
+                     "--target-site", "3", code=2)
+    assert query["file_status"] == "needs_clarification" and not query["patch"]
+    assert query["baseline"]["failed"] == [0] and b"[false, true]" in err
+    assert query["site"]["start"] == source.encode().index(b"False")
+    byte = source.splitlines()[2].encode().index(b"False") + 1
+    assert query["site"]["column"] == byte
+    response, _ = cli("--load-session", saved, "--answer-function", query["request_id"], "true",
+                      "--target-site", f"3:{byte}")
+    assert path.read_bytes() == source.encode() and response["file_status"] == "preview"
+    apply_patch(root, response["patch"])
+    actual = path.read_bytes()
+    assert actual == source.replace("False", "end <= cap").encode()
+    scope = {}
+    exec(actual, scope)
+    assert list(scope["table"]([11, 12, 23], [11, 21, 23])) == [["✓"], ["✓", "✓"], ["✓"] * 3]
+    stale, _ = cli("--load-session", saved, "--answer-function", query["request_id"], "false",
+                   "--target-site", 3, code=2)
+    assert stale["status"] == "stale_question" and not stale["patch"]
+
+
+@pytest.mark.parametrize("moved", ["path", "line", "working", "omitted"])
+def test_boolean_answer_needs_its_original_condition(agent, moved):
+    target = dict(path="a.py", target_site=2, working="def f(end, cap):\n    assert False\n    assert False\n")
+    first = agent.learn_function(**labels(), **target)
+    other = {"path": dict(target, path="b.py"), "line": dict(target, target_site=3),
+             "working": dict(target, working=target["working"] + "# note\n"), "omitted": {}}[moved]
+    stale = agent.answer_function(first["request_id"], True, **other)
+    assert stale["status"] == "stale_question" and not stale["source"]
+    fixed = agent.answer_function(first["request_id"], True, **target)
+    assert fixed["file_status"] == "preview" and "+    assert end <= cap" in fixed["patch"]
+
+
+@pytest.mark.parametrize("body", [
+    "if end > cap: return 3", "while end > cap: return 2",
+    "return 3 if end > cap else 1", "assert end > cap",
+    "return [1 for end in seq if end > cap]",
+    "return [1 for cap in seq for end in seq if end > cap]",
+    "match seq:\n        case _ if end > cap: return",
+])
+def test_only_a_complete_guard_is_edited(agent, body):
+    source = "def f(end, cap, seq):\n    " + body + "\n"
+    target = dict(path="f.py", target_site=len(source.splitlines()), working=source)
+    data = labels()
+    data["examples"].append(dict(inputs=dict(cap=9, end=9), output=True))
+    reply = agent.learn_function(**data, **target)
+    assert reply["file_status"] == "preview" and "end <= cap" in reply["patch"]
+    more = [dict(inputs=dict(cap=3, end=2), output=True)]
+    target["working"] = source.replace("end > cap", "end <= cap")
+    same = agent.challenge_function(reply["lesson_ids"][0], more, **target)
+    assert same["file_status"] == "unchanged" and not same["patch"]
+
+
+@pytest.mark.parametrize("source,site", [
+    ("if False: pass\n", "1"),
+    ("if end < cap: pass\n", "1:5"),
+    ("if run(end) < cap: pass\n", 1),
+    ("if end < cap or end == cap: pass\n", 1),
+    ("if 1 < end < cap: pass\n", 1),
+    ("if end <= cap: pass\n", "0"),
+    ("if end <= cap: pass\n", True),
+    ("assert (end  # metres\n        < cap)\n", 1),
+    ("def f(end, cap): return False\n", 1),
+    ("def f(end):\n    return [end for end in seq if False for cap in seq]\n", 2),
+    ("def f(end, cap):\n    assert False if False else True\n", 2),
+    ("def f(end):\n    for cap in seq: pass\n    else: assert False\n", 3),
+])
+def test_unavailable_names_ambiguous_conditions_and_side_effects_are_refused(agent, source, site):
+    with pytest.raises(ValueError):
+        agent.learn_function(**labels(), path="a.py", working=source, target_site=site)
+
+
+def test_boolean_return_can_be_taught_without_a_location(agent):
+    data = labels()
+    data["examples"].append(dict(inputs=dict(cap=9, end=9), output=False))
+    result = agent.learn_function(**data, path="fit.py", working="def fits(end, cap): return True\n")
+    assert result["file_status"] == "preview" and "+def fits(end, cap): return end < cap" in result["patch"]

@@ -9115,24 +9115,25 @@ class WorldAdapter:
         state = _rf.reflect("interlocutor_model", None, self.s)
         return self._surface_self_state(state)
 
-    def learn_function(self, name, parameters, examples, *, path=None, working=None, probes=None, choices=None):
-        """Learn an expression or select between parameters and permitted literal choices."""
+    def learn_function(self, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
+                       predicate=False, target_site=None):
+        """Learn an integer expression, a selection or a boolean condition."""
         from domains.function_practice import learn
 
         return learn(self, name, parameters, examples, path=path, working=working, probes=probes,
-                     choices=choices)
+                     choices=choices, predicate=predicate, target_site=target_site)
 
-    def challenge_function(self, lesson_id, examples, *, path=None, working=None):
+    def challenge_function(self, lesson_id, examples, *, path=None, working=None, target_site=None):
         """Present fresh labels to a saved function practice."""
         from domains.function_practice import challenge
 
-        return challenge(self, lesson_id, examples, path=path, working=working)
+        return challenge(self, lesson_id, examples, path=path, working=working, target_site=target_site)
 
-    def answer_function(self, request_id, output, *, path=None, working=None):
-        """Send an expected integer to a pending question from a specific trial."""
+    def answer_function(self, request_id, output, *, path=None, working=None, target_site=None):
+        """Send a typed answer to a pending question from a specific trial."""
         from domains.function_practice import answer_question
 
-        return answer_question(self, request_id, output, path=path, working=working)
+        return answer_question(self, request_id, output, path=path, working=working, target_site=target_site)
 
     def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None, teach_sites=(), target_sites=(),

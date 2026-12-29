@@ -22,7 +22,15 @@ def _identifier(name):
         raise ValueError("use lowercase Python identifiers other than min, max and sum")
 
 
-def _observations(parameters, examples):
+def _output(value, predicate):
+    if predicate:
+        if type(value) is not bool:
+            raise ValueError("supply a boolean answer for a predicate")
+    elif type(value) is not int or abs(value) >= 2**31:
+        raise ValueError("supply an integer answer of magnitude below 2**31")
+
+
+def _observations(parameters, examples, predicate):
     if not isinstance(examples, (tuple, list)):
         raise ValueError("supply a sequence of examples")
     rows = list(examples)
@@ -32,9 +40,9 @@ def _observations(parameters, examples):
         if (not isinstance(row, dict) or set(row) != {"inputs", "output"}
                 or not isinstance(row["inputs"], dict) or set(row["inputs"]) != set(parameters)):
             raise ValueError("supply named inputs for every parameter and one output")
-        if any(type(x) is not int or abs(x) > 2**31 - 1
-               for x in [*row["inputs"].values(), row["output"]]):
-            raise ValueError("supply integer inputs and outputs with magnitude below 2**31")
+        if any(type(x) is not int or abs(x) >= 2**31 for x in row["inputs"].values()):
+            raise ValueError("supply integer inputs with magnitude below 2**31")
+        _output(row["output"], predicate)
     return rows
 
 
@@ -102,7 +110,7 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
         raise PracticeError("the function draft did not reach the code reader")
     observed = _readback(world, output["draft"], output["name"], output["parameters"])
     if output["render_inline"] and "expanded" in observed:
-        inline = function_site.render(world, json.loads(observed["expanded"]))
+        inline = output.get("inline") or function_site.render(world, json.loads(observed["expanded"]))
         if inline:
             # Reingest exactly the expression prepared for the return
             # site. The graph checks equality before exposing an edit.
@@ -124,7 +132,8 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
     return result
 
 
-def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None):
+def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
+          predicate=False, target_site=None):
     """Start a named function from typed observations on this agent."""
     _identifier(name)
     if not isinstance(parameters, (list, tuple)) or not 1 <= len(parameters) <= 3:
@@ -133,7 +142,14 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
         _identifier(parameter)
     if len(set(parameters)) != len(parameters):
         raise ValueError("use distinct parameter names")
-    rows = _observations(parameters, examples)
+    if type(predicate) is not bool:
+        raise ValueError("predicate must be true or false")
+    if predicate:
+        if probes is not None:
+            raise ValueError("predicate questions use the full ordering grid")
+        if choices is None:
+            choices = []
+    rows = _observations(parameters, examples, predicate)
     probes = _probes(parameters, probes)
     if choices is not None:
         if (not isinstance(choices, (tuple, list)) or len(choices) > 3
@@ -141,19 +157,17 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
                 or len(set(choices)) != len(choices)):
             raise ValueError("supply up to three distinct integer literals for selection")
         choices = list(choices)
-    site = function_site.locate(path, working, name, parameters)
+    site = function_site.locate(path, working, name, parameters, predicate=predicate, target_site=target_site)
     load_seeds_into(world.s, world.agent, (SEED,))
     study = world.s.add_node("FunctionPractice", {"owner": world.agent, "name": name,
                                                  "parameters": list(parameters), "probes": probes,
-                                                 "choices": choices})
+                                                 "choices": choices, "predicate": predicate})
     world.s.add_edge(world.agent, "practises_function", study)
     return _send(world, study, rows, site)
 
 
-def answer_question(world, request_id, output, *, path=None, working=None):
+def answer_question(world, request_id, output, *, path=None, working=None, target_site=None):
     """Deliver a label addressed to an exact request. The graph binds the inputs."""
-    if type(output) is not int or abs(output) >= 2**31:
-        raise ValueError("supply an integer answer of magnitude below 2**31")
     if type(request_id) is not int or not 0 <= request_id < 2**32:
         raise ValueError("expected a world-local function request ID")
     request = NodeID(request_id)
@@ -164,12 +178,15 @@ def answer_question(world, request_id, output, *, path=None, working=None):
             or not world.inner.has_edge(study, "function_trial", request)):
         raise ValueError("unknown function request in this agent")
     data = world.s.node(study)["attrs"]
-    site = function_site.locate(path, working, data["name"], data["parameters"])
+    predicate = data.get("predicate", False)
+    _output(output, predicate)
+    site = function_site.locate(path, working, data["name"], data["parameters"],
+                                predicate=predicate, target_site=target_site)
     load_seeds_into(world.s, world.agent, (SEED,))
     return _send(world, study, [], site, reply_to=request, answer=output)
 
 
-def challenge(world, lesson_id, examples, *, path=None, working=None):
+def challenge(world, lesson_id, examples, *, path=None, working=None, target_site=None):
     """Present additional independently labelled inputs, including counterexamples."""
     if type(lesson_id) is not int or not 0 <= lesson_id < 2**32:
         raise ValueError("expected a world-local function practice ID")
@@ -177,7 +194,9 @@ def challenge(world, lesson_id, examples, *, path=None, working=None):
     if not world.inner.has_edge(world.agent, "practises_function", study):
         raise ValueError("unknown function practice in this agent")
     data = world.s.node(study)["attrs"]
-    rows = _observations(data["parameters"], examples)
-    site = function_site.locate(path, working, data["name"], data["parameters"])
+    predicate = data.get("predicate", False)
+    rows = _observations(data["parameters"], examples, predicate)
+    site = function_site.locate(path, working, data["name"], data["parameters"],
+                                predicate=predicate, target_site=target_site)
     load_seeds_into(world.s, world.agent, (SEED,))
     return _send(world, study, rows, site)

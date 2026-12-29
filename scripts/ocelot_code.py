@@ -289,11 +289,19 @@ def _edit_site(point):
     return location + str(point["line"]) + (f":{point['column']}" if "column" in point else "")
 
 
+def _label(value):
+    if value in ("true", "false"):
+        return value == "true"
+    return int(value)
+
+
 def _function(args, agent):
     target = {}
     if args.files:
         path, = args.files
         target = {"path": path, "working": _read_sources(args.root, args.files)[path]}
+    if args.target_site:
+        target["target_site"], = args.target_site
     if args.answer_function:
         return agent.answer_function(*args.answer_function, **target)
     data = _load_examples(args.learn_function)
@@ -303,8 +311,8 @@ def _function(args, agent):
         if set(data) != {"examples"}:
             raise ValueError("supply only examples when challenging a saved function")
         return agent.challenge_function(args.lesson[0], data["examples"], **target)
-    if set(data) - {"probes", "choices"} != {"name", "parameters", "examples"}:
-        raise ValueError("supply name, parameters and examples with optional probes and choices")
+    if set(data) - {"probes", "choices", "predicate"} != {"name", "parameters", "examples"}:
+        raise ValueError("supply name, parameters and examples with optional probes, choices or predicate")
     return agent.learn_function(**data, **target)
 
 
@@ -613,9 +621,9 @@ def main(argv=None):
     action.add_argument("--answer-edit", nargs=2, metavar=("REQUEST", "CHOICE"),
                         help="answer one saved edit question with a displayed choice (carry, fixed, use or keep)")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
-                        help="teach an integer function or extend --lesson ID, optionally preview in one --file")
-    action.add_argument("--answer-function", type=int, nargs=2, metavar=("REQUEST", "VALUE"),
-                        help="give an integer answer to one question in --load-session")
+                        help="teach a function or predicate, optionally at one --target-site in a Python --file")
+    action.add_argument("--answer-function", type=_label, nargs=2, metavar=("REQUEST", "VALUE"),
+                        help="answer a saved function question with an integer, true or false")
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
                         help="use a saved edit lesson on the named files (repeat to check agreement)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
@@ -718,8 +726,11 @@ def main(argv=None):
             parser.error("use --follow-site to apply paired examples")
     if args.teach_site and not args.learn_edits:
         parser.error("--teach-site needs --learn-edits")
-    if args.target_site and not (args.learn_edits or args.recall_edits is not None):
-        parser.error("--target-site needs --learn-edits or --recall-edits")
+    if args.target_site and function:
+        if len(args.target_site) != 1 or not args.files:
+            parser.error("a predicate site needs one --target-site and one --file")
+    elif args.target_site and not (args.learn_edits or args.recall_edits is not None):
+        parser.error("--target-site needs --learn-edits or --recall-edits or a predicate")
     if args.keep_line and not practice:
         parser.error("--keep-line needs --learn-edits or --recall-edits")
     session = args.load_session or args.save_session
@@ -842,7 +853,7 @@ def main(argv=None):
                 print(f"What should {result['name']} return for {point}? "
                       "Give that input and its expected output as another example.", file=sys.stderr)
                 if args.save_session:
-                    values = [v for v, _ in question["answers"]]
+                    values = json.dumps([v for v, _ in question["answers"]])
                     print(f"Possible results include {values}. To answer, load this saved session and use "
                           f"--answer-function {result['request_id']} VALUE.", file=sys.stderr)
                 if args.explain:

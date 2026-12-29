@@ -18,6 +18,7 @@ OPS = tuple(f.__name__ for f in ARITHMETIC)
 STUDIES = N("agent", "practises_function")
 MATCH = [["agent", "practises_function", "study"], ["study", "function_trial", "trial"]]
 ACTIVE = A("study", "current")
+PREDICATE = Eq(A("trial", "predicate"), L(True))
 
 
 def present(term):
@@ -48,7 +49,7 @@ def seal(var):
     return Vec(body_identity(A(var, "read_root")), *(A(var, key) for key in (
         "name", "parameters", "examples", "status", "search", "used", "definition", "source",
         "dependencies", "read_root", "expanded", "verification", "validation", "reusable",
-        "site", "baseline", "file_status", "replacement", "question", "probes", "choices")))
+        "site", "baseline", "file_status", "replacement", "question", "probes", "choices", "predicate")))
 
 
 def bound(study, trial):
@@ -59,6 +60,7 @@ def bound(study, trial):
                Eq(A(study, "parameters"), A(trial, "parameters")),
                Eq(A(study, "probes"), A(trial, "probes")),
                Eq(A(study, "choices"), A(trial, "choices")),
+               Eq(A(study, "predicate"), A(trial, "predicate")),
                Eq(A(trial, "seal"), seal(trial)))
 
 
@@ -92,7 +94,8 @@ def collect():
     # repeating the same pair must never qualify as a fresh check.
     conflict = Gt(Count(MapSet(V("all"), "row", V("row"))), V("distinct"))
     answering = present(A("trial", "reply_to"))
-    expired = And(answering, Not(Eq(previous, A("trial", "reply_to"))))
+    moved = And(PREDICATE, Not(Eq(A("previous", "site"), A("trial", "site"))))
+    expired = And(answering, Or(Not(Eq(previous, A("trial", "reply_to"))), moved))
     absent = And(answering, Not(present(A("previous", "question"))))
     label = record(inputs=get(A("previous", "question"), "inputs"), output=A("trial", "answer"))
     invalid = choose(
@@ -117,12 +120,15 @@ def input_at(arguments, i):
     return {"type": "DictGet", "dict": get(V("row"), "inputs"), "key": at(arguments, i)}
 
 
+def truth_value(value):
+    return Let("json", ToJsonString(value), Or(Eq(V("json"), L("true")), Eq(V("json"), L("false"))))
+
+
 def valid_operand(node):
     value = {"type": "EvalSubgraph", "node": node}
     predicate = In({"type": "TypeOf", "node": node},
-                   Vec(*(L("Term." + op) for op in ("Eq", "Gt", "Lt", "Gte", "Lte", "And"))))
-    truth = Let("json", ToJsonString(value), Or(Eq(V("json"), L("true")), Eq(V("json"), L("false"))))
-    return IfThenElse(predicate, truth, valid_integer(value))
+                   Vec(*(L("Term." + op) for op in ("Eq", "Gt", "Lt", "Gte", "Lte", "And", "Not"))))
+    return IfThenElse(predicate, truth_value(value), valid_integer(value))
 
 
 def verify_source(root):
@@ -235,12 +241,25 @@ def representatives():
     offsets = IndexedMap(A("trial", "parameters"), "p", "i", Plus(V("i"), L(1)))
     below = MapList(V("offsets"), "d", Minus(V("first"), V("d")))
     above = collect_all(V("literals"), "bound", MapList(V("offsets"), "d", Plus(V("bound"), V("d"))))
+    # With no literal boundaries, the actual input values can represent
+    # every ordering if there are enough distinct values. Ask about those
+    # before introducing unfamiliar magnitudes in a predicate question.
+    witnessed = MapList(A("trial", "examples"), "row",
+                        MapList(A("trial", "parameters"), "p",
+                                {"type": "DictGet", "dict": get(V("row"), "inputs"), "key": V("p")}))
+    seen = {"type": "Fold", "source": witnessed, "init": SetT(), "acc_name": "seen", "var_name": "row",
+            "body": Union(V("seen"), MapSet(V("row"), "x", V("x")))}
+    ordered = Sort(MapList(V("seen"), "v", V("v")))
+    arity = Count(A("trial", "parameters"))
+    enough = And(PREDICATE, Eq(Count(V("literals")), L(0)), Lte(arity, Count(V("seen"))))
     return bind(
         ("literals", Sort(A("trial", "choices"))), ("offsets", offsets),
+        ("seen", IfThenElse(PREDICATE, seen, SetT())),
         ("first", IfThenElse(Gt(Count(V("literals")), L(0)), at(V("literals"), 0), L(0))),
         ("samples", concat(V("literals"), concat(below, above))),
-        Sort(MapList(FilterList(MapSet(V("samples"), "x", V("x")), "v", valid_integer(V("v"))),
-                     "v", V("v"))))
+        IfThenElse(enough, Slice(ordered, L(0), arity),
+                   Sort(MapList(FilterList(MapSet(V("samples"), "x", V("x")), "v", valid_integer(V("v"))),
+                                "v", V("v")))))
 
 
 def probe_grid():
@@ -269,10 +288,11 @@ def trial_probes():
         return {"type": "DictGet", "dict": V("point"), "key": at(A("trial", "parameters"), i)}
 
     bad = Exists(V("parts"), "part", Not(valid_operand(V("part"))))
+    valid = IfThenElse(PREDICATE, truth_value(V("value")), valid_integer(V("value")))
     outcome = bind(
         *((f"__arg{i}", argument(i)) for i in range(3)),
         IfThenElse(bad, L(None), Let("value", {"type": "EvalSubgraph", "node": A("trial", "read_root")},
-            IfThenElse(valid_integer(V("value")), record(inputs=V("point"), draft=V("value")), L(None)))))
+            IfThenElse(valid, record(inputs=V("point"), draft=V("value")), L(None)))))
     allowed = IfThenElse(present(A("trial", "probes")), A("trial", "probes"), probe_grid())
     fresh = FilterList(allowed, "point", Not(In(V("point"), V("labelled"))))
     return Let("parts", descendants(A("trial", "read_root")),
@@ -398,11 +418,18 @@ def selection_guards():
         term=record(type=L(op.__name__), a=get(a, "term"), b=get(b, "term")),
         mask=positions(get(a, "vector"), "left", op(V("left"), at(get(b, "vector"), V("i")))))
         for op, symbol in ops))
+    unequal = record(
+        expression=StringConcat(get(a, "name"), L(" != "), get(b, "name")),
+        term=record(type=L("Not"), arg=record(type=L("Eq"), a=get(a, "term"), b=get(b, "term"))),
+        mask=positions(get(a, "vector"), "left", Not(Eq(V("left"), at(get(b, "vector"), V("i"))))))
+    tests = Let("simple", tests, IfThenElse(PREDICATE, Append(V("simple"), unequal), V("simple")))
     left = Slice(V("values"), L(0), Count(A("trial", "parameters")))
     right = Slice(V("values"), Plus(get(a, "index"), L(1)), L(None))
     comparisons = collect_all(left, "a", collect_all(right, "b", tests))
+    size = IfThenElse(Eq(get(get(V("predicate"), "term"), "type"), L("Not")), L(4), L(3))
     return IndexedMap(comparisons, "predicate", "number", record(
-        number=V("number"), size=L(6), **{k: get(V("predicate"), k) for k in ("term", "expression", "mask")}))
+        number=V("number"), size=IfThenElse(PREDICATE, size, L(6)),
+        **{k: get(V("predicate"), k) for k in ("term", "expression", "mask")}))
 
 
 def selection_pairs():
@@ -413,8 +440,13 @@ def selection_pairs():
     covers = Eq(Count(Union(yes, no)), Count(V("labels")))
     pair = record(yes=V("yes"), no=V("no"), need={"type": "Difference", "a": yes, "b": no},
                   avoid={"type": "Difference", "a": no, "b": yes})
-    return Let("partial", choices, collect_all(V("partial"), "yes",
+    alternatives = Let("partial", choices, collect_all(V("partial"), "yes",
         MapList(FilterList(V("partial"), "no", covers), "no", pair)))
+    # A boolean observation constrains the guard directly. It has no
+    # choice of integer return values and no ties between branches.
+    explicit = record(need=positions(V("labels"), "answer", V("answer")),
+                      avoid=positions(V("labels"), "answer", Not(V("answer"))))
+    return IfThenElse(PREDICATE, Vec(explicit), alternatives)
 
 
 def selection_matches():
@@ -436,7 +468,7 @@ def selection_matches():
         Lt(get(V("one"), "number"), get(V("two"), "number")),
         Eq(Count(intersection(V("outstanding"), mask("two"))), L(0))))
     both = record(
-        size=L(10),
+        size=IfThenElse(PREDICATE, Plus(L(1), Plus(get(V("one"), "size"), get(V("two"), "size"))), L(10)),
         expression=StringConcat(get(V("one"), "expression"), L(" and "), get(V("two"), "expression")),
         term=record(type=L("And"), items=Vec(get(V("one"), "term"), get(V("two"), "term"))),
         mask=intersection(mask("one"), mask("two")))
@@ -448,7 +480,7 @@ def selection_matches():
 
 
 def selection():
-    # At most six operands and sixty comparisons. Count the full space
+    # At most six operands and 72 comparisons. Count the full space
     # for admitted pairs before pruning on observations.
     allowed = IfThenElse(present(A("trial", "probes")), A("trial", "probes"), probe_grid())
     probes = FilterList(allowed, "point", Not(In(V("point"), V("labelled"))))
@@ -458,13 +490,16 @@ def selection():
     vector = ZipWith(get(branch("yes"), "vector"), get(branch("no"), "vector"),
                      "yes", "no", Vec(V("yes"), V("no")))
     output = IndexedMap(vector, "out", "j", IfThenElse(In(V("j"), mask), at(V("out"), 0), at(V("out"), 1)))
+    output = IfThenElse(PREDICATE, IndexedMap(V("points"), "point", "j", In(V("j"), mask)), output)
     forecasts = MapSet(V("matches"), "fit", Slice(output, Count(V("labels")), L(None)))
     program = record(type=L("IfThenElse"), cond=get(V("guard"), "term"),
                      then=get(branch("yes"), "term"), other=get(branch("no"), "term"))
     expr = StringConcat(L("("), get(branch("yes"), "name"), L(" if "), get(V("guard"), "expression"),
                         L(" else "), get(branch("no"), "name"), L(")"))
+    program = IfThenElse(PREDICATE, get(V("guard"), "term"), program)
+    expr = IfThenElse(PREDICATE, get(V("guard"), "expression"), expr)
     receipt = record(found=V("ok"), halt_reason=IfThenElse(V("ok"), L("selected"), L("no_selection")),
-                     tested=Plus(Times(Count(V("values")), Count(V("values"))),
+                     tested=Plus(IfThenElse(PREDICATE, L(0), Times(Count(V("values")), Count(V("values")))),
                                  Times(Count(V("pairs")), Sum(V("guards"), "g", Plus(get(V("g"), "number"), L(1))))),
                      pairs=Count(V("pairs")), guards=Count(V("guards")), matches=Count(V("matches")),
                      term=IfThenElse(V("ok"), ToJsonString(program), L(None)),
@@ -676,6 +711,7 @@ def rules():
         ("trial", "parameters", A("study", "parameters")),
         ("trial", "probes", A("study", "probes")),
         ("trial", "choices", A("study", "choices")),
+        ("trial", "predicate", A("study", "predicate")),
         ("trial", "previous", ACTIVE),
         ("trial", "specification", collect()),
         ("trial", "input_status", get(A("trial", "specification"), "status")),
@@ -701,13 +737,16 @@ def rules():
     ])
     definitions = MapList(A("trial", "dependencies"), "prior", A("prior", "definition"))
     body = {"type": "FromJsonString", "text": A("trial", "expanded")}
-    reusable = And(Eq(A("trial", "status"), L("confirmed")), Not(present(A("trial", "question"))),
+    reusable = And(Not(PREDICATE), Eq(A("trial", "status"), L("confirmed")), Not(present(A("trial", "question"))),
                    Let("op", get(body, "type"), Or(*(Eq(V("op"), L(op)) for op in (*OPS, "IfThenElse")))))
     adopt = Or(ready, In(A("trial", "input_status"), Vec(L("need_distinct_examples"),
                                                           L("contradictory_examples"))))
     yield rule("function_write", "searched", "written", [
         ("trial", "definition", IfThenElse(found, definition(), L(""))),
         ("trial", "draft", join(concat(definitions, Vec(A("trial", "definition"))), "\n")),
+        # A predicate is already one complete comparison or conjunction.
+        # It contains no helper applications to expand at the code site.
+        ("trial", "inline", IfThenElse(And(found, PREDICATE), result("term_str"), L(None))),
         ("trial", "render_inline", And(present(A("trial", "site")), found,
                                       Not(passed(A("trial", "baseline"))))),
     ])
@@ -735,7 +774,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.15.0", "depends_on": [],
+    return {"id": SEED, "version": "1.16.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 
