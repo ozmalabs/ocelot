@@ -297,3 +297,93 @@ def test_pending_document_can_finish_after_reload(world, tmp_path):
         assert result["archived"] and not result["cases"]
         assert result["predictions"] == [{"index": 0, "output": row(3, 3)}]
         assert agent.s.tick(32) == 0
+
+
+@pytest.mark.parametrize(("file", "unit", "prefix", "suffix"), [
+    ("module.py", "call/argument_list", "", ""),
+    ("module.js", "call_expression/arguments", "function fn() {\n", "}\n"),
+    ("module.rs", "call_expression/arguments", "fn test() {\n", "}\n"),
+])
+def test_named_units_move_subtrees_on_the_same_line_after_reload(world, tmp_path, file, unit, prefix, suffix):
+    first = prefix + "send(x, y); send(a, b);\n" + suffix
+    taught = world.preview_working_edits(file, first.replace("send(x, y)", "push(y, x)").replace(
+        "send(a, b)", "push(b, a)"), parent=first, unit=unit)
+    assert taught["pattern"] == "supported"
+    assert len(taught["given"]) == 1 and len(taught["given_sites"]) == 2
+    lesson, = taught["lesson_ids"]
+    world.save(tmp_path / "saved")
+    second = prefix + 'report(a, b); send(user.key, options("z", 3)); send(π, 4);\n' + suffix
+    wanted = prefix + 'report(a, b); push(options("z", 3), user.key); push(4, π);\n' + suffix
+    with closing(WorldAdapter.load(tmp_path / "saved")) as agent:
+        result = agent.preview_working_edits("new_" + file, second, lesson_id=lesson)
+        assert result["unit"] == unit
+        assert result["status"] == "preview" and result["changed"] == taught["given"]
+        assert [s["column"] for s in result["changed_sites"]] == [15, 48]
+        assert apply(tmp_path, result, second) == wanted
+        with pytest.raises(ValueError, match="recorded"):
+            agent.preview_working_edits(file, second, lesson_id=lesson, unit="other")
+
+
+def test_one_syntax_unit_can_span_lines_and_keep_the_sites_own_spacing(world, tmp_path):
+    before = "send(x, y)\nsend(a,\n     b)\nresult = send(user.key,\n   options(2)) # unchanged\n"
+    working = before.replace("send(x, y)", "push(y, x)").replace("send(a,\n     b)", "push(b,\n     a)")
+    result = world.preview_working_edits("demo.py", working, parent=before, unit="call/argument_list")
+    assert result["given"] == [1, 2]
+    assert result["changed_sites"] == [{"line": 4, "column": 10}]
+    actual = apply(tmp_path, result, working)
+    assert actual == working.replace("send(user.key,\n   options(2))", "push(options(2),\n   user.key)")
+    # Execute only this controlled test fixture and observe every argument.
+    seen = []
+    ns = dict(x=1, y=2, a=3, b=4, user=type("User", (), {"key": 5})(), options=lambda v: v * 3,
+              push=lambda *pair: seen.append(pair))
+    exec(actual, ns)
+    assert seen == [(2, 1), (4, 3), (6, 5)]
+
+
+def test_requested_unit_has_to_account_for_every_edited_byte(world):
+    before = "k = send(1, 2)\n"
+    for working in ("z = post(2, 1)\n", "k = value\n", "k = post(2, 1)\n# extra\n"):
+        with pytest.raises(ValueError, match="syntax"):
+            world.preview_working_edits("a.py", working, parent=before, unit="call/argument_list")
+    for unit in ("", "absent", "call/not_a_child_kind", "call//identifier"):
+        with pytest.raises(ValueError):
+            world.preview_working_edits("a.py", "k = post(2, 1)\n", parent=before, unit=unit)
+    assert not world.s.nodes("BindingPractice")
+
+
+def test_syntax_changes_only_the_outermost_named_region(world, tmp_path):
+    parent = "old(a)\nold(z)\n"
+    working = parent.replace("old", "new")
+    lesson, = world.preview_working_edits("demo.py", working, parent=parent,
+                                          unit="call/argument_list")["lesson_ids"]
+    source = 'same(old(x))\n# old(a)\n"old(b)"\nold(value.attr)\n'
+    result = world.preview_working_edits("demo.py", source, lesson_id=lesson)
+    assert result["changed"] == [4]
+    assert apply(tmp_path, result, source) == source.replace("old(value", "new(value")
+    held = world.preview_working_edits("demo.py", source, lesson_id=lesson, keep_lines=[4])
+    assert not held["patch"]
+
+
+def test_cli_retains_the_named_unit_without_a_new_instruction(tmp_path):
+    folder = tmp_path / "src"
+    folder.mkdir()
+
+    def run(*args):
+        result = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--root", str(folder),
+                                 "--json", *map(str, args)], cwd=ROOT, capture_output=True, timeout=25)
+        assert result.returncode == 0, result.stderr
+        return json.loads(result.stdout)
+
+    file, state = folder / "a.py", tmp_path / "world"
+    file.write_text("send(x, y)\nsend(a, b)\n")
+    for command in (["init", "-q"], ["add", file.name],
+                    ["-c", "user.email=t@example.org", "-c", "user.name=T", "commit", "-qm", "Fixture"]):
+        subprocess.run(["git", *command], cwd=folder, check=True)
+    file.write_text("push(y, x)\npush(b, a)\n")
+    answer = run("--file", file.name, "--learn-edits", "--unit", "call/argument_list",
+                 "--save-session", state)
+    target = folder / "b.py"
+    target.write_text("value = send(user[0], opts(2))\n")
+    new = run("--file", target.name, "--load-session", state, "--recall-edits", answer["lesson_ids"][0])
+    assert "+value = push(opts(2), user[0])" in new["patch"]
+    assert target.read_text() == "value = send(user[0], opts(2))\n"

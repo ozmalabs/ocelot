@@ -1,12 +1,12 @@
-"""Translate complete source lines to typed fields and render graph previews.
+"""Translate source lines or selected syntax nodes to typed fields.
 
-A line and its original indentation are supplied by the editor. The only
-observed pairs are the literal line replacements in the requested file.
-No file is executed or written. No graph inference happens here.
+Only the literal replacements in the requested working file are examples.
+Keep surrounding bytes outside each observation. No file is executed or
+written. The graph decides which fields to keep, move or replace.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import difflib
 import hashlib
 from pathlib import Path
@@ -24,6 +24,8 @@ class Line:
     fields: list[tuple[str, str]]
     ending: str
     context: tuple[str, ...]
+    line: int
+    column: int
 
     def render(self, fields):
         return self.prefix + "".join(text for _, text in fields) + self.ending
@@ -81,9 +83,66 @@ def lines(source, language, stage="source"):
             cells.append((f"{language}/{token}", raw[pos:stop].decode("utf-8")))
             pos = stop
         result.append(Line(line[:size].decode(), cells, raw[limit:offset + len(line)].decode(),
-                           tuple(context)))
+                           tuple(context), i + 1, size + 1))
         offset += len(line)
     return result
+
+
+def _selected(root, kind):
+    """Outermost named occurrences are disjoint, in source order."""
+    todo = [root]
+    while todo:
+        node = todo.pop()
+        if node.type == kind and node.is_named:
+            yield node
+        else:
+            todo.extend(reversed(node.named_children))
+
+
+def _children(raw, node, chain):
+    # Open only the grammar levels requested by the observer. The text
+    # of every other named subtree is one opaque field in its parent.
+    offset = node.start_byte
+    for i, child in enumerate(node.children):
+        if i or child.start_byte > offset:
+            # A missing separator and a nonempty one occupy the same role.
+            yield "gap", raw[offset:child.start_byte].decode()
+        if chain and chain[0] == child.type and child.child_count:
+            yield from _children(raw, child, chain[1:])
+        else:
+            kind = child.type
+            if child.is_named and not child.is_extra:
+                kind = node.type + "." + (node.field_name_for_child(i) or "item")
+            yield kind, raw[child.start_byte:child.end_byte].decode()
+        offset = child.end_byte
+    if offset < node.end_byte:
+        yield node.type, raw[offset:node.end_byte].decode()
+
+
+def units(source, language, unit, stage="source"):
+    """Split at named grammar nodes. Every byte outside those nodes stays literal."""
+    if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:/\w+)*", unit, re.ASCII):
+        raise ValueError("supply a syntax kind and optional child kinds separated by /")
+    kind, *chain = unit.split("/")
+    grammar = ts_ingest._language(language)
+    if len(chain) > 32 or any(grammar.id_for_node_kind(k, True) is None for k in (kind, *chain)):
+        raise ValueError(f"unknown or excessively deep {language} syntax unit")
+    raw, root = _tree(source, language, stage)
+    rows, last = [], 0
+    for node in _selected(root, kind):
+        cells = [(f"{language}/{unit}/{role}", text) for role, text in _children(raw, node, chain)]
+        contexts, ancestor = [], node
+        while ancestor:
+            contexts.append(ancestor.type)
+            ancestor = ancestor.parent
+        line, col = node.start_point
+        rows.append(Line(raw[last:node.start_byte].decode(), cells, "", tuple(contexts), line + 1, col + 1))
+        last = node.end_byte
+    if rows:
+        rows[-1] = replace(rows[-1], ending=raw[last:].decode())
+    elif raw:
+        rows.append(Line(source, [], "", (), 1, 1))
+    return rows
 
 
 def _patch(path, working, updated):
@@ -104,18 +163,33 @@ def _lesson(world, lesson_id):
     return lesson
 
 
-def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=()):
+def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=(), unit=None):
     """Ingest a named working file and optional original. Return a preview only."""
     language = LANGUAGE.get(Path(path).suffix)
-    if not language or not re.fullmatch(r"[a-zA-Z0-9_./+-]+", path):
+    if (not language or not re.fullmatch(r"[a-zA-Z0-9_./+-]+", path)
+            or any(p.lower() in ("", ".", "..", ".git", ".ozagia") for p in path.split("/"))):
         raise ValueError("expected a supported source path")
-    current = lines(working, language, "working input")
-    original = lines(parent, language, "original input") if parent is not None else current
+    lesson = _lesson(world, lesson_id) if lesson_id is not None else None
+    if lesson is not None:
+        saved = world.s.node(lesson)["attrs"].get("unit")
+        if unit is not None and unit != saved:
+            raise ValueError("use the syntax unit recorded with this practice")
+        unit = saved
+
+    def split(text, stage):
+        return lines(text, language, stage) if unit is None else units(text, language, unit, stage)
+
+    current = split(working, "working input")
+    original = split(parent, "original input") if parent is not None else current
     if len(original) != len(current):
+        if unit:
+            raise ValueError("preserve the number of syntax units")
         raise ValueError("supply line replacements without adding or removing lines")
     edits, inputs = [], []
     for index, (old, new) in enumerate(zip(original, current, strict=True)):
         if (old.prefix, old.ending) != (new.prefix, new.ending):
+            if unit:
+                raise ValueError("leave the bytes outside the selected syntax units unchanged")
             raise ValueError("keep indentation and line endings unchanged in demonstrations")
         if old.render(old.fields) != new.render(new.fields):
             if not old.fields or not new.fields:
@@ -128,30 +202,47 @@ def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=())
     if parent is None and lesson_id is None:
         raise ValueError("supply working edits or a saved practice")
     keep = list(keep_lines)
-    if len(keep) > 64 or any(type(i) is not int or i - 1 not in inputs for i in keep):
+    eligible = {current[i].line for i in inputs} - {current[i].line for i in edits}
+    if len(keep) > 64 or any(type(i) is not int or i not in eligible for i in keep):
         raise ValueError("supply at most 64 nonempty unchanged lines to preserve")
-    lesson = (_lesson(world, lesson_id) if lesson_id is not None
-              else binding_transfer.practice(world, path))
+    if lesson is None:
+        lesson = binding_transfer.practice(world, path)
+        if unit:
+            world.s.set_attr(lesson, "unit", unit)
+
+    def site(index):
+        return f"{path}:{unit}:{index + 1}" if unit else f"{path}:{index + 1}"
+
     for i in edits:
         binding_transfer.observe(world, lesson, original[i].fields, current[i].fields,
-                                 site=f"{path}:{i + 1}", context=original[i].context)
-    for number in dict.fromkeys(keep):
-        row = current[number - 1]
-        binding_transfer.keep(world, lesson, row.fields, site=f"{path}:{number}", context=row.context)
+                                 site=site(i), context=original[i].context)
+    for i in inputs:
+        if current[i].line in keep:
+            binding_transfer.keep(world, lesson, current[i].fields, site=site(i), context=current[i].context)
     document = {"path": path, "sha256": hashlib.sha256(working.encode()).hexdigest(),
-                "given": [i + 1 for i in edits], "kept": keep, "lines": [i + 1 for i in inputs]}
+                "given": sorted({current[i].line for i in edits}), "kept": keep,
+                "lines": [current[i].line for i in inputs]}
+    if unit:
+        document.update(unit=unit, columns=[current[i].column for i in inputs])
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
                                        contexts=(current[i].context for i in inputs), document=document)
     reply = world.s.node(request)["attrs"]
     emitted = [row.render(row.fields) for row in current]
-    changed, questions = [], []
+    def position(i):
+        point = {"line": current[i].line}
+        if unit:
+            point["column"] = current[i].column
+        return point
+
+    changed, questions, predicted = [], [], {}
     for item in reply.get("predictions", ()):
         i = inputs[item["index"]]
         emitted[i] = current[i].render(item["output"])
-        changed.append(i + 1)
+        changed.append(current[i].line)
+        predicted[i] = item["output"]
     for item in reply.get("contrasts", ()):
         i = inputs[item["index"]]
-        questions.append({"line": i + 1,
+        questions.append({**position(i),
                           "alternatives": [[current[i].fields[j][1] for j in group]
                                            for group in item["positions"]]})
     for item in reply.get("uncertain", ()):
@@ -159,21 +250,31 @@ def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=())
         evidence = ({"missing_roles": item["roles"], "context": current[i].context}
                     if "roles" in item else
                     {"scope": [current[i].fields[j][1] for j in item["positions"]]})
-        questions.append({"line": i + 1, "covers": [inputs[j] + 1 for j in item["covers"]],
+        questions.append({**position(i), "covers": [current[inputs[j]].line for j in item["covers"]],
                           **evidence})
     for item in reply.get("ambiguous", ()):
         i = inputs[item["index"]]
-        questions.append({"line": i + 1, "sites": [j + 1 for j in item["positions"]]})
+        questions.append({**position(i), "sites": [j + 1 for j in item["positions"]]})
     for item in reply.get("exceptions", ()):
-        questions.append({"line": inputs[item["index"]] + 1, "exception": item["reasons"]})
+        questions.append({**position(inputs[item["index"]]), "exception": item["reasons"]})
     if set(keep).intersection(changed):
         raise ValueError("the preview contradicts a protected line")
     updated = "".join(emitted)
-    _tree(updated, language, "proposal")
-    return {"status": reply.get("outcome", "pending"), "pattern": reply["status"],
+    metadata = {}
+    if unit:
+        checked = split(updated, "proposal")
+        if len(checked) != len(current) or any(
+                (a.prefix, a.ending, list(map(tuple, predicted.get(i, a.fields)))) !=
+                (b.prefix, b.ending, b.fields) for i, (a, b) in enumerate(zip(current, checked))):
+            raise ValueError("the rendered proposal changed a syntax boundary")
+        metadata = dict(unit=unit, given_sites=[position(i) for i in edits],
+                        changed_sites=[position(i) for i in predicted])
+    else:
+        _tree(updated, language, "proposal")
+    return {**metadata, "status": reply.get("outcome", "pending"), "pattern": reply["status"],
             "method": reply.get("method"),
             "request_id": request.value, "lesson_ids": [lesson.value],
-            "path": path, "given": document["given"], "kept": keep, "changed": changed,
+            "path": path, "given": document["given"], "kept": keep, "changed": sorted(set(changed)),
             "questions": questions, "patch": _patch(path, working, updated),
             "before": document["sha256"],
             "after": hashlib.sha256(updated.encode()).hexdigest()}

@@ -271,8 +271,10 @@ def _practice(args, agent):
         commit, originals, _ = read_commit(args.root, args.revision or "HEAD", args.files)
         lesson = args.lesson[0] if args.lesson else None
         return dict(agent.preview_working_edits(path, working, parent=originals[path],
-                                                lesson_id=lesson, keep_lines=args.keep_line), commit=commit)
-    return agent.preview_working_edits(path, working, lesson_id=args.recall_edits, keep_lines=args.keep_line)
+                                                lesson_id=lesson, keep_lines=args.keep_line,
+                                                unit=args.unit), commit=commit)
+    return agent.preview_working_edits(path, working, lesson_id=args.recall_edits,
+                                       keep_lines=args.keep_line, unit=args.unit)
 
 
 def _function(args, agent):
@@ -599,6 +601,7 @@ def main(argv=None):
     action.add_argument("--recall-edits", type=int, metavar="ID",
                         help="use an edit pattern from --load-session on one working file")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
+    parser.add_argument("--unit", help="observe syntax nodes, e.g. call/argument_list for Python")
     parser.add_argument("--keep-line", type=int, action="append", default=[], metavar="N",
                         help="show the practice an unchanged counterexample (1-based, repeatable)")
     action.add_argument("--clarify", type=int, metavar="ID", help="answer a previous search on the same corpus")
@@ -663,6 +666,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     search = args.ticket is not None or args.clarify is not None
     practice = args.learn_edits or args.recall_edits is not None
+    if args.unit is not None and not practice:
+        parser.error("--unit needs --learn-edits or --recall-edits")
     if args.keep_line and not practice:
         parser.error("--keep-line needs --learn-edits or --recall-edits")
     session = args.load_session or args.save_session

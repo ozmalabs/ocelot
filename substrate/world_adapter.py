@@ -9127,15 +9127,17 @@ class WorldAdapter:
 
         return challenge(self, lesson_id, examples, path=path, working=working)
 
-    def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, keep_lines=()):
+    def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, keep_lines=(), unit=None):
         """Show the graph a working edit or ask it to use a saved practice.
 
         Supply the original text as parent for new observations. Omit it to
-        try a lesson on another file. This only returns a proposed patch.
+        try a lesson on another file. A unit selects grammar nodes such as
+        call/argument_list in place of lines. This only returns a proposed patch.
         """
         from domains.code_practice import preview
 
-        return preview(self, path, working, parent=parent, lesson_id=lesson_id, keep_lines=keep_lines)
+        return preview(self, path, working, parent=parent, lesson_id=lesson_id,
+                       keep_lines=keep_lines, unit=unit)
 
     def propose_code_change(self, instructions, sources, *, lessons=()):
         """Propose an edit to explicit path-to-text snapshots and retain its graph.
