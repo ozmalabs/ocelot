@@ -61,3 +61,33 @@ flowchart TD
    problem separately from synthetic cases and repository work.
    Do not infer that an arbitrary defect is at the first
    observed mismatch.
+
+## Callbacks
+
+`1ac9902a` signalled the right one of three JavaScript wrappers
+after two questions. A Node run changed from true, false, false
+to three true results and back again when the patch was reversed.
+It took a supplied view, `arrow_function/*`. With `auto` the first
+example exposed `limit` in the call while treating `(s, limit)` as
+an indivisible parameter list. The second example produced
+`unbound_output`. Python lambdas showed the same problem.
+Try comparing how many times the instruction's new words
+are visible in the output of otherwise equally rated views.
+
+Freeze two teaching examples per language. Vary the enclosing
+context as well as the names. Test every loss position in chains
+of two through eight wrappers, once per language. Vary the order
+of execution independently from the source locations. First try
+the instruction without readings. Then supply the final reading
+and answer only the questions asked. Compare `auto` with the
+explicit terminal view. Check the resulting complete source and
+execute original, preview and restored versions. For each other
+position include a control that would change if we rewrote all
+of them. Count questions, withheld and wrong patches separately.
+
+Use a reconstruction of the review's status example as a
+separate exercise. Supply the working notice and the flag up
+to the callback, ask about the wrapper, then try the same source
+with a misleading observation. The exercise tests one missing
+transfer. It does not require the agent to invent or write the
+error handling or the notice.
