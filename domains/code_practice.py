@@ -242,7 +242,7 @@ def _question(world, path, working, request_id):
     lesson = prior.get("lesson")
     document = prior.get("document") or {}
     if (lesson is None or not world.inner.has_edge(lesson, "binding_request", request)
-            or not prior.get("question") or not document.get("unit")):
+            or not prior.get("question")):
         raise ValueError("expected a request with an edit choice")
     if document.get("path") != path or document.get("sha256") != hashlib.sha256(working.encode()).hexdigest():
         raise ValueError("the edit question needs the same working file and contents")
@@ -328,7 +328,8 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         # Neither becomes a target when the parent is no longer present.
         ids = {site(i): i for i in inputs}
         try:
-            examples = [ids[key] for key in saved["examples"]]
+            shown_sites = saved["examples"] if unit else (site(line - 1) for line in saved["given"])
+            examples = [ids[key] for key in shown_sites]
             others = [ids[key] for key in saved.get("other", ())]
         except KeyError as exc:
             raise ValueError("the original examples are no longer addressable") from exc
@@ -371,7 +372,8 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         predicted[i] = item["output"]
     if locations := reply.get("locations"):
         questions.append({"candidates": [position(inputs[m["index"]]) for m in locations]})
-    if question := reply.get("question"):
+    question = reply.get("question")
+    if question and "use" not in question:
         i = inputs[question["index"]]
         options = {key: current[i].body(question[key]) for key in ("carry", "fixed")}
         options["keep"] = current[i].body(current[i].fields)
@@ -399,6 +401,9 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
             evidence = {"missing_roles": item["roles"], "context": current[i].context}
         else:
             evidence = {"scope": [current[i].fields[j][1] for j in item["positions"]]}
+        if question and "use" in question and question["index"] == item["index"]:
+            evidence["options"] = {"use": current[i].body(question["use"]),
+                                   "keep": current[i].body(current[i].fields)}
         questions.append({**position(i), "covers": [current[inputs[j]].line for j in item["covers"]],
                           **evidence})
     for item in reply.get("ambiguous", ()):

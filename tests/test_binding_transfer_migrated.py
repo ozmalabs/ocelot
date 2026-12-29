@@ -1231,3 +1231,48 @@ def test_a_requested_position_is_not_enough_for_a_new_statement(world, mode):
     assert not result["predictions"] and not result["locations"]
     if mode == "unbound":
         assert result["status"] == "replay_failed"
+
+
+@pytest.mark.parametrize("choice", ["use", "keep"])
+def test_remembered_response_needs_a_fresh_confirmation_in_a_new_role(world, tmp_path, choice):
+    lesson = learn.practice(world)
+    for site in ("one", "two"):
+        learn.observe(world, lesson, row("north"), row("return"), site=site, context=["dock", "arrival"])
+    cases = [row("north"), row("north")]
+    inputs = dict(contexts=[["bay", "arrival"], ["bay", "arrival"]])
+    original = learn.request(world, lesson, cases, **inputs)
+    saved = world.s.node(original)["attrs"]
+    assert not saved["predictions"] and saved["question"]["use"] == row("return")
+    assert saved["question"]["index"] == 0 and saved["question"]["covers"] == [0, 1]
+    world.save(tmp_path / "checkpoint")
+    with closing(WorldAdapter.load(tmp_path / "checkpoint")) as agent:
+        def submit(value):
+            answer = learn.request(agent, lesson, cases, **inputs, answer_to=original, choice=value)
+            return agent.s.node(answer)["attrs"]
+
+        for invalid in ("carry", "fixed"):
+            assert submit(invalid)["status"] == "stale_question"
+        reply = submit(choice)
+        assert reply["answered_index"] == 0
+        expected = prediction("return") if choice == "use" else {"status": "preserved"}
+        assert reply["answers"] == [expected, expected]
+        assert submit(choice)["status"] == "stale_question"
+        assert not agent.s.node(original)["attrs"]["predictions"]
+
+
+def test_partial_overlap_with_an_exception_cannot_be_confirmed(world):
+    lesson = learn.practice(world)
+    for site in ("one", "two"):
+        learn.observe(world, lesson, row("north"), row("return"), site=site, context=["dock", "arrival"])
+    learn.keep(world, lesson, row("north"), context=["bay", "inspection"])
+    question = learn.request(world, lesson, [row("north")], contexts=[["bay", "delivery"]])
+    result = world.s.node(question)["attrs"]
+    assert not result.get("question") and not result["predictions"]
+    assert result["answers"][0]["status"] == "uncertain_exception"
+
+
+def test_use_is_not_a_choice_between_fixed_and_carried_values(world):
+    lesson, cases, first = dispatch(world)
+    attempt = learn.request(world, lesson, cases, answer_to=first, choice="use")
+    assert world.s.node(attempt)["attrs"]["status"] == "stale_question"
+    assert len(world.s.neighbours(lesson, "binding_example")) == 2

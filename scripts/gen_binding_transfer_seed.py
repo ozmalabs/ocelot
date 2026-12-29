@@ -176,7 +176,8 @@ def respect_exclusions(proposal):
         {"type": "Intersect", "a": V("guard"), "b": V("facts")}), L(0)))
     check = choose(
         (match, record(status=L("preserved"))),
-        (And(In(get(V("answer"), "status"), SetT(L("prediction"), L("uncertain_constant"), L("select_site"))), partial),
+        (And(In(get(V("answer"), "status"), SetT(L("prediction"), L("uncertain_constant"), L("select_site"),
+                                                  L("uncertain_scope"), L("new_context"))), partial),
          record(status=L("uncertain_exception"), reasons=L("partial_match"))),
         default=V("answer"))
     current = facts(V("case"), at(A("request", "contexts"), V("case_index")))
@@ -1197,6 +1198,21 @@ def constant_question():
                        Eq(Count(InN("request", "considers_binding")), L(0))), result, L(None)))
 
 
+def edit_question():
+    # In an unfamiliar context the observation itself still matches
+    # exactly. Offer the one supported output. The same question cannot
+    # settle a choice between carrying a value and fixing a constant.
+    candidates = A("request", "uncertain")
+    first = at(candidates, 0)
+    prompt = Let("index", get(first, "index"),
+                 record(index=V("index"), covers=get(first, "covers"), use=learned("after"),
+                        before=at(A("request", "cases"), V("index")),
+                        context=at(A("request", "contexts"), V("index")),
+                        groups=at(A("request", "groups"), V("index"))))
+    return IfThenElse(And(Eq(A("pattern", "method"), L("recall")), Gt(Count(candidates), L(0)),
+                          Eq(Count(InN("request", "considers_binding")), L(0))), prompt, constant_question())
+
+
 def predict():
     candidate = Let("output", render(V("case")),
                     IfThenElse(Eq(V("case"), V("output")), record(status=L("unchanged")),
@@ -1392,6 +1408,10 @@ def accepts_answer():
     i = get(q, "index")
     used = N("previous", "used_binding_pattern")
     prior = N("request", "answers_binding")
+    choice = A("request", "choice")
+    recall_choice = And(Eq(get(q, "use"), learned("after")), Eq(get(q, "before"), learned("before")),
+                        In(choice, SetT(L("use"), L("keep"))))
+    binding_choice = And(Eq(get(q, "use"), L(None)), In(choice, SetT(L("carry"), L("fixed"), L("keep"))))
     checked = And(
         OWNER, CURRENT, VERIFIED, Eq(A("request", "owner"), V("agent")),
         Eq(A("request", "lesson"), V("practice")), Eq(Count(prior), L(1)), Eq(Count(used), L(1)),
@@ -1405,7 +1425,7 @@ def accepts_answer():
         Eq(at(A("request", "contexts"), i), get(q, "context")),
         Eq(at(A("request", "groups"), i), get(q, "groups")),
         recognized(get(q, "before")),
-        In(A("request", "choice"), SetT(L("carry"), L("fixed"), L("keep"))),
+        IfThenElse(Eq(A("pattern", "method"), L("recall")), recall_choice, binding_choice),
         Not(Exists(InN("previous", "answers_binding"), "reply", Eq(A("reply", "answered"), L(True)))))
     return bind(("previous", Pick(prior)), ("pattern", Pick(used)), checked)
 
@@ -1433,9 +1453,14 @@ def answer_rules():
 
         doc = A("request", "document")
         sites = get(doc, "sites")
+        line = at(get(doc, "lines"), item("index"))
+        site = choose((Not(Eq(sites, L(None))), at(sites, item("index"))),
+                      (And(Not(Eq(get(doc, "path"), L(None))), Not(Eq(line, L(None)))),
+                       StringConcat(get(doc, "path"), L(":"), ToJsonString(line))),
+                      default=L(""))
         observation = dict(
             owner=T(V("agent")), before=T(item("before")), context=T(item("context")),
-            site=T(IfThenElse(Eq(sites, L(None)), L(""), at(sites, item("index")))))
+            site=T(site))
         if not keep:
             related = Let("previous", Pick(N("request", "answers_binding")),
                           Let("pattern", Pick(N("previous", "used_binding_pattern")),
@@ -1443,7 +1468,8 @@ def answer_rules():
             observation.update(
                 alongside=T(related),
                 fixed_positions=T(IfThenElse(Eq(choice, L("fixed")), item("positions"), Vec())),
-                after=T(IfThenElse(Eq(choice, L("carry")), item("carry"), item("fixed"))),
+                after=T(choose((Eq(choice, L("use")), item("use")),
+                               (Eq(choice, L("carry")), item("carry")), default=item("fixed"))),
                 source=T(IfThenElse(Eq(get(doc, "path"), L(None)), L(""), get(doc, "path"))),
                 groups=T(item("groups")), result_groups=T(Vec()))
         yield {
@@ -1522,7 +1548,7 @@ def rules():
             ["set_attr", "request", "locations", T(messages("select_site", "status"))],
             ["set_attr", "request", "exceptions", T(messages("uncertain_exception", "reasons"))],
             ["set_attr", "request", "uncertain", T(concat(questions(), questions("new_context")))],
-            ["set_attr", "request", "question", T(constant_question())],
+            ["set_attr", "request", "question", T(edit_question())],
             ["set_attr", "request", "question_proof",
              T(IfThenElse(Eq(A("request", "question"), L(None)), L(None), question_identity("request")))],
             ["set_attr", "request", "demonstration", T(demonstration_question())],

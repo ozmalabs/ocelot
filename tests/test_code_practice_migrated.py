@@ -420,7 +420,8 @@ def test_identical_input_in_a_new_context_gets_one_question_per_role(world, tmp_
     working = source.replace("tick()", "run()", 2)
     first = world.preview_working_edits("a.py", working, parent=source)
     assert first["status"] == "needs_clarification" and not first["patch"]
-    assert first["questions"] == [{"line": 8, "new_roles": [(1, "below c()")], "covers": [8, 11]}]
+    assert first["questions"] == [{"line": 8, "new_roles": [(1, "below c()")], "covers": [8, 11],
+                                   "options": {"use": "run()", "keep": "tick()"}}]
     lesson, = first["lesson_ids"]
     world.save(tmp_path / "original")
     with closing(WorldAdapter.load(tmp_path / "original")) as agent:
@@ -836,3 +837,55 @@ def test_event_guard_respects_distinct_roles_and_existing_checks(world, tmp_path
     result = apply(tmp_path, reply, current)
     assert result == current.replace("  draw(e)", "  if(last!==e.id)return;\n  draw(e)")
     assert not world.preview_working_edits("target.js", result, lesson_id=lesson, target_sites=["1"])["patch"]
+
+
+@pytest.mark.parametrize("choice", ["use", "keep"])
+def test_saved_context_answer_keeps_its_site_and_working_examples(world, tmp_path, choice):
+    source = "".join(f"setup()\r\ntick()\r\n{name}()\r\n" for name in ("a", "b", "c", "d"))
+    source += "tick()\r\n"
+    current = source.replace("tick()", "run()", 2).removesuffix("tick()\r\n") + "stop()\r\n"
+    initial = world.preview_working_edits("a.py", current, parent=source, teach_sites=["2", "5"],
+                                          target_sites=["8", "11"])
+    assert initial["questions"][0]["options"] == {"use": "run()", "keep": "tick()"}
+    root = tmp_path / "repo"
+    root.mkdir()
+    file = root / "a.py"
+    file.write_bytes(current.encode())
+    first, second = tmp_path / "asked", tmp_path / "answered"
+    world.save(first)
+    request = initial["request_id"]
+    with pytest.raises(ValueError, match="contents"):
+        world.answer_working_edit("a.py", current + "\n", request, choice)
+    reply = cli(root, "--file", "a.py", "--load-session", first,
+                "--answer-edit", str(request), choice, "--save-session", second)
+    assert reply["given"] == [2, 5] and reply["other_sites"] == [{"line": 13}]
+    assert reply["target_sites"] == [{"line": 8}, {"line": 11}]
+    assert reply["answered_site"] == {"line": 8} and reply["choice"] == choice
+    assert reply["changed"] == ([8, 11] if choice == "use" else [11])
+    expected = current.replace("tick()\r\nd()", "run()\r\nd()")
+    if choice == "use":
+        expected = expected.replace("tick()", "run()")
+    assert apply(tmp_path, reply, current) == expected and file.read_bytes() == current.encode()
+    with closing(WorldAdapter.load(second)) as restored:
+        lesson, = initial["lesson_ids"]
+        again = restored.preview_working_edits("b.py", current, lesson_id=lesson)
+        assert again["changed"] == reply["changed"] and not again["questions"]
+        kind = "BindingExample" if choice == "use" else "BindingExclusion"
+        assert "a.py:8" in [restored.s.node(n)["attrs"]["site"] for n in restored.s.nodes(kind)]
+
+
+@pytest.mark.parametrize("unit", [None, "call/*", "call/argument_list"])
+def test_missing_roles_display_the_choice_and_transfer_to_another_file(world, tmp_path, unit):
+    original = "def a():\n    tick()\n    tick()\n"
+    lesson, = world.preview_working_edits("first.py", original.replace("tick", "run"),
+                                          parent=original, unit=unit)["lesson_ids"]
+    new = "tick()\ntick()\n"
+    query = world.preview_working_edits("b.py", new, lesson_id=lesson)
+    question, = query["questions"]
+    assert question["options"] == {"use": "run()", "keep": "tick()"}
+    assert question["missing_roles"] and not query["patch"]
+    result = world.answer_working_edit("b.py", new, query["request_id"], "use")
+    assert result["changed"] == [1, 2]
+    assert apply(tmp_path, result, new) == "run()\nrun()\n"
+    follow = world.preview_working_edits("c.py", new, lesson_id=lesson)
+    assert follow["changed"] == [1, 2] and not follow["questions"]

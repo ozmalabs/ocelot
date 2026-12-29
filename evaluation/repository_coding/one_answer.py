@@ -57,7 +57,34 @@ def answer(repo, entry, question, checkpoint, lesson):
     return taught, dict(receipt, status=taught["pattern"])
 
 
-def submit(siblings, folder, original, output):
+def choose(repo, entry, question, checkpoint, lesson, inputs, reviewer):
+    """Teacher supplies one displayed label. The agent never receives the held line."""
+    from substrate.world_adapter import WorldAdapter
+
+    pin, item, line = question
+    previous, = [reply for key, _, _, reply in inputs if key == pin]
+    with closing(WorldAdapter.load(checkpoint)) as agent:
+        reply = agent.preview_working_edits(**item, lesson_id=lesson)
+        require(digest(reply["questions"]) == digest(previous["questions"]), "question changed")
+        agent.save(checkpoint)
+    options = reply["questions"][0].get("options", {})
+    source = item["working"].split("\n")[line - 1]
+    target = version(repo, entry["id"], item["path"]).split("\n")[line - 1]
+    prefix = source[:len(source) - len(source.lstrip(" \t"))]
+    ending = "\r" if source.endswith("\r") else ""
+    matches = [label for label, body in options.items() if prefix + body + ending == target]
+    receipt = dict(asked=pin, line=line, changed=source != target, evidence=digest(options), reviewer=reviewer)
+    if len(matches) != 1 or set(options) != {"use", "keep"}:
+        return None, dict(receipt, status="abstained")
+    label, = matches if reviewer == "matching" else set(options) - set(matches)
+    with closing(WorldAdapter.load(checkpoint)) as agent:
+        taught = agent.answer_working_edit(**item, request_id=reply["request_id"], choice=label)
+        require(taught["answered_site"] == {"line": line} and taught["choice"] == label, "different answer")
+        agent.save(checkpoint)
+    return taught, dict(receipt, choice=label, status=taught["pattern"])
+
+
+def submit(siblings, folder, original, output, reviewer=None):
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     responses, corrections = {}, {}
     with tempfile.TemporaryDirectory() as tmp:
@@ -66,7 +93,11 @@ def submit(siblings, folder, original, output):
             teaching = study.case(folder, entry)
             first = other_paths.teach(teaching, checkpoint)
             require(first is not None, "question without lesson")
-            taught, receipt = answer(repo, entry, question, checkpoint, first["lesson_ids"][0])
+            lesson, = first["lesson_ids"]
+            if reviewer:
+                taught, receipt = choose(repo, entry, question, checkpoint, lesson, inputs, reviewer)
+            else:
+                taught, receipt = answer(repo, entry, question, checkpoint, lesson)
             corrections[entry["id"]] = receipt
             for pin, item, _, previous in inputs:
                 if pin == question[0]:
@@ -89,6 +120,8 @@ def grade(siblings, original, output):
         require((receipt["asked"], receipt["line"]) == (question[0], question[2]), "wrong question")
         sites["edits" if receipt["changed"] else "protected"] += 1
         sites[receipt["status"]] += 1
+        if "choice" in receipt:
+            sites[receipt["choice"]] += 1
         sites["no_other_path"] += int(len(inputs) == 1)
         for pin, item, control, previous in inputs:
             if pin == question[0]:
@@ -160,10 +193,12 @@ if __name__ == "__main__":
     operation = parser.add_mutually_exclusive_group()
     operation.add_argument("--grade", action="store_true")
     operation.add_argument("--same-file", action="store_true")
+    operation.add_argument("--reviewer", choices=["matching", "opposite"],
+                           help="submit a displayed response instead of the full line")
     args = parser.parse_args()
     if args.same_file:
         same_file(args.siblings, args.folder, args.original, args.output)
     elif args.grade:
         grade(args.siblings, args.original, args.output)
     else:
-        submit(args.siblings, args.folder, args.original, args.output)
+        submit(args.siblings, args.folder, args.original, args.output, args.reviewer)

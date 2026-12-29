@@ -87,9 +87,9 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
 
     introductions = list(introduced)
     if answer_to is not None or choice is not None:
-        if (answer_to is None or choice not in ("carry", "fixed", "keep") or introductions
+        if (answer_to is None or choice not in ("carry", "fixed", "use", "keep") or introductions
                 or isinstance(lesson, (list, tuple))):
-            raise ValueError("answer one question with carry, fixed or keep")
+            raise ValueError("answer one question with carry, fixed, use or keep")
 
     def submit(owner):
         status = "pending" if answer_to is None else "answering"

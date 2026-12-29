@@ -605,7 +605,7 @@ def main(argv=None):
     action.add_argument("--learn-edits", action="store_true",
                         help="teach the graph from working replacements in one file, optionally extending --lesson")
     action.add_argument("--answer-edit", nargs=2, metavar=("REQUEST", "CHOICE"),
-                        help="answer one saved edit question with carry, fixed or keep")
+                        help="answer one saved edit question with a displayed choice (carry, fixed, use or keep)")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
                         help="teach an integer function or extend --lesson ID, optionally preview in one --file")
     action.add_argument("--answer-function", type=int, nargs=2, metavar=("REQUEST", "VALUE"),
@@ -844,7 +844,12 @@ def main(argv=None):
                           f"the intended positions among {choices}.", file=sys.stderr)
                     continue
                 if "options" in question:
-                    point = f"{question['line']}:{question['column']}"
+                    point = str(question["line"])
+                    if "column" in question:
+                        point += f":{question['column']}"
+                    if "use" in question["options"]:
+                        roles = question.get("new_roles") or question["missing_roles"]
+                        print(f"The context differs at {roles}.", file=sys.stderr)
                     print(f"Which result at {point}? This could resolve {len(question['covers'])} sites.",
                           file=sys.stderr)
                     for label, body in question["options"].items():

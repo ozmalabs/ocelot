@@ -9151,7 +9151,7 @@ class WorldAdapter:
                        target_sites=target_sites)
 
     def answer_working_edit(self, path, working, request_id, choice):
-        """Choose carry, fixed or keep on the original working source and preview again."""
+        """Choose a displayed edit or keep the original and preview again."""
         from domains.code_practice import preview
 
         return preview(self, path, working, answer=(request_id, choice))
