@@ -1,0 +1,193 @@
+"""Learning, recall and falsification on Ocelot's ordinary native graph."""
+from contextlib import closing
+import itertools
+import json
+
+import pytest
+
+from domains import binding_transfer as learn
+from scripts.gen_binding_transfer_seed import OUT, build_seed
+from scripts.measure_ocelot_utilisation import CODING_SEEDS
+from substrate.boot_core import CORE_SEEDS
+from substrate.world_adapter import WorldAdapter
+from substrate_rs._native import InadmissibleEdge
+
+
+@pytest.fixture
+def world():
+    with closing(WorldAdapter(seeds=())) as agent:
+        yield agent
+
+
+def row(*values):
+    return [("value", x) for x in values]
+
+
+def ask(world, lesson, *inputs):
+    request = learn.request(world, lesson, inputs)
+    attrs = world.s.node(request)["attrs"]
+    assert world.s.tick(8) == 0
+    memory, = world.s.neighbours(request, "used_binding_pattern")
+    assert world.s.node(memory)["attrs"]["status"] == attrs["status"]
+    return attrs
+
+
+def prediction(*fields):
+    return {"status": "prediction", "output": row(*fields)}
+
+
+def paired(world):
+    lesson = learn.practice(world)
+    for x in ("a", "b"):
+        learn.observe(world, lesson, row("from", x, x), row("to", x))
+    return lesson
+
+
+def test_seed_is_reproducible_and_contains_no_domain_answers():
+    seed = json.loads(OUT.read_text(encoding="utf-8"))
+    assert seed == build_seed()
+    assert seed["depends_on"] == [] and not seed.get("nodes")
+    assert {r["name"] for r in seed["rules"]} == {
+        "binding_induce", "binding_replay", "binding_predict"}
+    for term in ("AntiUnifyWitness", "ShapeDecode", "Covers"):
+        assert term in str(seed)
+
+
+@pytest.mark.parametrize("seeds", [(), CORE_SEEDS, CODING_SEEDS,
+                                   CORE_SEEDS + ("dual_process_core",)])
+def test_same_rules_work_in_each_profile(seeds):
+    with closing(WorldAdapter(seeds=seeds)) as agent:
+        lesson = paired(agent)
+        questions = [row("from", "q", "q"), row("from", "u", "v"),
+                     row("different", "s", "s"), row("from", "m"),
+                     [("value", "from"), ("unit", "p"), ("unit", "p")]]
+        result = ask(agent, lesson, *questions)
+        assert result["status"] == "supported"
+        assert result["answers"] == [
+            prediction("to", "q"), {"status": "need_contrast", "positions": [[1, 2]]},
+            *[{"status": "outside_pattern"}] * 3]
+
+
+def test_same_saved_world_two_different_contrasts(world, tmp_path):
+    lesson = paired(world)
+    before = row("from", "x", "y")
+    first = learn.request(world, lesson, [before])
+    old, = world.s.neighbours(first, "used_binding_pattern")
+    path = tmp_path / "original"
+    world.save(path)
+    for position in (1, 2):
+        with closing(WorldAdapter.load(path)) as agent:
+            assert ask(agent, lesson, before)["answers"][0]["status"] == "need_contrast"
+            assert agent.s.nodes("BindingPattern") == [old]
+            example = row("from", "red", "blue")
+            answer = row("to", example[position][1])
+            learn.observe(agent, lesson, example, answer)
+            result = ask(agent, lesson, before)
+            assert result["answers"] == [prediction("to", before[position][1])]
+            assert agent.s.neighbours(first, "used_binding_pattern") == [old]
+            assert agent.s.node(first)["attrs"]["answers"][0]["status"] == "need_contrast"
+            assert len(agent.s.nodes("BindingPattern")) == 2
+            next_path = tmp_path / f"learned-{position}"
+            agent.save(next_path)
+        with closing(WorldAdapter.load(next_path)) as again:
+            fresh = row("from", "one", "two")
+            assert ask(again, lesson, fresh)["answers"] == [prediction("to", fresh[position][1])]
+            assert len(again.s.nodes("BindingPattern")) == 2
+
+
+@pytest.mark.parametrize("disable", ["binding_induce", "binding_replay", "binding_predict"])
+def test_ablation_cannot_return_an_answer(world, disable):
+    lesson = paired(world)
+    assert world.inner.remove_rule(world.inner.rule_names().index(disable))
+    request = learn.request(world, lesson, [row("from", "q", "q")])
+    assert world.s.node(request)["attrs"]["status"] == "pending"
+    assert not world.s.neighbours(request, "used_binding_pattern")
+
+
+def test_pending_evidence_is_checked_again_when_work_resumes(world):
+    lesson = paired(world)
+    assert world.s.tick(8) > 0
+    request = learn.request(world, lesson, [row("from", "z", "z")], steps=0)
+    assert world.s.node(request)["attrs"]["status"] == "pending"
+    learn.observe(world, lesson, row("from", "a", "a"), row("to", "b"))
+    world.s.tick(16)
+    attrs = world.s.node(request)["attrs"]
+    assert attrs["status"] == "contradictory_examples" and not attrs["answers"]
+
+
+def test_add_retract_replace_and_correct_an_observation(world):
+    lesson = paired(world)
+    first, second = world.s.neighbours(lesson, "binding_example")
+    probe = row("from", "c", "c")
+    assert ask(world, lesson, probe)["answers"] == [prediction("to", "c")]
+    original, = world.s.nodes("BindingPattern")
+    assert learn.withdraw(world, lesson, second)
+    assert ask(world, lesson, probe)["status"] == "need_distinct_examples"
+    # A different set of exactly the old size must not revive the old mapping.
+    duplicate = world.s.node(first)["attrs"]
+    copy = learn.observe(world, lesson, duplicate["before"], duplicate["after"])
+    assert ask(world, lesson, probe)["status"] == "need_distinct_examples"
+    world.s.set_attr(copy, "after", row("contrary"))
+    assert ask(world, lesson, probe)["status"] == "contradictory_examples"
+    learn.withdraw(world, lesson, copy)
+    world.s.add_edge(lesson, "binding_example", second)
+    new = learn.request(world, lesson, [probe])
+    assert world.s.neighbours(new, "used_binding_pattern") == [original]
+    world.s.set_attr(second, "after", row("different", "contents"))
+    assert ask(world, lesson, probe)["status"] == "unbound_output"
+
+
+def test_non_code_channel_routing_across_all_small_permutations(world):
+    # Outside programming, sensors arrive in one order and must be reported
+    # in another. The routing and even the number of fields come from practice.
+    for indices in itertools.product(range(3), repeat=3):
+        lesson = learn.practice(world)
+        for start in (10, 20):
+            learn.observe(world, lesson, row(start, start + 1, start + 2),
+                          row(*(start + i for i in indices)))
+        cases = list(itertools.permutations((-1, 0, 5)))
+        trial = ask(world, lesson, *(row(*case) for case in cases))
+        if indices == (0, 1, 2):
+            assert trial["answers"] == [{"status": "unchanged"}] * len(cases)
+        else:
+            assert trial["answers"] == [prediction(*(case[i] for i in indices))
+                                         for case in cases]
+
+
+def test_reject_changes_of_arity_and_unexplained_outputs(world):
+    for extra, response, reason in [
+        (row(3), row(3), "inconsistent_layout"),
+        (row(3, 4), row(3, 4), "inconsistent_layout"),
+        (row(3, 4), row(5), "unbound_output"),
+        ([("other", 3), ("value", 4)], row(3), "inconsistent_layout"),
+    ]:
+        lesson = learn.practice(world)
+        learn.observe(world, lesson, row(1, 2), row(1))
+        learn.observe(world, lesson, extra, response)
+        result = ask(world, lesson, row(6, 7))
+        assert result["status"] == reason and not result["answers"]
+
+
+def test_cross_owner_links_are_inadmissible_even_after_reload(world, tmp_path):
+    lesson = paired(world)
+    other = world.s.add_node("Agent", {})
+    foreign = world.s.add_node("BindingExample", {"owner": other})
+    path = tmp_path / "owned"
+    world.save(path)
+    with closing(WorldAdapter.load(path)) as restored:
+        for agent in (world, restored):
+            with pytest.raises(InadmissibleEdge):
+                agent.s.add_edge(other, "practises_binding", lesson)
+            with pytest.raises(InadmissibleEdge):
+                agent.s.add_edge(lesson, "binding_example", foreign)
+            assert not agent.s.neighbours(other, "practises_binding")
+            assert len(agent.s.neighbours(lesson, "binding_example")) == 2
+
+
+def test_wildcard_is_data_and_empty_or_structured_values_are_refused(world):
+    lesson = paired(world)
+    assert ask(world, lesson, row("from", "·?·", "·?·"))["answers"] == [
+        prediction("to", "·?·")]
+    for malformed in ([], [("field", ("·?·",))], [("", "value")]):
+        with pytest.raises(ValueError):
+            learn.observe(world, lesson, malformed, row(1))

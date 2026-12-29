@@ -1,0 +1,46 @@
+"""Typed observations in, BindingRequest nodes out. Decisions live in the seed."""
+from __future__ import annotations
+
+from substrate.boot_core import ensure_native_seeds
+
+SEED = "binding_transfer"
+
+
+def _fields(row):
+    """One ordered record of (kind, scalar) pairs. No reserved strings."""
+    fields = [(kind, value) for kind, value in row]
+    if not fields or any(not isinstance(kind, str) or not kind
+                         or type(value) not in (str, int) for kind, value in fields):
+        raise ValueError("expected nonempty field names and string or integer values")
+    return fields
+
+
+def _add(world, parent, edge, kind, **attrs):
+    node = world.s.add_node(kind, {"owner": world.agent, **attrs})
+    world.s.add_edge(parent, edge, node)
+    return node
+
+
+def practice(world, label=""):
+    """Open a named group of examples on this WorldAdapter."""
+    ensure_native_seeds(world.s, world.agent, (SEED,))
+    return _add(world, world.agent, "practises_binding", "BindingPractice", label=label)
+
+
+def observe(world, lesson, before, after):
+    """Supply one pair. A batch can be ingested before the next tick."""
+    return _add(world, lesson, "binding_example", "BindingExample",
+                before=_fields(before), after=_fields(after))
+
+
+def withdraw(world, lesson, example):
+    """Detach an observation. Preserve the original observation and past requests."""
+    return world.s.remove_edge(lesson, "binding_example", example)
+
+
+def request(world, lesson, cases, *, steps=1024):
+    """Send fresh cases and return the request ID, including on budget exhaustion."""
+    node = _add(world, lesson, "binding_request", "BindingRequest",
+                status="pending", cases=[_fields(case) for case in cases])
+    world.s.tick(max_steps=steps)
+    return node
