@@ -131,3 +131,27 @@ the disputed edit. See the [runnable example](ocelot-coding-ability.md#learn-a-f
    select correctly and how many suggested edits would be wrong.
    Score a question separately from an unsolicited patch. Count
    a refused file even if it never reaches the graph.
+
+**No additional changes.** The [frozen responses](../evaluation/reports/ocelot_native_20261229/linked-other-first.json)
+at `a3af5378` found a matching first edit on three controls and
+zero compatible destinations. Two inputs were refused.
+The [comparison](../evaluation/reports/ocelot_native_20261229/linked-other-grade.json)
+shows 281 remaining lines across 126 files, with none predicted.
+All 140 single-edit controls were left alone. No ordinary
+one-example question was offered on the two latest paths.
+The two files belong to `9480e11d` in Ozma. Other new work
+includes new files and insertions beyond the exercise's scope.
+
+To reproduce with the two preparation directories above, run the
+following before reading any private responses. The grader regenerates
+the two new inputs directly from Git.
+
+```bash
+python -m evaluation.repository_coding.linked_history "$study/one" "$study/later" "$study/links"
+python -m evaluation.repository_coding.linked_history "$study/one" "$study/later" "$study/links" --grade
+```
+
+These results keep the six guided examples in perspective. The
+agent needs evidence suited to the change. For example, adding
+a value to a record gives it no example of writing a different
+scoring expression in JavaScript.

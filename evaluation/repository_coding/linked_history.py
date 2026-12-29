@@ -112,11 +112,49 @@ def submit(folder, first, branch, repo):
     print(totals)
 
 
+def grade(folder, first, branch, repo):
+    pins = json.loads((folder / "responses.json").read_bytes())
+    summary = json.loads((folder / "summary.json").read_bytes())
+    require(summary["submissions"] == digest(pins) and summary["tip"] == TIP, "different submission")
+    totals = {}
+    for key, group, item, (source, expected) in cases(first, branch, repo):
+        row = units.checked(folder / (key + ".json"), pins.pop(key))
+        require(digest(item) == row["input"], "changed query")
+        if group == "later":
+            target = version(repo, source, item["path"])
+            require(study.sha(target.encode()) == expected, "different Ozma revision")
+        else:
+            target = units.checked(source, expected)
+        working = item["working"].split("\n")
+        required = {i for i, (a, b) in enumerate(zip(working, target.split("\n"), strict=True), 1) if a != b}
+        found, errors, seen = set(), set(), set()
+        for reply in row["answers"]:
+            output = study.apply(item, reply).split("\n")
+            changed = {i for i, (a, b) in enumerate(zip(working, output, strict=True), 1) if a != b}
+            require(not seen.intersection(changed) and changed <= set(row["sites"]), "bad patch scope")
+            seen.update(changed)
+            for i in changed:
+                (found if output[i-1] == target.split("\n")[i-1] else errors).add(i)
+        count = totals.setdefault(group + ("_changes" if required else "_controls"), Counter())
+        count["files"] += 1
+        count["matched"] += bool(row["matches"])
+        count["remaining"] += len(required)
+        count["offered"] += len(required.intersection(row["sites"]))
+        count["extra_sites"] += len(set(row["sites"]).difference(required))
+        count["correct"] += len(found)
+        count["wrong"] += len(errors)
+        count["complete"] += bool(required and found == required and not errors)
+    require(not pins, "extra submissions")
+    print(write(folder / "grade.json", dict(submissions=summary["submissions"], groups=totals)))
+    print(totals)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("first", type=Path)
     parser.add_argument("branch", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--ozma", type=Path, default=Path("../ozma"))
+    parser.add_argument("--grade", action="store_true")
     args = parser.parse_args()
-    submit(args.output, args.first, args.branch, args.ozma)
+    (grade if args.grade else submit)(args.output, args.first, args.branch, args.ozma)
