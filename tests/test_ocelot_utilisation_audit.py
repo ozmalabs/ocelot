@@ -284,7 +284,7 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         result = measure.probe_coding(world)
         assert result["area_round_trip"] and result["passed"]
         assert result["edit_transfer"] and result["edit_answer"] and result["linked_edit"] and result["keyed_edits"]
-        assert result["function_transfer"] and result["clarification"]
+        assert result["contained_edit"] and result["function_transfer"] and result["clarification"]
         assert result["verified"] == result["held_out"] == 3
 
         # The label "accepted" alone supplies no executable evidence.
@@ -306,7 +306,7 @@ def test_coding_probe_needs_a_live_transfer_rule():
         assert world.inner.remove_rule(world.inner.rule_names().index("binding_predict"))
         result = measure.probe_coding(world)
         assert result["verified"] == 3 and result["area_round_trip"]
-        assert not result["edit_transfer"] and not result["passed"]
+        assert not result["edit_transfer"] and not result["contained_edit"] and not result["passed"]
 
 
 def test_coding_probe_needs_the_function_rules():

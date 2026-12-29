@@ -317,6 +317,23 @@ def probe_keyed_changes(world):
             and held["pattern"] == "unresolved_changes" and not held["patch"])
 
 
+def probe_contained_edit(world):
+    """Find a complete pair inside another function and leave a nested decoy alone."""
+    old = "def a():\n    load(x)\n    show(y)\ndef b():\n    load(z)\n    show(w)\n"
+    new = "def a():\n    draw(y, x)\ndef b():\n    draw(w, z)\n"
+    shown = world.preview_working_edits("pair.py", new, parent=old, unit="block/*")
+    example = "def display(p, q):\n    begin()\n    load(p)\n    show(q)\n    end()\n"
+    decoy = "def skip(p, q):\n    if p:\n        load(p)\n        show(q)\n    end()\n"
+    query = dict(path="app.py", working=example + decoy, lesson_id=shown["lesson_ids"][0])
+    whole = world.preview_working_edits(**query)
+    prompt = world.preview_working_edits(**query, within=True)
+    answer = world.preview_working_edits(**query, within=True, target_sites=["2", "7"])
+    expected = "def display(p, q):\n    begin()\n    draw(q, p)\n    end()\n" + decoy
+    return (not whole["patch"] and not prompt["patch"]
+            and prompt["windows"] == [dict(line=2, column=5, first=3, last=4)]
+            and answer["changed"] == [2] and answer["after"] == hashlib.sha256(expected.encode()).hexdigest())
+
+
 def checked_values(world, request, points):
     from substrate_rs import NodeID
 
@@ -404,14 +421,16 @@ def probe_coding(world):
     answered = probe_edit_answer(world)
     linked = probe_linked_edit(world)
     keyed = probe_keyed_changes(world)
+    contained = probe_contained_edit(world)
     function = probe_function(world)
     clarification = probe_question(world)
     return {"function_transfer": function, "probe": "coding", "area_round_trip": round_trip,
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked,
-            "keyed_edits": keyed, "clarification": clarification,
+            "keyed_edits": keyed, "contained_edit": contained, "clarification": clarification,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
-            "passed": round_trip and transfer and answered and linked and keyed and function and clarification
+            "passed": round_trip and transfer and answered and linked and keyed and contained
+            and function and clarification
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 
