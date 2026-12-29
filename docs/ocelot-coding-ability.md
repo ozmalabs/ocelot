@@ -1025,6 +1025,30 @@ collection and one extra required item. It needs `ready` first.
 Only fixed `'none'` fields carry through to the recommendation.
 Review the proposed calls and the effect of inconsistent reads.
 
+### Prepare a reviewed selection
+
+When an existing planner and an independent preview share a selector,
+Ocelot can add a method which checks a decision before planning and
+rechecks the state before returning. This is the second of two
+[consecutive Ozagia changes](ocelot-repository-methods.md#a-reviewed-selection-and-an-independent-preview).
+
+```text
+Prepare prepare_pack_jobs in ProjectRunner from plan_pack_jobs through preview_pack_handoff when pack_next_action returns action plan as preview
+```
+
+The planner must extend the selection by one field. The preview
+must validate the mapping of selected keys to values. A missing
+review must prevent the result even when another item is fully reviewed.
+Ocelot looks for a common local selector, consistent defaults and a
+prior decision with a pause and snapshot check.
+
+With `--repair --repair-records` and a trusted `--repair-pytest`
+suite, ask to prepare a reviewed batch. If a failing test assigns the
+missing method's result and checks the fields, Ocelot can recover the
+instruction. Respond to the question using `--detail 'Batch requires action plan'`
+to require `plan`. A different class may use other state and field names.
+The preview does not run the selected jobs.
+
 ### Summarize a loop on a frozen record
 
 If a caller needs a count and sum, look for a factory that selects a

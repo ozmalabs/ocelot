@@ -99,25 +99,26 @@ def test_no_outstanding():
 '''
 
 
-def diagnose(repo, folder, files, ticket):
+def diagnose(repo, folder, files, ticket, *, parent_id=PARENT, revision_id=REVISION, corpus=CORPUS,
+             detail=DETAIL, method="pack_next_action", relation="decides_by", operation="decide_method"):
     def repair(*args):
-        return sdk.cli(repo, "--revision", PARENT, "--python-root", "src", "--repair", "--repair-records",
-                       "--trial-budget", "2", "--tests-at", REVISION, "--repair-pytest", TEST,
-                       *args, expected_revision=PARENT)
+        return sdk.cli(repo, "--revision", parent_id, "--python-root", "src", "--repair", "--repair-records",
+                       "--trial-budget", "2", "--tests-at", revision_id, "--repair-pytest", TEST,
+                       *args, expected_revision=parent_id)
 
     session, revised = folder / "diagnosed", folder / "answered"
     ask = repair("--ticket", ticket, "--save-session", str(session))
     require(ask["status"] == "needs_clarification" and not ask["patch"] and ask["trials"] == 0
-            and "Decision" in ask["reason"] and "pack_next_action" in ask["reason"], "missing question")
-    answer = repair("--clarify", str(ask["request_id"]), "--detail", DETAIL, "--load-session", str(session),
+            and method in ask["reason"], "missing question")
+    answer = repair("--clarify", str(ask["request_id"]), "--detail", detail, "--load-session", str(session),
                     "--save-session", str(revised))
     require(answer["status"] == "proposed" and answer["clarifies"] == ask["request_id"]
-            and answer["corpus_sha256"] == CORPUS and answer["trials"] == 2
-            and answer["test_commit"] == REVISION and answer["test_files"] == [TEST], "wrong trial")
+            and answer["corpus_sha256"] == corpus and answer["trials"] == 2
+            and answer["test_commit"] == revision_id and answer["test_files"] == [TEST], "wrong trial")
     graph = answer["native_graph"]
-    require(sum(e["type"] == "decides_by" for e in graph["edges"]) == 2, "missing policy binding")
+    require(sum(e["type"] == relation for e in graph["edges"]) == 2, "missing policy binding")
     candidate, = [n["attrs"] for n in graph["nodes"] if n["type"] == "CodeRepairCandidate"]
-    require(candidate["operation"] == "decide_method", "wrong operation")
+    require(candidate["operation"] == operation, "wrong operation")
     command = candidate["replacement"]
     revision = grade.patch(files, answer)
     require(revision["path"] == SOURCE, "wrong changed file")
@@ -128,9 +129,9 @@ def diagnose(repo, folder, files, ticket):
     write(stored, answer)
     verification = sdk.cli(repo, "--record-checks", str(answer["request_id"]), "--proposal-json", str(stored),
                            "--load-session", str(revised), "--save-session", str(folder / "verified"),
-                           "--tests-at", REVISION, "--verify-pytest", TEST,
-                           "--python-root", "src", expected_revision=PARENT)
-    require(verification["test_commit"] == REVISION and verification["test_files"] == [TEST]
+                           "--tests-at", revision_id, "--verify-pytest", TEST,
+                           "--python-root", "src", expected_revision=parent_id)
+    require(verification["test_commit"] == revision_id and verification["test_files"] == [TEST]
             and verification["status"] == "improved", "failed to verify after restart")
     parent, actual = (history.results(verification["observations"][k]) for k in ("parent", "candidate"))
     return change, command, parent, actual, ask["reason"], sha(answer["patch"].encode())

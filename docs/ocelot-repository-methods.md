@@ -112,3 +112,72 @@ output location.
 OZMA_NO_LLM=1 python -m evaluation.repository_coding.behaviour.decision \
   --siblings .. --output /tmp/ocelot-decision.json
 ```
+
+## A reviewed selection and an independent preview
+
+At `bed949ff` Ocelot found the signature of `prepare_pack_jobs` from its
+use in three failing pytest functions. One test assigns the result and
+checks fields. The others include rejected calls. The planner and
+validator already call a common selector. The planner adds one field,
+the validator compares a mapping of selected identifiers to values, and
+the preview returns the validated result. These relationships let Ocelot
+identify the review argument, preserve the optional limit and recover
+the arguments that come from the existing instance.
+
+The reviewer chose which action allows preparation with the 26-byte
+answer `Batch requires action plan`. This selects a state in the existing
+decision method. It gives no permission to dispatch work.
+
+The [batch run](../evaluation/reports/ocelot_behaviour_20261228/batch.json)
+confirmed the answer with two executions and verified it again in a new
+process. There were 38 prior passes and 3 fixes. An explicit instruction
+gave the same patch. On a **separate consecutive run** Ocelot started at
+`25ac8293`, produced the first method, used its own updated source for
+the second request, saved and reloaded the question, applied the short
+answer and reopened the proposal for verification. All 41 tests passed.
+Both instructions still matched the combined program.
+
+The steps in the graph enforce the following order.
+
+1. Take an initial reading. Check the decision and reject reviews
+   outside the policy.
+2. Select across the whole policy, then require one review for every
+   selected key. Filtering first could promote an unreviewed alternative.
+3. Give the planner exactly those choices and reviews. Request a
+   separate preview and check that both results agree with the original
+   selection, including metadata.
+4. Recheck state and return the planned result and preview. The generated
+   code leaves the planner's return value intact.
+
+| Injected fault | Published tests that failed | Additional tests that failed |
+| --- | ---: | ---: |
+| Skip the decision | 0 | 3 |
+| Admit unknown keys | 1 | 0 |
+| Filter before selecting | 0 | 7 |
+| Supply every review to the scoped planner | 1 | 1 |
+| Admit repeated keys | 0 | 1 |
+| Ignore a changed plan | 0 | 1 |
+| Ignore a changed preview | 0 | 1 |
+| Skip the last pause check | 0 | 1 |
+| Skip the final state comparison | 0 | 1 |
+
+All nine malformed installations were rejected on replay. The proposal
+passed the 41 published and nine additional checks. The published
+method passed 48 of the 50. Two probes substitute a selector that repeats
+a key or a planner that omits the jobs field. Ocelot explicitly raises
+`ValueError` on both. The original collaborators may already exclude
+both responses. These are extra expectations, separate from the ticket.
+
+The [print order exercise](../tests/test_repository_batch.py) uses another
+interface, including a different default and a different status field.
+Tests challenge input reassignment, disagreement, order, stale state,
+partial implementations and changed evidence after restarting. Matching
+a Python call graph cannot establish the behavior of dynamically replaced
+methods. Only use trusted examples and inspect every selected call.
+These two historical Ozagia tasks and the invented examples are now
+closed to independent scoring.
+
+```bash
+OZMA_NO_LLM=1 python -m evaluation.repository_coding.behaviour.batch \
+  --siblings .. --output /tmp/ocelot-batch.json
+```
