@@ -993,6 +993,9 @@ def main(argv=None):
                 if summary := result.get("comparison"):
                     print(f"Confirmed {len(summary['fixed'])} repaired checks and {summary['preserved']} "
                           "preserved checks.", file=sys.stderr)
+            for site in result.get("call_review", {}).get("sites", ()):
+                print(f"No original test trace includes line {site['line']} in {site['caller']}(). "
+                      f"What should this call to {site['target']}() return after the change?", file=sys.stderr)
             if finding := result.get("finding"):
                 reasons = {
                     "repeated_site": "A run visits the same site more than once.",

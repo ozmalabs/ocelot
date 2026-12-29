@@ -4,6 +4,35 @@ import hashlib
 from domains import binding_transfer
 
 
+class SuiteObserver:
+    """Retain only the initial coverage already collected by the trusted runner."""
+
+    def __init__(self, suite, original):
+        self.suite, self.original = suite, original
+        self.parent = self.traces = None
+
+    def __call__(self, name, text):
+        pin = hashlib.sha256(text.encode()).hexdigest()
+        revision = None if text == self.original else dict(path=name, updated=text)
+        result = self.suite.run(revision)
+        if "invalid" in result:
+            raise ValueError(f"incomplete test run: {result['invalid']}")
+        report = dict(sources={name: pin}, suite_sha256=self.suite.suite_sha256,
+                      passed=result["passed"], failed=result["failed"])
+        if revision is None and self.parent is None:
+            self.parent, self.traces = binding_transfer._checks(report), result["traces"]
+        return report
+
+
+def callers(world, request, checker, path, updated):
+    if not isinstance(checker, SuiteObserver):
+        return {}
+    from domains import practice_callers
+
+    review = practice_callers.inspect(world, request, path, checker.original, updated, checker.parent, checker.traces)
+    return dict(call_review=review)
+
+
 def preview(agent, sources, tests, *, steps=None, reorder=False, **options):
     """Run only test files explicitly supplied for this Python preview."""
     from domains.repository_checks import suite_checks
@@ -12,15 +41,7 @@ def preview(agent, sources, tests, *, steps=None, reorder=False, **options):
     if not path.endswith(".py"):
         raise ValueError("use --test-edits with a Python source file")
     with suite_checks(sources, tests) as suite:
-        def observe(name, text):
-            pin = hashlib.sha256(text.encode()).hexdigest()
-            revision = None if text == sources[name] else dict(path=name, updated=text)
-            result = suite.run(revision)
-            if "invalid" in result:
-                raise ValueError(f"incomplete test run: {result['invalid']}")
-            return dict(sources={name: pin}, suite_sha256=suite.suite_sha256,
-                        passed=result["passed"], failed=result["failed"])
-
+        observe = SuiteObserver(suite, sources[path])
         if steps is not None:
             return agent.preview_edit_sequence(path, sources[path], steps, checker=observe, reorder=reorder)
         return agent.preview_working_edits(path, sources[path], checker=observe, **options)

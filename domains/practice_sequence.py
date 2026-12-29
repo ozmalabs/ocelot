@@ -92,6 +92,7 @@ def preview(world, path, working, steps, checker, *, reorder=False):
         if receipt["outcome"] != "preview":
             state, patch = "refuted", ""
     final = current if patch else working
+    details = practice_checks.callers(world, series, checker, path, current) if patch else {}
     status = {"preview": "preview", "already_satisfied": "no_change"}.get(state, "needs_clarification")
     attrs = world.s.node(series)["attrs"]
     assigned = attrs["steps"]
@@ -105,4 +106,4 @@ def preview(world, path, working, steps, checker, *, reorder=False):
                 status=status, pattern=state, method="sequence", steps=observed, unresolved=missing,
                 order=list(command["order"]) if patch else [], order_evidence=evidence,
                 given=[], changed=_lines(working, final), questions=[], comparison=command.get("comparison") if patch else None,
-                refutations=rejected, patch=patch)
+                refutations=rejected, patch=patch, **details)

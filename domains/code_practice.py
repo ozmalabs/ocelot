@@ -1193,6 +1193,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if patch and _sequence is None:
             metadata["comparison"] = binding_transfer._record_outcomes(
                 world, request, experiment["original"], reply["effect"]["candidate"])
+            metadata.update(practice_checks.callers(world, request, checker, path, updated))
     elif effect := reply.get("effect"):
         metadata["effect"] = dict(name=experiment["name"], status=effect["status"],
                                   count=effect["count"], baseline=effect["baseline"],

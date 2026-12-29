@@ -562,7 +562,8 @@ def probe_calculation(world):
 
 def probe_checked_edit(world):
     """A wrong observation must lose to the computed behaviour of two callers."""
-    from domains import code_reading
+    from domains import binding_transfer, code_reading, practice_callers
+    from substrate_rs import NodeID
 
     cue = f"var{len(world.s.nodes('BindingPractice'))}"
     path = "receipt.py"
@@ -619,12 +620,19 @@ def probe_checked_edit(world):
         # One suite now needs two different instructions. Confirm
         # the composed bytes, including an unchanged third caller.
         wanted.update(bonus=15)
+        extra += "\ndef partner(n): return charge(n)\n"
         steps = [f"{cue} 3 for 6", f"{cue} 5 for 8"]
         sequence = world.preview_edit_sequence(path, program_text.format(3, 5) + extra, steps,
                                                checker=lambda _, text: checks(text))
         expected = hashlib.sha256((program_text.format(6, 8) + extra).encode()).hexdigest()
         if (sequence["after"] != expected or sequence["comparison"]["fixed"] != ["bonus", "charge"]
                 or sequence["comparison"]["preserved"] != 1):
+            return False
+        # None of the three observations included the partner.
+        original = program_text.format(3, 5) + extra
+        review = practice_callers.inspect(world, NodeID(sequence["request_id"]), path, original,
+                                          program_text.format(6, 8) + extra, binding_transfer._checks(checks(original)), [])
+        if [(r["caller"], r["target"]) for r in review["sites"]] != [("partner", "charge")]:
             return False
         wanted.update(charge=10)
         challenge = world.record_code_checks(sequence["request_id"], parent=checks(program_text.format(3, 5) + extra),
