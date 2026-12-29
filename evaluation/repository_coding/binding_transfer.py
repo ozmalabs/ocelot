@@ -5,6 +5,8 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
+import tempfile
+import time
 
 from domains.repository_checks import sha
 from .repair.fixtures import write
@@ -81,13 +83,65 @@ def select(siblings, folder):
     print(write(folder / "selection.json", result))
 
 
+def case(folder, entry):
+    raw = (folder / (entry["id"] + ".json")).read_bytes()
+    require(sha(raw) == entry["input_sha256"], "changed demonstration")
+    return json.loads(raw)
+
+
+def attempt(item, checkpoint):
+    from contextlib import closing
+    from domains import binding_transfer, code_practice
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=())) as agent:
+        try:
+            proposal = code_practice.preview(agent, **item)
+        except ValueError as exc:
+            return {"status": "refusal", "reason": str(exc), "patch": ""}
+        agent.save(checkpoint)
+    with closing(WorldAdapter.load(checkpoint)) as agent:
+        lesson, = agent.s.nodes("BindingPractice")
+        old, = agent.s.nodes("BindingRequest")
+        original = agent.s.node(old)["attrs"]
+        trial = binding_transfer.request(agent, lesson, original["cases"])
+        response = agent.s.node(trial)["attrs"]
+        proposal["stable"] = (
+            original == response and len(agent.s.nodes("BindingPattern")) == 1
+            and agent.s.neighbours(old, "used_binding_pattern")
+            == agent.s.neighbours(trial, "used_binding_pattern"))
+        proposal["bytes"] = checkpoint.stat().st_size
+    return proposal
+
+
+def submit(folder, output):
+    selection = (REPORT / "selection.json").read_bytes()
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    responses = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for entry in json.loads(selection)["files"]:
+            item = case(folder, entry)
+            start = time.monotonic()
+            proposal = attempt(item, Path(tmp) / "checkpoint")
+            elapsed = round(1000 * (time.monotonic() - start))
+            responses[entry["id"]] = write(output / (entry["id"] + ".json"), proposal)
+            print(len(responses), elapsed, "ms")
+    print(write(output / "first.json", {"selection": sha(selection), "responses": responses}))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("select",))
+    parser.add_argument("stage", choices=("select", "submit"))
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--siblings", type=Path, default=Path(".."))
     args = parser.parse_args()
-    select(args.siblings, args.folder)
+    if args.stage == "select":
+        select(args.siblings, args.folder)
+    elif not args.output:
+        parser.error("--output is required after selection")
+    else:
+        submit(args.folder, args.output)
 
 
 if __name__ == "__main__":
