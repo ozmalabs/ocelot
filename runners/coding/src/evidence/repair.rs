@@ -63,6 +63,7 @@ impl Evidence {
         reading: &Reading,
         status: &str,
         additional: usize,
+        relocated: usize,
     ) -> Result<()> {
         let order = serde_json::to_string(&reading.execution_order).map_err(|e| e.to_string())?;
         let receipt = self.node(
@@ -74,6 +75,7 @@ impl Evidence {
                 ("order_sha256", &sha(&order)),
                 ("status", status),
                 ("additional_lines", &additional.to_string()),
+                ("relocated_messages", &relocated.to_string()),
             ],
         );
         self.link(goal, "order_trial", receipt)

@@ -277,3 +277,21 @@ def test_report_order_sensitivity_even_when_no_candidate_was_measured():
     assert totals["order_failures_first"]["additional_lines"] == 9
     assert totals["order_failures_first"]["repeat"] == {"changed": 1, "repeated": 2}
     assert "repeat" not in totals["order_public"]
+
+
+def test_collection_limit_applies_per_project_and_size_even_inside_a_worker_batch(monkeypatch):
+    from evaluation.repository_coding.behaviour import large
+
+    rows = [dict(group=group, project=p, id=f"{group}-{p}-{i}") for group in cases.GROUPS
+            for p in ("a", "b") for i in range(6)]
+    monkeypatch.setattr(large, "installed", lambda: "")
+    monkeypatch.setattr(cases, "ordered", lambda root, tips: (rows, {}))
+    monkeypatch.setattr(large, "qualify", lambda pair: pair[1] if not pair[1]["id"].endswith("-1") else "setup")
+    serial = large.prepare(None, 1, collections=True)
+    assert large.prepare(None, 3, collections=True) == serial
+    assert large.prepare(None, 4, collections=True) == serial
+    assert select.summary(serial) == {
+        group: {"selected": 6, "project_limit": 4, "setup": 2} for group in cases.GROUPS
+    }
+    with pytest.raises(RuntimeError):
+        large.prepare(None, 2, general=True, collections=True)

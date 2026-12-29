@@ -295,3 +295,28 @@ def test_only_expand_an_executed_and_explicitly_requested_suffix(tmp_path, sourc
 def test_require_an_unambiguous_path_to_compilation(tmp_path, before, after):
     answer = attempt(tmp_path, ASSEMBLED.replace(before, after))
     assert not any(n["operation"] == "extend_suffix_delimiters" for n in attrs(answer, "CodeRepairCandidate"))
+
+
+def test_addresses_in_explanations_can_change_but_frames_cannot(tmp_path):
+    def relocate(probe, report):
+        if probe["phase"] not in ("parent", "failures_first"):
+            return
+        name, = report["failed"]
+        address = "0x7f3da40f6060" if probe["phase"] == "parent" else "0x7fd4e2716060"
+        report["diagnostics"][name] = (
+            f"AssertionError: assert False\n +  where False = <function allowed at {address}>(3)"
+            f"\n +    where <function allowed at {address}> = demo.allowed"
+        )
+
+    answer, _ = run(tmp_path, alter=relocate)
+    assert answer["status"] == "proposed"
+    assert attrs(answer, "CodeFailureOrder")[0]["relocated_messages"] == "1"
+
+    def move_frame(probe, report):
+        relocate(probe, report)
+        if probe["phase"] == "failures_first":
+            t = next(t for t in report["traces"] if t["check"] in report["failed"])
+            t["frames"] = [5]
+
+    answer, calls = run(tmp_path, alter=move_frame)
+    assert len(calls) == 2 and "test isolation" in answer["reason"]
