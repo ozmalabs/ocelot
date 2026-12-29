@@ -1,0 +1,84 @@
+{
+  "answer_sha256": "702f7d90428ac482d83030edaf98984f0979fdc7402b670bf247701ff0d6f1cd",
+  "before": {
+    "missing": "controller/focus_history.py"
+  },
+  "command": "Remember 32 completed changes to AppState.active_node_id per user_id up to 128 characters in controller/focus_history.py using tests/test_focus_history.py",
+  "compatibility": {
+    "pytest": "9.0.2",
+    "pytest_asyncio": "1.3.0",
+    "results": {
+      "tests/test_focus_history.py::test_original_calls": "passed"
+    }
+  },
+  "compatibility_sha256": "a398767513071361db7d06be8c75e601838342fb4205f2e558e1e70972fa8618",
+  "engine_sha256": "c5c2719222d332371dc9d133db516294f62403fe96b86a42a63c5d10cf47813a",
+  "extra": {
+    "pytest": "9.0.2",
+    "pytest_asyncio": "1.3.0",
+    "results": {
+      "tests/test_focus_history.py::test_original_calls": "passed",
+      "tests/test_model.py::test_after_real_cancellation": "passed",
+      "tests/test_model.py::test_legacy_calls_break_the_chain": "passed",
+      "tests/test_model.py::test_overlap_does_not_commit_a_stale_visit": "passed",
+      "tests/test_model.py::test_removal_during_an_unfinished_visit": "passed",
+      "tests/test_model.py::test_retention_and_ownership_boundary": "passed",
+      "tests/test_model.py::test_same_value_change_of_owner": "passed",
+      "tests/test_model.py::test_walk[19]": "passed",
+      "tests/test_model.py::test_walk[41]": "passed",
+      "tests/test_model.py::test_walk[67]": "passed",
+      "tests/test_model.py::test_walk[83]": "passed"
+    }
+  },
+  "extra_sha256": "3e779362c129e7208b7e018ca7c2b464de5303e6455ffc0bf978497b5eab24ba",
+  "git_inputs_sha256": "fec945d12c5c81dead29a1d35fb3966005bebe543f9d35d3b1a5f3639c8dd1ba",
+  "guest_inputs_sha256": "4ff1604cc9b7cdfe17f15867054ebda07d5c6ed71b4bdae98a368adb73071fbc",
+  "guest_sources": 414,
+  "id": "047f6699cbf92ab8a56fd18af05564fb5e4b0789",
+  "instruction_bytes": 154,
+  "outputs": {
+    "controller/focus_history.py": "c877222a82dc0174b994e8f141d762800f298485814800812cdb87cdaa1b11c2",
+    "controller/state.py": "00081957594c5af4ba1420f75575572be402a9405b275d6e3d86f50bfd0417a8"
+  },
+  "parent": "aaf0dca126f1048fa2f7da83db914762feb8c16e",
+  "patch_sha256": "4f1558f9bbd62b1b177a3d7efc79268993f4a6785bc1dc4ebc0ba51ec8457f76",
+  "public": {
+    "pytest": "9.0.2",
+    "pytest_asyncio": "1.3.0",
+    "results": {
+      "tests/test_focus_history.py::test_bounded": "passed",
+      "tests/test_focus_history.py::test_completed_distinct_changes_only": "passed",
+      "tests/test_focus_history.py::test_interrupted_switch_breaks_chain[CancelledError]": "passed",
+      "tests/test_focus_history.py::test_interrupted_switch_breaks_chain[RuntimeError]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[ ]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[None]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[bob]": "passed",
+      "tests/test_focus_history.py::test_offline_and_reuse": "passed",
+      "tests/test_focus_history.py::test_scope_and_contiguous_tail": "passed"
+    }
+  },
+  "python": "3.14.10",
+  "reason": null,
+  "repeat": {
+    "pytest": "9.0.2",
+    "pytest_asyncio": "1.3.0",
+    "results": {
+      "tests/test_focus_history.py::test_bounded": "passed",
+      "tests/test_focus_history.py::test_completed_distinct_changes_only": "passed",
+      "tests/test_focus_history.py::test_interrupted_switch_breaks_chain[CancelledError]": "passed",
+      "tests/test_focus_history.py::test_interrupted_switch_breaks_chain[RuntimeError]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[ ]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[None]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[bob]": "passed",
+      "tests/test_focus_history.py::test_offline_and_reuse": "passed",
+      "tests/test_focus_history.py::test_scope_and_contiguous_tail": "passed"
+    }
+  },
+  "repeat_status": "already_satisfied",
+  "schema": "ocelot.behaviour.focus.v1",
+  "status": "proposed",
+  "ticket": "Add offline contextual intent previews, activity selection and opt-in desktop evidence",
+  "ticket_only": "needs_clarification"
+}
