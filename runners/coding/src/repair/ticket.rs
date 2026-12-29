@@ -1,5 +1,6 @@
 //! Ticket-only changes are previews. They need a concrete requested effect
 //! and one live binding in the supplied corpus. Never execute ticket text.
+mod parts;
 use super::{
     contracts, release, suggestions, Action, Binding, Change, Context, Evidence, NodeID, Result,
     Revision,
@@ -482,6 +483,7 @@ pub(super) fn preview(
         }
     };
     restrict_owner(ctx, &mut changes)?;
+    parts::constrain(ctx, &paths, &mut changes, graph)?;
     if let Some(contract) = examples {
         contract.constrain(ctx, &mut changes)?;
     }
@@ -543,6 +545,7 @@ pub(super) fn constrain(
         super::intent::bind(ctx, &paths)?
     };
     restrict_owner(ctx, changes)?;
+    parts::constrain(ctx, &paths, changes, graph)?;
     if let Some(contract) = examples {
         contract.constrain(ctx, changes)?;
     }

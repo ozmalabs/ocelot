@@ -211,3 +211,38 @@ def test_an_explicit_shared_input_can_be_requested(tmp_path):
     result = run(tmp_path, ASSIGNMENTS, "Entry(1, 1).identity == 1", "Entry(2, 1).identity == 2",
                  "Replace `self.identity = token` with `self.identity = callback`.")
     assert result["status"] == "proposed" and "self.identity = callback" in result["patch"], result.get("reason")
+
+
+SPLIT = """class Cart:
+    def __init__(self):
+        self.items = []
+
+def allowed(total):
+    return total > 4
+
+def combine(groups):
+    return groups[0]
+"""
+
+
+def test_do_not_release_a_partial_request(tmp_path, capsys):
+    ticket = "Fix limits in Cart; update allowed to include four; rewrite combine to handle nested input"
+    result = run(tmp_path, SPLIT, "allowed(8)", "allowed(4)", ticket)
+    assert result["status"] == "needs_clarification" and not result["patch"]
+    assert "No candidate covers them together" in result["reason"]
+    targets = [n["attrs"] for n in result["native_graph"]["nodes"] if n["type"] == "CodeRequestedDeclaration"]
+    assert {(t["name"], t["line"]) for t in targets} == {("Cart", "1"), ("allowed", "5"), ("combine", "8")}
+    explain(result["native_graph"])
+    assert "Requested change to combine in subject.py on line 8" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("clause", [
+    "this is called by Cart",
+    "do not change combine",
+    "fix the example for allowed",
+    "update the documentation",
+])
+def test_delimiters_do_not_imply_multiple_targets(tmp_path, clause):
+    result = run(tmp_path, SPLIT, "allowed(8)", "allowed(4)", f"Fix allowed to include four; {clause}")
+    assert result["status"] == "proposed", result.get("reason")
+    assert "total >= 4" in result["patch"]
