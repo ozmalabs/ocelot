@@ -2410,3 +2410,28 @@ def test_a_supplier_can_use_only_the_header_field_when_the_implementation_varies
     existing = code.replace("one, two)", "one, *, two)", 1)
     blocked = world.preview_working_edits("service.py", existing, instruction=request)
     assert not blocked["questions"][0]["suggestions"]
+
+
+def test_a_shared_separator_can_vary_in_position_without_becoming_optional(world, tmp_path):
+    lesson = None
+    unit = "function_definition.parameters/typed_default_parameter"
+    for name, args, option, kind in [("by_time", "key, *, seconds: int = None", "minutes", "float"),
+                                     ("by_name", "a, b, c, *, prefix: str = None, size: int = None", "tag", "str")]:
+        source = f"def {name}({args}): pass\n"
+        after = source.replace("):", f", {option}: {kind} = None):")
+        taught = world.preview_working_edits("taught.py", after, parent=source, lesson_id=lesson, unit=unit,
+                                             instruction=f"allow {name} option {option} as {kind}")
+        lesson, = taught["lesson_ids"]
+    teach_forward(world)
+    words = "allow check option mode as int"
+    request = "forward mode to reader.load"
+    source = "def check(x, y, *, block: int = None):\n    result = reader.load(x)\n    return result\n"
+    given = world.preview_working_edits("pair.py", source, instruction=words)
+    assert apply(tmp_path, given, source) == source.replace("None):", "None, mode: int = None):")
+    with_marker = world.preview_working_edits("pair.py", source, instruction=request)
+    assert with_marker["questions"][0]["suggestions"][0]["lesson"] == lesson
+    positional = source.replace("*, ", "")
+    refused = world.preview_working_edits("pair.py", positional, instruction=words)
+    assert not refused["patch"]
+    missing = world.preview_working_edits("pair.py", positional, instruction=request)
+    assert not missing["questions"][0]["suggestions"]

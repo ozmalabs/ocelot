@@ -2647,3 +2647,27 @@ def test_an_enclosing_name_can_choose_between_equal_records_after_restart(world,
         agent.s.set_attr(observations[0], "result_subject", ("store", "harbour"))
         heard = learn.interpret(agent, words)
         assert agent.s.node(heard)["attrs"]["status"] == "unknown_instruction"
+
+
+def test_an_isolated_marker_can_move_inside_the_unchanged_list(world, tmp_path):
+    lesson = learn.practice(world, instructed=True, unit="shipping")
+    for name, items, label in [("tray", ["apple", "|", "lime"], "fruit"),
+                               ("basket", ["loaf", "bun", "roll", "|", "rice"], "food")]:
+        head = [name, "holds", *items]
+        pos = head.index("|")
+        groups = [(pos, pos + 1, "divider")]
+        learn.observe(world, lesson, row(*head, "end"), row(*head, "label", label, "end"),
+                      instruction=f"mark {name} as {label}", groups=groups, result_groups=groups)
+    world.s.tick(40)
+    world.save(tmp_path / "ship")
+    with closing(WorldAdapter.load(tmp_path / "ship")) as restored:
+        head = ["plate", "holds", "oats", "wheat", "|", "barley", "corn"]
+        source = row(*head, "end")
+        variants = [
+            [(4, 5, "divider")], [], [(4, 5, "writing")], [(3, 4, "divider")],
+            [(4, 5, "divider"), (5, 6, "divider")],
+        ]
+        request = learn.request(restored, lesson, [source] * 4 + [row(*head[:5], "|", "corn", "end")],
+                                instruction="mark plate as cereal", groups=variants)
+        assert restored.s.node(request)["attrs"]["predictions"] == [
+            dict(index=0, output=row(*head, "label", "cereal", "end"))]

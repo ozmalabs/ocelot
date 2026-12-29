@@ -2749,6 +2749,17 @@ def unique_kinds():
     return FilterList(kinds, "kind", Not(Exists(EXAMPLES, "ex", repeats)))
 
 
+def singular_markers(fields, groups, stop):
+    # Inside a varying stretch, a named cell can keep its role and
+    # value while moving to an entirely different offset. Ignore
+    # repeated cells and ranges spanning multiple fields.
+    start, end = at(V("part"), 0), at(V("part"), 1)
+    atomic = FilterList(groups, "part", And(Eq(end, Plus(start, L(1))), Lte(end, stop)))
+    cells = MapList(atomic, "part", Vec(at(V("part"), 2), at(fields, start)))
+    occurs = FilterList(V("cells"), "other", Eq(V("other"), V("cell")))
+    return Let("cells", cells, containers(FilterList(V("cells"), "cell", Eq(Count(occurs), L(1)))))
+
+
 def instruction_insertion():
     # For a pure insertion the shared end supplies an exact offset
     # from the right edge. The old sequence is never reconstructed.
@@ -2759,9 +2770,12 @@ def instruction_insertion():
     suffix = at(PAntiUnifyWitness(MapList(V("deltas"), "d", get(V("d"), "right"))), 0)
     fits = And(Gt(V("head"), L(0)),
                Not(Exists(V("deltas"), "d", Lte(Count(get(V("d"), "left")), Plus(V("head"), Count(V("near")))))))
-    shape = bind(
-        ("head", named_prefix()), ("near", reverse(shared_boundary("left"))),
-        IfThenElse(fits, record(head=V("head"), near=V("near"), tail=suffix, unique=unique_kinds()), L(None)))
+    before = A("ex", "before")
+    stop = Minus(Count(before), Count(V("tail")))
+    common = AntiUnify(MapList(EXAMPLES, "ex", singular_markers(before, A("ex", "groups"), stop)))
+    result = record(head=V("head"), near=V("near"), tail=V("tail"), unique=unique_kinds(), markers=common)
+    shape = bind(("head", named_prefix()), ("near", reverse(shared_boundary("left"))),
+                 ("tail", suffix), IfThenElse(fits, result, L(None)))
     valid = And(Not(Exists(V("deltas"), "d", Not(inserted))), aligned("new"), aligned("right"),
                 Gt(Count(MapSet(V("deltas"), "d", Count(get(V("d"), "left")))), L(1)),
                 Gt(Count(shared_boundary("right")), L(0)))
@@ -2847,13 +2861,14 @@ def instruction_roles():
                               IfThenElse(constant(V("word")), L(None), role)))
 
 
-def fits_insertion(fields):
+def fits_insertion(fields, groups):
     span = learned("span")
     tail, near = get(span, "tail"), get(span, "near")
     at_end = Slice(fields, V("stop"), L(None))
     matches = And(Gt(V("stop"), Plus(get(span, "head"), Count(near))),
                   Eq(Slice(fields, Minus(V("stop"), Count(near)), V("stop")), near),
-                  Covers(tail, at_end))
+                  Covers(tail, at_end),
+                  Covers(get(span, "markers"), singular_markers(fields, groups, V("stop"))))
     return Or(Eq(span, L(None)), And(Lte(Count(fields), L(256)), Let("stop", insertion_point(fields, span), matches)))
 
 
@@ -2887,7 +2902,8 @@ def instruction_replay():
     before = A("ex", "before")
     test = bind(("combined", concat(words, opening(before, learned("span")))),
                 ("output", instructed_result(before)),
-                And(fits_insertion(before), Not(Eq(V("output"), L(None))), same_fields(V("output"), A("ex", "after"))))
+                And(fits_insertion(before, A("ex", "groups")), Not(Eq(V("output"), L(None))),
+                    same_fields(V("output"), A("ex", "after"))))
     unused = And(Eq(Count(get(V("role"), "inputs")), L(0)), Eq(Count(get(V("role"), "outputs")), L(0)),
                  Eq(get(V("role"), "subject"), L(None)))
     # Do not drop an arbitrary observed variable. It must be named in
@@ -2924,7 +2940,7 @@ def instruction_fits(groups, subject):
     addressed = Or(Eq(enclosing, L(None)), Eq(subject, expected))
     return And(addressed, recognized(fields), Covers(values(learned("before")), values(fields)),
                Covers(learned("groups"), containers(groups)), Eq(Count(disagreements(values(fields))), L(0)),
-               fits_insertion(V("case")))
+               fits_insertion(V("case"), groups))
 
 
 def instruction_prediction():
@@ -3375,7 +3391,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.50.0", "depends_on": [],
+        "id": SEED, "version": "1.51.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
