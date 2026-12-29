@@ -281,7 +281,8 @@ def _practice(args, agent):
             steps = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
             if not isinstance(steps, list):
                 raise ValueError("supply an array of ordered lessons")
-            return tested_preview(agent, working, args.test_edits, steps=steps, reorder=args.allow_reordering)
+            return tested_preview(agent, working, args.test_edits, steps=steps, reorder=args.allow_reordering,
+                                  together=args.check_together)
         lessons = args.recall_edits or args.lesson
         return tested_preview(agent, working, args.test_edits, instruction=args.ask_edit,
                               lesson_id=lessons[0] if lessons else None,
@@ -697,6 +698,8 @@ def main(argv=None):
                         help="preview ordered lessons in a JSON array against one --test-edits suite")
     parser.add_argument("--allow-reordering", action="store_true",
                         help="use observed order and retry blocked steps in --sequence-edits, up to 36 attempts")
+    parser.add_argument("--check-together", action="store_true",
+                        help="test one placement of each of two --sequence-edits lessons together on separate lines")
     parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
@@ -765,6 +768,8 @@ def main(argv=None):
         parser.error("--ask-edit needs --load-session")
     if args.allow_reordering and args.sequence_edits is None:
         parser.error("--allow-reordering needs --sequence-edits")
+    if args.check_together and (args.sequence_edits is None or args.allow_reordering):
+        parser.error("--check-together needs --sequence-edits without --allow-reordering")
     if args.sequence_edits is not None and (not args.load_session or not args.test_edits
                                             or args.lesson or args.keep_line or args.unit):
         parser.error("--sequence-edits needs --load-session and --test-edits without --lesson, --keep-line or --unit")
@@ -990,6 +995,8 @@ def main(argv=None):
                     checks = step.get("checks", {})
                     print(f"Step {step['index'] + 1} · lesson {step['lesson_ids'][0]} · {len(checks.get('tested', []))} "
                           f"versions tested · {checks.get('status', 'refuted')}", file=sys.stderr)
+                if joint := result.get("joint"):
+                    print(f"Tested {len(joint['tested'])} combinations · {result['pattern']}", file=sys.stderr)
                 if summary := result.get("comparison"):
                     print(f"Confirmed {len(summary['fixed'])} repaired checks and {summary['preserved']} "
                           "preserved checks.", file=sys.stderr)

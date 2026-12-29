@@ -1,9 +1,10 @@
 """Offline rules for comparing the effects of single edits and pairs."""
+from scripts import practice_joint
 from scripts.practice_checks import names
 from scripts.practice_effects import DOC, EFFECT, READINGS, alternatives, present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
-    A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Lt,
+    A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lt,
     MapList, MapSet, Not, Or, SetT, T, Union, V, Vec, ZipWith,
 )
 
@@ -93,7 +94,9 @@ def rules(match, ready, authorised):
         (Not(Eq(A("request", "status"), L("supported"))), L("unsupported")),
         (Or(A("request", "overlap"), Gt(Count(A("request", "possible_results")), L(0))), L("review_scope")),
         (Eq(Count(OPTIONS), L(0)), L("no_alternative")),
-        (Gt(Count(OPTIONS), L(10)), L("too_many")), default=L("single"))
+        (Gt(Count(OPTIONS), L(10)), L("too_many")),
+        (And(present(SEQUENCE), Let("series", SEQUENCE, practice_joint.TOGETHER)), L("sample")),
+        default=L("single"))
     singles = MapList(OPTIONS, "o", Vec(get(V("o"), "index")))
     yield {
         "name": "binding_plan_placements", "match": match,
@@ -101,7 +104,7 @@ def rules(match, ready, authorised):
         "effects": [
             ["set_attr", "trial", "options", T(alternatives(inside=False))],
             ["set_attr", "trial", "phase", T(phase)],
-            ["set_attr", "trial", "groups", T(IfThenElse(Eq(PHASE, L("single")), singles, Vec()))],
+            ["set_attr", "trial", "groups", T(IfThenElse(In(PHASE, Vec(L("single"), L("sample"))), singles, Vec()))],
             ["set_attr", "trial", "singles", T(Vec())],
             ["set_attr", "trial", "proof", T(PROOF)],
             ["set_attr", "trial", "readings", T(IfThenElse(Gt(Count(GROUPS), L(0)), L(None), Vec()))],
@@ -118,7 +121,7 @@ def rules(match, ready, authorised):
         "name": "binding_check_placements", "match": match,
         "where": And(Not(present(EFFECT)), present(READINGS), eligible, Eq(A("trial", "proof"), PROOF), complete()),
         "effects": [
-            ["set_attr", "request", "effect", T(conclude())],
+            ["set_attr", "request", "effect", T(IfThenElse(Eq(PHASE, L("sample")), practice_joint.sample(), conclude()))],
             ["set_attr", "request", "answers", T(IfThenElse(expand, A("request", "answers"), selected))],
             ["set_attr", "trial", "singles", T(IfThenElse(expand, READINGS, L(None)))],
             ["set_attr", "trial", "phase", T(IfThenElse(expand, L("pair"), L("done")))],

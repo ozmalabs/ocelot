@@ -4,7 +4,7 @@ import hashlib
 
 from substrate_rs import NodeID
 
-from domains import binding_transfer, code_practice, practice_checks
+from domains import binding_transfer, code_practice, practice_checks, practice_joint
 from substrate.boot_core import ensure_native_seeds
 
 
@@ -34,16 +34,19 @@ def _lines(original, revised):
             for i in range(start, max(end, start + 1))]
 
 
-def preview(world, path, working, steps, checker, *, reorder=False):
+def preview(world, path, working, steps, checker, *, reorder=False, together=False):
     if type(reorder) is not bool:
         raise ValueError("reorder must be a boolean")
     if not isinstance(path, str) or not isinstance(working, str) or not callable(checker):
         raise ValueError("use one file and a trusted checker")
     script = list(_steps(world, steps))
+    if type(together) is not bool or (together and (reorder or len(script) != 2)):
+        raise ValueError("joint checks need exactly two lessons without reordering")
+    versions = practice_joint.Versions(working, checker) if together else None
     ensure_native_seeds(world.s, world.agent, (binding_transfer.SEED,))
     series = binding_transfer._add(world, world.agent, "checks_sequence", "BindingSequence",
                                    path=path, before=_digest(working), inputs=script, history=[], pending=True,
-                                   reorder=reorder)
+                                   reorder=reorder, together=together)
 
     def receive():
         world.s.tick(max_steps=1024)
@@ -56,7 +59,7 @@ def preview(world, path, working, steps, checker, *, reorder=False):
     # At most one attempt per unused step per version and one confirmation.
     limit = len(script) * (len(script) + 1) // 2 if reorder else len(script)
     command = receive()
-    for _ in range(limit + 1):
+    for _ in range(limit + 1 + int(together)):
         if command["op"] == "measure":
             spec = command["step"]
             words = spec.get("instruction")
@@ -64,14 +67,19 @@ def preview(world, path, working, steps, checker, *, reorder=False):
             result = code_practice.preview_files(
                 world, {path: current}, lesson_id=spec["lesson"].value,
                 instruction=" ".join(w for _, w in words) if words else None,
-                checker=checker, _sequence=series, _staged=staged)
+                checker=versions if together else checker, _sequence=series, _staged=staged)
             current = staged[path]
             observed.append({k: v for k, v in result.items() if k in {
                 "request_id", "lesson_ids", "instruction", "before", "after", "changed", "changed_sites",
                 "checks", "refutations", "questions"}})
             observed[-1]["index"] = spec["index"]
             world.s.set_attr(series, "reply", dict(request=NodeID(result["request_id"]), after=_digest(current)))
+        elif command["op"] == "combine":
+            readings = [versions.measure(path, pair) for pair in command["pairs"]]
+            world.s.set_attr(series, "joint_readings", readings)
         elif command["op"] == "confirm":
+            if together:
+                current = versions.render(command["pair"])
             world.s.set_attr(series, "confirmation", practice_checks.read(checker, path, current))
         else:
             break
@@ -79,7 +87,7 @@ def preview(world, path, working, steps, checker, *, reorder=False):
         command = receive()
 
     state = command["op"]
-    if state in ("measure", "confirm"):
+    if state in ("measure", "combine", "confirm"):
         raise ValueError("too many file requests for the supplied steps")
     patch, rejected = "", []
     if state == "preview":
@@ -95,6 +103,8 @@ def preview(world, path, working, steps, checker, *, reorder=False):
     details = practice_checks.callers(world, series, checker, path, current) if patch else {}
     status = {"preview": "preview", "already_satisfied": "no_change"}.get(state, "needs_clarification")
     attrs = world.s.node(series)["attrs"]
+    if together:
+        details["joint"] = practice_joint.describe(attrs, command if patch else {})
     assigned = attrs["steps"]
     evidence = [dict(sequence_id=cue["sequence"].value, first=cue["first"].value, second=cue["second"].value,
                      outcome=cue["outcome"], attempt=cue["attempt"])
@@ -104,6 +114,6 @@ def preview(world, path, working, steps, checker, *, reorder=False):
     return dict(request_id=series.value, lesson_ids=[s["lesson"].value for s in assigned if s["lesson"] is not None],
                 path=path, before=_digest(working), after=_digest(final),
                 status=status, pattern=state, method="sequence", steps=observed, unresolved=missing,
-                order=list(command["order"]) if patch else [], order_evidence=evidence,
+                order=list(command["order"]) if patch and not together else [], order_evidence=evidence,
                 given=[], changed=_lines(working, final), questions=[], comparison=command.get("comparison") if patch else None,
                 refutations=rejected, patch=patch, **details)

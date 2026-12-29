@@ -1,5 +1,5 @@
 """Author a graph experiment over a supplied order of lessons and one suite."""
-from scripts import practice_checks as feedback, practice_order
+from scripts import practice_checks as feedback, practice_joint as joint, practice_order
 from scripts.practice_effects import DOC, EFFECT, present
 from scripts.practice_order import PREFERENCES, RECALLED
 from scripts.practice_placements import PARENT, SEQUENCE
@@ -20,8 +20,8 @@ COMMAND = A("series", "command")
 REPLY = A("series", "reply")
 FINAL = A("series", "confirmation")
 REORDER = Eq(A("series", "reorder"), L(True))
-SPEC = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS, REORDER, PREFERENCES)
-CONFIRMED = Vec(SPEC, HISTORY, FINAL, COMMAND)
+SPEC = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS, REORDER, PREFERENCES, joint.TOGETHER)
+CONFIRMED = Vec(SPEC, HISTORY, FINAL, COMMAND, joint.READINGS)
 MATCH = [["agent", "checks_sequence", "series"]]
 PENDING = And(Eq(A("series", "owner"), V("agent")), Eq(A("series", "pending"), L(True)))
 
@@ -103,7 +103,12 @@ def inspect(live):
     postponed = And(REORDER, In(status, Vec(L("no_progress"), L("no_alternative"), L("ambiguous"), L("incompatible"))),
                     Eq(before, get(V("row"), "after")), Not(present(A("request", "receipt"))),
                     Eq(Count(A("request", "predictions")), L(0)))
+    sampled = And(Eq(status, L("sampled")), Eq(get(V("row"), "sample"), EFFECT), Eq(before, BEFORE),
+                  Eq(before, get(V("row"), "after")), Not(present(A("request", "receipt"))),
+                  Eq(Count(A("request", "predictions")), L(0)))
     result = choose((Not(relevant), L("stale")), (Not(same), L("changed_observations")),
+                    (And(joint.TOGETHER, sampled), L("ok")),
+                    (And(joint.TOGETHER, In(status, Vec(L("sampled"), L("selected")))), L("stale")),
                     (postponed, L("ok")), (Not(Eq(status, L("selected"))), status),
                     (Gt(Count(feedback.refutations()), L(0)), L("refuted")),
                     (Not(valid), L("unconfirmed")), default=L("ok"))
@@ -137,6 +142,7 @@ def next_command(live):
                        (Gt(Count(V("errors")), L(0)), record(op=at(V("errors"), 0))),
                        (And(done, more), op("unused_lessons")), (present(step), measure),
                        (more, op("blocked")),
+                       (joint.TOGETHER, joint.command()),
                        (Not(done), op("incomplete")), (Eq(current, BEFORE), op("unchanged")),
                        default=op("confirm", after=current)))
 
@@ -146,12 +152,15 @@ def rules(live, understood, ready):
     # observations and request references, never scores or choices.
     meanings, rejected = reviews_of_sequence()
     yield from practice_order.rules(MATCH, PENDING, ready, resolve(understood), CONFIRMED, next_command(live), rejected)
+    yield joint.rule(MATCH, PENDING, next_command(live))
     observation = Let("attempt", get(REPLY, "request"),
                       record(request=V("attempt"), index=get(get(COMMAND, "step"), "index"),
+                             sample=IfThenElse(joint.TOGETHER, A("attempt", "effect"), L(None)),
                              status=get(A("attempt", "effect"), "status"), after=get(REPLY, "after")))
     yield {
         "name": "binding_advance_sequence", "match": MATCH,
         "where": And(PENDING, ready, Not(present(FINAL)), Or(Not(REORDER), present(COMMAND), present(RECALLED)),
+                     Or(Not(joint.TOGETHER), And(Not(REORDER), Eq(Count(INPUTS), L(2)), Not(present(joint.READINGS)))),
                      IfThenElse(present(COMMAND),
                      And(Eq(get(COMMAND, "op"), L("measure")), present(REPLY)),
                      And(Not(present(REPLY)), Eq(TOTAL, L(0)), Not(present(A("series", "spec")))))),
@@ -167,10 +176,12 @@ def rules(live, understood, ready):
         ],
     }
     valid = And(Eq(COMMAND, next_command(live)), Eq(STEPS, resolve(understood)), Eq(PREFERENCES, RECALLED),
-                Eq(FINAL, get(A("last", "effect"), "candidate")),
+                Eq(FINAL, IfThenElse(joint.TOGETHER, get(COMMAND, "candidate"), get(A("last", "effect"), "candidate"))),
+                Eq(joint.READINGS, A("series", "checked_together")),
                 Eq(Count(get(FINAL, "failed")), L(0)))
-    order = MapList(completed(HISTORY), "entry", get(V("entry"), "index"))
-    confirmed = op("preview", after=get(COMMAND, "after"), order=order, comparison=feedback.compare(PARENT, FINAL))
+    order = MapList(IfThenElse(joint.TOGETHER, HISTORY, completed(HISTORY)), "entry", get(V("entry"), "index"))
+    confirmed = op("preview", after=get(COMMAND, "after"), order=order, comparison=feedback.compare(PARENT, FINAL),
+                   pair=get(COMMAND, "pair"))
     verdict = bind(("first", get(at(HISTORY, 0), "request")), ("trial", Pick(N("first", "checks_effect"))),
                    ("last", get(at(HISTORY, Minus(TOTAL, L(1))), "request")),
                    IfThenElse(valid, confirmed, op("unconfirmed")))
@@ -193,7 +204,13 @@ def reviews_of_sequence():
     meanings = MapList(get(A("request", "command"), "order"), "position",
                        Vec(get(step, "lesson"), get(step, "instruction")))
     memory = N("agent", "remembers_sequence")
-    return meanings, feedback.refutations(memory, Eq(A("prior", "meanings"), meanings))
+    # Swapping the two inputs to a joint measurement leaves the
+    # reviewed behaviour unchanged when both versions still match.
+    prior = A("prior", "meanings")
+    reverse = And(Eq(Count(meanings), L(2)), Eq(Count(prior), L(2)),
+                  Or(Eq(A("request", "together"), L(True)), Eq(A("prior", "together"), L(True))),
+                  Eq(at(prior, 0), at(meanings, 1)), Eq(at(prior, 1), at(meanings, 0)))
+    return meanings, feedback.refutations(memory, Or(Eq(prior, meanings), reverse))
 
 
 def review(meanings, known):
@@ -216,5 +233,5 @@ def review(meanings, known):
         "effects": feedback.readback(receipt, known),
     }
     issued = And(current, Eq(A("request", "outcome"), L("preview")))
-    yield from feedback.assessment("binding_sequence", match, issued, receipt, dict(meanings=T(meanings)),
-                                   "agent", "remembers_sequence")
+    evidence = dict(meanings=T(meanings), together=T(A("request", "together")))
+    yield from feedback.assessment("binding_sequence", match, issued, receipt, evidence, "agent", "remembers_sequence")

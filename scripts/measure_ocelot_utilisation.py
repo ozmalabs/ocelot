@@ -644,6 +644,21 @@ def probe_checked_edit(world):
                 or retry["refutations"][0]["comparison_id"] != challenge["comparison_id"]):
             return False
 
+        # The only observable gain requires two distinct changes.
+        # Ask each version for two values through the existing reader.
+        def combined(path, text):
+            terms = [code_reading.read_function(world, text, name)["term"] for name in ("charge", "bonus")]
+            passed = sum(world.inner.evaluate(term, {"n": 7}) for term in terms) == 28
+            return dict(sources={path: hashlib.sha256(text.encode()).hexdigest()},
+                        suite_sha256=hashlib.sha256(b"charge(7) + bonus(7) == 28").hexdigest(),
+                        passed=["both"] if passed else [], failed=[] if passed else ["both"])
+
+        joined = world.preview_edit_sequence("combined.py", program_text.format(3, 5), steps,
+                                             checker=combined, together=True)
+        if (len(joined["joint"]["tested"]) != 1 or len(joined["joint"]["selected"]) != 2
+                or joined["after"] != hashlib.sha256(program_text.format(6, 8).encode()).hexdigest()):
+            return False
+
         # The second value must exist before the first instruction
         # can use it. Check two predicates of the running program.
         def threshold(path, text):

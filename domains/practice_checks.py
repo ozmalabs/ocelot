@@ -33,17 +33,20 @@ def callers(world, request, checker, path, updated):
     return dict(call_review=review)
 
 
-def preview(agent, sources, tests, *, steps=None, reorder=False, **options):
+def preview(agent, sources, tests, *, steps=None, reorder=False, together=False, **options):
     """Run only test files explicitly supplied for this Python preview."""
     from domains.repository_checks import suite_checks
 
     path, = sources
     if not path.endswith(".py"):
         raise ValueError("use --test-edits with a Python source file")
+    if steps is None and (together or reorder):
+        raise ValueError("supply a sequence before requesting joint checks or reordering")
     with suite_checks(sources, tests) as suite:
         observe = SuiteObserver(suite, sources[path])
         if steps is not None:
-            return agent.preview_edit_sequence(path, sources[path], steps, checker=observe, reorder=reorder)
+            return agent.preview_edit_sequence(path, sources[path], steps, checker=observe,
+                                               reorder=reorder, together=together)
         return agent.preview_working_edits(path, sources[path], checker=observe, **options)
 
 
@@ -79,8 +82,11 @@ def _respond(world, request, trial, path, inputs, render, checker):
             boundaries = [(i, p["boundary"]) for i, p in chosen.items() if "boundary" in p]
             required = {i: p.get("result_groups", ()) for i, p in chosen.items()}
             text = render(path, replacements, boundaries, required_groups=required)
-            readings.append(dict(group=group, sha256=hashlib.sha256(text.encode()).hexdigest(),
-                                 report=read(checker, path, text)))
+            pin = hashlib.sha256(text.encode()).hexdigest()
+            row = dict(group=group, sha256=pin, report=read(checker, path, text))
+            if pending["phase"] == "sample":
+                row["span"] = checker.record(pin, text)
+            readings.append(row)
         world.s.set_attr(trial, "readings", readings)
         world.s.tick(max_steps=1024)
         if world.s.node(trial)["attrs"].get("readings") is not None:
