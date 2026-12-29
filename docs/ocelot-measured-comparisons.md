@@ -98,3 +98,34 @@ exactly. It chose a wrong boundary for the remaining condition.
 Only that condition offers a historical opportunity to improve
 on this shortcut. No test has been run to determine whether a
 different expectation should be accepted.
+
+## First replay of the recorded edits
+
+The [first report](../evaluation/reports/ocelot_native_20261229/comparison-history.json)
+at `a31c771f` reproduced exactly in another checkout. The graph
+matched all 11 expressions byte for byte with no extra proposals
+on the corrected controls. Only the SDK case `07c23e71` matched
+the whole file. The ten assertion changes needed no extra answers
+because their new expected values were supplied directly among
+the 43 initial examples. The Ozma condition at `a459b65d`
+needed **32 more answers** to reduce the bound from 6 to 5. The
+control needed 32 as well. Against the simple shortcut Ocelot
+added one correct comparison at considerable cost.
+
+## Can an existing comparison reduce the questioning?
+
+For one comparison, try disagreements at the original literal
+and the two integers either side of it before bisecting a wide
+gap. Only ask if the answers would distinguish alternatives.
+Keep the whole consistent range and all prior labels. A distant
+change may now cost more. Measure that cost on the same inputs.
+
+Freeze a constructed comparison across all six operators. Use
+the same initial points and question limit as in history. For
+each operator shift the old literal by 1, 2, 3, 12, 1024 and
+10,000,000, in both directions. Determine the old literal from
+a digest, including negative values. Use the same call once in
+the old and intended comparison, preserve the operator and
+count the extra answers, errors and withheld patches. Compare
+the same 72 tasks before and after changing question order.
+Keep already inspected history as a separate replay.

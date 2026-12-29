@@ -5,6 +5,7 @@ import argparse
 import ast
 from collections import Counter
 import json
+from itertools import product
 from pathlib import Path
 import subprocess
 import tempfile
@@ -194,15 +195,51 @@ def run(folder, output):
     print(json.dumps(totals, sort_keys=True))
 
 
+def constructed(output):
+    """Apply the same teaching budget to near and distant changes."""
+    rows = []
+    for symbol, distance, sign in product(("==", "!=", "<", "<=", ">", ">="), (1, 2, 3, 12, 1024, 10**7), (-1, 1)):
+        delta = distance * sign
+        initial = int(digest([symbol, delta])[:8], 16) % 8193 - 4096
+        old, new = (f"read() {symbol} {k}" for k in (initial, initial + delta))
+        before = f"if {old}: go()\n"
+        a, b = (ast.parse(s, mode="eval").body for s in (old, new))
+        op, n = comparison(b)
+        prompt = dict(name="fits", parameters=["reading"], predicate=True, threshold=True,
+                      examples=examples(a, b))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            answer = teach(root, prompt, dict(path="unit.py", working=before, target_site=1),
+                           lambda p: op(p["reading"], n), budget=36)
+            grade = "withheld"
+            if answer.get("patch"):
+                path = root / "unit.py"
+                path.write_text(before)
+                subprocess.run(["git", "apply", "--no-index", "-"], cwd=root, check=True, timeout=15,
+                               input=answer["patch"].encode())
+                grade = "exact" if path.read_bytes() == before.replace(old, new).encode() else "other"
+        rows.append(dict(operator=symbol, start=initial, shift=delta, grade=grade,
+                         answers=len(answer["answers"]), transcript=digest(answer["answers"])))
+        if len(rows) % 12 == 0:
+            print(symbol, Counter(row["grade"] for row in rows[-12:]), flush=True)
+    print(write(output, dict(results=rows)))
+    print(sum(r["answers"] for r in rows), max(r["answers"] for r in rows))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder", type=Path)
+    parser.add_argument("folder", type=Path, nargs="?")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--prepare", type=Path, metavar="SIBLINGS")
     mode.add_argument("--run", type=Path, metavar="OUTPUT")
+    mode.add_argument("--constructed", type=Path, metavar="OUTPUT")
     args = parser.parse_args()
     warnings.simplefilter("ignore", SyntaxWarning)
-    if args.prepare:
+    if args.constructed:
+        constructed(args.constructed)
+    elif not args.folder:
+        parser.error("supply a private folder for the history comparison")
+    elif args.prepare:
         prepare(args.prepare, args.folder)
     else:
         run(args.folder, args.run)
