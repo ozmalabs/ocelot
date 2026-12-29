@@ -20,15 +20,28 @@ impl Fragment {
         (s.text.get(range.clone())? == self.code).then_some(range)
     }
 
-    fn statement(s: &Source<'_>, node: Node<'_>, before: bool, lines: String) -> Result<Self> {
+    pub(super) fn statement(
+        s: &Source<'_>,
+        node: Node<'_>,
+        before: bool,
+        lines: String,
+    ) -> Result<Self> {
         let place = s.line(node)?;
         let pad = s.indent(node)?;
         let code = lines.lines().map(|line| format!("{pad}{line}\n")).collect();
         Ok(Self {
             offset: if before { place.start } else { place.end },
-            code,
+            code: line_endings(s, code),
             before,
         })
+    }
+}
+
+fn line_endings(s: &Source<'_>, code: String) -> String {
+    if s.text.contains("\r\n") {
+        code.replace('\n', "\r\n")
+    } else {
+        code
     }
 }
 
@@ -58,6 +71,8 @@ pub(super) fn fragments(
     p: &scan::Plan<'_>,
     n: &Names,
     capacity: usize,
+    mode: Mode,
+    graph: &mut Evidence,
 ) -> Result<Vec<Fragment>> {
     let Names {
         output,
@@ -66,6 +81,7 @@ pub(super) fn fragments(
         append,
         full,
         start,
+        ..
     } = n;
     let (storage, pad) = closing(s, p.fields, true)?;
     let (init, init_pad) = closing(s, p.init, true)?;
@@ -74,9 +90,14 @@ pub(super) fn fragments(
         return Err("expected a top-level frame type".into());
     }
     let rect = "(usize, usize, usize, usize)";
+    let when = if mode.clear {
+        "the last update, empty after an error"
+    } else {
+        "the last successful update"
+    };
     let methods = format!(
         r#"
-    /// Clipped rectangles from the last successful update.
+    /// Clipped rectangles from {when}.
     pub fn {output}(&self) -> &[{rect}] {{
         &self.{output}[..self.{count}]
     }}
@@ -120,36 +141,64 @@ pub(super) fn fragments(
         "if {full} {{\n    self.{output}[0] = {};\n    self.{count} = 1;\n}}",
         p.bounds
     );
-    Ok(vec![
+    let reset = format!("self.{count} = 0;");
+    let init_state = format!("let mut {full} = false;");
+    let mut parts = vec![
         Fragment {
             offset: storage,
-            code: format!("{pad}{output}: [{rect}; {limit}],\n{pad}{count}: usize,\n"),
+            code: line_endings(
+                s,
+                format!("{pad}{output}: [{rect}; {limit}],\n{pad}{count}: usize,\n"),
+            ),
             before: true,
         },
         Fragment {
             offset: init,
-            code: format!("{init_pad}{output}: [(0, 0, 0, 0); {limit}],\n{init_pad}{count}: 0,\n"),
+            code: line_endings(
+                s,
+                format!("{init_pad}{output}: [(0, 0, 0, 0); {limit}],\n{init_pad}{count}: 0,\n"),
+            ),
             before: true,
         },
         Fragment {
             offset: api,
-            code: methods,
+            code: line_endings(s, methods),
             before: true,
         },
         Fragment {
             offset: p.implementation.end_byte(),
-            code: format!("\n\nconst {limit}: usize = {capacity};"),
+            code: line_endings(s, format!("\n\nconst {limit}: usize = {capacity};")),
             before: false,
         },
         Fragment::statement(s, p.seed, true, initial)?,
-        Fragment::statement(
+        Fragment::statement(s, p.rows, false, overflow)?,
+    ];
+    if mode.clear {
+        let first = children(p.update)
+            .into_iter()
+            .find(|&n| s.get(n) != reset)
+            .filter(|n| n.kind() == "let_declaration")
+            .ok_or("expected update to start with the local frame dimensions")?;
+        parts.push(Fragment::statement(s, first, true, reset)?);
+        parts.push(Fragment::statement(s, p.rows, true, init_state)?);
+    } else {
+        parts.push(Fragment::statement(
             s,
             p.rows,
             true,
-            format!("self.{count} = 0;\nlet mut {full} = false;"),
-        )?,
-        Fragment::statement(s, p.cells, true, format!("let mut {start} = None;"))?,
-        Fragment::statement(s, p.dirty, false, collect)?,
-        Fragment::statement(s, p.rows, false, overflow)?,
-    ])
+            format!("{reset}\n{init_state}"),
+        )?);
+    }
+    if mode.pixels {
+        parts.extend(pixels::collect(s, p, n, graph)?);
+    } else {
+        parts.push(Fragment::statement(
+            s,
+            p.cells,
+            true,
+            format!("let mut {start} = None;"),
+        )?);
+        parts.push(Fragment::statement(s, p.dirty, false, collect)?);
+    }
+    Ok(parts)
 }

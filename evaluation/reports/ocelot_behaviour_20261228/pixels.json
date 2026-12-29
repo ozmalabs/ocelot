@@ -1,0 +1,117 @@
+{
+  "after_sha256": "30124f05f70fda5238a3f7460d155de2e8db7d60e7370da8153082a1d10d7ffe",
+  "controls": {
+    "disallow_horizontal_merge": {
+      "differential_failures": 3,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "earliest_x": {
+      "differential_failures": 3,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "earliest_y": {
+      "differential_failures": 2,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "latest_x": {
+      "differential_failures": 3,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "latest_y": {
+      "differential_failures": 2,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "lose_height": {
+      "differential_failures": 2,
+      "published_failures": 1,
+      "withheld_on_replay": true
+    },
+    "lose_previous_run": {
+      "differential_failures": 3,
+      "published_failures": 1,
+      "withheld_on_replay": true
+    },
+    "lose_row_end": {
+      "differential_failures": 3,
+      "published_failures": 2,
+      "withheld_on_replay": true
+    },
+    "merge_across_gaps": {
+      "differential_failures": 3,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "never_reset": {
+      "differential_failures": 3,
+      "published_failures": 2,
+      "withheld_on_replay": true
+    }
+  },
+  "earlier_results": {
+    "live::tests::limits_and_exact_cost_boundary": true,
+    "live::tests::ovo1_sequence_refresh_and_unchanged": true,
+    "live::tests::packed_region_ovd1_tags_multibyte_gap_and_wrap": true,
+    "live::tests::rejected_unit_preserves_last_admitted_reference": true,
+    "pixel_checks::compare_clipped_sequences": false,
+    "pixel_checks::compare_masks": false,
+    "pixel_checks::compare_runs_and_overflow_recovery": false,
+    "tiles::tests::fragmented_damage_falls_back_then_recovers": true,
+    "tiles::tests::late_rejection_and_omissions_preserve_independent_streams": true,
+    "tiles::tests::local_batch_is_atomic_and_skips_unchanged_tiles": true,
+    "tiles::tests::local_clips_within_tiles_and_retains_only_declared_pixels": true,
+    "tiles::tests::packs_partial_edges_and_forces_every_seed": true,
+    "tiles::tests::randomized_local_damage_matches_packet_batches": true,
+    "tiles::tests::rejects_invalid_dimensions_and_frame_lengths": true
+  },
+  "earlier_sha256": "2136d1034adb6d2ee56627bab612fd6fee71e4ca85cee326d07caaa901a1973a",
+  "engine_sha256": "77a007d5b0ee4b81130509b973fee7ee1d13782b67132235d313b4abb8f7d3df",
+  "evidence": {
+    "accessor": "regions",
+    "bounds": "(left, top, right - left, bottom - top)",
+    "capacity": "16",
+    "changed": "changed",
+    "method": "update",
+    "on_error": "clear",
+    "overflow": "one bounding rectangle",
+    "pieces": "13",
+    "seed": "(0, 0, width, height)",
+    "type": "LocalTiles",
+    "unit": "pixels"
+  },
+  "extra_sha256": "76181d76405f7e40b2f680f767bca62e9edbd24034e42a70aa26b430f9fb1fcd",
+  "id": "72851ff0beda7fd6bc20ecc1022adbd3aa0658f9",
+  "initial": "needs_clarification",
+  "instruction": "Collect up to 16 regions from changed pixels and clear on error in LocalTiles.update",
+  "paired_updates": 32778,
+  "parent": "50f348a26ae605ca162b1dbe0598ed3c05ae80b9",
+  "patch_sha256": "3c1d05da1ece05e76f7b42bae2ee3018a5d2e1084799261f13dbbbb5237b7eb9",
+  "published_sha256": "5733b51aab8b673ba03f938d205b8435653ed0eade40e9afd9ddf2b4c51d3cdc",
+  "repeat": "already_satisfied",
+  "request": "Profile VIDAA GPU stages, split retained damage, clip focus shader and schedule artwork and feedback",
+  "results": {
+    "live::tests::limits_and_exact_cost_boundary": true,
+    "live::tests::ovo1_sequence_refresh_and_unchanged": true,
+    "live::tests::packed_region_ovd1_tags_multibyte_gap_and_wrap": true,
+    "live::tests::rejected_unit_preserves_last_admitted_reference": true,
+    "pixel_checks::compare_clipped_sequences": true,
+    "pixel_checks::compare_masks": true,
+    "pixel_checks::compare_runs_and_overflow_recovery": true,
+    "tiles::tests::fragmented_damage_falls_back_then_recovers": true,
+    "tiles::tests::late_rejection_and_omissions_preserve_independent_streams": true,
+    "tiles::tests::local_batch_is_atomic_and_skips_unchanged_tiles": true,
+    "tiles::tests::local_clips_within_tiles_and_retains_only_declared_pixels": true,
+    "tiles::tests::packs_partial_edges_and_forces_every_seed": true,
+    "tiles::tests::randomized_local_damage_matches_packet_batches": true,
+    "tiles::tests::rejects_invalid_dimensions_and_frame_lengths": true
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "schema": "ocelot.behaviour.pixels.v1",
+  "source": "ozma-appliance-native/vendor/ozma-video/src/tiles.rs",
+  "source_sha256": "5e9719fe415d3b162ee677c4ab73dc13a5c4abe50e18142ff0ac2fa615e8366e",
+  "tests_sha256": "126cdacb965c960c56953ca704470d5bf4037cf7ef586ab8e560353bbe953e82"
+}

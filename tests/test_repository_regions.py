@@ -149,3 +149,79 @@ def test_reject_incompatible_traversals_and_shadowed_names(before, after):
 def test_capacity_is_bounded(limit):
     answer = coding.propose(COMMAND.replace("2", limit), {"view.rs": SHEET})
     assert answer["status"] == "needs_clarification" and not answer["patch"]
+
+
+PIXELS = COMMAND.replace("tiles", "pixels and clear on error")
+
+
+@pytest.mark.parametrize("unit", ["pixels", "tiles"])
+@pytest.mark.parametrize("clear", [True, False])
+@pytest.mark.skipif(not shutil.which("rustc") or not shutil.which("bwrap"), reason="requires rustc and bubblewrap")
+def test_bounds_and_error_state_are_independent(unit, clear, capsys):
+    before = SHEET.replace("assert_eq!(next.len(), cols * rows);",
+                           "if next.len() != cols * rows { return None; }")
+    command = COMMAND.replace("tiles", unit + (" and clear on error" if clear else ""))
+    proposed = coding.discover("Show individual runs", {"sheet.rs": before}, instructions=command)
+    assert proposed["status"] == "proposed", proposed.get("reason")
+    explain(proposed["native_graph"])
+    assert f"changed {unit} and {'clear' if clear else 'retain'} regions" in capsys.readouterr().err
+    proof = [n["attrs"] for n in proposed["native_graph"]["nodes"] if n["type"] == "CodeComparedRow"]
+    assert len(proof) == (2 if unit == "pixels" else 0)
+    revision, = proposed["revisions"]
+    sources = {"sheet.rs": revision["updated"]}
+    assert coding.propose(command, sources)["status"] == "already_satisfied"
+    if command != COMMAND:
+        assert coding.propose(COMMAND, sources)["status"] == "needs_clarification"
+    for old, new in [("patches_extent.3 = row + 1", "patches_extent.3 = row"),
+                     ("self.push_patches_run(rect)", "true"), ("(first, last)", "(last, first)")]:
+        if unit == "pixels":
+            assert old in revision["updated"]
+            partial = {"sheet.rs": revision["updated"].replace(old, new)}
+            assert coding.propose(command, partial)["status"] == "needs_clarification"
+    extra = """
+#[test]
+fn clipped_runs_and_error() {
+    let mut canvas = Sheet::empty();
+    let mut frame = [0; 60];
+    let full = (0, 0, 10, 6);
+    canvas.paint(&frame, full).unwrap();
+    for i in [11, 12, 19] {
+        frame[i] = 1;
+    }
+    assert_eq!(canvas.paint(&frame, full).unwrap().area, (0, 0, 10, 2));
+    let expected = EXPECTED;
+    assert_eq!(canvas.patches(), &expected);
+    assert!(canvas.paint(&[], full).is_none());
+    assert_eq!(canvas.patches(), AFTER);
+    assert!(canvas.paint(&frame, full).is_none());
+    assert!(canvas.patches().is_empty());
+}
+"""
+    rectangles = "[(1, 1, 2, 1), (9, 1, 1, 1)]" if unit == "pixels" else "[(0, 0, 4, 2), (8, 0, 2, 2)]"
+    test = extra.replace("EXPECTED", rectangles).replace("AFTER", "&[]" if clear else "&expected")
+    assert regions.test_library({"lib.rs": revision["updated"] + test}) == {"checks": {"clipped_runs_and_error": True}}
+
+
+@pytest.mark.parametrize("before,after", [
+    ("sy..ey", "0..ey"),
+    ("row * cols + sx", "row * rows + sx"),
+    ("row * cols + ex", "row * cols + edge"),
+    ("!= self.stored", "== self.stored"),
+    ("&next[span]", "&next[other]"),
+    ("self.stored[span.clone()].copy", "self.stored[span.clone()].reverse();\n                        self.stored[span.clone()].copy"),
+    ("self.stored.extend_from_slice(next)", "self.stored.extend_from_slice(backup)"),
+    ("next: &[u8]", "next: &[f64]"),
+    ("let mut modified", "let patches_extent = 2;\n                let mut modified"),
+])
+def test_pixel_span_must_match_the_retained_copy(before, after):
+    assert before in SHEET
+    answer = coding.propose(PIXELS, {"sheet.rs": SHEET.replace(before, after)})
+    assert answer["status"] == "needs_clarification" and not answer["patch"]
+
+
+def test_retain_crlf_in_every_fragment():
+    answer = coding.propose(PIXELS, {"sheet.rs": SHEET.replace("\n", "\r\n")})
+    assert answer["status"] == "proposed", answer.get("reason")
+    revision, = answer["revisions"]
+    assert "\n" not in revision["updated"].replace("\r\n", "")
+    assert coding.propose(PIXELS, {"sheet.rs": revision["updated"]})["status"] == "already_satisfied"

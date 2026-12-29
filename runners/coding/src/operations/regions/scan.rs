@@ -7,6 +7,8 @@ pub(super) struct Plan<'a> {
     pub init: Node<'a>,
     pub implementation: Node<'a>,
     pub seed: Node<'a>,
+    pub update: Node<'a>,
+    pub backing: String,
     pub rows: Node<'a>,
     pub cells: Node<'a>,
     pub dirty: Node<'a>,
@@ -22,7 +24,7 @@ pub(super) struct Axis {
     pub hi: String,
     pub stop: String,
     step: String,
-    extent: String,
+    pub extent: String,
 }
 
 fn simple<'s>(s: &Source<'s>, n: Node<'_>) -> Result<&'s str> {
@@ -277,6 +279,8 @@ pub(super) fn bind<'a>(
         init,
         implementation,
         seed,
+        update: block,
+        backing: backing.into(),
         rows,
         cells,
         dirty,

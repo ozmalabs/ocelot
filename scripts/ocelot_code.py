@@ -600,6 +600,9 @@ def explain(graph):
                     print(f"     Collect up to {rule['capacity']} rectangles in "
                           f"{rule['type']}.{rule['method']} when {rule['changed']} is true. "
                           f"Use {rule['bounds']} if capacity is exceeded.", file=sys.stderr)
+                    if rule.get("unit"):
+                        print(f"     Measure changed {rule['unit']} and {rule['on_error']} regions on error.",
+                              file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeMeteredRead":
                     rule = nodes[observation]["attrs"]
                     print(f"     Reuse {rule['example']} to check {rule['source']} before decoding. "

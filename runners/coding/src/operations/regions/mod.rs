@@ -2,11 +2,34 @@
 //! Use the original clipping, seed and dirty predicate. Only collect
 //! horizontal runs and combine vertically adjacent runs of equal width.
 mod emit;
+mod pixels;
 mod scan;
 
 use crate::{evidence::Evidence, source::*};
 use std::collections::BTreeSet;
 use tree_sitter::Node;
+
+#[derive(Clone, Copy)]
+pub(super) struct Mode {
+    pixels: bool,
+    clear: bool,
+}
+
+impl Mode {
+    pub(super) fn parse(unit: &str, policy: &[&str]) -> Result<Self> {
+        let pixels = match unit {
+            "tiles" => false,
+            "pixels" => true,
+            _ => return Err("choose changed tiles or changed pixels".into()),
+        };
+        let clear = match policy {
+            [] => false,
+            ["and", "clear", "on", "error"] => true,
+            _ => return Err("use and clear on error to clear previously exposed regions".into()),
+        };
+        Ok(Self { pixels, clear })
+    }
+}
 
 pub(super) fn declares(s: &Source<'_>, owner: &str) -> bool {
     owner.split_once('.').is_some_and(|(name, method)| {
@@ -25,6 +48,7 @@ struct Names {
     append: String,
     full: String,
     start: String,
+    extent: String,
 }
 
 impl Names {
@@ -43,6 +67,7 @@ impl Names {
             append: format!("push_{name}_run"),
             full: format!("{name}_overflow"),
             start: format!("{name}_start"),
+            extent: format!("{name}_extent"),
         })
     }
 
@@ -54,6 +79,7 @@ impl Names {
             &self.append,
             &self.full,
             &self.start,
+            &self.extent,
         ]
         .into_iter()
         .map(String::as_str)
@@ -85,6 +111,7 @@ pub(super) fn add(
     owner: &str,
     output: &str,
     limit: &str,
+    mode: Mode,
 ) -> Result<Vec<Edit>> {
     let (class, method) = owner
         .split_once('.')
@@ -98,7 +125,7 @@ pub(super) fn add(
         .filter(|n| (1..=256).contains(n) && n.to_string() == limit)
         .ok_or("choose a region capacity from 1 to 256")?;
     let bound = scan::bind(s, g, class, method)?;
-    let parts = emit::fragments(s, &bound, &names, capacity)?;
+    let parts = emit::fragments(s, &bound, &names, capacity, mode, g)?;
     let present = parts.iter().filter(|p| p.existing(s).is_some()).count();
     g.observe(
         "CodeTileRegions",
@@ -110,6 +137,8 @@ pub(super) fn add(
             ("changed", &bound.test),
             ("bounds", &bound.bounds),
             ("seed", &bound.initial),
+            ("unit", if mode.pixels { "pixels" } else { "tiles" }),
+            ("on_error", if mode.clear { "clear" } else { "retain" }),
             ("overflow", "one bounding rectangle"),
             ("pieces", &parts.len().to_string()),
         ],
@@ -140,8 +169,9 @@ pub(super) fn add(
     )?;
     let base = Source::snapshot("before.rs", &plain)?;
     names.fresh(&base, class)?;
-    let original = scan::bind(&base, &mut Evidence::new("check tile loop"), class, method)?;
-    let edits = emit::fragments(&base, &original, &names, capacity)?
+    let mut replay = Evidence::new("check tile loop");
+    let original = scan::bind(&base, &mut replay, class, method)?;
+    let edits = emit::fragments(&base, &original, &names, capacity, mode, &mut replay)?
         .into_iter()
         .map(|p| Edit::insert(p.offset, p.code))
         .collect();

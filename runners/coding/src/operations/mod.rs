@@ -120,8 +120,15 @@ pub(crate) fn resolve(
         return parameters::add(src, graph, function, name, default);
     }
     match args {
-        ["collect", "up", "to", limit, name, "from", "changed", "tiles", "in", owner] => {
-            regions::add(src, graph, owner, name, limit)
+        ["collect", "up", "to", limit, name, "from", "changed", unit, policy @ .., "in", owner] => {
+            regions::add(
+                src,
+                graph,
+                owner,
+                name,
+                limit,
+                regions::Mode::parse(unit, policy)?,
+            )
         }
         ["prepare", ..] => batch::add(src, graph, args),
         ["schedule", ..] => schedule::add(src, graph, args),

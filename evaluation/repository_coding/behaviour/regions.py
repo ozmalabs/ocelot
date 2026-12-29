@@ -64,18 +64,18 @@ def test_library(sources):
         return dict(checks={name: status == "ok" for name, status in tests})
 
 
-def generate(repo):
+def generate(repo, *, command=COMMAND, expected=FIRST):
     require(git(repo, "rev-parse", REVISION + "^").strip() == PARENT, "unexpected parent")
     files = {BASE + f: version(repo, PARENT, BASE + f) for f in ("lib.rs", "live.rs", "tiles.rs")}
     subject = git(repo, "log", "-1", "--format=%s", REVISION).strip()
     attempt = coding.discover(subject, files)
     require(attempt["status"] == "needs_clarification" and not attempt["patch"], "ticket result changed")
-    answer = coding.discover(subject, files, instructions=COMMAND)
+    answer = coding.discover(subject, files, instructions=command)
     revision, = answer["revisions"]
     updated = revision["updated"]
     require(answer["status"] == "proposed" and revision["path"] == SOURCE
             and revision["before"] == sha(files[SOURCE].encode())
-            and revision["after"] == sha(updated.encode()) == FIRST
+            and revision["after"] == sha(updated.encode()) == expected
             and updated.split(TESTS)[1:] == files[SOURCE].split(TESTS)[1:],
             "different edit or a modified test")
     with TemporaryDirectory() as tmp:
@@ -85,12 +85,12 @@ def generate(repo):
         apply(Path(tmp), f"diff --git a/{SOURCE} b/{SOURCE}\n" + answer["patch"], SOURCE.split("/")[0])
         require(target.read_text() == updated, "applied patch differs from proposal")
         host("rustfmt", "--edition", "2021", "--check", target.as_posix())
-    repeat = coding.propose(COMMAND, {SOURCE: updated})
+    repeat = coding.propose(command, {SOURCE: updated})
     require(repeat["status"] == "already_satisfied" and not repeat["patch"], "repeat changed region plan")
     evidence = [n["attrs"] for n in answer["native_graph"]["nodes"] if n["type"] == "CodeTileRegions"]
     require(len(evidence) == 2 and evidence[0] == evidence[1], "selection changed on replay")
-    record = dict(request=subject, initial=attempt["status"], instruction=COMMAND,
-                  source_sha256=corpus_id(files), after_sha256=FIRST, evidence=evidence[0],
+    record = dict(request=subject, initial=attempt["status"], instruction=command,
+                  source_sha256=corpus_id(files), after_sha256=expected, evidence=evidence[0],
                   patch_sha256=sha(answer["patch"].encode()), repeat=repeat["status"])
     return {Path(k).name: v for k, v in files.items()}, updated, record
 

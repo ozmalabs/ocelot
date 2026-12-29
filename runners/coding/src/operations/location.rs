@@ -89,7 +89,7 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
     };
     Ok(match args {
         ["schedule",_, "and",_, "before",owner, ..]=>named("class_definition",owner),
-        ["collect", "up", "to", _, _, "from", "changed", "tiles", "in", owner] => {
+        ["collect", "up", "to", _, _, "from", "changed", "tiles" | "pixels", .., "in", owner] => {
             super::regions::declares(s,owner)
         }
         ["prepare", _, "in", class, "from", _, "through", reader, ..]
