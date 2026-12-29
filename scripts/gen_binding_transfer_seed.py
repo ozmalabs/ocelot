@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
-from scripts import practice_checks, practice_effects as effects
+from scripts import practice_checks, practice_effects as effects, practice_placements
 from scripts import practice_observations as observations
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
@@ -785,7 +785,8 @@ def leading_prediction():
         (Not(match), record(status=L("outside_pattern"))),
         (Gt(Count(conflicts), L(0)), record(status=L("need_contrast"), positions=conflicts)),
         (leading_present(fields, groups), record(status=L("target_present"))),
-        (Eq(get(A("request", "document"), "targets"), L(None)), record(status=L("select_site"))),
+        (And(Eq(get(A("request", "document"), "targets"), L(None)), Not(effects.TESTING)),
+         record(status=L("select_site"))),
         default=within_scope(leading_output(fields)))
 
 
@@ -1342,7 +1343,7 @@ def calculation_sites():
     repeated = Gt(Count(FilterList(answers, "a", proposal)), L(1))
     narrow = Or(Eq(Count(learned("before")), L(1)), repeated)
     ask = MapList(answers, "a", IfThenElse(proposal, record(status=L("select_site")), V("a")))
-    return IfThenElse(eligible, IfThenElse(narrow, ask, answers), answers)
+    return IfThenElse(And(eligible, Not(effects.TESTING)), IfThenElse(narrow, ask, answers), answers)
 
 
 def fits(opening, closing):
@@ -3839,7 +3840,9 @@ def rules():
     yield unit_rule()
     yield projection_rule()
     yield observations.rule()
-    yield from effects.rules(And(VERIFIED, APPLICABLE))
+    experiment = effects.requirements(And(VERIFIED, APPLICABLE))
+    yield from practice_placements.rules(*experiment)
+    yield from effects.rules(*experiment)
     yield from practice_checks.rules(And(VERIFIED, APPLICABLE))
     yield frame_rule()
     yield from answer_rules()
@@ -4067,7 +4070,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.65.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.66.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

@@ -284,7 +284,8 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
                   instruction=words,
                   environments=indexes, trigger=_change(trigger))
     if runs is not None or experiment is not None:
-        if not words or introductions or answer_to is not None or (document and "targets" in document):
+        if ((not words and (experiment is None or "original" not in experiment)) or introductions
+                or answer_to is not None or (document and "targets" in document)):
             raise ValueError("use observations with an instruction on untargeted records")
         if experiment is not None:
             if runs is not None:
@@ -393,11 +394,15 @@ def _checks(report):
 
 def record_checks(world, request, parent, candidate):
     """Submit two reported runs. Only the seed can create a comparison."""
-    offered = dict(parent=_checks(parent), candidate=_checks(candidate))
+    return _record_outcomes(world, request, _checks(parent), _checks(candidate))
+
+
+def _record_outcomes(world, request, parent, candidate):
+    """Submit outcomes already decoded at the file or observation boundary."""
     attrs = world.s.node(request)["attrs"]
     if attrs.get("owner") != world.agent or not attrs.get("receipt"):
         raise ValueError("this request has no recorded preview for this agent")
-    world.s.set_attr(request, "reported", offered)
+    world.s.set_attr(request, "reported", dict(parent=parent, candidate=candidate))
     try:
         world.s.tick(max_steps=1024)
         outcome = world.s.node(request)["attrs"].get("comparison")

@@ -9139,7 +9139,7 @@ class WorldAdapter:
     def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None, teach_sites=(), target_sites=(),
                               teach_pairs=(), follow_site=None, follow_keys=False, within=False, instruction=None,
-                              observations=None):
+                              observations=None, checker=None):
         """Show the graph a working edit or ask it to use a saved practice.
 
         Supply the original text as parent for new observations. Omit it to
@@ -9148,7 +9148,9 @@ class WorldAdapter:
         the graph to choose a unit from one edit in one file.
         Give an instruction with examples to teach its meaning.
         Without a parent, an instruction asks for a learned edit.
-        Optional observations provide ordered readings on these exact sources.
+        Optional observations provide ordered readings or function examples.
+        A trusted checker(path, text) can return named test outcomes for
+        the original and each requested candidate. Never pass untrusted code.
         Use lesson_ids to compare saved practices on the same input. Target sites limit this preview to
         explicit line and byte positions. Use teach_pairs for ordered
         demonstrations and follow_site for the new edit to follow.
@@ -9162,7 +9164,8 @@ class WorldAdapter:
         return preview(self, path, working, parent=parent, lesson_id=lesson_id,
                        lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit, teach_sites=teach_sites,
                        target_sites=target_sites, teach_pairs=teach_pairs, follow_site=follow_site,
-                       follow_keys=follow_keys, within=within, instruction=instruction, observations=observations)
+                       follow_keys=follow_keys, within=within, instruction=instruction, observations=observations,
+                       checker=checker)
 
     def preview_dependent_edit(self, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
         """Try an explicit prerequisite and the blocked instruction as one preview.

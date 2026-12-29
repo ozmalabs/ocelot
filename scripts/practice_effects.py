@@ -19,14 +19,15 @@ READINGS = A("trial", "readings")
 DOC = A("request", "document")
 
 
-def alternatives():
-    # Only consider ordinary proposals inside the tested expression.
-    # Each one must stand alone. A declaration always needs a review.
+def alternatives(*, inside=True):
+    # A proposal must stand alone. A declaration always needs a
+    # review. Function examples also restrict the measured span.
     answer = V("answer")
     proposed = IfThenElse(Eq(get(answer, "status"), L("select_site")), get(answer, "proposal"), answer)
     span = at(get(DOC, "extents"), V("i"))
-    eligible = And(Eq(get(V("chosen"), "status"), L("prediction")), Not(present(get(answer, "rename"))),
-                   present(span), Lte(get(SITE, "start"), at(span, 0)), Lte(at(span, 1), get(SITE, "end")))
+    eligible = And(Eq(get(V("chosen"), "status"), L("prediction")), Not(present(get(answer, "rename"))))
+    if inside:
+        eligible = And(eligible, present(span), Lte(get(SITE, "start"), at(span, 0)), Lte(at(span, 1), get(SITE, "end")))
     row = Let("chosen", proposed, IfThenElse(eligible, record(index=V("i"), proposal=V("chosen")), L(None)))
     return FilterList(IndexedMap(A("request", "answers"), "answer", "i", row), "row", present(V("row")))
 
@@ -91,7 +92,7 @@ def decide():
                question=IfThenElse(Eq(V("state"), L("ambiguous")), question(), L(None))))
 
 
-def rules(ready):
+def requirements(ready):
     match = [["agent", "practises_binding", "practice"], ["practice", "binding_request", "request"],
              ["request", "used_binding_pattern", "pattern"], ["request", "checks_effect", "trial"]]
     eligible = And(Eq(A("request", "testing"), L(True)), Eq(TRIALS, SetT(V("trial"))),
@@ -99,8 +100,12 @@ def rules(ready):
                    Eq(A("practice", "owner"), V("agent")), Eq(A("request", "owner"), V("agent")),
                    Eq(N("request", "used_binding_pattern"), SetT(V("pattern"))),
                    In(V("pattern"), N("practice", "has_binding_pattern")), ready,
-                   Eq(get(DOC, "sha256"), get(SITE, "sha256")), present(A("trial", "site_root")),
                    Not(present(get(DOC, "targets"))), Not(present(A("request", "runs"))))
+    return match, eligible
+
+
+def rules(match, eligible):
+    eligible = And(eligible, Eq(get(DOC, "sha256"), get(SITE, "sha256")), present(A("trial", "site_root")))
     proof = Vec(V("request"), V("trial"), V("practice"), V("pattern"), DOC, PLAN, SITE,
                 A("request", "instruction"), A("trial", "examples"), A("trial", "parameters"),
                 A("trial", "probes"), functions.body_identity(A("trial", "site_root")))

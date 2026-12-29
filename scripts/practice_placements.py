@@ -1,0 +1,106 @@
+"""Offline rules for comparing the effects of single edits and pairs."""
+from scripts.practice_checks import names
+from scripts.practice_effects import DOC, EFFECT, READINGS, alternatives, present
+from scripts.practice_seed_lib import at, bind, choose, concat, get, record
+from scripts.track_i_seed_lib import (
+    A, And, Count, Eq, FilterList, Gt, IfThenElse, In, IndexedMap, L, MapList, Not, Or, T, V, Vec, ZipWith,
+)
+
+
+PARENT = A("trial", "original")
+OPTIONS = A("trial", "options")
+GROUPS = A("trial", "groups")
+PREVIOUS = A("trial", "singles")
+PHASE = A("trial", "phase")
+PROOF = Vec(V("trial"), V("practice"), V("request"), V("pattern"), PARENT, DOC,
+            A("request", "instruction"), OPTIONS, GROUPS, PREVIOUS, PHASE)
+
+
+def pairs():
+    index = get(V("first"), "index")
+    other = get(V("second"), "index")
+    later = FilterList(OPTIONS, "second", Gt(other, index))
+    return {"type": "Fold", "source": OPTIONS, "var_name": "first", "acc_name": "groups",
+            "init": Vec(), "body": concat(V("groups"), MapList(later, "second", Vec(index, other)))}
+
+
+def complete():
+    # Include every previously passing control. Each group has a
+    # separate measurement against the same original revision.
+    candidate = get(V("read"), "report")
+    sources = get(candidate, "sources")
+    same = And(Eq(V("group"), get(V("read"), "group")),
+               Eq(get(PARENT, "suite_sha256"), get(candidate, "suite_sha256")),
+               Eq(Count(sources), L(1)), Eq(get(at(sources, 0), "path"), get(DOC, "path")),
+               Eq(get(at(sources, 0), "sha256"), get(V("read"), "sha256")),
+               Not(Eq(get(V("read"), "sha256"), get(DOC, "sha256"))),
+               Eq(names(PARENT), names(candidate)))
+    return And(Eq(Count(READINGS), Count(GROUPS)),
+               Not(In(L(False), ZipWith(GROUPS, READINGS, "group", "read", same))))
+
+
+def conclude():
+    winners = FilterList(READINGS, "read", Eq(Count(get(get(V("read"), "report"), "failed")), L(0)))
+    n = Count(V("winners"))
+    first = at(V("winners"), 0)
+    more = And(Eq(PHASE, L("single")), Gt(Count(OPTIONS), L(1)))
+    outcome = choose((Not(In(PHASE, Vec(L("single"), L("pair")))), PHASE),
+                     (Eq(n, L(1)), L("selected")), (Gt(n, L(1)), L("ambiguous")),
+                     (more, L("expand")), default=L("no_match"))
+    summary = record(group=get(V("r"), "group"), sha256=get(V("r"), "sha256"),
+                     failed=get(get(V("r"), "report"), "failed"))
+    return bind(("winners", winners),
+                record(status=outcome, count=Count(OPTIONS),
+                       tested=MapList(concat(PREVIOUS, READINGS), "r", summary),
+                       matches=MapList(V("winners"), "win", get(V("win"), "group")),
+                       selected=IfThenElse(Eq(n, L(1)), get(first, "group"), Vec()),
+                       candidate=IfThenElse(Eq(n, L(1)), get(first, "report"), L(None)),
+                       sha256=IfThenElse(Eq(n, L(1)), get(first, "sha256"), L(None))))
+
+
+def rules(match, ready):
+    sources = get(PARENT, "sources")
+    eligible = And(present(PARENT), Not(present(A("trial", "site_root"))), ready,
+                   Eq(Count(sources), L(1)), Eq(get(at(sources, 0), "path"), get(DOC, "path")),
+                   Eq(get(at(sources, 0), "sha256"), get(DOC, "sha256")))
+    phase = choose(
+        (Eq(Count(get(PARENT, "failed")), L(0)), L("already_satisfied")),
+        (Not(Eq(A("request", "status"), L("supported"))), L("unsupported")),
+        (Or(A("request", "overlap"), Gt(Count(A("request", "possible_results")), L(0))), L("review_scope")),
+        (Eq(Count(OPTIONS), L(0)), L("no_alternative")),
+        (Gt(Count(OPTIONS), L(10)), L("too_many")), default=L("single"))
+    singles = MapList(OPTIONS, "o", Vec(get(V("o"), "index")))
+    yield {
+        "name": "binding_plan_placements", "match": match,
+        "where": And(Not(present(PHASE)), eligible, Not(present(READINGS))),
+        "effects": [
+            ["set_attr", "trial", "options", T(alternatives(inside=False))],
+            ["set_attr", "trial", "phase", T(phase)],
+            ["set_attr", "trial", "groups", T(IfThenElse(Eq(PHASE, L("single")), singles, Vec()))],
+            ["set_attr", "trial", "singles", T(Vec())],
+            ["set_attr", "trial", "proof", T(PROOF)],
+            ["set_attr", "trial", "readings", T(IfThenElse(Gt(Count(GROUPS), L(0)), L(None), Vec()))],
+        ],
+    }
+    # No pair inherits the successes of either member. Request real
+    # results for all pairs, including those with no useful singleton.
+    expand = Eq(get(EFFECT, "status"), L("expand"))
+    chosen = Eq(get(V("option"), "index"), V("i"))
+    proposal = get(at(FilterList(OPTIONS, "option", chosen), 0), "proposal")
+    selected = IndexedMap(A("request", "answers"), "_", "i", IfThenElse(
+        In(V("i"), get(EFFECT, "selected")), proposal, record(status=L("outside_pattern"))))
+    yield {
+        "name": "binding_check_placements", "match": match,
+        "where": And(Not(present(EFFECT)), present(READINGS), eligible, Eq(A("trial", "proof"), PROOF), complete()),
+        "effects": [
+            ["set_attr", "request", "effect", T(conclude())],
+            ["set_attr", "request", "answers", T(IfThenElse(expand, A("request", "answers"), selected))],
+            ["set_attr", "trial", "singles", T(IfThenElse(expand, READINGS, L(None)))],
+            ["set_attr", "trial", "phase", T(IfThenElse(expand, L("pair"), L("done")))],
+            ["set_attr", "trial", "groups", T(IfThenElse(expand, pairs(), Vec()))],
+            ["set_attr", "trial", "options", T(IfThenElse(expand, OPTIONS, L(None)))],
+            ["set_attr", "trial", "proof", T(IfThenElse(expand, PROOF, L(None)))],
+            ["set_attr", "trial", "readings", T(L(None))],
+            ["set_attr", "request", "effect", T(IfThenElse(expand, L(None), EFFECT))],
+        ],
+    }

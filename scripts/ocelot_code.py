@@ -268,6 +268,13 @@ def _repeat_edit(args, scope):
 
 def _practice(args, agent):
     working = _read_sources(args.root, args.files)
+    if args.test_edits:
+        from domains.practice_checks import preview as tested_preview
+
+        lessons = args.recall_edits or args.lesson
+        return tested_preview(agent, working, args.test_edits, instruction=args.ask_edit,
+                              lesson_id=lessons[0] if lessons else None,
+                              unit=args.unit, keep_lines=args.keep_line)
     if args.supply_edit is not None:
         path, = working
         return agent.preview_dependent_edit(path, working[path], instruction=args.ask_edit, supply=args.supply_edit,
@@ -673,6 +680,8 @@ def main(argv=None):
     action.add_argument("--record-checks", type=int, metavar="ID", help="compare reported checks for a proposal")
     parser.add_argument("--observations", type=Path,
                         help="JSON sources and runs or a function for --ask-edit, or both runs for --record-checks")
+    parser.add_argument("--test-edits", action="append", type=Path, metavar="TEST_FILE",
+                        help="run this trusted unittest file on one Python file and up to 55 candidate versions")
     parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
@@ -739,6 +748,10 @@ def main(argv=None):
         parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
     if args.ask_edit is not None and not args.load_session:
         parser.error("--ask-edit needs --load-session")
+    if args.test_edits and (len(args.files or ()) != 1 or args.observations or args.supply_edit
+                            or args.target_site or args.within
+                            or (args.ask_edit is None and len(args.recall_edits or ()) != 1)):
+        parser.error("--test-edits needs one --file and one --ask-edit or --recall-edits without location hints")
     function = args.learn_function or args.answer_function
     if args.answer_edit and (not args.load_session or args.lesson or args.keep_line or args.unit is not None):
         parser.error("--answer-edit REQUEST CHOICE needs --load-session without --lesson, --keep-line or --unit")
@@ -943,6 +956,9 @@ def main(argv=None):
             if effect := result.get("effect"):
                 print(f"{effect['name']} · {len(effect['tested'])} alternatives checked · "
                       f"{len(effect['matches'])} matched · {effect['status']}", file=sys.stderr)
+            if checks := result.get("checks"):
+                print(f"{len(checks['tested'])} versions tested · {len(checks['matches'])} matched · "
+                      f"{checks['status']}", file=sys.stderr)
             if finding := result.get("finding"):
                 reasons = {
                     "repeated_site": "A run visits the same site more than once.",

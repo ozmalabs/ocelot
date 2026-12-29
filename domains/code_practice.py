@@ -573,13 +573,13 @@ def _read_alternatives(world, request, path, inputs, read_proposal):
 
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
             unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
-            follow_keys=False, within=False, instruction=None, answer=None, observations=None):
+            follow_keys=False, within=False, instruction=None, answer=None, observations=None, checker=None):
     """Ingest a named working file and optional original. Return a preview only."""
     return preview_files(world, {path: working}, parents=None if parent is None else {path: parent},
                          lesson_id=lesson_id, lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit,
                          teach_sites=teach_sites, target_sites=target_sites, teach_pairs=teach_pairs,
                          follow_site=follow_site, follow_keys=follow_keys, within=within,
-                         instruction=instruction, answer=answer, observations=observations)
+                         instruction=instruction, answer=answer, observations=observations, checker=checker)
 
 
 def preview_dependent(world, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
@@ -639,7 +639,7 @@ def preview_dependent(world, path, working, *, instruction, supply, lesson_id=No
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
                   follow_keys=False, within=False, instruction=None, answer=None, observations=None,
-                  _staged=None, _targets=None):
+                  checker=None, _staged=None, _targets=None):
     """Ingest independent source snapshots as one ordered observation set."""
     if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
         raise ValueError("supply one to sixteen named files")
@@ -670,6 +670,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     utterance = None
     instructed = instruction is not None
     runs = experiment = None
+    if checker is not None and (not callable(checker) or multi or observations is not None or parents is not None
+                                or answer is not None or linked or target_sites or within or _staged is not None
+                                or _targets is not None or teach_sites or len(lesson_ids) > 1
+                                or not (instructed or lesson_id is not None or lesson_ids)):
+        raise ValueError("test one saved edit lesson on one file without supplied locations or observations")
     if observations is not None:
         if not instructed or parents is not None or target_sites or _targets is not None or _staged is not None:
             raise ValueError("observations need one learned instruction without supplied targets")
@@ -939,6 +944,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     readback = None
     if choice == "use" and instructed and (prior.get("trial") or prior.get("rename")):
         readback = read_option(prior)
+    if checker is not None:
+        from domains import practice_checks
+
+        path = files[0]["path"]
+        experiment = dict(original=practice_checks.read(checker, path, sources[path]))
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
                                        changes=[change(i) for i in examples] if follow_keys else None, within=within,
                                        trigger=change(trigger) if linked and trigger is not None else None, unit=unit,
@@ -952,7 +962,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                        runs=runs, site_index=site_index, experiment=experiment,
                                        answer_to=answer_to, choice=choice, readback=readback)
     reply = world.s.node(request)["attrs"]
-    if experiment is not None:
+    if experiment is not None and checker is None:
         reply = _read_alternatives(world, request, files[0]["path"], inputs, read_proposal)
     if reply.get("advice"):
         reply = _observe_declarations(world, request, reply["advice"], sources, paths, current, inputs)
@@ -986,6 +996,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                     if row.groups != tuple(map(tuple, groups)):
                         raise ValueError("the rendered proposal changed the surrounding groups")
         return updated
+
+    if checker is not None:
+        reply = practice_checks.respond(world, request, files[0]["path"], inputs, render_checked, checker)
+        required.update({inputs[item["index"]]: item["result_groups"] for item in reply.get("result_groups", ())})
 
     def position(i):
         point = {"line": current[i].line}
@@ -1170,7 +1184,13 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         metadata.update(teach_pairs=document["pairs"], follow_site=document["trigger"])
     if reply.get("calculations"):
         metadata["calculations"] = reply["calculations"]
-    if effect := reply.get("effect"):
+    if checker is not None:
+        metadata["checks"] = practice_checks.describe(
+            reply["effect"], experiment["original"], lambda j: position(inputs[j]))
+        if patch:
+            metadata["comparison"] = binding_transfer._record_outcomes(
+                world, request, experiment["original"], reply["effect"]["candidate"])
+    elif effect := reply.get("effect"):
         metadata["effect"] = dict(name=experiment["name"], status=effect["status"],
                                   count=effect["count"], baseline=effect["baseline"],
                                   tested=[dict(**position(inputs[t["index"]]), **t["checks"])

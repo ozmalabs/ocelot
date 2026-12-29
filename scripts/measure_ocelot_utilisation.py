@@ -571,7 +571,7 @@ def probe_checked_edit(world):
     wanted = {"charge": 13, "bonus": 10}
 
     def checks(text):
-        report = dict(suite_sha256=hashlib.sha256(b"charge(7)==13, bonus(7)==10").hexdigest(),
+        report = dict(suite_sha256=hashlib.sha256(repr((7, wanted)).encode()).hexdigest(),
                       sources={path: hashlib.sha256(text.encode()).hexdigest()}, passed=[], failed=[])
         for name, expected in wanted.items():
             term = code_reading.read_function(world, text, name).get("term")
@@ -603,6 +603,17 @@ def probe_checked_edit(world):
         repeated = ask("5")
         failures = repeated.get("refutations", ())
         if repeated["patch"] or len(failures) != 1 or failures[0]["regressed"] != ["bonus"]:
+            return False
+
+        # Ask for a different outcome at both callers. A third caller
+        # must retain its value. Only the graph can ask to test pairs.
+        wanted.update(bonus=13, fee=10)
+        extra = "\ndef fee(n):\n    return n + 3\n"
+        pair = world.preview_working_edits(path, source + extra, instruction=f"{cue} 3 for 6",
+                                            checker=lambda _, text: checks(text))
+        expect = hashlib.sha256((program_text.format(6, 6) + extra).encode()).hexdigest()
+        if (pair["after"] != expect or len(pair["checks"]["tested"]) != 6
+                or pair["comparison"]["fixed"] != ["bonus", "charge"] or pair["comparison"]["preserved"] != 1):
             return False
 
         # Reuse the lesson with no location at all. At n=1 the two

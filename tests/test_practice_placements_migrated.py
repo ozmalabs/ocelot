@@ -1,0 +1,241 @@
+"""Observe every placement the graph proposes. Never supply the target positions."""
+from contextlib import closing
+import hashlib
+from itertools import combinations
+import json
+import shutil
+import subprocess
+import sys
+
+import pytest
+from substrate_rs import NodeID
+
+from domains import binding_transfer, code_practice
+from substrate.world_adapter import WorldAdapter
+
+
+TEXT = "a = 3\nb = 3\nc = 3\n"
+WORDS = "swap 3 for 6"
+SINGLES = [(0,), (1,), (2,)]
+PAIRS = list(combinations(range(3), 2))
+
+
+def digest(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+@pytest.fixture
+def agent():
+    with closing(WorldAdapter(seeds=())) as world:
+        first = world.preview_working_edits("a.py", "x = 4\n", parent="x = 1\n",
+                                            unit="integer", instruction="swap 1 for 4")
+        second = world.preview_working_edits("b.py", "def f(): return 5\n", parent="def f(): return 2\n",
+                                             lesson_id=first["lesson_ids"][0], instruction="swap 2 for 5")
+        assert second["pattern"] == "supported"
+        yield world
+
+
+def report(path, text, results):
+    return dict(sources={path: digest(text)}, suite_sha256=digest("unit"),
+                passed=[name for name, ok in results.items() if ok],
+                failed=[name for name, ok in results.items() if not ok])
+
+
+def observe(calls, passing):
+    def checker(path, text):
+        changed = tuple(i for i, row in enumerate(text.splitlines()) if row.endswith("6"))
+        calls.append(changed)
+        return report(path, text, dict(goal=changed in passing, control=True))
+    return checker
+
+
+def ask(agent, checker, text=TEXT, **options):
+    return agent.preview_working_edits("p.py", text, instruction=WORDS, checker=checker, **options)
+
+
+@pytest.mark.parametrize("passing,verdict,expected", [
+    ([()], "already_satisfied", []),
+    ([(1,), (1, 2)], "selected", SINGLES),
+    ([(2,), (0,)], "ambiguous", SINGLES),
+    ([(0, 2)], "selected", SINGLES + PAIRS),
+    ([(0, 2), (1, 2)], "ambiguous", SINGLES + PAIRS),
+    ([(0, 1, 2)], "no_match", SINGLES + PAIRS),
+    ([], "no_match", SINGLES + PAIRS),
+])
+def test_minimal_success_requires_a_complete_batch(agent, passing, verdict, expected):
+    calls = []
+    edit = ask(agent, observe(calls, passing))
+    checks = edit["checks"]
+    assert checks["status"] == verdict and checks["count"] == 3
+    assert calls == [(), *expected]
+    assert [tuple(s["line"] - 1 for s in t["sites"]) for t in checks["tested"]] == expected
+    assert len(checks["matches"]) == len(set(expected).intersection(passing))
+    if verdict == "selected":
+        assert edit["changed"] == [i + 1 for i in passing[0]]
+        assert [edit["changed_sites"]] == checks["matches"]
+        assert edit["after"] == next(r["sha256"] for r in checks["tested"] if not r["failed"])
+        assert edit["comparison"]["fixed"] == ["goal"] and edit["comparison"]["preserved"] == 1
+    else:
+        assert not edit["patch"] and edit["after"] == edit["before"] and "comparison" not in edit
+        assert not agent.s.node(NodeID(edit["request_id"]))["attrs"].get("receipt")
+
+
+def test_pair_interactions_are_measured_even_if_the_singles_look_right(agent):
+    def checker(path, text):
+        a, b, c = (line.endswith("6") for line in text.splitlines())
+        return report(path, text, dict(left=a, right=b or (a and c), keep=not (a and b)))
+
+    edit = ask(agent, checker)
+    assert edit["changed"] == [1, 3]
+    assert [t["failed"] for t in edit["checks"]["tested"]] == [
+        ["right"], ["left"], ["left", "right"], ["keep"], [], ["left"]]
+    assert edit["comparison"]["fixed"] == ["left", "right"]
+
+
+@pytest.mark.parametrize("text,state", [
+    ("a = 7\n", "no_alternative"),
+    ("a = 3\nb = 6\n", "review_scope"),
+    ("a = 3\n" * 11, "too_many"),
+])
+def test_stop_before_measuring_any_candidates(agent, text, state):
+    calls = []
+    held = ask(agent, observe(calls, [(0,)]), text)
+    assert not held["patch"] and len(calls) == 1
+    assert held["checks"]["status"] == state and not held["checks"]["tested"]
+
+
+def test_exact_budget_includes_every_pair(agent):
+    calls = []
+    edit = ask(agent, observe(calls, [(8, 9)]), "a = 3\n" * 10)
+    assert edit["changed"] == [9, 10] and len(calls) == len(set(calls)) == 56
+
+
+@pytest.mark.parametrize("error", ["source", "original", "names", "suite", "withdraw", "exception"])
+def test_an_interrupted_measurement_cannot_finish_on_a_future_tick(agent, error):
+    calls = []
+    run = observe(calls, [(0, 1)])
+
+    def checker(path, text):
+        observation = run(path, text)
+        if error == "original":
+            observation["sources"][path] = digest("unrelated")
+        if len(calls) == 7:
+            if error == "source":
+                observation["sources"][path] = digest(TEXT)
+            if error == "names":
+                observation["passed"].remove("control")
+            if error == "suite":
+                observation["suite_sha256"] = digest("another suite")
+            if error == "withdraw":
+                lesson, = agent.s.nodes("BindingPractice")
+                assert binding_transfer.withdraw(agent, lesson, agent.s.nodes("BindingExample")[-1])
+            if error == "exception":
+                raise ValueError("observer stopped")
+        return observation
+
+    with pytest.raises(ValueError):
+        ask(agent, checker)
+    assert len(calls) == (1 if error == "original" else 7)
+    agent.s.tick(max_steps=1024)
+    trial, = agent.s.nodes("BindingExperiment")
+    assert agent.s.node(trial)["attrs"].get("readings") is None
+    assert not any(agent.s.node(n)["attrs"].get("receipt") for n in agent.s.nodes("BindingRequest"))
+    assert not agent.s.nodes("BindingCheck")
+    if error != "withdraw":
+        assert ask(agent, run)["changed"] == [1, 2]
+
+
+@pytest.mark.parametrize("name", ["binding_plan_placements", "binding_check_placements",
+                                  "binding_readback", "binding_assess", "binding_remember"])
+def test_missing_rules_never_yield_an_unchecked_preview(agent, name):
+    assert agent.inner.remove_rule(agent.inner.rule_names().index(name))
+    with pytest.raises(ValueError):
+        ask(agent, observe([], [(0,)]), "a = 3\n")
+    assert not agent.s.nodes("BindingCheck")
+
+
+def test_independent_refutation_survives_a_new_passing_measurement(agent, tmp_path):
+    proposal = ask(agent, observe([], [(1, 2)]))
+    independent = dict(suite_sha256=digest("independent"), passed=[], failed=["critical"])
+    before = dict(independent, sources={"p.py": proposal["before"]}, passed=["critical"], failed=[])
+    after = dict(independent, sources={"p.py": proposal["after"]})
+    bad = agent.record_code_checks(proposal["request_id"], parent=before, candidate=after)
+    agent.save(tmp_path / "reviewed")
+    with closing(WorldAdapter.load(tmp_path / "reviewed")) as restored:
+        held = ask(restored, observe([], [(1, 2)]))
+        assert not held["patch"] and held["pattern"] == "refuted"
+        assert held["refutations"][0]["comparison_id"] == bad["comparison_id"]
+        assert ask(restored, observe([], [(2,)]))["changed"] == [3]
+
+
+def test_saved_callback_lesson_keeps_its_argument_and_context_after_restart(agent, tmp_path):
+    old = "u=x=>{\n  send(x);\n};\nv=y=>{\n  return stop(y);\n};\n"
+    new = old.replace("x=>{\n", "x=>{\n  if(!x)return;\n").replace("y=>{\n", "y=>{\n  if(!y)return;\n")
+    first = agent.preview_working_edits("sample.mjs", new, parent=old, unit="arrow_function/*")
+    code = "v=n=>{\n  submit(n);\n};\ny=t=>{\n  go(t);\n};\n"
+    run = []
+
+    def check(path, text):
+        run.append(text)
+        return report(path, text, dict(guard="if(!t)" in text, keep="if(!n)" not in text))
+
+    agent.save(tmp_path / "demo")
+    with closing(WorldAdapter.load(tmp_path / "demo")) as w:
+        args = dict(path="js/other.mjs", working=code, lesson_id=first["lesson_ids"][0])
+        assert not w.preview_working_edits(**args)["patch"]
+        edit = w.preview_working_edits(**args, checker=check)
+        assert len(run) == 3 and edit["changed"] == [4]
+        assert edit["after"] == digest(code.replace("  go", "  if(!t)return;\n  go"))
+        assert not w.preview_working_edits(**args)["patch"]
+
+
+def test_no_target_or_second_source_can_slip_into_a_measured_request(agent):
+    calls = []
+    check = observe(calls, [])
+    for options in [dict(target_sites=["1:5"]), dict(within=True), dict(observations={}), dict(parent=TEXT)]:
+        with pytest.raises(ValueError):
+            ask(agent, check, **options)
+    with pytest.raises(ValueError):
+        code_practice.preview_files(agent, {"p.py": TEXT, "q.py": TEXT}, checker=check, instruction=WORDS)
+    assert not calls
+
+
+def test_refuse_missing_duplicate_or_excessive_checks(agent):
+    for failed in [[], ["x", "x"], [str(i) for i in range(129)]]:
+        def invalid(path, text):
+            return dict(report(path, text, {}), failed=failed)
+        with pytest.raises(ValueError):
+            ask(agent, invalid)
+
+
+@pytest.mark.skipif(not shutil.which("bwrap"), reason="local Python checks need bubblewrap")
+@pytest.mark.parametrize("by_words", [True, False])
+def test_cli_observes_disposable_versions_and_leaves_the_source_untouched(agent, tmp_path, by_words):
+    root = tmp_path / "source"
+    root.mkdir()
+    code = "def a():return 3\ndef b():return 3\ndef c():return 3\n"
+    (root / "bill.py").write_text(code)
+    tests = tmp_path / "test_values.py"
+    tests.write_text("import bill, unittest\nclass Values(unittest.TestCase):\n"
+                     "    def test_a(self): self.assertEqual(bill.a(), 6)\n"
+                     "    def test_b(self): self.assertEqual(bill.b(), 3)\n"
+                     "    def test_c(self): self.assertEqual(bill.c(), 6)\n")
+    if by_words:
+        command = ["--ask-edit", WORDS]
+    else:
+        old = "def x():return 3\ndef y():return 3\n"
+        demo = agent.preview_working_edits("example.py", old.replace("3", "6"), parent=old, unit="integer")
+        command = ["--recall-edits", str(demo["lesson_ids"][0])]
+    agent.save(tmp_path / "session")
+    result = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--load-session", tmp_path / "session",
+                             "--root", root, "--file", "bill.py", *command, "--test-edits", tests,
+                             "--save-session", tmp_path / "checked", "--json", "--explain"],
+                            capture_output=True, text=True, timeout=90)
+    assert result.returncode == 0, result.stderr
+    edit = json.loads(result.stdout)
+    assert edit["changed"] == [1, 3] and len(edit["checks"]["tested"]) == 6
+    assert edit["comparison"]["preserved"] == 1 and len(edit["comparison"]["fixed"]) == 2
+    assert (root / "bill.py").read_text() == code and list(root.iterdir()) == [root / "bill.py"]
+    with closing(WorldAdapter.load(tmp_path / "checked")) as restored:
+        check, = restored.s.nodes("BindingCheck")
+        assert check.value == edit["comparison"]["comparison_id"]
