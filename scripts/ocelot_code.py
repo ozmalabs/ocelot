@@ -372,9 +372,12 @@ def _explain_repair(nodes, edges, goal):
             facts = nodes[proof]["attrs"]
             print(f"    {facts['example']} line {facts['line']} calls {facts['owner']}.{facts['method']} "
                   f"with {facts['input']}. Use {facts['reader']} and recheck {facts['watch']}.", file=sys.stderr)
-        for proof in edges[owner, "extends_api"] + edges[owner, "renames_method"]:
+        for proof in edges[owner, "extends_api"] + edges[owner, "renames_method"] + edges[owner, "uses_callback_default"]:
             facts = nodes[proof]["attrs"]
-            if "old" in facts:
+            if "default" in facts:
+                print(f"    Use {facts['default']} when {facts['member']} is None in {facts['owner']}.",
+                      file=sys.stderr)
+            elif "old" in facts:
                 print(f"    Rename {facts['owner']}.{facts['old']} to {facts['member']}. "
                       f"{facts['receiver']} reported the missing method.", file=sys.stderr)
                 for node in edges[proof, "inherited_by"]:

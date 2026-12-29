@@ -9,6 +9,7 @@ use crate::{
 use tree_sitter::Node;
 
 mod exceptions;
+mod fallback;
 mod keyword;
 mod predicate;
 mod rename;
@@ -18,6 +19,7 @@ mod writer;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Effect {
+    Fallback,
     Predicate,
     Handle(bool),
     Field,
@@ -221,7 +223,7 @@ impl Proof {
                     })
                     .collect()
             }
-            Effect::Handle(_) | Effect::Keyword => {
+            Effect::Fallback | Effect::Handle(_) | Effect::Keyword => {
                 let (owner, member) = self
                     .owner
                     .rsplit_once('.')
@@ -251,6 +253,7 @@ impl Proof {
         };
         let target = one(self.targets(s).into_iter(), &self.owner)?;
         let site = match self.effect {
+            Effect::Fallback => fallback::forward(&mut plan, target)?,
             Effect::Predicate => predicate::forward(&mut plan, target)?,
             Effect::Field => result::forward(&mut plan, target)?,
             Effect::Handle(capture) => exceptions::policy(&mut plan, target, capture)?,
@@ -277,6 +280,9 @@ pub(super) fn diagnosed(
     paths: &[&str],
     reading: &super::Reading,
 ) -> Result<Option<Change>> {
+    if let Some(change) = fallback::diagnosed(ctx, paths, reading)? {
+        return Ok(Some(change));
+    }
     if let Some(proof) = predicate::diagnosed(ctx.ticket, reading) {
         return resolve(ctx, paths, proof).map(Some);
     }
@@ -363,6 +369,7 @@ fn resolve(ctx: &Context<'_>, paths: &[&str], goal: Proof) -> Result<Change> {
         let (plan, site) = bound.build(&s)?;
         result = Some(Change {
             operation: match goal.effect {
+                Effect::Fallback => "sibling_predicate_default",
                 Effect::Predicate => "status_from_guards",
                 Effect::Field => "return_field",
                 Effect::Handle(_) => "exception_policy",
@@ -391,6 +398,9 @@ pub(super) fn materialize(
     if rename::external(ctx, &change.path, proof, s)? != proof.inherited() {
         return Err("the imported class hierarchy changed before renaming".into());
     }
+    if proof.fallback() && fallback::request(ctx.ticket) != Some((&proof.owner, &proof.name)) {
+        return Err("callback request changed before materialization".into());
+    }
     if matches!(proof.effect, Effect::Predicate)
         && !predicate::requested(ctx.ticket, &proof.owner, &proof.name)
     {
@@ -416,6 +426,7 @@ pub(super) fn materialize(
         .filter(|&id| after.get(id) == proof.name)
         .count();
     let expected = match proof.effect {
+        Effect::Fallback => 4,
         Effect::Predicate => 1,
         Effect::Field => 3,
         Effect::Writer(_) => 4,

@@ -192,3 +192,76 @@ def test_two_mutations_must_agree(tmp_path):
     assert result["status"] == "needs_clarification"
     assert not coding.repair(ACTIVE, {"meter.py": STATUS})["patch"]
     assert not attempt(tmp_path, {"meter.py": STATUS}, "Do not " + ACTIVE, READY_TEST)["patch"]
+
+
+CALLBACK = """def accepted(items, check=bool):
+    return sum(map(check, items))
+
+
+def selected(check, items):
+    '''Yield matches on demand.'''
+    return (row for row in items if check(row))
+"""
+OPTIONAL = "Allow check=None in selected"
+PREDICATE_TESTS = """import unittest
+from toolbox import selected
+
+
+class Evaluate(unittest.TestCase):
+    def test_seen(self):
+        self.assertEqual(list(selected(lambda n: n == 0, [1, 0])), [0])
+
+    def test_missing(self):
+        self.assertEqual(list(selected(None, [None, 0, 1])), [1])
+"""
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_sibling_default_applied_only_to_missing_callback(tmp_path, capsys, newline):
+    source = CALLBACK.replace("\n", newline)
+    data = attempt(tmp_path, {"toolbox.py": source}, OPTIONAL, PREDICATE_TESTS)
+    change = edit(data, "toolbox.py")
+    assert change == source.replace("    return (row", f"    if check is None:{newline}"
+                                                     f"        check = bool{newline}    return (row")
+    explain(data["native_graph"])
+    text = capsys.readouterr().err
+    assert "Use bool when check is None in selected" in text
+    assert "sibling predicate default" in text
+    assert not coding.repair(OPTIONAL, {"toolbox.py": source})["patch"]
+
+
+@pytest.mark.parametrize("old,new", [
+    ("check=bool", "check=None"),
+    ("check=bool", "other=bool"),
+    ("def accepted", "bool = lambda item: item\ndef accepted"),
+    ("map(check, items)", "map(str, items)"),
+    ("map(check, items)", "sorted(items, key=check)"),
+    ("def accepted", "def also(check=int): return 1\n\ndef accepted"),
+    ("    return (row", "    print(check)\n    return (row"),
+    ("    return (row", "    bool = lambda: True\n    return (row"),
+    ("row for row in items if check(row)", "check(row) for row in items"),
+    ("row for row in items if check(row)", "check(row, 0) for row in items"),
+])
+def test_missing_predicate_needs_unambiguous_evidence(tmp_path, old, new):
+    changed = CALLBACK.replace(old, new)
+    result = attempt(tmp_path, {"toolbox.py": changed}, OPTIONAL, PREDICATE_TESTS)
+    assert not result["patch"], result.get("patch")
+    assert result["status"] == "needs_clarification"
+
+
+def test_different_failing_callback_cannot_justify_default(tmp_path):
+    source = CALLBACK.replace("    return (row", "    if check is None:\n"
+                              "        failure = None\n        failure()\n    return (row")
+    result = attempt(tmp_path, {"toolbox.py": source}, OPTIONAL, PREDICATE_TESTS)
+    assert not result["patch"]
+
+
+def test_bare_filter_supplies_truth_behavior_only_when_builtin(tmp_path):
+    source = CALLBACK.replace("check=bool", "check=None").replace("sum(map(", "sum(filter(")
+    result = attempt(tmp_path, {"toolbox.py": source}, OPTIONAL, PREDICATE_TESTS)
+    assert "if check is None:" in edit(result, "toolbox.py")
+    assert any(n["attrs"].get("role") == "builtin filter with absent predicate"
+               for n in result["native_graph"]["nodes"])
+    shadow = "def filter(f, items): return []\n\n" + source
+    result = attempt(tmp_path, {"toolbox.py": shadow}, OPTIONAL, PREDICATE_TESTS)
+    assert not result["patch"]

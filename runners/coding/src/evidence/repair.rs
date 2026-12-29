@@ -212,7 +212,10 @@ impl Evidence {
                         ("owner", proof.owner.as_str()),
                         ("member", proof.name.as_str()),
                     ];
-                    let (kind, link) = if let Some((old, receiver)) = proof.rename() {
+                    let (kind, link) = if proof.fallback() {
+                        attrs.push(("default", "bool"));
+                        ("CodeCallbackDefault", "uses_callback_default")
+                    } else if let Some((old, receiver)) = proof.rename() {
                         attrs.extend([("old", old), ("receiver", receiver)]);
                         ("CodeMethodRename", "renames_method")
                     } else {
