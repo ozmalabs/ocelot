@@ -412,3 +412,126 @@ def test_do_not_guess_precedence(tmp_path, detail):
 def test_indexed_pairs_need_both_errors_and_existing_mapping_write(tmp_path, tests, source):
     result = repair(tmp_path, tests, ticket=FILL + "\n" + ORDER.format("last"), files={**FILES, PATH: source})
     assert result["status"] == "needs_clarification" and result["trials"] == 0 and not result["patch"]
+
+
+TUPLE = """class _Parcel(tuple):
+    __stored = None
+
+    def __hash__(self):
+        result = self.__stored
+        if result is None:
+            self.__stored = result = tuple.__hash__(self)
+        return result
+
+
+"""
+SEPARATOR = "_breakpoint = (object(),)\n\n\n"
+MAKER = """def parcel(*items, **labels):
+    if labels:
+        return _Parcel(items + sum(sorted(labels.items()), _breakpoint))
+    else:
+        return _Parcel(items)
+"""
+PARCELS = TUPLE + SEPARATOR + MAKER
+PICKLES = """import unittest
+import pickle
+from rack.items import parcel
+
+
+class RoundTrips(unittest.TestCase):
+    def test_working(self):
+        self.assertEqual(hash(parcel(2, weight=6)), hash(parcel(2, weight=6)))
+
+    def test_cache(self):
+        for box in (parcel(5), parcel(4, weight=7)):
+            self.assertEqual(len(vars(box)), 0)
+            total = hash(box)
+            self.assertEqual(len(vars(box)), 1)
+            restored = pickle.loads(pickle.dumps(box))
+            self.assertEqual(len(vars(restored)), 0)
+            self.assertEqual(box, restored)
+            self.assertEqual(hash(restored), total)
+"""
+PICKLE_GOAL = "Support pickle round trips of tuple keys"
+
+
+def parcels(tmp_path, source=PARCELS, examples=PICKLES, ticket=PICKLE_GOAL):
+    return repair(tmp_path, examples, ticket=ticket, files={EXPORT: "", PATH: source})
+
+
+def test_tuple_state_and_keyword_separator_are_both_necessary(tmp_path):
+    result = parcels(tmp_path)
+    updated = proposal(result)
+    assert "pop('_Parcel__stored', None)" in updated
+    assert SEPARATOR not in updated and updated.endswith(MAKER)
+    assert [n["attrs"]["owner"] for n in result["native_graph"]["nodes"]
+            if n["type"] == "CodeProtocolContract"] == ["_Parcel"]
+    separate = tmp_path / "test_state.py"
+    separate.write_text(PICKLES + """
+    def test_other_state(self):
+        from rack.items import _Parcel
+        self.assertNotEqual(parcel(1, _Parcel, 'x', 2), parcel(1, x=2))
+        for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
+            key = parcel(1, x=2)
+            key.note = ['keep']
+            self.assertEqual(vars(pickle.loads(pickle.dumps(key, protocol))), {'note': ['keep']})
+            mapping = {key: 'hit'}
+            new = pickle.loads(pickle.dumps(key, protocol))
+            self.assertEqual(vars(new), {'note': ['keep']})
+            self.assertIsNot(new.note, key.note)
+            self.assertEqual(mapping[new], 'hit')
+            self.assertEqual(len(vars(key)), 2)
+""")
+    before, marker = updated.split("class _breakpoint_separator:")
+    variants = [
+        (updated, []),
+        (before + SEPARATOR + MAKER, ["test_cache", "test_other_state"]),
+        (TUPLE + "class _breakpoint_separator:" + marker, ["test_cache", "test_other_state"]),
+    ]
+    for variant, failures in variants:
+        with suite_checks({PATH: variant, EXPORT: ""}, [separate], python_root="src") as checks:
+            observed = checks.measure()
+            assert sorted(name.split(".")[-1] for name in observed["failed"]) == failures
+            assert len(observed["passed"]) == 3 - len(failures)
+
+
+def test_tuple_without_separator_uses_only_derived_cache(tmp_path):
+    source = (TUPLE.replace("__stored", "_memo") + "def parcel(*fields):\n    return _Parcel(fields)\n")
+    suite = PICKLES.replace(", weight=6", "").replace(", weight=7", "")
+    suite = suite.replace("from rack.items import parcel", "import rack.items")
+    suite = suite.replace("(self):", "(self, parcel=rack.items.parcel):")
+    updated = proposal(parcels(tmp_path, source.replace("\n", "\r\n"), suite, "Repair pickling"))
+    assert "state.pop('_memo', None)" in updated and "separator" not in updated
+    assert updated.count("\r\n") == updated.count("\n")
+
+
+@pytest.mark.parametrize("source", [
+    PARCELS.replace("(object(),)", "(None,)"),
+    PARCELS.replace("_breakpoint", "public_separator"),
+    PARCELS + "\nuses = _breakpoint\n",
+    PARCELS + "\n_breakpoint_separator = 1\n",
+    PARCELS.replace("class _Parcel(tuple)", "class _Parcel(tuple, object)"),
+    PARCELS.replace("    __stored", "    def __getstate__(self):\n        return vars(self)\n    __stored", 1),
+    PARCELS.replace("    __stored", "    def __setstate__(self, data):\n        vars(self).update(data)\n    __stored", 1),
+    PARCELS.replace("tuple.__hash__(self)", "tuple.__hash__(self) + 1"),
+    PARCELS + "\nvars = print\n",
+])
+def test_reject_ambiguous_or_unowned_state(tmp_path, source):
+    result = parcels(tmp_path, source)
+    assert result["status"] == "needs_clarification" and result["trials"] == 0
+
+
+@pytest.mark.parametrize("examples", [
+    PICKLES.replace("test_working", "unused"),
+    PICKLES.replace("weight=6", "weight=5", 1),
+    PICKLES.replace("len(vars(restored)), 0", "len(vars(restored)), 2"),
+    PICKLES.replace("pickle.dumps(box)", "pickle.dumps(parcel(2))"),
+    PICKLES.replace("box, restored", "box, box"),
+    PICKLES.replace("hash(restored)", "hash(box)"),
+    PICKLES.replace(", parcel(4, weight=7)", ""),
+    PICKLES.replace("import pickle", "import pickle as p\npickle = p"),
+    PICKLES.replace("from rack.items import parcel", "from rack.items import parcel as p\nparcel = p"),
+])
+def test_reject_unrelated_serialization_expectations(tmp_path, examples):
+    result = parcels(tmp_path, examples=examples)
+    assert result["status"] == "needs_clarification" and result["trials"] == 0

@@ -19,6 +19,7 @@ mod constructor;
 mod detached;
 mod examples;
 mod identity;
+mod roundtrip;
 use examples::Example;
 
 pub(super) struct Suite {
@@ -169,6 +170,7 @@ enum Goal {
     Identity(identity::Operator),
     Detached,
     Constructor(constructor::Order),
+    RoundTrip,
 }
 
 impl Goal {
@@ -184,6 +186,9 @@ impl Goal {
         if detached::requested(summary) {
             return Some(Self::Detached);
         }
+        if roundtrip::requested(summary) {
+            return Some(Self::RoundTrip);
+        }
         identity::requested(summary).map(Self::Identity)
     }
 
@@ -192,6 +197,7 @@ impl Goal {
             Self::Identity(op) => identity::derive(*op, ctx, suite, tests),
             Self::Detached => detached::derive(ctx, suite, tests),
             Self::Constructor(order) => constructor::derive(*order, ctx, suite, tests),
+            Self::RoundTrip => roundtrip::derive(ctx, suite, tests),
         }
     }
 
@@ -199,6 +205,7 @@ impl Goal {
         match self {
             Self::Identity(op) => op.diagnostic(reading, proof),
             Self::Constructor(_) => constructor::diagnostic(reading, proof),
+            Self::RoundTrip => roundtrip::diagnostic(reading),
             Self::Detached => {
                 let expected = format!("TypeError: '{}' object is not callable", proof.owner);
                 reading
@@ -213,6 +220,7 @@ impl Goal {
         match self {
             Self::Identity(_) => "show an empty path, a populated mapping and an existing number",
             Self::Detached => "compare a mutable child after copying and deep copying a mapping",
+            Self::RoundTrip => "show the cache before and after a pickle round trip and a working comparison for the same tuple builder",
             Self::Constructor(_) => {
                 "show a working mapping and rejected scalar and short inputs to the constructor"
             }

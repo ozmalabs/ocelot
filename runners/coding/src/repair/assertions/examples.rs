@@ -24,15 +24,17 @@ impl Example<'_> {
 }
 
 pub(super) fn module_import(s: &Source<'_>, name: &str) -> bool {
+    let root = name.split('.').next().unwrap_or(name);
     let Some(binding) =
-        one(nodes(s.root(), "identifier").filter(|&n| s.get(n) == name && python_declaration(n)))
+        one(nodes(s.root(), "identifier").filter(|&n| s.get(n) == root && python_declaration(n)))
     else {
         return false;
     };
-    binding
-        .parent()
-        .and_then(|n| n.parent())
-        .is_some_and(|n| n.parent() == Some(s.root()) && s.get(n) == format!("import {name}"))
+    nodes(s.root(), "wildcard_import").next().is_none()
+        && binding
+            .parent()
+            .and_then(|n| n.parent())
+            .is_some_and(|n| n.parent() == Some(s.root()) && s.get(n) == format!("import {name}"))
 }
 
 // An arbitrary method named assertEqual cannot establish a comparison.
@@ -150,7 +152,7 @@ impl Suite {
 
 // Resolve one explicit import followed by at most one direct re-export.
 // An alias, wildcard, conflicting binding or missing module rules it out.
-fn imported<'s>(s: &Source<'s>, class: &str) -> Option<&'s str> {
+pub(super) fn imported<'s>(s: &Source<'s>, class: &str) -> Option<&'s str> {
     let binding =
         one(nodes(s.root(), "identifier")
             .filter(|&id| s.get(id) == class && python_declaration(id)))?;
