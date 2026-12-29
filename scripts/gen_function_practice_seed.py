@@ -6,9 +6,9 @@ from pathlib import Path
 
 from scripts.gen_binding_transfer_seed import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
-    A, And, Append, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, MapList, MapSet,
+    A, And, Append, Argmin, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, MapList, MapSet,
     IndexedMap, Max, Min, Minus, Mod, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, T, Times,
-    ToJsonString, Union, V, Vec, ZipWith, productions,
+    Sum, ToJsonString, Union, V, Vec, ZipWith, productions,
 )
 
 SEED = "function_practice"
@@ -48,7 +48,7 @@ def seal(var):
     return Vec(body_identity(A(var, "read_root")), *(A(var, key) for key in (
         "name", "parameters", "examples", "status", "search", "used", "definition", "source",
         "dependencies", "read_root", "expanded", "verification", "validation", "reusable",
-        "site", "baseline", "file_status", "replacement")))
+        "site", "baseline", "file_status", "replacement", "question")))
 
 
 def bound(study, trial):
@@ -115,9 +115,7 @@ def verify_source(root):
     # same range before trusting the result of a binary integer operation.
     # An out-of-range product can otherwise wrap into an apparent match.
     node = {"type": "EvalSubgraph", "node": V("__part")}
-    limit = L(2**31 - 1)
-    invalid = Let("__value", node, Or(Not(present(V("__value"))),
-                                      Gt(V("__value"), limit), Gt(L(1 - 2**31), V("__value"))))
+    invalid = Not(valid_integer(node))
     env = record(**{f"__arg{i}": input_at(A("trial", "parameters"), i) for i in range(3)})
     valid = {"type": "Verify", "env": env, "expected": L(False),
              "term": Exists(V("__parts"), "__part", invalid)}
@@ -210,6 +208,85 @@ def evaluated_columns():
     values = MapList(A("trial", "examples"), "row", value)
     return MapList(columns(), "column", record(name=get(V("column"), "name"),
         helper=get(V("column"), "helper"), values=values))
+
+
+def probe_grid():
+    # Nothing in the grid is an observation. Build the Cartesian product
+    # from the signature, in a stable order independent of the target.
+    cell = {"type": "MkDict", "items": [V("parameter"), V("value")]}
+    extended = {"type": "DictMerge", "a": V("point"), "b": cell}
+    choices = MapList(Vec(*(L(i) for i in (0, -1, 1, -2, 2))), "value", extended)
+    step = {"type": "Fold", "source": V("grid"), "init": Vec(), "acc_name": "next",
+            "var_name": "point", "body": concat(V("next"), choices)}
+    return {"type": "Fold", "source": A("trial", "parameters"), "init": Vec(record()),
+            "acc_name": "grid", "var_name": "parameter", "body": step}
+
+
+def valid_integer(value):
+    return Let("__value", value, And(present(V("__value")),
+               Not(Gt(V("__value"), L(2**31 - 1))), Not(Gt(L(1 - 2**31), V("__value")))))
+
+
+def trial_probes():
+    # Evaluate the checked draft on fresh inputs. Never count a wrapped
+    # intermediate as an alternative answer to the question.
+    def argument(i):
+        return {"type": "DictGet", "dict": V("point"), "key": at(A("trial", "parameters"), i)}
+
+    bad = Exists(V("parts"), "part",
+                 Not(valid_integer({"type": "EvalSubgraph", "node": V("part")})))
+    outcome = bind(
+        *((f"__arg{i}", argument(i)) for i in range(3)),
+        IfThenElse(bad, L(None), Let("value", {"type": "EvalSubgraph", "node": A("trial", "read_root")},
+            IfThenElse(valid_integer(V("value")), record(inputs=V("point"), draft=V("value")), L(None)))))
+    fresh = FilterList(probe_grid(), "point", Not(In(V("point"), V("labelled"))))
+    return Let("parts", descendants(A("trial", "read_root")),
+               FilterList(MapList(fresh, "point", outcome), "item", present(V("item"))))
+
+
+def competing_behaviours():
+    # At most nine operand vectors and 405 binary combinations. Compare
+    # vectors directly to avoid giving equivalent expressions extra votes.
+    args = MapList(A("trial", "parameters"), "parameter",
+                   MapList(V("points"), "point",
+                           {"type": "DictGet", "dict": V("point"), "key": V("parameter")}))
+    negatives = MapList(V("args"), "values", MapList(V("values"), "x", Minus(L(0), V("x"))))
+    literals = MapList(Vec(L(-1), L(0), L(1)), "n", MapList(V("points"), "point", V("n")))
+    pairs = SetT(*(ZipWith(V("a"), V("b"), "x", "y", f(V("x"), V("y"))) for f in ARITHMETIC))
+    inner = {"type": "Fold", "source": V("leaves"), "var_name": "b",
+             "init": V("all"), "acc_name": "so_far", "body": Union(V("so_far"), pairs)}
+    expressions = {"type": "Fold", "source": V("leaves"), "var_name": "a",
+                   "init": MapSet(V("leaves"), "x", V("x")), "acc_name": "all", "body": inner}
+    correct = Eq(Slice(V("values"), L(0), Count(V("labels"))), V("labels"))
+    consistent = FilterList(expressions, "values", correct)
+    fresh = MapSet(consistent, "values", Slice(V("values"), Count(V("labels")), L(None)))
+    safe = FilterList(fresh, "values", Not(Exists(V("values"), "v", Not(valid_integer(V("v"))))))
+    return bind(
+        ("points", concat(V("labelled"), MapList(V("probes"), "probe", get(V("probe"), "inputs")))),
+        ("labels", MapList(A("trial", "examples"), "row", get(V("row"), "output"))),
+        ("args", args), ("leaves", concat(concat(V("args"), negatives), literals)),
+        Union(MapSet(safe, "v", V("v")), SetT(MapList(V("probes"), "probe", get(V("probe"), "draft")))))
+
+
+def informative_question():
+    # Minimise the sum of squared bucket sizes, or equivalently maximise
+    # the number of disagreeing pairs. Keep only the selected question.
+    votes = MapList(V("behaviours"), "values", at(V("values"), V("i")))
+    distinct_values = Sort(MapList(MapSet(V("votes"), "v", V("v")), "v", V("v")))
+    bucket = Count(FilterList(V("votes"), "v", Eq(V("v"), V("answer"))))
+    counts = MapList(distinct_values, "answer", Vec(V("answer"), bucket))
+    cost = Sum(V("counts"), "pair", Times(at(V("pair"), 1), at(V("pair"), 1)))
+    choice = bind(
+        ("votes", votes), ("counts", counts),
+        record(inputs=get(V("probe"), "inputs"), draft=get(V("probe"), "draft"),
+               answers=V("counts"), behaviours=Count(V("behaviours")),
+               probes=Count(V("probes")), agreeing_pairs=cost))
+    menu = IndexedMap(V("probes"), "probe", "i", choice)
+    return bind(
+        ("labelled", MapList(A("trial", "examples"), "row", get(V("row"), "inputs"))),
+        ("probes", trial_probes()), ("behaviours", competing_behaviours()),
+        IfThenElse(Gt(Count(V("behaviours")), L(1)),
+                   Argmin(menu, "choice", get(V("choice"), "agreeing_pairs")), L(None)))
 
 
 def projected(selected):
@@ -386,6 +463,7 @@ def file_status():
         (passed(A("trial", "baseline")), L("unchanged")),
         (Not(passed(A("trial", "validation"))), L("withheld")),
         (Not(Eq(A("trial", "expanded"), A("trial", "inline_term"))), L("render_mismatch")),
+        (present(A("trial", "question")), L("needs_clarification")),
         default=L("preview"))
 
 
@@ -426,7 +504,7 @@ def rules():
     ])
     definitions = MapList(A("trial", "dependencies"), "prior", A("prior", "definition"))
     body = {"type": "FromJsonString", "text": A("trial", "expanded")}
-    reusable = And(Eq(A("trial", "status"), L("confirmed")),
+    reusable = And(Eq(A("trial", "status"), L("confirmed")), Not(present(A("trial", "question"))),
                    Let("op", get(body, "type"), Or(*(Eq(V("op"), L(op)) for op in OPS))))
     adopt = Or(ready, In(A("trial", "input_status"), Vec(L("need_distinct_examples"),
                                                           L("contradictory_examples"))))
@@ -440,6 +518,7 @@ def rules():
         ("trial", "validation", IfThenElse(Eq(A("trial", "draft"), A("trial", "read_source")),
             verify_source(A("trial", "read_root")), L(None))),
         ("trial", "status", status()),
+        ("trial", "question", IfThenElse(passed(A("trial", "validation")), informative_question(), L(None))),
         ("trial", "reusable", reusable),
         ("trial", "source", IfThenElse(passed(A("trial", "validation")), A("trial", "draft"), L(""))),
         ("trial", "file_status", file_status()),
@@ -458,7 +537,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.6.0", "depends_on": [],
+    return {"id": SEED, "version": "1.7.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 

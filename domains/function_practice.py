@@ -101,7 +101,7 @@ def _send(world, study, rows, site):
     if attrs["phase"] != "complete":
         raise PracticeError("the graph did not finish checking the function")
     keys = ("name", "parameters", "status", "search", "offered", "called", "reusable",
-            "source", "verification", "validation", "read_error")
+            "source", "verification", "validation", "read_error", "question")
     result = {"lesson_ids": [study.value], "request_id": trial.value, **{k: attrs.get(k) for k in keys}}
     if site:
         result.update(site=attrs["site"], baseline=attrs["baseline"], file_status=attrs["file_status"],

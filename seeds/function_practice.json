@@ -1,6 +1,6 @@
 {
  "id": "function_practice",
- "version": "1.6.0",
+ "version": "1.7.0",
  "depends_on": [],
  "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
  "productions": [
@@ -757,6 +757,14 @@
                        "name": "previous"
                       },
                       "key": "replacement"
+                     },
+                     {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "previous"
+                      },
+                      "key": "question"
                      }
                     ]
                    }
@@ -1130,21 +1138,21 @@
                },
                "var_name": "__part",
                "predicate": {
-                "type": "Let",
-                "name": "__value",
-                "value": {
-                 "type": "EvalSubgraph",
-                 "node": {
-                  "type": "Var",
-                  "name": "__part"
-                 }
-                },
-                "body": {
-                 "type": "Or",
-                 "items": [
-                  {
-                   "type": "Not",
-                   "arg": {
+                "type": "Not",
+                "arg": {
+                 "type": "Let",
+                 "name": "__value",
+                 "value": {
+                  "type": "EvalSubgraph",
+                  "node": {
+                   "type": "Var",
+                   "name": "__part"
+                  }
+                 },
+                 "body": {
+                  "type": "And",
+                  "items": [
+                   {
                     "type": "Not",
                     "arg": {
                      "type": "Eq",
@@ -1157,31 +1165,37 @@
                       "value": null
                      }
                     }
-                   }
-                  },
-                  {
-                   "type": "Gt",
-                   "a": {
-                    "type": "Var",
-                    "name": "__value"
                    },
-                   "b": {
-                    "type": "Lit",
-                    "value": 2147483647
-                   }
-                  },
-                  {
-                   "type": "Gt",
-                   "a": {
-                    "type": "Lit",
-                    "value": -2147483647
+                   {
+                    "type": "Not",
+                    "arg": {
+                     "type": "Gt",
+                     "a": {
+                      "type": "Var",
+                      "name": "__value"
+                     },
+                     "b": {
+                      "type": "Lit",
+                      "value": 2147483647
+                     }
+                    }
                    },
-                   "b": {
-                    "type": "Var",
-                    "name": "__value"
+                   {
+                    "type": "Not",
+                    "arg": {
+                     "type": "Gt",
+                     "a": {
+                      "type": "Lit",
+                      "value": -2147483647
+                     },
+                     "b": {
+                      "type": "Var",
+                      "name": "__value"
+                     }
+                    }
                    }
-                  }
-                 ]
+                  ]
+                 }
                 }
                }
               }
@@ -1691,21 +1705,21 @@
                  },
                  "var_name": "__part",
                  "predicate": {
-                  "type": "Let",
-                  "name": "__value",
-                  "value": {
-                   "type": "EvalSubgraph",
-                   "node": {
-                    "type": "Var",
-                    "name": "__part"
-                   }
-                  },
-                  "body": {
-                   "type": "Or",
-                   "items": [
-                    {
-                     "type": "Not",
-                     "arg": {
+                  "type": "Not",
+                  "arg": {
+                   "type": "Let",
+                   "name": "__value",
+                   "value": {
+                    "type": "EvalSubgraph",
+                    "node": {
+                     "type": "Var",
+                     "name": "__part"
+                    }
+                   },
+                   "body": {
+                    "type": "And",
+                    "items": [
+                     {
                       "type": "Not",
                       "arg": {
                        "type": "Eq",
@@ -1718,31 +1732,37 @@
                         "value": null
                        }
                       }
-                     }
-                    },
-                    {
-                     "type": "Gt",
-                     "a": {
-                      "type": "Var",
-                      "name": "__value"
                      },
-                     "b": {
-                      "type": "Lit",
-                      "value": 2147483647
-                     }
-                    },
-                    {
-                     "type": "Gt",
-                     "a": {
-                      "type": "Lit",
-                      "value": -2147483647
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "Gt",
+                       "a": {
+                        "type": "Var",
+                        "name": "__value"
+                       },
+                       "b": {
+                        "type": "Lit",
+                        "value": 2147483647
+                       }
+                      }
                      },
-                     "b": {
-                      "type": "Var",
-                      "name": "__value"
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "Gt",
+                       "a": {
+                        "type": "Lit",
+                        "value": -2147483647
+                       },
+                       "b": {
+                        "type": "Var",
+                        "name": "__value"
+                       }
+                      }
                      }
-                    }
-                   ]
+                    ]
+                   }
                   }
                  }
                 }
@@ -2670,6 +2690,14 @@
                          "name": "prior"
                         },
                         "key": "replacement"
+                       },
+                       {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "prior"
+                        },
+                        "key": "question"
                        }
                       ]
                      }
@@ -3151,6 +3179,14 @@
                             "name": "dep"
                            },
                            "key": "replacement"
+                          },
+                          {
+                           "type": "Attr",
+                           "node": {
+                            "type": "Var",
+                            "name": "dep"
+                           },
+                           "key": "question"
                           }
                          ]
                         }
@@ -7600,21 +7636,21 @@
                 },
                 "var_name": "__part",
                 "predicate": {
-                 "type": "Let",
-                 "name": "__value",
-                 "value": {
-                  "type": "EvalSubgraph",
-                  "node": {
-                   "type": "Var",
-                   "name": "__part"
-                  }
-                 },
-                 "body": {
-                  "type": "Or",
-                  "items": [
-                   {
-                    "type": "Not",
-                    "arg": {
+                 "type": "Not",
+                 "arg": {
+                  "type": "Let",
+                  "name": "__value",
+                  "value": {
+                   "type": "EvalSubgraph",
+                   "node": {
+                    "type": "Var",
+                    "name": "__part"
+                   }
+                  },
+                  "body": {
+                   "type": "And",
+                   "items": [
+                    {
                      "type": "Not",
                      "arg": {
                       "type": "Eq",
@@ -7627,31 +7663,37 @@
                        "value": null
                       }
                      }
-                    }
-                   },
-                   {
-                    "type": "Gt",
-                    "a": {
-                     "type": "Var",
-                     "name": "__value"
                     },
-                    "b": {
-                     "type": "Lit",
-                     "value": 2147483647
-                    }
-                   },
-                   {
-                    "type": "Gt",
-                    "a": {
-                     "type": "Lit",
-                     "value": -2147483647
+                    {
+                     "type": "Not",
+                     "arg": {
+                      "type": "Gt",
+                      "a": {
+                       "type": "Var",
+                       "name": "__value"
+                      },
+                      "b": {
+                       "type": "Lit",
+                       "value": 2147483647
+                      }
+                     }
                     },
-                    "b": {
-                     "type": "Var",
-                     "name": "__value"
+                    {
+                     "type": "Not",
+                     "arg": {
+                      "type": "Gt",
+                      "a": {
+                       "type": "Lit",
+                       "value": -2147483647
+                      },
+                      "b": {
+                       "type": "Var",
+                       "name": "__value"
+                      }
+                     }
                     }
-                   }
-                  ]
+                   ]
+                  }
                  }
                 }
                }
@@ -8267,6 +8309,1286 @@
     [
      "set_attr",
      "trial",
+     "question",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "And",
+        "items": [
+         {
+          "type": "Not",
+          "arg": {
+           "type": "Eq",
+           "a": {
+            "type": "Attr",
+            "node": {
+             "type": "Var",
+             "name": "trial"
+            },
+            "key": "validation"
+           },
+           "b": {
+            "type": "Lit",
+            "value": null
+           }
+          }
+         },
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Count",
+           "source": {
+            "type": "DictGet",
+            "dict": {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "trial"
+             },
+             "key": "validation"
+            },
+            "key": {
+             "type": "Lit",
+             "value": "failed"
+            }
+           }
+          },
+          "b": {
+           "type": "Lit",
+           "value": 0
+          }
+         }
+        ]
+       },
+       "then": {
+        "type": "Let",
+        "name": "labelled",
+        "value": {
+         "type": "MapList",
+         "source": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "examples"
+         },
+         "var_name": "row",
+         "value": {
+          "type": "DictGet",
+          "dict": {
+           "type": "Var",
+           "name": "row"
+          },
+          "key": {
+           "type": "Lit",
+           "value": "inputs"
+          }
+         }
+        },
+        "body": {
+         "type": "Let",
+         "name": "probes",
+         "value": {
+          "type": "Let",
+          "name": "parts",
+          "value": {
+           "type": "ReachableFrom",
+           "node": {
+            "type": "Attr",
+            "node": {
+             "type": "Var",
+             "name": "trial"
+            },
+            "key": "read_root"
+           }
+          },
+          "body": {
+           "type": "FilterList",
+           "source": {
+            "type": "MapList",
+            "source": {
+             "type": "FilterList",
+             "source": {
+              "type": "Fold",
+              "source": {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "trial"
+               },
+               "key": "parameters"
+              },
+              "init": {
+               "type": "Vec",
+               "items": [
+                {
+                 "type": "MkDict",
+                 "items": []
+                }
+               ]
+              },
+              "acc_name": "grid",
+              "var_name": "parameter",
+              "body": {
+               "type": "Fold",
+               "source": {
+                "type": "Var",
+                "name": "grid"
+               },
+               "init": {
+                "type": "Vec",
+                "items": []
+               },
+               "acc_name": "next",
+               "var_name": "point",
+               "body": {
+                "type": "Fold",
+                "source": {
+                 "type": "MapList",
+                 "source": {
+                  "type": "Vec",
+                  "items": [
+                   {
+                    "type": "Lit",
+                    "value": 0
+                   },
+                   {
+                    "type": "Lit",
+                    "value": -1
+                   },
+                   {
+                    "type": "Lit",
+                    "value": 1
+                   },
+                   {
+                    "type": "Lit",
+                    "value": -2
+                   },
+                   {
+                    "type": "Lit",
+                    "value": 2
+                   }
+                  ]
+                 },
+                 "var_name": "value",
+                 "value": {
+                  "type": "DictMerge",
+                  "a": {
+                   "type": "Var",
+                   "name": "point"
+                  },
+                  "b": {
+                   "type": "MkDict",
+                   "items": [
+                    {
+                     "type": "Var",
+                     "name": "parameter"
+                    },
+                    {
+                     "type": "Var",
+                     "name": "value"
+                    }
+                   ]
+                  }
+                 }
+                },
+                "var_name": "cell",
+                "acc_name": "joined",
+                "init": {
+                 "type": "Var",
+                 "name": "next"
+                },
+                "body": {
+                 "type": "Append",
+                 "seq": {
+                  "type": "Var",
+                  "name": "joined"
+                 },
+                 "item": {
+                  "type": "Var",
+                  "name": "cell"
+                 }
+                }
+               }
+              }
+             },
+             "var_name": "point",
+             "predicate": {
+              "type": "Not",
+              "arg": {
+               "type": "In",
+               "member": {
+                "type": "Var",
+                "name": "point"
+               },
+               "container": {
+                "type": "Var",
+                "name": "labelled"
+               }
+              }
+             }
+            },
+            "var_name": "point",
+            "value": {
+             "type": "Let",
+             "name": "__arg0",
+             "value": {
+              "type": "DictGet",
+              "dict": {
+               "type": "Var",
+               "name": "point"
+              },
+              "key": {
+               "type": "IndexAt",
+               "seq": {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "trial"
+                },
+                "key": "parameters"
+               },
+               "index": {
+                "type": "Lit",
+                "value": 0
+               }
+              }
+             },
+             "body": {
+              "type": "Let",
+              "name": "__arg1",
+              "value": {
+               "type": "DictGet",
+               "dict": {
+                "type": "Var",
+                "name": "point"
+               },
+               "key": {
+                "type": "IndexAt",
+                "seq": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "trial"
+                 },
+                 "key": "parameters"
+                },
+                "index": {
+                 "type": "Lit",
+                 "value": 1
+                }
+               }
+              },
+              "body": {
+               "type": "Let",
+               "name": "__arg2",
+               "value": {
+                "type": "DictGet",
+                "dict": {
+                 "type": "Var",
+                 "name": "point"
+                },
+                "key": {
+                 "type": "IndexAt",
+                 "seq": {
+                  "type": "Attr",
+                  "node": {
+                   "type": "Var",
+                   "name": "trial"
+                  },
+                  "key": "parameters"
+                 },
+                 "index": {
+                  "type": "Lit",
+                  "value": 2
+                 }
+                }
+               },
+               "body": {
+                "type": "IfThenElse",
+                "cond": {
+                 "type": "Exists",
+                 "source": {
+                  "type": "Var",
+                  "name": "parts"
+                 },
+                 "var_name": "part",
+                 "predicate": {
+                  "type": "Not",
+                  "arg": {
+                   "type": "Let",
+                   "name": "__value",
+                   "value": {
+                    "type": "EvalSubgraph",
+                    "node": {
+                     "type": "Var",
+                     "name": "part"
+                    }
+                   },
+                   "body": {
+                    "type": "And",
+                    "items": [
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "Eq",
+                       "a": {
+                        "type": "Var",
+                        "name": "__value"
+                       },
+                       "b": {
+                        "type": "Lit",
+                        "value": null
+                       }
+                      }
+                     },
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "Gt",
+                       "a": {
+                        "type": "Var",
+                        "name": "__value"
+                       },
+                       "b": {
+                        "type": "Lit",
+                        "value": 2147483647
+                       }
+                      }
+                     },
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "Gt",
+                       "a": {
+                        "type": "Lit",
+                        "value": -2147483647
+                       },
+                       "b": {
+                        "type": "Var",
+                        "name": "__value"
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 }
+                },
+                "then": {
+                 "type": "Lit",
+                 "value": null
+                },
+                "other": {
+                 "type": "Let",
+                 "name": "value",
+                 "value": {
+                  "type": "EvalSubgraph",
+                  "node": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "trial"
+                   },
+                   "key": "read_root"
+                  }
+                 },
+                 "body": {
+                  "type": "IfThenElse",
+                  "cond": {
+                   "type": "Let",
+                   "name": "__value",
+                   "value": {
+                    "type": "Var",
+                    "name": "value"
+                   },
+                   "body": {
+                    "type": "And",
+                    "items": [
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "Eq",
+                       "a": {
+                        "type": "Var",
+                        "name": "__value"
+                       },
+                       "b": {
+                        "type": "Lit",
+                        "value": null
+                       }
+                      }
+                     },
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "Gt",
+                       "a": {
+                        "type": "Var",
+                        "name": "__value"
+                       },
+                       "b": {
+                        "type": "Lit",
+                        "value": 2147483647
+                       }
+                      }
+                     },
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "Gt",
+                       "a": {
+                        "type": "Lit",
+                        "value": -2147483647
+                       },
+                       "b": {
+                        "type": "Var",
+                        "name": "__value"
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  "then": {
+                   "type": "MkDict",
+                   "items": [
+                    {
+                     "type": "Lit",
+                     "value": "inputs"
+                    },
+                    {
+                     "type": "Var",
+                     "name": "point"
+                    },
+                    {
+                     "type": "Lit",
+                     "value": "draft"
+                    },
+                    {
+                     "type": "Var",
+                     "name": "value"
+                    }
+                   ]
+                  },
+                  "other": {
+                   "type": "Lit",
+                   "value": null
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           },
+           "var_name": "item",
+           "predicate": {
+            "type": "Not",
+            "arg": {
+             "type": "Eq",
+             "a": {
+              "type": "Var",
+              "name": "item"
+             },
+             "b": {
+              "type": "Lit",
+              "value": null
+             }
+            }
+           }
+          }
+         },
+         "body": {
+          "type": "Let",
+          "name": "behaviours",
+          "value": {
+           "type": "Let",
+           "name": "points",
+           "value": {
+            "type": "Fold",
+            "source": {
+             "type": "MapList",
+             "source": {
+              "type": "Var",
+              "name": "probes"
+             },
+             "var_name": "probe",
+             "value": {
+              "type": "DictGet",
+              "dict": {
+               "type": "Var",
+               "name": "probe"
+              },
+              "key": {
+               "type": "Lit",
+               "value": "inputs"
+              }
+             }
+            },
+            "var_name": "cell",
+            "acc_name": "joined",
+            "init": {
+             "type": "Var",
+             "name": "labelled"
+            },
+            "body": {
+             "type": "Append",
+             "seq": {
+              "type": "Var",
+              "name": "joined"
+             },
+             "item": {
+              "type": "Var",
+              "name": "cell"
+             }
+            }
+           },
+           "body": {
+            "type": "Let",
+            "name": "labels",
+            "value": {
+             "type": "MapList",
+             "source": {
+              "type": "Attr",
+              "node": {
+               "type": "Var",
+               "name": "trial"
+              },
+              "key": "examples"
+             },
+             "var_name": "row",
+             "value": {
+              "type": "DictGet",
+              "dict": {
+               "type": "Var",
+               "name": "row"
+              },
+              "key": {
+               "type": "Lit",
+               "value": "output"
+              }
+             }
+            },
+            "body": {
+             "type": "Let",
+             "name": "args",
+             "value": {
+              "type": "MapList",
+              "source": {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "trial"
+               },
+               "key": "parameters"
+              },
+              "var_name": "parameter",
+              "value": {
+               "type": "MapList",
+               "source": {
+                "type": "Var",
+                "name": "points"
+               },
+               "var_name": "point",
+               "value": {
+                "type": "DictGet",
+                "dict": {
+                 "type": "Var",
+                 "name": "point"
+                },
+                "key": {
+                 "type": "Var",
+                 "name": "parameter"
+                }
+               }
+              }
+             },
+             "body": {
+              "type": "Let",
+              "name": "leaves",
+              "value": {
+               "type": "Fold",
+               "source": {
+                "type": "MapList",
+                "source": {
+                 "type": "Vec",
+                 "items": [
+                  {
+                   "type": "Lit",
+                   "value": -1
+                  },
+                  {
+                   "type": "Lit",
+                   "value": 0
+                  },
+                  {
+                   "type": "Lit",
+                   "value": 1
+                  }
+                 ]
+                },
+                "var_name": "n",
+                "value": {
+                 "type": "MapList",
+                 "source": {
+                  "type": "Var",
+                  "name": "points"
+                 },
+                 "var_name": "point",
+                 "value": {
+                  "type": "Var",
+                  "name": "n"
+                 }
+                }
+               },
+               "var_name": "cell",
+               "acc_name": "joined",
+               "init": {
+                "type": "Fold",
+                "source": {
+                 "type": "MapList",
+                 "source": {
+                  "type": "Var",
+                  "name": "args"
+                 },
+                 "var_name": "values",
+                 "value": {
+                  "type": "MapList",
+                  "source": {
+                   "type": "Var",
+                   "name": "values"
+                  },
+                  "var_name": "x",
+                  "value": {
+                   "type": "Minus",
+                   "a": {
+                    "type": "Lit",
+                    "value": 0
+                   },
+                   "b": {
+                    "type": "Var",
+                    "name": "x"
+                   }
+                  }
+                 }
+                },
+                "var_name": "cell",
+                "acc_name": "joined",
+                "init": {
+                 "type": "Var",
+                 "name": "args"
+                },
+                "body": {
+                 "type": "Append",
+                 "seq": {
+                  "type": "Var",
+                  "name": "joined"
+                 },
+                 "item": {
+                  "type": "Var",
+                  "name": "cell"
+                 }
+                }
+               },
+               "body": {
+                "type": "Append",
+                "seq": {
+                 "type": "Var",
+                 "name": "joined"
+                },
+                "item": {
+                 "type": "Var",
+                 "name": "cell"
+                }
+               }
+              },
+              "body": {
+               "type": "Union",
+               "a": {
+                "type": "MapSet",
+                "source": {
+                 "type": "FilterList",
+                 "source": {
+                  "type": "MapSet",
+                  "source": {
+                   "type": "FilterList",
+                   "source": {
+                    "type": "Fold",
+                    "source": {
+                     "type": "Var",
+                     "name": "leaves"
+                    },
+                    "var_name": "a",
+                    "init": {
+                     "type": "MapSet",
+                     "source": {
+                      "type": "Var",
+                      "name": "leaves"
+                     },
+                     "var_name": "x",
+                     "value": {
+                      "type": "Var",
+                      "name": "x"
+                     }
+                    },
+                    "acc_name": "all",
+                    "body": {
+                     "type": "Fold",
+                     "source": {
+                      "type": "Var",
+                      "name": "leaves"
+                     },
+                     "var_name": "b",
+                     "init": {
+                      "type": "Var",
+                      "name": "all"
+                     },
+                     "acc_name": "so_far",
+                     "body": {
+                      "type": "Union",
+                      "a": {
+                       "type": "Var",
+                       "name": "so_far"
+                      },
+                      "b": {
+                       "type": "SetT",
+                       "items": [
+                        {
+                         "type": "ZipWith",
+                         "a": {
+                          "type": "Var",
+                          "name": "a"
+                         },
+                         "b": {
+                          "type": "Var",
+                          "name": "b"
+                         },
+                         "a_name": "x",
+                         "b_name": "y",
+                         "value": {
+                          "type": "Plus",
+                          "items": [
+                           {
+                            "type": "Var",
+                            "name": "x"
+                           },
+                           {
+                            "type": "Var",
+                            "name": "y"
+                           }
+                          ]
+                         }
+                        },
+                        {
+                         "type": "ZipWith",
+                         "a": {
+                          "type": "Var",
+                          "name": "a"
+                         },
+                         "b": {
+                          "type": "Var",
+                          "name": "b"
+                         },
+                         "a_name": "x",
+                         "b_name": "y",
+                         "value": {
+                          "type": "Minus",
+                          "a": {
+                           "type": "Var",
+                           "name": "x"
+                          },
+                          "b": {
+                           "type": "Var",
+                           "name": "y"
+                          }
+                         }
+                        },
+                        {
+                         "type": "ZipWith",
+                         "a": {
+                          "type": "Var",
+                          "name": "a"
+                         },
+                         "b": {
+                          "type": "Var",
+                          "name": "b"
+                         },
+                         "a_name": "x",
+                         "b_name": "y",
+                         "value": {
+                          "type": "Times",
+                          "items": [
+                           {
+                            "type": "Var",
+                            "name": "x"
+                           },
+                           {
+                            "type": "Var",
+                            "name": "y"
+                           }
+                          ]
+                         }
+                        },
+                        {
+                         "type": "ZipWith",
+                         "a": {
+                          "type": "Var",
+                          "name": "a"
+                         },
+                         "b": {
+                          "type": "Var",
+                          "name": "b"
+                         },
+                         "a_name": "x",
+                         "b_name": "y",
+                         "value": {
+                          "type": "Min",
+                          "items": [
+                           {
+                            "type": "Var",
+                            "name": "x"
+                           },
+                           {
+                            "type": "Var",
+                            "name": "y"
+                           }
+                          ]
+                         }
+                        },
+                        {
+                         "type": "ZipWith",
+                         "a": {
+                          "type": "Var",
+                          "name": "a"
+                         },
+                         "b": {
+                          "type": "Var",
+                          "name": "b"
+                         },
+                         "a_name": "x",
+                         "b_name": "y",
+                         "value": {
+                          "type": "Max",
+                          "items": [
+                           {
+                            "type": "Var",
+                            "name": "x"
+                           },
+                           {
+                            "type": "Var",
+                            "name": "y"
+                           }
+                          ]
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    }
+                   },
+                   "var_name": "values",
+                   "predicate": {
+                    "type": "Eq",
+                    "a": {
+                     "type": "Slice",
+                     "seq": {
+                      "type": "Var",
+                      "name": "values"
+                     },
+                     "start": {
+                      "type": "Lit",
+                      "value": 0
+                     },
+                     "stop": {
+                      "type": "Count",
+                      "source": {
+                       "type": "Var",
+                       "name": "labels"
+                      }
+                     }
+                    },
+                    "b": {
+                     "type": "Var",
+                     "name": "labels"
+                    }
+                   }
+                  },
+                  "var_name": "values",
+                  "value": {
+                   "type": "Slice",
+                   "seq": {
+                    "type": "Var",
+                    "name": "values"
+                   },
+                   "start": {
+                    "type": "Count",
+                    "source": {
+                     "type": "Var",
+                     "name": "labels"
+                    }
+                   },
+                   "stop": {
+                    "type": "Lit",
+                    "value": null
+                   }
+                  }
+                 },
+                 "var_name": "values",
+                 "predicate": {
+                  "type": "Not",
+                  "arg": {
+                   "type": "Exists",
+                   "source": {
+                    "type": "Var",
+                    "name": "values"
+                   },
+                   "var_name": "v",
+                   "predicate": {
+                    "type": "Not",
+                    "arg": {
+                     "type": "Let",
+                     "name": "__value",
+                     "value": {
+                      "type": "Var",
+                      "name": "v"
+                     },
+                     "body": {
+                      "type": "And",
+                      "items": [
+                       {
+                        "type": "Not",
+                        "arg": {
+                         "type": "Eq",
+                         "a": {
+                          "type": "Var",
+                          "name": "__value"
+                         },
+                         "b": {
+                          "type": "Lit",
+                          "value": null
+                         }
+                        }
+                       },
+                       {
+                        "type": "Not",
+                        "arg": {
+                         "type": "Gt",
+                         "a": {
+                          "type": "Var",
+                          "name": "__value"
+                         },
+                         "b": {
+                          "type": "Lit",
+                          "value": 2147483647
+                         }
+                        }
+                       },
+                       {
+                        "type": "Not",
+                        "arg": {
+                         "type": "Gt",
+                         "a": {
+                          "type": "Lit",
+                          "value": -2147483647
+                         },
+                         "b": {
+                          "type": "Var",
+                          "name": "__value"
+                         }
+                        }
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  }
+                 }
+                },
+                "var_name": "v",
+                "value": {
+                 "type": "Var",
+                 "name": "v"
+                }
+               },
+               "b": {
+                "type": "SetT",
+                "items": [
+                 {
+                  "type": "MapList",
+                  "source": {
+                   "type": "Var",
+                   "name": "probes"
+                  },
+                  "var_name": "probe",
+                  "value": {
+                   "type": "DictGet",
+                   "dict": {
+                    "type": "Var",
+                    "name": "probe"
+                   },
+                   "key": {
+                    "type": "Lit",
+                    "value": "draft"
+                   }
+                  }
+                 }
+                ]
+               }
+              }
+             }
+            }
+           }
+          },
+          "body": {
+           "type": "IfThenElse",
+           "cond": {
+            "type": "Gt",
+            "a": {
+             "type": "Count",
+             "source": {
+              "type": "Var",
+              "name": "behaviours"
+             }
+            },
+            "b": {
+             "type": "Lit",
+             "value": 1
+            }
+           },
+           "then": {
+            "type": "Argmin",
+            "source": {
+             "type": "IndexedMap",
+             "source": {
+              "type": "Var",
+              "name": "probes"
+             },
+             "item_name": "probe",
+             "index_name": "i",
+             "value": {
+              "type": "Let",
+              "name": "votes",
+              "value": {
+               "type": "MapList",
+               "source": {
+                "type": "Var",
+                "name": "behaviours"
+               },
+               "var_name": "values",
+               "value": {
+                "type": "IndexAt",
+                "seq": {
+                 "type": "Var",
+                 "name": "values"
+                },
+                "index": {
+                 "type": "Var",
+                 "name": "i"
+                }
+               }
+              },
+              "body": {
+               "type": "Let",
+               "name": "counts",
+               "value": {
+                "type": "MapList",
+                "source": {
+                 "type": "Sort",
+                 "seq": {
+                  "type": "MapList",
+                  "source": {
+                   "type": "MapSet",
+                   "source": {
+                    "type": "Var",
+                    "name": "votes"
+                   },
+                   "var_name": "v",
+                   "value": {
+                    "type": "Var",
+                    "name": "v"
+                   }
+                  },
+                  "var_name": "v",
+                  "value": {
+                   "type": "Var",
+                   "name": "v"
+                  }
+                 }
+                },
+                "var_name": "answer",
+                "value": {
+                 "type": "Vec",
+                 "items": [
+                  {
+                   "type": "Var",
+                   "name": "answer"
+                  },
+                  {
+                   "type": "Count",
+                   "source": {
+                    "type": "FilterList",
+                    "source": {
+                     "type": "Var",
+                     "name": "votes"
+                    },
+                    "var_name": "v",
+                    "predicate": {
+                     "type": "Eq",
+                     "a": {
+                      "type": "Var",
+                      "name": "v"
+                     },
+                     "b": {
+                      "type": "Var",
+                      "name": "answer"
+                     }
+                    }
+                   }
+                  }
+                 ]
+                }
+               },
+               "body": {
+                "type": "MkDict",
+                "items": [
+                 {
+                  "type": "Lit",
+                  "value": "inputs"
+                 },
+                 {
+                  "type": "DictGet",
+                  "dict": {
+                   "type": "Var",
+                   "name": "probe"
+                  },
+                  "key": {
+                   "type": "Lit",
+                   "value": "inputs"
+                  }
+                 },
+                 {
+                  "type": "Lit",
+                  "value": "draft"
+                 },
+                 {
+                  "type": "DictGet",
+                  "dict": {
+                   "type": "Var",
+                   "name": "probe"
+                  },
+                  "key": {
+                   "type": "Lit",
+                   "value": "draft"
+                  }
+                 },
+                 {
+                  "type": "Lit",
+                  "value": "answers"
+                 },
+                 {
+                  "type": "Var",
+                  "name": "counts"
+                 },
+                 {
+                  "type": "Lit",
+                  "value": "behaviours"
+                 },
+                 {
+                  "type": "Count",
+                  "source": {
+                   "type": "Var",
+                   "name": "behaviours"
+                  }
+                 },
+                 {
+                  "type": "Lit",
+                  "value": "probes"
+                 },
+                 {
+                  "type": "Count",
+                  "source": {
+                   "type": "Var",
+                   "name": "probes"
+                  }
+                 },
+                 {
+                  "type": "Lit",
+                  "value": "agreeing_pairs"
+                 },
+                 {
+                  "type": "Sum",
+                  "source": {
+                   "type": "Var",
+                   "name": "counts"
+                  },
+                  "var_name": "pair",
+                  "value": {
+                   "type": "Times",
+                   "items": [
+                    {
+                     "type": "IndexAt",
+                     "seq": {
+                      "type": "Var",
+                      "name": "pair"
+                     },
+                     "index": {
+                      "type": "Lit",
+                      "value": 1
+                     }
+                    },
+                    {
+                     "type": "IndexAt",
+                     "seq": {
+                      "type": "Var",
+                      "name": "pair"
+                     },
+                     "index": {
+                      "type": "Lit",
+                      "value": 1
+                     }
+                    }
+                   ]
+                  }
+                 }
+                ]
+               }
+              }
+             }
+            },
+            "var_name": "choice",
+            "value": {
+             "type": "DictGet",
+             "dict": {
+              "type": "Var",
+              "name": "choice"
+             },
+             "key": {
+              "type": "Lit",
+              "value": "agreeing_pairs"
+             }
+            }
+           },
+           "other": {
+            "type": "Lit",
+            "value": null
+           }
+          }
+         }
+        }
+       },
+       "other": {
+        "type": "Lit",
+        "value": null
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
      "reusable",
      {
       "__term__": {
@@ -8285,6 +9607,27 @@
          "b": {
           "type": "Lit",
           "value": "confirmed"
+         }
+        },
+        {
+         "type": "Not",
+         "arg": {
+          "type": "Not",
+          "arg": {
+           "type": "Eq",
+           "a": {
+            "type": "Attr",
+            "node": {
+             "type": "Var",
+             "name": "trial"
+            },
+            "key": "question"
+           },
+           "b": {
+            "type": "Lit",
+            "value": null
+           }
+          }
          }
         },
         {
@@ -8697,8 +10040,33 @@
               "value": "render_mismatch"
              },
              "other": {
-              "type": "Lit",
-              "value": "preview"
+              "type": "IfThenElse",
+              "cond": {
+               "type": "Not",
+               "arg": {
+                "type": "Eq",
+                "a": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "trial"
+                 },
+                 "key": "question"
+                },
+                "b": {
+                 "type": "Lit",
+                 "value": null
+                }
+               }
+              },
+              "then": {
+               "type": "Lit",
+               "value": "needs_clarification"
+              },
+              "other": {
+               "type": "Lit",
+               "value": "preview"
+              }
              }
             }
            }
@@ -9014,6 +10382,14 @@
           "name": "trial"
          },
          "key": "replacement"
+        },
+        {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "trial"
+         },
+         "key": "question"
         }
        ]
       }
