@@ -51,43 +51,8 @@ suite=(
     tests/test_prog_ir_migrated.py
     tests/test_synth_enumerate_migrated.py
     tests/test_engine_provenance_migrated.py
-    tests/test_repository_coding_reports.py
-    tests/test_repository_coding.py
-    tests/test_repository_repair.py
-    tests/test_repository_examples.py
-    tests/test_repository_transfer.py
-    tests/test_repository_updates.py
-    tests/test_repository_repair_transfer.py
-    tests/test_repository_repair_study.py
-    tests/test_repository_repair_records.py
-    tests/test_repository_verification.py
-    tests/test_repository_suite.py
-    tests/test_repository_pytest.py
-    tests/test_repository_records.py
-    tests/test_repository_methods.py
-    tests/test_repository_history.py
-    tests/test_repository_behaviour.py
-    tests/test_repository_diagnosis.py
-    tests/test_repository_api.py
-    tests/test_repository_keywords.py
-    tests/test_repository_flow.py
-    tests/test_repository_iteration.py
-    tests/test_repository_relations.py
-    tests/test_repository_regions.py
-    tests/test_repository_guard_controls.py
-    tests/test_repository_file_limit.py
-    tests/test_repository_routes.py
-    tests/test_repository_route_repair.py
-    tests/test_repository_conditions.py
-    tests/test_repository_boundaries.py
-    tests/test_repository_bounded.py
-    tests/test_repository_worked.py
-    tests/test_repository_summary.py
-    tests/test_repository_extremum.py
-    tests/test_repository_decision.py
-    tests/test_repository_batch.py
-    tests/test_repository_schedule.py
-    tests/test_repository_rollback.py
+    # Include new repository repair suites as they are added.
+    tests/test_repository_*.py
     tests/test_ozagia_adapter_migrated.py
     tests/test_ir_edit_migrated.py
 )
