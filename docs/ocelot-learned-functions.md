@@ -123,3 +123,23 @@ lessons qualified. Giving exactly the right lesson is strong supervision.
 3. Repeat the inspected tasks under the same total limit. Check new
    compositions, library order and simple controls separately. A
    template supplied by the evaluator cannot enter the library.
+
+## A second comparison
+
+Graph at `a096b03e`. Freeze the [next tasks](../evaluation/repository_coding/function_composition.py)
+before scoring. Teach four different unary functions and two asymmetric
+binary functions. Each gets twelve labelled inputs, then four more.
+Keep lessons that fail to qualify in the cost. Repeat in reverse order.
+Use the same graph with no lessons as the control.
+
+Each task starts from its own restored copy. Give the agent twelve
+input and output pairs and a signature. Check every emitted function
+on all remaining inputs in the Cartesian product of [−8, 8] for its
+arity. Count wrong implementations separately from refusals. Compare
+12 variations of individual unary functions, six tasks involving a
+binary function, six combinations of two lessons and six ordinary
+controls. A correct result can have a simpler implementation than its
+reference. Report the number that actually use two distinct helpers.
+This is a constructed exercise in composition. The change in teaching
+order tests interference. It gives no evidence about understanding a
+ticket or finding the relevant lines in a repository.

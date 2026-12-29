@@ -47,6 +47,15 @@ def rows(params, fn, cases):
     return [dict(inputs=dict(zip(params, args, strict=True)), output=fn(*args)) for args in cases]
 
 
+def cost(answer, observations):
+    search = answer["search"]
+    columns = search["projected"]
+    require(search["probe"] + search["reserve"] == search["tested"], "unaccounted search")
+    require(search["tested"] + columns <= 8000, "candidate allowance exceeded")
+    return dict(tested=search["tested"], projected=columns, column_cells=columns * observations,
+                verified=(answer["verification"] or {}).get("count", 0))
+
+
 def prepare(path, skills):
     costs = {}
     with closing(WorldAdapter(seeds=())) as agent:
@@ -55,7 +64,8 @@ def prepare(path, skills):
             trial = agent.learn_function(name, ["x"], rows(["x"], ref, GIVEN[1]))
             checked = agent.challenge_function(trial["lesson_ids"][0], rows(["x"], ref, CHECK[1]))
             costs[name] = dict(ready=checked["reusable"], status=checked["status"],
-                               tests=sum(r["search"]["tested"] for r in (trial, checked)))
+                               trial=cost(trial, len(GIVEN[1])),
+                               checked=cost(checked, len(GIVEN[1]) + len(CHECK[1])))
         agent.save(path)
     return dict(functions=costs, bytes=path.stat().st_size)
 
@@ -81,8 +91,8 @@ def evaluate(path, arity, fn):
             unseen = set(product(range(-10, 11), repeat=arity)) - set(GIVEN[arity])
             errors = [args for args in sorted(unseen) if ns["total"](*args) != fn(*args)]
             outcome = "wrong" if errors else "passed"
-        return dict(outcome=outcome, tested=answer["search"]["tested"], called=answer["called"],
-                    source=digest(answer["source"]))
+        return dict(outcome=outcome, called=answer["called"], source=digest(answer["source"]),
+                    **cost(answer, len(GIVEN[arity])))
 
 
 def run():
@@ -103,7 +113,8 @@ def run():
                 outcome = evaluate(directory / trained, arity, fn)
                 stats = scores.setdefault(label, Counter())
                 stats[outcome["outcome"]] += 1
-                stats["tested"] += outcome["tested"]
+                for field in ("tested", "projected", "column_cells"):
+                    stats[field] += outcome[field]
                 stats["called"] += bool(outcome["called"])
                 outcomes[label] = outcome
             for label, outcome in outcomes.items():
@@ -113,7 +124,7 @@ def run():
                 scores[label]["losses"] += base and not passed
             tasks_run[key] = outcomes
     return {"preparation": preparation, "counts": counts, "outcomes_sha256": digest(tasks_run),
-            "results": {k: {label: [row["outcome"], row["tested"], row["called"]]
+            "results": {k: {label: [row["outcome"], row["tested"], row["called"], row["projected"]]
                             for label, row in outcomes.items()} for k, outcomes in tasks_run.items()}}
 
 
