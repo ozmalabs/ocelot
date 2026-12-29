@@ -3153,26 +3153,85 @@ def evaluate_unit():
                   ("distances", comparable_ranges()),
                   ("nearest", MinOver(V("distances"), "d", V("d"), L(-1))),
                   IfThenElse(Gt(Count(V("distances")), L(0)), rating, L(None)))
+    position = Count(FilterList(V("prior"), "span", Gt(V("start"), at(V("span"), 0))))
+    requested = record(unit=V("name"), index=position, width=V("width"), size=Count(V("prior")),
+                       occurrences=Vec(V("prior"), V("current")))
+    described = Not(Eq(A("view", "instruction"), L(None)))
     test = bind(("pair", first), ("start", at(old, 0)), ("end", at(old, 1)),
                 ("width", Minus(V("end"), V("start"))),
-                IfThenElse(corresponding_ranges(), result, L(None)))
+                IfThenElse(corresponding_ranges(), IfThenElse(described, requested, result), L(None)))
     decide = Let("pairs", containing_span(), IfThenElse(Eq(Count(V("pairs")), L(1)), test, L(None)))
-    allowed = And(Gt(Count(V("prior")), L(1)), Lte(Count(V("prior")), L(8193)),
+    allowed = And(Or(described, Gt(Count(V("prior")), L(1))), Lte(Count(V("prior")), L(8193)),
                   Eq(Count(V("prior")), Count(V("current"))))
     return bind(("name", at(V("entry"), 0)), ("prior", at(V("entry"), 1)),
                 ("current", {"type": "DictGet", "dict": A("view", "revised"), "key": V("name")}),
                 IfThenElse(allowed, decide, L(None)))
 
 
+def best(source, key, rank=Argmin):
+    value = get(V("item"), key)
+    winner = rank(source, "item", value)
+    return Let("winner", winner, FilterList(source, "item", Eq(value, get(V("winner"), key))))
+
+
+def projection_rating():
+    # The view determines which individual values the learner can see.
+    # A cue must identify something already present. At least one other
+    # word must account for a new field in the change itself.
+    view = V("observation")
+    root = at(get(A("view", "selection"), "options"), get(view, "index"))
+    subject = get(view, "subject")
+    same = And(Not(Eq(subject, L(None))), Eq(subject, get(view, "result_subject")))
+    owner = IfThenElse(same, at(subject, 1), L(None))
+    inputs = FilterList(V("words"), "word", Or(Eq(V("word"), V("owner")), In(V("word"), V("prior"))))
+    added = FilterList(V("words"), "word", And(In(V("word"), V("new")), Not(In(V("word"), V("prior")))))
+    support = And(Gt(Count(V("inputs")), L(0)), Gt(Count(V("added")), L(0)))
+    before, after = get(view, "before"), get(view, "after")
+    rating = record(unit=get(view, "unit"), width=get(V("range"), "width"), size=get(V("range"), "size"),
+                    seen=Count(Union(containers(V("inputs")), containers(V("added")))),
+                    fields=Plus(Count(before), Count(after)), terminals=get(view, "terminals"),
+                    depth=get(view, "depth"), field=get(view, "field"),
+                    evidence=Vec(get(V("range"), "occurrences"), before, after, get(view, "groups")))
+    valid = And(Not(Eq(V("range"), L(None))), Lte(Count(before), L(128)), Lte(Count(after), L(128)))
+    assess = bind(("prior", containers(values(before))), ("owner", owner),
+                  ("new", containers(values(get(residual(before, after), "new")))),
+                  ("inputs", inputs), ("added", added), IfThenElse(support, rating, L(None)))
+    return Let("range", root, IfThenElse(valid, assess, L(None)))
+
+
+def projection_rule():
+    # First expose the most words, then prefer a narrow observation
+    # with whole subtrees, fewer fields and fewer levels to open.
+    ratings = MapList(A("view", "observations"), "observation", projection_rating())
+    names = Sort(MapList(V("finalists"), "item", get(V("item"), "unit")))
+    distinct = MapSet(V("finalists"), "item", get(V("item"), "evidence"))
+    selected = record(status=L("selected"), unit=at(V("names"), 0), alternatives=V("names"),
+                      words=get(V("top"), "seen"), width=get(V("top"), "width"), size=get(V("top"), "size"))
+    ranking = bind(
+        ("visible", best(V("rated"), "seen", Argmax)), ("small", best(V("visible"), "width")),
+        ("opaque", best(V("small"), "terminals")), ("compact", best(V("opaque"), "fields")),
+        ("direct", best(V("compact"), "depth")), ("finalists", best(V("direct"), "field")),
+        ("names", names), ("top", at(V("finalists"), 0)),
+        IfThenElse(Eq(Count(distinct), L(1)), selected,
+                   record(status=L("ambiguous_unit"), alternatives=V("names"))))
+    choose_view = bind(
+        ("words", values(A("view", "instruction"))),
+        ("rated", FilterList(ratings, "item", Not(Eq(V("item"), L(None))))),
+        IfThenElse(Gt(Count(V("rated")), L(0)), ranking, record(status=L("need_unit"), alternatives=Vec())))
+    return {
+        "name": "binding_choose_projection", "match": [["agent", "compares_ranges", "view"]],
+        "where": And(Eq(A("view", "owner"), V("agent")),
+                     Eq(get(A("view", "selection"), "status"), L("inspect")),
+                     Not(Eq(A("view", "observations"), L(None)))),
+        "effects": [["set_attr", "view", "selection", T(choose_view)],
+                    ["set_attr", "view", "observations", T(L(None))]],
+    }
+
+
 def unit_ranking():
     # Prefer an exact or one-field analogue. Among those, keep as
     # much shared context as possible, then more comparable occurrences
     # and fewer unrelated ones. Never break a tie by map traversal.
-    def best(source, key, rank=Argmin):
-        value = get(V("item"), key)
-        winner = rank(source, "item", value)
-        return Let("winner", winner, FilterList(source, "item", Eq(value, get(V("winner"), key))))
-
     key = get(V("entry"), "unit")
 
     def boundaries(side):
@@ -3203,7 +3262,9 @@ def unit_rule():
         ("suffix", prefix_size(reverse(V("before")), reverse(V("after")))),
         ("candidates", candidates),
         IfThenElse(Eq(Count(V("candidates")), L(0)),
-                   record(status=L("need_unit"), alternatives=Vec()), unit_ranking()))
+                   record(status=L("need_unit"), alternatives=Vec()),
+                   IfThenElse(Eq(A("view", "instruction"), L(None)), unit_ranking(),
+                              record(status=L("inspect"), options=V("candidates")))))
     return {
         "name": "binding_choose_unit", "match": [["agent", "compares_ranges", "view"]],
         "where": And(Eq(A("view", "owner"), V("agent")), Eq(A("view", "selection"), L(None))),
@@ -3220,6 +3281,7 @@ def rules():
     yield prerequisite_rule()
     yield check_prerequisites_rule()
     yield unit_rule()
+    yield projection_rule()
     yield frame_rule()
     yield from answer_rules()
     training = IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)
@@ -3391,7 +3453,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.51.0", "depends_on": [],
+        "id": SEED, "version": "1.52.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

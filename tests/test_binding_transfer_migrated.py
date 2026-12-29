@@ -48,7 +48,9 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed == build_seed()
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
-        "binding_check_prerequisites", "binding_prerequisites", "binding_interpret", "binding_choose_unit", "binding_isolate", "binding_induce", "binding_replay", "binding_predict", "binding_report",
+        "binding_check_prerequisites", "binding_prerequisites", "binding_interpret",
+        "binding_choose_unit", "binding_choose_projection", "binding_isolate",
+        "binding_induce", "binding_replay", "binding_predict", "binding_report",
         "binding_agree", "binding_archive",
         "binding_find_links", "binding_consider_link", "binding_read_change", "binding_require_keys",
         "binding_teach_answer", "binding_preserve_answer", "binding_refuse_answer"}
@@ -2671,3 +2673,36 @@ def test_an_isolated_marker_can_move_inside_the_unchanged_list(world, tmp_path):
                                 instruction="mark plate as cereal", groups=variants)
         assert restored.s.node(request)["attrs"]["predictions"] == [
             dict(index=0, output=row(*head, "label", "cereal", "end"))]
+
+
+@pytest.mark.parametrize("disagreement", [False, True])
+def test_words_select_an_observation_without_needing_a_peer(world, tmp_path, disagreement):
+    before, after = row("box", "shirt", "other"), row("box", "coat", "other")
+    old = {"tray": [(0, 2)], "ledger": [(0, 3)]}
+    new = {"tray": [(0, 2)], "ledger": [(0, 3)]}
+    view = learn.compare_ranges(world, before, after, original=old, revised=new,
+                                instruction="miv shirt dar coat")
+    options = world.s.node(view)["attrs"]["selection"]["options"]
+    samples = []
+    for index, option in enumerate(options):
+        width = option["width"]
+        samples.append(dict(unit=option["unit"], index=index, before=before[:width], after=after[:width],
+                            terminals=0, field=0, depth=1))
+        if option["unit"] == "tray":
+            other = {**samples[-1], "unit": "items"}
+            if disagreement:
+                other.update(before=[("crate", "box"), *before[1:2]], after=[("crate", "box"), *after[1:2]])
+            samples.extend([other, {**other, "unit": "opaque", "depth": 0,
+                                    "before": row("box shirt"), "after": row("box coat")}])
+    world.s.set_attr(view, "observations", list(reversed(samples)))
+    world.save(tmp_path / "choices")
+    with closing(WorldAdapter.load(tmp_path / "choices")) as other:
+        other.s.tick(max_steps=10)
+        attrs = other.s.node(view)["attrs"]
+        assert all(attrs[k] is None for k in ("before", "after", "observations", "original", "revised"))
+        result = attrs["selection"]
+        assert result["alternatives"] == ["items", "tray"]
+        if disagreement:
+            assert result["status"] == "ambiguous_unit" and "unit" not in result
+        else:
+            assert result["unit"] == "items" and result["words"] == 2 and result["size"] == 1

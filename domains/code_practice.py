@@ -183,7 +183,7 @@ def _selected(root, kind, field=""):
             todo.extend((child, child in matches) for child in reversed(node.named_children))
 
 
-def _views(source, language, stage):
+def _views(source, language, stage, catalog=None):
     """Index the same outermost grammar nodes as units(), by token offset."""
     raw, root = _tree(source, language, stage)
     tokens = {(start, end): kind for start, end, kind in _spans(root)}
@@ -203,6 +203,8 @@ def _views(source, language, stage):
         for key in keys - ancestors:
             if node.end_byte > node.start_byte and re.fullmatch(r"\w+(?:\.\w+)?", key, re.ASCII):
                 ranges.setdefault(key + "/*", []).append(bounds)
+                if catalog is not None:
+                    catalog.setdefault(key + "/*", []).append(node)
                 points.update(bounds)
         parents = ancestors | keys
         for index in reversed(range(node.named_child_count)):
@@ -264,6 +266,23 @@ def _terminals(raw, node, indent):
     return fields, tuple(groups)
 
 
+def _reading(raw, node, chain, *, typed_children):
+    """Expose the same fields for a proposed view and an explicit one."""
+    if chain is None:
+        leading = raw[node.start_byte - node.start_point.column:node.start_byte]
+        indent = leading[:len(leading) - len(leading.lstrip(b" \t"))].decode()
+        fields, groups = _terminals(raw, node, indent)
+        return fields, groups, indent
+    fields, parts = [], []
+    for role, text, name in _children(raw, node, chain):
+        # A role such as the callee can hold either a single
+        # name or a complete expression. Report both facts.
+        if typed_children and name:
+            parts.append((len(fields), len(fields) + 1, name))
+        fields.append((role, text))
+    return fields, tuple(parts), ""
+
+
 def units(source, language, unit, stage="source", *, typed_children=False):
     """Split at named grammar nodes. Every byte outside those nodes stays literal."""
     if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
@@ -279,22 +298,7 @@ def units(source, language, unit, stage="source", *, typed_children=False):
     symbols = _local_symbols(source, language)
     rows, last = [], 0
     for node in _selected(root, kind, field):
-        indent, groups = "", ()
-        if terminals:
-            start = node.start_byte - node.start_point.column
-            leading = raw[start:node.start_byte]
-            indent = leading[:len(leading) - len(leading.lstrip(b" \t"))].decode()
-            fields, groups = _terminals(raw, node, indent)
-        else:
-            fields = []
-            parts = []
-            for role, text, name in _children(raw, node, chain):
-                # A role such as the callee can hold either a single
-                # name or a complete expression. Report both facts.
-                if typed_children and name:
-                    parts.append((len(fields), len(fields) + 1, name))
-                fields.append((role, text))
-            groups = tuple(parts)
+        fields, groups, indent = _reading(raw, node, None if terminals else chain, typed_children=typed_children)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts, ancestor = [], node
         while ancestor:
@@ -313,6 +317,44 @@ def units(source, language, unit, stage="source", *, typed_children=False):
     elif raw:
         rows.append(Line(source, [], "", (), 1, 1))
     return rows
+
+
+def _chains(*roots):
+    """All named child paths that units() can open at either occurrence."""
+    seen, todo = {()}, [(node, ()) for node in roots]
+    while todo:
+        node, path = todo.pop()
+        if len(path) < 32:
+            for child in node.named_children:
+                if child.child_count and re.fullmatch(r"\w+", child.type, re.ASCII):
+                    key = path + (child.type,)
+                    seen.add(key)
+                    todo.append((child, key))
+    return sorted(seen)
+
+
+def _observe_views(world, view, options, language, sources, catalogs):
+    """Read the requested occurrences at each supported grammar depth."""
+    material = [(s.encode(), _local_symbols(s, language)) for s in sources]
+
+    samples = []
+    for index, option in enumerate(options):
+        key = option["unit"]
+        name = key.removesuffix("/*")
+        pair = [catalog[key][option["index"]] for catalog in catalogs]
+        subjects = [_environment(n, m[1])[1] for n, m in zip(pair, material, strict=True)]
+        for chain in [None, *_chains(*pair)]:
+            if len(samples) >= 1024:
+                raise ValueError("too many grammar views to compare, supply a unit")
+            unit = key if chain is None else "/".join((name, *chain))
+            a, b = (_reading(m[0], n, chain, typed_children=True) for n, m in zip(pair, material, strict=True))
+            samples.append(dict(unit=unit, index=index, before=a[0], after=b[0], groups=(a[1], b[1]),
+                                terminals=int(chain is None),
+                                depth=len(chain or ()), field=int("." in name),
+                                subject=subjects[0], result_subject=subjects[1]))
+    world.s.set_attr(view, "observations", samples)
+    world.s.tick(max_steps=1024)
+    return world.s.node(view)["attrs"].get("selection")
 
 
 def _patch(path, working, updated):
@@ -526,11 +568,16 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("choose a unit from one edited file without a saved lesson, paired or partial examples")
         path, = sources
         language = LANGUAGE[Path(path).suffix]
-        before, original = _views(parents[path], language, "original input")
-        after, revised = _views(sources[path], language, "working input")
-        view = binding_transfer.compare_ranges(world, before, after, original=original, revised=revised)
+        catalogs = ({}, {}) if instructed else (None, None)
+        before, original = _views(parents[path], language, "original input", catalogs[0])
+        after, revised = _views(sources[path], language, "working input", catalogs[1])
+        view = binding_transfer.compare_ranges(world, before, after, original=original, revised=revised,
+                                               instruction=instruction)
         selection = world.s.node(view)["attrs"].get("selection")
-        if not selection:
+        if selection and selection["status"] == "inspect":
+            selection = _observe_views(world, view, selection["options"], language,
+                                       (parents[path], sources[path]), catalogs)
+        if not selection or selection["status"] == "inspect":
             raise ValueError("the graph did not finish comparing units")
         unit = selection.get("unit")
         if unit is None:

@@ -910,8 +910,9 @@ def main(argv=None):
                 print(f"Word {role['index'] + 1} {' and '.join(details)}.", file=sys.stderr)
             if view := result.get("selection"):
                 if view["status"] == "selected":
-                    print(f"Selected {view['unit']} among {view['size']} occurrences. "
-                          f"Nearest match differs in {view['nearest']} fields.", file=sys.stderr)
+                    evidence = (f"{view['words']} distinct words refer to observed fields or the enclosing name."
+                                if "words" in view else f"Nearest match differs in {view['nearest']} fields.")
+                    print(f"Selected {view['unit']} among {view['size']} occurrences. {evidence}", file=sys.stderr)
                 elif view["status"] == "ambiguous_unit":
                     print("Choose one of these units with --unit", *view["alternatives"], file=sys.stderr)
                 else:

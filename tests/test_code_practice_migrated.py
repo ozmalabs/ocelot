@@ -2435,3 +2435,60 @@ def test_a_shared_separator_can_vary_in_position_without_becoming_optional(world
     assert not refused["patch"]
     missing = world.preview_working_edits("pair.py", positional, instruction=request)
     assert not missing["questions"][0]["suggestions"]
+
+
+@pytest.mark.parametrize("path, unit, template", [
+    ("one.py", "call", "result = %s\r\n"),
+    ("one.js", "call_expression", "const result = %s;\r\n"),
+    ("one.rs", "call_expression", "fn start() { %s; }\r\n"),
+])
+def test_learn_the_unit_from_words_and_retain_a_whole_argument_list(world, tmp_path, path, unit, template):
+    original = template % "write(π)"
+    first = world.preview_working_edits(path, template % "log(π)", parent=original, unit="auto",
+                                         instruction="through log instead write")
+    lesson, = first["lesson_ids"]
+    assert first["unit"] == unit and first["selection"]["words"] == 2 and not first["patch"]
+    other = world.preview_working_edits(path, template % "read(order)", parent=template % "fetch(order)",
+                                         instruction="through read instead fetch", lesson_id=lesson)
+    assert other["pattern"] == "supported"
+    world.save(tmp_path / "observe")
+    with closing(WorldAdapter.load(tmp_path / "observe")) as agent:
+        new = template % "add(compute(input), items[index], size)"
+        response = agent.preview_working_edits(path, new, instruction="through emit instead add")
+        assert apply(tmp_path, response, new) == new.replace("add(", "emit(")
+        view, = agent.s.nodes("BindingView")
+        assert agent.s.node(view)["attrs"]["selection"] == first["selection"]
+
+
+@pytest.mark.parametrize("words", ["route write through unknown", "route absent through post",
+                                    "through missing", "route write through write"])
+def test_selecting_a_unit_requires_both_an_input_and_a_new_field(world, words):
+    answer = world.preview_working_edits("a.py", "post(record)\n", parent="write(record)\n",
+                                         unit="auto", instruction=words)
+    assert answer["selection"]["status"] == "need_unit" and not answer["lesson_ids"]
+    assert not world.s.nodes("BindingPractice")
+
+
+def test_described_unit_selection_needs_the_live_comparison(world):
+    world.preview_working_edits("x.py", "old(data)\n", parent="old(data)\n", unit="auto")
+    assert world.inner.remove_rule(world.inner.rule_names().index("binding_choose_projection"))
+    with pytest.raises(ValueError, match="graph did not finish"):
+        world.preview_working_edits("x.py", "new(data)\n", parent="old(data)\n",
+                                    unit="auto", instruction="replace old by new")
+    assert not world.s.nodes("BindingPractice")
+
+
+def test_infer_a_nested_parameter_role_from_one_description_in_the_cli(tmp_path):
+    from evaluation.repository_coding.guided_ozma import original
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    old = "def push(user): pass\n"
+    original(repo, {"app.py": old})
+    changed = old.replace("user)", "user, *, trace=False)")
+    (repo / "app.py").write_text(changed)
+    given = cli(repo, "--file", "app.py", "--unit", "auto", "--learn-edits", "--describe-edit",
+                "give push keyword trace default False", code=2)
+    assert given["unit"] == "parameters/default_parameter" and given["selection"]["words"] == 3
+    assert not given["patch"] and given["pattern"] == "need_distinct_instructions"
+    assert (repo / "app.py").read_text() == changed

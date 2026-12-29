@@ -421,7 +421,7 @@ def probe_prerequisite(world):
             taught = world.preview_working_edits(
                 "demo.py", old.replace("):", f", *, {key}={default}):"), parent=old,
                 instruction=f"{cue} {name} key {key} default {default}",
-                unit="function_definition.parameters/default_parameter", lesson_id=supplier)
+                unit="auto" if supplier is None else None, lesson_id=supplier)
             supplier, = taught["lesson_ids"]
         blocked = world.preview_working_edits("service.py", source, instruction=words)
         question, = blocked["questions"]
