@@ -76,3 +76,12 @@ changes until all three sets of submissions are frozen. The goal is
 still five accepted repairs per ten with no previously passing checks
 lost. Smaller samples give descriptive evidence only. Never promote
 a later replay or an extra test to an initial score.
+
+### Screening
+
+Three single-line and nine broader tasks qualified. The per-project cap
+skipped 38 entries. The remaining exclusions were 215 setup problems,
+18 changes without an executable difference, three without a failure,
+seven failed reference checks and five with too few controls.
+Retain all twelve and the selection digest
+`46062f8b8c6b2bdfa302ee205e89666575599853a298d30caefc42a31606ab97`.
