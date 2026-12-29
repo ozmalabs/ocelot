@@ -22,6 +22,7 @@ outside this line of work.
 | One described edit | [Let the graph choose a grammar unit](ocelot-teaching-scope.md) and review a second example | All eight small exercises worked after approval. |
 | A call that needs a missing input | [Approve a parameter and call together](ocelot-dependent-edits.md#try-one-combined-preview) | The instructor chooses how to supply the input. |
 | The same call in several places | [Locate a missing transfer](ocelot-observed-transfers.md#ask-for-an-observation) | The teacher supplies the order of execution and readings. An incorrect location can mislead the graph. |
+| A preview that broke a test | [Report the observed results](ocelot-check-feedback.md#record-a-check) | The same lesson withholds that exact change. Correcting the diagnosis still needs new evidence. |
 | Two kinds of edit with a shared value | [Teach the follow-up from pairs](ocelot-linked-edits.md) | The examples must distinguish the target. |
 | Examples of a condition | [Answer a question about a distinguishing input](ocelot-guard-examples.md) | The graph searches a bounded family of expressions. |
 | Integer readings of a call | [Learn a comparison without changing the call](ocelot-measured-comparisons.md) | The teacher supplies the readings and intended outcomes. |

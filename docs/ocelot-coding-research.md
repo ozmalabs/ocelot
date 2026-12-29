@@ -347,3 +347,8 @@ over 70 exercises. Reversing two site labels on a separate example
 redirected the edit to the wrong caller. This leaves a further
 question. Can the learner use separate checks to recognise and
 remember that mistake?
+
+The [check replay](ocelot-check-feedback.md#result) found it
+could. The agent rejected a second attempt at the same edit
+and a broader repair that fixed the symptom but broke another
+caller. It still relied on a human to correct the locations.

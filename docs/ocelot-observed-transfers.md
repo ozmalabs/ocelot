@@ -120,6 +120,8 @@ site labels caused an incorrect proposal. The expected notice
 was still missing and the other caller displayed it twice.
 An honest report from the wrong site can be enough to mislead the
 learner. A separate test of the patched behaviour matters.
+The [next experiment](ocelot-check-feedback.md#result) gives
+the graph those results and repeats the request after a restart.
 
 Run `python -m evaluation.repository_coding.observed_transfers /tmp/NEW.json`
 with an unused output path and Node installed. Use `84f77422`

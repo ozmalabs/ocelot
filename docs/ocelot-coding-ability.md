@@ -20,6 +20,8 @@ Ocelot can also draft small Python functions from integer examples,
 or [use a confirmed function to change another file](ocelot-computed-edits.md#try-a-calculation).
 These are supervised previews.
 You choose the examples, check the patch and run appropriate tests.
+You can [report what passed and failed](ocelot-check-feedback.md#record-a-check)
+to prevent a repeat of the same unsuccessful change.
 It still struggles with independent tickets. On the
 [earlier ten library tasks](ocelot-coding-transfer.md#results-on-the-next-ten)
 neither tested editor earned credit.
@@ -1802,7 +1804,8 @@ tests lesson reuse across versions.
 takes host observations. Each contains `suite_sha256`, `sources` mapping
 every input path to its SHA-256, and disjoint `passed` and `failed` lists
 of named checks. Pin the same suite and check names on both revisions.
-The [comparison](../runners/coding/src/assessment.rs) reports fixes,
+The [repository comparison](../runners/coding/src/assessment.rs)
+and [learned preview rules](ocelot-check-feedback.md) report fixes,
 preserved passes, regressions and remaining failures. The host is
 responsible for the truth of its observations. Audit evidence grants no
 permission to apply edits, adopt learned programs or roll out a worker.
