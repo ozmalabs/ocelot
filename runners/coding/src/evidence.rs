@@ -500,6 +500,14 @@ impl Evidence {
             attrs.push(("plan_lessons", &count));
         }
         if !public.is_empty() {
+            // One measured joint revision may implement several obligations.
+            public.sort_unstable_by_key(|id| id.0);
+            public.dedup();
+            if public.len() != 2 {
+                return Err(
+                    "expected a single candidate and confirmation for all obligations".into(),
+                );
+            }
             // Public tests guided search. Keep them separate from a
             // subsequent independent comparison on the proposal.
             attrs.push(("public_checks", "improved_twice"));

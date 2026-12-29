@@ -2,6 +2,7 @@
 //! Discovery and exact-snapshot replay use the same parser and binder.
 use super::{file_limit, route};
 use crate::{evidence::Evidence, source::*, Contents, Request, Snapshot};
+pub(crate) use route::{infer_route, Diagnosis};
 
 /// Cheap discovery filter, including continued lines. Always confirm
 /// the binding and its scope in the syntax tree before selecting a file.

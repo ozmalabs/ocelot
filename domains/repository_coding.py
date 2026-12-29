@@ -105,6 +105,8 @@ def _repair(engine, ticket, sources, *, checks, budget, timeout, transfer=None):
             request["checks"]["records"] = _snapshots(checks.records)
         if getattr(checks, "conditions", False):
             request["checks"]["conditions"] = checks.conditions
+        if getattr(checks, "routes", False):
+            request["checks"]["routes"] = checks.routes
         if transfer is not None:
             request["checks"]["transfer"] = transfer
     elif transfer is not None:
@@ -355,6 +357,10 @@ def check_repair_inputs(world, request, checks):
 
     if goals or contracts or questions or links:
         goal = bound(goals, "CodeRepairGoal", "diagnoses")
+        if "routes" in goal and (not getattr(checks, "routes", False)
+                                 or goal.get("suite_sha256") != checks.suite_sha256
+                                 or goal.get("python_root", ".") != checks.python_root):
+            raise ValueError("keep the same route suite and Python import root for this repair")
         if ("python_root" in goal or contracts or questions or links) and (
                 goal.get("python_root", ".") != getattr(checks, "python_root", ".")):
             raise ValueError("keep the original Python import root for this repair")

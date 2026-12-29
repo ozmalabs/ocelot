@@ -74,6 +74,7 @@ suite=(
     tests/test_repository_guard_controls.py
     tests/test_repository_file_limit.py
     tests/test_repository_routes.py
+    tests/test_repository_route_repair.py
     tests/test_repository_conditions.py
     tests/test_repository_boundaries.py
     tests/test_repository_bounded.py

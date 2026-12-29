@@ -3,6 +3,8 @@
 //! initialization of a writer. Split discovery from per-file verification.
 mod caller;
 mod export;
+mod infer;
+pub(crate) use infer::{infer_route, Diagnosis};
 mod signature;
 mod validation;
 mod writer;

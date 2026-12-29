@@ -20,6 +20,7 @@ mod patterns;
 mod protocol;
 mod questions;
 mod records;
+pub(crate) mod routes;
 mod rows;
 mod screening;
 mod semantics;
@@ -70,10 +71,12 @@ pub struct Checks {
     pub records: Option<Vec<Snapshot>>,
     #[serde(default)]
     pub conditions: bool,
+    #[serde(default)]
+    pub routes: bool,
     pub(crate) transfer: Option<memory::Transfer>,
 }
 
-/// Every request describes either the original corpus or one overlay on it.
+/// Every request describes the original corpus or overlays on that parent.
 /// The token also distinguishes repeated executions of the same revision.
 #[derive(Serialize)]
 pub struct Probe<'a> {
@@ -82,6 +85,8 @@ pub struct Probe<'a> {
     pub suite_sha256: &'a str,
     pub corpus_sha256: &'a str,
     pub revision: Option<&'a Revision>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revisions: Option<&'a [Revision]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub watch: Option<&'a [conditions::Watch]>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -343,9 +348,12 @@ impl Reading {
         if probe.watch.is_none() && self.traces.iter().any(|t| !t.visits.is_empty()) {
             return Err("branch observations require an explicit condition probe".into());
         }
-        let expected = probe
-            .revision
-            .map_or(probe.corpus_sha256, |r| r.after.as_str());
+        let joint = probe.revisions.map(routes::identity).transpose()?;
+        let expected = joint.as_deref().unwrap_or_else(|| {
+            probe
+                .revision
+                .map_or(probe.corpus_sha256, |r| r.after.as_str())
+        });
         if self.token != probe.token
             || self.snapshot_sha256 != expected
             || self.suite_sha256 != probe.suite_sha256
@@ -365,7 +373,7 @@ impl Reading {
             }
             return Ok(());
         }
-        if probe.revision.is_some()
+        if (probe.revision.is_some() || joint.is_some())
             && !probe.trace_revision
             && (!self.traces.is_empty() || !self.diagnostics.is_empty())
         {
@@ -458,6 +466,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             suite_sha256: &self.checks.suite_sha256,
             corpus_sha256: self.ctx.corpus,
             revision,
+            revisions: None,
             watch,
             trace_revision,
             only,
@@ -671,6 +680,16 @@ where
         }
     }
     if let Some(checks) = &request.checks {
+        if checks.routes
+            && (checks.records.is_some()
+                || checks.conditions
+                || checks.transfer.is_some()
+                || checks.examples.is_some()
+                || !checks.screen.is_empty()
+                || !checks.protected.is_empty())
+        {
+            return Err("route trials require a separate, complete test suite".into());
+        }
         if checks.conditions
             && (checks.records.is_some()
                 || checks.transfer.is_some()
@@ -726,12 +745,16 @@ where
             // observations. This value never influences candidate order.
             run_id: std::hash::RandomState::new().hash_one(&corpus),
         };
-        let result = run.run(&mut graph, goal, &leads);
+        let result = if checks.routes {
+            run.routes(&mut graph, goal, &request.sources)
+        } else {
+            run.run(&mut graph, goal, &leads).map(|(p, r)| (p, vec![r]))
+        };
         trials = run.trial;
         question = run.question;
         result
     } else {
-        ticket::preview(&ctx, &mut graph, goal)
+        ticket::preview(&ctx, &mut graph, goal).map(|(p, r)| (p, vec![r]))
     };
     let mut proposal = Proposal {
         engine: "ocelot:code/1",
@@ -743,9 +766,9 @@ where
     };
     let mut public_checks = "unmeasured";
     match result {
-        Ok((patch, revision)) => {
+        Ok((patch, revisions)) => {
             proposal.patch = patch;
-            proposal.revisions.push(revision);
+            proposal.revisions = revisions;
             proposal.status = "proposed";
             if request.checks.is_some() {
                 public_checks = "improved_twice";

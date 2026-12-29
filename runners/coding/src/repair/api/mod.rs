@@ -10,6 +10,7 @@ use tree_sitter::Node;
 
 mod exceptions;
 mod keyword;
+pub(super) use keyword::rejected_keyword;
 mod result;
 
 #[derive(Clone, Debug, Eq, PartialEq)]

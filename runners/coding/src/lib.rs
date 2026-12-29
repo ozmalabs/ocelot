@@ -45,7 +45,7 @@ impl Snapshot {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, PartialEq, Eq)]
 pub struct Revision {
     pub path: String,
     pub before: String,
@@ -144,6 +144,14 @@ fn propose_with(request: &Request, mut graph: Evidence) -> Proposal {
 }
 
 fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision>)> {
+    let (patch, revisions) = stage(request, graph)?;
+    graph.release(&request.instructions, &patch, &revisions)?;
+    Ok((patch, revisions))
+}
+
+// Rebuild a verified program on the live graph before attaching measured
+// repair receipts. Only the caller can release it as a proposal.
+fn stage(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision>)> {
     if request.instructions.len() > 16_384
         || request.instructions.lines().count() > 64
         || request
@@ -329,7 +337,6 @@ fn plan(request: &Request, graph: &mut Evidence) -> Result<(String, Vec<Revision
                 .to_string(),
         );
     }
-    graph.release(&request.instructions, &patch, &revisions)?;
     Ok((patch, revisions))
 }
 

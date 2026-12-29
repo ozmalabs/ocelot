@@ -91,16 +91,44 @@ class Observer:
             raise ValueError("the trial refers to a different source or test suite")
         revision = probe["revision"]
         snapshot = self.corpus
-        if revision is not None:
-            path = revision["path"]
-            if path not in self._sources or path in self.protected:
-                raise ValueError("file outside the supplied repair scope")
-            snapshot = sha(revision["updated"].encode())
-            if snapshot != revision["after"] or sha(self._sources[path].encode()) != revision["before"]:
-                raise ValueError("incorrect source revision")
+        if "revisions" in probe:
+            rows = probe["revisions"]
+            if (not getattr(self, "routes", False) or revision is not None or not isinstance(rows, list)
+                    or not 2 <= len(rows) <= 16 or probe.get("phase") not in ("candidate", "confirmation")
+                    or probe.get("trace_revision", False) is not (probe["phase"] == "candidate")
+                    or {"watch", "questions", "only", "pair_sources"} & probe.keys()):
+                raise ValueError("joint revisions require a complete route trial")
+            overlay = {}
+            for row in rows:
+                self._check_revision(row)
+                path = row["path"]
+                if path in overlay or row["before"] == row["after"]:
+                    raise ValueError("expected distinct, changed files for a route trial")
+                overlay[path] = row["updated"]
+            if list(overlay) != sorted(overlay):
+                raise ValueError("expected route files in path order")
+            snapshot = corpus_id(overlay)
+            revision = tuple(rows)
+        elif revision is not None:
+            if getattr(self, "routes", False):
+                raise ValueError("route trials require joint revisions")
+            snapshot = self._check_revision(revision)
         result = self.observe(probe, revision)
         return {**result, "token": probe["token"], "suite_sha256": self.suite_sha256,
                 "snapshot_sha256": snapshot}
+
+    def _check_revision(self, revision):
+        if not isinstance(revision, dict) or not isinstance(revision.get("path"), str):
+            raise ValueError("invalid source revision")
+        path = revision["path"]
+        if path not in self._sources or path in self.protected:
+            raise ValueError("file outside the supplied repair scope")
+        if not isinstance(revision.get("updated"), str):
+            raise ValueError("invalid source revision")
+        digest = sha(revision["updated"].encode())
+        if digest != revision.get("after") or sha(self._sources[path].encode()) != revision.get("before"):
+            raise ValueError("incorrect source revision")
+        return digest
 
     def observe(self, probe, revision):
         if "only" in probe:
@@ -137,7 +165,7 @@ def _test_files(sources, names, files):
 
 
 class SnapshotChecks(Observer):
-    """Materialize Python sources once and overlay a single measured revision."""
+    """Materialize Python sources once. Each trial gets read-only overlays on the same parent."""
     extra = frozenset()
 
     def __init__(self, sources, suite, protected, *, python_root="."):
@@ -164,15 +192,19 @@ class SnapshotChecks(Observer):
             target.write_bytes(text.encode())
 
     def command(self, revision):
-        overlay = None
-        if revision is not None:
-            path = revision["path"]
-            if not path.startswith(self.prefix) or not path.endswith(".py"):
+        args = isolated(self.root)
+        if revision is None:
+            return args
+        rows = revision if isinstance(revision, tuple) else (revision,)
+        for index, row in enumerate(rows):
+            path = row["path"]
+            if (not path.startswith(self.prefix) or not path.endswith(".py")
+                    or path not in self._sources or path[len(self.prefix):] in self.extra):
                 raise ValueError("revision outside the Python import root")
-            file = self.folder / "overlay.py"
-            file.write_bytes(revision["updated"].encode())
-            overlay = file, path[len(self.prefix):]
-        return isolated(self.root, overlay)
+            file = self.folder / f"overlay-{index}.py"
+            file.write_bytes(row["updated"].encode())
+            args.extend(["--ro-bind", str(file), "/src/" + path[len(self.prefix):]])
+        return args
 
     def guest(self, command, revision):
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
@@ -260,13 +292,16 @@ class SuiteChecks(SnapshotChecks):
     """Observe all local unittest methods in explicit, separately staged files."""
     framework = "unittest"
 
-    def __init__(self, sources, added, folder, *, python_root=".", records=False, conditions=False):
+    def __init__(self, sources, added, folder, *, python_root=".", records=False, conditions=False, routes=False):
         if not added:
             raise ValueError(f"supply at least one trusted {self.framework} file")
         if type(records) is not bool:
             raise ValueError("record matching requires an explicit boolean")
         if type(conditions) is not bool or (conditions and records):
             raise ValueError("condition observations require a separate explicit boolean")
+        if type(routes) is not bool or (routes and (records or conditions)):
+            raise ValueError("route trials require a separate explicit boolean")
+        self.routes = routes
         self.conditions = conditions
         self.records = MappingProxyType(dict(added)) if records else None
         self.extra = frozenset(added)
@@ -277,6 +312,8 @@ class SuiteChecks(SnapshotChecks):
         self.suite_runner.write_bytes(SUITE_RUNNER.read_bytes())
         suite = b"\0".join([self.framework.encode() + b" modules", self.runner.read_bytes(), self.suite_runner.read_bytes(),
                             json.dumps(self.modules).encode(), corpus_id(added).encode()])
+        if routes:
+            suite += b"\0routes"
         if conditions:
             self.condition_runner = folder / "conditions.py"
             self.condition_runner.write_bytes(CONDITION_RUNNER.read_bytes())
@@ -284,6 +321,8 @@ class SuiteChecks(SnapshotChecks):
         super().__init__(sources, suite, (), python_root=python_root)
 
     def observe(self, probe, revision):
+        if isinstance(revision, tuple):
+            return self.measure(revision, trace=probe["phase"] == "candidate")
         if "watch" in probe or probe.get("phase") == "conditions":
             if (probe.get("watch") is None or not self.conditions or probe.get("phase") != "conditions"
                     or revision is not None or {"only", "questions", "trace_revision", "pair_sources"} & probe.keys()):
@@ -352,22 +391,22 @@ class SuiteChecks(SnapshotChecks):
 
 
 @contextmanager
-def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False, conditions=False):
+def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False, conditions=False, routes=False):
     with tempfile.TemporaryDirectory(prefix="ocelot-suite-") as folder:
         if runtime is None:
             yield SuiteChecks(sources, added, Path(folder), python_root=python_root,
-                              records=records, conditions=conditions)
+                              records=records, conditions=conditions, routes=routes)
         else:
             from .repository_pytest import PytestChecks
 
             yield PytestChecks(sources, added, Path(folder), runtime=runtime, python_root=python_root,
-                               records=records, conditions=conditions)
+                               records=records, conditions=conditions, routes=routes)
 
 
-def suite_checks(sources, files, *, python_root=".", records=False, conditions=False):
+def suite_checks(sources, files, *, python_root=".", records=False, conditions=False, routes=False):
     """Stage only explicitly supplied trusted test files. Collect inside the guest."""
     added = _test_files(python_view(sources, python_root), None, files)
-    return _pinned_suite(sources, added, python_root=python_root, records=records, conditions=conditions)
+    return _pinned_suite(sources, added, python_root=python_root, records=records, conditions=conditions, routes=routes)
 
 
 def verify_proposal(world, request_id, answer, sources, methods=(), *, test_files=(), python_root=".",

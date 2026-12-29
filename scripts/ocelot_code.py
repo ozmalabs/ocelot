@@ -215,7 +215,7 @@ def _repair(args, sources, agent=None):
 
         with _suite_inputs(args, sources, args.repair_suite or args.repair_pytest) as (inventory, files, pins):
             with observe(inventory, files, python_root=args.python_root or ".", records=args.repair_records,
-                         conditions=args.repair_conditions) as checks:
+                         conditions=args.repair_conditions, routes=args.repair_routes) as checks:
                 return {**run(inventory, checks=checks, budget=args.trial_budget or 32), **pins}
     if not args.repair_test:
         return run()
@@ -315,6 +315,15 @@ def _explain_repair(nodes, edges, goal):
     candidates = edges[goal, "considers"]
     noun = "candidate" if len(candidates) == 1 else "candidates"
     print(f"  {len(candidates)} repair {noun}", file=sys.stderr)
+    for owner in [goal, *candidates]:
+        for observation in edges[owner, "measured_by"]:
+            for reason in edges[observation, "rejects_option"]:
+                option = nodes[reason]["attrs"]["option"]
+                for caller in edges[reason, "rejected_at"]:
+                    name = nodes[caller]["attrs"]["name"]
+                    count = len(edges[caller, "reported_by"])
+                    print(f"    {name} rejected {option} in {count} failing "
+                          f"{'check' if count == 1 else 'checks'}.", file=sys.stderr)
     for receipt in edges[goal, "measured_by"]:
         facts = nodes[receipt]["attrs"]
         print(f"    Parent had {facts['passed']} passing and {facts['failed']} failing checks", file=sys.stderr)
@@ -433,7 +442,10 @@ def _explain_repair(nodes, edges, goal):
         print(f"    {change['path']}:{change['line']}  {change['operation']}  "
               f"{evidence['phase']} {evidence['status']}  "
               f"({evidence['passed']} passed, {evidence['failed']} failed)", file=sys.stderr)
-        if change["operation"] == "combine_repairs":
+        if change["operation"] == "route_keyword":
+            if evidence["phase"] == "candidate":
+                print(f"      {change['replacement']}", file=sys.stderr)
+        elif change["operation"] == "combine_repairs":
             for component in edges[owners[receipt], "combines"]:
                 part = nodes[component]["attrs"]
                 print(f"      Line {part['line']}  {part['operation']}  {part['replacement']!r}", file=sys.stderr)
@@ -664,6 +676,8 @@ def main(argv=None):
                           help="run this trusted pytest file using the installed pytest package (repeatable, Linux)")
     parser.add_argument("--repair-conditions", action="store_true",
                         help="sample primitive categories at selected branches and test alternate outcomes")
+    parser.add_argument("--repair-routes", action="store_true",
+                        help="follow rejected Python keyword arguments to an existing checked option across modules")
     parser.add_argument("--repair-records", action="store_true",
                         help="let the editor read supplied tests to match rejected fields or derive record properties")
     parser.add_argument("--tests-at", metavar="REV",
@@ -703,6 +717,9 @@ def main(argv=None):
         parser.error("--detail needs --repair --clarify and nonempty evidence")
     if checks and not args.repair:
         parser.error("repair checks need --repair")
+    if args.repair_routes and (not (args.repair_suite or args.repair_pytest)
+                               or args.repair_records or args.repair_conditions or args.repair_from is not None):
+        parser.error("--repair-routes needs --repair-suite or --repair-pytest without conditions, records or transfer")
     if args.repair_conditions and (not (args.repair_suite or args.repair_pytest)
                                    or args.repair_records or args.repair_from is not None):
         parser.error("--repair-conditions needs --repair-suite or --repair-pytest without records or transfer")

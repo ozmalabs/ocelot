@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod conditions;
 mod parts;
 mod questions;
+mod routes;
 mod screening;
 
 impl Evidence {
@@ -43,6 +44,9 @@ impl Evidence {
         }
         if checks.is_some_and(|c| c.conditions) {
             attrs.push(("conditions", "observed"));
+        }
+        if checks.is_some_and(|c| c.routes) {
+            attrs.push(("routes", "observed"));
         }
         let goal = self.node("CodeRepairGoal", &attrs);
         self.link(self.request, "diagnoses", goal)?;
@@ -625,7 +629,9 @@ impl Evidence {
                     if names.is_empty() {
                         continue;
                     }
-                    let limit = if self.related(owner, "checks_record").is_empty() {
+                    let limit = if self.related(owner, "checks_record").is_empty()
+                        && self.related(owner, "checks_route").is_empty()
+                    {
                         32
                     } else {
                         128
@@ -663,7 +669,9 @@ impl Evidence {
         };
         if self.repair_attr(trial, "phase")? != "candidate"
             || self.repair_attr(trial, "status")? != "incomplete"
-            || self.related(owner, "checks_record").len() != 1
+            || self.related(owner, "checks_record").len()
+                + self.related(owner, "checks_route").len()
+                != 1
         {
             return Ok(false);
         }
@@ -731,6 +739,11 @@ impl Evidence {
         winner: NodeID,
         remaining: usize,
     ) -> Result<Option<Action>> {
+        // A checked route is one coordinated program with several
+        // declarations. Single-statement coverage cannot rank its parts.
+        if !self.related(winner, "checks_route").is_empty() {
+            return Ok(None);
+        }
         let [site] = self.related(winner, "at_site")[..] else {
             return Err("a tested repair must identify a site".into());
         };

@@ -16,6 +16,16 @@ fn missing(reading: &Reading) -> Option<(&str, &str)> {
     {
         return None;
     }
+    rejected_keyword(diagnostic)
+}
+
+pub(crate) fn rejected_keyword(diagnostic: &str) -> Option<(&str, &str)> {
+    let diagnostic = if let Some((error, suggestion)) = diagnostic.split_once(". Did you mean '") {
+        public_name(suggestion.strip_suffix("'?")?).ok()?;
+        error
+    } else {
+        diagnostic
+    };
     let (owner, name) = diagnostic
         .strip_prefix("TypeError: ")?
         .strip_suffix('\'')?
