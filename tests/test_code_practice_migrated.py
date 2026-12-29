@@ -436,3 +436,12 @@ def test_identical_input_in_a_new_context_gets_one_question_per_role(world, tmp_
         again = agent.preview_working_edits("b.py", answered, lesson_id=lesson)
         assert again["changed"] == [11] and not again["questions"]
         assert apply(tmp_path, again, answered) == answered.replace("tick()\nd()", "run()\nd()")
+
+def test_neighbouring_fields_anchor_an_edit_within_a_name(world, tmp_path):
+    original = "set_zone(job_north, 0)\nset_zone(job_south, 0)\n"
+    teaching = original.replace("job_", "cold_job_")
+    rest = ("set_zone(job_east, 0)\nset_zone(route_north, 0)\n"
+            "set_zone(job_west, 1)\nset_zone(cold_job_east, 0)\n")
+    result = world.preview_working_edits("lab.py", teaching + rest, parent=original + rest)
+    assert result["changed"] == [3]
+    assert apply(tmp_path, result, teaching + rest) == (teaching + rest).replace("(job_east", "(cold_job_east")

@@ -509,3 +509,33 @@ def test_an_independent_source_can_disprove_a_replicated_context_constraint(worl
     assert query() == prediction(1)
     assert learn.withdraw(world, lesson, satellite)
     assert query()["status"] == "uncertain_scope"
+
+def test_stable_outer_fields_allow_copying_the_whole_tail(world):
+    lesson = learn.practice(world)
+    for sample in ("north", "south"):
+        learn.observe(world, lesson, row("bin", f"code-{sample}", "kg"),
+                      row("bin", f"rack-code-{sample}", "kg"))
+    result = ask(world, lesson, row("bin", "code-east", "kg"),
+                 row("bin", "key-east", "kg"), row("base", "code-east", "kg"),
+                 row("bin", "code-east", "lb"), row("bin", "rack-code-east", "kg"))
+    assert result["method"] == "frame"
+    assert result["answers"][0] == prediction("bin", "rack-code-east", "kg")
+    assert result["answers"][1:] == [{"status": "outside_pattern"}] * 4
+
+
+def test_one_sided_field_edit_still_needs_its_outer_context(world):
+    for first, end in [("channel", ""), ("", "minutes")]:
+        lesson = learn.practice(world)
+        for city in ("alpha", "bravo"):
+            learn.observe(world, lesson, row(first, "city-" + city, end), row(first, "town-" + city, end))
+        assert not ask(world, lesson, row(first, "city-zulu", end))["predictions"]
+
+
+def test_a_change_inside_a_field_preserves_evidence_of_aliasing(world):
+    lesson = learn.practice(world)
+    for x in ("item-a", "item-b"):
+        learn.observe(world, lesson, row("in", x, x, "end"), row("in", "new-" + x, x, "end"))
+    result = ask(world, lesson, row("in", "item-z", "item-z", "end"),
+                 row("in", "item-c", "item-d", "end"))
+    assert result["answers"][0] == prediction("in", "new-item-z", "item-z", "end")
+    assert result["answers"][1]["status"] == "need_contrast"

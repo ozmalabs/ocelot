@@ -408,16 +408,27 @@ def envelope(side):
                shape=AntiUnify(MapList(EXAMPLES, "ex", shape(value)))))
 
 
+def bracketed(pattern):
+    # A stable value on each side of a field supplies outer boundaries
+    # even if the field itself has only a prefix or only a suffix.
+    def anchor(values):
+        return Exists(values, "item", And(constant(V("item")), Not(Eq(at(V("item"), 1), L("")))))
+
+    return And(anchor(Slice(pattern, L(0), V("column"))),
+               anchor(Slice(pattern, Plus(V("column"), L(1)), L(None))))
+
+
 def frame_relation():
     # Learn one opening, an intact variable part and a closing. Anchor
-    # the entire opening. Where the closing changes, leave its unchanged
-    # leading material in the copy, up to the first observed difference.
+    # the entire opening. Copy the closing up to the first difference.
+    # With no outer anchors keep an unchanged closing as a constraint.
     old, new = get(V("old"), "end"), get(V("new"), "end")
     frame = bind(
         ("old", envelope("before")),
         ("new", envelope("after")),
-        ("shared", IfThenElse(Eq(old, new), L(0), prefix_size(old, new))),
+        ("shared", IfThenElse(And(Eq(old, new), Not(V("bracketed"))), L(0), prefix_size(old, new))),
         record(method=L("frame"), before=get(V("positional"), "before"), column=V("column"),
+               aliases=get(V("positional"), "aliases"), bracketed=V("bracketed"),
                opening=get(V("old"), "start"), closing=Slice(old, V("shared"), L(None)),
                write_open=get(V("new"), "start"), write_close=Slice(new, V("shared"), L(None)),
                input_shape=get(V("old"), "shape"), output_shape=get(V("new"), "shape")))
@@ -435,9 +446,10 @@ def frame_relation():
         ("edits", MapSet(EXAMPLES, "ex", diff)),
         ("changed", Pick(V("edits"))),
         ("column", at(V("changed"), 0)),
+        ("bracketed", bracketed(get(V("positional"), "before"))),
         IfThenElse(And(Eq(Count(V("edits")), L(1)), Eq(Count(V("changed")), L(1)),
                        Not(Exists(EXAMPLES, "ex", Not(Eq(layout(before), layout(after))))),
-                       eligible),
+                       Or(V("bracketed"), Not(Eq(A("practice", "unit"), L(None)))), eligible),
                    frame, V("positional")))
 
 
@@ -469,7 +481,9 @@ def frame_replay():
     # for every labelled text, including all punctuation.
     field = learned("column")
     check = Eq(framed_text(payload(A("ex", "before"), field)), payload(A("ex", "after"), field))
-    valid = And(Gt(Count(learned("opening")), L(0)), Gt(Count(learned("closing")), L(0)),
+    left = Gt(Count(learned("opening")), L(0))
+    right = Gt(Count(learned("closing")), L(0))
+    valid = And(Or(And(left, right), And(learned("bracketed"), Or(left, right))),
                 Not(Exists(EXAMPLES, "ex", Not(check))))
     return IfThenElse(valid, L("supported"), L("unbound_output"))
 
@@ -480,12 +494,9 @@ def frame_prediction():
                         IfThenElse(Eq(V("i"), column), Vec(at(V("field"), 0), V("replacement")),
                                    V("field")))
     decline = record(status=L("outside_pattern"))
-    return IfThenElse(
-        And(recognized(V("case")), Covers(values(learned("before")), values(V("case")))),
-        Let("replacement", framed_text(payload(V("case"), column)),
-            IfThenElse(Eq(V("replacement"), L(None)), decline,
-                       record(status=L("prediction"), output=output))),
-        decline)
+    return Let("replacement", framed_text(payload(V("case"), column)),
+               IfThenElse(Eq(V("replacement"), L(None)), decline,
+                          record(status=L("prediction"), output=output)))
 
 
 def unbound(relation):
@@ -499,8 +510,7 @@ def relation():
     # Even rows with the same layout can have a common change at different
     # offsets. Try their shared span if binding by column leaves a hole.
     aligned = And(uniform("before"), uniform("after"))
-    inside = IfThenElse(And(aligned, Not(Eq(A("practice", "unit"), L(None)))),
-                        frame_relation(), V("positional"))
+    inside = IfThenElse(aligned, frame_relation(), V("positional"))
     fallback = Let("local", local_relation(),
                    IfThenElse(Eq(V("local"), L(None)), inside, V("local")))
     same = Eq(Count(MapSet(EXAMPLES, "ex", A("ex", "before"))), L(1))
@@ -554,7 +564,7 @@ def predict():
         Let("divergent", disagreements(V("case")),
             IfThenElse(Gt(Count(V("divergent")), L(0)),
                        record(status=L("need_contrast"), positions=V("divergent")),
-                       scoped)),
+                       IfThenElse(Eq(A("pattern", "method"), L("frame")), frame_prediction(), scoped))),
         record(status=L("outside_pattern")))
 
 
@@ -613,7 +623,6 @@ def questions(status="uncertain_scope"):
 
 def rules():
     prediction = choose((Eq(A("pattern", "method"), L("span")), local_prediction()),
-                        (Eq(A("pattern", "method"), L("frame")), frame_prediction()),
                         (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     yield {
         "name": "binding_induce", "match": [PRACTICE],
@@ -698,7 +707,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.8.0", "depends_on": [],
+        "id": SEED, "version": "1.9.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
