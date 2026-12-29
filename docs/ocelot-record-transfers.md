@@ -202,3 +202,19 @@ done
 To reproduce the earlier syntax response, run just the ordinary submit
 and grade commands from `81f27ea6` on another clean copy of the same
 selection. The `--answer` exercise uses the original syntax view.
+
+## How much does identifying related examples help?
+
+Now that all 120 revisions have been scored, count both parts as
+development for this comparison. Use the 37 files that originally had
+more than two replacements. In one condition teach all of the first
+three edits. In another mark just the second and third as related with
+`--teach-site`. Keep the first edit present in the file. Use both
+views and all eligible files, without choosing the better result by
+file. The choice of the latest pair was motivated by an Ozma example
+with several similar structures after a different first edit. No new
+agent rule is needed for this test.
+
+Count a three-replacement file as a control. A replacement made by the
+teacher earns no credit. On the others, count exact remaining edits and
+complete files on the same terms as above. Never run the sibling code.
