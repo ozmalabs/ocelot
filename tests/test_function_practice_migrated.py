@@ -712,3 +712,35 @@ def test_a_prior_boolean_trial_cannot_be_reinterpreted_as_an_integer_trial(world
     world.s.set_attr(NodeID(study), "predicate", False)
     revised = world.challenge_function(study, rows(lambda x: int(x <= 3), [7, 9]))
     assert revised["status"] == "stale_trial" and not revised["source"]
+
+
+def test_one_witness_for_every_order_and_tie_is_the_original_first_probe(world):
+    from itertools import combinations, product
+    from scripts.gen_function_practice_seed import probe_grid, representatives
+
+    limit = 2**31 - 1
+    for boundaries in [(), (7,), (-3, 7), (7, -3, 17), (2, 1, 3), (-limit, 0, limit), (limit - 1, limit)]:
+        for arity in (1, 2, 3):
+            keys = list("xyz"[:arity])
+            trial = world.s.add_node("FunctionTrial", dict(parameters=keys, choices=list(boundaries)))
+            frame = {"trial": trial}
+            values = world.inner.evaluate(representatives(), frame)
+            grid = world.inner.evaluate(probe_grid(), frame)
+            # Independent truth table of every pairwise comparison, including ties.
+            first = {}
+            for row in product(values, repeat=arity):
+                signature = tuple((a > b) - (a < b) for a, b in combinations(row + boundaries, 2))
+                first.setdefault(signature, row)
+            assert [tuple(row[k] for k in keys) for row in grid] == list(first.values())
+    arithmetic = world.s.add_node("FunctionTrial", dict(parameters=["x", "y", "z"]))
+    assert len(world.inner.evaluate(probe_grid(), {"trial": arithmetic})) == 7**3
+
+
+def test_three_parameters_and_literals_preserve_the_full_grid_split(world):
+    initial = [dict(inputs=dict(x=-6, y=-4, z=17), output=True),
+               dict(inputs=dict(x=9, y=2, z=-3), output=False)]
+    result = world.learn_function("fits", ["x", "y", "z"], initial, predicate=True, choices=[-3, 7, 17])
+    q = result["question"]
+    assert q["behaviours"] == 414 and q["probes"] == 535
+    assert q["inputs"] == dict(x=7, y=8, z=9)
+    assert q["answers"] == [(False, 207), (True, 207)]

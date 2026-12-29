@@ -1,6 +1,6 @@
 {
  "id": "function_practice",
- "version": "1.16.0",
+ "version": "1.17.0",
  "depends_on": [],
  "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
  "productions": [
@@ -4813,83 +4813,407 @@
                }
               },
               "body": {
-               "type": "Fold",
-               "source": {
-                "type": "Attr",
-                "node": {
-                 "type": "Var",
-                 "name": "trial"
-                },
-                "key": "parameters"
-               },
-               "init": {
-                "type": "Vec",
-                "items": [
-                 {
-                  "type": "MkDict",
-                  "items": []
+               "type": "Let",
+               "name": "links",
+               "value": {
+                "type": "IfThenElse",
+                "cond": {
+                 "type": "Not",
+                 "arg": {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "trial"
+                   },
+                   "key": "choices"
+                  },
+                  "b": {
+                   "type": "Lit",
+                   "value": null
+                  }
                  }
-                ]
-               },
-               "acc_name": "grid",
-               "var_name": "parameter",
-               "body": {
-                "type": "Fold",
-                "source": {
-                 "type": "Var",
-                 "name": "grid"
                 },
-                "init": {
-                 "type": "Vec",
-                 "items": []
-                },
-                "acc_name": "next",
-                "var_name": "point",
-                "body": {
-                 "type": "Fold",
+                "then": {
+                 "type": "FilterList",
                  "source": {
-                  "type": "MapList",
+                  "type": "IndexedMap",
                   "source": {
                    "type": "Var",
                    "name": "available"
                   },
-                  "var_name": "value",
+                  "item_name": "x",
+                  "index_name": "i",
                   "value": {
-                   "type": "DictMerge",
-                   "a": {
-                    "type": "Var",
-                    "name": "point"
-                   },
-                   "b": {
-                    "type": "MkDict",
+                   "type": "IfThenElse",
+                   "cond": {
+                    "type": "And",
                     "items": [
                      {
-                      "type": "Var",
-                      "name": "parameter"
+                      "type": "Gt",
+                      "a": {
+                       "type": "Var",
+                       "name": "i"
+                      },
+                      "b": {
+                       "type": "Lit",
+                       "value": 0
+                      }
+                     },
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "In",
+                       "member": {
+                        "type": "Var",
+                        "name": "x"
+                       },
+                       "container": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "trial"
+                        },
+                        "key": "choices"
+                       }
+                      }
+                     },
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "In",
+                       "member": {
+                        "type": "IndexAt",
+                        "seq": {
+                         "type": "Var",
+                         "name": "available"
+                        },
+                        "index": {
+                         "type": "Minus",
+                         "a": {
+                          "type": "Var",
+                          "name": "i"
+                         },
+                         "b": {
+                          "type": "Lit",
+                          "value": 1
+                         }
+                        }
+                       },
+                       "container": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "trial"
+                        },
+                        "key": "choices"
+                       }
+                      }
+                     }
+                    ]
+                   },
+                   "then": {
+                    "type": "Vec",
+                    "items": [
+                     {
+                      "type": "IndexAt",
+                      "seq": {
+                       "type": "Var",
+                       "name": "available"
+                      },
+                      "index": {
+                       "type": "Minus",
+                       "a": {
+                        "type": "Var",
+                        "name": "i"
+                       },
+                       "b": {
+                        "type": "Lit",
+                        "value": 1
+                       }
+                      }
                      },
                      {
                       "type": "Var",
-                      "name": "value"
+                      "name": "x"
                      }
                     ]
+                   },
+                   "other": {
+                    "type": "Lit",
+                    "value": null
                    }
                   }
                  },
-                 "var_name": "cell",
-                 "acc_name": "joined",
-                 "init": {
+                 "var_name": "pair",
+                 "predicate": {
+                  "type": "Not",
+                  "arg": {
+                   "type": "Eq",
+                   "a": {
+                    "type": "Var",
+                    "name": "pair"
+                   },
+                   "b": {
+                    "type": "Lit",
+                    "value": null
+                   }
+                  }
+                 }
+                },
+                "other": {
+                 "type": "Vec",
+                 "items": []
+                }
+               },
+               "body": {
+                "type": "Fold",
+                "source": {
+                 "type": "Attr",
+                 "node": {
                   "type": "Var",
-                  "name": "next"
+                  "name": "trial"
                  },
+                 "key": "parameters"
+                },
+                "init": {
+                 "type": "Vec",
+                 "items": [
+                  {
+                   "type": "MkDict",
+                   "items": []
+                  }
+                 ]
+                },
+                "acc_name": "grid",
+                "var_name": "parameter",
+                "body": {
+                 "type": "Fold",
+                 "source": {
+                  "type": "Var",
+                  "name": "grid"
+                 },
+                 "init": {
+                  "type": "Vec",
+                  "items": []
+                 },
+                 "acc_name": "next",
+                 "var_name": "point",
                  "body": {
-                  "type": "Append",
-                  "seq": {
-                   "type": "Var",
-                   "name": "joined"
+                  "type": "Fold",
+                  "source": {
+                   "type": "MapList",
+                   "source": {
+                    "type": "IfThenElse",
+                    "cond": {
+                     "type": "And",
+                     "items": [
+                      {
+                       "type": "Gt",
+                       "a": {
+                        "type": "Count",
+                        "source": {
+                         "type": "Var",
+                         "name": "links"
+                        }
+                       },
+                       "b": {
+                        "type": "Lit",
+                        "value": 0
+                       }
+                      },
+                      {
+                       "type": "Eq",
+                       "a": {
+                        "type": "Var",
+                        "name": "parameter"
+                       },
+                       "b": {
+                        "type": "IndexAt",
+                        "seq": {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "trial"
+                         },
+                         "key": "parameters"
+                        },
+                        "index": {
+                         "type": "Minus",
+                         "a": {
+                          "type": "Count",
+                          "source": {
+                           "type": "Attr",
+                           "node": {
+                            "type": "Var",
+                            "name": "trial"
+                           },
+                           "key": "parameters"
+                          }
+                         },
+                         "b": {
+                          "type": "Lit",
+                          "value": 1
+                         }
+                        }
+                       }
+                      }
+                     ]
+                    },
+                    "then": {
+                     "type": "Let",
+                     "name": "seen",
+                     "value": {
+                      "type": "MapSet",
+                      "source": {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "trial"
+                       },
+                       "key": "parameters"
+                      },
+                      "var_name": "p",
+                      "value": {
+                       "type": "DictGet",
+                       "dict": {
+                        "type": "Var",
+                        "name": "point"
+                       },
+                       "key": {
+                        "type": "Var",
+                        "name": "p"
+                       }
+                      }
+                     },
+                     "body": {
+                      "type": "FilterList",
+                      "source": {
+                       "type": "Var",
+                       "name": "available"
+                      },
+                      "var_name": "value",
+                      "predicate": {
+                       "type": "Let",
+                       "name": "used",
+                       "value": {
+                        "type": "Union",
+                        "a": {
+                         "type": "Var",
+                         "name": "seen"
+                        },
+                        "b": {
+                         "type": "SetT",
+                         "items": [
+                          {
+                           "type": "Var",
+                           "name": "value"
+                          }
+                         ]
+                        }
+                       },
+                       "body": {
+                        "type": "Not",
+                        "arg": {
+                         "type": "Exists",
+                         "source": {
+                          "type": "Var",
+                          "name": "links"
+                         },
+                         "var_name": "pair",
+                         "predicate": {
+                          "type": "And",
+                          "items": [
+                           {
+                            "type": "In",
+                            "member": {
+                             "type": "IndexAt",
+                             "seq": {
+                              "type": "Var",
+                              "name": "pair"
+                             },
+                             "index": {
+                              "type": "Lit",
+                              "value": 1
+                             }
+                            },
+                            "container": {
+                             "type": "Var",
+                             "name": "used"
+                            }
+                           },
+                           {
+                            "type": "Not",
+                            "arg": {
+                             "type": "In",
+                             "member": {
+                              "type": "IndexAt",
+                              "seq": {
+                               "type": "Var",
+                               "name": "pair"
+                              },
+                              "index": {
+                               "type": "Lit",
+                               "value": 0
+                              }
+                             },
+                             "container": {
+                              "type": "Var",
+                              "name": "used"
+                             }
+                            }
+                           }
+                          ]
+                         }
+                        }
+                       }
+                      }
+                     }
+                    },
+                    "other": {
+                     "type": "Var",
+                     "name": "available"
+                    }
+                   },
+                   "var_name": "value",
+                   "value": {
+                    "type": "DictMerge",
+                    "a": {
+                     "type": "Var",
+                     "name": "point"
+                    },
+                    "b": {
+                     "type": "MkDict",
+                     "items": [
+                      {
+                       "type": "Var",
+                       "name": "parameter"
+                      },
+                      {
+                       "type": "Var",
+                       "name": "value"
+                      }
+                     ]
+                    }
+                   }
                   },
-                  "item": {
+                  "var_name": "cell",
+                  "acc_name": "joined",
+                  "init": {
                    "type": "Var",
-                   "name": "cell"
+                   "name": "next"
+                  },
+                  "body": {
+                   "type": "Append",
+                   "seq": {
+                    "type": "Var",
+                    "name": "joined"
+                   },
+                   "item": {
+                    "type": "Var",
+                    "name": "cell"
+                   }
                   }
                  }
                 }
@@ -14045,83 +14369,407 @@
                 }
                },
                "body": {
-                "type": "Fold",
-                "source": {
-                 "type": "Attr",
-                 "node": {
-                  "type": "Var",
-                  "name": "trial"
-                 },
-                 "key": "parameters"
-                },
-                "init": {
-                 "type": "Vec",
-                 "items": [
-                  {
-                   "type": "MkDict",
-                   "items": []
+                "type": "Let",
+                "name": "links",
+                "value": {
+                 "type": "IfThenElse",
+                 "cond": {
+                  "type": "Not",
+                  "arg": {
+                   "type": "Eq",
+                   "a": {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "trial"
+                    },
+                    "key": "choices"
+                   },
+                   "b": {
+                    "type": "Lit",
+                    "value": null
+                   }
                   }
-                 ]
-                },
-                "acc_name": "grid",
-                "var_name": "parameter",
-                "body": {
-                 "type": "Fold",
-                 "source": {
-                  "type": "Var",
-                  "name": "grid"
                  },
-                 "init": {
-                  "type": "Vec",
-                  "items": []
-                 },
-                 "acc_name": "next",
-                 "var_name": "point",
-                 "body": {
-                  "type": "Fold",
+                 "then": {
+                  "type": "FilterList",
                   "source": {
-                   "type": "MapList",
+                   "type": "IndexedMap",
                    "source": {
                     "type": "Var",
                     "name": "available"
                    },
-                   "var_name": "value",
+                   "item_name": "x",
+                   "index_name": "i",
                    "value": {
-                    "type": "DictMerge",
-                    "a": {
-                     "type": "Var",
-                     "name": "point"
-                    },
-                    "b": {
-                     "type": "MkDict",
+                    "type": "IfThenElse",
+                    "cond": {
+                     "type": "And",
                      "items": [
                       {
-                       "type": "Var",
-                       "name": "parameter"
+                       "type": "Gt",
+                       "a": {
+                        "type": "Var",
+                        "name": "i"
+                       },
+                       "b": {
+                        "type": "Lit",
+                        "value": 0
+                       }
+                      },
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "In",
+                        "member": {
+                         "type": "Var",
+                         "name": "x"
+                        },
+                        "container": {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "trial"
+                         },
+                         "key": "choices"
+                        }
+                       }
+                      },
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "In",
+                        "member": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "available"
+                         },
+                         "index": {
+                          "type": "Minus",
+                          "a": {
+                           "type": "Var",
+                           "name": "i"
+                          },
+                          "b": {
+                           "type": "Lit",
+                           "value": 1
+                          }
+                         }
+                        },
+                        "container": {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "trial"
+                         },
+                         "key": "choices"
+                        }
+                       }
+                      }
+                     ]
+                    },
+                    "then": {
+                     "type": "Vec",
+                     "items": [
+                      {
+                       "type": "IndexAt",
+                       "seq": {
+                        "type": "Var",
+                        "name": "available"
+                       },
+                       "index": {
+                        "type": "Minus",
+                        "a": {
+                         "type": "Var",
+                         "name": "i"
+                        },
+                        "b": {
+                         "type": "Lit",
+                         "value": 1
+                        }
+                       }
                       },
                       {
                        "type": "Var",
-                       "name": "value"
+                       "name": "x"
                       }
                      ]
+                    },
+                    "other": {
+                     "type": "Lit",
+                     "value": null
                     }
                    }
                   },
-                  "var_name": "cell",
-                  "acc_name": "joined",
-                  "init": {
+                  "var_name": "pair",
+                  "predicate": {
+                   "type": "Not",
+                   "arg": {
+                    "type": "Eq",
+                    "a": {
+                     "type": "Var",
+                     "name": "pair"
+                    },
+                    "b": {
+                     "type": "Lit",
+                     "value": null
+                    }
+                   }
+                  }
+                 },
+                 "other": {
+                  "type": "Vec",
+                  "items": []
+                 }
+                },
+                "body": {
+                 "type": "Fold",
+                 "source": {
+                  "type": "Attr",
+                  "node": {
                    "type": "Var",
-                   "name": "next"
+                   "name": "trial"
                   },
+                  "key": "parameters"
+                 },
+                 "init": {
+                  "type": "Vec",
+                  "items": [
+                   {
+                    "type": "MkDict",
+                    "items": []
+                   }
+                  ]
+                 },
+                 "acc_name": "grid",
+                 "var_name": "parameter",
+                 "body": {
+                  "type": "Fold",
+                  "source": {
+                   "type": "Var",
+                   "name": "grid"
+                  },
+                  "init": {
+                   "type": "Vec",
+                   "items": []
+                  },
+                  "acc_name": "next",
+                  "var_name": "point",
                   "body": {
-                   "type": "Append",
-                   "seq": {
-                    "type": "Var",
-                    "name": "joined"
+                   "type": "Fold",
+                   "source": {
+                    "type": "MapList",
+                    "source": {
+                     "type": "IfThenElse",
+                     "cond": {
+                      "type": "And",
+                      "items": [
+                       {
+                        "type": "Gt",
+                        "a": {
+                         "type": "Count",
+                         "source": {
+                          "type": "Var",
+                          "name": "links"
+                         }
+                        },
+                        "b": {
+                         "type": "Lit",
+                         "value": 0
+                        }
+                       },
+                       {
+                        "type": "Eq",
+                        "a": {
+                         "type": "Var",
+                         "name": "parameter"
+                        },
+                        "b": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Attr",
+                          "node": {
+                           "type": "Var",
+                           "name": "trial"
+                          },
+                          "key": "parameters"
+                         },
+                         "index": {
+                          "type": "Minus",
+                          "a": {
+                           "type": "Count",
+                           "source": {
+                            "type": "Attr",
+                            "node": {
+                             "type": "Var",
+                             "name": "trial"
+                            },
+                            "key": "parameters"
+                           }
+                          },
+                          "b": {
+                           "type": "Lit",
+                           "value": 1
+                          }
+                         }
+                        }
+                       }
+                      ]
+                     },
+                     "then": {
+                      "type": "Let",
+                      "name": "seen",
+                      "value": {
+                       "type": "MapSet",
+                       "source": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "trial"
+                        },
+                        "key": "parameters"
+                       },
+                       "var_name": "p",
+                       "value": {
+                        "type": "DictGet",
+                        "dict": {
+                         "type": "Var",
+                         "name": "point"
+                        },
+                        "key": {
+                         "type": "Var",
+                         "name": "p"
+                        }
+                       }
+                      },
+                      "body": {
+                       "type": "FilterList",
+                       "source": {
+                        "type": "Var",
+                        "name": "available"
+                       },
+                       "var_name": "value",
+                       "predicate": {
+                        "type": "Let",
+                        "name": "used",
+                        "value": {
+                         "type": "Union",
+                         "a": {
+                          "type": "Var",
+                          "name": "seen"
+                         },
+                         "b": {
+                          "type": "SetT",
+                          "items": [
+                           {
+                            "type": "Var",
+                            "name": "value"
+                           }
+                          ]
+                         }
+                        },
+                        "body": {
+                         "type": "Not",
+                         "arg": {
+                          "type": "Exists",
+                          "source": {
+                           "type": "Var",
+                           "name": "links"
+                          },
+                          "var_name": "pair",
+                          "predicate": {
+                           "type": "And",
+                           "items": [
+                            {
+                             "type": "In",
+                             "member": {
+                              "type": "IndexAt",
+                              "seq": {
+                               "type": "Var",
+                               "name": "pair"
+                              },
+                              "index": {
+                               "type": "Lit",
+                               "value": 1
+                              }
+                             },
+                             "container": {
+                              "type": "Var",
+                              "name": "used"
+                             }
+                            },
+                            {
+                             "type": "Not",
+                             "arg": {
+                              "type": "In",
+                              "member": {
+                               "type": "IndexAt",
+                               "seq": {
+                                "type": "Var",
+                                "name": "pair"
+                               },
+                               "index": {
+                                "type": "Lit",
+                                "value": 0
+                               }
+                              },
+                              "container": {
+                               "type": "Var",
+                               "name": "used"
+                              }
+                             }
+                            }
+                           ]
+                          }
+                         }
+                        }
+                       }
+                      }
+                     },
+                     "other": {
+                      "type": "Var",
+                      "name": "available"
+                     }
+                    },
+                    "var_name": "value",
+                    "value": {
+                     "type": "DictMerge",
+                     "a": {
+                      "type": "Var",
+                      "name": "point"
+                     },
+                     "b": {
+                      "type": "MkDict",
+                      "items": [
+                       {
+                        "type": "Var",
+                        "name": "parameter"
+                       },
+                       {
+                        "type": "Var",
+                        "name": "value"
+                       }
+                      ]
+                     }
+                    }
                    },
-                   "item": {
+                   "var_name": "cell",
+                   "acc_name": "joined",
+                   "init": {
                     "type": "Var",
-                    "name": "cell"
+                    "name": "next"
+                   },
+                   "body": {
+                    "type": "Append",
+                    "seq": {
+                     "type": "Var",
+                     "name": "joined"
+                    },
+                    "item": {
+                     "type": "Var",
+                     "name": "cell"
+                    }
                    }
                   }
                  }

@@ -262,18 +262,43 @@ def representatives():
                                 "v", V("v")))))
 
 
+def order_links():
+    # Consecutive representatives in one open interval are interchangeable
+    # up to rank. A value other than its first representative requires its
+    # predecessor in the same point. Literal boundaries reset the chain.
+    previous = at(V("available"), Minus(V("i"), L(1)))
+    literals = A("trial", "choices")
+    interior = And(Gt(V("i"), L(0)), Not(In(V("x"), literals)), Not(In(previous, literals)))
+    links = IndexedMap(V("available"), "x", "i", IfThenElse(interior, Vec(previous, V("x")), L(None)))
+    return FilterList(links, "pair", present(V("pair")))
+
+
+def order_extensions():
+    # Keep the lexicographically first witness for each weak order.
+    # A later argument can still fill a gap, so test at the last step.
+    seen = MapSet(A("trial", "parameters"), "p",
+                  {"type": "DictGet", "dict": V("point"), "key": V("p")})
+    gap = And(In(at(V("pair"), 1), V("used")), Not(In(at(V("pair"), 0), V("used"))))
+    valid = Let("used", Union(V("seen"), SetT(V("value"))), Not(Exists(V("links"), "pair", gap)))
+    return Let("seen", seen, FilterList(V("available"), "value", valid))
+
+
 def probe_grid():
-    # Nothing in the grid is an observation. Build the Cartesian product
-    # from the signature, in a stable order independent of the target.
+    # No compression for arithmetic. Actual magnitudes matter there.
     cell = {"type": "MkDict", "items": [V("parameter"), V("value")]}
     extended = {"type": "DictMerge", "a": V("point"), "b": cell}
-    choices = MapList(V("available"), "value", extended)
+    last = at(A("trial", "parameters"), Minus(Count(A("trial", "parameters")), L(1)))
+    restrict = And(Gt(Count(V("links")), L(0)), Eq(V("parameter"), last))
+    values = IfThenElse(restrict, order_extensions(), V("available"))
+    choices = MapList(values, "value", extended)
     step = {"type": "Fold", "source": V("grid"), "init": Vec(), "acc_name": "next",
             "var_name": "point", "body": concat(V("next"), choices)}
     default = Vec(*(L(i) for i in (0, -1, 1, -2, 2, -4, 4)))
     grid = {"type": "Fold", "source": A("trial", "parameters"), "init": Vec(record()),
             "acc_name": "grid", "var_name": "parameter", "body": step}
-    return Let("available", IfThenElse(present(A("trial", "choices")), representatives(), default), grid)
+    ordered = present(A("trial", "choices"))
+    return bind(("available", IfThenElse(ordered, representatives(), default)),
+                ("links", IfThenElse(ordered, order_links(), Vec())), grid)
 
 
 def valid_integer(value):
@@ -774,7 +799,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.16.0", "depends_on": [],
+    return {"id": SEED, "version": "1.17.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 
