@@ -2442,3 +2442,30 @@ def test_an_altered_signature_cannot_identify_an_instruction(world):
     world.s.set_attr(pattern, "signature", [])
     second = learn.interpret(world, "miv dry dar store")
     assert not world.s.node(second)["attrs"]["matches"]
+
+
+@pytest.mark.parametrize("first,second,target,allowed", [
+    (True, True, True, True), (False, False, False, True),
+    (True, True, False, False), (False, False, True, False),
+    (False, True, True, False), (False, True, False, False),
+])
+def test_a_new_local_reference_needs_an_explicit_word_and_uniform_support(world, first, second, target, allowed):
+    lesson = learn.practice(world, instructed=True)
+    for name, value, local in (("tray", "fruit", first), ("basket", "bread", second)):
+        learn.observe(world, lesson, row(name), row(name, value), instruction=f"give {name} some {value}",
+                      reserved=[value] if local else [])
+    request = learn.request(world, lesson, [row("plate")], instruction="give plate some rice",
+                            reserved=[["rice"] if target else []])
+    answer = world.s.node(request)["attrs"]
+    if allowed:
+        assert answer["predictions"] == [dict(index=0, output=row("plate", "rice"))]
+    else:
+        assert not answer["predictions"] and answer["exceptions"] == [dict(index=0, reasons="reserved")]
+
+
+def test_a_constant_word_never_authorises_a_new_local_reference(world):
+    lesson = learn.practice(world, instructed=True)
+    for key in ("a", "b"):
+        learn.observe(world, lesson, row(key), row(key, "here"), instruction=f"put {key} here", reserved=["here"])
+    request = learn.request(world, lesson, [row("c")], instruction="put c here", reserved=[["here"]])
+    assert not world.s.node(request)["attrs"]["predictions"]

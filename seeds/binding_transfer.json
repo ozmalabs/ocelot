@@ -1,6 +1,6 @@
 {
  "id": "binding_transfer",
- "version": "1.45.0",
+ "version": "1.46.0",
  "depends_on": [],
  "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
  "productions": [
@@ -24221,83 +24221,34 @@
               },
               "body": {
                "type": "Let",
-               "name": "groups",
+               "name": "masks",
                "value": {
-                "type": "AntiUnify",
-                "values": {
-                 "type": "MapList",
-                 "source": {
-                  "type": "Var",
-                  "name": "training"
-                 },
-                 "var_name": "ex",
-                 "value": {
-                  "type": "MapSet",
-                  "source": {
-                   "type": "Attr",
-                   "node": {
-                    "type": "Var",
-                    "name": "ex"
-                   },
-                   "key": "groups"
-                  },
-                  "var_name": "role",
-                  "value": {
-                   "type": "Var",
-                   "name": "role"
-                  }
-                 }
-                }
-               },
-               "body": {
-                "type": "Let",
-                "name": "result_groups",
-                "value": {
-                 "type": "AntiUnify",
-                 "values": {
-                  "type": "MapList",
-                  "source": {
-                   "type": "Var",
-                   "name": "training"
-                  },
-                  "var_name": "ex",
-                  "value": {
-                   "type": "MapSet",
-                   "source": {
-                    "type": "Attr",
-                    "node": {
-                     "type": "Var",
-                     "name": "ex"
-                    },
-                    "key": "result_groups"
-                   },
-                   "var_name": "role",
-                   "value": {
-                    "type": "Var",
-                    "name": "role"
-                   }
-                  }
-                 }
+                "type": "MapSet",
+                "source": {
+                 "type": "Var",
+                 "name": "training"
                 },
-                "body": {
+                "var_name": "ex",
+                "value": {
                  "type": "Let",
-                 "name": "training",
+                 "name": "names",
                  "value": {
-                  "type": "MapList",
-                  "source": {
+                  "type": "Attr",
+                  "node": {
                    "type": "Var",
-                   "name": "training"
+                   "name": "ex"
                   },
-                  "var_name": "ex",
+                  "key": "reserved"
+                 },
+                 "body": {
+                  "type": "Let",
+                  "name": "old",
                   "value": {
-                   "type": "MkDict",
-                   "items": [
-                    {
-                     "type": "Lit",
-                     "value": "before"
-                    },
-                    {
-                     "type": "Fold",
+                   "type": "Intersect",
+                   "a": {
+                    "type": "MapSet",
+                    "source": {
+                     "type": "MapList",
                      "source": {
                       "type": "Attr",
                       "node": {
@@ -24306,48 +24257,277 @@
                       },
                       "key": "before"
                      },
-                     "var_name": "cell",
-                     "acc_name": "joined",
-                     "init": {
-                      "type": "Attr",
-                      "node": {
-                       "type": "Var",
-                       "name": "ex"
-                      },
-                      "key": "instruction"
-                     },
-                     "body": {
-                      "type": "Append",
+                     "var_name": "field",
+                     "value": {
+                      "type": "IndexAt",
                       "seq": {
                        "type": "Var",
-                       "name": "joined"
+                       "name": "field"
                       },
-                      "item": {
-                       "type": "Var",
-                       "name": "cell"
+                      "index": {
+                       "type": "Lit",
+                       "value": 1
                       }
                      }
                     },
-                    {
-                     "type": "Lit",
-                     "value": "after"
+                    "var_name": "role",
+                    "value": {
+                     "type": "Var",
+                     "name": "role"
+                    }
+                   },
+                   "b": {
+                    "type": "Var",
+                    "name": "names"
+                   }
+                  },
+                  "body": {
+                   "type": "Let",
+                   "name": "new",
+                   "value": {
+                    "type": "Intersect",
+                    "a": {
+                     "type": "MapSet",
+                     "source": {
+                      "type": "MapList",
+                      "source": {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "ex"
+                       },
+                       "key": "after"
+                      },
+                      "var_name": "field",
+                      "value": {
+                       "type": "IndexAt",
+                       "seq": {
+                        "type": "Var",
+                        "name": "field"
+                       },
+                       "index": {
+                        "type": "Lit",
+                        "value": 1
+                       }
+                      }
+                     },
+                     "var_name": "role",
+                     "value": {
+                      "type": "Var",
+                      "name": "role"
+                     }
                     },
-                    {
+                    "b": {
+                     "type": "Var",
+                     "name": "names"
+                    }
+                   },
+                   "body": {
+                    "type": "Let",
+                    "name": "added",
+                    "value": {
+                     "type": "Difference",
+                     "a": {
+                      "type": "Var",
+                      "name": "new"
+                     },
+                     "b": {
+                      "type": "Var",
+                      "name": "old"
+                     }
+                    },
+                    "body": {
+                     "type": "IfThenElse",
+                     "cond": {
+                      "type": "And",
+                      "items": [
+                       {
+                        "type": "Covers",
+                        "pattern": {
+                         "type": "Var",
+                         "name": "old"
+                        },
+                        "instance": {
+                         "type": "Var",
+                         "name": "new"
+                        }
+                       },
+                       {
+                        "type": "Covers",
+                        "pattern": {
+                         "type": "Var",
+                         "name": "added"
+                        },
+                        "instance": {
+                         "type": "MapSet",
+                         "source": {
+                          "type": "MapList",
+                          "source": {
+                           "type": "Attr",
+                           "node": {
+                            "type": "Var",
+                            "name": "ex"
+                           },
+                           "key": "instruction"
+                          },
+                          "var_name": "field",
+                          "value": {
+                           "type": "IndexAt",
+                           "seq": {
+                            "type": "Var",
+                            "name": "field"
+                           },
+                           "index": {
+                            "type": "Lit",
+                            "value": 1
+                           }
+                          }
+                         },
+                         "var_name": "role",
+                         "value": {
+                          "type": "Var",
+                          "name": "role"
+                         }
+                        }
+                       }
+                      ]
+                     },
+                     "then": {
+                      "type": "FilterList",
+                      "source": {
+                       "type": "IndexedMap",
+                       "source": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "ex"
+                        },
+                        "key": "instruction"
+                       },
+                       "item_name": "word",
+                       "index_name": "i",
+                       "value": {
+                        "type": "IfThenElse",
+                        "cond": {
+                         "type": "In",
+                         "member": {
+                          "type": "IndexAt",
+                          "seq": {
+                           "type": "Var",
+                           "name": "word"
+                          },
+                          "index": {
+                           "type": "Lit",
+                           "value": 1
+                          }
+                         },
+                         "container": {
+                          "type": "Var",
+                          "name": "added"
+                         }
+                        },
+                        "then": {
+                         "type": "Var",
+                         "name": "i"
+                        },
+                        "other": {
+                         "type": "Lit",
+                         "value": null
+                        }
+                       }
+                      },
+                      "var_name": "i",
+                      "predicate": {
+                       "type": "Not",
+                       "arg": {
+                        "type": "Eq",
+                        "a": {
+                         "type": "Var",
+                         "name": "i"
+                        },
+                        "b": {
+                         "type": "Lit",
+                         "value": null
+                        }
+                       }
+                      }
+                     },
+                     "other": {
+                      "type": "Lit",
+                      "value": null
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               "body": {
+                "type": "Let",
+                "name": "local_words",
+                "value": {
+                 "type": "IfThenElse",
+                 "cond": {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Count",
+                   "source": {
+                    "type": "Var",
+                    "name": "masks"
+                   }
+                  },
+                  "b": {
+                   "type": "Lit",
+                   "value": 1
+                  }
+                 },
+                 "then": {
+                  "type": "Pick",
+                  "source": {
+                   "type": "Var",
+                   "name": "masks"
+                  }
+                 },
+                 "other": {
+                  "type": "Lit",
+                  "value": null
+                 }
+                },
+                "body": {
+                 "type": "Let",
+                 "name": "groups",
+                 "value": {
+                  "type": "AntiUnify",
+                  "values": {
+                   "type": "MapList",
+                   "source": {
+                    "type": "Var",
+                    "name": "training"
+                   },
+                   "var_name": "ex",
+                   "value": {
+                    "type": "MapSet",
+                    "source": {
                      "type": "Attr",
                      "node": {
                       "type": "Var",
                       "name": "ex"
                      },
-                     "key": "after"
+                     "key": "groups"
+                    },
+                    "var_name": "role",
+                    "value": {
+                     "type": "Var",
+                     "name": "role"
                     }
-                   ]
+                   }
                   }
                  },
                  "body": {
                   "type": "Let",
-                  "name": "left",
+                  "name": "result_groups",
                   "value": {
-                   "type": "AntiUnifyWitness",
+                   "type": "AntiUnify",
                    "values": {
                     "type": "MapList",
                     "source": {
@@ -24356,220 +24536,34 @@
                     },
                     "var_name": "ex",
                     "value": {
-                     "type": "DictGet",
-                     "dict": {
-                      "type": "Var",
-                      "name": "ex"
-                     },
-                     "key": {
-                      "type": "Lit",
-                      "value": "before"
-                     }
-                    }
-                   },
-                   "wild": "·?·"
-                  },
-                  "body": {
-                   "type": "Let",
-                   "name": "right",
-                   "value": {
-                    "type": "AntiUnifyWitness",
-                    "values": {
-                     "type": "MapList",
+                     "type": "MapSet",
                      "source": {
-                      "type": "Var",
-                      "name": "training"
-                     },
-                     "var_name": "ex",
-                     "value": {
-                      "type": "DictGet",
-                      "dict": {
+                      "type": "Attr",
+                      "node": {
                        "type": "Var",
                        "name": "ex"
                       },
-                      "key": {
-                       "type": "Lit",
-                       "value": "after"
-                      }
-                     }
-                    },
-                    "wild": "·?·"
-                   },
-                   "body": {
-                    "type": "Let",
-                    "name": "routes",
-                    "value": {
-                     "type": "Let",
-                     "name": "ids",
-                     "value": {
-                      "type": "MapList",
-                      "source": {
-                       "type": "DictItems",
-                       "seq": {
-                        "type": "IndexAt",
-                        "seq": {
-                         "type": "IndexAt",
-                         "seq": {
-                          "type": "Var",
-                          "name": "left"
-                         },
-                         "index": {
-                          "type": "Lit",
-                          "value": 1
-                         }
-                        },
-                        "index": {
-                         "type": "Lit",
-                         "value": 0
-                        }
-                       }
-                      },
-                      "var_name": "kv",
-                      "value": {
-                       "type": "IndexAt",
-                       "seq": {
-                        "type": "IndexAt",
-                        "seq": {
-                         "type": "Var",
-                         "name": "kv"
-                        },
-                        "index": {
-                         "type": "Lit",
-                         "value": 0
-                        }
-                       },
-                       "index": {
-                        "type": "Lit",
-                        "value": 0
-                       }
-                      }
+                      "key": "result_groups"
                      },
-                     "body": {
-                      "type": "IndexedMap",
-                      "source": {
-                       "type": "IndexAt",
-                       "seq": {
-                        "type": "Var",
-                        "name": "right"
-                       },
-                       "index": {
-                        "type": "Lit",
-                        "value": 0
-                       }
-                      },
-                      "item_name": "dest",
-                      "index_name": "pos",
-                      "value": {
-                       "type": "IfThenElse",
-                       "cond": {
-                        "type": "Not",
-                        "arg": {
-                         "type": "Eq",
-                         "a": {
-                          "type": "IndexAt",
-                          "seq": {
-                           "type": "Var",
-                           "name": "dest"
-                          },
-                          "index": {
-                           "type": "Lit",
-                           "value": 1
-                          }
-                         },
-                         "b": {
-                          "type": "Vec",
-                          "items": [
-                           {
-                            "type": "Lit",
-                            "value": "·?·"
-                           }
-                          ]
-                         }
-                        }
-                       },
-                       "then": {
-                        "type": "Vec",
-                        "items": []
-                       },
-                       "other": {
-                        "type": "FilterList",
-                        "source": {
-                         "type": "Var",
-                         "name": "ids"
-                        },
-                        "var_name": "src",
-                        "predicate": {
-                         "type": "Not",
-                         "arg": {
-                          "type": "Exists",
-                          "source": {
-                           "type": "Var",
-                           "name": "training"
-                          },
-                          "var_name": "ex",
-                          "predicate": {
-                           "type": "Not",
-                           "arg": {
-                            "type": "Eq",
-                            "a": {
-                             "type": "IndexAt",
-                             "seq": {
-                              "type": "IndexAt",
-                              "seq": {
-                               "type": "DictGet",
-                               "dict": {
-                                "type": "Var",
-                                "name": "ex"
-                               },
-                               "key": {
-                                "type": "Lit",
-                                "value": "before"
-                               }
-                              },
-                              "index": {
-                               "type": "Var",
-                               "name": "src"
-                              }
-                             },
-                             "index": {
-                              "type": "Lit",
-                              "value": 1
-                             }
-                            },
-                            "b": {
-                             "type": "IndexAt",
-                             "seq": {
-                              "type": "IndexAt",
-                              "seq": {
-                               "type": "DictGet",
-                               "dict": {
-                                "type": "Var",
-                                "name": "ex"
-                               },
-                               "key": {
-                                "type": "Lit",
-                                "value": "after"
-                               }
-                              },
-                              "index": {
-                               "type": "Var",
-                               "name": "pos"
-                              }
-                             },
-                             "index": {
-                              "type": "Lit",
-                              "value": 1
-                             }
-                            }
-                           }
-                          }
-                         }
-                        }
-                       }
-                      }
+                     "var_name": "role",
+                     "value": {
+                      "type": "Var",
+                      "name": "role"
                      }
+                    }
+                   }
+                  },
+                  "body": {
+                   "type": "Let",
+                   "name": "training",
+                   "value": {
+                    "type": "MapList",
+                    "source": {
+                     "type": "Var",
+                     "name": "training"
                     },
-                    "body": {
+                    "var_name": "ex",
+                    "value": {
                      "type": "MkDict",
                      "items": [
                       {
@@ -24577,14 +24571,35 @@
                        "value": "before"
                       },
                       {
-                       "type": "IndexAt",
-                       "seq": {
-                        "type": "Var",
-                        "name": "left"
+                       "type": "Fold",
+                       "source": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "ex"
+                        },
+                        "key": "before"
                        },
-                       "index": {
-                        "type": "Lit",
-                        "value": 0
+                       "var_name": "cell",
+                       "acc_name": "joined",
+                       "init": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "ex"
+                        },
+                        "key": "instruction"
+                       },
+                       "body": {
+                        "type": "Append",
+                        "seq": {
+                         "type": "Var",
+                         "name": "joined"
+                        },
+                        "item": {
+                         "type": "Var",
+                         "name": "cell"
+                        }
                        }
                       },
                       {
@@ -24592,21 +24607,72 @@
                        "value": "after"
                       },
                       {
-                       "type": "IndexAt",
-                       "seq": {
+                       "type": "Attr",
+                       "node": {
                         "type": "Var",
-                        "name": "right"
+                        "name": "ex"
                        },
-                       "index": {
+                       "key": "after"
+                      }
+                     ]
+                    }
+                   },
+                   "body": {
+                    "type": "Let",
+                    "name": "left",
+                    "value": {
+                     "type": "AntiUnifyWitness",
+                     "values": {
+                      "type": "MapList",
+                      "source": {
+                       "type": "Var",
+                       "name": "training"
+                      },
+                      "var_name": "ex",
+                      "value": {
+                       "type": "DictGet",
+                       "dict": {
+                        "type": "Var",
+                        "name": "ex"
+                       },
+                       "key": {
                         "type": "Lit",
-                        "value": 0
+                        "value": "before"
+                       }
+                      }
+                     },
+                     "wild": "·?·"
+                    },
+                    "body": {
+                     "type": "Let",
+                     "name": "right",
+                     "value": {
+                      "type": "AntiUnifyWitness",
+                      "values": {
+                       "type": "MapList",
+                       "source": {
+                        "type": "Var",
+                        "name": "training"
+                       },
+                       "var_name": "ex",
+                       "value": {
+                        "type": "DictGet",
+                        "dict": {
+                         "type": "Var",
+                         "name": "ex"
+                        },
+                        "key": {
+                         "type": "Lit",
+                         "value": "after"
+                        }
                        }
                       },
-                      {
-                       "type": "Lit",
-                       "value": "aliases"
-                      },
-                      {
+                      "wild": "·?·"
+                     },
+                     "body": {
+                      "type": "Let",
+                      "name": "routes",
+                      "value": {
                        "type": "Let",
                        "name": "ids",
                        "value": {
@@ -24653,159 +24719,377 @@
                         }
                        },
                        "body": {
-                        "type": "Sort",
-                        "seq": {
-                         "type": "FilterList",
-                         "source": {
-                          "type": "MapSet",
+                        "type": "IndexedMap",
+                        "source": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "right"
+                         },
+                         "index": {
+                          "type": "Lit",
+                          "value": 0
+                         }
+                        },
+                        "item_name": "dest",
+                        "index_name": "pos",
+                        "value": {
+                         "type": "IfThenElse",
+                         "cond": {
+                          "type": "Not",
+                          "arg": {
+                           "type": "Eq",
+                           "a": {
+                            "type": "IndexAt",
+                            "seq": {
+                             "type": "Var",
+                             "name": "dest"
+                            },
+                            "index": {
+                             "type": "Lit",
+                             "value": 1
+                            }
+                           },
+                           "b": {
+                            "type": "Vec",
+                            "items": [
+                             {
+                              "type": "Lit",
+                              "value": "·?·"
+                             }
+                            ]
+                           }
+                          }
+                         },
+                         "then": {
+                          "type": "Vec",
+                          "items": []
+                         },
+                         "other": {
+                          "type": "FilterList",
                           "source": {
                            "type": "Var",
                            "name": "ids"
                           },
-                          "var_name": "pos",
-                          "value": {
-                           "type": "FilterList",
-                           "source": {
-                            "type": "Var",
-                            "name": "ids"
-                           },
-                           "var_name": "src",
-                           "predicate": {
-                            "type": "Not",
-                            "arg": {
-                             "type": "Exists",
-                             "source": {
-                              "type": "Var",
-                              "name": "training"
-                             },
-                             "var_name": "ex",
-                             "predicate": {
-                              "type": "Not",
-                              "arg": {
-                               "type": "Eq",
-                               "a": {
+                          "var_name": "src",
+                          "predicate": {
+                           "type": "Not",
+                           "arg": {
+                            "type": "Exists",
+                            "source": {
+                             "type": "Var",
+                             "name": "training"
+                            },
+                            "var_name": "ex",
+                            "predicate": {
+                             "type": "Not",
+                             "arg": {
+                              "type": "Eq",
+                              "a": {
+                               "type": "IndexAt",
+                               "seq": {
                                 "type": "IndexAt",
                                 "seq": {
-                                 "type": "IndexAt",
-                                 "seq": {
-                                  "type": "DictGet",
-                                  "dict": {
-                                   "type": "Var",
-                                   "name": "ex"
-                                  },
-                                  "key": {
-                                   "type": "Lit",
-                                   "value": "before"
-                                  }
-                                 },
-                                 "index": {
+                                 "type": "DictGet",
+                                 "dict": {
                                   "type": "Var",
-                                  "name": "src"
+                                  "name": "ex"
+                                 },
+                                 "key": {
+                                  "type": "Lit",
+                                  "value": "before"
                                  }
                                 },
                                 "index": {
-                                 "type": "Lit",
-                                 "value": 1
+                                 "type": "Var",
+                                 "name": "src"
                                 }
                                },
-                               "b": {
+                               "index": {
+                                "type": "Lit",
+                                "value": 1
+                               }
+                              },
+                              "b": {
+                               "type": "IndexAt",
+                               "seq": {
                                 "type": "IndexAt",
                                 "seq": {
-                                 "type": "IndexAt",
-                                 "seq": {
-                                  "type": "DictGet",
-                                  "dict": {
-                                   "type": "Var",
-                                   "name": "ex"
-                                  },
-                                  "key": {
-                                   "type": "Lit",
-                                   "value": "before"
-                                  }
-                                 },
-                                 "index": {
+                                 "type": "DictGet",
+                                 "dict": {
                                   "type": "Var",
-                                  "name": "pos"
+                                  "name": "ex"
+                                 },
+                                 "key": {
+                                  "type": "Lit",
+                                  "value": "after"
                                  }
                                 },
                                 "index": {
-                                 "type": "Lit",
-                                 "value": 1
+                                 "type": "Var",
+                                 "name": "pos"
                                 }
+                               },
+                               "index": {
+                                "type": "Lit",
+                                "value": 1
                                }
                               }
                              }
                             }
                            }
                           }
-                         },
-                         "var_name": "related",
-                         "predicate": {
-                          "type": "Gt",
-                          "a": {
-                           "type": "Count",
-                           "source": {
-                            "type": "Var",
-                            "name": "related"
-                           }
-                          },
-                          "b": {
-                           "type": "Lit",
-                           "value": 1
-                          }
                          }
                         }
                        }
                       },
-                      {
-                       "type": "Lit",
-                       "value": "routes"
-                      },
-                      {
-                       "type": "Var",
-                       "name": "routes"
-                      },
-                      {
-                       "type": "Lit",
-                       "value": "method"
-                      },
-                      {
-                       "type": "Lit",
-                       "value": "instruction"
-                      },
-                      {
-                       "type": "Lit",
-                       "value": "length"
-                      },
-                      {
-                       "type": "Var",
-                       "name": "length"
-                      },
-                      {
-                       "type": "Lit",
-                       "value": "scope"
-                      },
-                      {
-                       "type": "Var",
-                       "name": "scope"
-                      },
-                      {
-                       "type": "Lit",
-                       "value": "groups"
-                      },
-                      {
-                       "type": "Var",
-                       "name": "groups"
-                      },
-                      {
-                       "type": "Lit",
-                       "value": "result_groups"
-                      },
-                      {
-                       "type": "Var",
-                       "name": "result_groups"
+                      "body": {
+                       "type": "MkDict",
+                       "items": [
+                        {
+                         "type": "Lit",
+                         "value": "before"
+                        },
+                        {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "left"
+                         },
+                         "index": {
+                          "type": "Lit",
+                          "value": 0
+                         }
+                        },
+                        {
+                         "type": "Lit",
+                         "value": "after"
+                        },
+                        {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "right"
+                         },
+                         "index": {
+                          "type": "Lit",
+                          "value": 0
+                         }
+                        },
+                        {
+                         "type": "Lit",
+                         "value": "aliases"
+                        },
+                        {
+                         "type": "Let",
+                         "name": "ids",
+                         "value": {
+                          "type": "MapList",
+                          "source": {
+                           "type": "DictItems",
+                           "seq": {
+                            "type": "IndexAt",
+                            "seq": {
+                             "type": "IndexAt",
+                             "seq": {
+                              "type": "Var",
+                              "name": "left"
+                             },
+                             "index": {
+                              "type": "Lit",
+                              "value": 1
+                             }
+                            },
+                            "index": {
+                             "type": "Lit",
+                             "value": 0
+                            }
+                           }
+                          },
+                          "var_name": "kv",
+                          "value": {
+                           "type": "IndexAt",
+                           "seq": {
+                            "type": "IndexAt",
+                            "seq": {
+                             "type": "Var",
+                             "name": "kv"
+                            },
+                            "index": {
+                             "type": "Lit",
+                             "value": 0
+                            }
+                           },
+                           "index": {
+                            "type": "Lit",
+                            "value": 0
+                           }
+                          }
+                         },
+                         "body": {
+                          "type": "Sort",
+                          "seq": {
+                           "type": "FilterList",
+                           "source": {
+                            "type": "MapSet",
+                            "source": {
+                             "type": "Var",
+                             "name": "ids"
+                            },
+                            "var_name": "pos",
+                            "value": {
+                             "type": "FilterList",
+                             "source": {
+                              "type": "Var",
+                              "name": "ids"
+                             },
+                             "var_name": "src",
+                             "predicate": {
+                              "type": "Not",
+                              "arg": {
+                               "type": "Exists",
+                               "source": {
+                                "type": "Var",
+                                "name": "training"
+                               },
+                               "var_name": "ex",
+                               "predicate": {
+                                "type": "Not",
+                                "arg": {
+                                 "type": "Eq",
+                                 "a": {
+                                  "type": "IndexAt",
+                                  "seq": {
+                                   "type": "IndexAt",
+                                   "seq": {
+                                    "type": "DictGet",
+                                    "dict": {
+                                     "type": "Var",
+                                     "name": "ex"
+                                    },
+                                    "key": {
+                                     "type": "Lit",
+                                     "value": "before"
+                                    }
+                                   },
+                                   "index": {
+                                    "type": "Var",
+                                    "name": "src"
+                                   }
+                                  },
+                                  "index": {
+                                   "type": "Lit",
+                                   "value": 1
+                                  }
+                                 },
+                                 "b": {
+                                  "type": "IndexAt",
+                                  "seq": {
+                                   "type": "IndexAt",
+                                   "seq": {
+                                    "type": "DictGet",
+                                    "dict": {
+                                     "type": "Var",
+                                     "name": "ex"
+                                    },
+                                    "key": {
+                                     "type": "Lit",
+                                     "value": "before"
+                                    }
+                                   },
+                                   "index": {
+                                    "type": "Var",
+                                    "name": "pos"
+                                   }
+                                  },
+                                  "index": {
+                                   "type": "Lit",
+                                   "value": 1
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            }
+                           },
+                           "var_name": "related",
+                           "predicate": {
+                            "type": "Gt",
+                            "a": {
+                             "type": "Count",
+                             "source": {
+                              "type": "Var",
+                              "name": "related"
+                             }
+                            },
+                            "b": {
+                             "type": "Lit",
+                             "value": 1
+                            }
+                           }
+                          }
+                         }
+                        },
+                        {
+                         "type": "Lit",
+                         "value": "routes"
+                        },
+                        {
+                         "type": "Var",
+                         "name": "routes"
+                        },
+                        {
+                         "type": "Lit",
+                         "value": "method"
+                        },
+                        {
+                         "type": "Lit",
+                         "value": "instruction"
+                        },
+                        {
+                         "type": "Lit",
+                         "value": "length"
+                        },
+                        {
+                         "type": "Var",
+                         "name": "length"
+                        },
+                        {
+                         "type": "Lit",
+                         "value": "scope"
+                        },
+                        {
+                         "type": "Var",
+                         "name": "scope"
+                        },
+                        {
+                         "type": "Lit",
+                         "value": "local_words"
+                        },
+                        {
+                         "type": "Var",
+                         "name": "local_words"
+                        },
+                        {
+                         "type": "Lit",
+                         "value": "groups"
+                        },
+                        {
+                         "type": "Var",
+                         "name": "groups"
+                        },
+                        {
+                         "type": "Lit",
+                         "value": "result_groups"
+                        },
+                        {
+                         "type": "Var",
+                         "name": "result_groups"
+                        }
+                       ]
                       }
-                     ]
+                     }
                     }
                    }
                   }
@@ -78786,447 +79070,111 @@
                           ]
                          },
                          "other": {
-                          "type": "IfThenElse",
-                          "cond": {
-                           "type": "Let",
-                           "name": "start",
-                           "value": {
-                            "type": "Lit",
-                            "value": 0
-                           },
-                           "body": {
-                            "type": "Let",
-                            "name": "end",
-                            "value": {
-                             "type": "Count",
-                             "source": {
+                          "type": "Let",
+                          "name": "lost",
+                          "value": {
+                           "type": "Difference",
+                           "a": {
+                            "type": "DictGet",
+                            "dict": {
+                             "type": "Attr",
+                             "node": {
                               "type": "Var",
-                              "name": "case"
-                             }
-                            },
-                            "body": {
-                             "type": "Let",
-                             "name": "old",
-                             "value": {
-                              "type": "MapSet",
-                              "source": {
-                               "type": "Slice",
-                               "seq": {
-                                "type": "Var",
-                                "name": "case"
-                               },
-                               "start": {
-                                "type": "Var",
-                                "name": "start"
-                               },
-                               "stop": {
-                                "type": "Var",
-                                "name": "end"
-                               }
-                              },
-                              "var_name": "pair",
-                              "value": {
-                               "type": "IndexAt",
-                               "seq": {
-                                "type": "Var",
-                                "name": "pair"
-                               },
-                               "index": {
-                                "type": "Lit",
-                                "value": 1
-                               }
-                              }
+                              "name": "pattern"
                              },
-                             "body": {
-                              "type": "Let",
-                              "name": "new",
-                              "value": {
-                               "type": "MapSet",
-                               "source": {
-                                "type": "Var",
-                                "name": "output"
-                               },
-                               "var_name": "pair",
-                               "value": {
-                                "type": "IndexAt",
-                                "seq": {
-                                 "type": "Var",
-                                 "name": "pair"
-                                },
-                                "index": {
-                                 "type": "Lit",
-                                 "value": 1
-                                }
-                               }
-                              },
-                              "body": {
-                               "type": "Let",
-                               "name": "added",
-                               "value": {
-                                "type": "Difference",
-                                "a": {
-                                 "type": "Var",
-                                 "name": "new"
-                                },
-                                "b": {
-                                 "type": "Var",
-                                 "name": "old"
-                                }
-                               },
-                               "body": {
-                                "type": "Let",
-                                "name": "bound",
-                                "value": {
-                                 "type": "Intersect",
-                                 "a": {
-                                  "type": "Var",
-                                  "name": "added"
-                                 },
-                                 "b": {
-                                  "type": "IfThenElse",
-                                  "cond": {
-                                   "type": "Eq",
-                                   "a": {
-                                    "type": "IndexAt",
-                                    "seq": {
-                                     "type": "Attr",
-                                     "node": {
-                                      "type": "Var",
-                                      "name": "request"
-                                     },
-                                     "key": "environments"
-                                    },
-                                    "index": {
-                                     "type": "Var",
-                                     "name": "case_index"
-                                    }
-                                   },
-                                   "b": {
-                                    "type": "Lit",
-                                    "value": null
-                                   }
-                                  },
-                                  "then": {
-                                   "type": "SetT",
-                                   "items": []
-                                  },
-                                  "other": {
-                                   "type": "IndexAt",
-                                   "seq": {
-                                    "type": "Attr",
-                                    "node": {
-                                     "type": "Var",
-                                     "name": "request"
-                                    },
-                                    "key": "reservations"
-                                   },
-                                   "index": {
-                                    "type": "IndexAt",
-                                    "seq": {
-                                     "type": "Attr",
-                                     "node": {
-                                      "type": "Var",
-                                      "name": "request"
-                                     },
-                                     "key": "environments"
-                                    },
-                                    "index": {
-                                     "type": "Var",
-                                     "name": "case_index"
-                                    }
-                                   }
-                                  }
-                                 }
-                                },
-                                "body": {
-                                 "type": "Or",
-                                 "items": [
-                                  {
-                                   "type": "Exists",
-                                   "source": {
-                                    "type": "Neighbours",
-                                    "node": {
-                                     "type": "Var",
-                                     "name": "practice"
-                                    },
-                                    "edge_type": "binding_example",
-                                    "any_type": false
-                                   },
-                                   "var_name": "ex",
-                                   "predicate": {
-                                    "type": "Not",
-                                    "arg": {
-                                     "type": "Eq",
-                                     "a": {
-                                      "type": "Intersect",
-                                      "a": {
-                                       "type": "Var",
-                                       "name": "added"
-                                      },
-                                      "b": {
-                                       "type": "Attr",
-                                       "node": {
-                                        "type": "Var",
-                                        "name": "ex"
-                                       },
-                                       "key": "reserved"
-                                      }
-                                     },
-                                     "b": {
-                                      "type": "Var",
-                                      "name": "bound"
-                                     }
-                                    }
-                                   }
-                                  },
-                                  {
-                                   "type": "Gt",
-                                   "a": {
-                                    "type": "Count",
-                                    "source": {
-                                     "type": "Intersect",
-                                     "a": {
-                                      "type": "Intersect",
-                                      "a": {
-                                       "type": "Difference",
-                                       "a": {
-                                        "type": "Var",
-                                        "name": "old"
-                                       },
-                                       "b": {
-                                        "type": "Var",
-                                        "name": "new"
-                                       }
-                                      },
-                                      "b": {
-                                       "type": "IfThenElse",
-                                       "cond": {
-                                        "type": "Eq",
-                                        "a": {
-                                         "type": "IndexAt",
-                                         "seq": {
-                                          "type": "Attr",
-                                          "node": {
-                                           "type": "Var",
-                                           "name": "request"
-                                          },
-                                          "key": "environments"
-                                         },
-                                         "index": {
-                                          "type": "Var",
-                                          "name": "case_index"
-                                         }
-                                        },
-                                        "b": {
-                                         "type": "Lit",
-                                         "value": null
-                                        }
-                                       },
-                                       "then": {
-                                        "type": "SetT",
-                                        "items": []
-                                       },
-                                       "other": {
-                                        "type": "IndexAt",
-                                        "seq": {
-                                         "type": "Attr",
-                                         "node": {
-                                          "type": "Var",
-                                          "name": "request"
-                                         },
-                                         "key": "reservations"
-                                        },
-                                        "index": {
-                                         "type": "IndexAt",
-                                         "seq": {
-                                          "type": "Attr",
-                                          "node": {
-                                           "type": "Var",
-                                           "name": "request"
-                                          },
-                                          "key": "environments"
-                                         },
-                                         "index": {
-                                          "type": "Var",
-                                          "name": "case_index"
-                                         }
-                                        }
-                                       }
-                                      }
-                                     },
-                                     "b": {
-                                      "type": "MapSet",
-                                      "source": {
-                                       "type": "Slice",
-                                       "seq": {
-                                        "type": "Var",
-                                        "name": "case"
-                                       },
-                                       "start": {
-                                        "type": "Var",
-                                        "name": "end"
-                                       },
-                                       "stop": {
-                                        "type": "Lit",
-                                        "value": null
-                                       }
-                                      },
-                                      "var_name": "pair",
-                                      "value": {
-                                       "type": "IndexAt",
-                                       "seq": {
-                                        "type": "Var",
-                                        "name": "pair"
-                                       },
-                                       "index": {
-                                        "type": "Lit",
-                                        "value": 1
-                                       }
-                                      }
-                                     }
-                                    }
-                                   },
-                                   "b": {
-                                    "type": "Lit",
-                                    "value": 0
-                                   }
-                                  }
-                                 ]
-                                }
-                               }
-                              }
-                             }
+                             "key": "relation"
+                            },
+                            "key": {
+                             "type": "Lit",
+                             "value": "scope"
                             }
-                           }
-                          },
-                          "then": {
-                           "type": "MkDict",
-                           "items": [
-                            {
-                             "type": "Lit",
-                             "value": "status"
-                            },
-                            {
-                             "type": "Lit",
-                             "value": "uncertain_exception"
-                            },
-                            {
-                             "type": "Lit",
-                             "value": "reasons"
-                            },
-                            {
-                             "type": "Lit",
-                             "value": "reserved"
-                            }
-                           ]
-                          },
-                          "other": {
-                           "type": "Let",
-                           "name": "lost",
-                           "value": {
-                            "type": "Difference",
-                            "a": {
-                             "type": "DictGet",
-                             "dict": {
+                           },
+                           "b": {
+                            "type": "MapSet",
+                            "source": {
+                             "type": "IndexAt",
+                             "seq": {
                               "type": "Attr",
                               "node": {
                                "type": "Var",
-                               "name": "pattern"
+                               "name": "request"
                               },
-                              "key": "relation"
+                              "key": "contexts"
                              },
-                             "key": {
-                              "type": "Lit",
-                              "value": "scope"
+                             "index": {
+                              "type": "Var",
+                              "name": "case_index"
+                             }
+                            },
+                            "var_name": "role",
+                            "value": {
+                             "type": "Var",
+                             "name": "role"
+                            }
+                           }
+                          },
+                          "body": {
+                           "type": "IfThenElse",
+                           "cond": {
+                            "type": "Gt",
+                            "a": {
+                             "type": "Count",
+                             "source": {
+                              "type": "Var",
+                              "name": "lost"
                              }
                             },
                             "b": {
-                             "type": "MapSet",
-                             "source": {
-                              "type": "IndexAt",
-                              "seq": {
-                               "type": "Attr",
-                               "node": {
-                                "type": "Var",
-                                "name": "request"
-                               },
-                               "key": "contexts"
-                              },
-                              "index": {
-                               "type": "Var",
-                               "name": "case_index"
-                              }
-                             },
-                             "var_name": "role",
-                             "value": {
-                              "type": "Var",
-                              "name": "role"
-                             }
+                             "type": "Lit",
+                             "value": 0
                             }
                            },
-                           "body": {
-                            "type": "IfThenElse",
-                            "cond": {
-                             "type": "Gt",
-                             "a": {
-                              "type": "Count",
-                              "source": {
-                               "type": "Var",
-                               "name": "lost"
-                              }
-                             },
-                             "b": {
+                           "then": {
+                            "type": "MkDict",
+                            "items": [
+                             {
                               "type": "Lit",
-                              "value": 0
+                              "value": "status"
+                             },
+                             {
+                              "type": "Lit",
+                              "value": "uncertain_scope"
+                             },
+                             {
+                              "type": "Lit",
+                              "value": "missing"
+                             },
+                             {
+                              "type": "Vec",
+                              "items": [
+                               {
+                                "type": "Var",
+                                "name": "lost"
+                               }
+                              ]
                              }
-                            },
-                            "then": {
-                             "type": "MkDict",
-                             "items": [
-                              {
-                               "type": "Lit",
-                               "value": "status"
-                              },
-                              {
-                               "type": "Lit",
-                               "value": "uncertain_scope"
-                              },
-                              {
-                               "type": "Lit",
-                               "value": "missing"
-                              },
-                              {
-                               "type": "Vec",
-                               "items": [
-                                {
-                                 "type": "Var",
-                                 "name": "lost"
-                                }
-                               ]
-                              }
-                             ]
-                            },
-                            "other": {
-                             "type": "MkDict",
-                             "items": [
-                              {
-                               "type": "Lit",
-                               "value": "status"
-                              },
-                              {
-                               "type": "Lit",
-                               "value": "prediction"
-                              },
-                              {
-                               "type": "Lit",
-                               "value": "output"
-                              },
-                              {
-                               "type": "Var",
-                               "name": "output"
-                              }
-                             ]
-                            }
+                            ]
+                           },
+                           "other": {
+                            "type": "MkDict",
+                            "items": [
+                             {
+                              "type": "Lit",
+                              "value": "status"
+                             },
+                             {
+                              "type": "Lit",
+                              "value": "prediction"
+                             },
+                             {
+                              "type": "Lit",
+                              "value": "output"
+                             },
+                             {
+                              "type": "Var",
+                              "name": "output"
+                             }
+                            ]
                            }
                           }
                          }
@@ -96873,63 +96821,43 @@
                               }
                              },
                              {
-                              "type": "Or",
-                              "items": [
-                               {
-                                "type": "Eq",
-                                "a": {
+                              "type": "Eq",
+                              "a": {
+                               "type": "Count",
+                               "source": {
+                                "type": "DictGet",
+                                "dict": {
                                  "type": "Attr",
                                  "node": {
                                   "type": "Var",
-                                  "name": "practice"
+                                  "name": "pattern"
                                  },
-                                 "key": "instructed"
+                                 "key": "relation"
                                 },
-                                "b": {
+                                "key": {
                                  "type": "Lit",
-                                 "value": true
-                                }
-                               },
-                               {
-                                "type": "Eq",
-                                "a": {
-                                 "type": "Count",
-                                 "source": {
-                                  "type": "DictGet",
-                                  "dict": {
-                                   "type": "Attr",
-                                   "node": {
-                                    "type": "Var",
-                                    "name": "pattern"
-                                   },
-                                   "key": "relation"
-                                  },
-                                  "key": {
-                                   "type": "Lit",
-                                   "value": "before"
-                                  }
-                                 }
-                                },
-                                "b": {
-                                 "type": "Count",
-                                 "source": {
-                                  "type": "DictGet",
-                                  "dict": {
-                                   "type": "Attr",
-                                   "node": {
-                                    "type": "Var",
-                                    "name": "pattern"
-                                   },
-                                   "key": "relation"
-                                  },
-                                  "key": {
-                                   "type": "Lit",
-                                   "value": "after"
-                                  }
-                                 }
+                                 "value": "before"
                                 }
                                }
-                              ]
+                              },
+                              "b": {
+                               "type": "Count",
+                               "source": {
+                                "type": "DictGet",
+                                "dict": {
+                                 "type": "Attr",
+                                 "node": {
+                                  "type": "Var",
+                                  "name": "pattern"
+                                 },
+                                 "key": "relation"
+                                },
+                                "key": {
+                                 "type": "Lit",
+                                 "value": "after"
+                                }
+                               }
+                              }
                              },
                              {
                               "type": "Not",
@@ -97085,49 +97013,29 @@
                                }
                               },
                               {
-                               "type": "Or",
-                               "items": [
-                                {
-                                 "type": "Eq",
-                                 "a": {
-                                  "type": "Attr",
-                                  "node": {
-                                   "type": "Var",
-                                   "name": "practice"
-                                  },
-                                  "key": "instructed"
+                               "type": "Eq",
+                               "a": {
+                                "type": "Count",
+                                "source": {
+                                 "type": "Attr",
+                                 "node": {
+                                  "type": "Var",
+                                  "name": "ex"
                                  },
-                                 "b": {
-                                  "type": "Lit",
-                                  "value": true
-                                 }
-                                },
-                                {
-                                 "type": "Eq",
-                                 "a": {
-                                  "type": "Count",
-                                  "source": {
-                                   "type": "Attr",
-                                   "node": {
-                                    "type": "Var",
-                                    "name": "ex"
-                                   },
-                                   "key": "before"
-                                  }
-                                 },
-                                 "b": {
-                                  "type": "Count",
-                                  "source": {
-                                   "type": "Attr",
-                                   "node": {
-                                    "type": "Var",
-                                    "name": "ex"
-                                   },
-                                   "key": "after"
-                                  }
-                                 }
+                                 "key": "before"
                                 }
-                               ]
+                               },
+                               "b": {
+                                "type": "Count",
+                                "source": {
+                                 "type": "Attr",
+                                 "node": {
+                                  "type": "Var",
+                                  "name": "ex"
+                                 },
+                                 "key": "after"
+                                }
+                               }
                               },
                               {
                                "type": "Not",
@@ -97255,293 +97163,236 @@
                          }
                         },
                         {
-                         "type": "Or",
-                         "items": [
-                          {
-                           "type": "Let",
-                           "name": "names",
-                           "value": {
+                         "type": "IfThenElse",
+                         "cond": {
+                          "type": "Eq",
+                          "a": {
+                           "type": "Attr",
+                           "node": {
                             "type": "Var",
-                            "name": "reserved"
+                            "name": "practice"
                            },
-                           "body": {
-                            "type": "And",
-                            "items": [
-                             {
-                              "type": "Gt",
+                           "key": "instructed"
+                          },
+                          "b": {
+                           "type": "Lit",
+                           "value": true
+                          }
+                         },
+                         "then": {
+                          "type": "Not",
+                          "arg": {
+                           "type": "And",
+                           "items": [
+                            {
+                             "type": "Not",
+                             "arg": {
+                              "type": "Eq",
                               "a": {
-                               "type": "Count",
-                               "source": {
-                                "type": "Var",
-                                "name": "names"
+                               "type": "DictGet",
+                               "dict": {
+                                "type": "Attr",
+                                "node": {
+                                 "type": "Var",
+                                 "name": "pattern"
+                                },
+                                "key": "relation"
+                               },
+                               "key": {
+                                "type": "Lit",
+                                "value": "local_words"
                                }
                               },
                               "b": {
                                "type": "Lit",
-                               "value": 0
+                               "value": null
                               }
-                             },
-                             {
-                              "type": "Or",
-                              "items": [
-                               {
-                                "type": "Eq",
-                                "a": {
-                                 "type": "Attr",
-                                 "node": {
-                                  "type": "Var",
-                                  "name": "practice"
-                                 },
-                                 "key": "instructed"
-                                },
-                                "b": {
-                                 "type": "Lit",
-                                 "value": true
-                                }
-                               },
-                               {
-                                "type": "Eq",
-                                "a": {
-                                 "type": "Count",
-                                 "source": {
-                                  "type": "Var",
-                                  "name": "case"
-                                 }
-                                },
-                                "b": {
-                                 "type": "Count",
-                                 "source": {
-                                  "type": "DictGet",
-                                  "dict": {
-                                   "type": "Var",
-                                   "name": "proposal"
-                                  },
-                                  "key": {
-                                   "type": "Lit",
-                                   "value": "output"
-                                  }
-                                 }
-                                }
-                               }
-                              ]
-                             },
-                             {
-                              "type": "Not",
-                              "arg": {
-                               "type": "Eq",
-                               "a": {
-                                "type": "MapSet",
-                                "source": {
-                                 "type": "FilterList",
-                                 "source": {
-                                  "type": "Var",
-                                  "name": "case"
-                                 },
-                                 "var_name": "field",
-                                 "predicate": {
-                                  "type": "In",
-                                  "member": {
-                                   "type": "IndexAt",
-                                   "seq": {
-                                    "type": "Var",
-                                    "name": "field"
-                                   },
-                                   "index": {
-                                    "type": "Lit",
-                                    "value": 1
-                                   }
-                                  },
-                                  "container": {
-                                   "type": "Var",
-                                   "name": "names"
-                                  }
-                                 }
-                                },
-                                "var_name": "field",
-                                "value": {
-                                 "type": "IndexAt",
-                                 "seq": {
-                                  "type": "Var",
-                                  "name": "field"
-                                 },
-                                 "index": {
-                                  "type": "Lit",
-                                  "value": 1
-                                 }
-                                }
-                               },
-                               "b": {
-                                "type": "MapSet",
-                                "source": {
-                                 "type": "FilterList",
-                                 "source": {
-                                  "type": "DictGet",
-                                  "dict": {
-                                   "type": "Var",
-                                   "name": "proposal"
-                                  },
-                                  "key": {
-                                   "type": "Lit",
-                                   "value": "output"
-                                  }
-                                 },
-                                 "var_name": "field",
-                                 "predicate": {
-                                  "type": "In",
-                                  "member": {
-                                   "type": "IndexAt",
-                                   "seq": {
-                                    "type": "Var",
-                                    "name": "field"
-                                   },
-                                   "index": {
-                                    "type": "Lit",
-                                    "value": 1
-                                   }
-                                  },
-                                  "container": {
-                                   "type": "Var",
-                                   "name": "names"
-                                  }
-                                 }
-                                },
-                                "var_name": "field",
-                                "value": {
-                                 "type": "IndexAt",
-                                 "seq": {
-                                  "type": "Var",
-                                  "name": "field"
-                                 },
-                                 "index": {
-                                  "type": "Lit",
-                                  "value": 1
-                                 }
-                                }
-                               }
-                              }
-                             }
-                            ]
-                           }
-                          },
-                          {
-                           "type": "And",
-                           "items": [
-                            {
-                             "type": "Eq",
-                             "a": {
-                              "type": "Attr",
-                              "node": {
-                               "type": "Var",
-                               "name": "pattern"
-                              },
-                              "key": "method"
-                             },
-                             "b": {
-                              "type": "Lit",
-                              "value": "record"
                              }
                             },
                             {
-                             "type": "Gt",
-                             "a": {
-                              "type": "Count",
+                             "type": "Not",
+                             "arg": {
+                              "type": "Exists",
                               "source": {
                                "type": "DictGet",
                                "dict": {
-                                "type": "Var",
-                                "name": "proposal"
+                                "type": "Attr",
+                                "node": {
+                                 "type": "Var",
+                                 "name": "pattern"
+                                },
+                                "key": "relation"
                                },
                                "key": {
                                 "type": "Lit",
-                                "value": "output"
+                                "value": "local_words"
                                }
-                              }
-                             },
-                             "b": {
-                              "type": "Count",
-                              "source": {
-                               "type": "Var",
-                               "name": "case"
+                              },
+                              "var_name": "i",
+                              "predicate": {
+                               "type": "Not",
+                               "arg": {
+                                "type": "Exists",
+                                "source": {
+                                 "type": "Attr",
+                                 "node": {
+                                  "type": "Var",
+                                  "name": "request"
+                                 },
+                                 "key": "word_roles"
+                                },
+                                "var_name": "role",
+                                "predicate": {
+                                 "type": "And",
+                                 "items": [
+                                  {
+                                   "type": "Eq",
+                                   "a": {
+                                    "type": "DictGet",
+                                    "dict": {
+                                     "type": "Var",
+                                     "name": "role"
+                                    },
+                                    "key": {
+                                     "type": "Lit",
+                                     "value": "index"
+                                    }
+                                   },
+                                   "b": {
+                                    "type": "Var",
+                                    "name": "i"
+                                   }
+                                  },
+                                  {
+                                   "type": "Gt",
+                                   "a": {
+                                    "type": "Count",
+                                    "source": {
+                                     "type": "DictGet",
+                                     "dict": {
+                                      "type": "Var",
+                                      "name": "role"
+                                     },
+                                     "key": {
+                                      "type": "Lit",
+                                      "value": "outputs"
+                                     }
+                                    }
+                                   },
+                                   "b": {
+                                    "type": "Lit",
+                                    "value": 0
+                                   }
+                                  }
+                                 ]
+                                }
+                               }
                               }
                              }
                             },
                             {
-                             "type": "Let",
-                             "name": "start",
-                             "value": {
-                              "type": "Lit",
-                              "value": 0
-                             },
-                             "body": {
-                              "type": "Let",
-                              "name": "end",
-                              "value": {
-                               "type": "Count",
-                               "source": {
+                             "type": "Eq",
+                             "a": {
+                              "type": "DictGet",
+                              "dict": {
+                               "type": "Attr",
+                               "node": {
                                 "type": "Var",
-                                "name": "case"
-                               }
+                                "name": "pattern"
+                               },
+                               "key": "relation"
+                              },
+                              "key": {
+                               "type": "Lit",
+                               "value": "local_words"
+                              }
+                             },
+                             "b": {
+                              "type": "Let",
+                              "name": "names",
+                              "value": {
+                               "type": "Var",
+                               "name": "reserved"
                               },
                               "body": {
                                "type": "Let",
                                "name": "old",
                                "value": {
-                                "type": "MapSet",
-                                "source": {
-                                 "type": "Slice",
-                                 "seq": {
-                                  "type": "Var",
-                                  "name": "case"
+                                "type": "Intersect",
+                                "a": {
+                                 "type": "MapSet",
+                                 "source": {
+                                  "type": "MapList",
+                                  "source": {
+                                   "type": "Var",
+                                   "name": "case"
+                                  },
+                                  "var_name": "field",
+                                  "value": {
+                                   "type": "IndexAt",
+                                   "seq": {
+                                    "type": "Var",
+                                    "name": "field"
+                                   },
+                                   "index": {
+                                    "type": "Lit",
+                                    "value": 1
+                                   }
+                                  }
                                  },
-                                 "start": {
+                                 "var_name": "role",
+                                 "value": {
                                   "type": "Var",
-                                  "name": "start"
-                                 },
-                                 "stop": {
-                                  "type": "Var",
-                                  "name": "end"
+                                  "name": "role"
                                  }
                                 },
-                                "var_name": "pair",
-                                "value": {
-                                 "type": "IndexAt",
-                                 "seq": {
-                                  "type": "Var",
-                                  "name": "pair"
-                                 },
-                                 "index": {
-                                  "type": "Lit",
-                                  "value": 1
-                                 }
+                                "b": {
+                                 "type": "Var",
+                                 "name": "names"
                                 }
                                },
                                "body": {
                                 "type": "Let",
                                 "name": "new",
                                 "value": {
-                                 "type": "MapSet",
-                                 "source": {
-                                  "type": "DictGet",
-                                  "dict": {
-                                   "type": "Var",
-                                   "name": "proposal"
+                                 "type": "Intersect",
+                                 "a": {
+                                  "type": "MapSet",
+                                  "source": {
+                                   "type": "MapList",
+                                   "source": {
+                                    "type": "DictGet",
+                                    "dict": {
+                                     "type": "Var",
+                                     "name": "proposal"
+                                    },
+                                    "key": {
+                                     "type": "Lit",
+                                     "value": "output"
+                                    }
+                                   },
+                                   "var_name": "field",
+                                   "value": {
+                                    "type": "IndexAt",
+                                    "seq": {
+                                     "type": "Var",
+                                     "name": "field"
+                                    },
+                                    "index": {
+                                     "type": "Lit",
+                                     "value": 1
+                                    }
+                                   }
                                   },
-                                  "key": {
-                                   "type": "Lit",
-                                   "value": "output"
+                                  "var_name": "role",
+                                  "value": {
+                                   "type": "Var",
+                                   "name": "role"
                                   }
                                  },
-                                 "var_name": "pair",
-                                 "value": {
-                                  "type": "IndexAt",
-                                  "seq": {
-                                   "type": "Var",
-                                   "name": "pair"
-                                  },
-                                  "index": {
-                                   "type": "Lit",
-                                   "value": 1
-                                  }
+                                 "b": {
+                                  "type": "Var",
+                                  "name": "names"
                                  }
                                 },
                                 "body": {
@@ -97559,224 +97410,124 @@
                                   }
                                  },
                                  "body": {
-                                  "type": "Let",
-                                  "name": "bound",
-                                  "value": {
-                                   "type": "Intersect",
-                                   "a": {
-                                    "type": "Var",
-                                    "name": "added"
+                                  "type": "IfThenElse",
+                                  "cond": {
+                                   "type": "And",
+                                   "items": [
+                                    {
+                                     "type": "Covers",
+                                     "pattern": {
+                                      "type": "Var",
+                                      "name": "old"
+                                     },
+                                     "instance": {
+                                      "type": "Var",
+                                      "name": "new"
+                                     }
+                                    },
+                                    {
+                                     "type": "Covers",
+                                     "pattern": {
+                                      "type": "Var",
+                                      "name": "added"
+                                     },
+                                     "instance": {
+                                      "type": "MapSet",
+                                      "source": {
+                                       "type": "MapList",
+                                       "source": {
+                                        "type": "Attr",
+                                        "node": {
+                                         "type": "Var",
+                                         "name": "request"
+                                        },
+                                        "key": "instruction"
+                                       },
+                                       "var_name": "field",
+                                       "value": {
+                                        "type": "IndexAt",
+                                        "seq": {
+                                         "type": "Var",
+                                         "name": "field"
+                                        },
+                                        "index": {
+                                         "type": "Lit",
+                                         "value": 1
+                                        }
+                                       }
+                                      },
+                                      "var_name": "role",
+                                      "value": {
+                                       "type": "Var",
+                                       "name": "role"
+                                      }
+                                     }
+                                    }
+                                   ]
+                                  },
+                                  "then": {
+                                   "type": "FilterList",
+                                   "source": {
+                                    "type": "IndexedMap",
+                                    "source": {
+                                     "type": "Attr",
+                                     "node": {
+                                      "type": "Var",
+                                      "name": "request"
+                                     },
+                                     "key": "instruction"
+                                    },
+                                    "item_name": "word",
+                                    "index_name": "i",
+                                    "value": {
+                                     "type": "IfThenElse",
+                                     "cond": {
+                                      "type": "In",
+                                      "member": {
+                                       "type": "IndexAt",
+                                       "seq": {
+                                        "type": "Var",
+                                        "name": "word"
+                                       },
+                                       "index": {
+                                        "type": "Lit",
+                                        "value": 1
+                                       }
+                                      },
+                                      "container": {
+                                       "type": "Var",
+                                       "name": "added"
+                                      }
+                                     },
+                                     "then": {
+                                      "type": "Var",
+                                      "name": "i"
+                                     },
+                                     "other": {
+                                      "type": "Lit",
+                                      "value": null
+                                     }
+                                    }
                                    },
-                                   "b": {
-                                    "type": "IfThenElse",
-                                    "cond": {
+                                   "var_name": "i",
+                                   "predicate": {
+                                    "type": "Not",
+                                    "arg": {
                                      "type": "Eq",
                                      "a": {
-                                      "type": "IndexAt",
-                                      "seq": {
-                                       "type": "Attr",
-                                       "node": {
-                                        "type": "Var",
-                                        "name": "request"
-                                       },
-                                       "key": "environments"
-                                      },
-                                      "index": {
-                                       "type": "Var",
-                                       "name": "case_index"
-                                      }
+                                      "type": "Var",
+                                      "name": "i"
                                      },
                                      "b": {
                                       "type": "Lit",
                                       "value": null
                                      }
-                                    },
-                                    "then": {
-                                     "type": "SetT",
-                                     "items": []
-                                    },
-                                    "other": {
-                                     "type": "IndexAt",
-                                     "seq": {
-                                      "type": "Attr",
-                                      "node": {
-                                       "type": "Var",
-                                       "name": "request"
-                                      },
-                                      "key": "reservations"
-                                     },
-                                     "index": {
-                                      "type": "IndexAt",
-                                      "seq": {
-                                       "type": "Attr",
-                                       "node": {
-                                        "type": "Var",
-                                        "name": "request"
-                                       },
-                                       "key": "environments"
-                                      },
-                                      "index": {
-                                       "type": "Var",
-                                       "name": "case_index"
-                                      }
-                                     }
                                     }
                                    }
                                   },
-                                  "body": {
-                                   "type": "Or",
-                                   "items": [
-                                    {
-                                     "type": "Exists",
-                                     "source": {
-                                      "type": "Neighbours",
-                                      "node": {
-                                       "type": "Var",
-                                       "name": "practice"
-                                      },
-                                      "edge_type": "binding_example",
-                                      "any_type": false
-                                     },
-                                     "var_name": "ex",
-                                     "predicate": {
-                                      "type": "Not",
-                                      "arg": {
-                                       "type": "Eq",
-                                       "a": {
-                                        "type": "Intersect",
-                                        "a": {
-                                         "type": "Var",
-                                         "name": "added"
-                                        },
-                                        "b": {
-                                         "type": "Attr",
-                                         "node": {
-                                          "type": "Var",
-                                          "name": "ex"
-                                         },
-                                         "key": "reserved"
-                                        }
-                                       },
-                                       "b": {
-                                        "type": "Var",
-                                        "name": "bound"
-                                       }
-                                      }
-                                     }
-                                    },
-                                    {
-                                     "type": "Gt",
-                                     "a": {
-                                      "type": "Count",
-                                      "source": {
-                                       "type": "Intersect",
-                                       "a": {
-                                        "type": "Intersect",
-                                        "a": {
-                                         "type": "Difference",
-                                         "a": {
-                                          "type": "Var",
-                                          "name": "old"
-                                         },
-                                         "b": {
-                                          "type": "Var",
-                                          "name": "new"
-                                         }
-                                        },
-                                        "b": {
-                                         "type": "IfThenElse",
-                                         "cond": {
-                                          "type": "Eq",
-                                          "a": {
-                                           "type": "IndexAt",
-                                           "seq": {
-                                            "type": "Attr",
-                                            "node": {
-                                             "type": "Var",
-                                             "name": "request"
-                                            },
-                                            "key": "environments"
-                                           },
-                                           "index": {
-                                            "type": "Var",
-                                            "name": "case_index"
-                                           }
-                                          },
-                                          "b": {
-                                           "type": "Lit",
-                                           "value": null
-                                          }
-                                         },
-                                         "then": {
-                                          "type": "SetT",
-                                          "items": []
-                                         },
-                                         "other": {
-                                          "type": "IndexAt",
-                                          "seq": {
-                                           "type": "Attr",
-                                           "node": {
-                                            "type": "Var",
-                                            "name": "request"
-                                           },
-                                           "key": "reservations"
-                                          },
-                                          "index": {
-                                           "type": "IndexAt",
-                                           "seq": {
-                                            "type": "Attr",
-                                            "node": {
-                                             "type": "Var",
-                                             "name": "request"
-                                            },
-                                            "key": "environments"
-                                           },
-                                           "index": {
-                                            "type": "Var",
-                                            "name": "case_index"
-                                           }
-                                          }
-                                         }
-                                        }
-                                       },
-                                       "b": {
-                                        "type": "MapSet",
-                                        "source": {
-                                         "type": "Slice",
-                                         "seq": {
-                                          "type": "Var",
-                                          "name": "case"
-                                         },
-                                         "start": {
-                                          "type": "Var",
-                                          "name": "end"
-                                         },
-                                         "stop": {
-                                          "type": "Lit",
-                                          "value": null
-                                         }
-                                        },
-                                        "var_name": "pair",
-                                        "value": {
-                                         "type": "IndexAt",
-                                         "seq": {
-                                          "type": "Var",
-                                          "name": "pair"
-                                         },
-                                         "index": {
-                                          "type": "Lit",
-                                          "value": 1
-                                         }
-                                        }
-                                       }
-                                      }
-                                     },
-                                     "b": {
-                                      "type": "Lit",
-                                      "value": 0
-                                     }
-                                    }
-                                   ]
+                                  "other": {
+                                   "type": "Lit",
+                                   "value": null
                                   }
                                  }
                                 }
@@ -97785,213 +97536,522 @@
                              }
                             }
                            ]
-                          },
-                          {
-                           "type": "And",
-                           "items": [
-                            {
-                             "type": "Eq",
-                             "a": {
-                              "type": "Attr",
-                              "node": {
-                               "type": "Var",
-                               "name": "practice"
-                              },
-                              "key": "instructed"
-                             },
-                             "b": {
-                              "type": "Lit",
-                              "value": true
-                             }
+                          }
+                         },
+                         "other": {
+                          "type": "Or",
+                          "items": [
+                           {
+                            "type": "Let",
+                            "name": "names",
+                            "value": {
+                             "type": "Var",
+                             "name": "reserved"
                             },
-                            {
-                             "type": "Exists",
-                             "source": {
-                              "type": "Neighbours",
-                              "node": {
-                               "type": "Var",
-                               "name": "practice"
+                            "body": {
+                             "type": "And",
+                             "items": [
+                              {
+                               "type": "Gt",
+                               "a": {
+                                "type": "Count",
+                                "source": {
+                                 "type": "Var",
+                                 "name": "names"
+                                }
+                               },
+                               "b": {
+                                "type": "Lit",
+                                "value": 0
+                               }
                               },
-                              "edge_type": "binding_example",
-                              "any_type": false
-                             },
-                             "var_name": "ex",
-                             "predicate": {
-                              "type": "Let",
-                              "name": "names",
-                              "value": {
+                              {
+                               "type": "Eq",
+                               "a": {
+                                "type": "Count",
+                                "source": {
+                                 "type": "Var",
+                                 "name": "case"
+                                }
+                               },
+                               "b": {
+                                "type": "Count",
+                                "source": {
+                                 "type": "DictGet",
+                                 "dict": {
+                                  "type": "Var",
+                                  "name": "proposal"
+                                 },
+                                 "key": {
+                                  "type": "Lit",
+                                  "value": "output"
+                                 }
+                                }
+                               }
+                              },
+                              {
+                               "type": "Not",
+                               "arg": {
+                                "type": "Eq",
+                                "a": {
+                                 "type": "MapSet",
+                                 "source": {
+                                  "type": "FilterList",
+                                  "source": {
+                                   "type": "Var",
+                                   "name": "case"
+                                  },
+                                  "var_name": "field",
+                                  "predicate": {
+                                   "type": "In",
+                                   "member": {
+                                    "type": "IndexAt",
+                                    "seq": {
+                                     "type": "Var",
+                                     "name": "field"
+                                    },
+                                    "index": {
+                                     "type": "Lit",
+                                     "value": 1
+                                    }
+                                   },
+                                   "container": {
+                                    "type": "Var",
+                                    "name": "names"
+                                   }
+                                  }
+                                 },
+                                 "var_name": "field",
+                                 "value": {
+                                  "type": "IndexAt",
+                                  "seq": {
+                                   "type": "Var",
+                                   "name": "field"
+                                  },
+                                  "index": {
+                                   "type": "Lit",
+                                   "value": 1
+                                  }
+                                 }
+                                },
+                                "b": {
+                                 "type": "MapSet",
+                                 "source": {
+                                  "type": "FilterList",
+                                  "source": {
+                                   "type": "DictGet",
+                                   "dict": {
+                                    "type": "Var",
+                                    "name": "proposal"
+                                   },
+                                   "key": {
+                                    "type": "Lit",
+                                    "value": "output"
+                                   }
+                                  },
+                                  "var_name": "field",
+                                  "predicate": {
+                                   "type": "In",
+                                   "member": {
+                                    "type": "IndexAt",
+                                    "seq": {
+                                     "type": "Var",
+                                     "name": "field"
+                                    },
+                                    "index": {
+                                     "type": "Lit",
+                                     "value": 1
+                                    }
+                                   },
+                                   "container": {
+                                    "type": "Var",
+                                    "name": "names"
+                                   }
+                                  }
+                                 },
+                                 "var_name": "field",
+                                 "value": {
+                                  "type": "IndexAt",
+                                  "seq": {
+                                   "type": "Var",
+                                   "name": "field"
+                                  },
+                                  "index": {
+                                   "type": "Lit",
+                                   "value": 1
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             ]
+                            }
+                           },
+                           {
+                            "type": "And",
+                            "items": [
+                             {
+                              "type": "Eq",
+                              "a": {
                                "type": "Attr",
                                "node": {
                                 "type": "Var",
-                                "name": "ex"
+                                "name": "pattern"
                                },
-                               "key": "reserved"
+                               "key": "method"
+                              },
+                              "b": {
+                               "type": "Lit",
+                               "value": "record"
+                              }
+                             },
+                             {
+                              "type": "Gt",
+                              "a": {
+                               "type": "Count",
+                               "source": {
+                                "type": "DictGet",
+                                "dict": {
+                                 "type": "Var",
+                                 "name": "proposal"
+                                },
+                                "key": {
+                                 "type": "Lit",
+                                 "value": "output"
+                                }
+                               }
+                              },
+                              "b": {
+                               "type": "Count",
+                               "source": {
+                                "type": "Var",
+                                "name": "case"
+                               }
+                              }
+                             },
+                             {
+                              "type": "Let",
+                              "name": "start",
+                              "value": {
+                               "type": "Lit",
+                               "value": 0
                               },
                               "body": {
-                               "type": "And",
-                               "items": [
-                                {
-                                 "type": "Gt",
-                                 "a": {
-                                  "type": "Count",
-                                  "source": {
+                               "type": "Let",
+                               "name": "end",
+                               "value": {
+                                "type": "Count",
+                                "source": {
+                                 "type": "Var",
+                                 "name": "case"
+                                }
+                               },
+                               "body": {
+                                "type": "Let",
+                                "name": "old",
+                                "value": {
+                                 "type": "MapSet",
+                                 "source": {
+                                  "type": "Slice",
+                                  "seq": {
                                    "type": "Var",
-                                   "name": "names"
+                                   "name": "case"
+                                  },
+                                  "start": {
+                                   "type": "Var",
+                                   "name": "start"
+                                  },
+                                  "stop": {
+                                   "type": "Var",
+                                   "name": "end"
                                   }
                                  },
-                                 "b": {
-                                  "type": "Lit",
-                                  "value": 0
+                                 "var_name": "pair",
+                                 "value": {
+                                  "type": "IndexAt",
+                                  "seq": {
+                                   "type": "Var",
+                                   "name": "pair"
+                                  },
+                                  "index": {
+                                   "type": "Lit",
+                                   "value": 1
+                                  }
                                  }
                                 },
-                                {
-                                 "type": "Or",
-                                 "items": [
-                                  {
-                                   "type": "Eq",
-                                   "a": {
-                                    "type": "Attr",
-                                    "node": {
-                                     "type": "Var",
-                                     "name": "practice"
-                                    },
-                                    "key": "instructed"
+                                "body": {
+                                 "type": "Let",
+                                 "name": "new",
+                                 "value": {
+                                  "type": "MapSet",
+                                  "source": {
+                                   "type": "DictGet",
+                                   "dict": {
+                                    "type": "Var",
+                                    "name": "proposal"
                                    },
-                                   "b": {
+                                   "key": {
                                     "type": "Lit",
-                                    "value": true
+                                    "value": "output"
                                    }
                                   },
-                                  {
-                                   "type": "Eq",
-                                   "a": {
-                                    "type": "Count",
-                                    "source": {
-                                     "type": "Attr",
-                                     "node": {
-                                      "type": "Var",
-                                      "name": "ex"
-                                     },
-                                     "key": "before"
-                                    }
+                                  "var_name": "pair",
+                                  "value": {
+                                   "type": "IndexAt",
+                                   "seq": {
+                                    "type": "Var",
+                                    "name": "pair"
                                    },
-                                   "b": {
-                                    "type": "Count",
-                                    "source": {
-                                     "type": "Attr",
-                                     "node": {
-                                      "type": "Var",
-                                      "name": "ex"
-                                     },
-                                     "key": "after"
-                                    }
+                                   "index": {
+                                    "type": "Lit",
+                                    "value": 1
                                    }
                                   }
-                                 ]
-                                },
-                                {
-                                 "type": "Not",
-                                 "arg": {
-                                  "type": "Eq",
-                                  "a": {
-                                   "type": "MapSet",
-                                   "source": {
-                                    "type": "FilterList",
-                                    "source": {
-                                     "type": "Attr",
-                                     "node": {
-                                      "type": "Var",
-                                      "name": "ex"
-                                     },
-                                     "key": "before"
-                                    },
-                                    "var_name": "field",
-                                    "predicate": {
-                                     "type": "In",
-                                     "member": {
-                                      "type": "IndexAt",
-                                      "seq": {
-                                       "type": "Var",
-                                       "name": "field"
-                                      },
-                                      "index": {
-                                       "type": "Lit",
-                                       "value": 1
-                                      }
-                                     },
-                                     "container": {
-                                      "type": "Var",
-                                      "name": "names"
-                                     }
-                                    }
+                                 },
+                                 "body": {
+                                  "type": "Let",
+                                  "name": "added",
+                                  "value": {
+                                   "type": "Difference",
+                                   "a": {
+                                    "type": "Var",
+                                    "name": "new"
                                    },
-                                   "var_name": "field",
-                                   "value": {
-                                    "type": "IndexAt",
-                                    "seq": {
-                                     "type": "Var",
-                                     "name": "field"
-                                    },
-                                    "index": {
-                                     "type": "Lit",
-                                     "value": 1
-                                    }
+                                   "b": {
+                                    "type": "Var",
+                                    "name": "old"
                                    }
                                   },
-                                  "b": {
-                                   "type": "MapSet",
-                                   "source": {
-                                    "type": "FilterList",
-                                    "source": {
-                                     "type": "Attr",
-                                     "node": {
-                                      "type": "Var",
-                                      "name": "ex"
-                                     },
-                                     "key": "after"
+                                  "body": {
+                                   "type": "Let",
+                                   "name": "bound",
+                                   "value": {
+                                    "type": "Intersect",
+                                    "a": {
+                                     "type": "Var",
+                                     "name": "added"
                                     },
-                                    "var_name": "field",
-                                    "predicate": {
-                                     "type": "In",
-                                     "member": {
-                                      "type": "IndexAt",
-                                      "seq": {
-                                       "type": "Var",
-                                       "name": "field"
+                                    "b": {
+                                     "type": "IfThenElse",
+                                     "cond": {
+                                      "type": "Eq",
+                                      "a": {
+                                       "type": "IndexAt",
+                                       "seq": {
+                                        "type": "Attr",
+                                        "node": {
+                                         "type": "Var",
+                                         "name": "request"
+                                        },
+                                        "key": "environments"
+                                       },
+                                       "index": {
+                                        "type": "Var",
+                                        "name": "case_index"
+                                       }
                                       },
-                                      "index": {
+                                      "b": {
                                        "type": "Lit",
-                                       "value": 1
+                                       "value": null
                                       }
                                      },
-                                     "container": {
-                                      "type": "Var",
-                                      "name": "names"
+                                     "then": {
+                                      "type": "SetT",
+                                      "items": []
+                                     },
+                                     "other": {
+                                      "type": "IndexAt",
+                                      "seq": {
+                                       "type": "Attr",
+                                       "node": {
+                                        "type": "Var",
+                                        "name": "request"
+                                       },
+                                       "key": "reservations"
+                                      },
+                                      "index": {
+                                       "type": "IndexAt",
+                                       "seq": {
+                                        "type": "Attr",
+                                        "node": {
+                                         "type": "Var",
+                                         "name": "request"
+                                        },
+                                        "key": "environments"
+                                       },
+                                       "index": {
+                                        "type": "Var",
+                                        "name": "case_index"
+                                       }
+                                      }
                                      }
                                     }
                                    },
-                                   "var_name": "field",
-                                   "value": {
-                                    "type": "IndexAt",
-                                    "seq": {
-                                     "type": "Var",
-                                     "name": "field"
-                                    },
-                                    "index": {
-                                     "type": "Lit",
-                                     "value": 1
-                                    }
+                                   "body": {
+                                    "type": "Or",
+                                    "items": [
+                                     {
+                                      "type": "Exists",
+                                      "source": {
+                                       "type": "Neighbours",
+                                       "node": {
+                                        "type": "Var",
+                                        "name": "practice"
+                                       },
+                                       "edge_type": "binding_example",
+                                       "any_type": false
+                                      },
+                                      "var_name": "ex",
+                                      "predicate": {
+                                       "type": "Not",
+                                       "arg": {
+                                        "type": "Eq",
+                                        "a": {
+                                         "type": "Intersect",
+                                         "a": {
+                                          "type": "Var",
+                                          "name": "added"
+                                         },
+                                         "b": {
+                                          "type": "Attr",
+                                          "node": {
+                                           "type": "Var",
+                                           "name": "ex"
+                                          },
+                                          "key": "reserved"
+                                         }
+                                        },
+                                        "b": {
+                                         "type": "Var",
+                                         "name": "bound"
+                                        }
+                                       }
+                                      }
+                                     },
+                                     {
+                                      "type": "Gt",
+                                      "a": {
+                                       "type": "Count",
+                                       "source": {
+                                        "type": "Intersect",
+                                        "a": {
+                                         "type": "Intersect",
+                                         "a": {
+                                          "type": "Difference",
+                                          "a": {
+                                           "type": "Var",
+                                           "name": "old"
+                                          },
+                                          "b": {
+                                           "type": "Var",
+                                           "name": "new"
+                                          }
+                                         },
+                                         "b": {
+                                          "type": "IfThenElse",
+                                          "cond": {
+                                           "type": "Eq",
+                                           "a": {
+                                            "type": "IndexAt",
+                                            "seq": {
+                                             "type": "Attr",
+                                             "node": {
+                                              "type": "Var",
+                                              "name": "request"
+                                             },
+                                             "key": "environments"
+                                            },
+                                            "index": {
+                                             "type": "Var",
+                                             "name": "case_index"
+                                            }
+                                           },
+                                           "b": {
+                                            "type": "Lit",
+                                            "value": null
+                                           }
+                                          },
+                                          "then": {
+                                           "type": "SetT",
+                                           "items": []
+                                          },
+                                          "other": {
+                                           "type": "IndexAt",
+                                           "seq": {
+                                            "type": "Attr",
+                                            "node": {
+                                             "type": "Var",
+                                             "name": "request"
+                                            },
+                                            "key": "reservations"
+                                           },
+                                           "index": {
+                                            "type": "IndexAt",
+                                            "seq": {
+                                             "type": "Attr",
+                                             "node": {
+                                              "type": "Var",
+                                              "name": "request"
+                                             },
+                                             "key": "environments"
+                                            },
+                                            "index": {
+                                             "type": "Var",
+                                             "name": "case_index"
+                                            }
+                                           }
+                                          }
+                                         }
+                                        },
+                                        "b": {
+                                         "type": "MapSet",
+                                         "source": {
+                                          "type": "Slice",
+                                          "seq": {
+                                           "type": "Var",
+                                           "name": "case"
+                                          },
+                                          "start": {
+                                           "type": "Var",
+                                           "name": "end"
+                                          },
+                                          "stop": {
+                                           "type": "Lit",
+                                           "value": null
+                                          }
+                                         },
+                                         "var_name": "pair",
+                                         "value": {
+                                          "type": "IndexAt",
+                                          "seq": {
+                                           "type": "Var",
+                                           "name": "pair"
+                                          },
+                                          "index": {
+                                           "type": "Lit",
+                                           "value": 1
+                                          }
+                                         }
+                                        }
+                                       }
+                                      },
+                                      "b": {
+                                       "type": "Lit",
+                                       "value": 0
+                                      }
+                                     }
+                                    ]
                                    }
                                   }
                                  }
                                 }
-                               ]
+                               }
                               }
                              }
-                            }
-                           ]
-                          }
-                         ]
+                            ]
+                           }
+                          ]
+                         }
                         }
                        ]
                       },

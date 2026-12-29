@@ -210,8 +210,7 @@ def respect_reservations(proposal):
                       "field", at(V("field"), 1))
 
     def conflict(names, before, after):
-        aligned = Or(INSTRUCTED, Eq(Count(before), Count(after)))
-        return Let("names", names, And(Gt(Count(V("names")), L(0)), aligned,
+        return Let("names", names, And(Gt(Count(V("names")), L(0)), Eq(Count(before), Count(after)),
                                        Not(Eq(used(before), used(after)))))
 
     changed_in_lesson = Exists(OBSERVED, "ex", conflict(A("ex", "reserved"), A("ex", "before"), A("ex", "after")))
@@ -233,8 +232,8 @@ def respect_reservations(proposal):
     # the same capture check to additions learned by column.
     longer = And(Eq(A("pattern", "method"), L("record")), Gt(Count(output), Count(V("case"))),
                  captures_added(V("case"), output))
-    prediction = And(Eq(status, L("prediction")), Or(conflict(reserved, V("case"), output), longer,
-                                                     And(INSTRUCTED, changed_in_lesson)))
+    prediction = And(Eq(status, L("prediction")), IfThenElse(
+        INSTRUCTED, Not(instructed_bindings(reserved, output)), Or(conflict(reserved, V("case"), output), longer)))
     return bind(
         ("proposal", proposal), ("reserved", reserved_at(V("case_index"))),
         IfThenElse(Or(question, prediction, capture), record(status=L("uncertain_exception"), reasons=L("reserved")),
@@ -349,6 +348,7 @@ def induce(*, leading=False, linked=False, joined=False, instructed=False):
 
     if instructed:
         details = dict(method=L("instruction"), length=V("length"), scope=V("scope"),
+                       local_words=V("local_words"),
                        groups=V("groups"), result_groups=V("result_groups"))
     elif linked:
         details = dict(method=L("linked"), first=V("first_site"), next=V("next_site"), agreements=link_agreements())
@@ -2654,6 +2654,31 @@ def answer_rules():
         }
 
 
+def added_locals(names, before, after, words):
+    # Compare positions in the utterance. The names themselves may
+    # be entirely different in another environment.
+    def local(fields):
+        return {"type": "Intersect", "a": containers(values(fields)), "b": V("names")}
+
+    positions = IndexedMap(words, "word", "i", IfThenElse(
+        In(at(V("word"), 1), V("added")), V("i"), L(None)))
+    valid = And(Covers(V("old"), V("new")), Covers(V("added"), containers(values(words))))
+    return bind(
+        ("names", names), ("old", local(before)), ("new", local(after)),
+        ("added", {"type": "Difference", "a": V("new"), "b": V("old")}),
+        IfThenElse(valid, FilterList(positions, "i", Not(Eq(V("i"), L(None)))), L(None)))
+
+
+def instructed_bindings(reserved, output):
+    # Only a varying word with a proven output role can authorise
+    # introducing a local reference. Removing one is never implicit.
+    named = Exists(A("request", "word_roles"), "role",
+                   And(Eq(get(V("role"), "index"), V("i")), Gt(Count(get(V("role"), "outputs")), L(0))))
+    return And(Not(Eq(learned("local_words"), L(None))),
+               Not(Exists(learned("local_words"), "i", Not(named))),
+               Eq(learned("local_words"), added_locals(reserved, V("case"), output, A("request", "instruction"))))
+
+
 def instruction_relation():
     # Present words and an original record together to the ordinary
     # correspondence learner. A source may be a word or a record field.
@@ -2663,10 +2688,13 @@ def instruction_relation():
     count = MapSet(EXAMPLES, "ex", Count(words))
     bad = Or(Eq(Count(words), L(0)), Not(Eq(A("ex", "follow"), L(None))),
              Gt(Count(A("ex", "before")), L(128)), Gt(Count(A("ex", "after")), L(128)))
+    masks = MapSet(EXAMPLES, "ex", added_locals(A("ex", "reserved"), A("ex", "before"), A("ex", "after"), words))
+
     def shared(key):
         return AntiUnify(MapList(EXAMPLES, "ex", containers(A("ex", key))))
 
     fit = bind(("scope", shared_containers()), ("length", Pick(V("lengths"))),
+               ("masks", masks), ("local_words", IfThenElse(Eq(Count(V("masks")), L(1)), Pick(V("masks")), L(None))),
                ("groups", shared("groups")), ("result_groups", shared("result_groups")), ("training", evidence),
                induce(instructed=True))
 
@@ -2745,7 +2773,6 @@ def instruction_prediction():
                   Eq(Count(disagreements(values(fields))), L(0)))
     proposed = Let("output", render(fields, across_kinds=True), choose(
         (same_fields(V("output"), V("case")), record(status=L("unchanged"))),
-        (captures_added(V("case"), V("output")), record(status=L("uncertain_exception"), reasons=L("reserved"))),
         default=within_scope(V("output"))))
     return Let("combined", concat(A("request", "instruction"), V("case")),
                IfThenElse(aligned, proposed, outside))
@@ -3072,7 +3099,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.45.0", "depends_on": [],
+        "id": SEED, "version": "1.46.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
