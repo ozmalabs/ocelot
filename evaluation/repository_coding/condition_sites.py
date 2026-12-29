@@ -59,7 +59,7 @@ def occurrences(text):
     return candidates
 
 
-def make_case(text, blob):
+def make_case(text, blob, *, shift=False):
     data = text.encode()
     tasks = []
     for key, peers in occurrences(text).items():
@@ -71,16 +71,24 @@ def make_case(text, blob):
             parts = (node.left, node.comparators[0])
             if sum(isinstance(p, ast.Name) for p in parts) != 1:
                 continue
-            boundary = value(next(p for p in parts if not isinstance(p, ast.Name)), key, 0)
-            if abs(boundary) >= LIMIT - 16:
+            number = next(p for p in parts if not isinstance(p, ast.Name))
+            boundary = value(number, key, 0)
+            if abs(boundary) >= LIMIT - (17 if shift else 16):
                 continue
             address = f"{node.lineno}:{node.col_offset + 1}"
             start = sum(len(line) + 1 for line in data.split(b"\n")[:node.lineno - 1]) + node.col_offset
             end = start + node.end_col_offset - node.col_offset
             original = data[start:end].decode()
-            damaged = re.sub(r"[<>]=?|[!=]=", lambda m: FLIP[m[0]], original, count=1)
+            if shift:
+                boundary += 1 if int(digest([blob, address]), 16) % 2 else -1
+                before = number.col_offset - node.col_offset
+                after = number.end_col_offset - node.col_offset
+                damaged = (data[start:start + before] + str(boundary).encode() + data[start + after:end]).decode()
+            else:
+                damaged = re.sub(r"[<>]=?|[!=]=", lambda m: FLIP[m[0]], original, count=1)
             changed = ast.parse(damaged, mode="eval").body
-            points = [boundary - 1, boundary, boundary + 1]
+            choices = [boundary - 1, boundary, boundary + 1] if shift else [boundary]
+            points = range(min(choices) - 1, max(choices) + 2)
 
             def labels(expr):
                 return [dict(inputs={key: x}, output=value(expr, key, x)) for x in points]
@@ -88,7 +96,7 @@ def make_case(text, blob):
             working = (data[:start] + damaged.encode() + data[end:]).decode()
             if len(working.encode()) + len(damaged.encode()) + 20 > 256 * 1024:
                 continue
-            request = dict(name="check_value", parameters=[key], predicate=True, choices=[boundary],
+            request = dict(name="check_value", parameters=[key], predicate=True, choices=choices,
                            examples=labels(node), observed=labels(changed), path="unit.py", working=working)
             require(request["observed"] != request["examples"], "unchanged comparison")
             held = dict(address=address, start=start, stop=start + len(damaged.encode()),
@@ -97,9 +105,13 @@ def make_case(text, blob):
     return min(tasks, default=None)
 
 
-def prepare(root, folder):
+def prepare(root, folder, *, shift):
     folder.mkdir(mode=0o700)
     seen, cases = set(), {}
+    if shift:
+        earlier = Path(__file__).parents[1] / "reports" / "ocelot_native_20261229" / "conditions-first.json"
+        seen.update(row["blob"] for row in json.loads(earlier.read_bytes())["cases"])
+        require(len(seen) == 47, "wrong exclusion set")
     for name, tip in sorted(TIPS.items()):
         repo = root / name
         files = []
@@ -122,7 +134,7 @@ def prepare(root, folder):
                 text = version(repo, tip, path)
                 if text.startswith("\ufeff") or "\r" in text.replace("\r\n", ""):
                     continue
-                task = make_case(text, blob)
+                task = make_case(text, blob, shift=shift)
             except (UnicodeError, SyntaxError, RecursionError):
                 continue
             if not task:
@@ -174,9 +186,9 @@ def score(data, answer, proposal):
     actual = ast.parse(source, mode="eval").body
     target = ast.parse(answer["expression"], mode="eval").body
     key, = data["parameters"]
-    boundary, = data["choices"]
+    boundary = data["choices"][len(data["choices"]) // 2]
     checks = {-LIMIT, LIMIT, -5, 0, 9} | {boundary + j for j in range(-16, 17)}
-    checks -= {boundary - 1, boundary, boundary + 1}
+    checks -= {r["inputs"][key] for r in data["examples"]}
     if not all(value(target, key, n) is value(actual, key, n) for n in checks):
         return "wrong_output"
     if not all(value(actual, key, row["inputs"][key]) is row["output"] for row in data["examples"]):
@@ -224,12 +236,14 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--prepare", type=Path, metavar="SIBLINGS")
+    mode.add_argument("--shift", type=Path, metavar="SIBLINGS",
+                      help="use different blobs and shift a bound instead of changing a comparison")
     mode.add_argument("--run", metavar="LABEL")
     mode.add_argument("--grade", metavar="LABEL")
     args = parser.parse_args()
     warnings.simplefilter("ignore", SyntaxWarning)
-    if args.prepare:
-        prepare(args.prepare, args.folder)
+    if args.prepare or args.shift:
+        prepare(args.prepare or args.shift, args.folder, shift=args.shift is not None)
     else:
         key = args.run or args.grade
         require(re.fullmatch("[a-z][a-z0-9-]{0,48}", key) is not None and key != "cases", "use a short label")
