@@ -152,3 +152,47 @@ a large change cannot pass for many independently learned skills.
   matches, partial matches, wrong edits, withheld edits and unwanted
   changes on controls as above. Treat a parser rejection as a refusal.
   Keep inputs, proposals and full paths out of the public summary.
+
+### Results on 29 December
+
+With the new scope and span rules at `01a89d08` the
+[same-file replay](../evaluation/reports/ocelot_native_20261229/replay.json)
+completed six files after inspection and partially edited one. That is
+45 of 145 remaining lines, with no wrong changes. Two of the completions
+came from the 12 files without earlier references. All 62 controls
+remained untouched. A first attempt to learn insertions produced an
+invalid proposal that the parser blocked. The graph now asks for both
+neighbours of an insertion in differing contexts. One input could
+not be parsed. The other 109 checkpoints reproduced their responses,
+with a median size of 184,650 bytes. The two teaching edits per file
+totalled 24,501 bytes of old and new text.
+
+Common structure learned within fields left four of the original
+30 unwanted changes. Checking structure shared across the varying fields
+removed those four. Six questions cover all 30 lines. Their scopes
+overlap. This does not measure how people would answer.
+
+**Transfer to other paths failed.** After the
+[first responses](../evaluation/reports/ocelot_native_20261229/other-first.json)
+were frozen at `6487ebdb`, [independent application and grading](../evaluation/reports/ocelot_native_20261229/other-grade.json)
+found zero changes on **673** other files across 49 commits. Ocelot
+reused the graph node on all 673. Reusing a node says little about
+its utility. On 110 controls there were two questions and one refusal,
+with zero changed files.
+
+Literal repetition completed 17 files from three commits, partially
+matched five, and made mistakes in three. It proposed two unwanted
+changes on controls. The 673 include 572 Ozagia files, many generated
+copies where the change updates a comment. Editing a generated copy
+is a poor substitute for changing its source.
+
+### What to learn next
+
+Repeated observations and the same observation imported twice are
+different. Two identical edits at separate sites can support recall at
+a third comparable site. They alone cannot explain how to vary the
+arguments. Expose the syntax enclosing the source as typed observations
+and the occurrence as a separate address. Check whether an example
+in a new context removes an accidental restriction. Measure both what
+it unlocks and what it wrongly changes. Keep these replays separate
+from first results.
