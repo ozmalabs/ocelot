@@ -102,7 +102,7 @@ did not transfer.
 
 The sample contains 16 NetworkX and four Marshmallow changes with
 1,345 checks across their test files. No Packaging change qualified
-before the cutoffs. Of 209 screened changes, 183 had setup problems.
+before the cutoffs. Of 219 screened changes, 183 had setup problems.
 Eleven had no executable change, two had no failure and two had too
 few controls. One failed the reference check. The selection favors
 changes that can run without optional dependencies. Some tasks come
@@ -147,3 +147,58 @@ four seconds. This run counts as an error. No task was replaced.
 
 These probes were written after seeing the answers. They help diagnose
 the search and leave the original scores intact.
+
+## Two replays after inspection
+
+The first [development run](../evaluation/reports/ocelot_behaviour_20261228/cross-development.json)
+on `613d0b04` repaired eight examples with the same executable syntax.
+It also introduced a new error. An attempt to rule out duplicate vertices
+made the path predicate impossible to satisfy. Four passing checks were
+lost. The [first controls](../evaluation/reports/ocelot_behaviour_20261228/cross-controls-first.json)
+also caught the problem.
+
+For the [next replay](../evaluation/reports/ocelot_behaviour_20261228/cross-final-grade.json),
+`b57c0e0f` rejected a count of distinct inputs greater than the number
+of inputs. It could lift the singleton membership check to each vertex
+before adjacency lookup. This preserved the distinctness check and
+passed the extra path cases. The published change separates the
+checks differently.
+
+| Run with public checks | Single line | Broader | Other passes | Failed proposals | Lost checks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Initial blind trial | 1/10 | 0/10 | 2 | 2 | 9 |
+| First development replay | 7/10 | 1/10 | 0 | 1 | 4 |
+| Second development replay | 8/10 | 4/10 | 2 | 0 | 0 |
+
+The second editor followed exception types and decorators back to their
+declarations. It recovered the distinction between an integer position and
+a vertex label from reciprocal maps. It reused an earlier normalization
+when expanding a prefix and preserved the remaining spelling. For parallel
+iterables it consumed one label per choice, padding missing labels while
+preserving the original value conversion. The published implementation
+materializes both inputs. The difference is visible if an iterator raises
+after the last choice or a label is updated after creation. The ticket
+did not require either behavior. The constructor also consumes iterators
+to create display text, so the extra read check supplies the iterator
+after construction.
+
+Across 1,345 module checks, 104 were public. The second replay took 589
+reported trials. Additional condition observations produced the same
+patches in 612 trials. Tickets alone still produced none. The
+[second controls](../evaluation/reports/ocelot_behaviour_20261228/cross-controls-second.json)
+reported 19 passes in 20 checks of nine proposals. The lowest-ancestor
+shortcut was withheld. Both the published modularity patch and the
+matching proposal fail to group two disconnected weighted edges as two
+pairs when the weight field is `cost`. The edge lookup now uses labels
+but the earlier total still reads the literal `weight` field.
+
+Repeating the earlier [Click](../evaluation/reports/ocelot_behaviour_20261228/cal-final-grade.json),
+[Boltons](../evaluation/reports/ocelot_behaviour_20261228/fresh-final-grade.json) and
+[PyDash](../evaluation/reports/ocelot_behaviour_20261228/large-final-grade.json) examples preserved
+4/8, 12/20 and 13/20 accepted repairs respectively across 103, 437 and
+8,709 module checks. There were two other passes on Click and two on
+PyDash. No previously passing checks were lost on those replays.
+The second editor had already been developed on these examples.
+Use the [next independent trial](ocelot-library-transfer.md) to assess
+transfer. [Reproduction instructions](../evaluation/repository_coding/behaviour/README.md)
+identify the observer versions.

@@ -90,3 +90,57 @@ Record changed outcomes or diagnostics, additional lines reached by
 failing tests, accepted and lost repairs, additional trials and overall
 time. Freeze both answers before examining individual examples or any
 scores in either comparison. Keep the original comparison unchanged.
+
+## Blind results
+
+**No accepted repair in fifteen tasks.** The
+[intermediate comparison](../evaluation/reports/ocelot_behaviour_20261228/general-intermediate-grade.json)
+and [third editor](../evaluation/reports/ocelot_behaviour_20261228/general-latest-grade.json)
+agree with the baseline on every submitted patch. The first file
+suggestion was correct on 13 tasks. No ticket alone produced a change.
+The 15 examples comprise eleven TinyDB revisions, two JSONPath
+revisions, one Pyparsing revision and one Lark revision. Seven projects
+contributed no qualifying tasks before the limits were reached. Repeated
+changes to the same module reduce the diversity of this sample.
+
+| Public checks, each editor | Agreed and passed | Other passes | Failed proposals | Withheld | Lost checks | Trials |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Single line | 0/5 | 2 | 0 | 3 | 0 | 78 |
+| Broader | 0/10 | 0 | 2 | 8 | 4 | 372 |
+
+The full inventory contained 319 checks, of which 79 were public.
+Twenty-two failed on the original sources. Observing conditions cost
+459 trials across both groups and produced the same four patches.
+The [order comparison](../evaluation/reports/ocelot_behaviour_20261228/general-order-grade.json)
+also produced identical patches. All fifteen repeated parent outcomes
+and diagnoses agreed. No extra lines were reached by failing tests.
+The ordinary runs took 450 reported trials and 183.5 summed seconds.
+Reordering took 464 trials and 186.0 summed seconds. The budget is
+shared with search, so a second parent can displace a trial. Concurrent
+execution and machine load limit any inference about speed.
+
+### Additional checks after opening
+
+All four proposals failed at least one
+[extra check](../evaluation/reports/ocelot_behaviour_20261228/library-extra.json).
+They passed four of eleven checks, compared with two for the parent
+and nine for the published edits. This is a diagnostic comparison.
+The extra checks were designed after reading the proposals.
+
+* A check for an existing cache entry changed to a test for a non-null
+  value. An entry containing `None` was evicted in the wrong order.
+* An update looked up the new value as if it were a key. A list value
+  or a value equal to another key exposed the error. The published fix
+  also missed the case where the old value was false.
+* A query replaced its identity tuple with a callback. Different flags
+  could now give different identities, but repeated equivalent calls
+  lost equality. Four previously passing tests failed.
+* A range formatting change passed the exposed case. Four failures
+  remained in the module. An independent deeply nested list exposed
+  another part of the request. The published implementation also fails
+  the declared capacity of three after eight insertions and deletions.
+
+The results rule out treating the large gains on the preceding replay
+as estimates of independent performance. See the
+[reproduction guide](../evaluation/repository_coding/behaviour/README.md)
+for the separate environments and scoring rules.
