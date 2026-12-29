@@ -339,3 +339,11 @@ the editor competing observations at different stages and see whether
 it can localize the first difference, ask about it and repair that part
 while preserving other behavior. Record the time and amount of new
 information the instructor supplies as well as the test result.
+
+The [ordered observations experiment](ocelot-observed-transfers.md#results)
+tested that question on callback chains. The teacher supplied the
+execution order and final readings, then answered 174 questions
+over 70 exercises. Reversing two site labels on a separate example
+redirected the edit to the wrong caller. This leaves a further
+question. Can the learner use separate checks to recognise and
+remember that mistake?

@@ -146,6 +146,17 @@ version, source or lessons can invalidate it.
   come from [the same underlying change](ocelot-missing-inputs.md#comparing-two-changes-with-the-recorded-edits).
   No complete file matched.
 
+The first comparison above counted one distinct pair at `24b2a2a1`
+and `5265a42e`. After [exposing nested calls](ocelot-call-history.md#nested-calls-and-addresses)
+at `9fa68580` the [same exercise](../evaluation/reports/ocelot_native_20261229/combined-nested.json)
+gave 12 suggestions. Four needed sites. All eight combined patches
+repeated unchanged and matched the recorded call. Three also
+matched the parameter list. After counting a shared SDK and Ozagia
+change once, **two of 17 distinct examples matched both parts**.
+The new match forwards `max_file_bytes` to `Volume` in SDK `5e89dc8c`.
+No complete file matched. The reports at `84f77422` and `0abae193`
+were byte for byte identical to this replay.
+
 The instructor chose the source of the name and filled any open
 words. An edit satisfying this local dependency can still break an
 interface, an external caller or evaluation of a default expression.

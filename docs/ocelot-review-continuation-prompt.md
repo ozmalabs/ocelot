@@ -21,6 +21,7 @@ outside this line of work.
 | --- | --- | --- |
 | One described edit | [Let the graph choose a grammar unit](ocelot-teaching-scope.md) and review a second example | All eight small exercises worked after approval. |
 | A call that needs a missing input | [Approve a parameter and call together](ocelot-dependent-edits.md#try-one-combined-preview) | The instructor chooses how to supply the input. |
+| The same call in several places | [Locate a missing transfer](ocelot-observed-transfers.md#ask-for-an-observation) | The teacher supplies the order of execution and readings. An incorrect location can mislead the graph. |
 | Two kinds of edit with a shared value | [Teach the follow-up from pairs](ocelot-linked-edits.md) | The examples must distinguish the target. |
 | Examples of a condition | [Answer a question about a distinguishing input](ocelot-guard-examples.md) | The graph searches a bounded family of expressions. |
 | Integer readings of a call | [Learn a comparison without changing the call](ocelot-measured-comparisons.md) | The teacher supplies the readings and intended outcomes. |
@@ -41,8 +42,8 @@ an edit can be well formed and still change the wrong behaviour.
 * On [larger edits](ocelot-local-questions.md#result-for-a-change-of-shape)
   the replay predicted one of 72 remaining lines. A lesson can
   produce exactly the right fragment and leave most of the job undone.
-* [Two dependent edits](ocelot-dependent-edits.md#what-changed)
-  matched both recorded changes in one distinct historical example.
+* On [two dependent edits](ocelot-dependent-edits.md#what-changed)
+  both changes matched in two of 17 distinct historical examples.
   None of the complete files matched in that comparison.
 
 ## Resume
