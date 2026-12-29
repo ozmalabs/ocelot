@@ -96,3 +96,47 @@ composition of any shortfalls.
   graph seed between the two automatic runs. Do not run project code.
   The produced call names are artificial and executable correctness
   is outside this test.
+
+### First result
+
+[The first submissions](../evaluation/reports/ocelot_native_20261229/grouping-first.json)
+used the reader and harness at `14774af1`. The automatic runs differed
+only in the graph at `e3916f86` and `8a639f3c`. All five repositories
+provided 12 cases with remaining work and 12 controls. The unrelated
+example came first in 42 files, between the examples in 14 and last in
+64. Both tasks reuse all 120 paths. Other studies may have used the
+same source trees.
+
+| Task | Graph or instruction | Complete | Partial | Withheld | Correct sites |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Rename | Earlier graph | 0 | 0 | 60 | 0/287 |
+| Rename | Grouping | 44 | 9 | 7 | 229/287 |
+| Rename | Explicit pair | 44 | 9 | 7 | 229/287 |
+| Rename and swap | Earlier graph | 0 | 0 | 60 | 0/287 |
+| Rename and swap | Grouping | 0 | 0 | 60 | 0/287 |
+| Rename and swap | Explicit pair | 43 | 9 | 8 | 228/287 |
+
+All 60 controls remained unchanged under all conditions. No wrong
+edits occurred. Grouping found a pair for every simple rename and
+none of the swaps. This measures recovery from a deliberately mixed
+lesson with a specific extra change. It does not estimate the success
+rate for a new repository request.
+
+## A change that moves existing fields
+
+The literal replacement is different when the values move. Compare
+changes by the typed fields that disappear or appear, leaving the
+existing solver to account for the order of surviving fields. Use this
+only to **form** a hypothesis, and require positional separation and
+exact replay again. Check ambiguity if two different partitions have
+support. Verify that the graph refuses incompatible instructions,
+including compatible sets of values in different arrangements. Retain
+both the initial measurement and the replay.
+
+For a transfer check after freezing the next graph, choose further
+files with a different call arity. Put the unrelated edit at a second
+function with the same arity and a different change. Include a
+deliberate conflicting example on the target function as a separate
+control. The inputs should give no preference to either interpretation.
+Report an unwanted preview on those controls even if the output
+matches one of the plausible transformations.
