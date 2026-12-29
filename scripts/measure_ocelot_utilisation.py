@@ -542,6 +542,24 @@ def probe_function(world):
     return checked_values(world, actual["request_id"], [(q, (q * q + 1)**2) for q in (-11, 12, 19)])
 
 
+def probe_calculation(world):
+    """The file lesson needs the confirmed cost function from probe_function."""
+    before = "stock(8)\nlimit = 9\nuse(10)\nskip(11)\n"
+    current = "stock(65)\nlimit = 82\nuse(10)\nskip(11)\n"
+    try:
+        review = world.preview_working_edits("inventory.py", current, parent=before, unit="auto")
+        if (review["method"] != "computed" or not review.get("calculations") or review["patch"]
+                or review["questions"] != [{"candidates": [{"line": 3, "column": 5}, {"line": 4, "column": 6}]}]):
+            return False
+        reply = world.preview_working_edits("inventory.py", current, lesson_id=review["lesson_ids"][0],
+                                            target_sites=["3"])
+    except ValueError:
+        return False
+    expected = current.replace("use(10)", "use(101)")
+    return (reply["changed"] == [3] and "+use(101)" in reply["patch"]
+            and reply["after"] == hashlib.sha256(expected.encode()).hexdigest())
+
+
 def probe_question(world):
     """Give a new label only if the graph asks about a distinguishing input."""
     from domains.function_practice import PracticeError
@@ -602,8 +620,9 @@ def probe_coding(world):
     prerequisite = probe_prerequisite(world)
     condition = probe_condition(world)
     function = probe_function(world)
+    calculation = probe_calculation(world)
     clarification = probe_question(world)
-    return {"function_transfer": function, "probe": "coding", "area_round_trip": round_trip,
+    return {"function_transfer": function, "computed_edit": calculation, "probe": "coding", "area_round_trip": round_trip,
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked,
             "keyed_edits": keyed, "contained_edit": contained, "clarification": clarification,
             "working_sequence": sequence, "inferred_label": label, "condition": condition,
@@ -612,7 +631,7 @@ def probe_coding(world):
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained
             and sequence and label and instruction and declaration and prerequisite and condition and function
-            and clarification
+            and calculation and clarification
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 
