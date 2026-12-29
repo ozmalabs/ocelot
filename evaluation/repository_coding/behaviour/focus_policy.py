@@ -119,3 +119,61 @@ async def test_distinct_event_times(app):
     assert len(rows) == 3
     for row, (start, end) in zip(rows, windows):
         assert start <= row["timestamp"] <= end
+
+
+@pytest.mark.parametrize("seed", (97, 109, 131, 139, 151, 167, 179, 199))
+async def test_serial_policy_walk(app, seed, monkeypatch):
+    """Use complete visits to model expected rows. No helper method calls."""
+    from itertools import takewhile
+    from random import Random
+
+    rng = Random(seed)
+    valid = ("first", "second", "w" * 255)
+    others = (" ", "", "x" * 256, "n\no", None)
+    actor, owner, active, visits = "first", None, None, []
+
+    def fail(*args):
+        raise RuntimeError("aborted")
+
+    for _ in range(128):
+        item = rng.choice("abcd")
+        move = rng.randrange(16)
+        if move == 0:
+            with pytest.raises(KeyError):
+                await choose(app, "?", actor)
+        elif move in (1, 2):
+            old = app.nodes[item]
+            await app.remove_node(item)
+            await app.add_node(old)
+            if item == active:
+                active = owner = None
+                visits = []
+            elif item in visits:
+                visits = visits[len(visits) - visits[::-1].index(item):]
+        elif move == 3:
+            with monkeypatch.context() as patch:
+                patch.setattr(app.monitoring_journal, "append", fail)
+                with pytest.raises(RuntimeError):
+                    await choose(app, item, actor)
+            active, owner, visits = item, None, []
+        else:
+            if move in (4, 5):
+                actor = rng.choice(valid)
+            elif move == 6:
+                actor = rng.choice(others)
+            await choose(app, item, actor)
+            if item != active:
+                if actor not in valid or actor != owner:
+                    visits = []
+                owner = actor if actor in valid else None
+                if owner:
+                    visits.append(item)
+                active = item
+
+        assert app.active_node_id == active
+        mask = {key for key in "abcd" if rng.randrange(4)}
+        for allowed in (set("abcd"), mask):
+            tail = list(takewhile(allowed.__contains__, reversed(visits)))
+            for viewer in valid:
+                expected = list(zip(tail[1:], tail))[:32] if viewer == owner else []
+                assert view(app, viewer, allowed) == expected

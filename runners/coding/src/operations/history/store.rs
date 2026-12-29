@@ -24,6 +24,16 @@ fn module(g: &Goal, c: &Contract) -> String {
         width,
         ..
     } = g;
+    let repeat = if g.policy.retain_on_repeat {
+        "        if target == current:\n            owner = self._owner\n"
+    } else {
+        ""
+    };
+    let validation = if g.policy.printable {
+        format!("and owner.isprintable() and type(target) is str and 0 < len(target) <= {width}\n                 and target.isprintable() and target == target.strip()")
+    } else {
+        "and type(target) is str".to_owned()
+    };
     format!(
         r#""""Bounded history of completed changes for the current owner."""
 
@@ -42,8 +52,8 @@ class {class}:
 
     def begin(self, current: str | None, target: str, owner: str | None) -> Callable[[], None]:
         """Hide the chain until this change completes. An interruption leaves it hidden."""
-        valid = (type(owner) is str and 0 < len(owner) <= {width} and owner == owner.strip()
-                 and type(target) is str)
+{repeat}        valid = (type(owner) is str and 0 < len(owner) <= {width} and owner == owner.strip()
+                 {validation})
         if not valid or owner != self._owner or (self._visits and self._visits[-1][0] != current):
             self._visits.clear()
         self._owner = None

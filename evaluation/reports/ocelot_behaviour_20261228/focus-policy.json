@@ -1,0 +1,220 @@
+{
+  "checks": {
+    "guided": {
+      "outcomes": {
+        "tests/test_focus_history.py": {
+          "count": 10,
+          "failed": []
+        },
+        "tests/test_model.py": {
+          "count": 10,
+          "failed": [
+            "test_legacy_calls_break_the_chain",
+            "test_overlap_does_not_commit_a_stale_visit",
+            "test_removal_during_an_unfinished_visit",
+            "test_retention_and_ownership_boundary",
+            "test_same_value_change_of_owner",
+            "test_walk[41]",
+            "test_walk[67]",
+            "test_walk[83]"
+          ]
+        },
+        "tests/test_policy.py": {
+          "count": 26,
+          "failed": []
+        },
+        "tests/test_smoke.py": {
+          "count": 1,
+          "failed": []
+        }
+      },
+      "outputs": {
+        "controller/focus_history.py": "9ef56ec01d345906093037f7966f7cfe394538eecf78ff49a645af5b313038a9",
+        "controller/state.py": "5f01ec31c4a7c94df5a8b24a4d4b0ab12c5d9b62073433f3664959e6bdc423c8"
+      }
+    },
+    "initial": {
+      "outcomes": {
+        "tests/test_focus_history.py": {
+          "count": 10,
+          "failed": []
+        },
+        "tests/test_model.py": {
+          "count": 10,
+          "failed": []
+        },
+        "tests/test_policy.py": {
+          "count": 26,
+          "failed": [
+            "test_bad_item_severs_link[empty]",
+            "test_bad_item_severs_link[long]",
+            "test_bad_item_severs_link[newline]",
+            "test_bad_item_severs_link[padded]",
+            "test_label_domain[129]",
+            "test_label_domain[255]",
+            "test_label_domain[newline]",
+            "test_label_domain[nul]",
+            "test_label_domain[tab]",
+            "test_remove_waits_behind_a_switch",
+            "test_repeat_is_a_noop[anonymous]",
+            "test_repeat_is_a_noop[empty]",
+            "test_repeat_is_a_noop[other]",
+            "test_repeat_is_a_noop[padded]",
+            "test_serial_policy_walk[109]",
+            "test_serial_policy_walk[131]",
+            "test_serial_policy_walk[139]",
+            "test_serial_policy_walk[151]",
+            "test_serial_policy_walk[167]",
+            "test_serial_policy_walk[179]",
+            "test_serial_policy_walk[199]",
+            "test_serial_policy_walk[97]",
+            "test_serialized_completion"
+          ]
+        },
+        "tests/test_smoke.py": {
+          "count": 1,
+          "failed": []
+        }
+      },
+      "outputs": {
+        "controller/focus_history.py": "c877222a82dc0174b994e8f141d762800f298485814800812cdb87cdaa1b11c2",
+        "controller/state.py": "00081957594c5af4ba1420f75575572be402a9405b275d6e3d86f50bfd0417a8"
+      }
+    },
+    "published": {
+      "outcomes": {
+        "tests/test_focus_history.py": {
+          "count": 10,
+          "failed": []
+        },
+        "tests/test_model.py": {
+          "count": 10,
+          "failed": [
+            "test_legacy_calls_break_the_chain",
+            "test_overlap_does_not_commit_a_stale_visit",
+            "test_removal_during_an_unfinished_visit",
+            "test_retention_and_ownership_boundary",
+            "test_same_value_change_of_owner",
+            "test_walk[41]",
+            "test_walk[67]",
+            "test_walk[83]"
+          ]
+        },
+        "tests/test_policy.py": {
+          "count": 26,
+          "failed": []
+        },
+        "tests/test_smoke.py": {
+          "count": 1,
+          "failed": []
+        }
+      },
+      "outputs": {
+        "controller/focus_history.py": "d3d630a0c775adeba06b78b1d3e9870ade0a156b766c45fa82bcf2803ee9687d",
+        "controller/state.py": "1926cee2469db147332c85f37d51e88214f9d452ba464f009a85df661d41e82e"
+      }
+    }
+  },
+  "controls": {
+    "active_mismatch": {
+      "policy_failures": 0,
+      "published_failures": 1,
+      "replay": "needs_clarification"
+    },
+    "bad_timestamp": {
+      "policy_failures": 1,
+      "published_failures": 0,
+      "replay": "needs_clarification"
+    },
+    "early_completion": {
+      "policy_failures": 10,
+      "published_failures": 2,
+      "replay": "needs_clarification"
+    },
+    "inherited_chain": {
+      "policy_failures": 9,
+      "published_failures": 1,
+      "replay": "needs_clarification"
+    },
+    "insufficient_bound": {
+      "policy_failures": 0,
+      "published_failures": 1,
+      "replay": "needs_clarification"
+    },
+    "item_domain": {
+      "policy_failures": 1,
+      "published_failures": 0,
+      "replay": "needs_clarification"
+    },
+    "missing_completion": {
+      "policy_failures": 20,
+      "published_failures": 4,
+      "replay": "needs_clarification"
+    },
+    "owner_break": {
+      "policy_failures": 12,
+      "published_failures": 0,
+      "replay": "needs_clarification"
+    },
+    "owner_domain": {
+      "policy_failures": 3,
+      "published_failures": 0,
+      "replay": "needs_clarification"
+    },
+    "owner_ignored": {
+      "policy_failures": 20,
+      "published_failures": 4,
+      "replay": "needs_clarification"
+    },
+    "read_wrong_owner": {
+      "policy_failures": 11,
+      "published_failures": 1,
+      "replay": "needs_clarification"
+    },
+    "skip_gap": {
+      "policy_failures": 8,
+      "published_failures": 1,
+      "replay": "needs_clarification"
+    },
+    "skip_removal": {
+      "policy_failures": 7,
+      "published_failures": 1,
+      "replay": "needs_clarification"
+    }
+  },
+  "engine_sha256": "6ff40426fb8d1ff8918983e07521afb80f0cf9ddc330dd8a91ddf3268f19a76a",
+  "first": {
+    "command": "Remember 32 completed changes to AppState.active_node_id per user_id up to 128 characters in controller/focus_history.py using tests/test_focus_history.py",
+    "instruction_bytes": 154,
+    "patch_sha256": "4f1558f9bbd62b1b177a3d7efc79268993f4a6785bc1dc4ebc0ba51ec8457f76",
+    "replay": "already_satisfied"
+  },
+  "guest_inputs_sha256": "4ff1604cc9b7cdfe17f15867054ebda07d5c6ed71b4bdae98a368adb73071fbc",
+  "guided": {
+    "command": "Remember 32 completed changes to AppState.active_node_id per user_id up to 255 characters in controller/focus_history.py using tests/test_focus_history.py\nRequire printable owners and items\nKeep the owner on repeat selections\nSerialize through completion",
+    "instruction_bytes": 254,
+    "patch_sha256": "fad15a3c3b2fc437ec1f055ee540f9bfdaddd5bce0193c884701f021e2196bdb",
+    "replay": "already_satisfied"
+  },
+  "id": "047f6699cbf92ab8a56fd18af05564fb5e4b0789",
+  "model_sha256": "3e779362c129e7208b7e018ca7c2b464de5303e6455ffc0bf978497b5eab24ba",
+  "parent": "aaf0dca126f1048fa2f7da83db914762feb8c16e",
+  "policy_sha256": "12fa4eb118165769a3754b8cd3f7dc7fb881f2f650ade549bd28d04f34c68dc4",
+  "repeat": {
+    "pytest": "9.0.2",
+    "pytest_asyncio": "1.3.0",
+    "results": {
+      "tests/test_focus_history.py::test_bounded": "passed",
+      "tests/test_focus_history.py::test_completed_distinct_changes_only": "passed",
+      "tests/test_focus_history.py::test_interrupted_switch_breaks_chain[CancelledError]": "passed",
+      "tests/test_focus_history.py::test_interrupted_switch_breaks_chain[RuntimeError]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[ ]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[None]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": "passed",
+      "tests/test_focus_history.py::test_no_inherited_focus[bob]": "passed",
+      "tests/test_focus_history.py::test_offline_and_reuse": "passed",
+      "tests/test_focus_history.py::test_scope_and_contiguous_tail": "passed"
+    }
+  },
+  "schema": "ocelot.behaviour.focus-policy.v1"
+}

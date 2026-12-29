@@ -27,11 +27,11 @@ def checks(files):
     rows = result["results"]
     groups = {}
     for path, n in [(TESTS, 10), ("tests/test_smoke.py", 1), ("tests/test_model.py", 10),
-                    ("tests/test_policy.py", 18)]:
+                    ("tests/test_policy.py", 26)]:
         tests = {k.removeprefix(path + "::"): v for k, v in rows.items() if k.startswith(path + "::")}
         require(len(tests) == n, "incomplete controller suite")
         groups[path] = dict(count=len(tests), failed=sorted(k for k, v in tests.items() if v != "passed"))
-    require(len(rows) == 39, "unexpected check")
+    require(len(rows) == 47, "unexpected check")
     return groups
 
 
@@ -52,3 +52,70 @@ def generate(repo, files, command, expected=None):
 
 def published(repo, files):
     return {**files, **{k: version(repo, REVISION, k) for k in [STATE, NEW]}}
+
+
+def controls(files):
+    """Mutate only the generated code. Compare on suites that express the revised policy."""
+    header = EXTRA.read_text().split('class Visits:')[0]
+    inputs = {**files, "tests/test_model.py": header, "tests/test_policy.py": POLICY.read_text()}
+    mutations = [
+        (STATE, "skip_removal", "self.focus_history.discard(node_id, self.active_node_id)", "pass"),
+        (STATE, "early_completion", "            self.active_node_id = node_id",
+         "            _complete_focus_history()\n            self.active_node_id = node_id"),
+        (STATE, "missing_completion", "            _complete_focus_history()", "            pass"),
+        (STATE, "owner_ignored", "self.active_node_id, node_id, user_id)", "self.active_node_id, node_id, None)"),
+        (NEW, "insufficient_bound", "maxlen=MAX_TRANSITIONS + 1", "maxlen=MAX_TRANSITIONS"),
+        (NEW, "owner_break", "if target == current:", "if False:"),
+        (NEW, "inherited_chain", "or owner != self._owner", "or False"),
+        (NEW, "owner_domain", "owner.isprintable()", "True"),
+        (NEW, "item_domain", "target.isprintable()", "True"),
+        (NEW, "read_wrong_owner", "user_id != self._owner", "False"),
+        (NEW, "active_mismatch", "active_node_id != self._visits[-1][0]", "False"),
+        (NEW, "skip_gap", "                break\n            out.append", "                continue\n            out.append"),
+        (NEW, "bad_timestamp", '"timestamp": stamp', '"timestamp": 1'),
+    ]
+    result = {}
+    for key, label, match, replacement in mutations:
+        require(files[key].count(match) == 1, "fault site drifted for " + label)
+        broken = {**inputs, key: files[key].replace(match, replacement)}
+        replay = coding.propose(DETAIL, {k: broken[k] for k in [STATE, NEW, TESTS]})
+        outcomes = check(broken)["results"]
+        require(len(outcomes) == 36, "unexpected mutation inventory")
+        failures = [n for n, v in outcomes.items() if v == "failed"]
+        require(failures, "no test failed with " + label)
+        result[label] = dict(published_failures=sum(k.startswith(TESTS) for k in failures),
+                             policy_failures=sum(k.startswith("tests/test_policy.py") for k in failures),
+                             replay=replay["status"])
+    return result
+
+
+def run(siblings, output):
+    engine = sha(coding._ENGINE.read_bytes())
+    repo = siblings / "ozma"
+    files = fixture(repo)
+    initial, first = generate(repo, files, COMMAND, FIRST)
+    guided, second = generate(repo, files, DETAIL)
+    actual = published(repo, files)
+    rows = {}
+    for name, source in [("initial", initial), ("guided", guided), ("published", actual)]:
+        rows[name] = dict(outputs={k: sha(source[k].encode()) for k in [STATE, NEW]}, outcomes=checks(source))
+    expected = rows["published"]["outcomes"]
+    require(rows["guided"]["outcomes"] == expected and not expected[TESTS]["failed"]
+            and not expected["tests/test_policy.py"]["failed"], "policy disagreement")
+    require(rows["initial"]["outcomes"]["tests/test_model.py"]["failed"] == [], "first model drift")
+    repeat = check(guided)
+    require(len(repeat["results"]) == 10 and set(repeat["results"].values()) == {"passed"}, "repeat failure")
+    faults = controls(guided)
+    require(engine == sha(coding._ENGINE.read_bytes()), "editor changed during comparison")
+    return write(output, dict(schema="ocelot.behaviour.focus-policy.v1", parent=PARENT, id=REVISION,
+                              engine_sha256=engine, first=first, guided=second, guest_inputs_sha256=corpus_id(files),
+                              model_sha256=sha(EXTRA.read_bytes()), policy_sha256=sha(POLICY.read_bytes()),
+                              checks=rows, repeat=repeat, controls=faults))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--siblings", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    print(run(args.siblings, args.output))

@@ -21,8 +21,34 @@ pub(crate) struct Goal {
     actor: String,
     limit: usize,
     width: usize,
+    policy: Policy,
     pub(super) output: String,
     examples: String,
+}
+
+#[derive(Default, serde::Serialize)]
+struct Policy {
+    printable: bool,
+    retain_on_repeat: bool,
+    serialize: bool,
+}
+
+impl Policy {
+    fn parse<'s>(lines: impl Iterator<Item = &'s str>) -> Result<Self> {
+        let mut policy = Self::default();
+        for line in lines {
+            let choice = match line.trim().trim_end_matches('.') {
+                "Require printable owners and items" => &mut policy.printable,
+                "Keep the owner on repeat selections" => &mut policy.retain_on_repeat,
+                "Serialize through completion" => &mut policy.serialize,
+                _ => return Err("unrecognized history policy".into()),
+            };
+            if std::mem::replace(choice, true) {
+                return Err("repeated history policy".into());
+            }
+        }
+        Ok(policy)
+    }
 }
 
 pub(crate) struct Plan {
@@ -62,7 +88,9 @@ pub(crate) fn parse(input: &str) -> Result<Option<Goal>> {
     {
         return Ok(None);
     }
-    let tokens = words(input.trim())?;
+    let mut lines = input.trim().lines();
+    let tokens = words(lines.next().ok_or("missing history goal")?)?;
+    let policy = Policy::parse(lines)?;
     let args: Vec<_> = tokens.iter().map(String::as_str).collect();
     let ["remember", limit, "completed", "changes", "to", target, "per", actor, "up", "to", width, "characters", "in", path, "using", examples] =
         args.as_slice()
@@ -72,8 +100,7 @@ pub(crate) fn parse(input: &str) -> Result<Option<Goal>> {
     let (class, field) = dotted(target)?;
     let module = stem(path)?;
     let tests = stem(examples)?;
-    if input.trim().lines().count() != 1
-        || module == tests
+    if module == tests
         || module.starts_with("test_")
         || !(tests.starts_with("test_") || tests.ends_with("_test"))
         || [
@@ -97,6 +124,7 @@ pub(crate) fn parse(input: &str) -> Result<Option<Goal>> {
         actor: public(actor)?.into(),
         limit: bound(limit)?,
         width: bound(width)?,
+        policy,
         output: (*path).into(),
         examples: (*examples).into(),
     }))
@@ -198,6 +226,12 @@ impl Goal {
                 ("owner", &self.actor),
                 ("limit", &self.limit.to_string()),
                 ("width", &self.width.to_string()),
+                ("printable", &self.policy.printable.to_string()),
+                (
+                    "retain_on_repeat",
+                    &self.policy.retain_on_repeat.to_string(),
+                ),
+                ("serialize", &self.policy.serialize.to_string()),
                 ("module", &self.output),
                 ("examples", &self.examples),
                 ("host", host),
@@ -245,6 +279,7 @@ impl Plan {
             &rule.actor,
             rule.limit,
             rule.width,
+            &rule.policy,
         ))
         .map_err(|e| e.to_string())?))?;
         Ok(edits)

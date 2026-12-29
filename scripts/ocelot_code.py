@@ -553,6 +553,13 @@ def explain(graph):
         print(f"  Keep the last {facts['limit']} completed changes to {facts['class']}.{facts['field']}. "
               f"Read {facts['member']}.{facts['reader']} for one {facts['owner']} at a time. "
               f"Use the examples in {facts['examples']}.", file=sys.stderr)
+        if facts["serialize"] == "true":
+            print("  Hold the existing lock across completion. Check that callbacks never reacquire it.",
+                  file=sys.stderr)
+        if facts["retain_on_repeat"] == "true":
+            print("  A repeated selection keeps the previous owner.", file=sys.stderr)
+        if facts["printable"] == "true":
+            print(f"  Require printable owner and item IDs up to {facts['width']} characters.", file=sys.stderr)
     for question in edges[current, "asks_about"]:
         for proof in edges[question, "derived_from"]:
             if nodes[proof]["type"] == "CodeQuestionPattern":

@@ -104,12 +104,45 @@ fn after(s: &Source<'_>, n: Node<'_>, line: &str) -> Result<Edit> {
     ))
 }
 
+// Under an explicit serialization policy, move the fallthrough expressions
+// one suite level. Keep comments and continuation lines. Never reindent
+// across a string literal or move a direct await on another state method.
+fn shift(s: &Source<'_>, assignment: Node<'_>, last: Node<'_>, inward: bool) -> Result<Edit> {
+    let lock = enclosing(assignment, "with_statement").ok_or("missing history lock")?;
+    let depth = s
+        .indent(assignment)?
+        .strip_prefix(s.indent(lock)?)
+        .filter(|w| !w.is_empty() && w.bytes().all(|c| c == b' '))
+        .ok_or("use spaces in a serialized state change")?;
+    let range = s.line(assignment)?.end..last.end_byte();
+    let text = s
+        .text
+        .get(range.clone())
+        .ok_or("invalid completion boundary")?;
+    let mut value = String::new();
+    for line in text.split_inclusive('\n') {
+        if line.trim().is_empty() {
+            value.push_str(line);
+        } else if inward {
+            value.push_str(depth);
+            value.push_str(line);
+        } else {
+            value.push_str(
+                line.strip_prefix(depth)
+                    .ok_or("inconsistent serialized indentation")?,
+            );
+        }
+    }
+    Ok(Edit { range, value })
+}
+
 struct Install {
     import: String,
     init: String,
     pending: String,
     discard: String,
     param: String,
+    serialize: bool,
 }
 
 impl Install {
@@ -120,6 +153,7 @@ impl Install {
             pending: format!("_complete_{}", c.member),
             discard: format!("self.{}.discard(", c.member),
             param: format!(", *, {}: str | None = None", goal.actor),
+            serialize: goal.policy.serialize,
         }
     }
 
@@ -143,6 +177,18 @@ impl Install {
                 role,
                 nodes(s.root(), "expression_statement").filter(|n| s.get(*n).starts_with(&start)),
             )?);
+        }
+        if self.serialize {
+            let completion = installed[3];
+            let body = statements(completion.parent().ok_or("missing serialized suite")?);
+            let [_, _, assignment, remaining @ .., end] = body.as_slice() else {
+                return Err("incomplete serialized switch".into());
+            };
+            if *end != completion {
+                return Err("expected completion at the end of the lock".into());
+            }
+            let last = remaining.last().ok_or("missing serialized effects")?;
+            edits.push(shift(s, *assignment, *last, false)?);
         }
         for node in installed {
             let line = s.line(node)?;
@@ -383,7 +429,7 @@ fn plan(
             ("completion", "fallthrough"),
         ],
     )?;
-    Ok(vec![
+    let mut edits = vec![
         after(s, import, &insert.import)?,
         after(s, statement(reset)?, &insert.init)?,
         Edit::insert(parameters.end_byte() - 1, &insert.param),
@@ -395,11 +441,35 @@ fn plan(
                 insert.pending, c.member, goal.actor
             ),
         )?,
-        after(s, final_effect, &format!("{}()", insert.pending))?,
         before(
             s,
             *condition,
             &format!("{}{removed}, self.{target})", insert.discard),
         )?,
-    ])
+    ];
+    let finish = format!("{}()", insert.pending);
+    if insert.serialize {
+        for &effect in &effects[1..] {
+            if nodes(effect, "string").any(|n| s.get(n).contains('\n'))
+                || nodes(effect, "attribute").any(|n| s.get(n) == mutex)
+                || nodes(effect, "await").any(|n| {
+                    nodes(n, "call").any(|call| {
+                        call.child_by_field_name("function")
+                            .is_some_and(|f| s.is(f, "object", "self"))
+                    })
+                })
+            {
+                return Err("cannot move a multiline string, lock access or awaited state method under the lock".into());
+            }
+        }
+        s.line(final_effect)?;
+        edits.push(shift(s, *change, final_effect, true)?);
+        edits.push(Edit::insert(
+            final_effect.end_byte(),
+            format!("\n{}{finish}", s.indent(*change)?),
+        ));
+    } else {
+        edits.push(after(s, final_effect, &finish)?);
+    }
+    Ok(edits)
 }

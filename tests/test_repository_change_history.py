@@ -326,3 +326,49 @@ class Playback(unittest.TestCase):
         with pytest.raises(ValueError, match="revision"):
             tampered = [{**r, "before": sha(b"")} if r["path"] == OUTPUT else r for r in result["revisions"]]
             verify_proposal(restored, rid, {**result, "revisions": tampered}, FILES, **params)
+
+
+PRINTABLE = "Require printable owners and items"
+RETAIN = "Keep the owner on repeat selections"
+LOCK = "Serialize through completion"
+
+
+@pytest.mark.parametrize("choices", [[], [PRINTABLE], [RETAIN], [LOCK], [LOCK, PRINTABLE, RETAIN]])
+def test_explicit_policies(choices, capsys):
+    from scripts.ocelot_code import explain
+
+    goal = "\n".join([GOAL, *choices])
+    outcome = coding.discover(TICKET, FILES, instructions=goal)
+    assert outcome["status"] == "proposed", outcome.get("reason")
+    revised = updated(outcome)
+    assert ("target.isprintable()" in revised[OUTPUT]) == (PRINTABLE in choices)
+    assert ("owner = self._owner" in revised[OUTPUT]) == (RETAIN in choices)
+    assert ("\n            await asyncio.sleep(0)" in revised[HOST]) == (LOCK in choices)
+    assert ("\n            _complete_journey()" in revised[HOST]) == (LOCK in choices)
+    assert coding.propose(goal, revised)["status"] == "already_satisfied"
+    explain(outcome["native_graph"])
+    explanation = capsys.readouterr().err
+    assert ("callbacks never reacquire it" in explanation) == (LOCK in choices)
+    assert ("previous owner" in explanation) == (RETAIN in choices)
+    assert ("printable owner" in explanation) == (PRINTABLE in choices)
+    if choices:
+        refuse(revised)
+        refuse(instruction=goal + "\n" + choices[0])
+
+
+def test_reindentation_preserves_literals_comments_and_recheck():
+    player = PLAYER.replace("self.changes.append(song)", "# Record it\n        self.changes.append(\n"
+                            "            song  # the choice\n        )").rstrip()
+    files = {**FILES, HOST: player}
+    goal = GOAL + "\n" + LOCK
+    response = coding.propose(goal, files)
+    assert response["status"] == "proposed", response.get("reason")
+    code = updated(response, files)[HOST]
+    assert "\n            # Record it\n            self.changes.append(\n                song  # the choice" in code
+    assert code.endswith("return old")
+    refuse({**FILES, OUTPUT: updated(response)[OUTPUT],
+            HOST: code.replace("            _complete_journey()", "        _complete_journey()")}, goal)
+    for stmt in ("await self.erase(song)", "await self.guard.acquire()", 'print("""a\nb""")'):
+        changed = {**FILES, HOST: PLAYER.replace("await asyncio.sleep(0)", stmt)}
+        refuse(changed, goal)
+    refuse(instruction=GOAL + "\nSerialize sometimes")

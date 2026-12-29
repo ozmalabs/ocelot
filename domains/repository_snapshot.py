@@ -30,7 +30,10 @@ def _git(root, *args, data=None):
 
 def check_creations(root: Path, result, *, commit=None):
     """Check missing output paths against the original tree, even outside --file."""
-    for row in result.get("revisions", ()):
+    rows = result.get("revisions", [])
+    if not isinstance(rows, list) or len(rows) > 16:
+        raise ValueError("expected up to 16 output revisions")
+    for row in rows:
         if not isinstance(row, dict) or row.get("before") != "absent":
             continue
         name = row.get("path")
