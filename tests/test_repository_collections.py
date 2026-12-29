@@ -468,3 +468,75 @@ def test_unused_handler_is_not_on_the_failing_path(tmp_path):
     suite = OBSERVE_ERRORS.replace("Worker().process([lambda: 3, drop, lambda: 4])", "Worker().call(drop)")
     result = repair(tmp_path, PIPELINE, suite, PROPAGATE, budget=3)
     assert "propagate_handled_exception" not in candidates(result)
+
+
+GATE = """from collections.abc import Iterable
+
+
+def is_group(data):
+    return hasattr(data, '__iter__')
+
+
+def has_rows(items):
+    return is_group(items) and bool(items)
+"""
+EXCLUDE = "Fix is_group() for text.\n\nUse collections.abc.Sequence and exclude str, bytes, bytearray."
+OBSERVE_GATE = """from support import has_rows
+
+def test_text():
+    assert not has_rows('ab')
+
+def test_rows():
+    assert has_rows(['ab'])
+"""
+EXTRA_GATE = """from support import is_group
+
+def test_classification():
+    assert all(is_group(x) for x in ([1], [], ('a',), range(3), memoryview(b'a')))
+    assert not any(is_group(x) for x in ('a', b'b', bytearray(b'c'), iter([1]), {1}, {'a': 1}, None))
+"""
+
+
+@pytest.mark.parametrize("existing", [False, True])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_requested_interface_and_exclusions(tmp_path, existing, newline, capsys):
+    from scripts.ocelot_code import explain
+
+    imported = GATE.replace("import Iterable", "import Iterable, Sequence")
+    source = imported if existing else GATE
+    expected = imported.replace("hasattr(data, '__iter__')",
+                                "isinstance(data, Sequence) and not isinstance(data, (str, bytes, bytearray))")
+    result = repair(tmp_path, source.replace("\n", newline), OBSERVE_GATE, EXCLUDE)
+    updated = checked(result)
+    assert updated == expected.replace("\n", newline)
+    explain(result["native_graph"])
+    assert ("Extend the import" in capsys.readouterr().err) is not existing
+    extra = tmp_path / "test_options.py"
+    extra.write_text(EXTRA_GATE)
+    with pytest_checks({"support.py": updated}, [extra]) as checks:
+        assert checks.measure()["passed"] == ["test_options.py::test_classification"]
+
+
+def test_reuse_interface_and_exclude_one_type(tmp_path):
+    source = GATE.replace("hasattr(data, '__iter__')", "isinstance(data, Iterable)")
+    ticket = "Fix is_group.\nUse collections.abc.Iterable and exclude str."
+    result = repair(tmp_path, source, OBSERVE_GATE, ticket)
+    assert checked(result) == source.replace("data, Iterable)", "data, Iterable) and not isinstance(data, str)")
+
+
+@pytest.mark.parametrize("source,ticket", [
+    (GATE + "\nSequence = list\n", EXCLUDE),
+    (GATE + "\nstr = list\n", EXCLUDE),
+    (GATE.replace("import Iterable", "import Iterable as Series"), EXCLUDE),
+    (GATE.replace("from collections.abc", "from typing"), EXCLUDE),
+    (GATE, EXCLUDE + "\nDo not change is_group."),
+    (GATE, EXCLUDE.replace("is_group", "other")),
+    (GATE, EXCLUDE.replace("str, bytes", "str, str")),
+    (GATE, EXCLUDE.replace("str, bytes", "str, UserType")),
+    (GATE, EXCLUDE.replace("Sequence", "Missing")),
+    (GATE, EXCLUDE.replace("bytearray.", "bytes().")),
+    (GATE, EXCLUDE.replace("Use", "Don't use")),
+])
+def test_do_not_guess_types_or_bindings(tmp_path, source, ticket):
+    result = repair(tmp_path, source, OBSERVE_GATE, ticket, budget=3)
+    assert "check_collection_interface" not in candidates(result)

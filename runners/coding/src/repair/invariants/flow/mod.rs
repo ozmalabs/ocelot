@@ -15,6 +15,7 @@ mod generator;
 pub(super) mod identity;
 mod index;
 mod instance;
+pub(super) mod interface;
 pub(super) mod iteration;
 mod keyed;
 mod mapping;
@@ -336,6 +337,7 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
                 "include_operation_options" => assertion && seen("factory return"),
+                "check_collection_interface" => assertion && seen("guarded consumer"),
                 "snapshot_for_display" => assertion && seen("local mutation") && seen("format local list") && seen("read instance list"),
                 "preserve_receiver_class" => (assertion || msg.starts_with("TypeError:") || msg.starts_with("AttributeError:"))
                     && seen("instance field") && seen("derive new field") && seen("return new instance"),
@@ -543,6 +545,7 @@ pub(super) fn enumerate(
     let requested = affix::parse(ticket);
     let delimiter = delimiter::parse(ticket);
     let identity = identity::parse(ticket);
+    let interface = interface::parse(ticket);
     let mut included = std::collections::BTreeSet::new();
     if words.observed("KeyError") || words.observed("AttributeError") {
         for call in nodes(s.root(), "call")
@@ -613,6 +616,7 @@ pub(super) fn enumerate(
             .as_ref()
             .and_then(|a| a.derive(s, stmt))
             .or_else(|| identity.as_ref()?.derive(s, stmt))
+            .or_else(|| interface.as_ref()?.derive(s, stmt))
             .or_else(|| delimiter.as_ref()?.derive(s, stmt))
             .or_else(|| derive(s, stmt))
         else {

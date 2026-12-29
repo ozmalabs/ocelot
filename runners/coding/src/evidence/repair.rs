@@ -400,7 +400,7 @@ impl Evidence {
                 }
                 Some(Binding::Invariant {
                     dependencies,
-                    removed_import,
+                    import_edit,
                     related_methods,
                     supports,
                     anchor,
@@ -433,16 +433,22 @@ impl Evidence {
                         );
                         self.link(proof, "updates_related_method", point)?;
                     }
-                    if let Some(import) = removed_import {
-                        let dropped = self.node(
-                            "CodeRemovedImport",
+                    if let Some(import) = import_edit {
+                        let (kind, link) = if import.value.is_empty() {
+                            ("CodeRemovedImport", "removes_unused_import")
+                        } else {
+                            ("CodeExtendedImport", "extends_import")
+                        };
+                        let update = self.node(
+                            kind,
                             &[
                                 ("path", &change.path),
-                                ("start_byte", &import.start.to_string()),
-                                ("end_byte", &import.end.to_string()),
+                                ("start_byte", &import.range.start.to_string()),
+                                ("end_byte", &import.range.end.to_string()),
+                                ("replacement", &import.value),
                             ],
                         );
-                        self.link(proof, "removes_unused_import", dropped)?;
+                        self.link(proof, link, update)?;
                     }
                     for helper in dependencies {
                         let (kind, link) = match helper.kind {

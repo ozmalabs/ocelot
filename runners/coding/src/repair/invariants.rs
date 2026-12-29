@@ -99,22 +99,37 @@ fn scoped_offer(
         rule.edits = local;
         related_methods = related;
     }
+    let import_edit = match rule.rule {
+        "bound_parallel_items" => ctx
+            .and_then(|ctx| flow::parallel::unused_import(src, anchor, path, ctx))
+            .map(|range| Edit {
+                range,
+                value: String::new(),
+            }),
+        "check_collection_interface" if rule.edits.len() == 2 => {
+            let addition = rule.edits.remove(0);
+            if !addition.range.is_empty() || addition.range.start >= owner.start_byte() {
+                return None;
+            }
+            Some(addition)
+        }
+        _ => None,
+    };
     let start = rule.edits.first()?.range.start;
     let end = rule.edits.last()?.range.end;
     if start < owner.start_byte() || end > owner.end_byte() || end - start > 4096 {
         return None;
     }
     let mut sites: Vec<_> = related_methods.iter().map(|e| e.range.start).collect();
-    let removed_import = if rule.rule == "bound_parallel_items" {
-        ctx.and_then(|ctx| flow::parallel::unused_import(src, anchor, path, ctx))
-    } else {
-        None
-    };
-    if let Some(range) = &removed_import {
-        sites.push(range.start);
+    if let Some(import) = &import_edit {
+        sites.push(import.range.start);
         rule.supports.push((
-            "exclusive import",
-            src.text[..range.start].matches('\n').count() + 1,
+            if import.value.is_empty() {
+                "exclusive import"
+            } else {
+                "extend existing import"
+            },
+            src.text[..import.range.start].matches('\n').count() + 1,
         ));
     }
     let mut replacement = String::new();
@@ -138,7 +153,7 @@ fn scoped_offer(
         priority,
         binding: Some(Box::new(Binding::Invariant {
             dependencies: vec![],
-            removed_import,
+            import_edit,
             related_methods,
             anchor: anchor.start_byte(),
             anchor_end: anchor.end_byte(),
@@ -592,7 +607,7 @@ pub(super) fn enumerate(
     }
 }
 
-/// Companion expressions and import deletion are separate from the
+/// Companion expressions and import changes are separate from the
 /// primary expression. Validation re-derives the entire set together.
 pub(super) fn edits(edit: &Change) -> Vec<Edit> {
     let mut parts = vec![Edit {
@@ -600,18 +615,13 @@ pub(super) fn edits(edit: &Change) -> Vec<Edit> {
         value: edit.replacement.clone(),
     }];
     if let Some(Binding::Invariant {
-        removed_import,
+        import_edit,
         related_methods,
         ..
     }) = edit.binding.as_deref()
     {
         parts.extend_from_slice(related_methods);
-        if let Some(range) = removed_import {
-            parts.push(Edit {
-                range: range.clone(),
-                value: String::new(),
-            });
-        }
+        parts.extend_from_slice(import_edit.as_slice());
     }
     parts
 }
@@ -657,6 +667,8 @@ pub(super) fn validate(
                 flow::delimiter::parse(ticket)?.derive(before, n)?
             } else if edit.operation == "include_operation_options" {
                 flow::identity::parse(ticket)?.derive(before, n)?
+            } else if edit.operation == "check_collection_interface" {
+                flow::interface::parse(ticket)?.derive(before, n)?
             } else if edit.operation == "propagate_handled_exception" {
                 flow::propagation::derive(before, n, ticket)?.rule
             } else {

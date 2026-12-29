@@ -218,7 +218,7 @@ pub(super) fn change(
         replacement,
         binding: Some(Box::new(Binding::Invariant {
             dependencies,
-            removed_import: None,
+            import_edit: None,
             related_methods: vec![],
             anchor: site.start_byte(),
             anchor_end: site.end_byte(),

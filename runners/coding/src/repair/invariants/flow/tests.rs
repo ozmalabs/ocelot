@@ -808,12 +808,18 @@ fn the_last_import_use_must_be_derived_before_removal() {
     let run = |proposal: &Change| ctx.update(Source::snapshot("data.py", code).unwrap(), proposal);
     let proposed = run(&candidate).unwrap();
     assert!(!proposed.contains("zip_longest") && proposed.starts_with("import os\n"));
-    for wrong in [None, Some(0..10)] {
-        let Binding::Invariant { removed_import, .. } = candidate.binding.as_deref_mut().unwrap()
+    for wrong in [
+        None,
+        Some(Edit {
+            range: 0..10,
+            value: String::new(),
+        }),
+    ] {
+        let Binding::Invariant { import_edit, .. } = candidate.binding.as_deref_mut().unwrap()
         else {
             panic!()
         };
-        *removed_import = wrong;
+        *import_edit = wrong;
         assert!(run(&candidate).is_err());
     }
 }
@@ -886,4 +892,40 @@ class Store:
     }
     ctx.ticket = "Do not change how stored None values are read";
     assert!(run(&ctx, &edit).is_err());
+}
+
+#[test]
+fn an_interface_request_cannot_introduce_a_different_import() {
+    let text="from collections.abc import Mapping\n\ndef sample(x):\n    return hasattr(x, '__iter__')\n\ndef client(v):\n    return sample(v) and bool(v)\n";
+    let ctx = Context {
+        ticket: "Fix sample\nUse collections.abc.Sequence and exclude str.",
+        files: [("gate.py", text)].into(),
+        corpus: "",
+        protected: Default::default(),
+        referenced_tests: Default::default(),
+        records: None,
+    };
+    let s = Source::snapshot("gate.py", text).unwrap();
+    let ret = nodes(s.root(), "return_statement").next().unwrap();
+    let rule = interface::parse(ctx.ticket)
+        .unwrap()
+        .derive(&s, ret)
+        .unwrap();
+    let edit = scoped_offer(&s, ret, rule, "gate.py", 10, Some(&ctx)).unwrap();
+    let run = |edit: &Change| ctx.update(Source::snapshot("gate.py", text).unwrap(), edit);
+    assert!(run(&edit)
+        .unwrap()
+        .starts_with("from collections.abc import Mapping, Sequence\n"));
+    for trial in 0..3 {
+        let mut forged = edit.clone();
+        let Binding::Invariant { import_edit, .. } = forged.binding.as_deref_mut().unwrap() else {
+            panic!()
+        };
+        match trial {
+            0 => *import_edit = None,
+            1 => import_edit.as_mut().unwrap().value = ", Iterable".into(),
+            _ => import_edit.as_mut().unwrap().range = 0..0,
+        }
+        assert!(run(&forged).is_err());
+    }
 }

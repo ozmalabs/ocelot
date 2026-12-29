@@ -452,6 +452,10 @@ def _explain_repair(nodes, edges, goal):
                 data = nodes[where]["attrs"]
                 print(f"      Update the related method in {data['path']} at byte {data['start_byte']} "
                       f"with {data['replacement']!r}.", file=sys.stderr)
+            for where in edges[proof, "extends_import"]:
+                data = nodes[where]["attrs"]
+                print(f"      Extend the import in {data['path']} at byte {data['start_byte']} "
+                      f"with {data['replacement']!r}.", file=sys.stderr)
             for where in edges[proof, "removes_unused_import"]:
                 data = nodes[where]["attrs"]
                 print(f"      Remove the unused import in {data['path']} at byte {data['start_byte']}.",

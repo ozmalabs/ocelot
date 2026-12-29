@@ -553,8 +553,10 @@ pub(super) fn constrain(
         // Every named method and option has a checked role in this
         // request. A change confined to the factory cannot implement it,
         // even if replacing the key by the callback passes a public test.
-        let complete =
-            |c: &Change| c.operation == "include_operation_options" && related_methods(c);
+        let complete = |c: &Change| {
+            c.operation == "include_operation_options" && related_methods(c)
+                || c.operation == "check_collection_interface"
+        };
         if changes.iter().any(complete) {
             changes.retain(complete);
         }
@@ -579,7 +581,18 @@ pub(super) fn constrain(
         }
         // A single expression description cannot authorize edits in
         // other consumers. Compare the actual multi-site diff.
-        if related_methods(c) || matches!(c.binding.as_deref(), Some(super::Binding::Access(_))) {
+        if related_methods(c)
+            || matches!(
+                c.binding.as_deref(),
+                Some(
+                    Binding::Access(_)
+                        | Binding::Invariant {
+                            import_edit: Some(_),
+                            ..
+                        }
+                )
+            )
+        {
             return ctx
                 .materialize(c)
                 .is_ok_and(|(proposed, _)| proposed == patch);

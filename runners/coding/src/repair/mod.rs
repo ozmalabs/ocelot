@@ -187,7 +187,7 @@ pub(crate) enum Binding {
     },
     Invariant {
         dependencies: Vec<invariants::Dependency>,
-        removed_import: Option<std::ops::Range<usize>>,
+        import_edit: Option<Edit>,
         related_methods: Vec<Edit>,
         supports: Vec<(&'static str, usize)>,
         anchor: usize,
@@ -689,8 +689,8 @@ fn release(
         Some(Binding::Combined(_) | Binding::Api(_))
     ) && !matches!(
         change.binding.as_deref(),
-        Some(Binding::Invariant { dependencies, related_methods, .. })
-            if !dependencies.is_empty() || !related_methods.is_empty()
+        Some(Binding::Invariant { dependencies, related_methods, import_edit, .. })
+            if !dependencies.is_empty() || !related_methods.is_empty() || import_edit.is_some()
     ) {
         memory::record(ctx, change, &revision, &patch, graph)?;
     }
