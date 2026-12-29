@@ -569,6 +569,11 @@ def explain(graph):
         facts = nodes[policy]["attrs"]
         print(f"  Forward {facts['option']} on {facts['acquire']} and clear it on {facts['release']}.",
               file=sys.stderr)
+    for policy in edges[current, "compares_limits"]:
+        for consumer in edges[policy, "browser_limits"] + edges[policy, "native_limits"]:
+            rule = nodes[consumer]["attrs"]
+            print(f"  {rule['function']} on line {rule['line']} accepts up to {rule['count']} rows "
+                  f"with distinct values and labels up to {rule['width']} characters.", file=sys.stderr)
     for policy in edges[current, "offers_rows"]:
         facts = nodes[policy]["attrs"]
         print(f"  Offer up to {facts['count']} {facts['option']} from {facts['producer']} through "

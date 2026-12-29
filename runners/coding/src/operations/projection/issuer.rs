@@ -12,6 +12,14 @@ pub(super) struct Constructor {
 pub(super) fn constructor(s: &Source<'_>, scope: &Scope, goal: &Goal) -> Result<Constructor> {
     let cls = top(s, "class_definition", &scope.base)?;
     let init = method(s, cls, "__init__")?;
+    if let Some(readers) = &goal.readers {
+        let gate = method(s, cls, &readers.permission)?;
+        if children(field(gate, "parameters")?).len() != 2
+            || nodes(gate, "return_statement").next().is_none()
+        {
+            return Err("expected an inherited eligibility check on one actor".into());
+        }
+    }
     let params = field(init, "parameters")?;
     let mut keyword = false;
     let mut passed = vec![];
@@ -153,6 +161,10 @@ pub(super) fn provide(s: &Source<'_>, plan: &Plan, installed: bool) -> Result<Pi
             "super",
             "Exception",
             "any",
+            "callable",
+            "ValueError",
+            "LookupError",
+            "OSError",
         ],
     )?;
     let table = bounds(s, func)?;
@@ -182,18 +194,33 @@ pub(super) fn provide(s: &Source<'_>, plan: &Plan, installed: bool) -> Result<Pi
     let value = &g.value;
     let count = g.count;
     let width = g.width;
+    let mut validation = String::new();
+    let mut check = String::new();
+    let mut failures = "Exception";
+    let mut unique = String::new();
+    if let Some(readers) = &g.readers {
+        validation=format!("        if {option} is not None and not callable({option}):\n            raise ValueError('Expected a callable provider')\n");
+        check = format!(
+            "        if self.{}(actor) is not True:\n            return []\n",
+            readers.permission
+        );
+        failures = "(LookupError, OSError, ValueError)";
+        unique =
+            format!("\n                    or any(item['{label}'] == text for item in result)");
+    }
+
     let text = format!(
         r#"    def __init__{params}:
         super().__init__({args})
-        self.{field} = {option}
+{validation}        self.{field} = {option}
 
     def {reader}(self, actor, slot):
         if self.{field} is None or slot not in {table}:
             return None
-        low, high = {table}[slot]
+{check}        low, high = {table}[slot]
         try:
             rows = self.{field}(actor, slot)
-        except Exception:
+        except {failures}:
             return []
         if type(rows) is not list or len(rows) > {count}:
             return []
@@ -205,7 +232,7 @@ pub(super) fn provide(s: &Source<'_>, plan: &Plan, installed: bool) -> Result<Pi
                 return []
             text, number = row['{label}'], row['{value}']
             if (type(text) is not str or not 1 <= len(text) <= {width}
-                    or not text.isprintable() or text.strip() != text
+                    or not text.isprintable() or text.strip() != text{unique}
                     or type(number) is not int or not low <= number <= high or number in seen):
                 return []
             seen.add(number)

@@ -42,7 +42,60 @@ pub(super) fn record<'s>(s: &Source<'s>, typ: &str) -> Result<BTreeMap<&'s str, 
     Ok(fields)
 }
 
-pub(super) fn inspect(s: &Source<'_>, g: &Goal) -> Result<Lease> {
+// A call used for logging, negated, or optional cannot prove admission. The
+// one supported exception is a dispatch guard for unrelated action types.
+fn requires_action(
+    s: &Source<'_>,
+    scope: &Scope,
+    gate: Node<'_>,
+    predicate: Node<'_>,
+) -> Result<()> {
+    let body = field(gate, "body")?;
+    let ret = one(nodes(body, "return_statement"), "admission result")?;
+    let mut part = predicate
+        .parent()
+        .filter(|n| n.kind() == "call")
+        .ok_or("expected an action predicate")?;
+    let receiver = field(predicate, "object")?;
+    let error = "action eligibility must be required for this provider";
+    if ret.parent() != Some(body) || statements(body) != [ret] {
+        return Err(error.into());
+    }
+    loop {
+        let parent = part.parent().ok_or(error)?;
+        if parent == ret {
+            return Ok(());
+        }
+        match parent.kind() {
+            "parenthesized_expression" => (),
+            "boolean_operator" if s.is(parent, "operator", "and") => (),
+            "boolean_operator"
+                if s.is(parent, "operator", "or") && field(parent, "right")? == part =>
+            {
+                let negation = ungroup(field(parent, "left")?);
+                let test = negation.named_child(0).ok_or(error)?;
+                if negation.kind() != "not_operator" || !s.is(test, "function", "isinstance") {
+                    return Err(error.into());
+                }
+                let [obj, base] = children(field(test, "arguments")?)[..] else {
+                    return Err(error.into());
+                };
+                if s.get(obj) != s.get(receiver) || s.get(base) != scope.base {
+                    return Err(error.into());
+                }
+                stable(s, s.root(), &["isinstance"])?;
+                let import = member_import(s, &scope.base, &module(&scope.parent)?)?;
+                if import.parent() != Some(s.root()) || import.end_byte() >= gate.start_byte() {
+                    return Err(error.into());
+                }
+            }
+            _ => return Err(error.into()),
+        }
+        part = parent;
+    }
+}
+
+pub(super) fn inspect(s: &Source<'_>, g: &Goal, scope: &Scope) -> Result<Lease> {
     let cls = top(s, "class_definition", &g.owner)?;
     let current = method(s, cls, &g.current)?;
     let body = field(current, "body")?;
@@ -99,6 +152,16 @@ pub(super) fn inspect(s: &Source<'_>, g: &Goal) -> Result<Lease> {
         }),
         "action eligibility check",
     )?;
+    let predicate = action
+        .parent()
+        .and_then(|p| p.parent())
+        .ok_or("missing action eligibility method")?;
+    requires_action(s, scope, permission, predicate)?;
+    if let Some(readers) = &g.readers {
+        if !s.is(predicate, "attribute", &readers.permission) {
+            return Err("reader must reuse the owner's action eligibility predicate".into());
+        }
+    }
 
     let [deny] = statements(field(branch, "consequence")?)[..] else {
         return Err("expected a single invalidation".into());

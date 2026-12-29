@@ -2,6 +2,7 @@
 //! item. Keep the inherited constructor and the authority read-only.
 //! Every insertion must be uniquely reversible, including after restart.
 mod authority;
+mod clients;
 mod issuer;
 mod surface;
 mod view;
@@ -19,6 +20,7 @@ use tree_sitter::Node;
 
 #[derive(serde::Serialize)]
 pub(crate) struct Goal {
+    readers: Option<clients::Readers>,
     option: String,
     count: usize,
     width: usize,
@@ -46,12 +48,51 @@ pub(super) fn parse(input: &str) -> Result<Option<Goal>> {
     {
         return Ok(None);
     }
-    let parts = words(input)?;
+    let mut parts = words(input)?;
+    let readers = if let [.., "Use" | "use", "limits", "from", browser, "and", native, "with", guard] =
+        parts
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .as_slice()
+    {
+        let readers = clients::Readers {
+            browser: public(browser)?.into(),
+            native: public(native)?.into(),
+            permission: public(guard)?.into(),
+        };
+        parts.truncate(parts.len() - 8);
+        if !matches!(
+            parts
+                .iter()
+                .take(6)
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .as_slice(),
+            ["offer", _, "of", _, "and", _]
+        ) {
+            return Err("provide bounds or two readers, never both".into());
+        }
+        Some(readers)
+    } else {
+        None
+    };
     let terms: Vec<_> = parts.iter().map(String::as_str).collect();
-    let ["offer", count, name, "of", label, "up", "to", width, "characters", "and", value, "from", source, "via", broker, "to", render, "for", eligible, audience, "under", keeper, "matching", version, "and", target] =
+    let [request @ .., "from", source, "via", broker, "to", render, "for", eligible, audience, "under", keeper, "matching", version, "and", target] =
         terms.as_slice()
     else {
         return Err("name the row bound, label length, value, producer, view, renderer, audience, authority and binding identifiers".into());
+    };
+    let (count, name, label, width, value) = match request {
+        ["offer", count, name, "of", label, "up", "to", width, "characters", "and", value]
+            if readers.is_none() =>
+        {
+            (*count, name, label, *width, value)
+        }
+        ["offer", name, "of", label, "and", value] if readers.is_some() => {
+            ("0", name, label, "0", value)
+        }
+        _ => return Err("provide explicit row and text bounds or name the two readers".into()),
     };
     let (issuer, limits) = dotted(source)?;
     let (host, entry) = dotted(broker)?;
@@ -91,9 +132,18 @@ pub(super) fn parse(input: &str) -> Result<Option<Goal>> {
             .ok_or("invalid projection bound")
     };
     Ok(Some(Goal {
+        readers: readers.clone(),
         option: (*name).into(),
-        count: bound(count, 64)?,
-        width: bound(width, 256)?,
+        count: if readers.is_some() {
+            0
+        } else {
+            bound(count, 64)?
+        },
+        width: if readers.is_some() {
+            0
+        } else {
+            bound(width, 256)?
+        },
         label: (*label).into(),
         value: (*value).into(),
         issuer,
@@ -189,22 +239,29 @@ struct Scope {
     host: String,
     view: String,
     base: String,
+    clients: Vec<String>,
 }
 impl Scope {
-    fn paths(&self) -> [&str; 5] {
-        [
+    fn paths(&self) -> Vec<&str> {
+        let mut paths: Vec<&str> = vec![
             &self.parent,
             &self.owner,
             &self.issuer,
             &self.host,
             &self.view,
-        ]
+        ];
+        paths.extend(self.clients.iter().map(String::as_str));
+        paths
     }
 }
 
 impl Goal {
     fn reader(&self) -> String {
-        format!("_read_{}", self.option)
+        if self.readers.is_some() {
+            self.option.clone()
+        } else {
+            format!("_read_{}", self.option)
+        }
     }
     fn callback(&self) -> String {
         format!("_prepare_{}", self.option)
@@ -218,8 +275,12 @@ impl Goal {
         ];
         let mut paths = BTreeMap::new();
         let mut found = BTreeMap::new();
+        let mut clients = BTreeMap::new();
         let mut budget = 512usize;
         for file in files {
+            if let Some(readers) = &self.readers {
+                readers.find(file, &mut clients, &mut budget)?;
+            }
             if !file.path.ends_with(".py")
                 || file.path.split('/').any(|p| {
                     matches!(p, "test" | "tests" | "vendor" | "fixtures")
@@ -294,11 +355,16 @@ impl Goal {
             view: file(&self.render)?.into(),
             parent,
             base: base.into(),
+            clients: if let Some(pair) = &self.readers {
+                pair.paths(clients)?
+            } else {
+                vec![]
+            },
         };
         let roles = scope.paths();
         if package.is_empty()
             || !paths.contains_key(scope.parent.as_str())
-            || roles.iter().any(|p| directory(p) != package)
+            || roles[..5].iter().any(|p| directory(p) != package)
             || roles.iter().collect::<BTreeSet<_>>().len() != roles.len()
         {
             return Err("supply separate provider, base, owner, caller and renderer modules in the same package".into());
@@ -389,7 +455,7 @@ pub(crate) struct Plan {
 
 impl Goal {
     pub(super) fn bind(
-        self,
+        mut self,
         graph: &mut Evidence,
         files: &Contents<'_>,
         instruction: &str,
@@ -411,7 +477,14 @@ impl Goal {
             Source::snapshot(&f.path, text)
         };
         let constructor = issuer::constructor(&get(0)?, &scope, &self)?;
-        let lease = authority::inspect(&get(1)?, &self)?;
+        let lease = authority::inspect(&get(1)?, &self, &scope)?;
+        if let Some(pair) = &self.readers {
+            let client = clients::inspect(&get(5)?, &self, pair)?;
+            let native = clients::inspect(&get(6)?, &self, pair)?;
+            let (count, width) = graph.agree_limits(&pair.browser, client, &pair.native, native)?;
+            self.count = count;
+            self.width = width;
+        }
         let provider = get(2)?;
         let installed = nodes(provider.root(), "function_definition")
             .any(|f| provider.is(f, "name", &self.reader()));
@@ -421,7 +494,7 @@ impl Goal {
                 .map_err(|e| e.to_string())?,
         );
         graph.projection(
-            ids.try_into().map_err(|_| "unbound projection")?,
+            &ids,
             instruction,
             &[
                 ("option", &self.option),
@@ -455,6 +528,23 @@ impl Goal {
 
 impl Plan {
     fn piece(&self, s: &Source<'_>, path: &str, installed: bool) -> Result<Piece> {
+        if self.scope.clients.iter().any(|p| p == path) {
+            let client = clients::inspect(
+                s,
+                &self.goal,
+                self.goal
+                    .readers
+                    .as_ref()
+                    .ok_or("missing client contract")?,
+            )?;
+            if (client.0, client.1) != (self.goal.count, self.goal.width) {
+                return Err("client limits changed".into());
+            }
+            return Ok(Piece {
+                line: client.2,
+                insertions: vec![],
+            });
+        }
         if path == self.scope.parent {
             let c = issuer::constructor(s, &self.scope, &self.goal)?;
             if c != self.constructor {
@@ -466,7 +556,7 @@ impl Plan {
             });
         }
         if path == self.scope.owner {
-            let a = authority::inspect(s, &self.goal)?;
+            let a = authority::inspect(s, &self.goal, &self.scope)?;
             if a != self.lease {
                 return Err("the current binding changed".into());
             }
