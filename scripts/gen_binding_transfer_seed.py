@@ -3900,5 +3900,31 @@ def build_seed():
     }
 
 
+def seed_text(seed):
+    """Keep short terms together. Break large expressions at their argument boundaries."""
+    def render(value, depth):
+        prefix = " " * depth
+        if isinstance(value, dict):
+            left, right = "{", "}"
+            parts = [json.dumps(k) + ": " + render(v, depth + 1) for k, v in value.items()]
+        elif isinstance(value, (list, tuple)):
+            left, right = "[", "]"
+            parts = [render(item, depth + 1) for item in value]
+        else:
+            return json.dumps(value, ensure_ascii=False)
+        text = left
+        for i, part in enumerate(parts):
+            if i:
+                text += ","
+                if "\n" in part or len(text.rsplit("\n", 1)[-1]) + len(part) + 2 > 125:
+                    text += "\n" + prefix + " "
+                else:
+                    text += " "
+            text += part
+        return text + right
+
+    return render(seed, 0) + "\n"
+
+
 if __name__ == "__main__":
-    OUT.write_text(json.dumps(build_seed(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    OUT.write_text(seed_text(build_seed()), encoding="utf-8")

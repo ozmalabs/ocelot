@@ -9,7 +9,7 @@ import sys
 
 import pytest
 
-from scripts.gen_function_practice_seed import OUT, build_seed
+from scripts.gen_function_practice_seed import OUT, build_seed, seed_text
 from substrate.boot_core import CORE_SEEDS
 from substrate.world_adapter import WorldAdapter
 from substrate_rs import NodeID
@@ -55,7 +55,9 @@ def exercise(reply, fn, cases):
 
 def test_seed_only_composes_existing_engine_operations():
     seed = build_seed()
-    assert seed == json.loads(OUT.read_text())
+    text = OUT.read_text(encoding="utf-8")
+    assert seed == json.loads(text)
+    assert seed_text(seed) == text
     assert not seed.get("nodes") and seed["depends_on"] == []
     assert {rule["name"] for rule in seed["rules"]} == {
         "function_collect", "function_search", "function_write", "function_release"}

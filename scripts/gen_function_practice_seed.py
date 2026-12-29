@@ -1,10 +1,9 @@
 """Offline authoring for the graph's example-driven function library."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-from scripts.gen_binding_transfer_seed import at, bind, choose, concat, get, record
+from scripts.gen_binding_transfer_seed import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmin, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, MapList, MapSet,
     IndexedMap, Gte, Lt, Lte, Max, Min, Minus, Mod, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, T, Times,
@@ -805,4 +804,4 @@ def build_seed():
 
 
 if __name__ == "__main__":
-    OUT.write_text(json.dumps(build_seed(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    OUT.write_text(seed_text(build_seed()), encoding="utf-8")

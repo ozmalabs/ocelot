@@ -6,7 +6,7 @@ import json
 import pytest
 
 from domains import binding_transfer as learn
-from scripts.gen_binding_transfer_seed import OUT, build_seed
+from scripts.gen_binding_transfer_seed import OUT, build_seed, seed_text
 from scripts.measure_ocelot_utilisation import CODING_SEEDS
 from substrate.boot_core import CORE_SEEDS
 from substrate.world_adapter import WorldAdapter
@@ -44,8 +44,10 @@ def paired(world):
 
 
 def test_seed_is_reproducible_and_contains_no_domain_answers():
-    seed = json.loads(OUT.read_text(encoding="utf-8"))
-    assert seed == build_seed()
+    seed = build_seed()
+    text = OUT.read_text(encoding="utf-8")
+    assert seed == json.loads(text)
+    assert seed_text(seed) == text
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
         "binding_check_prerequisites", "binding_prerequisites", "binding_interpret", "binding_compose",
