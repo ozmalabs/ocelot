@@ -314,7 +314,7 @@ def test_only_a_complete_guard_is_edited(agent, body):
     ("if False: pass\n", "1"),
     ("if end < cap: pass\n", "1:5"),
     ("if run(end) < cap: pass\n", 1),
-    ("if end < cap or end == cap: pass\n", 1),
+    ("if end < cap or end == cap or end < 5: pass\n", 1),
     ("if 1 < end < cap: pass\n", 1),
     ("if end <= cap: pass\n", "0"),
     ("if end <= cap: pass\n", True),
@@ -557,7 +557,7 @@ def test_reversed_operand_order_uses_shared_values_and_requires_a_tie(agent, com
     assert bool(result["patch"]) is complete
 
 
-def test_coverage_of_the_old_guard_does_not_guarantee_a_representable_replacement(agent):
+def test_coverage_of_all_thirteen_orders_establishes_the_opposite_of_a_conjunction(agent):
     from itertools import product
 
     observed = [dict(inputs=dict(x=a, y=b, z=c), output=a > b > c)
@@ -566,4 +566,52 @@ def test_coverage_of_the_old_guard_does_not_guarantee_a_representable_replacemen
                                   observed=observed, predicate=True, path="a.py",
                                   working="assert x > y and y > z\n")
     assert result["location"]["coverage"] == dict(complete=True, covered=13, required=13, extra_literal=False)
-    assert result["status"] == "unresolved" and not result["patch"]
+    assert result["file_status"] == "preview" and " or " in result["patch"]
+
+
+@pytest.mark.parametrize("choice", [False, True])
+def test_ask_about_the_missing_side_of_a_range_before_proposing_a_single_test(agent, tmp_path, choice):
+    site = dict(path="a.py", working="def check(n): assert False\n", target_site=1)
+    query = agent.learn_function("outside", ["n"], rows(lambda n: n < 0, values=[-4, 0, 1, 7]),
+                                 choices=[0, 7], predicate=True, **site)
+    assert query["file_status"] == "needs_clarification" and not query["patch"]
+    assert query["question"]["inputs"] == {"n": 8} and query["question"]["behaviours"] == 2
+    agent.save(tmp_path / "q")
+    with closing(WorldAdapter.load(tmp_path / "q")) as reviewer:
+        result = reviewer.answer_function(query["request_id"], choice, **site)
+        assert not result["question"] and result["file_status"] == "preview"
+        assert (" or " in result["patch"]) is choice
+        path = tmp_path / "a.py"
+        path.write_text(site["working"])
+        apply_patch(tmp_path, result["patch"])
+        functions = {}
+        exec(path.read_text(), functions)
+        for n in range(-12, 15):
+            if n < 0 or (choice and n > 7):
+                functions["check"](n)
+            else:
+                with pytest.raises(AssertionError):
+                    functions["check"](n)
+        again = reviewer.answer_function(query["request_id"], not choice, **site)
+        assert again["status"] == "stale_question" and not again["patch"]
+
+
+def test_find_a_disjunction_recheck_the_output_and_leave_an_already_correct_guard(agent):
+    wanted = rows(lambda n: n < -4 or n >= 7, values=[-6, -4, 0, 7, 9])
+    options = dict(working="if n < -4 or n > 7: go()\nif n < -4 and n > 7: stop()\n",
+                   path="a.py", choices=[-4, 7], predicate=True)
+    result = agent.learn_function("limit", ["n"], wanted, **options,
+                                  observed=rows(lambda n: n < -4 or n > 7, values=[-6, -4, 0, 7, 9]))
+    assert result["location"]["matches"] == [dict(line=1, column=4)]
+    assert "+if n < -4 or n >= 7: go()" in result["patch"]
+    assert result["baseline"]["failed"] == [3] and not result["validation"]["failed"]
+    options["working"] = options["working"].replace("> 7", ">= 7", 1)
+    stable = agent.learn_function("check", ["n"], wanted, **options, target_site=1)
+    assert stable["file_status"] == "unchanged" and not stable["patch"]
+
+
+@pytest.mark.parametrize("bad", ["n < 1 or helper()", "n + 1 < 4 or n < 0", "n > 0 or n < 4 and n > 7"])
+def test_accepting_or_still_requires_two_plain_comparisons(agent, bad):
+    with pytest.raises(ValueError):
+        agent.learn_function("check", ["n"], rows(lambda n: n < 0), predicate=True,
+                             path="a.py", working=f"if {bad}: pass\n", target_site=1)

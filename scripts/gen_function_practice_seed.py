@@ -137,7 +137,7 @@ def truth_value(value):
 def valid_operand(node):
     value = {"type": "EvalSubgraph", "node": node}
     predicate = In({"type": "TypeOf", "node": node},
-                   Vec(*(L("Term." + op) for op in ("Eq", "Gt", "Lt", "Gte", "Lte", "And", "Not"))))
+                   Vec(*(L("Term." + op) for op in ("Eq", "Gt", "Lt", "Gte", "Lte", "And", "Or", "Not"))))
     return IfThenElse(predicate, truth_value(value), valid_integer(value))
 
 
@@ -585,12 +585,9 @@ def selection_pairs():
 
 
 def selection_matches():
-    # Every conjunct must cover every required point. A conjunction is
-    # valid when its second test excludes all false positives of its first.
-    # A test that already works alone may still need a second condition on
-    # unseen data. Include those alternatives in the next question.
+    # Compare whole sets of labelled positions. Either connective may
+    # still be necessary on unseen inputs even when one test fits alone.
     required, avoid = get(V("pair"), "need"), get(V("pair"), "avoid")
-    eligible = FilterList(V("guards"), "guard", Covers(required, get(V("guard"), "mask")))
 
     def intersection(a, b):
         return {"type": "Intersect", "a": a, "b": b}
@@ -598,18 +595,38 @@ def selection_matches():
     def mask(name):
         return get(V(name), "mask")
 
-    single = FilterList(V("eligible"), "one", Eq(Count(intersection(avoid, mask("one"))), L(0)))
-    partners = FilterList(V("eligible"), "two", And(
-        Lt(get(V("one"), "number"), get(V("two"), "number")),
-        Eq(Count(intersection(V("outstanding"), mask("two"))), L(0))))
-    both = record(
-        size=IfThenElse(PREDICATE, Plus(L(1), Plus(get(V("one"), "size"), get(V("two"), "size"))), L(10)),
-        expression=StringConcat(get(V("one"), "expression"), L(" and "), get(V("two"), "expression")),
-        term=record(type=L("And"), items=Vec(get(V("one"), "term"), get(V("two"), "term"))),
-        mask=intersection(mask("one"), mask("two")))
-    compound = collect_all(V("eligible"), "one",
-                           Let("outstanding", intersection(avoid, mask("one")), MapList(partners, "two", both)))
-    candidates = Let("eligible", eligible, concat(single, compound))
+    def excludes(a, b):
+        return Eq(Count(intersection(a, b)), L(0))
+
+    def pairs(either):
+        # Intersection requires each guard to include every positive.
+        # Union requires each guard to exclude every negative. The
+        # partner then has to settle just the outstanding observations.
+        if either:
+            eligible = excludes(avoid, mask("guard"))
+            remaining = {"type": "Difference", "a": required, "b": mask("one")}
+            finishes = Covers(V("outstanding"), mask("two"))
+        else:
+            eligible = Covers(required, mask("guard"))
+            remaining = intersection(avoid, mask("one"))
+            finishes = excludes(V("outstanding"), mask("two"))
+        partners = FilterList(V("eligible"), "two", And(
+            Lt(get(V("one"), "number"), get(V("two"), "number")), finishes))
+        size = Plus(L(1), Plus(get(V("one"), "size"), get(V("two"), "size")))
+        joined = record(
+            size=IfThenElse(PREDICATE, size, L(10)),
+            expression=StringConcat(get(V("one"), "expression"), L(" or " if either else " and "),
+                                    get(V("two"), "expression")),
+            term=record(type=L("Or" if either else "And"), items=Vec(get(V("one"), "term"), get(V("two"), "term"))),
+            mask=(Union if either else intersection)(mask("one"), mask("two")))
+        both = collect_all(V("eligible"), "one",
+                           Let("outstanding", remaining, MapList(partners, "two", joined)))
+        if not either:
+            single = FilterList(V("eligible"), "one", excludes(avoid, mask("one")))
+            both = concat(single, both)
+        return Let("eligible", FilterList(V("guards"), "guard", eligible), both)
+
+    candidates = concat(pairs(False), IfThenElse(PREDICATE, pairs(True), Vec()))
     return collect_all(V("pairs"), "pair", MapList(candidates, "guard",
                        record(pair=V("pair"), guard=V("guard"))))
 
@@ -633,9 +650,12 @@ def selection():
                         L(" else "), get(branch("no"), "name"), L(")"))
     program = IfThenElse(PREDICATE, get(V("guard"), "term"), program)
     expr = IfThenElse(PREDICATE, get(V("guard"), "expression"), expr)
+    # One singleton per guard plus one pair per earlier guard and
+    # connective. Predicate search admits at most 72^2 possibilities.
+    pair_count = Times(get(V("g"), "number"), IfThenElse(PREDICATE, L(2), L(1)))
     receipt = record(found=V("ok"), halt_reason=IfThenElse(V("ok"), L("selected"), L("no_selection")),
                      tested=Plus(IfThenElse(PREDICATE, L(0), Times(Count(V("values")), Count(V("values")))),
-                                 Times(Count(V("pairs")), Sum(V("guards"), "g", Plus(get(V("g"), "number"), L(1))))),
+                                 Times(Count(V("pairs")), Sum(V("guards"), "g", Plus(pair_count, L(1))))),
                      pairs=Count(V("pairs")), guards=Count(V("guards")), matches=Count(V("matches")),
                      term=IfThenElse(V("ok"), ToJsonString(program), L(None)),
                      term_str=IfThenElse(V("ok"), expr, L(None)),
@@ -893,7 +913,7 @@ def rules():
     yield rule("function_write", "searched", "written", [
         ("trial", "definition", IfThenElse(found, definition(), L(""))),
         ("trial", "draft", join(concat(definitions, Vec(A("trial", "definition"))), "\n")),
-        # A predicate is already one complete comparison or conjunction.
+        # A predicate is already one complete condition.
         # It contains no helper applications to expand at the code site.
         ("trial", "inline", IfThenElse(And(found, PREDICATE), result("term_str"), L(None))),
         ("trial", "render_inline", And(present(A("trial", "site")), found,
@@ -924,7 +944,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.19.0", "depends_on": [],
+    return {"id": SEED, "version": "1.20.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 

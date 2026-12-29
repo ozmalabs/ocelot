@@ -171,13 +171,13 @@ def _inputs(module, expr):
 def _check_condition(expr, parameters):
     if isinstance(expr, ast.Constant) and type(expr.value) is bool:
         return
-    comparisons = expr.values if isinstance(expr, ast.BoolOp) and isinstance(expr.op, ast.And) else [expr]
+    comparisons = expr.values if isinstance(expr, ast.BoolOp) and isinstance(expr.op, (ast.And, ast.Or)) else [expr]
     if len(comparisons) > 2:
         raise ValueError("use at most two comparisons")
     for test in comparisons:
         if (not isinstance(test, ast.Compare) or len(test.ops) != 1
                 or not isinstance(test.ops[0], (ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Eq, ast.NotEq))):
-            raise ValueError("use a boolean literal or integer comparisons optionally joined by and")
+            raise ValueError("use a boolean literal or integer comparisons optionally joined by 'and' or 'or'")
         for part in (test.left, test.comparators[0]):
             if isinstance(part, ast.Name) and part.id in parameters:
                 continue

@@ -639,7 +639,8 @@ def test_predicate_question_uses_the_same_boundary_and_distinct_truth_labels(wor
                 dict(inputs=dict(length=9, capacity=4), output=False)]
     first = world.learn_function("fits", ["length", "capacity"], examples, predicate=True)
     assert first["status"] == "draft"
-    assert first["search"]["guards"] == 6 and first["search"]["tested"] == 21
+    # Six comparisons and both connectives for the fifteen pairs.
+    assert first["search"]["guards"] == 6 and first["search"]["tested"] == 6 + 2 * 15
     question = first["question"]
     assert question["inputs"]["length"] == question["inputs"]["capacity"] in (4, 9)
     assert question["behaviours"] == 2
@@ -739,10 +740,31 @@ def test_one_witness_for_every_order_and_tie_is_the_original_first_probe(world):
 
 
 def test_three_parameters_and_literals_preserve_the_full_grid_split(world):
+    from itertools import combinations, product
+    import operator
+
     initial = [dict(inputs=dict(x=-6, y=-4, z=17), output=True),
                dict(inputs=dict(x=9, y=2, z=-3), output=False)]
     result = world.learn_function("fits", ["x", "y", "z"], initial, predicate=True, choices=[-3, 7, 17])
     q = result["question"]
-    assert q["behaviours"] == 414 and q["probes"] == 535
-    assert q["inputs"] == dict(x=7, y=8, z=9)
-    assert q["answers"] == [(False, 207), (True, 207)]
+    # Independent truth tables on the full Cartesian product, including
+    # noncanonical witnesses. Bits 0 and 1 are the two observations and
+    # bit 2 is the input Ocelot actually chose for its question.
+    literals = (-3, 7, 17)
+    grid = [-12, -10, -5, -3, 1, 2, 5, 7, 9, 10, 11, 17, 20, 21, 24]
+    inputs = [tuple(p["inputs"][k] for k in "xyz") for p in (*initial, q)] + list(product(grid, repeat=3))
+    cases = [p + literals for p in inputs]
+    tests = [sum(1 << i for i, values in enumerate(cases) if op(values[a], values[b]))
+             for a, b in combinations(range(6), 2) if a < 3
+             for op in (operator.eq, operator.ne, operator.lt, operator.gt, operator.le, operator.ge)]
+    old = [*tests, *(a & b for a, b in combinations(tests, 2))]
+    programs = old + [a | b for a, b in combinations(tests, 2)]
+    assert len({t for t in old if t & 3 == 1}) == 414
+    matches = [t for t in programs if t & 3 == 1]
+    outcomes = set(matches)
+    assert result["search"]["tested"] == len(programs) == 5184
+    assert result["search"]["matches"] == len(matches)
+    assert q["behaviours"] == len(outcomes) == 834 and q["probes"] == 535
+    assert q["inputs"] == dict(x=-6, y=-3, z=-6)
+    split = sum(bool(t & 4) for t in outcomes)
+    assert q["answers"] == [(False, len(outcomes) - split), (True, split)] == [(False, 417), (True, 417)]
