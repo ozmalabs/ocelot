@@ -144,3 +144,29 @@ an override. For new attempts, require structural evidence for each
 relationship and explicit counterexamples where inference would be
 wrong. Repeat the sealed inputs unchanged. Record all later gains,
 losses, refusals and further probes as development results.
+
+### Does reading the example file help?
+
+The [paired development run](../evaluation/reports/ocelot_behaviour_20261228/collections-examples-before-grade.json)
+used `6cd63b0c` and the same 12 tasks. Both runs executed the same reduced
+tests. Each file contained one failing function and two passing functions
+with other test bodies removed. The second run also supplied the
+reduced source through the existing `--repair-records` option. The
+grader checked the digest of that source separately from the test
+execution digest.
+
+Ordinary repair produced six matches and one passing alternative.
+All 382 checks were used to grade the outputs across the tasks, with
+no regression. Record repair declined all 12 requests before a trial.
+That mode requires a supported record relationship. Giving it a new
+test file also changes which operations it will consider. This
+comparison by itself cannot isolate the benefit of seeing assertions.
+
+Next compare ordinary repair with the same editor permitted to follow
+test assertions **as additional evidence**. Keep record repair separate.
+Bind each example to a measured check and a production declaration.
+Require a counterexample for any rule which extrapolates from an
+example. Do not copy literal answers from test source into a patch.
+Keep refusals when an example is incomplete or two relationships
+conflict. Check that the new path preserves previously justified edits
+and report any different answers, additional cost and lost checks.

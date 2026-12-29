@@ -79,12 +79,15 @@ def verify(path, rows, role, selection_sha256, *, repeat=None):
     return entries, dict(**data, submissions_sha256=sha(raw))
 
 
-def suites(case, public, *, order=False):
+def suites(case, public, *, channels=submit.MODES):
     ids = {"ticket": None}
-    for mode in submit.STUDIES["order"] if order else ("public", "conditions"):
-        options = {"failures_first": True} if mode == "failures_first" else {"conditions": mode == "conditions"}
+    requested = {mode for group in channels.values() for mode in group}
+    for mode in sorted(requested - {"ticket"}):
+        options = {} if mode == "public" else {mode: True}
         with case.observer(public, **options) as checks:
             ids[mode] = checks.suite_sha256
+    if "records" in requested:
+        require(ids["records"] == ids["public"], "the two modes must run exactly the same checks")
     return ids
 
 
@@ -123,7 +126,7 @@ def grade_case(libraries, row, files, entries, index, *, dated=False, channels=s
     parent = case.check()
     target = case.check(reference)
     labels = validate_ids(row, parent, target, dated=dated)
-    ids = suites(case, case.public(row["public"]), order="order" in channels)
+    ids = suites(case, case.public(row["public"]), channels=channels)
     results = {}
     cache = {}
     for role, modes in channels.items():

@@ -229,8 +229,10 @@ def check(case, files, probe):
         return results(checks.measure())
 
 
-def compare(libraries, selection, revised, calibration, *, development=False):
+def compare(libraries, selection, revised, calibration, *, development=False, records=False):
     rows, key = submit.selection(selection, calibration)
+    require(not records or development, "reading example assertions is a separate development condition")
+    role, mode = ("records", "records") if records else ("revised", "public")
     require(not development or key in (submit.CROSS, submit.GENERAL, submit.COLLECTIONS),
             "additional controls require the cross-package or later library selection")
     if key == submit.COLLECTIONS:
@@ -239,13 +241,13 @@ def compare(libraries, selection, revised, calibration, *, development=False):
         probes = {**LIBRARY, **LIBRARY_EXTRA} if development else LIBRARY
     else:
         probes = {**PROBES, **EXTRA} if development else PROBES
-    entries, metadata = grade.verify(revised, rows["cases"], "revised", key)
+    entries, metadata = grade.verify(revised, rows["cases"], role, key)
     items = []
     for row, entry in zip(rows["cases"], entries, strict=True):
         if row["id"] not in probes:
             continue
         case = submit.load(libraries, row)
-        record = grade.read(revised, entry, row, "public", "revised")
+        record = grade.read(revised, entry, row, mode, role)
         edit = patches.patch(case.files, record["answer"])
         probe = probes[row["id"]]
         variants = dict(parent=case.files, reference=cases.reference(libraries, row, case))
@@ -266,6 +268,8 @@ def compare(libraries, selection, revised, calibration, *, development=False):
     expected = {submit.CROSS: 10, submit.GENERAL: 11, submit.COLLECTIONS: 12} if development else counts
     require(len(items) == expected[key], "wrong challenge set")
     schema = "ocelot.behaviour.challenge.development.v1" if development else "ocelot.behaviour.challenge.v1"
+    if records:
+        schema = "ocelot.behaviour.challenge.records.v1"
     return dict(schema=schema, calibration=calibration,
                 submissions_sha256=metadata["submissions_sha256"], probes=items)
 
@@ -275,11 +279,12 @@ def main():
     for name in ("libraries", "selection", "revised", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--calibration", action="store_true")
+    parser.add_argument("--records", action="store_true", help="Challenge the example-reading arm of a paired study.")
     parser.add_argument("--development", action="store_true",
                         help="Include the additional development examples and report refusals separately.")
     args = parser.parse_args()
     print(write(args.output, compare(args.libraries, args.selection, args.revised, args.calibration,
-                                     development=args.development)))
+                                     development=args.development, records=args.records)))
 
 
 if __name__ == "__main__":

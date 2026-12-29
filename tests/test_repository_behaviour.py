@@ -299,3 +299,46 @@ def test_collection_limit_applies_per_project_and_size_even_inside_a_worker_batc
     }
     with pytest.raises(RuntimeError):
         large.prepare(None, 2, general=True, collections=True)
+
+
+def test_record_examples_must_match_the_selected_tests_byte_for_byte():
+    from evaluation.repository_coding.behaviour import submit
+
+    row = dict(id="a"*40, ticket_sha256="b"*64, corpus_sha256="c"*64, public_sha256="d"*64)
+    attrs = dict(suite_sha256="e"*64, budget="128", records_sha256=row["public_sha256"])
+    graph = {"nodes": [dict(type="CodeRepairGoal", attrs=attrs)]}
+    answer = dict(status="needs_clarification", trials=0, engine="ocelot:code/1",
+                  native_graph=graph, corpus_sha256=row["corpus_sha256"])
+    record = dict(**row, answer=answer, role="records", mode="records", milliseconds=1,
+                  suite_sha256=attrs["suite_sha256"])
+    submit.check(record, row, "records", "records")
+    with pytest.raises(RuntimeError):
+        submit.check(dict(record, mode="public"), row, "public", "records")
+    attrs["records_sha256"] = "f"*64
+    with pytest.raises(RuntimeError):
+        submit.check(record, row, "records", "records")
+    del attrs["records_sha256"]
+    with pytest.raises(RuntimeError):
+        submit.check(record, row, "records", "records")
+
+
+def test_paired_trial_rejects_any_change_to_the_executed_suite():
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    from evaluation.repository_coding.behaviour import grade, submit
+
+    class MockCase:
+        @contextmanager
+        def observer(self, tests, *, records=False):
+            assert tests == {"a": "code"}
+            yield SimpleNamespace(suite_sha256="other" if records and self.drift else "same")
+
+    case = MockCase()
+    channels = {"records": submit.STUDIES["records"]}
+    case.drift = False
+    assert grade.suites(case, {"a": "code"}, channels=channels) == {
+        "ticket": None, "public": "same", "records": "same"
+    }
+    case.drift = True
+    with pytest.raises(RuntimeError):
+        grade.suites(case, {"a": "code"}, channels=channels)

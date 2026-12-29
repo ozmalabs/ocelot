@@ -24,7 +24,7 @@ CALIBRATION = "0b7ae43d515e19c74ee5373b3517489ee4562b7401c8f9dcfc877030cab02cf5"
 BUDGET = 128
 SECONDS = 300
 MODES = {"baseline": ("ticket", "public"), "revised": ("ticket", "public", "conditions")}
-STUDIES = {**MODES, "order": ("public", "failures_first")}
+STUDIES = {**MODES, "order": ("public", "failures_first"), "records": ("public", "records")}
 
 
 def selection(path, calibration):
@@ -51,8 +51,8 @@ def attempt(editor, case, public, mode):
     try:
         if mode == "ticket":
             observer = nullcontext()
-        elif mode == "failures_first":
-            observer = case.observer(public, failures_first=True)
+        elif mode in ("failures_first", "records"):
+            observer = case.observer(public, **{mode: True})
         else:
             observer = case.observer(public, conditions=mode == "conditions")
         with observer as checks:
@@ -103,6 +103,8 @@ def check(record, row, mode, role):
     require(goal["suite_sha256"] == (record["suite_sha256"] or "")
             and (mode == "conditions") == (goal.get("conditions") == "observed"), "different observation channel")
     require((mode == "failures_first") == (goal.get("order") == "failures_first"), "different test order")
+    require(goal.get("records_sha256") == (row["public_sha256"] if mode == "records" else None),
+            "record examples must be exactly the reduced public test source")
     require((mode == "ticket") == (record["suite_sha256"] is None)
             and int(goal["budget"]) == (0 if mode == "ticket" else BUDGET), "wrong budget")
     if mode == "ticket":
