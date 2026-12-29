@@ -994,6 +994,37 @@ first occurrence of a tie. Review changes to equality, representation,
 serialization and any external callers that depend on the field layout.
 See [the later SDK test](ocelot-behavioural-repair.md#an-extreme-value-after-early-refusal).
 
+### Specify the policy for a missing method
+
+With trusted pytest examples, use `--repair --repair-records` and describe
+what to choose or recommend. If all failures point at a missing method
+on one class, Ocelot can ask which response to return for each status.
+The [Ozagia example](ocelot-repository-methods.md#the-first-decision)
+starts with the subject of `d30c2bb0`, the prior source and the new
+`tests/test_project_runner.py`. After saving the question, supply this
+answer to `--detail` with `--clarify`, the same tests and import root.
+
+```text
+Decision `{"otherwise":"stop","cases":[["reconcile",[["same","outstanding","with_evidence","review_evidence"]],"reconcile"],["clear",[["ready","plan_pack_jobs","task","plan"],["covers","work","completed","milestone","complete"]],"blocked"]]}`
+```
+
+Alternatively, supply the reader and output explicitly.
+
+```text
+Decide pack_next_action in ProjectRunner from pack_restart_status using `{"watch":"cursor","result":["action","stop"],"cases":[["reconcile",[["same","outstanding","with_evidence","review_evidence"]],"reconcile"],["clear",[["ready","plan_pack_jobs","task","plan"],["covers","work","completed","milestone","complete"]],"blocked"]]}`
+```
+
+The default applies to unlisted states and vetoes. Each case names
+the state, tests in priority order and the fallback. The last item of
+each test is its result. `same` requires a nonempty first value equal
+to the second. `present` and `empty` test the truth of one value.
+`ready` follows a bounded query in a named function and looks for
+a matching item in the instance collection. `covers` checks that
+the completed items at the current revision cover that nonempty
+collection and one extra required item. It needs `ready` first.
+Only fixed `'none'` fields carry through to the recommendation.
+Review the proposed calls and the effect of inconsistent reads.
+
 ### Summarize a loop on a frozen record
 
 If a caller needs a count and sum, look for a factory that selects a

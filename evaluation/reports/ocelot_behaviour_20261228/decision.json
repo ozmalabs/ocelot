@@ -1,0 +1,128 @@
+{
+  "agreement": "different",
+  "controls": {
+    "allow_partial": {
+      "all_passed": false,
+      "fixed": 10,
+      "outcomes_sha256": "65a95876bdd2ab1711d0748ec59374e5065180488297b97d2560dae346ea4060",
+      "preserved": 33,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 1,
+      "unseen": 6,
+      "withheld_on_replay": true
+    },
+    "change_precedence": {
+      "all_passed": false,
+      "fixed": 8,
+      "outcomes_sha256": "2f2eced6fd6047a610afdef3651ff0b0be9714b333bbb4c7b27cf82c902b6058",
+      "preserved": 33,
+      "public_failures": 2,
+      "regressed": 0,
+      "unresolved": 3,
+      "unseen": 6,
+      "withheld_on_replay": true
+    },
+    "ignore_evidence": {
+      "all_passed": false,
+      "fixed": 10,
+      "outcomes_sha256": "b76e441aa79266c31aad59c14c2dc95ea26b03c47bf8db97d2e6e31ad65dd2b2",
+      "preserved": 33,
+      "public_failures": 1,
+      "regressed": 0,
+      "unresolved": 1,
+      "unseen": 6,
+      "withheld_on_replay": true
+    },
+    "ignore_milestone": {
+      "all_passed": false,
+      "fixed": 9,
+      "outcomes_sha256": "14e170304d0a024a19bfccc0ab8a6035805a36e9bdf81d5e8be255371ba99675",
+      "preserved": 33,
+      "public_failures": 1,
+      "regressed": 0,
+      "unresolved": 2,
+      "unseen": 6,
+      "withheld_on_replay": true
+    },
+    "skip_ownership": {
+      "all_passed": false,
+      "fixed": 10,
+      "outcomes_sha256": "84e13ec3f43ad63fc4b8169475df7d25720c118688690c0dc8733c6e133c373b",
+      "preserved": 33,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 1,
+      "unseen": 6,
+      "withheld_on_replay": true
+    },
+    "skip_stability": {
+      "all_passed": false,
+      "fixed": 9,
+      "outcomes_sha256": "51b3bead2455d9d9f1154a1ecd20924b2c29913bb432fcf01af8761ce7e00f36",
+      "preserved": 33,
+      "public_failures": 1,
+      "regressed": 0,
+      "unresolved": 2,
+      "unseen": 6,
+      "withheld_on_replay": true
+    },
+    "skip_version": {
+      "all_passed": false,
+      "fixed": 10,
+      "outcomes_sha256": "fe1a6d744f02f4b6d60850babaabc629d2bc96ca0ba8ef936910574f4ada2027",
+      "preserved": 33,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 1,
+      "unseen": 6,
+      "withheld_on_replay": true
+    }
+  },
+  "corpus_sha256": "f4fcf8daf764b21c2f21c445128dcb4ad52a59171ad43d6bf503fc3717febb02",
+  "engine_sha256": "c56260b94f4a24fb4e3ed6f4d57fda0f8796f1a645dbbff548facab6e8dd706d",
+  "extra_sha256": "cb6c586a06864d7d297564a2b5314458518c8a8ce1ee6d9fd0cf36474364c1eb",
+  "files": 1992,
+  "framework": "pytest",
+  "id": "d30c2bb00da125e89b1db0147d4636601dd827f5",
+  "parent": "25ac82933f1041ba9ef046189440765de58d8409",
+  "patch_sha256": "f3a02ca89b79a950ec8d46370f2b7fa439ac7eb59d51f201c16506599e28115e",
+  "proposed_with_extra": {
+    "all_passed": true,
+    "fixed": 11,
+    "outcomes_sha256": "cd17e6bc7abbf7c20b544db5cbb3c7443fafb65a4eccdf9a3ac7194802ae01d8",
+    "preserved": 33,
+    "public_failures": 0,
+    "regressed": 0,
+    "unresolved": 0,
+    "unseen": 6
+  },
+  "published_with_extra": {
+    "all_passed": false,
+    "fixed": 8,
+    "outcomes_sha256": "baaea9148cfc739ccbf4399a8b3dc2867330c5ef9c869954ec28ac7dc829c5ec",
+    "preserved": 33,
+    "public_failures": 0,
+    "regressed": 0,
+    "unresolved": 3,
+    "unseen": 6
+  },
+  "python_root": "src",
+  "question": "ProjectRunner.pack_next_action can use pack_restart_status(remaining=...) and check cursor. Supply the default action and ordered cases for status (clear, exhausted, paused, reconcile, stale, unknown) as Decision `{\"otherwise\":\"label\",\"cases\":[[\"state\",[],\"label\"]]}`. The other fields are outstanding, with_evidence.",
+  "recovered": "Decide pack_next_action in ProjectRunner from pack_restart_status using `{\"watch\":\"cursor\",\"result\":[\"action\",\"stop\"],\"cases\":[[\"reconcile\",[[\"same\",\"outstanding\",\"with_evidence\",\"review_evidence\"]],\"reconcile\"],[\"clear\",[[\"ready\",\"plan_pack_jobs\",\"task\",\"plan\"],[\"covers\",\"work\",\"completed\",\"milestone\",\"complete\"]],\"blocked\"]]}`",
+  "reply": "Decision `{\"otherwise\":\"stop\",\"cases\":[[\"reconcile\",[[\"same\",\"outstanding\",\"with_evidence\",\"review_evidence\"]],\"reconcile\"],[\"clear\",[[\"ready\",\"plan_pack_jobs\",\"task\",\"plan\"],[\"covers\",\"work\",\"completed\",\"milestone\",\"complete\"]],\"blocked\"]]}`",
+  "schema": "ocelot.behaviour.decision.v1",
+  "test_sha256": "26752c9991fdddf450b7f7af9f8d278e5e656880c53eae68ca9874c5ce13aaeb",
+  "ticket": "Choose the next supervised OzmaPack action from current journal state",
+  "ticket_sha256": "672090fc163db6a364e1a281af06eb5228adbee7409f4e9a999d573d274d29c4",
+  "verified_after_restart": {
+    "all_passed": true,
+    "fixed": 5,
+    "outcomes_sha256": "129a081eac050d2e52c0cf7add9a3e25891ea7707868896bc5bf009de0767eda",
+    "preserved": 33,
+    "public_failures": 0,
+    "regressed": 0,
+    "unresolved": 0,
+    "unseen": 0
+  }
+}
