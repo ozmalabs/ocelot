@@ -26,7 +26,7 @@ CODING_SEEDS = (
     "code_constructions", "code_write_constructions", "write_shape_predication",
     "code_write_gap", "program_synthesis", "program_synthesis_grounding",
     "code_write_request_cues", "exact_families", "program_synthesis_opgrammar",
-    "mbpp_exemplars",
+    "mbpp_exemplars", "binding_transfer",
 )
 PROFILES = ("core", "cognition", "chat", *CONVERSATION, *CODING, "bulk")
 TESTS = ("tests/test_boot_utilisation.py", "tests/test_seed_installation.py",
@@ -199,6 +199,8 @@ def failures(result):
 
 def coding_readers(world):
     from domains import code_reading, code_writing, code_write_growth, prog_synthesis
+    from substrate.boot_core import ensure_native_seeds
+    ensure_native_seeds(world.s, world.agent, ("binding_transfer",))
     code_reading.ensure_codebook(world)
     code_writing.ensure_write_codebook(world)
     code_write_growth.ensure_growth_rules(world)
@@ -240,8 +242,25 @@ def repeat_load(world, profile, selected, first):
     }
 
 
+def probe_transfer(world):
+    """Two observed calls. Only a further call in a different file counts."""
+    from substrate_rs import NodeID
+
+    example = world.preview_working_edits(
+        "send.py", "post(b, a, b)\npost(d, c, d)\n", parent="send(a, b)\nsend(c, d)\n")
+    lesson, = example["lesson_ids"]
+    result = world.preview_working_edits(
+        "batch.py", "send(left, right)\nlog(left, right)\n", lesson_id=lesson)
+    before, after = (world.s.neighbours(NodeID(r["request_id"]), "used_binding_pattern")
+                     for r in (example, result))
+    expected = b"post(right, left, right)\nlog(left, right)\n"
+    return (result["changed"] == [1] and result["after"] == hashlib.sha256(expected).hexdigest()
+            and "+post(right, left, right)\n" in result["patch"]
+            and len(before) == 1 and before == after)
+
+
 def probe_coding(world):
-    """Read and write a function, then solve a separate task from examples."""
+    """Read, write and run functions, then transfer an edit across files."""
     from domains import code_reading, code_writing, prog_synthesis
 
     source = "def area(width, height):\n    return width * height\n"
@@ -268,10 +287,11 @@ def probe_coding(world):
             out = world.inner.evaluate(evaluator, {"e": {"a": a, "b": b}, "p": roots[0]})
             if out["halted"] and out["trap"] is None and out["result"] == a + b:
                 verified += 1
-    return {"probe": "coding", "area_round_trip": round_trip,
+    transfer = probe_transfer(world)
+    return {"probe": "coding", "area_round_trip": round_trip, "edit_transfer": transfer,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
-            "passed": round_trip and attempt.get("status") == "accepted"
+            "passed": round_trip and transfer and attempt.get("status") == "accepted"
             and verified == len(held_out)}
 
 

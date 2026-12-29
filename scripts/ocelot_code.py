@@ -265,16 +265,14 @@ def _repeat_edit(args, scope):
 
 
 def _practice(args, agent):
-    from domains.code_practice import preview
-
     path, = args.files
     working = _read_sources(args.root, args.files)[path]
     if args.learn_edits:
         commit, originals, _ = read_commit(args.root, args.revision or "HEAD", args.files)
         lesson = args.lesson[0] if args.lesson else None
-        return dict(preview(agent, path, working, parent=originals[path], lesson_id=lesson),
-                    commit=commit)
-    return preview(agent, path, working, lesson_id=args.recall_edits)
+        return dict(agent.preview_working_edits(path, working, parent=originals[path],
+                                                lesson_id=lesson), commit=commit)
+    return agent.preview_working_edits(path, working, lesson_id=args.recall_edits)
 
 
 def _session_preview(args, instructions, *, working=None):

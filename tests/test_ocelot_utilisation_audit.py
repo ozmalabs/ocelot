@@ -283,6 +283,7 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         measure.coding_readers(world)
         result = measure.probe_coding(world)
         assert result["area_round_trip"] and result["passed"]
+        assert result["edit_transfer"]
         assert result["verified"] == result["held_out"] == 3
 
         # The label "accepted" alone supplies no executable evidence.
@@ -292,3 +293,16 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         invalid = measure.probe_coding(world)
         assert invalid["area_round_trip"]
         assert not invalid["passed"] and invalid["verified"] == 0
+        assert invalid["edit_transfer"]
+
+
+def test_coding_probe_needs_a_live_transfer_rule():
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+        assert world.inner.remove_rule(world.inner.rule_names().index("binding_predict"))
+        result = measure.probe_coding(world)
+        assert result["verified"] == 3 and result["area_round_trip"]
+        assert not result["edit_transfer"] and not result["passed"]

@@ -23,9 +23,20 @@ export HOME="$work/home" TMPDIR="$work/tmp"
 export XDG_STATE_HOME="$HOME/.local/state" XDG_CACHE_HOME="$HOME/.cache"
 mkdir -p "$HOME" "$TMPDIR"
 
+practice=(
+    tests/test_binding_transfer_migrated.py
+    tests/test_code_practice_migrated.py
+)
+if [[ "${1:-}" == --practice ]]; then
+    shift
+    "$python" -m pytest --require-current-engine -q -rs --tb=short "${practice[@]}" "$@"
+    exit
+fi
+
 cargo build --locked --manifest-path runners/coding/Cargo.toml
 cargo test --locked --manifest-path runners/coding/Cargo.toml
 suite=(
+    "${practice[@]}"
     tests/test_code_synthesis_baseline_migrated.py
     tests/test_prog_synthesis_selfimprove_migrated.py
     tests/test_prog_constructions_migrated.py

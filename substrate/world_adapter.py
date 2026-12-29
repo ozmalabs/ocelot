@@ -9115,6 +9115,16 @@ class WorldAdapter:
         state = _rf.reflect("interlocutor_model", None, self.s)
         return self._surface_self_state(state)
 
+    def preview_working_edits(self, path, working, *, parent=None, lesson_id=None):
+        """Show the graph a working edit or ask it to use a saved practice.
+
+        Supply the original text as parent for new observations. Omit it to
+        try a lesson on another file. This only returns a proposed patch.
+        """
+        from domains.code_practice import preview
+
+        return preview(self, path, working, parent=parent, lesson_id=lesson_id)
+
     def propose_code_change(self, instructions, sources, *, lessons=()):
         """Propose an edit to explicit path-to-text snapshots and retain its graph.
 
