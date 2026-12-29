@@ -657,6 +657,8 @@ pub(super) fn validate(
                 flow::delimiter::parse(ticket)?.derive(before, n)?
             } else if edit.operation == "include_operation_options" {
                 flow::identity::parse(ticket)?.derive(before, n)?
+            } else if edit.operation == "propagate_handled_exception" {
+                flow::propagation::derive(before, n, ticket)?.rule
             } else {
                 flow::derive(before, n)?
             };

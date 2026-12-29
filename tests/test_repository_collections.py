@@ -378,3 +378,93 @@ def test_derive_builder_class_from_a_sibling(tmp_path):
 def test_builder_requires_requested_subclass_and_compatible_constructor(tmp_path, source, ticket):
     result = repair(tmp_path, source, OBSERVE_TYPE, ticket, budget=3)
     assert "preserve_receiver_class" not in candidates(result)
+
+
+PIPELINE = """class Omit(Exception):
+    pass
+
+
+class Worker:
+    def call(self, callback):
+        try:
+            return callback()
+        except TypeError:
+            raise
+        except Exception as error:
+            raise RuntimeError('failed', error)
+
+    def step(self, callback):
+        return self.call(callback)
+
+    def process(self, jobs):
+        output = []
+        for job in jobs:
+            try:
+                output.append(self.step(job))
+            except Omit:
+                continue
+        return output
+"""
+PROPAGATE = "Restore Omit handling"
+OBSERVE_ERRORS = """from support import Worker, Omit
+
+
+def drop():
+    raise Omit()
+
+
+def test_control():
+    assert Worker().process([lambda: 3]) == [3]
+
+
+def test_bad_job():
+    assert Worker().process([lambda: 3, drop, lambda: 4]) == [3, 4]
+"""
+EXTRA_ERRORS = """import pytest
+from support import Worker, Omit
+
+
+def test_unrelated_failures():
+    for exc in (Omit('skip'), TypeError('type'), ValueError('bad')):
+        def fail():
+            raise exc
+
+        expected = RuntimeError if isinstance(exc, ValueError) else type(exc)
+        with pytest.raises(expected) as caught:
+            Worker().call(fail)
+        if expected is RuntimeError:
+            assert caught.value.args == ('failed', exc)
+        else:
+            assert caught.value is exc
+"""
+
+
+@pytest.mark.parametrize("call", ["step", "call"])
+def test_named_exception_reaches_its_existing_handler(tmp_path, call):
+    source = PIPELINE.replace("self.step(job)", f"self.{call}(job)")
+    updated = checked(repair(tmp_path, source, OBSERVE_ERRORS, PROPAGATE))
+    assert updated == source.replace("except TypeError:", "except (TypeError, Omit):")
+    extra = tmp_path / "test_wrapped.py"
+    extra.write_text(EXTRA_ERRORS)
+    with pytest_checks({"support.py": updated}, [extra]) as checks:
+        assert checks.measure()["passed"] == ["test_wrapped.py::test_unrelated_failures"]
+
+
+@pytest.mark.parametrize("old,new,ticket", [
+    ("self.call(callback)", "self.call(callback)", "Fix error handling"),
+    ("self.call(callback)", "self.call(callback)", "Do not propagate Omit"),
+    ("Omit(Exception)", "Omit(LookupError)", PROPAGATE),
+    ("except Omit:", "except ValueError:", PROPAGATE),
+    ("except TypeError:\n            raise", "except TypeError:\n            return 0", PROPAGATE),
+    ("'failed', error", "'failed'", PROPAGATE),
+    ("output.append(self.step(job))", "output.append(self.step(job))", "Restore Omitted handling"),
+])
+def test_propagation_requires_a_control_exception_and_a_matching_path(tmp_path, old, new, ticket):
+    result = repair(tmp_path, PIPELINE.replace(old, new), OBSERVE_ERRORS, ticket, budget=3)
+    assert "propagate_handled_exception" not in candidates(result)
+
+
+def test_unused_handler_is_not_on_the_failing_path(tmp_path):
+    suite = OBSERVE_ERRORS.replace("Worker().process([lambda: 3, drop, lambda: 4])", "Worker().call(drop)")
+    result = repair(tmp_path, PIPELINE, suite, PROPAGATE, budget=3)
+    assert "propagate_handled_exception" not in candidates(result)

@@ -25,6 +25,7 @@ pub(super) mod parallel;
 mod positions;
 mod prefix;
 mod projection;
+pub(super) mod propagation;
 mod roles;
 mod state;
 
@@ -596,6 +597,18 @@ pub(super) fn enumerate(
         else {
             continue;
         };
+        if stmt.kind() == "raise_statement" {
+            if let Some(route) = propagation::derive(s, stmt, ticket) {
+                if route.observed(path, reading) {
+                    if let Some(change) =
+                        scoped_offer(s, stmt, route.rule, path, site.priority + 185, Some(ctx))
+                    {
+                        out.push(change);
+                        continue;
+                    }
+                }
+            }
+        }
         let Some(rule) = requested
             .as_ref()
             .and_then(|a| a.derive(s, stmt))
