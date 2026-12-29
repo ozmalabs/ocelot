@@ -339,6 +339,8 @@ def _function(args, agent):
         target["target_site"], = args.target_site
     if args.answer_function:
         return agent.answer_function(*args.answer_function, **target)
+    if args.recall_function is not None:
+        return agent.recall_function(args.recall_function, **target)
     data = _load_examples(args.learn_function)
     if not isinstance(data.get("examples"), list):
         raise ValueError("supply an examples array of named inputs and expected outputs")
@@ -366,7 +368,7 @@ def _session_preview(args, instructions, *, working=None):
     else:
         agent = WorldAdapter(seeds=())
     with closing(agent):
-        if args.learn_function or args.answer_function:
+        if args.learn_function or args.answer_function or args.recall_function is not None:
             result = _function(args, agent)
         elif args.teach_sequence is not None:
             request, phrase = args.teach_sequence
@@ -672,6 +674,8 @@ def main(argv=None):
                              "give --target-site or include observed results in the examples file. "
                              "Use threshold=true for one measured input at an addressed comparison. "
                              "For a collection, address a placeholder call with --target-site.")
+    action.add_argument("--recall-function", type=int, metavar="ID",
+                        help="recheck and preview a confirmed function without teaching new examples")
     action.add_argument("--answer-function", type=_label, nargs=2, metavar=("REQUEST", "VALUE"),
                         help="answer a saved function question with an integer, true, false or a JSON array")
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
@@ -795,9 +799,11 @@ def main(argv=None):
                             or args.target_site or args.within or (args.ask_edit is None and not sequence
                             and len(args.recall_edits or ()) != 1)):
         parser.error("--test-edits needs one --file and --ask-edit, --recall-edits ID, --sequence-edits or --ask-sequence")
-    function = args.learn_function or args.answer_function
+    function = args.learn_function or args.answer_function or args.recall_function is not None
     if args.answer_edit and (not args.load_session or args.lesson or args.keep_line or args.unit is not None):
         parser.error("--answer-edit REQUEST CHOICE needs --load-session without --lesson, --keep-line or --unit")
+    if args.recall_function is not None and (not args.load_session or args.lesson):
+        parser.error("--recall-function ID needs --load-session without --lesson")
     if args.answer_function and (not args.load_session or args.lesson):
         parser.error("--answer-function REQUEST VALUE needs --load-session and no --lesson")
     if args.unit is not None and not practice:
@@ -944,8 +950,17 @@ def main(argv=None):
     if function:
         if args.explain or not args.json:
             search = result["search"] or {}
-            print(f"{result['status']} · {search.get('tested', 0)} candidates · "
-                  f"called {result['called']} · reusable {result['reusable']}", file=sys.stderr)
+            if result["status"] == "recalled":
+                print(f"Recalled request {result['previous_request']} · rechecked {result['validation']['count']} "
+                      "examples · no new search", file=sys.stderr)
+            else:
+                print(f"{result['status']} · {search.get('tested', 0)} candidates · "
+                      f"called {result['called']} · reusable {result['reusable']}", file=sys.stderr)
+            if result["status"] == "need_confirmation":
+                print("Supply a fresh example with --learn-function and --lesson to confirm the saved calculation.",
+                      file=sys.stderr)
+            if result["status"] == "need_fresh_observations":
+                print("Measured comparisons and observed condition searches need fresh readings.", file=sys.stderr)
             if result["status"] == "need_both_outputs":
                 print("Supply at least one accepted and one rejected integer reading.", file=sys.stderr)
             if result.get("cuts"):

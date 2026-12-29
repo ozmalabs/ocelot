@@ -2,6 +2,8 @@
 
 import subprocess
 
+import pytest
+
 from scripts import audit_ocelot_utilisation as audit
 
 
@@ -118,7 +120,6 @@ reader = pytest.importorskip("substrate_rs.models")
 
 
 def test_activity_tracks_native_slots_even_if_names_are_shared():
-    import pytest
     from scripts import measure_ocelot_utilisation as measure
 
     slots = [("shared", 13, 7, 0), ("shared", 8, 4, 1), ("other", 4, 2, 1),
@@ -209,7 +210,6 @@ def test_seed_tasks_need_a_link_enablement_and_non_hard_consumer(tmp_path):
 
 def test_execution_inventory_distinguishes_an_import_from_a_call_and_rejects_bad_runs(tmp_path):
     import json
-    import pytest
 
     _track(tmp_path, {audit.CODING_CLI: "import domains.caller",
                       "scripts/ocelot_api.py": "import domains.other",
@@ -242,7 +242,6 @@ def test_execution_inventory_distinguishes_an_import_from_a_call_and_rejects_bad
 
 def test_optional_tracer_records_only_function_execution_and_releases_monitor(tmp_path):
     import sys
-    import pytest
     from scripts.trace_ocelot_tests import CallRecorder
 
     if not hasattr(sys, "monitoring"):
@@ -346,14 +345,15 @@ def test_coding_probe_needs_the_function_rules():
         assert not result["computed_edit"]
 
 
-def test_collection_probe_requires_the_graph_projection_rule():
+@pytest.mark.parametrize("rule", ["function_project", "function_recall"])
+def test_collection_probe_requires_projection_and_recall(rule):
     from contextlib import closing
     from scripts import measure_ocelot_utilisation as measure
     from substrate.world_adapter import WorldAdapter
 
     with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
         assert measure.probe_collection(world)
-        assert world.inner.remove_rule(world.inner.rule_names().index("function_project"))
+        assert world.inner.remove_rule(world.inner.rule_names().index(rule))
         assert not measure.probe_collection(world)
         assert measure.probe_condition(world)
 

@@ -518,7 +518,7 @@ def probe_condition(world):
 
 
 def probe_collection(world):
-    """Learn a filter from whole outputs and verify the native readback on new lists."""
+    """Learn, confirm and recall a filter at a new call with different arguments."""
     from domains.function_practice import PracticeError
 
     name = f"allowed_{len(world.s.nodes('FunctionPractice'))}"
@@ -535,13 +535,21 @@ def probe_collection(world):
         if not question or question["inputs"] != dict(inputs, limit=7) or result["source"]:
             return False
         reply = world.answer_function(result["request_id"], ["b", "c"], **target)
+        lesson, = reply["lesson_ids"]
+        confirmation = world.challenge_function(lesson, [dict(inputs=dict(inputs, limit=4), output=["b"])])
+        current = f"def other(row, used, capacity):\n    return {name}(row.names, used, capacity)\n"
+        recalled = world.recall_function(lesson, path="other.py", working=current, target_site=2)
     except PracticeError:
         return False
     fresh = [((["b", "b", "a"], [2, 2], 2), ("b", "b")), ((["x", "y"], [5, -3], -2), ("y",)),
              (([], [], -1), ())]
     return (reply["status"] == "draft" and not reply["validation"]["failed"]
             and "+    return tuple(tag for tag, n in zip(view.tags, ends) if n <= cap)" in reply["patch"]
-            and checked_values(world, reply["request_id"], fresh))
+            and confirmation["status"] == "confirmed" and recalled["status"] == "recalled"
+            and recalled["search"]["tested"] == 0 and recalled["validation"] == confirmation["validation"]
+            and "+    return tuple(tag for tag, n in zip(row.names, used) if n <= capacity)" in recalled["patch"]
+            and checked_values(world, reply["request_id"], fresh)
+            and checked_values(world, recalled["request_id"], fresh))
 
 
 def probe_function(world):

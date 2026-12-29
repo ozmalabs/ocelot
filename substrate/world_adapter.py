@@ -9130,6 +9130,12 @@ class WorldAdapter:
 
         return challenge(self, lesson_id, examples, path=path, working=working, target_site=target_site)
 
+    def recall_function(self, lesson_id, *, path=None, working=None, target_site=None):
+        """Preview a confirmed calculation at a new site without teaching another example."""
+        from domains.function_practice import recall
+
+        return recall(self, lesson_id, path=path, working=working, target_site=target_site)
+
     def answer_function(self, request_id, output, *, path=None, working=None, target_site=None):
         """Send a typed answer to a pending question from a specific trial."""
         from domains.function_practice import answer_question

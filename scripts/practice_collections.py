@@ -46,11 +46,9 @@ def available():
 
 
 def comparison(a, symbol, b):
-    # The left operand must be an item field. Only a right operand
-    # referring to a parameter needs the caller's spelling.
-    left = get(a, "name")
-    return record(formal=StringConcat(left, L(symbol), get(b, "name")),
-                  actual=StringConcat(left, L(symbol), get(b, "binding")))
+    # A left operand is always an item field. Keep a right operand's
+    # formal position so another call need not share the spelling.
+    return record(left=get(a, "name"), symbol=L(symbol), right=get(b, "name"), parameter=get(b, "parameter"))
 
 
 def stamp(trial):
@@ -61,7 +59,8 @@ def stamp(trial):
         "var_name", "acc_name", "a_name", "b_name")), *(N("part", "child." + key) for key in (
         "source", "value", "predicate", "seq", "index", "init", "body", "item"))))
     return IfThenElse(Eq(A(trial, "collection"), L(None)), L(None),
-                      Vec(A(trial, "collection"), IfThenElse(Eq(root, L(None)), L(None), binders)))
+                      Vec(A(trial, "collection"), A(trial, "projection"),
+                          IfThenElse(Eq(root, L(None)), L(None), binders)))
 
 
 def verify(root):
@@ -147,14 +146,12 @@ def tables():
 def values():
     numbers = FilterList(V("fields"), "field", Eq(get(V("field"), "kind"), L("integer")))
     parameter = record(index=Plus(Count(FIELDS), V("i")), name=V("p"),
-                       argument=at(ACTUAL, Plus(WIDTH, V("i"))))
+                       parameter=Plus(WIDTH, V("i")))
     params = IndexedMap(PARAMS, "p", "i", parameter)
     name = get(V("field"), "name")
     vector = MapList(V("flat"), "row", at(V("row"), get(V("field"), "index")))
-    arg = get(V("field"), "argument")
-    binding = IfThenElse(Eq(arg, L(None)), name, arg)
     columns = IndexedMap(concat(numbers, params), "field", "i",
-                         record(index=V("i"), name=name, binding=binding, vector=vector,
+                         record(index=V("i"), name=name, parameter=get(V("field"), "parameter"), vector=vector,
                                 term=record(type=L("Var"), name=name)))
     return columns
 
@@ -179,13 +176,16 @@ def candidates(collect_all):
     return Let("groups", groups, collect_all(V("fields"), "field", MapList(V("guards"), "guard", candidate)))
 
 
-def render(join, arguments=ARGS, spelling="formal"):
+def render(join, arguments=ARGS):
     row = join(MapList(FIELDS, "field", at(V("field"), 0)), ", ")
     zipped = StringConcat(L("zip("), at(arguments, 0), L(", "), at(arguments, 1), L(")"))
-    guard = get(get(V("fit"), "guard"), spelling)
+    guard = get(V("fit"), "guard")
+    index = get(guard, "parameter")
+    right = IfThenElse(Eq(index, L(None)), get(guard, "right"), at(arguments, index))
+    condition = StringConcat(L(" if "), get(guard, "left"), get(guard, "symbol"), right)
     return StringConcat(IfThenElse(TUPLE, L("tuple("), L("[")), get(V("fit"), "field"),
                         L(" for "), row, L(" in "), IfThenElse(ZIPPED, zipped, at(arguments, 0)),
-                        IfThenElse(Eq(guard, L(None)), L(""), StringConcat(L(" if "), guard)),
+                        IfThenElse(Eq(guard, L(None)), L(""), condition),
                         IfThenElse(TUPLE, L(")"), L("]")))
 
 
@@ -208,16 +208,19 @@ def search(guards, menu, collect_all, join):
     count = Count(V("fits"))
     unique = Eq(count, L(1))
     reason = choose((unique, L("unique")), (Gt(count, L(1)), L("ambiguous")), default=L("unresolved"))
-    expression = Let("fit", at(V("fits"), 0), render(join))
-    inline = Let("fit", at(V("fits"), 0), render(join, ACTUAL, "actual"))
+    # Discard the training outputs. Only the field and guard travel
+    # to a new call. The original labels remain on the trial.
+    fit = at(V("fits"), 0)
+    projection = record(field=get(fit, "field"), guard=get(fit, "guard"))
     return bind(
         ("fields", fields), ("labelled", MapList(EXAMPLES, "row", get(V("row"), "inputs"))),
         ("inputs", probes(collect_all)), ("tables", tables()), ("flat", collect_all(V("tables"), "group", V("group"))),
         ("values", values()), ("guards", options), ("options", candidates(collect_all)),
         ("expected", MapList(EXAMPLES, "row", get(V("row"), "output"))),
         ("fits", FilterList(V("options"), "option", correct)),
-        ("expression", IfThenElse(unique, expression, L(None))),
+        ("fit", IfThenElse(unique, projection, L(None))),
+        ("expression", IfThenElse(unique, render(join), L(None))),
         record(search=record(tested=Count(V("options")), matches=count, found=unique, halt_reason=reason,
                              term=V("expression"), term_str=V("expression")),
-               inline=IfThenElse(And(unique, MARKED), inline, V("expression")),
+               projection=V("fit"), inline=IfThenElse(And(unique, MARKED), render(join, ACTUAL), V("expression")),
                question=IfThenElse(Gt(count, L(1)), question(menu), L(None))))

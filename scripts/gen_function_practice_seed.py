@@ -20,6 +20,7 @@ MATCH = [["agent", "practises_function", "study"], ["study", "function_trial", "
 ACTIVE = A("study", "current")
 PREDICATE = Eq(A("trial", "predicate"), L(True))
 THRESHOLD = Eq(A("trial", "threshold"), L(True))
+RECALL = Eq(A("trial", "recall"), L(True))
 
 
 def present(term):
@@ -109,11 +110,30 @@ def available_inputs():
                                   Not(Exists(inputs, "item", Not(available))))), default=L(True))
 
 
-def collect():
-    previous = V("previous")
-    duplicate = Exists(STUDIES, "peer", And(
+def current():
+    return And(bound("study", "previous"), Eq(A("study", "collection"), A("previous", "collection")),
+               Eq(A("previous", "collection_stamp"), collections.stamp("previous")))
+
+
+def name_in_use():
+    return Exists(STUDIES, "peer", And(
         Not(Eq(V("peer"), V("study"))), present(A("peer", "current")),
         Eq(A("peer", "name"), A("study", "name"))))
+
+
+def recall_allowed():
+    # A draft can be inspected after one lesson. Reuse without new
+    # labels needs a later matching confirmation on fresh inputs.
+    return And(Eq(A("previous", "status"), L("confirmed")),
+               passed(A("previous", "verification")), passed(A("previous", "validation")),
+               Not(present(A("previous", "question"))),
+               Eq(A("previous", "source"), A("previous", "read_source")),
+               Or(Not(collections.ACTIVE), present(A("previous", "projection"))),
+               Not(Exists(A("previous", "dependencies"), "dep", Not(live("dep", check_shadowing=False)))))
+
+
+def collect():
+    previous = V("previous")
     # An example with a previously seen input can contradict, but
     # repeating the same pair must never qualify as a fresh check.
     conflict = Gt(Count(MapSet(V("all"), "row", V("row"))), V("distinct"))
@@ -124,13 +144,12 @@ def collect():
     label = record(inputs=get(A("previous", "question"), "inputs"), output=A("trial", "answer"))
     locating = present(A("trial", "comparison"))
     location = get(A("trial", "location"), "status")
-    current = And(bound("study", "previous"), Eq(A("study", "collection"), A("previous", "collection")),
-                  Eq(A("previous", "collection_stamp"), collections.stamp("previous")))
     invalid = choose(
         (expired, L("stale_question")),
         (absent, L("no_question")),
-        (duplicate, L("name_in_use")),
-        (And(present(previous), Not(current)), L("stale_trial")),
+        (name_in_use(), L("name_in_use")),
+        (And(present(previous), Not(current())), L("stale_trial")),
+        (And(RECALL, Or(THRESHOLD, present(A("study", "comparison")))), L("need_fresh_observations")),
         (Not(location_valid()), L("stale_observation")),
         (And(locating, Not(present(previous)), Not(Eq(A("trial", "new"), get(A("trial", "comparison"), "desired")))),
          L("stale_observation")),
@@ -142,6 +161,8 @@ def collect():
         (Not(Gt(V("distinct"), L(1))), L("need_distinct_examples")),
         (And(THRESHOLD, Lt(Count(MapSet(V("all"), "row", get(V("row"), "output"))), L(2))),
          L("need_both_outputs")),
+        (RECALL, IfThenElse(And(recall_allowed(), Not(answering), Eq(Count(V("new")), L(0))),
+                            L("ready"), L("need_confirmation"))),
         (And(present(previous), Not(Gt(V("distinct"), distinct(A("previous", "examples"))))),
          L("need_new_input")),
         default=L("ready"))
@@ -973,6 +994,41 @@ def rule(name, phase, following, assignments, *extra):
     }
 
 
+def recalled_selection():
+    # Render the same formal program using this caller's argument
+    # expressions. Its structure and all labels stay with the teacher.
+    projection = A("prior", "projection")
+    args = IfThenElse(collections.MARKED, collections.ACTUAL, collections.ARGS)
+    inline = Let("fit", projection, collections.render(join, args))
+    return Let("prior", A("trial", "previous"), record(projection=projection, inline=inline))
+
+
+def recall_valid():
+    # The learner might have received a counterexample while the reader
+    # was translating the draft. Also require the very same expansion,
+    # even when another program would agree on every supplied example.
+    return Let("previous", A("trial", "previous"), And(
+        Eq(V("previous"), ACTIVE), current(), Not(name_in_use()), recall_allowed(),
+        passed(A("trial", "verification")),
+        Eq(A("trial", "draft"), A("previous", "source")),
+        Eq(A("trial", "expanded"), A("previous", "expanded"))))
+
+
+def reuse_rule(ready):
+    # No enumeration, registration or additional observations.
+    def prior(field):
+        return Let("prior", A("trial", "previous"), A("prior", field))
+
+    program = record(found=L(True), halt_reason=L("recalled"), tested=L(0),
+                     term=get(V("old"), "term"), term_str=get(V("old"), "term_str"))
+    return rule("function_recall", "collected", "searched", [
+        ("trial", "selection", IfThenElse(And(ready, collections.ACTIVE), recalled_selection(), L(None))),
+        ("trial", "search", IfThenElse(ready, Let("old", prior("search"), program), L(None))),
+        ("trial", "offered", Vec()),
+        *(("trial", field, IfThenElse(ready, prior(field), Vec())) for field in ("used", "dependencies", "called")),
+    ], RECALL)
+
+
 def rules():
     index = get(A("trial", "location"), "index")
     selected = at(A("trial", "readings"), index)
@@ -1011,6 +1067,7 @@ def rules():
     ready = Eq(A("trial", "input_status"), L("ready"))
     found = Eq(result("found"), L(True))
     selecting = present(A("trial", "choices"))
+    yield reuse_rule(ready)
     yield rule("function_search", "collected", "searched", [
         ("trial", "anchor", IfThenElse(And(ready, THRESHOLD, present(A("trial", "site_root"))),
                                        previous_boundary(), L(None))),
@@ -1023,13 +1080,13 @@ def rules():
         ("trial", "used", IfThenElse(found, used_helpers(), Vec())),
         ("trial", "dependencies", dependencies()),
         ("trial", "called", MapList(A("trial", "used"), "prior", A("prior", "name"))),
-    ], Not(collections.ACTIVE))
+    ], Not(RECALL), Not(collections.ACTIVE))
     projections = collections.search(selection_guards, question_menu(collection=True), collect_all, join)
     yield rule("function_project", "collected", "searched", [
         ("trial", "selection", IfThenElse(ready, projections, L(None))),
         ("trial", "search", get(A("trial", "selection"), "search")),
         *(("trial", field, Vec()) for field in ("offered", "used", "called", "dependencies")),
-    ], collections.ACTIVE)
+    ], Not(RECALL), collections.ACTIVE)
     definitions = MapList(A("trial", "dependencies"), "prior", A("prior", "definition"))
     body = {"type": "FromJsonString", "text": A("trial", "expanded")}
     reusable = And(Not(Or(PREDICATE, collections.ACTIVE)), Eq(A("trial", "status"), L("confirmed")),
@@ -1040,7 +1097,8 @@ def rules():
                                                           L("contradictory_examples"))))
     # The observations, candidates and probe vocabulary must still
     # belong together when the renderer supplies the draft for checking.
-    evidence = IfThenElse(present(A("trial", "selection")), Vec(*(A("trial", key) for key in (
+    evidence = IfThenElse(Or(RECALL, present(A("trial", "selection"))), Vec(*(A("trial", key) for key in (
+        "recall", "previous", "used", "dependencies",
         "name", "parameters", "examples", "choices", "cuts", "anchor", "probes", "predicate", "threshold", "collection",
         "selection", "search", "baseline", "inline", "render_inline", "draft"))), L(None))
     yield rule("function_write", "searched", "written", [
@@ -1054,14 +1112,19 @@ def rules():
                                       Not(passed(A("trial", "baseline"))))),
         ("trial", "evidence", evidence),
     ])
+    intact = And(location_valid(), Eq(A("trial", "evidence"), evidence))
     yield rule("function_release", "read", "complete", [
-        ("trial", "input_status", IfThenElse(And(location_valid(), Eq(A("trial", "evidence"), evidence)),
-                                            A("trial", "input_status"), L("stale_observation"))),
+        ("trial", "input_status", choose(
+            (And(RECALL, ready, Not(recall_valid())), L("stale_trial")),
+            (And(RECALL, Eq(A("trial", "input_status"), L("need_fresh_observations"))), A("trial", "input_status")),
+            (Not(intact), L("stale_observation")), default=A("trial", "input_status"))),
         ("trial", "evidence", L(None)),
         ("trial", "validation", IfThenElse(And(ready, Eq(A("trial", "draft"), A("trial", "read_source"))),
             verify_trial(A("trial", "read_root")), L(None))),
-        ("trial", "status", status()),
+        ("trial", "status", IfThenElse(And(RECALL, ready, passed(A("trial", "validation"))), L("recalled"), status())),
+        ("trial", "projection", get(A("trial", "selection"), "projection")),
         ("trial", "question", choose(
+            (RECALL, L(None)),
             (And(ready, collections.ACTIVE), get(A("trial", "selection"), "question")),
             (passed(A("trial", "validation")), informative_question()), default=L(None))),
         ("trial", "selection", L(None)),
@@ -1072,7 +1135,7 @@ def rules():
                                             A("trial", "rendered"), L(None))),
         ("trial", "collection_stamp", collections.stamp("trial")),
         ("trial", "seal", seal("trial")),
-        ("study", "current", IfThenElse(adopt, V("trial"), ACTIVE)),
+        ("study", "current", IfThenElse(And(Not(RECALL), adopt), V("trial"), ACTIVE)),
     ])
 
 
@@ -1084,7 +1147,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.26.0", "depends_on": [],
+    return {"id": SEED, "version": "1.27.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 

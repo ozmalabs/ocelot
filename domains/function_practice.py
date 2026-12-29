@@ -102,8 +102,8 @@ def _read_site(world, site, **options):
     return dict(site=site.observation(), site_root=baseline["read_root"], site_term=baseline["expanded"])
 
 
-def _send(world, study, rows, site, *, reply_to=None, answer=None):
-    observed = {"reply_to": reply_to, "answer": answer}
+def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False):
+    observed = {"reply_to": reply_to, "answer": answer, "recall": recall}
     options = {"collection": True} if world.s.node(study)["attrs"].get("collection") is not None else {}
     scanning = isinstance(site, tuple)
     if scanning:
@@ -147,6 +147,9 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
     keys = ("name", "parameters", "status", "search", "offered", "called", "reusable", "cuts",
             "source", "verification", "validation", "read_error", "question")
     result = {"lesson_ids": [study.value], "request_id": trial.value, **{k: attrs.get(k) for k in keys}}
+    if recall:
+        origin = attrs.get("previous")
+        result["previous_request"] = origin.value if origin is not None else None
     if scanning:
         result.update(location=attrs["location"], site=None, baseline=None, file_status=attrs["file_status"], patch="")
     if site:
@@ -257,8 +260,17 @@ def answer_question(world, request_id, output, *, path=None, working=None, targe
     return _send(world, study, [], site, reply_to=request, answer=output)
 
 
+def recall(world, lesson_id, *, path=None, working=None, target_site=None):
+    """Request a saved expression with no new evidence."""
+    return _follow(world, lesson_id, (), path, working, target_site, recall=True)
+
+
 def challenge(world, lesson_id, examples, *, path=None, working=None, target_site=None):
     """Present additional independently labelled inputs, including counterexamples."""
+    return _follow(world, lesson_id, examples, path, working, target_site, recall=False)
+
+
+def _follow(world, lesson_id, examples, path, working, target_site, *, recall):
     if type(lesson_id) is not int or not 0 <= lesson_id < 2**32:
         raise ValueError("expected a world-local function practice ID")
     study = NodeID(lesson_id)
@@ -266,13 +278,15 @@ def challenge(world, lesson_id, examples, *, path=None, working=None, target_sit
         raise ValueError("unknown function practice in this agent")
     data = world.s.node(study)["attrs"]
     predicate = data.get("predicate", False)
-    if data.get("collection") is not None:
+    if recall:
+        rows = []
+    elif data.get("collection") is not None:
         from domains import practice_collections as tables
         rows = tables.observations(data["parameters"], data["collection"], examples)
     else:
         rows = _observations(data["parameters"], examples, predicate)
     site = function_site.locate(path, working, data["name"], data["parameters"], predicate=predicate,
-                                target_site=target_site, discover=data.get("comparison") is not None,
+                                target_site=target_site, discover=not recall and data.get("comparison") is not None,
                                 threshold=data.get("threshold", False), collection=data.get("collection"))
     load_seeds_into(world.s, world.agent, (SEED,))
-    return _send(world, study, rows, site)
+    return _send(world, study, rows, site, recall=recall)
