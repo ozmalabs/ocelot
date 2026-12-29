@@ -3072,6 +3072,38 @@ def instruction_prediction():
                IfThenElse(aligned, proposed, outside))
 
 
+def possible_results():
+    # A unique remaining source need not be the desired occurrence.
+    # The proposed record may already exist, or the same destination
+    # may have been supplied in a different enclosing record. Preserve
+    # the other answer fields when asking whether to proceed.
+    predicted = get(V("a"), "output")
+    identical = same_fields(V("peer"), V("proposal"))
+    subject = at(A("request", "subjects"), V("source"))
+    other = at(A("request", "subjects"), V("j"))
+    elsewhere = Or(Not(Eq(other, subject)), Not(Eq(request_path(V("j")), request_path(V("source")))))
+    outputs = get(V("role"), "outputs")
+    destination = And(Eq(Count(get(V("role"), "inputs")), L(0)), Gt(Count(outputs), L(0)))
+    named = FilterList(A("request", "word_roles"), "role", destination)
+    disagrees = Exists(V("names"), "role", Exists(outputs, "pos",
+                        Not(Eq(at(V("peer"), V("pos")), at(V("proposal"), V("pos"))))))
+    matches = And(elsewhere, Gt(Count(V("names")), L(0)), Covers(learned("after"), V("peer")),
+                  Covers(learned("result_groups"), containers(at(A("request", "groups"), V("j")))),
+                  Not(disagrees))
+    conflict = And(Not(Eq(V("source"), V("j"))), Eq(Count(V("proposal")), Count(V("peer"))),
+                   Or(identical, matches))
+    peers = IndexedMap(A("request", "cases"), "peer", "j", IfThenElse(conflict, V("j"), L(None)))
+    found = bind(("source", at(V("sites"), 0)), ("a", at(A("request", "answers"), V("source"))),
+                 ("proposal", predicted), ("names", named),
+                 FilterList(peers, "j", Not(Eq(V("j"), L(None)))))
+    sites = MapList(messages("prediction", "status"), "m", get(V("m"), "index"))
+    eligible = And(Eq(get(A("request", "document"), "targets"), L(None)),
+                   Eq(A("request", "answer_scope"), L(None)), Eq(learned("span"), L(None)),
+                   Eq(learned("enclosing"), L(None)))
+    return IfThenElse(eligible, Let("sites", sites,
+                      IfThenElse(Eq(Count(V("sites")), L(1)), found, Vec())), Vec())
+
+
 def instruction_sites():
     # A phrase identifies an operation. Require a site when no word
     # identifies an input, or when several locations still fit.
@@ -3601,6 +3633,10 @@ def rules():
                                ("parts", IfThenElse(supported, Vec(), Let("sample", Pick(OBSERVED), named_parts()))),
                                ("word_delta", IfThenElse(adding, residual(learned("before"), learned("after")), L(None))),
                                ("addition", A("request", "addition")), decisions), Vec()))],
+            ["set_attr", "request", "possible_results", T(IfThenElse(instructed, possible_results(), Vec()))],
+            ["set_attr", "request", "answers", T(IfThenElse(Gt(Count(A("request", "possible_results")), L(0)),
+                MapList(A("request", "answers"), "a", IfThenElse(Eq(get(V("a"), "status"), L("prediction")),
+                        record(status=L("select_site")), V("a"))), A("request", "answers")))],
             ["set_attr", "request", "grouping", T(group_report())],
             ["set_attr", "request", "method", T(IfThenElse(within, L("within"), A("pattern", "method")))],
             ["set_attr", "request", "template", T(L(None))],
@@ -3696,7 +3732,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.54.0", "depends_on": [],
+        "id": SEED, "version": "1.55.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

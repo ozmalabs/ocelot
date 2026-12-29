@@ -964,6 +964,8 @@ def main(argv=None):
             for question in result["questions"]:
                 if "candidates" in question:
                     choices = " ".join(map(_edit_site, question["candidates"]))
+                    if possible := question.get("possible_results"):
+                        print("A possible result already appears at", *map(_edit_site, possible), file=sys.stderr)
                     if (result["method"] == "within" and
                             (result["pattern"] == "need_distinct_examples" or result.get("target_sites"))):
                         print(f"Select one body with --target-site from {choices} to review the proposed change.",

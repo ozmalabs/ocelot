@@ -103,3 +103,18 @@ isolated edit, one source and one destination remained. Two had
 identical arguments. In the other case the source and destination
 were in different functions. This is a real cost of wider coverage.
 The results on these revisions are now development results.
+
+### Check for a possible prior result
+
+In the [repeat check](../evaluation/reports/ocelot_native_20261229/calls-repeat.json)
+the graph asks for an explicit position when the proposed record
+already exists. It can also recognise the learned output with the
+requested destination in a different file or enclosing record. An
+unnamed source is still eligible in the same scope with a different
+payload. The CLI shows the possible existing result and the remaining
+candidate separately. This check covers fixed records. The separate
+rule for a varying list checks keys in the insertion.
+
+The same ten changes matched without an address and the same 19 with
+one. None of the 32 repeated requests produced another patch. All
+three conflicts above now require a position.

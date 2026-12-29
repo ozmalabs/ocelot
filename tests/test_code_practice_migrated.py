@@ -2673,3 +2673,17 @@ def test_an_approved_instruction_retains_observed_scope_groups_and_new_local_nam
     assert attrs["result_subject"] == attrs["subject"] == row.subject
     assert attrs["result_groups"] == row.groups and attrs["result_reserved"] == row.reserved
     assert attrs["after"] == row.fields and preview["pattern"] == "supported"
+
+
+def test_an_existing_output_in_another_function_or_file_needs_an_address(world):
+    teach_route(world, "a.py", "call")
+    ask = "route add through emit"
+    current = "def f():\n    add(x)\n\ndef g():\n    emit(y)\n"
+    query = world.preview_working_edits("a.py", current, instruction=ask)
+    assert not query["patch"] and query["questions"] == [
+        dict(candidates=[dict(line=2, column=5)], possible_results=[dict(line=5, column=5)])]
+    explicit = world.preview_working_edits("a.py", current, instruction=ask, target_sites=["2:5"])
+    assert explicit["changed"] == [2] and explicit["patch"]
+    other = world.preview_working_files({"a.py": "add(x)\n", "b.py": "emit(y)\n"}, instruction=ask)
+    assert not other["patch"]
+    assert other["questions"][0]["possible_results"] == [dict(path="b.py", line=1, column=1)]

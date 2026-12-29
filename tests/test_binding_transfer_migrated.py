@@ -2877,3 +2877,22 @@ def test_confirmation_is_bound_to_the_displayed_instruction_and_records(world, f
         assert not world.s.node(retry)["attrs"]["question"]
     else:
         assert result["status"] == ("answering" if fault == "rule" else "stale_question")
+
+
+@pytest.mark.parametrize("situation", ["same", "elsewhere", "distinct", "other result", "selected"])
+def test_a_destination_may_already_have_been_provided_in_a_different_place(world, situation):
+    lesson, _ = routing(world)
+    old, target = row("dry", "oats"), row("store", "oats")
+    owner = ("zone", "west")
+    peer = ("zone", "east") if situation in ("elsewhere", "other result") else owner
+    present = target if situation in ("same", "selected") else row(
+        "pantry" if situation == "other result" else "store", "beans")
+    doc = dict(targets=[0]) if situation == "selected" else None
+    query = learn.request(world, lesson, [old, present], subjects=[owner, peer],
+                          document=doc, instruction="miv dry dar store")
+    reply = world.s.node(query)["attrs"]
+    if situation in ("same", "elsewhere"):
+        assert not reply["predictions"] and reply["locations"] == [dict(index=0, status="select_site")]
+        assert reply["possible_results"] == [1]
+    else:
+        assert reply["predictions"] == [dict(index=0, output=target)] and not reply["possible_results"]

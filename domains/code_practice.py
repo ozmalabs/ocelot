@@ -871,7 +871,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         changed.append(address(i))
         predicted[i] = item["output"]
     if locations := reply.get("locations"):
-        questions.append({"candidates": [position(inputs[m["index"]]) for m in locations]})
+        prompt = {"candidates": [position(inputs[m["index"]]) for m in locations]}
+        if possible := reply.get("possible_results"):
+            prompt["possible_results"] = [position(inputs[i]) for i in possible]
+        questions.append(prompt)
     question = reply.get("question")
     if question and (question.get("trial") or "use" not in question):
         i = inputs[question["index"]]
