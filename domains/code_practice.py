@@ -549,6 +549,28 @@ def _observe_declarations(world, request, advice, sources, paths, current, input
     return world.s.node(request)["attrs"]
 
 
+def _read_alternatives(world, request, path, inputs, read_proposal):
+    """Read only the individual versions requested by the graph."""
+    from domains import function_practice
+
+    trial, = world.inner.neighbours(request, "checks_effect")
+    experiment = world.s.node(trial)["attrs"]
+    if not (plan := experiment.get("plan")):
+        raise ValueError("the graph did not plan the function check")
+    if plan["changes"]:
+        readings = []
+        for change in plan["changes"]:
+            index = change["index"]
+            text, _ = read_proposal(path, {inputs[index]: change["proposal"]["output"]})
+            readings.append(dict(index=index, **function_practice.read_alternative(world, path, text, experiment)))
+        world.s.set_attr(trial, "readings", readings)
+        world.s.tick(max_steps=1024)
+    result = world.s.node(request)["attrs"]
+    if not result.get("effect") or not result.get("outcome"):
+        raise ValueError("the graph did not finish checking the alternatives")
+    return result
+
+
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
             unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
             follow_keys=False, within=False, instruction=None, answer=None, observations=None):
@@ -647,16 +669,26 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     snapshot = {"files": files} if multi else files[0]
     utterance = None
     instructed = instruction is not None
-    runs = None
+    runs = experiment = None
     if observations is not None:
         if not instructed or parents is not None or target_sites or _targets is not None or _staged is not None:
             raise ValueError("observations need one learned instruction without supplied targets")
-        if (not isinstance(observations, dict) or set(observations) != {"sources", "runs"}
-                or not isinstance(observations["runs"], list)):
-            raise ValueError("supply source digests and a list of runs")
+        if not isinstance(observations, dict) or set(observations) not in (
+                {"sources", "runs"}, {"sources", "function"}):
+            raise ValueError("supply source digests and either runs or a function")
         if observations["sources"] != {f["path"]: f["sha256"] for f in files}:
             raise ValueError("observations must match every working file exactly")
-        runs = observations["runs"]
+        if "runs" in observations:
+            runs = observations["runs"]
+            if not isinstance(runs, list):
+                raise ValueError("supply a list of runs")
+        else:
+            from domains import function_practice
+
+            if multi:
+                raise ValueError("use one Python file to check the function")
+            name, text = next(iter(sources.items()))
+            experiment = function_practice.read_experiment(world, name, text, observations["function"])
     if instructed:
         if answer is not None or within or linked or lesson_ids:
             raise ValueError("teach or request one instructed edit at a time")
@@ -917,9 +949,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                        introduced=shown if unit and not linked and not within and not instructed else (),
                                        instruction=instruction if parents is None else None,
                                        material="\0".join(sources.values()) if instructed and parents is None else None,
-                                       runs=runs, site_index=site_index,
+                                       runs=runs, site_index=site_index, experiment=experiment,
                                        answer_to=answer_to, choice=choice, readback=readback)
     reply = world.s.node(request)["attrs"]
+    if experiment is not None:
+        reply = _read_alternatives(world, request, files[0]["path"], inputs, read_proposal)
     if reply.get("advice"):
         reply = _observe_declarations(world, request, reply["advice"], sources, paths, current, inputs)
     if recalling:
@@ -1136,6 +1170,14 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         metadata.update(teach_pairs=document["pairs"], follow_site=document["trigger"])
     if reply.get("calculations"):
         metadata["calculations"] = reply["calculations"]
+    if effect := reply.get("effect"):
+        metadata["effect"] = dict(name=experiment["name"], status=effect["status"],
+                                  count=effect["count"], baseline=effect["baseline"],
+                                  tested=[dict(**position(inputs[t["index"]]), **t["checks"])
+                                          for t in effect["tested"]],
+                                  matches=[position(inputs[i]) for i in effect["matches"]])
+        if question := effect.get("question"):
+            questions.append(dict(function=experiment["name"], **question))
     if finding := reply.get("finding"):
         metadata["finding"] = dict(status=finding["status"], failed=finding["failed"],
                                    sites=[position(inputs[j]) for j in finding["sites"]])

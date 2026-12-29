@@ -672,7 +672,7 @@ def main(argv=None):
     action.add_argument("--replay", type=int, metavar="ID", help="rebind a saved plan to named files")
     action.add_argument("--record-checks", type=int, metavar="ID", help="compare reported checks for a proposal")
     parser.add_argument("--observations", type=Path,
-                        help="JSON sources and runs for --ask-edit or parent and candidate results for --record-checks")
+                        help="JSON sources and runs or a function for --ask-edit, or both runs for --record-checks")
     parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
@@ -940,6 +940,9 @@ def main(argv=None):
                 failed = report["regressed"] + report["still_failing"]
                 print(f"Check report {report['comparison_id']} rules out this change. "
                       "Review the evidence for", *failed, file=sys.stderr)
+            if effect := result.get("effect"):
+                print(f"{effect['name']} · {len(effect['tested'])} alternatives checked · "
+                      f"{len(effect['matches'])} matched · {effect['status']}", file=sys.stderr)
             if finding := result.get("finding"):
                 reasons = {
                     "repeated_site": "A run visits the same site more than once.",
@@ -1035,6 +1038,12 @@ def main(argv=None):
                 else:
                     print("Use --save-session to keep these choices.", file=sys.stderr)
             for question in result["questions"]:
+                if "function" in question:
+                    args_text = ", ".join(f"{key}={value}" for key, value in sorted(question["inputs"].items()))
+                    print(f"What should {question['function']}({args_text}) return? The matching edits give",
+                          *question["outputs"], file=sys.stderr)
+                    print("Add the expected output to the function examples and repeat the request.", file=sys.stderr)
+                    continue
                 if "candidates" in question:
                     if result.get("scope_options", {}).get("rename"):
                         continue

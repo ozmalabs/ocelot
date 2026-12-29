@@ -244,7 +244,8 @@ def _runs(runs, size, site_index):
 
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
             reserved=None, trigger=None, changes=None, unit=None, within=False, answer_to=None, choice=None,
-            instruction=None, subjects=None, readback=None, material=None, runs=None, site_index=None, steps=1024):
+            instruction=None, subjects=None, readback=None, material=None, runs=None, site_index=None,
+            experiment=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -282,10 +283,15 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
     shared = dict(cases=rows, contexts=roles, groups=spans, document=document, reservations=list(catalog),
                   instruction=words,
                   environments=indexes, trigger=_change(trigger))
-    if runs is not None:
+    if runs is not None or experiment is not None:
         if not words or introductions or answer_to is not None or (document and "targets" in document):
             raise ValueError("use observations with an instruction on untargeted records")
-        shared.update(traced=True, runs=_runs(runs, len(rows), site_index))
+        if experiment is not None:
+            if runs is not None:
+                raise ValueError("supply either readings or a function, not both")
+            shared.update(testing=True)
+        else:
+            shared.update(traced=True, runs=_runs(runs, len(rows), site_index))
     if material is not None:
         if not words or not isinstance(material, str) or len(material.encode()) > 5 * 1024 * 1024:
             raise ValueError("supply bounded source material with one instruction")
@@ -304,6 +310,8 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
         status = "pending" if answer_to is None else "answering"
         node = _add(world, owner, "binding_request", "BindingRequest", status=status, choice=choice,
                     lesson=owner, introduced=introductions, within=within, **shared)
+        if experiment is not None:
+            _add(world, node, "checks_effect", "BindingExperiment", **experiment)
         if answer_to is not None:
             world.s.add_edge(node, "answers_binding", answer_to)
         return node

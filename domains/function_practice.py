@@ -149,9 +149,7 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
     return result
 
 
-def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
-          predicate=False, target_site=None, observed=None, threshold=False):
-    """Start a named function from typed observations on this agent."""
+def _signature(name, parameters):
     _identifier(name)
     if not isinstance(parameters, (list, tuple)) or not 1 <= len(parameters) <= 3:
         raise ValueError("supply one, two or three parameter names in order")
@@ -159,6 +157,32 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
         _identifier(parameter)
     if len(set(parameters)) != len(parameters):
         raise ValueError("use distinct parameter names")
+
+
+def read_experiment(world, path, source, spec):
+    """Give an edit request a readable return expression and labelled examples."""
+    required = {"name", "parameters", "examples"}
+    if not isinstance(spec, dict) or set(spec) not in (required, required | {"probes"}):
+        raise ValueError("supply a function name, parameters, examples and optional probes")
+    name, parameters = spec["name"], spec["parameters"]
+    _signature(name, parameters)
+    rows = _observations(parameters, spec["examples"], False)
+    probes = _probes(parameters, spec.get("probes"))
+    site = function_site.locate(path, source, name, parameters)
+    return dict(name=name, parameters=list(parameters), examples=rows, probes=probes,
+                **_read_site(world, site))
+
+
+def read_alternative(world, path, text, trial):
+    site = function_site.locate(path, text, trial["name"], trial["parameters"])
+    parts = _read_site(world, site)
+    return dict(root=parts["site_root"], sha256=parts["site"]["sha256"])
+
+
+def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
+          predicate=False, target_site=None, observed=None, threshold=False):
+    """Start a named function from typed observations on this agent."""
+    _signature(name, parameters)
     if type(predicate) is not bool:
         raise ValueError("predicate must be true or false")
     if type(threshold) is not bool:

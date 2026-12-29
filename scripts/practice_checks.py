@@ -1,5 +1,6 @@
 """Offline rules for comparing observed outcomes and remembering disproved changes."""
-from scripts.practice_seed_lib import bind, choose, get, record
+from scripts.practice_seed_lib import at, bind, choose, get, record
+from scripts.practice_effects import EFFECT, TESTING
 from scripts.track_i_seed_lib import (
     A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, MapList, MapSet, N,
     Not, Or, Pick, SetT, Sort, T, Union, V, Vec,
@@ -21,7 +22,7 @@ RENDER = A("request", "rendered")
 OFFER = A("request", "reported")
 PARENT, CANDIDATE = (get(OFFER, k) for k in ("parent", "candidate"))
 RECEIPT = Vec(V("request"), V("practice"), V("pattern"), V("agent"), RENDER,
-              A("request", "instruction"), A("request", "runs"), A("request", "finding"))
+              A("request", "instruction"), A("request", "runs"), A("request", "finding"), EFFECT)
 BEFORE = get(RENDER, "before")
 AFTER = get(RENDER, "after")
 
@@ -82,6 +83,9 @@ def rules(ready):
     yield {
         "name": "binding_readback", "match": match,
         "where": And(present(RENDER), Not(present(A("request", "receipt"))), issued, ready,
+                     Or(Not(TESTING), And(Eq(Count(AFTER), L(1)),
+                         Eq(get(at(AFTER, 0), "path"), get(A("request", "document"), "path")),
+                         Eq(get(at(AFTER, 0), "sha256"), get(EFFECT, "sha256")))),
                      Not(Eq(BEFORE, AFTER)), present(get(RENDER, "patch_sha256"))),
         "effects": [
             ["set_attr", "request", "receipt", T(RECEIPT)],

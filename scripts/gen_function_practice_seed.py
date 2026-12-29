@@ -163,7 +163,7 @@ def valid_operand(node):
     return IfThenElse(predicate, truth_value(value), valid_integer(value))
 
 
-def verify_source(root, examples=None):
+def verify_source(root, examples=None, *, bounded_result=False):
     # Check the emitted Python as read back into the graph. Inputs are
     # signed 31-bit magnitudes. Require each interior operand to fit that
     # same range before trusting the result of a binary integer operation.
@@ -182,8 +182,11 @@ def verify_source(root, examples=None):
         IfThenElse(And(V("safe"), check), L(None), record(index=V("i"), unsafe=Not(V("safe"))))))
     failed = FilterList(outcomes, "failure", present(V("failure")))
     unsafe = FilterList(V("failed"), "failure", get(V("failure"), "unsafe"))
+    parts = descendants(V("__body"))
+    if bounded_result:
+        parts = Union(parts, SetT(V("__body")))
     return Let("__body", root, IfThenElse(present(V("__body")), bind(
-        ("__parts", descendants(V("__body"))),
+        ("__parts", parts),
         ("failed", failed),
         record(count=Count(examples),
                failed=MapList(V("failed"), "case", get(V("case"), "index")),
@@ -483,7 +486,7 @@ def valid_integer(value):
                Not(Gt(V("__value"), L(2**31 - 1))), Not(Gt(L(1 - 2**31), V("__value")))))
 
 
-def trial_probes():
+def probe_outcome(root):
     # Evaluate the checked draft on fresh inputs. Never count a wrapped
     # intermediate as an alternative answer to the question.
     def argument(i):
@@ -491,10 +494,14 @@ def trial_probes():
 
     bad = Exists(V("parts"), "part", Not(valid_operand(V("part"))))
     valid = IfThenElse(PREDICATE, truth_value(V("value")), valid_integer(V("value")))
-    outcome = bind(
+    return bind(
         *((f"__arg{i}", argument(i)) for i in range(3)),
-        IfThenElse(bad, L(None), Let("value", {"type": "EvalSubgraph", "node": A("trial", "read_root")},
+        IfThenElse(bad, L(None), Let("value", {"type": "EvalSubgraph", "node": root},
             IfThenElse(valid, record(inputs=V("point"), draft=V("value")), L(None)))))
+
+
+def trial_probes():
+    outcome = probe_outcome(A("trial", "read_root"))
     allowed = IfThenElse(present(A("trial", "probes")), A("trial", "probes"), probe_grid())
     fresh = FilterList(allowed, "point", Not(In(V("point"), V("labelled"))))
     return Let("parts", descendants(A("trial", "read_root")),
