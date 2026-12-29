@@ -303,7 +303,7 @@ def test_two_argument_reuse_tracks_the_role_of_each_argument_after_restart(world
         json.dumps(answer)
         assert answer["called"] == ["balance"]
         search = answer["search"]
-        assert search["projected"] == 24  # five arithmetic and one learned operator on four pairs
+        assert search["projected"] == 15  # eleven distinct arithmetic forms plus four ordered calls
         assert search["probe"] == search["tested"] and not search["reserve"]
         assert search["columns"] == [{"helper": "balance", "name": "balance(second, first)"}]
         assert agent.challenge_function(answer["lesson_ids"][0], pairs(args, scaled, checks))["reusable"]
@@ -330,7 +330,29 @@ def test_cost_of_a_mixed_library_includes_all_the_columns_and_both_attempts(worl
     unknown = world.learn_function("unknown", ["x"], rows(lambda x: x**7))
     search = unknown["search"]
     assert unknown["status"] == "unresolved" and not unknown["source"]
-    assert search["projected"] == 7
+    assert search["projected"] == 5
     assert search["probe"] + search["reserve"] == search["tested"]
     assert 0 < search["tested"] + search["projected"] <= 8000
     assert not search["columns"]
+
+
+def test_check_more_than_one_lesson_and_trim_impossible_operands(world):
+    admitted(world, cost, "cost")
+    admitted(world, abs, "magnitude")
+
+    def due(a, b):
+        return cost(a) + abs(b)
+
+    pairs = [(1, 2), (-5, -3), (-6, 1), (3, 4), (0, -5), (2, -1), (8, 0)]
+    def samples(cases):
+        return [{"inputs": {"qty": a, "tip": b}, "output": due(a, b)} for a, b in cases]
+
+    draft = world.learn_function("due", ["qty", "tip"], samples(pairs))
+    assert draft["called"] == ["cost", "magnitude"]
+    receipt = draft["search"]
+    assert 0 < receipt["compatible"] < receipt["screened"] == receipt["projected"]
+    assert receipt["tested"] + receipt["projected"] + 6 * receipt["screened"] <= 8000
+    exercise(draft, due, [(x, y) for x in range(-20, 20) for y in range(-20, 20)])
+    checked = world.challenge_function(draft["lesson_ids"][0], samples([(0, 8), (-4, -6)]))
+    assert checked["reusable"] and checked["called"] == draft["called"]
+    assert checked["verification"] == {"count": 9, "failed": []}

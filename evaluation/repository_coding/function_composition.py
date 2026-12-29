@@ -102,7 +102,7 @@ def run():
                 counts = scores.setdefault(k, Counter())
                 counts[result["outcome"]] += 1
                 counts["multiple_calls"] += len(result["called"]) > 1
-                for key in ("tested", "projected", "column_cells"):
+                for key in ("tested", "projected", "column_cells", "screened", "retained"):
                     counts[key] += result[key]
                 base = results["empty"]["outcome"] == "passed"
                 passed = result["outcome"] == "passed"

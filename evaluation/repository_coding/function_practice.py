@@ -51,8 +51,10 @@ def cost(answer, observations):
     search = answer["search"]
     columns = search["projected"]
     require(search["probe"] + search["reserve"] == search["tested"], "unaccounted search")
-    require(search["tested"] + columns <= 8000, "candidate allowance exceeded")
+    screened = search["screened"]
+    require(search["tested"] + columns + screened * 6 <= 8000, "candidate allowance exceeded")
     return dict(tested=search["tested"], projected=columns, column_cells=columns * observations,
+                screened=screened, retained=search["compatible"],
                 verified=(answer["verification"] or {}).get("count", 0))
 
 
@@ -113,7 +115,7 @@ def run():
                 outcome = evaluate(directory / trained, arity, fn)
                 stats = scores.setdefault(label, Counter())
                 stats[outcome["outcome"]] += 1
-                for field in ("tested", "projected", "column_cells"):
+                for field in ("tested", "projected", "column_cells", "screened", "retained"):
                     stats[field] += outcome[field]
                 stats["called"] += bool(outcome["called"])
                 outcomes[label] = outcome

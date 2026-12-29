@@ -7,8 +7,8 @@ from pathlib import Path
 from scripts.gen_binding_transfer_seed import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, MapList, MapSet,
-    IndexedMap, Max, Min, Minus, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, T, Times,
-    ToJsonString, Union, V, Vec, productions,
+    IndexedMap, Max, Min, Minus, Mod, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, T, Times,
+    ToJsonString, Union, V, Vec, ZipWith, productions,
 )
 
 SEED = "function_practice"
@@ -121,7 +121,8 @@ def operator():
 # Each projection names one complete call. Keeping source identifiers
 # separate from call syntax makes the two namespaces disjoint.
 COLUMN_LIMIT = 64
-PROBE_LIMIT = 5000
+CALL_LIMIT = 1000
+PAIR_LIMIT = 3500
 BUDGET = 8000
 
 
@@ -146,8 +147,17 @@ def arithmetic():
         else:
             expr = StringConcat(L(op.lower() + "("), left, L(", "), right, L(")"))
         cols.append(record(name=expr, args=V("args"), op=L(op)))
+    # One ordering suffices for commutative operators. min(x,x) and
+    # max(x,x) add no information, and every x-x gives the same zero.
+    same = Eq(left, right)
+    op = get(V("item"), "op")
+    keep = IfThenElse(Eq(op, L("Minus")),
+        Or(Not(same), Eq(left, at(A("trial", "parameters"), 0))),
+        And(Eq(V("args"), Sort(V("args"))),
+            Or(Not(same), Eq(op, L("Plus")), Eq(op, L("Times")))))
+    unique = FilterList(Vec(*cols), "item", keep)
     return {"type": "Fold", "source": arguments(Vec(L(0), L(1))), "init": Vec(),
-            "acc_name": "parts", "var_name": "args", "body": concat(V("parts"), Vec(*cols))}
+            "acc_name": "parts", "var_name": "args", "body": concat(V("parts"), unique)}
 
 
 def columns():
@@ -160,20 +170,55 @@ def columns():
             "body": Slice(concat(V("calls"), descriptors), L(0), L(COLUMN_LIMIT))}
 
 
-def projected():
-    # All calls and comparisons happen in the native graph. The search
-    # sees a call's result on each example as an additional input column.
+def evaluated_columns():
+    # Materialise each vector exactly once. It remains local to this rule.
     op = get(V("column"), "op")
     apply = {"type": "EvalSubgraph", "node": get(V("column"), "root")}
     primitive = choose(*((Eq(op, L(f.__name__)), f(V("__arg0"), V("__arg1")))
                          for f in ARITHMETIC), default=apply)
     value = bind(("args", get(V("column"), "args")),
                  *((f"__arg{i}", input_at(V("args"), i)) for i in range(3)), primitive)
-    pair = {"type": "MkDict", "items": [get(V("column"), "name"), value]}
-    inputs = {"type": "Fold", "source": V("columns"), "init": get(V("row"), "inputs"),
-              "acc_name": "cells", "var_name": "column",
+    values = MapList(A("trial", "examples"), "row", value)
+    return MapList(columns(), "column", record(name=get(V("column"), "name"),
+        helper=get(V("column"), "helper"), values=values))
+
+
+def projected(selected):
+    # Present a computed column to the native search under its expression.
+    pair = {"type": "MkDict", "items": [get(V("col"), "name"), at(get(V("col"), "values"), V("i"))]}
+    inputs = {"type": "Fold", "source": selected, "init": get(V("row"), "inputs"),
+              "acc_name": "cells", "var_name": "col",
               "body": {"type": "DictMerge", "a": V("cells"), "b": pair}}
-    return MapList(A("trial", "examples"), "row", record(inputs=inputs, output=get(V("row"), "output")))
+    return IndexedMap(A("trial", "examples"), "row", "i",
+                      record(inputs=inputs, output=get(V("row"), "output")))
+
+
+def compatible():
+    # After testing individual calls, ask which computed operands could
+    # participate in a binary expression for the requested output vector.
+    # Addition/subtraction require an available complement across ALL
+    # examples. Multiplication requires divisibility (and 0 * x = 0).
+    # A minimum or maximum bounds the operand and agrees somewhere,
+    # otherwise its other argument alone would already have solved it.
+    def each(expr):
+        return ZipWith(V("values"), V("targets"), "x", "y", expr)
+
+    x, y = V("x"), V("y")
+    additive = Or(*(In(each(expr), V("available"))
+                    for expr in (Minus(y, x), Minus(x, y), Plus(y, x))))
+    factor = IfThenElse(Eq(x, L(0)), Eq(y, L(0)), Eq(Mod(y, x), L(0)))
+    product = Not(In(L(False), each(factor)))
+    extrema = And(In(L(True), each(Eq(x, y))),
+                  Or(Not(In(L(True), each(Gt(x, y)))), Not(In(L(True), each(Gt(y, x))))))
+    keep = Let("values", get(V("candidate"), "values"), Or(additive, product, extrema))
+    args = MapSet(A("trial", "parameters"), "param",
+                  MapList(A("trial", "examples"), "row",
+                          {"type": "DictGet", "dict": get(V("row"), "inputs"), "key": V("param")}))
+    literals = MapSet(MapSet(V("targets"), "y", V("y")), "n", MapList(V("targets"), "y", V("n")))
+    calls = MapSet(V("columns"), "c", get(V("c"), "values"))
+    return bind(("targets", MapList(A("trial", "examples"), "row", get(V("row"), "output"))),
+                ("available", Union(args, Union(calls, literals))),
+                FilterList(V("columns"), "candidate", keep))
 
 
 def search(pool, rows, limit, size=5, constants=(-1, 0, 1)):
@@ -194,25 +239,32 @@ def mentions(kind, name):
 
 
 def mixed():
-    # Keep a separate reserve for plain arithmetic. A library can be
-    # irrelevant even when all its entries have passed their own checks.
+    # Check unary applications before trimming the library for binary
+    # search. Keep an independent reserve for ordinary arithmetic.
     pool, rows = A("trial", "pool"), A("trial", "examples")
     refs = FilterList(V("columns"), "col", mentions("Var", get(V("col"), "name")))
     referenced = MapList(refs, "col", record(name=get(V("col"), "name"), helper=get(V("col"), "helper")))
     result = record(
         **{k: get(V("attempt"), k) for k in ("found", "halt_reason", "term", "size", "term_str")},
         columns=IfThenElse(V("success"), referenced, Vec()), projected=Count(V("columns")),
-        probe=get(V("probe"), "tested"), reserve=V("additional"),
-        tested=Plus(get(V("probe"), "tested"), V("additional")))
-    # The engine accepts static limits. When the smaller grammar ran
-    # to completion early, allow three quarters, less the projection cost.
-    backup = IfThenElse(Gt(get(V("probe"), "tested"), L(BUDGET // 4)),
-                        search(Vec(), rows, BUDGET - PROBE_LIMIT - COLUMN_LIMIT),
-                        search(Vec(), rows, BUDGET * 3 // 4 - COLUMN_LIMIT))
-    first = search(pool, projected(), PROBE_LIMIT, size=3, constants=())
+        compatible=Count(V("selected")), screened=IfThenElse(V("direct"), L(0), Count(V("columns"))),
+        probe=V("spent"), reserve=V("additional"), tested=Plus(V("spent"), V("additional")))
+    # The engine accepts static limits. Account for a column evaluation
+    # and up to six constraint checks per computed vector.
+    remaining = BUDGET - 7 * COLUMN_LIMIT
+    backup = IfThenElse(Gt(V("spent"), L(BUDGET // 4)),
+                        search(Vec(), rows, remaining - CALL_LIMIT - PAIR_LIMIT),
+                        search(Vec(), rows, remaining - BUDGET // 4))
+    direct = search(pool, projected(V("columns")), CALL_LIMIT, size=2, constants=())
+    paired = search(Vec(), projected(V("selected")), PAIR_LIMIT, size=3, constants=())
     return bind(
-        ("columns", columns()),
-        ("probe", first),
+        ("columns", evaluated_columns()),
+        ("call", direct),
+        ("direct", Eq(get(V("call"), "found"), L(True))),
+        ("selected", IfThenElse(V("direct"), Vec(), compatible())),
+        ("probe", IfThenElse(V("direct"), V("call"), paired)),
+        ("spent", Plus(get(V("call"), "tested"),
+                       IfThenElse(V("direct"), L(0), get(V("probe"), "tested")))),
         ("success", Eq(get(V("probe"), "found"), L(True))),
         ("attempt", IfThenElse(V("success"), V("probe"), backup)),
         ("additional", IfThenElse(V("success"), L(0), get(V("attempt"), "tested"))),
@@ -226,7 +278,8 @@ def solve():
     unchanged = And(present(checks), Eq(Count(get(checks, "failed")), L(0)),
                     Not(Exists(A("old", "used"), "helper", Not(In(V("helper"), A("trial", "pool"))))))
     retained = record(found=L(True), halt_reason=L("verified"), tested=L(0),
-                      projected=L(0), probe=L(0), reserve=L(0), columns=get(V("prior"), "columns"),
+                      projected=L(0), probe=L(0), reserve=L(0), screened=L(0),
+                      compatible=L(0), columns=get(V("prior"), "columns"),
                       size=get(V("prior"), "size"), term=get(V("prior"), "term"),
                       term_str=get(V("prior"), "term_str"))
     return Let("old", A("trial", "previous"), IfThenElse(
@@ -341,7 +394,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.3.0", "depends_on": [],
+    return {"id": SEED, "version": "1.4.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 
