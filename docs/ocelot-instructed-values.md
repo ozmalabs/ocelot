@@ -72,3 +72,36 @@ several matches or a disagreement, withhold the whole batch.
 Two requests for one row must also stop it. Recheck the evidence
 after an interrupted run. Compare with manual confirmations and
 test the generated table separately with a different set of rows.
+
+## One joint preview
+
+At `47b4ab1e` the same four instructions reproduced the [same
+file](../evaluation/reports/ocelot_native_20261229/ozma-keyed.json)
+with no lesson IDs, order of application or target positions. The
+developer chose `tuple/*` as the unit. Each instruction changed an
+existing tuple containing a scenario name by adding the placement
+and label. For example, `('Gaming',)` became
+`('Gaming', 'back', 'accessible')`. The names, placements and labels
+came from the teacher. The roles of `back` and `front` came from the
+examples. They have no special meaning in the graph.
+
+The [CLI test](../tests/test_code_practice_migrated.py) also checks
+two keys in the opposite order and confirms that a third row stays
+unchanged. [Record tests](../tests/test_binding_transfer_migrated.py)
+cover a protected row, a disagreement, a missing key, duplicate
+names, a new lesson during the review and a missing final rule.
+A single candidate with no shared key still requires confirmation.
+
+To repeat both guided changes, use a private directory and the
+[study environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+The example below runs tests from the pinned commit. Omit
+`--check` for file comparisons only.
+
+```bash
+python -m evaluation.repository_coding.guided_ozma "$study/ozma-keyed.json" --check
+```
+
+The Node tests ran with Node 26.13.1. The Python table comparison
+checks file identity. It does not exercise the full UI or measure
+a time saving. In particular, directly editing four strings once
+would cost less typing than supplying all the examples.
