@@ -295,7 +295,7 @@ def structure():
     return IfThenElse(whole, Vec(), shared_structure())
 
 
-def induce(*, leading=False, linked=False):
+def induce(*, leading=False, linked=False, joined=False):
     def observations(side, index):
         fields = training_fields(side, linked)
         if leading:
@@ -307,6 +307,8 @@ def induce(*, leading=False, linked=False):
 
     if linked:
         details = dict(method=L("linked"), first=V("first_site"), next=V("next_site"), agreements=link_agreements())
+        if joined:
+            details.update(column=V("column"), separator=get(V("join"), "separator"), prepend=get(V("join"), "prepend"))
 
     # A map entry is a set of possible sources, never a tie broken by order.
     # Preserve equality constraints on inputs even when a value disappears.
@@ -442,6 +444,60 @@ def link_agreements():
     return bind(("training", pairs), ("positions", positions), links)
 
 
+def text_part(text):
+    return And(text_candidate(text), Gt(Count(text), L(0)), Eq(Slice(text, L(0), L(None)), text))
+
+
+def join_operation(prepend):
+    # The only candidates are varying values observed in the first
+    # addition. Each must explain the entire change to the second field.
+    delta = get(V("ex"), "second")
+    old, new = (payload(get(delta, side), 0) for side in ("old", "new"))
+    value = payload(get(V("ex"), "before"), V("source"))
+    left, right = (value, old) if prepend else (old, value)
+    middle = Slice(new, Count(characters(left)), Minus(Count(characters(new)), Count(characters(right))))
+    separator = IfThenElse(And(text_part(left), text_part(right), text_part(new)),
+                           Let("glue", middle, IfThenElse(Eq(StringConcat(left, V("glue"), right), new),
+                                                          V("glue"), L(None))), L(None))
+    valid = And(Eq(Count(V("gaps")), L(1)), Not(In(L(None), V("gaps"))),
+                Gt(Count(MapSet(EXAMPLES, "ex", value)), L(1)))
+    option = Let("gaps", MapSet(EXAMPLES, "ex", separator),
+                 IfThenElse(valid, record(source=V("source"), separator=Pick(V("gaps")), prepend=L(prepend)),
+                            L(None)))
+    return IndexedMap(get(Pick(EXAMPLES), "before"), "part", "source", option)
+
+
+def joined_relation():
+    # An addition may be embedded inside a scalar instead of appearing
+    # as a new field. Keep the full target as context for matching keys.
+    change = get(V("ex"), "second")
+    old, new = get(change, "old"), get(change, "new")
+    replaced = And(Eq(Count(old), L(1)), Eq(layout(old), layout(new)))
+    column = Count(get(change, "left"))
+    applicable = And(Not(Exists(EXAMPLES, "ex", Not(replaced))),
+                     Eq(Count(MapSet(EXAMPLES, "ex", column)), L(1)),
+                     Eq(Count(MapSet(EXAMPLES, "ex", layout(get(V("ex"), "target")))), L(1)),
+                     Gt(Count(MapSet(EXAMPLES, "ex", old)), L(1)))
+    options = FilterList(concat(join_operation(False), join_operation(True)),
+                         "op", Not(Eq(V("op"), L(None))))
+    # Expose the transferred value to the existing binding learner.
+    before = get(V("ex"), "before")
+    piece = Vec(at(at(new, 0), 0), payload(before, get(V("join"), "source")))
+    target = get(V("ex"), "target")
+    observations = MapList(EXAMPLES, "ex",
+                           record(first=get(V("ex"), "first"), before=before, after=Vec(piece),
+                                  second=record(left=reverse(target), right=Slice(target, L(0), L(0)))))
+    learn = bind(
+        ("join", at(V("options"), 0)), ("column", Let("ex", Pick(EXAMPLES), column)),
+        ("training", observations), ("next_site", link_boundary("second")),
+        IfThenElse(Eq(V("next_site"), L(None)), record(method=L("linked"), reason=L("need_insertion_context")),
+                   induce(linked=True, joined=True)))
+    return IfThenElse(applicable,
+        Let("options", options, IfThenElse(Eq(Count(V("options")), L(1)), learn,
+                                         record(method=L("linked"), reason=L("need_unique_join")))),
+        record(method=L("linked"), reason=L("need_additions")))
+
+
 def linked_relation():
     # Present two additions to the normal record learner as one observation.
     # The source of every variable output must be recoverable from the first.
@@ -449,7 +505,7 @@ def linked_relation():
     first, second = V("first"), V("second")
     row = bind(
         ("first", residual()), ("second", residual(at(follow, 0), at(follow, 1))),
-        record(first=first, second=second, before=get(first, "new"), after=get(second, "new")))
+        record(first=first, second=second, before=get(first, "new"), after=get(second, "new"), target=at(follow, 0)))
     invalid = Exists(EXAMPLES, "ex", Or(
         Eq(follow, L(None)), *(Gt(Count(fields), L(256)) for fields in
                               (A("ex", "before"), A("ex", "after"), at(follow, 0), at(follow, 1)))))
@@ -458,7 +514,7 @@ def linked_relation():
         delta = get(V("ex"), site)
         return And(Eq(Count(get(delta, "old")), L(0)), Gt(Count(get(delta, "new")), L(0)))
 
-    additions = Not(Exists(EXAMPLES, "ex", Not(And(addition("first"), addition("second")))))
+    additions = Not(Exists(EXAMPLES, "ex", Not(addition("first"))))
     conflict = Exists(EXAMPLES, "ex", Exists(EXAMPLES, "other",
         And(Eq(get(V("ex"), "before"), get(V("other"), "before")),
             Not(Eq(get(V("ex"), "after"), get(V("other"), "after"))))))
@@ -476,7 +532,9 @@ def linked_relation():
                (conflict, failed("contradictory_examples")),
                (Not(distinct), failed("need_distinct_examples")),
                (Not(equal_kinds), failed("inconsistent_layout")),
-               (Or(Eq(V("first_site"), L(None)), Eq(V("next_site"), L(None))), failed("need_insertion_context")),
+               (Eq(V("first_site"), L(None)), failed("need_insertion_context")),
+               (Exists(EXAMPLES, "ex", Not(addition("second"))), joined_relation()),
+               (Eq(V("next_site"), L(None)), failed("need_insertion_context")),
                default=induce(linked=True)))
     return choose((Lte(Count(EXAMPLES), L(1)), failed("need_distinct_examples")),
                   (Or(Gt(Count(EXAMPLES), L(32)), invalid), failed("unsupported_pair")),
@@ -520,6 +578,31 @@ def fresh_transfer(fields, extra):
                And(Gt(Count(V("route")), L(0)), In(carried, V("present"))))))
 
 
+def follow_output(fields, extra):
+    boundary, column = learned("next"), learned("column")
+    old = payload(fields, column)
+    part = payload(V("transfer"), 0)
+    sep = learned("separator")
+    prepend = learned("prepend")
+    piece = IfThenElse(prepend, StringConcat(part, sep), StringConcat(sep, part))
+    written = IfThenElse(prepend, StringConcat(V("piece"), old), StringConcat(old, V("piece")))
+    novel = Eq({"type": "StrCount", "text": old, "sub": V("piece")}, L(0))
+    joined = IndexedMap(fields, "cell", "i",
+                        IfThenElse(Eq(V("i"), column), Vec(at(V("cell"), 0), written), V("cell")))
+    valid = And(Eq(Count(fields), Count(at(boundary, 0))), text_part(old), text_part(part), novel)
+    return Let("transfer", render(extra, across_kinds=True),
+               IfThenElse(Eq(column, L(None)), with_addition(fields, V("transfer"), boundary),
+                          Let("piece", piece, IfThenElse(valid, joined, L(None)))))
+
+
+def same_fields(actual, expected):
+    # Compare both the role and value of each field. Equal text may be
+    # held as a symbol on input and as computed text after concatenation.
+    equal = And(Eq(at(V("a"), 0), at(V("b"), 0)), Eq(at(V("a"), 1), at(V("b"), 1)))
+    return Let("actual", actual, And(Eq(Count(V("actual")), Count(expected)),
+                                     Not(In(L(False), ZipWith(V("actual"), expected, "a", "b", equal)))))
+
+
 def linked_replay():
     cause = A("ex", "before")
     follow = A("ex", "follow")
@@ -530,11 +613,13 @@ def linked_replay():
                 And(Covers(learned("before"), extra), at_boundary(cause, first), at_boundary(target, second),
                     linked_match(cause, target), Eq(with_addition(cause, extra, first), A("ex", "after")),
                     fresh_transfer(cause, extra), fresh_transfer(target, extra),
-                    Eq(with_addition(target, render(extra, across_kinds=True), second), at(follow, 1))))
+                    same_fields(follow_output(target, extra), at(follow, 1))))
     return choose(
         (Not(Eq(learned("reason"), L(None))), learned("reason")),
         (unbound(A("pattern", "relation")), L("unbound_output")),
         (Not(Exists(learned("routes"), "r", Gt(Count(V("r")), L(0)))), L("no_transfer")),
+        (And(Not(Eq(learned("column"), L(None))),
+             Not(Exists(learned("agreements"), "r", Gt(Count(V("r")), L(0))))), L("no_shared_key")),
         (Exists(EXAMPLES, "ex", Not(valid)), L("replay_failed")),
         default=L("supported"))
 
@@ -561,8 +646,10 @@ def linked_prediction():
         (Or(Eq(extra, L(None)), Not(at_boundary(fields, boundary))), record(status=L("outside_pattern"))),
         (Not(linked_match(at(A("request", "trigger"), 0), fields)), record(status=L("outside_pattern"))),
         (Not(fresh_transfer(fields, extra)), record(status=L("target_present"))),
-        (Eq(get(A("request", "document"), "targets"), L(None)), record(status=L("select_site"))),
-        default=record(status=L("prediction"), output=with_addition(fields, render(extra, across_kinds=True), boundary)))
+        default=Let("output", follow_output(fields, extra), choose(
+            (Eq(V("output"), L(None)), record(status=L("target_present"))),
+            (Eq(get(A("request", "document"), "targets"), L(None)), record(status=L("select_site"))),
+            default=record(status=L("prediction"), output=V("output")))))
 
 
 def unique_group(groups, start, end):
@@ -2033,7 +2120,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.31.0", "depends_on": [],
+        "id": SEED, "version": "1.32.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

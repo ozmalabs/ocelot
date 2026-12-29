@@ -1262,3 +1262,47 @@ def test_recalled_follow_up_edits_can_agree_on_a_site_and_disagree_on_a_patch(wo
         ids[0]: "finish(c, grey)", ids[1]: "finish(c, tone=grey)"}
     chosen = world.preview_working_edits(**case, target_sites=["2"], lesson_id=ids[1])
     assert chosen["changed"] == [2] and "+finish(c, tone=grey)" in chosen["patch"]
+
+
+def show_join(world):
+    parent = ("('Cat',)\n('Cat', 'walnut oak')\n('Dog',)\n('Dog', 'iron lead')\n")
+    changed = ("('Cat', 'elm')\n('Cat', 'walnut oak elm')\n('Dog', 'zinc')\n('Dog', 'iron lead zinc')\n")
+    return world.preview_working_edits("sample.py", changed, parent=parent, unit="tuple/*",
+                                       teach_pairs=[("1", "2"), ("3", "4")])
+
+
+def test_supplied_value_extends_the_named_record_and_preserves_its_neighbours(world, tmp_path):
+    example = show_join(world)
+    rows = "days = [('Wed', 'pink red'), ('Sat', 'yellow tan')]\n"
+    original = {"keys.py": "('Sat',)\n", "index.py": rows}
+    sources = {**original, "keys.py": "('Sat', 'café')\n"}
+    args = dict(unit="tuple/*", parents=original, follow_site="keys.py:1")
+    result = world.preview_working_files(sources, **args)
+    assert result["lesson_ids"] == example["lesson_ids"] and not result["patch"]
+    column = rows.index("('Sat'") + 1
+    assert result["questions"] == [{"candidates": [dict(path="index.py", line=1, column=column)]}]
+    wrong = world.preview_working_files(sources, **args, target_sites=["index.py:1:9"])
+    assert not wrong["patch"]
+    preview = world.preview_working_files(sources, **args, target_sites=[f"index.py:1:{column}"])
+    for path, value in sources.items():
+        (tmp_path / path).write_text(value)
+    assert apply_files(tmp_path, preview, sources) == {**sources, "index.py": rows.replace("tan", "tan café")}
+
+
+def test_a_supplied_label_cannot_close_a_quoted_target_field(world):
+    old = '("Cat",)\n(\'Cat\', \'oak\')\n("Dog",)\n(\'Dog\', \'iron\')\n'
+    changed = '("Cat", "elm")\n(\'Cat\', \'oak elm\')\n("Dog", "zinc")\n(\'Dog\', \'iron zinc\')\n'
+    known = world.preview_working_edits("words.py", changed, parent=old, unit="tuple/*",
+                                        teach_pairs=[("1", "2"), ("3", "4")])
+    assert known["pattern"] == "supported"
+    instructions = dict(parent='("Sat",)\n(\'Sat\', \'yellow tan\')\n',
+                        unit="tuple/*", follow_site="1", target_sites=["2"])
+
+    def preview(label):
+        return world.preview_working_edits("words.py", f'("Sat", "{label}")\n(\'Sat\', \'yellow tan\')\n',
+                                           **instructions)
+
+    assert preview("pink")["changed"] == [2]
+    for label in ("can't", "a' + 'b"):
+        with pytest.raises(ValueError, match="proposal"):
+            preview(label)

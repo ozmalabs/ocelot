@@ -1678,3 +1678,62 @@ def test_shared_recall_never_truncates_disagreeing_lessons(world):
     assert not world.s.neighbours(refused, "considers_binding")
     with pytest.raises(ValueError, match="change"):
         learn.request(world, None, [row("box")])
+
+
+@pytest.mark.parametrize("at_start,glue", [(True, " "), (False, "·"), (False, ""), (True, " ／ ")])
+def test_a_change_can_supply_part_of_a_value_in_another_record(world, tmp_path, at_start, glue):
+    def combine(old, new):
+        return glue.join((new, old) if at_start else (old, new))
+
+    lesson = learn.practice(world, linked=True)
+    for name, prior, value, noise in [("sail", "wind", "water", "road"), ("車", "海", "山", "川")]:
+        learn.observe(world, lesson, row(name, "key"), row(name, value, noise, "key"),
+                      follow=(row("set", name, prior, "end"), row("set", name, combine(prior, value), "end")))
+    assert world.s.tick(8)
+    state = tmp_path / "lesson"
+    world.save(state)
+    with closing(WorldAdapter.load(state)) as restored:
+        target = row("set", "map", "rose", "end")
+        result = row("set", "map", combine("rose", "赤"), "end")
+        cases = [row("set", "road", "rose", "end"), target, result, row("set", "map", 3, "end")]
+        trigger = row("map", "key"), row("map", "赤", "wood", "key")
+        asked = learn.request(restored, None, cases, trigger=trigger)
+        answer = restored.s.node(asked)["attrs"]
+        assert answer["selected"] == [lesson]
+        assert answer["locations"] == [dict(index=1, status="select_site")] and not answer["predictions"]
+
+        def select(before, sites=(0, 1, 2, 3)):
+            node = learn.request(restored, lesson, cases, trigger=before, document={"targets": sites})
+            return restored.s.node(node)["attrs"]["predictions"]
+
+        assert not select(trigger, (0, 2, 3))
+        assert select(trigger) == [dict(index=1, output=result)]
+        assert not select((trigger[0], row("map", 4, "wood", "key")))
+        assert not select((trigger[0], row("map", "", "wood", "key")))
+        learn.keep(restored, lesson, target)
+        assert not select(trigger)
+
+
+@pytest.mark.parametrize("fault,reason", [
+    ("alias", "need_unique_join"), ("order", "need_unique_join"), ("glue", "need_unique_join"),
+    ("key", "no_shared_key"), ("column", "need_additions"), ("opposite", "contradictory_examples"),
+])
+def test_an_unexplained_join_is_never_a_lesson(world, fault, reason):
+    lesson = learn.practice(world, linked=True)
+    for i, (name, old, color) in enumerate([("map", "rose", "red"), ("pack", "fir", "green")]):
+        key = name if fault != "key" else "missing" + name
+        noise = color if fault == "alias" else "other" + name
+        new = old + ("+" if i and fault == "glue" else "-") + color
+        if fault == "order" and i:
+            new = color + "-" + old
+        after = row("set", key, new, "end")
+        if fault == "column" and i:
+            after = row("set", key + "-" + color, old, "end")
+        for result in ([after, row("set", key, old + "+" + color, "end")] if fault == "opposite" and i else [after]):
+            learn.observe(world, lesson, row(name, "key"), row(name, color, noise, "key"),
+                          follow=(row("set", key, old, "end"), result))
+    trigger = row("path", "key"), row("path", "yellow", "gold", "key")
+    request = learn.request(world, lesson, [row("set", "path", "oak", "end")],
+                            trigger=trigger, document={"targets": [0]})
+    reply = world.s.node(request)["attrs"]
+    assert not reply["predictions"] and reply["status"] == reason
