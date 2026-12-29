@@ -1,0 +1,163 @@
+{
+  "cases": {
+    "copy": {
+      "additional": {
+        "parent": {
+          "test_extra.Export.test_first_error": false,
+          "test_extra.Export.test_retry_after_failed_empty_copy": false
+        },
+        "proposed": {
+          "test_extra.Export.test_first_error": true,
+          "test_extra.Export.test_retry_after_failed_empty_copy": true
+        },
+        "published": {
+          "test_extra.Export.test_first_error": true,
+          "test_extra.Export.test_retry_after_failed_empty_copy": true
+        }
+      },
+      "additional_bytes": 119,
+      "additional_sha256": "c6cd0f9148be5fc8a86e1ef54f0fb5299550b5d0ed4bf929b1fe9a72f4ca9167",
+      "corpus_sha256": "6dd0d353a3d18789aa7d6a36cbbf602d8bb0c085815edc06d0048355fb57ad3f",
+      "files": 1053,
+      "first_status": "needs_clarification",
+      "framework": "unittest",
+      "id": "5e89dc8cc18aae0616a452b5be924db4c20c425d",
+      "observations": [
+        {
+          "failed": "2",
+          "outcome_sha256": "8f1810deb2145ec0a1011706beb6ee6d8c78b06963bef2afc6138d1374ab0861",
+          "passed": "28",
+          "phase": "parent",
+          "sha256": "6dd0d353a3d18789aa7d6a36cbbf602d8bb0c085815edc06d0048355fb57ad3f",
+          "status": "baseline",
+          "suite_sha256": "c3c5d200f61d0f8b8dccf84c53085336445013710611c2268ffe3bbb0f789e46"
+        },
+        {
+          "failed": "0",
+          "outcome_sha256": "35d41a86efe890c760923f7f13177e278af6c46d1377023a7946391aafe8cb65",
+          "passed": "30",
+          "phase": "candidate",
+          "sha256": "d425d913bc36a64ff81c5eac3d6fa53fa077464b9b438f184a6ef340f543c3b3",
+          "status": "improved",
+          "suite_sha256": "c3c5d200f61d0f8b8dccf84c53085336445013710611c2268ffe3bbb0f789e46"
+        },
+        {
+          "failed": "0",
+          "outcome_sha256": "35d41a86efe890c760923f7f13177e278af6c46d1377023a7946391aafe8cb65",
+          "passed": "30",
+          "phase": "confirmation",
+          "sha256": "d425d913bc36a64ff81c5eac3d6fa53fa077464b9b438f184a6ef340f543c3b3",
+          "status": "improved",
+          "suite_sha256": "c3c5d200f61d0f8b8dccf84c53085336445013710611c2268ffe3bbb0f789e46"
+        }
+      ],
+      "parent": "a00f40af00eb55a93dfb92cd8f20779edd0c5819",
+      "patch_sha256": "9fce45a699b9ccd1262a57ad1e5a99255eb34aa9b5274162ad6b43ced2199bca",
+      "prior_guidance_bytes": 194,
+      "python_root": "python",
+      "rejected": [
+        "Package.snapshot"
+      ],
+      "same_patch_as_guided": true,
+      "test_sha256": "23e49328a64f5b31e3a58f86ae166a2aa18b99b05f8becd9ea693e57a77e1417",
+      "ticket": "Bound staged and published aligned OzmaPack snapshots by file length",
+      "ticket_sha256": "927fac70651904f73e7cc0da7090b52037360fee5188108473a708676767ddce",
+      "verified_after_restart": {
+        "all_passed": true,
+        "fixed": 2,
+        "outcomes_sha256": "34db148dc039702c062705dad98a07f4f2843daeb71b125c91d862464c24a828",
+        "preserved": 28,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 0
+      }
+    },
+    "edit": {
+      "additional": {
+        "parent": {
+          "test_extra.Order.test_check_before_inspection": false,
+          "test_extra.Order.test_scope_first_with_two_invalid_arguments": false
+        },
+        "proposed": {
+          "test_extra.Order.test_check_before_inspection": true,
+          "test_extra.Order.test_scope_first_with_two_invalid_arguments": true
+        },
+        "published": {
+          "test_extra.Order.test_check_before_inspection": true,
+          "test_extra.Order.test_scope_first_with_two_invalid_arguments": true
+        }
+      },
+      "additional_bytes": 0,
+      "additional_sha256": "f2620a08fc80a0bbaf8a4a830b3d280d7b40080c0edf7e039414d0b118fa4dbc",
+      "corpus_sha256": "e80613b0fe4b77b83645d820a559f7ecb2268d216dc40c4884dc2866f183cea0",
+      "files": 1053,
+      "first_status": "proposed",
+      "framework": "unittest",
+      "id": "a00f40af00eb55a93dfb92cd8f20779edd0c5819",
+      "observations": [
+        {
+          "failed": "3",
+          "outcome_sha256": "5aef00b01c8e29ffbe0c0f339d26f8c8df4216f8e14a599a8040ee32b0818cb7",
+          "passed": "24",
+          "phase": "parent",
+          "sha256": "e80613b0fe4b77b83645d820a559f7ecb2268d216dc40c4884dc2866f183cea0",
+          "status": "baseline",
+          "suite_sha256": "6e9169357d2b9df43a2fb4693fc3e6c69500fb5dadef7bc4dd4f0a66f363cfb5"
+        },
+        {
+          "failed": "1",
+          "outcome_sha256": "c6b9e2beb2eae0e6b05a0ac86c55d52d0ade6db09f43f8ae73a093ae97d7413e",
+          "passed": "26",
+          "phase": "candidate",
+          "sha256": "f53f026ca0ed81f34ba29dce804b54bf5c5d789210ea09038ecfc0bb13139f92",
+          "status": "incomplete",
+          "suite_sha256": "6e9169357d2b9df43a2fb4693fc3e6c69500fb5dadef7bc4dd4f0a66f363cfb5"
+        },
+        {
+          "failed": "0",
+          "outcome_sha256": "202a1df9babddbd8955f9c75f64d71a1eff9e54b76f2ffc58f3400c51a0c0ed1",
+          "passed": "27",
+          "phase": "candidate",
+          "sha256": "2eb9d291e207bdf6b58261679c4cdadc634830ebbcc43056439af21d46847994",
+          "status": "improved",
+          "suite_sha256": "6e9169357d2b9df43a2fb4693fc3e6c69500fb5dadef7bc4dd4f0a66f363cfb5"
+        },
+        {
+          "failed": "0",
+          "outcome_sha256": "202a1df9babddbd8955f9c75f64d71a1eff9e54b76f2ffc58f3400c51a0c0ed1",
+          "passed": "27",
+          "phase": "confirmation",
+          "sha256": "2eb9d291e207bdf6b58261679c4cdadc634830ebbcc43056439af21d46847994",
+          "status": "improved",
+          "suite_sha256": "6e9169357d2b9df43a2fb4693fc3e6c69500fb5dadef7bc4dd4f0a66f363cfb5"
+        }
+      ],
+      "parent": "d15b11c985f6ad29bb63baa42ba02c26d01b22b3",
+      "patch_sha256": "b26862132c91d203adaebf3abb36209919b69d439946c45f4434e4207b21ab0a",
+      "prior_guidance_bytes": 122,
+      "python_root": "python",
+      "rejected": [
+        "checked_append_grouped_large",
+        "checked_batch_relayout",
+        "checked_append"
+      ],
+      "same_patch_as_guided": true,
+      "test_sha256": "6ce5e21c113f2dc38b28f64e2805e13c5fb8525ccd8253454d0277be55bcc6dc",
+      "ticket": "Enforce aligned file limits in checked append and batch relayout workspaces",
+      "ticket_sha256": "0fe564dce9faa09ce3c0c31f58a04d607b27f766a199760b6580a1d695673f5e",
+      "verified_after_restart": {
+        "all_passed": true,
+        "fixed": 3,
+        "outcomes_sha256": "1024240717119fcc57d90637a7e9c34d58401ea08ce1d68fbcdfe6fdfcba933f",
+        "preserved": 24,
+        "public_failures": 0,
+        "regressed": 0,
+        "unresolved": 0,
+        "unseen": 0
+      }
+    }
+  },
+  "engine_sha256": "9ba330df70c33d17d059de46823e2760c7d611be3dfd2fd5674af55868a4521f",
+  "schema": "ocelot.behaviour.recovery.v1"
+}

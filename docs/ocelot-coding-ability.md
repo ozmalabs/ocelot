@@ -1,6 +1,6 @@
 # Coding with Ocelot
 
-28 December 2026
+29 December 2026
 
 Ocelot is useful for **supervised repository changes**. Start with
 [one edited line](#repeat-an-edit-from-one-line), a
@@ -9,6 +9,13 @@ or a [worked plan](#what-counts-as-sufficient-instruction). It can follow
 declarations across files, adapt examples, plan prerequisites, infer
 integer conditions and try a bounded set of repairs. A person chooses
 trusted tests, checks the proposed behavior and reviews the diff.
+
+Ocelot can now [follow a rejected keyword across modules](#follow-rejected-calls).
+On a known SDK task the commit subject and four trusted test files
+were enough to recover a three-file change. On two independent samples
+of 20 Python fixes it matched [three and one](ocelot-behavioural-repair.md#independent-first-attempts)
+respectively with selected tests. Those results describe different
+levels of help and familiarity with the task.
 
 In a [recent SDK example](#summarize-a-loop-on-a-frozen-record),
 the subject alone left Ocelot unsure what to edit. Giving it two
@@ -875,6 +882,46 @@ previews two files together. Keep both together when applying the
 reviewed diff. The single-file `--apply` command cannot do that.
 See the [SDK exercise](ocelot-behavioural-repair.md#the-guided-sdk-change)
 for the checks and missing parts of the original commit.
+
+### Follow rejected calls
+
+For a Python package with a checked size limit on a context manager,
+try `--repair-routes` with trusted unittest or pytest files. Start with
+one line requesting the affected operation or keyword. This SDK example
+reads the parent source and four test files from separate Git commits.
+The editor sees failures and execution traces. The guest runs the tests.
+
+```bash
+python -m scripts.ocelot_code --root ../ozma-sdk --revision d15b11c9 \
+  --ticket 'Enforce aligned file limits in checked append and batch relayout workspaces' \
+  --repair --repair-routes --trial-budget 3 --python-root python --explain \
+  --tests-at a00f40af \
+  --repair-suite conformance/suites/python/test_ozmapack_checked_append.py \
+  --repair-suite conformance/suites/python/test_ozmapack_checked_batch.py \
+  --repair-suite conformance/suites/python/test_ozmapack_workspace_file_limit.py \
+  --repair-suite conformance/suites/python/test_ozmapack_layouts.py
+```
+
+Include a passing control and failing calls that report the same
+unexpected keyword. Give each caller a separate test where possible.
+An edit that clears some failures and keeps every previous pass can
+expose another caller. Ocelot rebuilds the expanded patch on the
+original files. It withholds all files unless the whole suite passes
+twice with identical revisions. Read the call order and the unchanged
+callers before accepting any patch.
+
+A separate export may require a policy. Save the session, then use
+`--load-session`, `--clarify` and `--detail` with the same source, tests
+and import root. For the SDK snapshot example, declare the
+incompatible flag and both error messages in the detail.
+
+```text
+Policy `{"exclude":["reflink","file limit does not support reflink"],"require":"file limit requires aligned snapshot"}`
+```
+
+See
+[the measured trials](ocelot-behavioural-repair.md#recovering-routes-from-failures)
+and the scope of the underlying operation below.
 
 ### Extend a checked keyword to other callers
 

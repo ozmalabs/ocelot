@@ -426,3 +426,32 @@ further SDK changes reached `f2a1d561` and eleven Ozagia changes reached
 [old editor](../evaluation/reports/ocelot_behaviour_20261228/subjects-next-old.json)
 and the [frozen editor](../evaluation/reports/ocelot_behaviour_20261228/subjects-next-revised.json)
 asked for clarification on all 24.
+
+## Recovering routes from failures
+
+The [recovery run](../evaluation/reports/ocelot_behaviour_20261228/recovered-routes.json)
+repeats both known tasks with the subject, source and observations from
+the trusted checks. [Run the first case](ocelot-coding-ability.md#follow-rejected-calls)
+or use the [two-case runner](../evaluation/repository_coding/behaviour/recovery.py).
+No route string or target module enters the repair request.
+
+| Known SDK task | Additional input after subject and tests | Passing on parent | First trial | Next trial | Confirmation |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Append and relayout | None | 24/27 | 26/27 | 27/27 | 27/27 |
+| Snapshot | Flag and two messages, 119 bytes | 28/30 | 30/30 | — | 30/30 |
+
+* Python rejected an argument before entry to two functions. A third
+  appeared only after the first two accepted it. Ocelot associated each
+  rejection with the named test and declaration, reconstructed the
+  shared helper and checked the expanded set of callers from the parent.
+* For snapshots it found the copy method, writer and file. It asked for
+  a decision about the unsupported mode. A new process reopened the
+  unanswered request and repeated the parent run with the same tests.
+* Both patches matched the earlier guided outputs byte for byte. Each
+  verified again after restart. Every check in the table guided search.
+  Four separate probes covered validation order, inspection, cleanup and
+  retry. All four failed on the parents and passed on the generated and
+  published changes. They were designed after inspecting these tasks.
+  The graph binds the final public entries to the observed rejections.
+  This cannot detect an untested caller or prove dynamic dispatch resolves
+  to the same class.

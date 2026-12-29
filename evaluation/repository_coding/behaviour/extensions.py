@@ -158,16 +158,12 @@ def faults(key, changes):
 
 
 def restart(repo, folder, key, ticket, receipt):
-    from substrate.world_adapter import WorldAdapter
-    from substrate_rs import NodeID
-
-    parent, revision, corpus, _, suites = ROUTES[key]
-    paths = [f"conformance/suites/python/test_ozmapack_{name}.py" for name in suites]
+    parent, _, corpus, _, _ = ROUTES[key]
 
     def run(*args):
         return sdk.cli(repo, "--revision", parent, *args, expected_revision=parent)
 
-    first, second, final, stored = [folder / name for name in ("issue", "plan", "result", "answer.json")]
+    first, second = folder / "issue", folder / "plan"
     brief = run("--ticket", ticket, "--save-session", str(first))
     require(brief["status"] == "needs_clarification" and brief["corpus_sha256"] == corpus
             and not brief["patch"], "a subject unexpectedly sufficed")
@@ -175,10 +171,20 @@ def restart(repo, folder, key, ticket, receipt):
                  "--instruction", GUIDANCE[key], "--save-session", str(second))
     require(answer["status"] == "proposed" and answer["corpus_sha256"] == corpus
             and sha(answer["patch"].encode()) == receipt["patch_sha256"], "different CLI plan")
+    return verify(repo, folder, key, answer, second)
+
+
+def verify(repo, folder, key, answer, checkpoint):
+    from substrate.world_adapter import WorldAdapter
+    from substrate_rs import NodeID
+
+    parent, revision, _, _, suites = ROUTES[key]
+    paths = [f"conformance/suites/python/test_ozmapack_{name}.py" for name in suites]
+    final, stored = folder / "result", folder / "answer.json"
     write(stored, answer)
     request = answer["request_id"]
     selection = [arg for path in paths for arg in ("--verify-suite", path)]
-    report = sdk.cli(repo, "--load-session", str(second), "--record-checks", str(request),
+    report = sdk.cli(repo, "--load-session", str(checkpoint), "--record-checks", str(request),
                      "--python-root", "python", "--tests-at", revision, *selection,
                      "--proposal-json", str(stored), "--save-session", str(final), expected_revision=parent)
     require(report["status"] == "improved" and report["test_commit"] == revision
