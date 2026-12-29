@@ -95,7 +95,7 @@ positions left for grading differ from the earlier two-example run.
 ## Repeat
 
 Follow the [environment setup](ocelot-native-learning.md#environment-for-the-history-exercises).
-Use Ocelot at the study revision for matching question digests.
+Use Ocelot at `b30541b6` for matching question digests.
 Use a directory with the five repositories as the parent.
 
 ```bash
