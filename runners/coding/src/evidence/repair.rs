@@ -130,9 +130,13 @@ impl Evidence {
                 Some(Binding::MeasuredRows(proof)) if proof.supported_by(parent)));
             let rejected = matches!(changes,[change] if matches!(change.binding.as_deref(),
                 Some(Binding::Api(proof)) if proof.rejected_call(parent)));
+            let missing = matches!(changes,[change] if matches!(change.binding.as_deref(),
+                Some(Binding::Api(proof)) if proof.missing_method(parent)));
             for ((path, line), (fail, pass, frames)) in coverage {
                 let (kind, relation) = if rejected {
                     ("CodeCallSite", "rejects_keyword")
+                } else if missing {
+                    ("CodeMissingMethod", "reports_missing_method")
                 } else if fail + frames > 0 {
                     ("CodeRepairSite", "reaches")
                 } else if diagnosis {
@@ -161,7 +165,7 @@ impl Evidence {
                     _ => return Err("coverage does not match the reordered observation".into()),
                 };
                 self.link(source, relation, site)?;
-                if rejected {
+                if rejected || missing {
                     for check in self.related(baseline, "reproduces") {
                         self.link(site, "reported_by", check)?;
                     }
@@ -204,11 +208,18 @@ impl Evidence {
                     self.link(alternative, "conflicts_with", fact)?;
                 }
                 Some(Binding::Api(proof)) => {
-                    let contract = self.node(
-                        "CodeApiChange",
-                        &[("owner", &proof.owner), ("member", &proof.name)],
-                    );
-                    self.link(alternative, "extends_api", contract)?;
+                    let mut attrs = vec![
+                        ("owner", proof.owner.as_str()),
+                        ("member", proof.name.as_str()),
+                    ];
+                    let (kind, link) = if let Some((old, receiver)) = proof.rename() {
+                        attrs.extend([("old", old), ("receiver", receiver)]);
+                        ("CodeMethodRename", "renames_method")
+                    } else {
+                        ("CodeApiChange", "extends_api")
+                    };
+                    let contract = self.node(kind, &attrs);
+                    self.link(alternative, link, contract)?;
                     for &(role, line) in &proof.uses {
                         let anchor = self.node(
                             "CodeApiSite",

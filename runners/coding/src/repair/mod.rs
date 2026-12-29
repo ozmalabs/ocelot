@@ -294,9 +294,7 @@ impl Context<'_> {
     fn update(&self, source: Source<'_>, change: &Change) -> Result<String> {
         let path = &change.path;
         let edits = match change.binding.as_deref() {
-            Some(Binding::Api(proof)) => {
-                return api::materialize(&source, change, proof, self.ticket)
-            }
+            Some(Binding::Api(proof)) => return api::materialize(&source, change, proof, self),
             Some(Binding::Combined(parts)) => edits::combined(&source, change, parts)?,
             Some(Binding::Invariant { .. }) => invariants::edits(change),
             Some(Binding::Access(proof)) => access::edits(&source, change, proof)?,

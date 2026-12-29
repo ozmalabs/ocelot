@@ -10,6 +10,7 @@ use tree_sitter::Node;
 
 mod exceptions;
 mod keyword;
+mod rename;
 pub(super) use keyword::rejected_keyword;
 mod result;
 mod writer;
@@ -20,6 +21,7 @@ enum Effect {
     Field,
     Keyword,
     Writer(&'static str),
+    Rename { old: String, observed: String },
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -205,12 +207,14 @@ impl Build<'_> {
 impl Proof {
     fn targets<'n>(&self, s: &'n Source<'_>) -> Vec<Node<'n>> {
         match self.effect {
-            Effect::Field | Effect::Writer(_) => nodes(s.root(), "class_definition")
-                .filter(|&c| {
-                    c.child_by_field_name("name")
-                        .is_some_and(|id| s.get(id).eq_ignore_ascii_case(&self.owner))
-                })
-                .collect(),
+            Effect::Field | Effect::Writer(_) | Effect::Rename { .. } => {
+                nodes(s.root(), "class_definition")
+                    .filter(|&c| {
+                        c.child_by_field_name("name")
+                            .is_some_and(|id| s.get(id).eq_ignore_ascii_case(&self.owner))
+                    })
+                    .collect()
+            }
             Effect::Handle(_) | Effect::Keyword => {
                 let (owner, member) = self
                     .owner
@@ -245,6 +249,7 @@ impl Proof {
             Effect::Handle(capture) => exceptions::policy(&mut plan, target, capture)?,
             Effect::Keyword => keyword::extend(&mut plan, target)?,
             Effect::Writer(_) => writer::forward(&mut plan, target)?,
+            Effect::Rename { .. } => rename::forward(&mut plan, target)?,
         };
         Ok((plan, site))
     }
@@ -270,6 +275,12 @@ pub(super) fn diagnosed(
     }
     if let Some(proof) = writer::diagnosed(ctx.ticket, reading) {
         return resolve(ctx, paths, proof).map(Some);
+    }
+    if let Some(proof) = rename::diagnosed(ctx.ticket, reading) {
+        return resolve(ctx, paths, proof).map(Some);
+    }
+    if rename::request(ctx.ticket).is_some() {
+        return Err("a method rename needs the same missing attribute on a matching receiver in all failing checks".into());
     }
     Ok(missing_field(ctx, paths, reading))
 }
@@ -342,6 +353,7 @@ fn resolve(ctx: &Context<'_>, paths: &[&str], goal: Proof) -> Result<Change> {
                 Effect::Handle(_) => "exception_policy",
                 Effect::Keyword => "accept_keyword",
                 Effect::Writer(_) => "forward_writer_options",
+                Effect::Rename { .. } => "rename_method",
             },
             priority: 0,
             path: path.into(),
@@ -359,9 +371,10 @@ pub(super) fn materialize(
     s: &Source<'_>,
     change: &Change,
     proof: &Proof,
-    ticket: &str,
+    ctx: &Context<'_>,
 ) -> Result<String> {
-    if matches!(proof.effect, Effect::Writer(_)) && !writer::requested(ticket, &proof.owner) {
+    rename::external(ctx, &change.path, proof, s)?;
+    if matches!(proof.effect, Effect::Writer(_)) && !writer::requested(ctx.ticket, &proof.owner) {
         return Err("the constructor request changed before materialization".into());
     }
     if s.text.contains('\r') && s.text.replace("\r\n", "").contains(['\r', '\n']) {
@@ -383,6 +396,10 @@ pub(super) fn materialize(
     let expected = match proof.effect {
         Effect::Field => 3,
         Effect::Writer(_) => 4,
+        Effect::Rename { .. } => {
+            rename::verify(s, &after, proof)?;
+            return Ok(text);
+        }
         Effect::Handle(_) => 2,
         Effect::Keyword => {
             if proof.uses.iter().any(|(role, _)| *role == "pass keyword") {

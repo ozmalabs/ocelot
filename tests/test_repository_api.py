@@ -285,3 +285,95 @@ def test_writer_needs_a_consistent_diagnosis_and_a_single_stream(tmp_path, sourc
     answer = with_writer(tmp_path, source, ticket, suite)
     assert not answer["patch"]
     assert not any(n["type"] == "CodeApiChange" for n in answer["native_graph"]["nodes"])
+
+
+LOOKUP = '''import re
+
+
+class Catalog:
+    def search(self, pattern):
+        """Match a word.
+
+        >>> open_catalog().search('x')
+        Use re.search() for substring matching.
+        """
+        return re.search(pattern, "x") is not None
+
+    def accepts(self):
+        return self.search("x")
+
+
+open_catalog = Catalog
+
+
+class Directory(Catalog):
+    def search(self, pattern):
+        """See :meth:`.Catalog.search`."""
+        return super().search(pattern) and pattern != "y"
+
+
+class Local(Directory):
+    pass
+'''
+NEW_LOOKUP = (LOOKUP.replace("def search(", "def contains(")
+              .replace("open_catalog().search(", "open_catalog().contains(")
+              .replace(".Catalog.search`", ".Catalog.contains`")
+              .replace("self.search(", "self.contains(").replace("super().search(", "super().contains("))
+RENAME = "Rename Catalog.search to Catalog.contains"
+LOOKUP_TESTS = """import unittest
+from subject import Catalog, Local
+
+class Queries(unittest.TestCase):
+    def test_existing(self):
+        self.assertTrue(Catalog().accepts())
+
+    def test_lookup(self):
+        self.assertTrue(Local().contains('x'))
+        self.assertFalse(Local().contains('y'))
+"""
+
+
+def lookup_edit(tmp_path, source=LOOKUP, other="", request=RENAME, tests=LOOKUP_TESTS):
+    suite = tmp_path / "test_catalog.py"
+    suite.write_text(tests)
+    files = {"subject.py": source}
+    if other:
+        files["other.py"] = other
+    with suite_checks(files, [suite]) as checks:
+        return coding.repair(request, files, checks=checks, budget=4)
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_method_rename_follows_overrides_and_bound_calls(tmp_path, newline, capsys):
+    other = "class Reader:\n    def search(self):\n        return 1\n    def run(self):\n        return self.search()\n"
+    result = lookup_edit(tmp_path, LOOKUP.replace("\n", newline), other=other)
+    assert result["status"] == "proposed" and result["public_checks"] == "improved_twice", result.get("reason")
+    revision, = result["revisions"]
+    assert revision["path"] == "subject.py" and revision["updated"] == NEW_LOOKUP.replace("\n", newline)
+    explain(result["native_graph"])
+    assert "Rename Catalog.search to contains" in capsys.readouterr().err
+    assert any(n["type"] == "CodeMissingMethod" for n in result["native_graph"]["nodes"])
+
+
+@pytest.mark.parametrize("source,other,ticket", [
+    (LOOKUP.replace("    pass", "    contains = None"), "", RENAME),
+    (LOOKUP.replace("class Catalog:", "class Catalog:\n    contains = 1"), "", RENAME),
+    (LOOKUP.replace("class Local(Directory)", "class Local(Directory, object)"), "", RENAME),
+    (LOOKUP.replace("    pass", "    def __getattr__(self, item):\n        raise AttributeError(item)"), "", RENAME),
+    (LOOKUP + "\ndef task(q):\n    return q.search('x')\n", "", RENAME),
+    (LOOKUP + "\ndef run(q):\n    return getattr(q, 'search')\n", "", RENAME),
+    (LOOKUP + "\nclass Extra(open_catalog):\n    pass\n", "", RENAME),
+    (LOOKUP + "\nsuper = lambda: object()\n", "", RENAME),
+    (LOOKUP + "\nclass Elsewhere(Catalog):\n    def contains(self):\n        pass\n", "", RENAME),
+    (LOOKUP.replace("open_catalog = Catalog", "open_catalog = Catalog\nopen_catalog = object"), "", RENAME),
+    (LOOKUP, "from subject import Catalog\nclass Extra(Catalog):\n    pass\n", RENAME),
+    (LOOKUP, "from subject import Local\nclass Extra(Local):\n    pass\n", RENAME),
+    (LOOKUP, "def run(q):\n    return q.search('hi')\n", RENAME),
+    (LOOKUP, "", "Rename Catalog.search to Catalog.lookup"),
+    (LOOKUP, "", "Rename Catalog.search to Other.contains"),
+    (LOOKUP, "", "Rename Unknown.search to Unknown.contains"),
+    (LOOKUP, "", "Do not rename Catalog.search to Catalog.contains"),
+])
+def test_decline_uncertain_method_renames(tmp_path, source, other, ticket):
+    answer = lookup_edit(tmp_path, source, other, ticket)
+    assert not answer["patch"], answer.get("reason")

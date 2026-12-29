@@ -367,9 +367,13 @@ def _explain_repair(nodes, edges, goal):
             facts = nodes[proof]["attrs"]
             print(f"    {facts['example']} line {facts['line']} calls {facts['owner']}.{facts['method']} "
                   f"with {facts['input']}. Use {facts['reader']} and recheck {facts['watch']}.", file=sys.stderr)
-        for proof in edges[owner, "extends_api"]:
+        for proof in edges[owner, "extends_api"] + edges[owner, "renames_method"]:
             facts = nodes[proof]["attrs"]
-            print(f"    Add {facts['member']} to {facts['owner']}.", file=sys.stderr)
+            if "old" in facts:
+                print(f"    Rename {facts['owner']}.{facts['old']} to {facts['member']}. "
+                      f"{facts['receiver']} reported the missing method.", file=sys.stderr)
+            else:
+                print(f"    Add {facts['member']} to {facts['owner']}.", file=sys.stderr)
             for site in edges[proof, "needs_site"]:
                 anchor = nodes[site]["attrs"]
                 print(f"      Line {anchor['line']}  {anchor['role']}", file=sys.stderr)
