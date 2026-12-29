@@ -1435,3 +1435,43 @@ def test_a_local_question_requires_an_isolated_same_kind_exchange(world, before,
     learn.observe(world, lesson, before, after, site="one")
     handle = learn.request(world, lesson, [alternative], document={"sites": ["two"]})
     assert not world.s.node(handle)["attrs"]["question"]
+
+
+def test_reserved_values_apply_to_both_sides_of_a_transfer_and_survive_a_restart(world, tmp_path):
+    lesson, _ = one_dispatch(world, ("cargo", "copper"), ("cargo", "silver"))
+    cases = [row("floor", 2, "copper"), row("bay", 1, "copper"), row("item", "blue", "copper")]
+    doc = {"sites": ["front", "end", "side"]}
+    limits = [(), ("copper",), ("silver",)]
+    request = learn.request(world, lesson, cases, document=doc, reserved=limits)
+    initial = world.s.node(request)["attrs"]
+    assert initial["question"]["covers"] == [0] and not initial["predictions"]
+    assert [ex["index"] for ex in initial["exceptions"]] == [1, 2]
+    assert initial["archived"] and not initial["environments"] and not initial["reservations"]
+    world.save(tmp_path / "lesson")
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as agent:
+        def confirm(names):
+            query = learn.request(agent, lesson, cases, document=doc, reserved=names, answer_to=request, choice="use")
+            return agent.s.node(query)["attrs"]
+
+        assert confirm([("silver",), *limits[1:]])["status"] == "stale_question"
+        assert confirm(limits)["predictions"] == [dict(index=0, output=row("floor", 2, "silver"))]
+        fresh = learn.request(agent, lesson, cases, reserved=limits)
+        supported = agent.s.node(fresh)["attrs"]
+        assert [a["status"] for a in supported["answers"]] == [
+            "prediction", "uncertain_exception", "uncertain_exception"]
+        assert ask(agent, lesson, *cases)["answers"] == [
+            prediction("floor", 2, "silver"), prediction("bay", 1, "silver"), prediction("item", "blue", "silver")]
+
+
+def test_a_reserved_source_cannot_teach_a_free_exchange(world):
+    lesson = learn.practice(world)
+    first = learn.observe(world, lesson, row("entry", "red"), row("entry", "grey"), site="A", reserved=["red"])
+    options = dict(document={"sites": ["B"]})
+    query = learn.request(world, lesson, [row("red", "box", 2)], **options)
+    result = world.s.node(query)["attrs"]
+    assert not result["question"] and result["exceptions"] == [dict(index=0, reasons="reserved")]
+    world.s.set_attr(first, "reserved", frozenset())
+    query = learn.request(world, lesson, [row("red", "box", 2)], **options)
+    assert world.s.node(query)["attrs"]["question"]["use"] == row("grey", "box", 2)
+    with pytest.raises(ValueError):
+        learn.request(world, lesson, [row(1)], reserved=[])

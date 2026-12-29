@@ -880,6 +880,9 @@ def main(argv=None):
                     print(f"Review {point} with lessons {claims}. Refine one lesson or select fewer.",
                           file=sys.stderr)
                     continue
+                if question.get("exception") == "reserved":
+                    print(f"At {point} a name is locally bound. Check the intended meaning.", file=sys.stderr)
+                    continue
                 if "exception" in question:
                     print(f"Line {point} partly matches an exception. "
                           "Show an edit or mark it with --keep-line.", file=sys.stderr)

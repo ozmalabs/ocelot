@@ -27,7 +27,7 @@ def proof():
     # An edge may be removed or an observation amended while the lesson
     # stays live. A count cannot identify the evidence for a prediction.
     return MapSet(Union(OBSERVED, KEPT), "ex",
-                  Vec(V("ex"), A("ex", "alongside"), ToJsonString(Vec(
+                  Vec(V("ex"), A("ex", "alongside"), A("ex", "reserved"), ToJsonString(Vec(
                       A("ex", "before"), A("ex", "after"), A("ex", "fixed_positions"),
                       A("ex", "site"), A("ex", "context"), A("ex", "source"),
                       A("ex", "groups"), A("ex", "result_groups")))))
@@ -164,9 +164,47 @@ def exclusions():
 
 def addressed(index):
     selected = get(A("request", "document"), "targets")
+    return Or(Eq(selected, L(None)), In(index, selected))
+
+
+def within_answer(proposal):
+    # Unresolved exceptions are still worth reporting, even when a
+    # confirmation cannot authorise a prediction at that location.
     offered = A("request", "answer_scope")
-    return And(Or(Eq(selected, L(None)), In(index, selected)),
-               Or(Eq(offered, L(None)), In(index, offered)))
+    included = Or(Eq(offered, L(None)), In(V("case_index"), offered),
+                  Eq(get(V("result"), "status"), L("uncertain_exception")))
+    return Let("result", proposal, IfThenElse(included, V("result"), record(status=L("outside_pattern"))))
+
+
+def reserved_at(index):
+    group = at(A("request", "environments"), index)
+    return IfThenElse(Eq(group, L(None)), SetT(), at(A("request", "reservations"), group))
+
+
+def respect_reservations(proposal):
+    # A value can denote something else where it has a local meaning.
+    # Never assume that a free substitution can remove or capture it.
+    status = get(V("proposal"), "status")
+    reserved = V("reserved")
+    output = get(V("proposal"), "output")
+
+    def used(fields):
+        return MapSet(FilterList(fields, "field", In(at(V("field"), 1), V("names"))),
+                      "field", at(V("field"), 1))
+
+    def conflict(names, before, after):
+        return Let("names", names, And(Gt(Count(V("names")), L(0)), Eq(Count(before), Count(after)),
+                                       Not(Eq(used(before), used(after)))))
+
+    unconfirmed = In(status, SetT(L("uncertain_constant"), L("same_field"), L("displaced_field")))
+    question = And(Eq(A("request", "status"), L("need_distinct_examples")), unconfirmed,
+                   Or(conflict(reserved, learned("before"), learned("after")),
+                      Exists(OBSERVED, "ex", conflict(A("ex", "reserved"), A("ex", "before"), A("ex", "after")))))
+    prediction = And(Eq(status, L("prediction")), conflict(reserved, V("case"), output))
+    return bind(
+        ("proposal", proposal), ("reserved", reserved_at(V("case_index"))),
+        IfThenElse(Or(question, prediction), record(status=L("uncertain_exception"), reasons=L("reserved")),
+                   V("proposal")))
 
 
 def respect_exclusions(proposal):
@@ -1520,7 +1558,7 @@ def review_rule():
 
 def question_identity(name):
     return Vec(A(name, "owner"), A(name, "lesson"), A(name, "question"), A(name, "document"),
-               N(name, "used_binding_pattern"))
+               N(name, "used_binding_pattern"), A(name, "question_reserved"))
 
 
 def accepts_answer():
@@ -1548,6 +1586,7 @@ def accepts_answer():
         Eq(at(A("request", "cases"), i), get(q, "before")),
         Eq(at(A("request", "contexts"), i), get(q, "context")),
         Eq(at(A("request", "groups"), i), get(q, "groups")),
+        Eq(reserved_at(i), A("previous", "question_reserved")),
         IfThenElse(Eq(get(q, "moved"), L(True)),
                    And(Eq(get(q, "trial"), L(True)),
                        Let("exchange", replaced_field(),
@@ -1592,7 +1631,7 @@ def answer_rules():
                           Let("pattern", Pick(N("previous", "used_binding_pattern")),
                               IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)))
             observation.update(
-                alongside=T(related),
+                alongside=T(related), reserved=T(reserved_at(item("index"))),
                 fixed_positions=T(IfThenElse(Eq(choice, L("fixed")), item("positions"), Vec())),
                 after=T(choose((Eq(choice, L("use")), item("use")),
                                (Eq(choice, L("carry")), item("carry")), default=item("fixed"))),
@@ -1654,9 +1693,9 @@ def rules():
     supported = Eq(A("request", "status"), L("supported"))
     possible = And(Eq(A("request", "status"), L("need_distinct_examples")), single_example())
     proposal = IfThenElse(supported, focused(prediction), second_observation())
+    guarded = within_answer(respect_exclusions(respect_reservations(proposal)))
     cases = IndexedMap(A("request", "cases"), "case", "case_index",
-                       IfThenElse(addressed(V("case_index")), respect_exclusions(proposal),
-                                  record(status=L("outside_pattern"))))
+                       IfThenElse(addressed(V("case_index")), guarded, record(status=L("outside_pattern"))))
     yield {
         "name": "binding_predict",
         "match": [PRACTICE, MEMORY, ["practice", "binding_request", "request"]],
@@ -1682,6 +1721,9 @@ def rules():
             ["set_attr", "request", "exceptions", T(messages("uncertain_exception", "reasons"))],
             ["set_attr", "request", "uncertain", T(context_prompts())],
             ["set_attr", "request", "question", T(edit_question())],
+            ["set_attr", "request", "question_reserved",
+             T(IfThenElse(Eq(A("request", "question"), L(None)), L(None),
+                          reserved_at(get(A("request", "question"), "index"))))],
             ["set_attr", "request", "question_proof",
              T(IfThenElse(Eq(A("request", "question"), L(None)), L(None), question_identity("request")))],
             ["set_attr", "request", "demonstration",
@@ -1710,7 +1752,8 @@ def rules():
                      Not(Exists(InN("request", "considers_binding"), "review", Eq(A("review", "outcome"), L(None)))),
                      Not(Eq(A("request", "archived"), L(True)))),
         "effects": [
-            ["set_attr", "request", field, T(Vec())] for field in ("cases", "contexts", "groups", "answers")
+            ["set_attr", "request", field, T(Vec())] for field in
+            ("cases", "contexts", "groups", "answers", "reservations", "environments")
         ] + [["set_attr", "request", "archived", True]],
     }
 
@@ -1731,7 +1774,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.27.0", "depends_on": [],
+        "id": SEED, "version": "1.28.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

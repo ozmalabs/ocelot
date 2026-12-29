@@ -28,6 +28,7 @@ class Line:
     column: int
     indent: str = ""
     groups: tuple[tuple[int, int, str], ...] = ()
+    reserved: frozenset[str] = frozenset()
 
     def body(self, fields):
         return "".join(text.replace("\n", "\n" + self.indent) if kind.endswith("/relative_gap") else text
@@ -49,6 +50,37 @@ def _tree(source, language, stage):
     return raw, tree.root_node
 
 
+def _local_symbols(source, language):
+    """Read compiler binding facts for named Python functions and classes."""
+    if language != "python":
+        return {}
+    import symtable
+
+    try:
+        tables = list(symtable.symtable(source, "<working>", "exec").get_children())
+    except (SyntaxError, ValueError, RecursionError) as error:
+        raise ValueError("cannot read Python symbol tables") from error
+    symbols = {}
+    while tables:
+        table = tables.pop()
+        tables.extend(table.get_children())
+        if table.get_type() in ("function", "class"):
+            key = table.get_lineno(), table.get_name()
+            symbols[key] = frozenset(s.get_name() for s in table.get_symbols() if s.is_local())
+    return symbols
+
+
+def _enclosing_symbols(node, symbols):
+    names = frozenset()
+    while node and symbols:
+        if node.type in ("function_definition", "class_definition"):
+            name = node.child_by_field_name("name")
+            if name:
+                names |= symbols.get((node.start_point.row + 1, name.text.decode()), frozenset())
+        node = node.parent
+    return names
+
+
 def _spans(root):
     todo = [root]
     while todo:
@@ -62,6 +94,7 @@ def _spans(root):
 def lines(source, language, stage="source"):
     """Expose leaves, byte gaps, ancestry and both adjacent rows to the graph."""
     raw, root = _tree(source, language, stage)
+    symbols = _local_symbols(source, language)
     spans = iter(_spans(root))
     finish = (len(raw), len(raw), "")
     start, end, kind = next(spans, finish)
@@ -74,8 +107,10 @@ def lines(source, language, stage="source"):
         pos = offset + size
         context = ["above " + bodies[i - 1] if i else "start of file",
                    "below " + bodies[i + 1] if i + 1 < len(physical) else "end of file"]
+        reserved = frozenset()
         if pos < limit:
             node = root.named_descendant_for_byte_range(pos, limit)
+            reserved = _enclosing_symbols(node, symbols)
             while node:
                 if node.is_named:
                     context.append(node.type)
@@ -89,7 +124,7 @@ def lines(source, language, stage="source"):
             cells.append((f"{language}/{token}", raw[pos:stop].decode("utf-8")))
             pos = stop
         result.append(Line(line[:size].decode(), cells, raw[limit:offset + len(line)].decode(),
-                           tuple(context), i + 1, size + 1))
+                           tuple(context), i + 1, size + 1, reserved=reserved))
         offset += len(line)
     return result
 
@@ -164,6 +199,7 @@ def units(source, language, unit, stage="source"):
     if len(chain) > 32 or any(grammar.id_for_node_kind(k, True) is None for k in (kind, *chain)):
         raise ValueError(f"unknown or excessively deep {language} syntax unit")
     raw, root = _tree(source, language, stage)
+    symbols = _local_symbols(source, language)
     rows, last = [], 0
     for node in _selected(root, kind):
         indent, groups = "", ()
@@ -185,7 +221,7 @@ def units(source, language, unit, stage="source"):
             ancestor = ancestor.parent
         line, col = node.start_point
         rows.append(Line(raw[last:node.start_byte].decode(), cells, "", tuple(contexts), line + 1, col + 1,
-                         indent, groups))
+                         indent, groups, _enclosing_symbols(node, symbols)))
         last = node.end_byte
     if rows:
         rows[-1] = replace(rows[-1], ending=raw[last:].decode())
@@ -360,6 +396,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
     shown = [binding_transfer.observe(world, lesson, original[i].fields, current[i].fields,
                                       groups=original[i].groups, result_groups=current[i].groups,
+                                      reserved=original[i].reserved,
                                       site=site(i), source=paths[i], context=original[i].context) for i in examples]
     for i in inputs:
         if address(i) in keep:
@@ -392,6 +429,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                         examples=[site(i) for i in examples], sites=[site(i) for i in inputs])
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
                                        groups=(current[i].groups for i in inputs),
+                                       reserved=(current[i].reserved for i in inputs),
                                        contexts=(current[i].context for i in inputs), document=document,
                                        introduced=shown if unit else (), answer_to=answer_to, choice=choice)
     reply = world.s.node(request)["attrs"]

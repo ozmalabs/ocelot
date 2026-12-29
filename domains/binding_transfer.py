@@ -48,14 +48,16 @@ def _groups(groups, fields):
     return tuple(spans)
 
 
-def observe(world, lesson, before, after, *, site="", context=(), source="", groups=(), result_groups=()):
+def observe(world, lesson, before, after, *, site="", context=(), source="", groups=(), result_groups=(),
+            reserved=()):
     """Supply one pair. A named source can provide several distinct sites."""
     if not isinstance(site, str) or not isinstance(source, str):
         raise ValueError("expected a site and source name")
     before, after = _fields(before), _fields(after)
     return _add(world, lesson, "binding_example", "BindingExample",
                 before=before, after=after, site=site, source=source, context=_context(context),
-                groups=_groups(groups, before), result_groups=_groups(result_groups, after))
+                groups=_groups(groups, before), result_groups=_groups(result_groups, after),
+                reserved=frozenset(_context(reserved)))
 
 
 def withdraw(world, lesson, example):
@@ -76,7 +78,7 @@ def unkeep(world, lesson, observation):
 
 
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
-            answer_to=None, choice=None, steps=1024):
+            reserved=None, answer_to=None, choice=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -85,6 +87,12 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
     spans = [()] * len(rows) if groups is None else [
         _groups(parts, row) for parts, row in zip(groups, rows, strict=True)]
 
+    # Repeated lexical environments share one set in the input.
+    catalog = {}
+    indexes = []
+    if reserved is not None:
+        for names, _ in zip(reserved, rows, strict=True):
+            indexes.append(catalog.setdefault(frozenset(_context(names)), len(catalog)))
     introductions = list(introduced)
     if answer_to is not None or choice is not None:
         if (answer_to is None or choice not in ("carry", "fixed", "use", "keep") or introductions
@@ -94,7 +102,8 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
     def submit(owner):
         status = "pending" if answer_to is None else "answering"
         node = _add(world, owner, "binding_request", "BindingRequest", status=status, choice=choice,
-                    cases=rows, contexts=roles, groups=spans, document=document, lesson=owner, introduced=introductions)
+                    cases=rows, contexts=roles, groups=spans, document=document, lesson=owner, introduced=introductions,
+                    reservations=list(catalog), environments=indexes)
         if answer_to is not None:
             world.s.add_edge(node, "answers_binding", answer_to)
         return node

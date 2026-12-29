@@ -1053,3 +1053,69 @@ def test_one_working_change_and_one_choice_can_teach_across_two_restarts(tmp_pat
     assert "+g(10, 9)" in preview["patch"]
     assert (root / "later.py").read_text() == "f(9, 10)\n"
     assert apply_files(root, approved, current) == {**current, "next.py": "f(3, 4)\ng(6, 5)\ng(8, 7)\n"}
+
+
+def test_rename_across_layouts_respects_both_local_bindings_and_behaviour(world, tmp_path):
+    source = (
+        'class Figure:\n'
+        '    pass\n'
+        '\n'
+        'items: list[Figure] = []\n'
+        'thing = Figure()\n'
+        '\n'
+        'def label(Figure):\n'
+        '    return Figure + 1\n'
+        '\n'
+        'word = "Figure"\n'
+    )
+    working = source.replace("class Figure:", "class Subject:")
+    initial = world.preview_working_edits("x.py", working, parent=source)
+    assert not initial["patch"]
+    question, *rest = initial["questions"]
+    assert question["moved"] and question["options"]["use"] == "items: list[Subject] = []"
+    assert question["covers"] == [{"line": 4}, {"line": 5}]
+    assert rest == [{"line": i, "exception": "reserved"} for i in (7, 8)]
+    reply = world.answer_working_edit("x.py", working, initial["request_id"], "use")
+    assert reply["changed"] == [4, 5] and reply["questions"] == rest
+    actual = apply(tmp_path, reply, working)
+    assert actual == source.replace("Figure", "Subject", 3)
+    world.save(tmp_path / "trained")
+    with closing(WorldAdapter.load(tmp_path / "trained")) as restored:
+        later = restored.preview_working_edits("y.py", source, lesson_id=reply["lesson_ids"][0])
+        assert later["changed"] == [1, 4, 5] and later["questions"] == rest
+        assert apply(tmp_path, later, source) == actual
+
+        capture = "def capture(Subject):\n    return Figure()\n"
+        blocked = restored.preview_working_edits("z.py", capture, lesson_id=reply["lesson_ids"][0])
+        assert not blocked["patch"] and blocked["questions"] == [{"line": 2, "exception": "reserved"}]
+
+    # Exercise the generated code. A blind rename would break the keyword call.
+    checks = ('assert type(thing) is Subject\n'
+              'assert label(Figure=41) == 42 and word == "Figure"\n')
+    subprocess.run([sys.executable, "-I", "-c", actual + checks], timeout=10, check=True)
+
+
+def test_enclosing_python_symbols_include_local_assignments_and_closures():
+    source = ("def parent():\n    value = 3\n    def child():\n        return value\n    return child\n"
+              "def other(value):\n    return value\n")
+    rows = code_practice.lines(source, "python")
+    assert rows[3].reserved == {"value", "child"} and rows[6].reserved == {"value"}
+    assert not code_practice.lines("let a = 3;\n", "javascript")[0].reserved
+
+
+def test_many_local_names_do_not_invalidate_a_saved_question_or_justify_losing_a_local_call(world, tmp_path):
+    source = ("def outer(alpha, beta, gamma, delta, epsilon, zeta, eta, theta, iota, kappa):\n"
+              "    before(alpha, beta)\n    before(gamma, delta)\n    before(iota, kappa)\n")
+    working = source.replace("before(alpha, beta)", "after(beta, alpha)")
+    unit = "call/argument_list"
+    query = world.preview_working_edits("batch.py", working, parent=source, unit=unit)
+    assert query["questions"][0]["options"]["use"] == "after(delta, gamma)"
+    world.save(tmp_path / "several")
+    with closing(WorldAdapter.load(tmp_path / "several")) as saved:
+        result = saved.answer_working_edit("batch.py", working, query["request_id"], "use")
+        assert result["changed"] == [3, 4] and "+    after(kappa, iota)" in result["patch"]
+    for name in ("before", "after"):
+        original, revised = [text.replace("def outer(", f"def outer({name}, ") for text in (source, working)]
+        held = world.preview_working_edits("other.py", revised, parent=original, unit=unit)
+        assert not held["patch"] and held["questions"]
+        assert all(q.get("exception") == "reserved" for q in held["questions"])
