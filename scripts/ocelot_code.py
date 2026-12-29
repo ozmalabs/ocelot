@@ -10,7 +10,9 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-if __name__ == "__main__" and not __package__:
+if __name__ == "__main__":
+    # Both launch forms must use this checkout's engine. A user-site
+    # installation can otherwise silently resolve to an older checkout.
     root = Path(__file__).resolve().parents[1]
     sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 

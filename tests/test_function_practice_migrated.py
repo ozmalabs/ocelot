@@ -614,3 +614,18 @@ def test_answer_function_relies_on_the_saved_input_and_accepts_an_unlisted_label
     none, _ = reply("--load-session", first, "--answer-function", request, -3, status=2)
     assert none["status"] == "unresolved" and not none["patch"]
     assert module.read_text() == "def rate(x): return 0\n"
+
+
+@pytest.mark.parametrize("entry", [["-m", "scripts.ocelot_code"], ["scripts/ocelot_code.py"]])
+def test_cli_prefers_checkout_engine_when_an_old_installation_is_visible(tmp_path, entry):
+    import os
+    old = tmp_path / "other"
+    old.mkdir()
+    (old / "substrate_rs.py").write_text('raise RuntimeError("loaded the other checkout")\n')
+    cases = tmp_path / "inputs.json"
+    cases.write_text(json.dumps(dict(name="area", parameters=["x"], examples=rows(cost))))
+    result = subprocess.run([sys.executable, *entry, "--root", str(tmp_path), "--json",
+                             "--learn-function", str(cases)], env={**os.environ, "PYTHONPATH": str(old)},
+                            cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["validation"]["failed"] == []
