@@ -170,3 +170,54 @@ ways to write the original comparison. Measure each first
 submission before revealing the location or results on separate
 inputs. Keep the controls. This selects new source blobs for
 this exercise. Earlier work may have encountered the same code.
+
+## Fresh results
+
+The [first shifted-boundary run](../evaluation/reports/ocelot_native_20261229/conditions-shift.json)
+at `eabd87e0` had **18 correct proposals in 35 files**. After
+excluding the earlier blobs, we found 12 files each in Ozagia
+and Ozma and 11 in the SDK. Studio and OzmaOS supplied no
+further files. The 35 blob IDs are disjoint from the original
+47. We have no measure of whether a developer would save time.
+
+| Method | Correct location or patch | Incorrect location or patch | Withheld |
+| --- | ---: | ---: | ---: |
+| First matching name | 12 | 23 | 0 |
+| Require unique names | 0 | 0 | 35 |
+| Unique observed behaviour, location only | 32 | 0 | 3 |
+| Also exclude an existing desired result, location only | 18 | 0 | 17 |
+| Native agent, location and patch | 18 | 0 | 17 |
+| Native agent given the exact location | 35 | 0 | 0 |
+
+Of the 18 proposals, 15 restored the exact file. The other three
+restored the expected behaviour on the test inputs and left the
+surrounding bytes intact. The agent left all 70 controls unchanged.
+The simple observed-result filter, without checking peers for
+the intended result, would have suggested a position on two
+completed files. In 14 damaged files a peer looked like the
+intended answer. In three the evidence matched multiple sites.
+
+This exercise gives Ocelot the meaning of a condition in a small
+language. The test suite knows which inputs and boundary to
+describe. It never asks the agent to discover the error on its own
+or infer a whole program's behaviour from the condition.
+
+## Repeat the comparisons
+
+Use the [history environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+Run the first comparison at `e2830f61`, then the covered replay and
+new sample at `eabd87e0`. Use new output names for any later replay.
+
+```bash
+out="$(mktemp -d)"
+conditions() { python -m evaluation.repository_coding.condition_sites "$@"; }
+conditions "$out/guards" --prepare ..
+conditions "$out/guards" --run initial
+conditions "$out/guards" --grade initial
+# Switch checkouts before replaying the first selection.
+conditions "$out/guards" --run covered
+conditions "$out/guards" --grade covered
+conditions "$out/shifts" --shift ..
+conditions "$out/shifts" --run initial
+conditions "$out/shifts" --grade initial
+```
