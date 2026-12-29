@@ -70,3 +70,23 @@ qualified. Keep the smaller group. Setup accounted for 191 exclusions,
 20 lacked sufficient controls, eight failed reference checks, three
 had no executable change and two had no failure. The selection digest is
 `1011fe8435c5c922e4fdfbefd885a1b2e68d5aa6f43a45f8efe67ebe3419e987`.
+
+## Editors and additional comparison
+
+The third editor is `b57c0e0f`. It was built before opening any of
+these tasks. The [two replays](ocelot-cross-package-repair.md) supplied
+the development examples. Use the evaluation code and observer at
+`237f1213` for all three editors. The submissions for the third editor
+are in progress at the time of this decision.
+
+A separate question emerged on the older Marshmallow examples.
+An earlier passing test can populate a cache and hide its construction
+from a failing test. Try the same fifteen tasks with `90971e11` and its
+updated guest. Run each task in the normal public condition and again
+with the initial failures first on the repeated parent and confirmation.
+Use identical limits, no condition instrumentation, and a complete
+inventory in each process. Count the repeated parent against the limit.
+Record changed outcomes or diagnostics, additional lines reached by
+failing tests, accepted and lost repairs, additional trials and overall
+time. Freeze both answers before examining individual examples or any
+scores in either comparison. Keep the original comparison unchanged.
