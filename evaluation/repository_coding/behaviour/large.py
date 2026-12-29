@@ -38,6 +38,21 @@ GENERAL = {
     "tqdm": "58cfdc637a73d96aa9b0869438727e6eb1e47585",
     "jsonpath": "3ec9eadd13bb43f2a309b580b1acaa0d2260e68a",
 }
+COLLECTIONS = {
+    "cachetools": "e1d6511a04d61a819c61691965b5bbdc7511418c",
+    "bidict": "6e4b00f8457d0edee32d9520fe7ddf2fd3b9d31f",
+    "multidict": "969ff2c6e799e4ee590911abed91b0a780889bbd",
+    "immutables": "1317f9d607b2a540aca37716e902adba56925a99",
+    "munch": "d6a54cac0e0d913e27f7cf59064d0e4c13f82e27",
+    "box": "ee7d668d0c0f3eae58b6d110e85c7d994ce0dd48",
+    "cachelib": "1c4089c370cda818ac75d1d0e674b88e605b5200",
+    "cacheout": "7fd610f5392ead7dd37167f481f6abe8dbb87367",
+    "addict": "75284f9593dfb929cadd900aff9e35e7c7aec54b",
+    "ordered_set": "9dfc91c27c0c56df2536036bec4a5b3f717ef2ba",
+    "more_itertools": "a49d0c5db3087f8788b0c0c9cf11769e1240850d",
+    "anytree": "2e0a1b956172654d75aff93277ce3d883355e0bf",
+}
+PINNED_BATCHES = CROSS.keys() | GENERAL.keys() | COLLECTIONS.keys()
 BATCH = 8
 
 
@@ -101,7 +116,7 @@ def supported(repo, row, case):
         raise ValueError("unexpected test name")
     support = {"typing_extensions.py": installed()}
     if row.get("profile") == "cross-batches":
-        require(row["project"] in CROSS or row["project"] in GENERAL, "unexpected new project")
+        require(row["project"] in PINNED_BATCHES, "unexpected new project")
         return Batched(case.ticket, case.files, case.tests, case.root, support)
     require(row["project"] == "pydash", "unexpected support project")
     # Only the explicitly declared helper may accompany the tests. No
@@ -117,18 +132,19 @@ def supported(repo, row, case):
 def qualify(item):
     root, row = item
     try:
-        profile = "cross-batches" if row["project"] in CROSS or row["project"] in GENERAL else "pydash-batches"
+        profile = "cross-batches" if row["project"] in PINNED_BATCHES else "pydash-batches"
         return cases.qualify(root, dict(row, profile=profile))
     except (ValueError, SyntaxError, OSError, subprocess.SubprocessError, RecursionError):
         return "setup"
 
 
-def prepare(root, jobs, *, cross=False, general=False):
+def prepare(root, jobs, *, cross=False, general=False, collections=False):
     installed()
-    require(not (general and cross), "choose one comparison")
-    tips = GENERAL if general else CROSS if cross else TIPS
+    require(sum((cross, general, collections)) <= 1, "choose one comparison")
+    tips = COLLECTIONS if collections else GENERAL if general else CROSS if cross else TIPS
     rows, inventory = cases.ordered(root, tips)
     counts = Counter()
+    per_project = Counter()
     chosen, screening = [], []
     # Limit speculative work to one wave. Selection consumes results in
     # their original order, independent of worker completion times.
@@ -137,14 +153,22 @@ def prepare(root, jobs, *, cross=False, general=False):
             if all(counts[group] == 10 for group in cases.GROUPS):
                 break
             wave = [r for r in rows[start:start + jobs] if counts[r["group"]] < 10]
-            for row, result in zip(wave, pool.map(qualify, [(root, r) for r in wave]), strict=True):
+            work = [pool.submit(qualify, (root, r))
+                    if not collections or per_project[r["project"], r["group"]] < 3 else None for r in wave]
+            for row, job in zip(wave, work, strict=True):
                 group = row["group"]
                 if counts[group] >= 10:
                     continue
+                if collections and per_project[row["project"], group] >= 3:
+                    screening.append(dict(id=row["id"], group=group, reason="project_limit"))
+                    continue
+                result = job.result()
                 reason = result if isinstance(result, str) else "selected"
                 screening.append(dict(id=row["id"], group=group, reason=reason))
                 if reason == "selected":
                     counts[group] += 1
+                    if collections:
+                        per_project[row["project"], group] += 1
                     chosen.append(result)
             if start % (jobs * 5) == 0:
                 print(len(screening), dict(counts), flush=True)
@@ -160,9 +184,10 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--cross", action="store_true", help="use the three packages from the first transfer trial")
     group.add_argument("--general", action="store_true", help="try a separate set of package histories")
+    group.add_argument("--collections", action="store_true", help="limit each collection package to three per group")
     args = parser.parse_args()
     require(not args.output.exists(), "choose a new file")
-    answer = prepare(args.libraries, args.jobs, cross=args.cross, general=args.general)
+    answer = prepare(args.libraries, args.jobs, cross=args.cross, general=args.general, collections=args.collections)
     print(write(args.output, answer), json.dumps(select.summary(answer), sort_keys=True))
 
 

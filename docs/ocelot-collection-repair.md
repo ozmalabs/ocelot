@@ -1,0 +1,78 @@
+# Can a repair preserve relationships across methods?
+
+29 December 2026
+
+The [previous trial](ocelot-library-transfer.md) found the right file
+for 13 of 15 tasks and produced four proposals. Each failed a further
+test. Two confused mapping keys with stored values. A third replaced a
+query identity with a callback. The fourth fixed one behavior in a
+multi-part request.
+
+## Work order
+
+```mermaid
+flowchart TD
+    A[Freeze independent packages and scoring] --> B[Screen parents and references in isolation]
+    B --> C[Freeze answers from earlier editors]
+    A --> D[Write controls for the four observed failures]
+    D --> E[Check operand replacements against existing writes and uses]
+    D --> F[Trace options used in callbacks to the data that distinguishes them]
+    D --> G[Recover missing reads or writes from the mapping protocol]
+    E --> H[Rebuild edits from the parent and test refusals]
+    F --> H
+    G --> H
+    H --> I[Replay older tasks and count lost repairs]
+    I --> J[Freeze the new editor on the unopened tasks]
+    C --> K[Compare all three editors on every qualifying task]
+    J --> K
+    K --> L[Challenge different passing implementations]
+```
+
+[PropR](https://www.mpg.is/papers/gissurarson2022propr.pdf) studies
+property-based repair in Haskell. Here a useful property is that changing
+the new *value* should leave the selected *key* alone. Try equal and
+different keys and values, null entries and values that cannot serve
+as keys. Test equivalent operations as well as distinct ones.
+[PRISM](https://prl.korea.ac.kr/papers/oopsla25prism.pdf) studies how
+edits affect program behavior, including the cost of rejecting a correct
+change. A [2026 comparison](https://arxiv.org/abs/2603.11262) found that
+overfitting detectors can perform poorly on actual candidate distributions.
+Keep the original candidates, measure what a stricter rule costs on
+the same inputs, and report the result on previously unseen changes.
+These studies motivated the checks. They do not validate this editor.
+
+## Independent selection fixed before screening
+
+Use the [existing eligibility and grading rules](ocelot-library-transfer.md#decisions-before-screening).
+Use the same batch size, guest support and limits. Add one sampling
+constraint because the previous sample contained eleven TinyDB tasks.
+Take at most three accepted tasks per project within each size group.
+Record entries skipped at that limit separately, before setup. Keep
+groups shorter than ten and report the actual denominator. No
+replacement projects. The new sample concentrates on collections,
+iterators and caches. It cannot estimate general repository performance.
+
+| Local name and source | Pinned tip |
+| --- | --- |
+| [cachetools](https://github.com/tkem/cachetools) | `e1d6511a04d61a819c61691965b5bbdc7511418c` |
+| [bidict](https://github.com/jab/bidict) | `6e4b00f8457d0edee32d9520fe7ddf2fd3b9d31f` |
+| [multidict](https://github.com/aio-libs/multidict) | `969ff2c6e799e4ee590911abed91b0a780889bbd` |
+| [immutables](https://github.com/MagicStack/immutables) | `1317f9d607b2a540aca37716e902adba56925a99` |
+| [munch](https://github.com/Infinidat/munch) | `d6a54cac0e0d913e27f7cf59064d0e4c13f82e27` |
+| [box](https://github.com/cdgriffith/Box) | `ee7d668d0c0f3eae58b6d110e85c7d994ce0dd48` |
+| [cachelib](https://github.com/pallets-eco/cachelib) | `1c4089c370cda818ac75d1d0e674b88e605b5200` |
+| [cacheout](https://github.com/dgilland/cacheout) | `7fd610f5392ead7dd37167f481f6abe8dbb87367` |
+| [addict](https://github.com/mewwts/addict) | `75284f9593dfb929cadd900aff9e35e7c7aec54b` |
+| [ordered_set](https://github.com/rspeer/ordered-set) | `9dfc91c27c0c56df2536036bec4a5b3f717ef2ba` |
+| [more_itertools](https://github.com/more-itertools/more-itertools) | `a49d0c5db3087f8788b0c0c9cf11769e1240850d` |
+| [anytree](https://github.com/c0fec0de/anytree) | `2e0a1b956172654d75aff93277ce3d883355e0bf` |
+
+Use `a58ee2b8` as the original editor and `90971e11` as the editor
+before this work. Use one evaluator and identical pytest support for all
+three. The primary condition is the public test subset in the ordinary
+order. Compare tickets and condition observations separately. Do not
+inspect individual examples, traces, proposals, grades or reference
+changes until all three sets of submissions are frozen. The goal is
+still five accepted repairs per ten with no previously passing checks
+lost. Smaller samples give descriptive evidence only. Never promote
+a later replay or an extra test to an initial score.
