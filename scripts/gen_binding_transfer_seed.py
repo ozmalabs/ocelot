@@ -315,6 +315,17 @@ def shared_boundary(side):
     return common_prefix(MapList(V("deltas"), "d", get(V("d"), side)))
 
 
+def containers(context):
+    # An enclosing role may move up or down as a record gains or
+    # loses intermediate layers. Retain membership, not depth.
+    return MapSet(context, "role", V("role"))
+
+
+def shared_containers():
+    return IfThenElse(Eq(A("practice", "unit"), L(None)), SetT(),
+                      AntiUnify(MapList(EXAMPLES, "ex", containers(A("ex", "context")))))
+
+
 def local_relation():
     changes = MapSet(V("deltas"), "d", Vec(get(V("d"), "old"), get(V("d"), "new")))
     same_left = Eq(Count(MapSet(V("deltas"), "d", get(V("d"), "left"))), L(1))
@@ -331,7 +342,7 @@ def local_relation():
         ("right", shared_boundary("right")),
         IfThenElse(Eq(Count(V("changes")), L(1)),
             Let("change", Pick(V("changes")),
-                record(at_start=same_left, at_end=same_right, open_end=open_end,
+                record(at_start=same_left, at_end=same_right, open_end=open_end, scope=shared_containers(),
                        before=concat(concat(V("left"), at(V("change"), 0)), V("right")),
                        after=concat(concat(V("left"), at(V("change"), 1)), V("right")))),
             L(None)))
@@ -374,6 +385,14 @@ def local_replay():
         L("inconsistent_layout"))
 
 
+def within_scope(output):
+    context = at(A("request", "contexts"), V("case_index"))
+    missing = {"type": "Difference", "a": learned("scope"), "b": containers(context)}
+    return Let("lost", missing, IfThenElse(Gt(Count(V("lost")), L(0)),
+               record(status=L("uncertain_scope"), missing=Vec(V("lost"))),
+               record(status=L("prediction"), output=output)))
+
+
 def local_prediction():
     fields = V("case")
     return Let("hits", located(fields, learned("before"), decode=True),
@@ -382,7 +401,7 @@ def local_prediction():
                        record(status=L("multiple_sites"), positions=V("hits"))),
                       (Gt(Count(located(fields, learned("after"))), L(0)),
                        record(status=L("target_present"))),
-                      default=record(status=L("prediction"), output=substitute(fields))))
+                      default=within_scope(substitute(fields))))
 
 
 def payload(fields, position):
@@ -692,7 +711,7 @@ def questions(status="uncertain_scope"):
                  "var_name": "part", "body": Union(V("used"), V("part"))}
     number = get(at(equal, 0), "index")
     covered = MapList(related, "item", get(V("item"), "index"))
-    prompt = IfThenElse(Eq(A("pattern", "method"), L("recall")),
+    prompt = IfThenElse(In(A("pattern", "method"), SetT(L("recall"), L("span"))),
                         record(index=number, roles=Sort(MapList(at(V("need"), 0), "r", V("r"))), covers=covered),
                         record(index=number, positions=Sort(MapList(positions, "pos", V("pos"))),
                                covers=covered))
@@ -905,7 +924,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.13.0", "depends_on": [],
+        "id": SEED, "version": "1.14.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

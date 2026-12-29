@@ -592,3 +592,18 @@ def test_terminal_view_round_trips_multiline_tokens_and_mixed_white_space():
     for invalid in ("*", "call/**", "call/*/identifier", "call/argument_list/*"):
         with pytest.raises(ValueError):
             code_practice.units(text, "python", invalid)
+
+
+def test_fragment_needs_evidence_for_transfer_outside_its_only_named_container(world, tmp_path):
+    before = ('def first(tag):\n    send(1, "old")\n    post("old", x)\n    give("old")\n'
+              'def second(tag=None):\n    read("old")\n    hook(x, "old")\n')
+    working = before.replace('"old"', 'tag', 2)
+    first = world.preview_working_edits("a.py", working, parent=before, unit="call/*")
+    assert first["changed"] == [4]
+    question, = first["questions"]
+    assert question["line"] == 6 and question["covers"] == [6, 7]
+    assert question["missing_roles"] == ["function_definition first"]
+    more = working.replace('read("old")', 'read(tag)')
+    result = world.preview_working_edits("a.py", more, parent=working, lesson_id=first["lesson_ids"][0])
+    assert result["changed"] == [4, 7]
+    assert apply(tmp_path, result, more) == more.replace('"old"', "tag")

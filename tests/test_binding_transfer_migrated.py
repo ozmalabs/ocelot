@@ -703,3 +703,20 @@ def test_a_question_can_distinguish_an_example_without_assuming_it_applies(world
     assert next_question([change, addition]) == {"index": 3, "example": 0, "count": 1}
     learn.withdraw(world, lesson, change)
     assert next_question([change, addition]) is None
+
+
+def test_fraction_of_a_record_obeys_every_shared_container_until_a_counterexample(world):
+    lesson = learn.practice(world, unit="shipment")
+    learn.observe(world, lesson, row("a", "old"), row("a", "new"), context=["bay", "dock"])
+    learn.observe(world, lesson, row("b", "old", 2), row("b", "new", 2), context=["boat", "dock", "bay"])
+
+    def check():
+        query = learn.request(world, lesson, [row("q", "old")] * 3,
+                              contexts=[("bay", "dock"), ("dock",), ("pier", "dock")])
+        return world.s.node(query)["attrs"]
+
+    response = check()
+    assert response["predictions"] == [{"index": 0, "output": row("q", "new")}]
+    assert response["uncertain"] == [{"index": 1, "roles": ["bay"], "covers": [1, 2]}]
+    learn.observe(world, lesson, row(3, "old"), row(3, "new"), context=["dock"])
+    assert [item["index"] for item in check()["predictions"]] == [0, 1, 2]

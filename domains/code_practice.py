@@ -164,6 +164,10 @@ def units(source, language, unit, stage="source"):
         contexts, ancestor = [], node
         while ancestor:
             contexts.append(ancestor.type)
+            if terminals and ancestor != node:
+                name = ancestor.child_by_field_name("name")
+                if name and name.end_byte <= node.start_byte:
+                    contexts.append(ancestor.type + " " + raw[name.start_byte:name.end_byte].decode())
             ancestor = ancestor.parent
         line, col = node.start_point
         rows.append(Line(raw[last:node.start_byte].decode(), cells, "", tuple(contexts), line + 1, col + 1, indent))
