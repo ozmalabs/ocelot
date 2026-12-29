@@ -5,10 +5,15 @@ import json
 import keyword
 import re
 
+from domains import function_site
 from substrate.boot_core import load_seeds_into
 from substrate_rs import NodeID
 
 SEED = "function_practice"
+
+
+class PracticeError(ValueError):
+    """A processing phase was unavailable in this world."""
 
 
 def _identifier(name):
@@ -34,51 +39,77 @@ def _observations(parameters, examples):
 
 
 def _readback(world, source, name, parameters):
-    """Ingest the previous Python output as a native Term without running it."""
+    """Translate a Python expression to its named and positional native Terms."""
     from domains import ast_to_term
     from domains.code_writing import _rename_term_vars
 
     if not source:
         return {}
     ast_to_term.open_ast_productions(world.s)
-    parsed = ast_to_term.ingest_ast(world.s, source, root_label="function_practice")
-    emitter = ast_to_term.AstTermEmitter(world.s, held_leaves={}, module_root=parsed["root"],
-                                         integer_extrema=True)
     try:
+        parsed = ast_to_term.ingest_ast(world.s, source, root_label="function_practice")
+        emitter = ast_to_term.AstTermEmitter(world.s, held_leaves={}, module_root=parsed["root"],
+                                            integer_extrema=True)
         tree = emitter.emit_function(parsed["func_roots"][name])
-    except (KeyError, ast_to_term.EmitError) as exc:
+        # Bound the expanded I/O payload before copying any repeated
+        # subtrees. One compact helper call can expand many times.
+        encoder = json.JSONEncoder(sort_keys=True, separators=(",", ":"))
+        remaining, parts = 64 * 1024, []
+        for block in encoder.iterencode(tree):
+            remaining -= len(block)
+            if remaining < 0:
+                return {"read_error": "expanded integer expression exceeds 64 KiB"}
+            parts.append(block)
+    except (KeyError, ast_to_term.EmitError, SyntaxError, RecursionError) as exc:
         return {"read_error": str(exc)}
     # Positional binding keeps graph calls independent of the signature
     # used at the original site. Preserve the named term for the registry.
     positions = {p: f"__arg{i}" for i, p in enumerate(parameters)}
     body = _rename_term_vars(tree, positions)
     return {"read_source": source, "read_root": world.inner.add_term_subgraph(body),
-            "expanded": json.dumps(tree, sort_keys=True, separators=(",", ":"))}
+            "expanded": "".join(parts)}
 
 
-def _send(world, study, rows, **observed):
+def _send(world, study, rows, site):
+    observed = {}
+    if site:
+        baseline = _readback(world, site.function(site.expression), site.name, site.parameters)
+        if "read_error" in baseline:
+            raise ValueError(baseline["read_error"])
+        observed.update(site=site.observation(), site_root=baseline["read_root"],
+                        site_term=baseline["expanded"])
     trial = world.s.add_node("FunctionTrial", {"owner": world.agent, "new": rows,
                                               "phase": "supplied", "status": "pending", **observed})
     world.s.add_edge(study, "function_trial", trial)
     world.s.tick(max_steps=1024)
     output = world.s.node(trial)["attrs"]
     if output["phase"] != "written":
-        raise RuntimeError("the function draft did not reach the code reader")
+        raise PracticeError("the function draft did not reach the code reader")
     observed = _readback(world, output["draft"], output["name"], output["parameters"])
+    if output["render_inline"] and "expanded" in observed:
+        inline = function_site.render(world, json.loads(observed["expanded"]))
+        if inline:
+            # Reingest exactly the expression prepared for the return
+            # site. The graph checks equality before exposing an edit.
+            parsed = _readback(world, site.function(inline), site.name, site.parameters)
+            observed.update(inline=inline, inline_term=parsed.get("expanded"))
     for key, value in observed.items():
         world.s.set_attr(trial, key, value)
     world.s.set_attr(trial, "phase", "read")
     world.s.tick(max_steps=1024)
     attrs = world.s.node(trial)["attrs"]
     if attrs["phase"] != "complete":
-        raise RuntimeError("the graph did not finish checking the function")
-    return {"lesson_ids": [study.value], "request_id": trial.value,
-            **{k: attrs.get(k) for k in ("name", "parameters", "status", "search", "offered",
-                                        "called", "reusable", "source", "verification", "validation",
-                                        "read_error")}}
+        raise PracticeError("the graph did not finish checking the function")
+    keys = ("name", "parameters", "status", "search", "offered", "called", "reusable",
+            "source", "verification", "validation", "read_error")
+    result = {"lesson_ids": [study.value], "request_id": trial.value, **{k: attrs.get(k) for k in keys}}
+    if site:
+        result.update(site=attrs["site"], baseline=attrs["baseline"], file_status=attrs["file_status"],
+                      patch=site.patch(attrs.get("replacement")))
+    return result
 
 
-def learn(world, name, parameters, examples):
+def learn(world, name, parameters, examples, *, path=None, working=None):
     """Start a named function from typed observations on this agent."""
     _identifier(name)
     if not isinstance(parameters, (list, tuple)) or not 1 <= len(parameters) <= 3:
@@ -88,14 +119,15 @@ def learn(world, name, parameters, examples):
     if len(set(parameters)) != len(parameters):
         raise ValueError("use distinct parameter names")
     rows = _observations(parameters, examples)
+    site = function_site.locate(path, working, name, parameters)
     load_seeds_into(world.s, world.agent, (SEED,))
     study = world.s.add_node("FunctionPractice", {"owner": world.agent, "name": name,
                                                  "parameters": list(parameters)})
     world.s.add_edge(world.agent, "practises_function", study)
-    return _send(world, study, rows)
+    return _send(world, study, rows, site)
 
 
-def challenge(world, lesson_id, examples):
+def challenge(world, lesson_id, examples, *, path=None, working=None):
     """Present additional independently labelled inputs, including counterexamples."""
     if type(lesson_id) is not int or not 0 <= lesson_id < 2**32:
         raise ValueError("expected a world-local function practice ID")
@@ -104,5 +136,6 @@ def challenge(world, lesson_id, examples):
         raise ValueError("unknown function practice in this agent")
     data = world.s.node(study)["attrs"]
     rows = _observations(data["parameters"], examples)
+    site = function_site.locate(path, working, data["name"], data["parameters"])
     load_seeds_into(world.s, world.agent, (SEED,))
-    return _send(world, study, rows)
+    return _send(world, study, rows, site)

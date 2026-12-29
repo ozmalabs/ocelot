@@ -277,15 +277,19 @@ def _practice(args, agent):
 
 def _function(args, agent):
     data = _load_examples(args.learn_function)
+    target = {}
+    if args.files:
+        path, = args.files
+        target = {"path": path, "working": _read_sources(args.root, args.files)[path]}
     if not isinstance(data.get("examples"), list):
         raise ValueError("supply an examples array of named inputs and expected outputs")
     if args.lesson:
         if set(data) != {"examples"}:
             raise ValueError("supply only examples when challenging a saved function")
-        return agent.challenge_function(args.lesson[0], data["examples"])
+        return agent.challenge_function(args.lesson[0], data["examples"], **target)
     if set(data) != {"name", "parameters", "examples"}:
         raise ValueError("supply name, parameters and examples for a new function")
-    return agent.learn_function(**data)
+    return agent.learn_function(**data, **target)
 
 
 def _session_preview(args, instructions, *, working=None):
@@ -591,7 +595,7 @@ def main(argv=None):
     action.add_argument("--learn-edits", action="store_true",
                         help="teach the graph from working replacements in one file, optionally extending --lesson")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
-                        help="draft an integer function or show --lesson ID additional examples")
+                        help="teach an integer function or extend --lesson ID, optionally preview in one --file")
     action.add_argument("--recall-edits", type=int, metavar="ID",
                         help="use an edit pattern from --load-session on one working file")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
@@ -701,8 +705,9 @@ def main(argv=None):
     if practice and (len(args.files or []) != 1 or guided or args.prepare or args.apply
                      or len(args.lesson) > 1):
         parser.error("preview working examples with one --file, no instructions or writes and at most one lesson")
-    if args.learn_function and (args.files or guided or args.prepare or args.apply or len(args.lesson) > 1):
-        parser.error("--learn-function needs examples alone and at most one saved lesson")
+    if args.learn_function and (len(args.files or []) > 1 or guided or args.prepare or args.apply
+                                or len(args.lesson) > 1):
+        parser.error("--learn-function previews at most one --file, with examples and at most one lesson")
     if args.recall_edits is not None and (not args.load_session or args.lesson):
         parser.error("--recall-edits ID needs --load-session without --lesson")
     if args.revision is not None and not (search or args.repeat_edit or args.learn_edits):
@@ -775,7 +780,13 @@ def main(argv=None):
             search = result["search"] or {}
             print(f"{result['status']} · {search.get('tested', 0)} candidates · "
                   f"called {result['called']} · reusable {result['reusable']}", file=sys.stderr)
-        print(json.dumps(result) if args.json else result["source"] or "", end="\n" if args.json else "")
+            if args.files:
+                failed = result["baseline"]["failed"]
+                print(f"{result['file_status']} · original failed example indices {failed}", file=sys.stderr)
+        text = result["patch"] if args.files else result["source"]
+        print(json.dumps(result) if args.json else text or "", end="\n" if args.json else "")
+        if args.files:
+            return 0 if result["file_status"] in ("unchanged", "preview") else 2
         return 0 if result["source"] else 2
     if practice:
         if args.explain or not args.json:

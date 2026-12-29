@@ -47,7 +47,8 @@ def seal(var):
     # Keep native identities. JSON coerces node references to null.
     return Vec(body_identity(A(var, "read_root")), *(A(var, key) for key in (
         "name", "parameters", "examples", "status", "search", "used", "definition", "source",
-        "dependencies", "read_root", "expanded", "verification", "validation", "reusable")))
+        "dependencies", "read_root", "expanded", "verification", "validation", "reusable",
+        "site", "baseline", "file_status", "replacement")))
 
 
 def bound(study, trial):
@@ -310,8 +311,14 @@ def solve():
                       compatible=L(0), columns=get(V("prior"), "columns"),
                       size=get(V("prior"), "size"), term=get(V("prior"), "term"),
                       term_str=get(V("prior"), "term_str"))
-    return Let("old", A("trial", "previous"), IfThenElse(
-        unchanged, Let("prior", A("old", "search"), retained), mixed()))
+    observed = record(found=L(True), halt_reason=L("observed"), tested=L(0),
+                      projected=L(0), probe=L(0), reserve=L(0), screened=L(0),
+                      compatible=L(0), columns=Vec(),
+                      size=Plus(L(1), Count(descendants(A("trial", "site_root")))),
+                      term=A("trial", "site_term"), term_str=get(A("trial", "site"), "expression"))
+    return Let("old", A("trial", "previous"), choose(
+        (unchanged, Let("prior", A("old", "search"), retained)),
+        (passed(A("trial", "baseline")), observed), default=mixed()))
 
 
 def result(key):
@@ -367,6 +374,21 @@ def status():
             (same, L("confirmed")), default=L("revised"))))
 
 
+def file_status():
+    # Keep the original bytes when they already satisfy the observations.
+    # An edit needs a checked candidate and an exact round trip between
+    # the expanded program and the inline Python expression.
+    return choose(
+        (Not(present(A("trial", "site"))), L(None)),
+        (Not(Eq(A("trial", "input_status"), L("ready"))), L("withheld")),
+        (Not(present(A("trial", "baseline"))), L("withheld")),
+        (Gt(Count(get(A("trial", "baseline"), "outside_range")), L(0)), L("outside_range")),
+        (passed(A("trial", "baseline")), L("unchanged")),
+        (Not(passed(A("trial", "validation"))), L("withheld")),
+        (Not(Eq(A("trial", "expanded"), A("trial", "inline_term"))), L("render_mismatch")),
+        default=L("preview"))
+
+
 def rule(name, phase, following, assignments):
     return {
         "name": name, "match": MATCH,
@@ -387,6 +409,7 @@ def rules():
         ("trial", "input_status", get(A("trial", "specification"), "status")),
         ("trial", "examples", get(A("trial", "specification"), "examples")),
         ("trial", "specification", L(None)),
+        ("trial", "baseline", verify_source(A("trial", "site_root"))),
         ("trial", "verification", Let("prior", ACTIVE, IfThenElse(
             And(present(V("prior")), Eq(A("prior", "source"), A("prior", "read_source"))),
             verify_source(A("prior", "read_root")), L(None)))),
@@ -410,6 +433,8 @@ def rules():
     yield rule("function_write", "searched", "written", [
         ("trial", "definition", IfThenElse(found, definition(), L(""))),
         ("trial", "draft", join(concat(definitions, Vec(A("trial", "definition"))), "\n")),
+        ("trial", "render_inline", And(present(A("trial", "site")), found,
+                                      Not(passed(A("trial", "baseline"))))),
     ])
     yield rule("function_release", "read", "complete", [
         ("trial", "validation", IfThenElse(Eq(A("trial", "draft"), A("trial", "read_source")),
@@ -417,6 +442,9 @@ def rules():
         ("trial", "status", status()),
         ("trial", "reusable", reusable),
         ("trial", "source", IfThenElse(passed(A("trial", "validation")), A("trial", "draft"), L(""))),
+        ("trial", "file_status", file_status()),
+        ("trial", "replacement", IfThenElse(Eq(A("trial", "file_status"), L("preview")),
+                                            A("trial", "inline"), L(None))),
         ("trial", "seal", seal("trial")),
         ("study", "current", IfThenElse(adopt, V("trial"), ACTIVE)),
     ])
@@ -430,7 +458,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.5.0", "depends_on": [],
+    return {"id": SEED, "version": "1.6.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 
