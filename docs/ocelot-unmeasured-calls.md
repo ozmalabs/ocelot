@@ -41,3 +41,69 @@ flowchart TD
   requirement to preserve the old value and with a requirement
   to accept the new value. Measure questions and actual outcomes
   separately. Preserve the unassisted proposals for comparison.
+
+## Results
+
+[24 trials](../evaluation/reports/ocelot_native_20261229/unmeasured-calls.json)
+at `a66ca88c` used the same six layouts and two price changes.
+The old and new requirements on the partner contradict each
+other. We ran each independently against every proposed file.
+
+| Extra evidence supplied | Previews | Questions | Preserved old price | Accepted new price |
+| --- | ---: | ---: | ---: | ---: |
+| No call to `partner()` | 6 | 6 | 0 | 6 |
+| Call and ignore the result | 6 | 0 | 0 | 6 |
+| Assert the old price | 0 | 0 | No proposals | No proposals |
+| Assert the new price | 6 | 0 | 0 | 6 |
+
+**Every omitted case got the right question, and the same
+potentially wrong proposal.** All six changes matched the earlier
+bytes. The missing information is whether the partner should keep
+the old price. The question asks the reviewer to supply that
+information. Merely observing the call does not expose the
+requirement. All six trials that ignored its return value missed
+this risk.
+
+The first measurement found no line records for *any* single-line
+function on system Python 3.14.10. The [monitoring API](https://docs.python.org/3.14/library/sys.monitoring.html)
+separates function entry from line transitions. The disposable
+[unittest guest](../scripts/ocelot_suite.py) now uses function
+entry to record code confined to a single line and retains
+ordinary line events. The [observer comparison](../tests/test_repository_suite.py)
+checks both function layouts against individually named methods.
+Changing this observer changes the suite digest. Earlier reports
+retain their original measurements.
+
+## Use the question
+
+Run the [price example](ocelot-checked-sequences.md#try-two-instructions)
+with `def partner(): return rush()` added to the input.
+The existing `--test-edits` path includes call evidence on both
+single and combined previews. With `--explain` look for the call
+line in the original file. In JSON, `call_review.sites` gives the
+caller, target name, original line and one-based byte column.
+Make the intended behaviour explicit in a test, then ask for a
+new preview. You can also [record a failed review](ocelot-sequence-review.md)
+against the original patch.
+
+The [adapter](../domains/practice_callers.py) reads definitions,
+call sites, compiler bindings and the parent observations. The
+[rule](../scripts/practice_callers.py) compares definition bytes
+and the suite record with the preview receipt. It asks only about
+unchanged, uniquely named ordinary functions calling a changed
+function by name. No additional program runs are needed. This
+reading does not resolve imports, rebinding, dynamic dispatch,
+aliases, nested scopes or methods. Two expressions on one line
+can share an observation even if only one actually ran. It can
+also flag cosmetic changes. Treat a question as a reason to
+check the intended behaviour. A silent review offers no assurance.
+
+To repeat, use the [evaluation environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+and Bubblewrap. The [caller tests](../tests/test_practice_callers_migrated.py)
+cover a branch inside an exercised function, repeated names,
+reload, stale evidence, removal of the rule and CLI output.
+
+```bash
+work="$(mktemp -d)"
+python -m evaluation.repository_coding.unmeasured_calls "$work/callers.json"
+```

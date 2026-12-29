@@ -78,6 +78,13 @@ the historical change in three defensive expressions. Its digest
 matches the [independently graded proposal](ocelot-checked-sequences.md#results)
 and the repeated 15-check suite passed.
 
+The [separate browser and unit runs](../evaluation/reports/ocelot_native_20261229/order-independent.json)
+on that one distinct output matched the earlier results. The
+first repeat timed out waiting for a download in the additional
+second-press check. An unchanged rerun passed normal and WebGL
+browser checks, the second-press check and 141 unit tests. Five
+unit tests were skipped.
+
 All six reversed Python instructions recovered their expected
 files. The other 48 cases had the same final decisions, including
 six proposals that broke a caller absent from the supplied

@@ -190,6 +190,8 @@ measure, withhold and confirm. The [adapter](../domains/practice_sequence.py)
 returns the observations from the trusted checker. The session
 retains the sequence, its individual requests and the confirmation.
 The agent offers no guarantee for behaviour omitted from the suite.
+For direct calls within the same Python file, [check for missing
+observations](ocelot-unmeasured-calls.md#use-the-question).
 
 ## Reproduce
 
