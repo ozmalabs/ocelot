@@ -1,0 +1,123 @@
+{
+  "parent": "fbb6cf4ba34d4e6c26c0127edd22d04372675aae",
+  "path": "conformance/suites/python/test_ozmapack_aligned_output.py",
+  "results": {
+    "initial": {
+      "sketch": "ee949376ed001197a8fa416d07d6696daabe8cfeb2e4052ac237b55241aa9a7a",
+      "steps": {
+        "check": {
+          "example_bytes": 1085,
+          "first": {
+            "questions": [
+              {
+                "column": 9,
+                "exception": "reserved",
+                "line": 289
+              }
+            ],
+            "status": "needs_clarification",
+            "windows": []
+          },
+          "patch": "",
+          "result": "needs_clarification"
+        },
+        "mixture": {
+          "example_bytes": 248,
+          "first": {
+            "questions": [],
+            "status": "preview",
+            "windows": null
+          },
+          "patch": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -293,7 +293,7 @@\n         for left, right in zip(small, large):\n             self.assertEqual(tuple(e.outputs for e in left.output.edits),\n                              tuple(e.outputs for e in right.output.edits))\n-        mixed = (small[0], large[1]), (small_ends[0], large_ends[1])\n+        mixed = (small[0], large[1], large[2]), (small_ends[0], large_ends[1], large_ends[2])\n         for batch, ends in ((small, small_ends), (large, large_ends), mixed):\n             with self.subTest(alignments=tuple(h.alignment for h in batch)):\n                 for i, end in enumerate(ends):\n",
+          "result": "preview"
+        },
+        "setup": {
+          "example_bytes": 741,
+          "first": {
+            "confirmed": "289:9",
+            "questions": [
+              {
+                "candidates": [
+                  {
+                    "column": 9,
+                    "line": 289
+                  }
+                ]
+              }
+            ],
+            "status": "needs_clarification",
+            "windows": [
+              {
+                "column": 9,
+                "first": 289,
+                "last": 290,
+                "line": 289
+              }
+            ]
+          },
+          "patch": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -286,6 +286,7 @@\n         return batch, ends\n \n     def test_sparse_write_widget_revert_and_measured_catalogs(self):\n+        self.q = replace(self.q, output=replace(self.q.output, layouts=('stream', 'grouped', 'paged')))\n         limits = Limits(16, 65536, 16, 65536)\n         small, small_ends = self._sparse_write_histories(4096, limits)\n         large, large_ends = self._sparse_write_histories(65536, limits)\n",
+          "result": "preview"
+        }
+      }
+    },
+    "with_locals": {
+      "sketch": "ee949376ed001197a8fa416d07d6696daabe8cfeb2e4052ac237b55241aa9a7a",
+      "steps": {
+        "check": {
+          "example_bytes": 1169,
+          "first": {
+            "questions": [
+              {
+                "column": 9,
+                "exception": "reserved",
+                "line": 289
+              }
+            ],
+            "status": "needs_clarification",
+            "windows": []
+          },
+          "patch": "",
+          "result": "needs_clarification"
+        },
+        "mixture": {
+          "example_bytes": 248,
+          "first": {
+            "questions": [],
+            "status": "preview",
+            "windows": null
+          },
+          "patch": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -293,7 +293,7 @@\n         for left, right in zip(small, large):\n             self.assertEqual(tuple(e.outputs for e in left.output.edits),\n                              tuple(e.outputs for e in right.output.edits))\n-        mixed = (small[0], large[1]), (small_ends[0], large_ends[1])\n+        mixed = (small[0], large[1], large[2]), (small_ends[0], large_ends[1], large_ends[2])\n         for batch, ends in ((small, small_ends), (large, large_ends), mixed):\n             with self.subTest(alignments=tuple(h.alignment for h in batch)):\n                 for i, end in enumerate(ends):\n",
+          "result": "preview"
+        },
+        "setup": {
+          "example_bytes": 741,
+          "first": {
+            "confirmed": "289:9",
+            "questions": [
+              {
+                "candidates": [
+                  {
+                    "column": 9,
+                    "line": 289
+                  }
+                ]
+              }
+            ],
+            "status": "needs_clarification",
+            "windows": [
+              {
+                "column": 9,
+                "first": 289,
+                "last": 290,
+                "line": 289
+              }
+            ]
+          },
+          "patch": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -286,6 +286,7 @@\n         return batch, ends\n \n     def test_sparse_write_widget_revert_and_measured_catalogs(self):\n+        self.q = replace(self.q, output=replace(self.q.output, layouts=('stream', 'grouped', 'paged')))\n         limits = Limits(16, 65536, 16, 65536)\n         small, small_ends = self._sparse_write_histories(4096, limits)\n         large, large_ends = self._sparse_write_histories(65536, limits)\n",
+          "result": "preview"
+        }
+      }
+    }
+  },
+  "revision": "f2a1d5615802fe67c6188db119092d7d4c4ddb9c"
+}
