@@ -248,3 +248,39 @@ per selection and no custom unit for the history tasks. Use
 `32e27a64` to repeat the earlier results. The new measurements
 include no credit for the earlier manual examples and carry
 no lessons from one file to the next.
+
+## Separate test on isolated replacements in larger edits
+
+Freeze the learner at `cc302900` and the earlier graph at
+`32e27a64`. The previous comparisons used commits with the same
+number of added and deleted lines in the chosen file. Could a
+developer use the graph for **just the isolated replacements**
+while doing the other work separately?
+
+1. Walk the first parents of the five [pinned tips](../evaluation/repository_coding/mixed_history.py).
+   Drop roots, merges, excluded topics, commits referenced at
+   `c23e6973` and the [other exposures](../evaluation/reports/ocelot_native_20261229/mixed-excluded.json)
+   from earlier experiments. Consider differing additions and
+   deletions, both 1–256 in the chosen file. Preliminary counts
+   put an upper bound of 102 files with several replacements before
+   filtering individual examples and duplicates.
+2. Use a zero-context Git diff with Myers and no indent heuristic.
+   Allow only pure insertions, pure deletions and one-for-one
+   replacement hunks. Require 1–64 such replacements and the same
+   size, mode, line and path filters as [the earlier study](../evaluation/repository_coding/transfer/worked_inputs.py).
+   Exclude files with an excluded topic in the patch. Include the
+   first eligible path per revision in the previous digest order.
+   Reject repeated file contents and first demonstration pairs
+   within the sample or from the two earlier line studies.
+3. Give a fresh agent the parent file with only the first isolated
+   replacement demonstrated. Keep insertions and deletions out of
+   both the prompt and the expected result. Classify files with
+   just one isolated replacement as controls for this task. This
+   is a partial-file exercise. Some projections may not make sense
+   without the rest of the actual change. Count input refusals.
+4. Save the first responses for **both** versions before consulting
+   the answers. Use the previous one-answer protocol including a
+   restart. Compare extra correct lines, incorrect changes,
+   completions of the isolated replacements, controls and literal
+   repetition. Report any overlapping paths. Keep this comparison
+   fixed even if the result suggests another change.

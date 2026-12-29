@@ -60,3 +60,32 @@ def test_question_answer_and_independent_application_with_pinned_artifacts(tmp_p
     path.with_suffix(".ask").write_text("{}")
     with pytest.raises(RuntimeError):
         study.grade(tmp_path)
+
+
+def test_larger_files_are_graded_only_on_their_isolated_replacements(tmp_path):
+    from evaluation.repository_coding import mixed_history as mixed
+    from evaluation.repository_coding.guided_ozma import original
+    from evaluation.repository_coding.transfer.inputs import git
+
+    path = "src/labels.py"
+    code = "first = label\nleft()\nlast = label\nright()\n"
+    repo = tmp_path / "sample"
+    original(repo, {path: code})
+
+    def commit(body):
+        (repo / path).write_text(body)
+        git(repo, "-c", "user.name=Teacher", "-c", "user.email=teacher@example.org",
+            "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgSign=false", "commit", "-qam", "Update labels")
+        return git(repo, "rev-parse", "HEAD").strip()
+
+    projected = code.replace("label", "name")
+    actual = projected + "new_line()\n"
+    first = commit(actual)
+    entry, = mixed.inventory(repo, first, set())
+    before, reference, pairs = mixed.load(repo, entry)
+    assert before == code and reference == actual
+    assert mixed.study.teach(code, pairs) == projected
+    assert mixed.study.teach(code, pairs[:1]) == code.replace("label", "name", 1)
+    second = commit("prefix()\n" + actual.replace("first = name\nleft()", "x = 4\ncall(x)"))
+    entry, = mixed.inventory(repo, second, {first})
+    assert mixed.load(repo, entry) == "larger_replacement"
