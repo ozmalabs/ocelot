@@ -27,7 +27,7 @@ def proof():
     # An edge may be removed or an observation amended while the lesson
     # stays live. A count cannot identify the evidence for a prediction.
     return MapSet(Union(OBSERVED, KEPT), "ex",
-                  Vec(V("ex"), ToJsonString(Vec(A("ex", "before"), A("ex", "after"),
+                  Vec(V("ex"), A("ex", "alongside"), ToJsonString(Vec(A("ex", "before"), A("ex", "after"),
                                                 A("ex", "site"), A("ex", "context"), A("ex", "source"),
                                                 A("ex", "groups"), A("ex", "result_groups")))))
 
@@ -847,19 +847,23 @@ def group_for_change():
     # Require evidence at two different inputs, separated from ALL
     # other demonstrations by a shared, typed input prefix. The full
     # practice, including the other sites, remains part of the proof.
-    members = MapSet(FilterList(V("edits"), "pair", Eq(at(V("pair"), 0), V("action"))),
-                     "pair", at(V("pair"), 1))
+    peers = MapSet(FilterList(V("edits"), "pair", Eq(at(V("pair"), 0), V("action"))),
+                   "pair", at(V("pair"), 1))
+    # The result of a question can have a different literal change
+    # from the examples that prompted it. Require the whole set. An
+    # answer itself is not independent support for finding a group.
+    complete = Not(Exists(V("responses"), "reply", Not(Covers(A("reply", "alongside"), V("members")))))
     others = {"type": "Difference", "a": OBSERVED, "b": V("members")}
     starts = common_prefix(MapList(V("members"), "ex", A("ex", "before")))
     depth = MinOver(V("others"), "ex",
                     Minus(L(0), prefix_size(V("starts"), A("ex", "before"))), L(0))
     return bind(
-        ("members", members),
+        ("peers", peers), ("members", Union(V("peers"), V("responses"))),
         ("others", others),
         ("starts", starts),
         ("needed", Minus(L(1), depth)),
-        IfThenElse(And(Gt(Count(V("others")), L(0)),
-                       Gt(Count(MapSet(V("members"), "ex", A("ex", "before"))), L(1)),
+        IfThenElse(And(complete, Gt(Count(V("others")), L(0)),
+                       Gt(Count(MapSet(V("peers"), "ex", A("ex", "before"))), L(1)),
                        Lte(V("needed"), Count(V("starts")))),
                    record(members=V("members"), others=V("others"),
                           prefix=Slice(V("starts"), L(0), V("needed")),
@@ -880,7 +884,8 @@ def action_pairs():
     additional = Let("change", carried, IfThenElse(
         Or(Gt(Count(at(V("change"), 1)), L(0)), Gt(Count(at(V("change"), 2)), L(0))),
         Append(V("basic"), Vec(V("change"), V("ex"))), V("basic")))
-    return {"type": "Fold", "source": OBSERVED, "init": Vec(), "var_name": "ex",
+    originals = {"type": "Difference", "a": OBSERVED, "b": V("responses")}
+    return {"type": "Fold", "source": originals, "init": Vec(), "var_name": "ex",
             "acc_name": "pairs", "body": Let("basic", basic, additional)}
 
 
@@ -888,6 +893,7 @@ def focus():
     # A supported relation keeps all of its scope questions. Never
     # reinterpret contrary answers to the same observation as two jobs.
     find = bind(
+        ("responses", MapSet(FilterList(OBSERVED, "ex", Not(Eq(A("ex", "alongside"), L(None)))), "ex", V("ex"))),
         ("edits", action_pairs()),
         ("actions", MapSet(V("edits"), "pair", at(V("pair"), 0))),
         ("groups", MapList(V("actions"), "action", group_for_change())),
@@ -1267,7 +1273,11 @@ def answer_rules():
             owner=T(V("agent")), before=T(item("before")), context=T(item("context")),
             site=T(IfThenElse(Eq(sites, L(None)), L(""), at(sites, item("index")))))
         if not keep:
+            related = Let("previous", Pick(N("request", "answers_binding")),
+                          Let("pattern", Pick(N("previous", "used_binding_pattern")),
+                              IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)))
             observation.update(
+                alongside=T(related),
                 after=T(IfThenElse(Eq(choice, L("carry")), item("carry"), item("fixed"))),
                 source=T(IfThenElse(Eq(get(doc, "path"), L(None)), L(""), get(doc, "path"))),
                 groups=T(item("groups")), result_groups=T(Vec()))
@@ -1392,7 +1402,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.19.0", "depends_on": [],
+        "id": SEED, "version": "1.20.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

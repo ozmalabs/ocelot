@@ -1072,3 +1072,30 @@ def test_repeated_constants_and_dropped_fields_have_no_unambiguous_choice(world)
             learn.observe(world, lesson, row(x, *before), row(*after, x))
         result = ask(world, lesson, row("c", 3, *before[1:]))
         assert not result["predictions"] and not result.get("question")
+
+
+def test_an_answer_in_a_mixed_lesson_cannot_be_left_out_of_the_group(world, tmp_path):
+    lesson = learn.practice(world, unit="dispatch")
+    learn.observe(world, lesson, row("west", "east"), row("north", "south", 4), site="other")
+    anchors = [learn.observe(world, lesson, row("from", 1, x, 2), row("out", 2, 1, x), site=x)
+               for x in ("one", "two")]
+    cases = [row("from", 7, "five", 9)]
+    first = learn.request(world, lesson, cases)
+    second = learn.request(world, lesson, cases, answer_to=first, choice="fixed")
+    result = world.s.node(second)["attrs"]
+    assert result["grouping"]["used"] == ["", "one", "two"]
+    assert result["answers"] == [prediction("out", 2, 1, "five")]
+    answer, = [n for n in world.s.neighbours(lesson, "binding_example") if world.s.node(n)["attrs"].get("alongside")]
+    assert world.s.node(answer)["attrs"]["alongside"] == frozenset(anchors)
+    path = tmp_path / "course"
+    world.save(path)
+    with closing(WorldAdapter.load(path)) as agent:
+        fresh = row("from", 5, "next", 4)
+        assert ask(agent, lesson, fresh)["answers"] == [prediction("out", 2, 1, "next")]
+        learn.withdraw(agent, lesson, anchors[0])
+        # An otherwise plausible replacement pair cannot appropriate the answer.
+        learn.observe(agent, lesson, row("from", 1, "other", 2), row("out", 2, 1, "other"))
+        assert not ask(agent, lesson, fresh)["predictions"]
+        learn.withdraw(agent, lesson, answer)
+        again = ask(agent, lesson, fresh)
+        assert again["question"]["before"] == fresh and not again["predictions"]
