@@ -7,6 +7,7 @@ use crate::repair::Reading;
 
 pub(super) mod affix;
 mod consumer;
+mod distinct;
 mod generator;
 mod index;
 mod paired;
@@ -95,6 +96,7 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
     }
     if stmt.kind() == "return_statement" {
         return projection::comparison(s, stmt)
+            .or_else(|| distinct::result(s, stmt))
             .or_else(|| consumer::independent(s, stmt))
             .or_else(|| projection::alphanumeric(s, stmt))
             .or_else(|| projection::empty_mean(s, stmt));
@@ -138,6 +140,7 @@ pub(super) fn authorized(rule: &str, ticket: &str) -> bool {
             | "empty_mean_is_nan"
             | "pass_callback_parent"
             | "independent_pattern_checks"
+            | "distinct_by_comparison"
     ) {
         return true;
     }
@@ -158,7 +161,14 @@ pub(super) fn authorized(rule: &str, ticket: &str) -> bool {
     }) {
         return false;
     }
-    if rule == "independent_pattern_checks" {
+    if rule == "distinct_by_comparison" {
+        words
+            .iter()
+            .any(|w| matches!(*w, "comparator" | "comparison" | "equality"))
+            && words
+                .iter()
+                .any(|w| matches!(*w, "distinct" | "unique" | "deduplicate" | "dedup"))
+    } else if rule == "independent_pattern_checks" {
         words.iter().any(|w| {
             matches!(
                 *w,
@@ -216,6 +226,7 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "distinct_by_comparison" => assertion && seen("consumed comparison"),
                 "pass_callback_parent" => assertion && seen("parent traversal"),
                 "independent_pattern_checks" => {
                     seen("individual rules")

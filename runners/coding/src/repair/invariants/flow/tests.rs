@@ -423,3 +423,36 @@ fn only_split_patterns_in_a_local_predicate() {
         "Never match patterns independently"
     ));
 }
+
+const DISTINCT: &str = r#"def filter_many(items, filters, equals=None):
+    for group in filters:
+        items = list(retain(items, group, equals=equals))
+        if not items:
+            break
+    return items
+
+def aggregate(sources, equals):
+    return distinct_by(merge(sources), equals=equals)
+
+def distinct_by(values, equals=None):
+    return list(unique(values, equals=equals))
+"#;
+
+#[test]
+fn reuse_comparison_for_the_final_result() {
+    let end = "return distinct_by(items, equals) if equals is not None else items";
+    assert_eq!(proposals(DISTINCT), [DISTINCT.replace("return items", end)]);
+    for bad in [
+        DISTINCT.replace("group, equals=equals", "group, equals=other"),
+        DISTINCT.replace("values, equals=None", "values, *, equals=None"),
+        DISTINCT.replace(
+            "merge(sources), equals=equals",
+            "merge(sources), equals=other",
+        ),
+        DISTINCT.replace("if not items:", "if urgent:"),
+        DISTINCT.replace("list(unique", "list(reverse"),
+        DISTINCT.replace("    for group", "    distinct_by = sorted\n    for group"),
+    ] {
+        assert!(proposals(&bad).is_empty(), "{bad}");
+    }
+}
