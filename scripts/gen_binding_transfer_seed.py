@@ -2673,14 +2673,16 @@ def added_locals(names, before, after, words):
         IfThenElse(valid, FilterList(positions, "i", Not(Eq(V("i"), L(None)))), L(None)))
 
 
-def instructed_bindings(reserved, output):
+def instructed_bindings(reserved, output, words=None, roles=None):
     # Only a varying word with a proven output role can authorise
     # introducing a local reference. Removing one is never implicit.
-    named = Exists(A("request", "word_roles"), "role",
+    if words is None:
+        words, roles = A("request", "instruction"), A("request", "word_roles")
+    named = Exists(roles, "role",
                    And(Eq(get(V("role"), "index"), V("i")), Gt(Count(get(V("role"), "outputs")), L(0))))
     return And(Not(Eq(learned("local_words"), L(None))),
                Not(Exists(learned("local_words"), "i", Not(named))),
-               Eq(learned("local_words"), added_locals(reserved, V("case"), output, A("request", "instruction"))))
+               Eq(learned("local_words"), added_locals(reserved, V("case"), output, words)))
 
 
 def missing_binding(reserved, output):
@@ -2893,13 +2895,17 @@ def understands(words):
                Not(Exists(learned("aliases"), "group", different)))
 
 
+def instruction_fits(groups):
+    fields = V("combined")
+    return And(recognized(fields), Covers(values(learned("before")), values(fields)),
+               Covers(learned("groups"), containers(groups)), Eq(Count(disagreements(values(fields))), L(0)),
+               fits_insertion(V("case")))
+
+
 def instruction_prediction():
     outside = record(status=L("outside_pattern"))
-    fields, span, case = V("combined"), learned("span"), V("case")
-    groups = at(A("request", "groups"), V("case_index"))
-    aligned = And(recognized(fields), Covers(values(learned("before")), values(fields)),
-                  Covers(learned("groups"), containers(groups)), Eq(Count(disagreements(values(fields))), L(0)),
-                  fits_insertion(case))
+    span, case = learned("span"), V("case")
+    aligned = instruction_fits(at(A("request", "groups"), V("case_index")))
     point = insertion_point(case, span)
     detail = IfThenElse(Eq(span, L(None)), L(None),
                         record(start=point, end=Plus(point, Count(learned("after")))))
@@ -2958,7 +2964,8 @@ def suggested_words():
                   (Eq(V("i"), subject), at(place, 1)),
                   (Eq(V("i"), name), get(V("need"), "value")), default=L(None))
     words = IndexedMap(Slice(learned("before"), L(0), learned("length")), "word", "i", word)
-    return IfThenElse(match, record(lesson=V("practice"), pattern=V("pattern"), words=words), L(None))
+    return IfThenElse(match, record(lesson=V("practice"), pattern=V("pattern"),
+                                    unit=A("pattern", "unit"), words=words), L(None))
 
 
 def prerequisite_rule():
@@ -2978,6 +2985,52 @@ def prerequisite_rule():
                      OWNER, INSTRUCTED, Eq(A("request", "owner"), V("agent")),
                      Eq(A("request", "lesson"), V("practice")), verified_instruction(), lessons_ready()),
         "effects": [["set_attr", "request", "advice", T(advice)]],
+    }
+
+
+def applicable_instruction():
+    # A candidate may have open output slots. They grant no evidence
+    # about its input, site or scope. Reuse the actual matcher on the
+    # requested observation and keep the result strictly advisory.
+    option, view = V("option"), V("view")
+    context = get(view, "context")
+    words = MapList(get(option, "words"), "word", Vec(L("word"), V("word")))
+    blocked = Exists(A("pattern", "exclusions"), "guard", Gt(Count(
+        {"type": "Intersect", "a": V("guard"), "b": V("facts")}), L(0)))
+    permitted = Let("facts", facts(V("case"), context), Not(blocked))
+    ready = And(OWNER, INSTRUCTED, In(V("practice"), N("agent", "practises_binding")),
+                In(V("pattern"), N("practice", "has_binding_pattern")), verified_instruction(),
+                Eq(suggested_words(), option), Eq(A("pattern", "unit"), get(view, "unit")),
+                Eq(get(V("need"), "subject"), get(view, "subject")), Covers(learned("scope"), containers(context)))
+    compatible = And(instruction_fits(get(view, "groups")), permitted,
+                     Let("output", instructed_result(V("case")), And(
+                         Not(Eq(V("output"), L(None))), Not(same_fields(V("case"), V("output"))),
+                         instructed_bindings(get(view, "reserved"), V("output"), V("words"), instruction_roles()))))
+    return bind(
+        ("practice", get(option, "lesson")), ("pattern", get(option, "pattern")),
+        And(Not(Eq(view, L(None))), ready, bind(
+            ("case", get(view, "fields")), ("words", words),
+            ("combined", concat(V("words"), opening(V("case"), learned("span")))), compatible)))
+
+
+def check_prerequisites_rule():
+    view = at(at(A("request", "observations"), V("row")), V("column"))
+    decide = Let("view", view, IfThenElse(applicable_instruction(), V("option"), L(None)))
+    checked = IndexedMap(get(V("item"), "options"), "option", "column", decide)
+    entry = Let("need", get(at(A("request", "needs"), V("row")), "missing"),
+                record(index=get(V("item"), "index"),
+                       options=FilterList(checked, "value", Not(Eq(V("value"), L(None))))))
+    return {
+        "name": "binding_check_prerequisites",
+        "match": [PRACTICE, ["practice", "binding_request", "request"],
+                  ["request", "used_binding_pattern", "pattern"], MEMORY],
+        "where": And(Not(Eq(A("request", "observations"), L(None))), Eq(A("request", "checked"), L(None)),
+                     OWNER, INSTRUCTED, Eq(A("request", "owner"), V("agent")),
+                     Eq(A("request", "lesson"), V("practice")), verified_instruction(), lessons_ready()),
+        "effects": [
+            ["set_attr", "request", "checked", T(IndexedMap(A("request", "advice"), "item", "row", entry))],
+            ["set_attr", "request", "observations", T(L(None))],
+        ],
     }
 
 
@@ -3121,6 +3174,7 @@ def unit_rule():
 def rules():
     yield instruction_rule()
     yield prerequisite_rule()
+    yield check_prerequisites_rule()
     yield unit_rule()
     yield frame_rule()
     yield from answer_rules()
@@ -3293,7 +3347,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.48.0", "depends_on": [],
+        "id": SEED, "version": "1.49.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

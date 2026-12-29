@@ -30,6 +30,7 @@ class Line:
     groups: tuple[tuple[int, int, str | tuple[str, str]], ...] = ()
     reserved: frozenset[str] = frozenset()
     subject: tuple[str, str] | None = None
+    origin: tuple[int, int] | None = None
 
     def body(self, fields):
         return "".join(text.replace("\n", "\n" + self.indent) if kind.endswith("/relative_gap") else text
@@ -73,7 +74,7 @@ def _local_symbols(source, language):
 
 def _environment(node, symbols):
     names = frozenset()
-    subject = None
+    subject = origin = None
     while node and symbols:
         if node.type in ("function_definition", "class_definition"):
             name = node.child_by_field_name("name")
@@ -84,8 +85,9 @@ def _environment(node, symbols):
                     names |= local
                     if subject is None:
                         subject = (node.type, text)
+                        origin = (node.start_point.row + 1, node.start_point.column + 1)
         node = node.parent
-    return names, subject
+    return names, subject, origin
 
 
 def _spans(root):
@@ -136,10 +138,10 @@ def lines(source, language, stage="source"):
         context = ["above " + bodies[i - 1] if i else "start of file",
                    "below " + bodies[i + 1] if i + 1 < len(physical) else "end of file"]
         reserved = frozenset()
-        subject = None
+        subject = origin = None
         if pos < limit:
             node = root.named_descendant_for_byte_range(pos, limit)
-            reserved, subject = _environment(node, symbols)
+            reserved, subject, origin = _environment(node, symbols)
             # Keep the original depths of syntax kinds. Also report named
             # ancestors, including a declaration on this line, inside out.
             owners = []
@@ -163,7 +165,8 @@ def lines(source, language, stage="source"):
         parts = tuple((boundaries[a], boundaries[b], name) for a, b, name in groups.get(i, ())
                       if a in boundaries and b in boundaries and a < b)
         result.append(Line(line[:size].decode(), cells, raw[limit:offset + len(line)].decode(),
-                           tuple(context), i + 1, size + 1, groups=parts, reserved=reserved, subject=subject))
+                           tuple(context), i + 1, size + 1, groups=parts, reserved=reserved, subject=subject,
+                           origin=origin))
         offset += len(line)
     return result
 
@@ -393,6 +396,37 @@ def _question(world, snapshot, request_id):
     if any(document.get(key) != value for key, value in snapshot.items()):
         raise ValueError("the edit question needs the same working file and contents")
     return request, lesson.value, document
+
+
+def _observe_declarations(world, request, advice, sources, paths, current, inputs):
+    """Supply the requested grammar views at compiler-reported definition sites."""
+    locations = {}
+
+    def read(index, unit):
+        i = inputs[index]
+        path = paths[i]
+        key = path, unit
+        if key not in locations:
+            language = LANGUAGE[Path(path).suffix]
+            try:
+                if unit is None:
+                    rows = lines(sources[path], language)
+                else:
+                    rows = units(sources[path], language, unit, typed_children=True)
+            except ValueError:
+                # A lesson may use a different grammar.
+                rows = ()
+            locations[key] = {(r.line, r.column): r for r in rows}
+        row = locations[key].get(current[i].origin)
+        if row is None:
+            return None
+        return dict(unit=unit, fields=row.fields, context=row.context, groups=row.groups,
+                    subject=row.subject, reserved=row.reserved)
+
+    readings = [[read(item["index"], option["unit"]) for option in item["options"]] for item in advice]
+    world.s.set_attr(request, "observations", readings)
+    world.s.tick(max_steps=1024)
+    return world.s.node(request)["attrs"]
 
 
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
@@ -638,6 +672,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                        instruction=instruction if parents is None else None,
                                        answer_to=answer_to, choice=choice)
     reply = world.s.node(request)["attrs"]
+    if reply.get("advice"):
+        reply = _observe_declarations(world, request, reply["advice"], sources, paths, current, inputs)
     if recalling:
         lessons = reply.get("selected", ())
     if answer_to is not None and not reply.get("answered"):
@@ -749,7 +785,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         i = inputs[item["index"]]
         questions.append({**position(i), "sites": [j + 1 for j in item["positions"]]})
     needs = {item["index"]: item["missing"] for item in reply.get("needs", ())}
-    advice = {item["index"]: item["options"] for item in reply.get("advice", ())}
+    advice = {item["index"]: item["options"] for item in reply.get("checked", ())}
     for item in reply.get("exceptions", ()):
         index = item["index"]
         prompt = {**position(inputs[index]), "exception": item["reasons"]}

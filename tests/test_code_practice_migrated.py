@@ -2305,3 +2305,40 @@ def test_missing_input_is_different_from_capture_or_a_protected_location(world):
     capture = world.preview_working_edits("q.py", "def f(color):\n    draw(x)\n",
                                           instruction="route draw through color")
     assert capture["questions"] == [dict(line=2, column=5, exception="reserved")]
+
+
+def test_only_lessons_matching_the_actual_declaration_can_suggest_a_prerequisite(world):
+    teach_forward(world)
+    supplier = teach_parameters(world)
+    request = "forward cost to service.add"
+
+    def ask(params, *, extra=""):
+        text = f"def insert({params}):\n    result = service.add(value)\n    return result\n"
+        answer = world.preview_working_edits("app.py", extra + text, instruction=request)
+        issue, = answer["questions"]
+        assert issue["missing"] == "cost" and not answer["patch"]
+        return issue["suggestions"]
+
+    # The same function name on another definition is not evidence of a match.
+    assert not ask("value, index", extra="def insert(s):\n    return s\n\n")
+    proposal, = ask("value")
+    assert proposal["lesson"] == supplier and proposal["words"] == ["give", "insert", "a", "cost", "of", None]
+    assert world.inner.remove_rule(world.inner.rule_names().index("binding_check_prerequisites"))
+    assert not ask("value")
+
+
+def test_recheck_uses_the_original_file_and_obeys_the_suppliers_exceptions(world):
+    teach_forward(world)
+    supplier = teach_parameters(world)
+    old = "def report(amount):\n    result = service.send(amount)\n    return result\n"
+    other = "def report(amount, memo):\n    result = service.send(amount)\n    return result\n"
+    files = {"a.py": old, "b.py": other}
+    words = "forward price to service.send"
+    answer = world.preview_working_files(files, instruction=words)
+    assert [(q["path"], len(q["suggestions"])) for q in answer["questions"]] == [("a.py", 1), ("b.py", 0)]
+    held = world.preview_working_edits("a.py", old, instruction="give report a price of int",
+                                       lesson_id=supplier, keep_lines=[1])
+    assert not held["patch"]
+    after = world.preview_working_files(files, instruction=words)
+    assert not any(q["suggestions"] for q in after["questions"])
+    assert not after["patch"]
