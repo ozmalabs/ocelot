@@ -186,3 +186,23 @@ python -m evaluation.repository_coding.comparison_history "$out/private" --prepa
 python -m evaluation.repository_coding.comparison_history "$out/private" --run "$out/history.json"
 python -m evaluation.repository_coding.comparison_history --constructed "$out/distances.json"
 ```
+
+## From one accepted comparison to other sites
+
+Two of those files have four changed assertions apiece. Each of
+two others has one. To test both paths in the same agent, teach
+only the first assertion in source order for each of the four
+files. Apply the preview privately as the first worked example.
+Reload the agent and ask [what else matches](ocelot-one-example.md)
+with `comparison_operator` as the unit. Give no other addresses.
+Allow one more response after a restart if the agent offers a
+change. Approve it only when the displayed use of that whole
+comparison matches the recorded change. Keep a displayed
+untouched comparison unchanged.
+
+Record how much work the teacher supplied. Count only remaining
+positions as predictions. Compare with changing every assertion
+of the same form with the same integer on the right. Check all
+other bytes including unrelated assertions. Report agreement on
+these isolated changes separately from a complete historical
+file. No new tickets or unseen tasks enter this replay.
