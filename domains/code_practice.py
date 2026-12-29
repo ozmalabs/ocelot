@@ -608,6 +608,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("supply only the file and an answer")
         request_id, choice = answer
         answer_to, lesson_id, saved = _question(world, snapshot, request_id)
+        prior = world.s.node(answer_to)["attrs"]["question"]
+        if prior.get("described"):
+            instruction = " ".join(word for _, word in prior["instruction"])
+            instructed = True
     if lesson_ids and (parents is not None or lesson_id is not None or (len(lesson_ids) > 1 and keep_lines)):
         raise ValueError("teach or correct one practice at a time")
     ids = list(lesson_ids) if lesson_id is None else [lesson_id]
@@ -779,6 +783,33 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     elif linked:
         document.update(pairs=[(site(i), site(j)) for i, j in pairs],
                         trigger=site(trigger) if trigger is not None else None)
+
+    def read_proposal(path, replacements):
+        span = ranges[path]
+        updated = "".join(current[i].render(replacements.get(i, current[i].fields))
+                          for i in range(span.start, span.stop))
+        if unit or updated != sources[path]:
+            checked = split(path, updated, "proposal")
+            if len(checked) != span.stop - span.start or any(
+                    (current[i].prefix, current[i].ending, list(map(tuple, replacements.get(i, current[i].fields)))) !=
+                    (row.prefix, row.ending, row.fields) for i, row in enumerate(checked, span.start)):
+                raise ValueError("the rendered proposal changed a syntax boundary")
+            return updated, checked
+        return updated, None
+
+    def read_option(question):
+        index = question["index"]
+        if type(index) is not int or not 0 <= index < len(inputs):
+            raise ValueError("the edit question has no matching record")
+        i = inputs[index]
+        path = paths[i]
+        _, checked = read_proposal(path, {i: question["use"]})
+        if checked is None:
+            raise ValueError("the proposed example has no effect")
+        row = checked[i - ranges[path].start]
+        return dict(fields=row.fields, groups=row.groups, subject=row.subject, reserved=row.reserved)
+
+    readback = read_option(prior) if choice == "use" and instructed else None
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
                                        changes=[change(i) for i in examples] if follow_keys else None, within=within,
                                        trigger=change(trigger) if linked and trigger is not None else None, unit=unit,
@@ -788,7 +819,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                        contexts=(current[i].context for i in inputs), document=document,
                                        introduced=shown if unit and not linked and not within and not instructed else (),
                                        instruction=instruction if parents is None else None,
-                                       answer_to=answer_to, choice=choice)
+                                       answer_to=answer_to, choice=choice, readback=readback)
     reply = world.s.node(request)["attrs"]
     if reply.get("advice"):
         reply = _observe_declarations(world, request, reply["advice"], sources, paths, current, inputs)
@@ -801,14 +832,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
     def render_checked(path, replacements, boundaries):
         span = ranges[path]
-        updated = "".join(current[i].render(replacements.get(i, current[i].fields))
-                          for i in range(span.start, span.stop))
-        if unit or updated != sources[path]:
-            checked = split(path, updated, "proposal")
-            if len(checked) != span.stop - span.start or any(
-                    (current[i].prefix, current[i].ending, list(map(tuple, replacements.get(i, current[i].fields)))) !=
-                    (row.prefix, row.ending, row.fields) for i, row in enumerate(checked, span.start)):
-                raise ValueError("the rendered proposal changed a syntax boundary")
+        updated, checked = read_proposal(path, replacements)
+        if checked is not None:
             for i, expected in boundaries:
                 if i in replacements and span.start <= i < span.stop:
                     if tuple(expected) not in checked[i - span.start].groups:
@@ -861,6 +886,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             prompt["word"] = True
         if question.get("trial"):
             prompt["trial"] = True
+            if question.get("described"):
+                read_option(question)
+                prompt["described"] = True
             if fragment := question.get("fragment"):
                 render_checked(paths[i], {i: question["use"]}, [])
                 prompt["options"] = {"use": current[i].body(fragment["use"]),

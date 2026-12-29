@@ -2598,3 +2598,78 @@ def test_varying_literal_kinds_keep_shared_grammar_facts(world, tmp_path, path, 
         for value in ("other", "x", "service.item", "x+1", "get(x)", "[1]"):
             with pytest.raises(ValueError, match="named group"):
                 agent.preview_working_edits(path, code, instruction=cue + value)
+
+
+def test_cli_reviews_an_instructed_second_example_then_uses_it_on_another_file(tmp_path):
+    from evaluation.repository_coding.guided_ozma import original
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    second = "fetch(order)\nfetch(extra)\n"
+    third = "add(items[index], size)\n"
+    original(root, {"a.py": "send(user)\n", "b.py": second, "c.py": third})
+    (root / "a.py").write_text("post(user)\n")
+    a, b, c = (tmp_path / name for name in ("a", "b", "c"))
+    first = cli(root, "--file", "a.py", "--learn-edits", "--describe-edit", "route send through post",
+                "--unit", "auto", "--save-session", a, code=2)
+    assert first["unit"] == "call" and not first["patch"] and not first["questions"]
+    flags = ["--file", "b.py", "--ask-edit", "route fetch through read", "--load-session", a]
+    unknown = cli(root, *flags, code=2)
+    assert unknown["pattern"] == "unknown_instruction" and not unknown["questions"]
+    flags.extend(["--lesson", str(first["lesson_ids"][0])])
+    multiple = cli(root, *flags, code=2)
+    assert not multiple["questions"] and not multiple["patch"]
+    offer = cli(root, *flags, "--target-site", "2:1", "--save-session", b, code=2)
+    point = dict(line=2, column=1)
+    assert not offer["patch"] and offer["before"] == offer["after"]
+    assert offer["questions"] == [dict(**point, trial=True, described=True, covers=[point],
+                                      options=dict(use="read(extra)", keep="fetch(extra)"))]
+    answer = ["--file", "b.py", "--load-session", b, "--answer-edit", str(offer["request_id"])]
+    declined = cli(root, *answer, "keep", code=2)
+    assert not declined["patch"] and not declined["questions"]
+    approved = cli(root, *answer, "use", "--save-session", c)
+    assert approved["answered_site"] == point and approved["changed_sites"] == [point]
+    assert apply(tmp_path, approved, second) == "fetch(order)\nread(extra)\n"
+    next_request = cli(root, "--file", "c.py", "--ask-edit", "route add through emit", "--load-session", c)
+    assert next_request["lesson_ids"] == first["lesson_ids"]
+    assert apply(tmp_path, next_request, third) == "emit(items[index], size)\n"
+    assert (root / "b.py").read_text() == second and (root / "c.py").read_text() == third
+
+
+def test_a_reviewed_instruction_is_bound_to_the_input_and_must_reparse(world):
+    first = world.preview_working_edits("a.py", "post(user)\n", parent="send(user)\n", unit="auto",
+                                        instruction="route send through post")
+    lesson, = first["lesson_ids"]
+    path, body = "b.py", "fetch(order)\n"
+    with pytest.raises(ValueError, match="(proposal|syntax)"):
+        world.preview_working_edits(path, body, instruction="route fetch through read();_", lesson_id=lesson)
+    assert len(world.s.nodes("BindingExample")) == 1
+    query = world.preview_working_edits(path, body, instruction="route fetch through read", lesson_id=lesson)
+    for args in (("x.py", body), (path, body + "\n")):
+        with pytest.raises(ValueError, match="same working"):
+            world.answer_working_edit(*args, query["request_id"], "use")
+    with pytest.raises(ValueError, match="no longer current"):
+        world.answer_working_edit(path, body, query["request_id"], "fixed")
+    assert len(world.s.nodes("BindingExample")) == 1
+    response = world.answer_working_edit(path, body, query["request_id"], "use")
+    assert response["patch"] and response["pattern"] == "supported"
+    with pytest.raises(ValueError, match="no longer current"):
+        world.answer_working_edit(path, body, query["request_id"], "use")
+    assert len(world.s.nodes("BindingExample")) == 2
+
+
+def test_an_approved_instruction_retains_observed_scope_groups_and_new_local_name(world):
+    from evaluation.repository_coding.taught_words import keywords
+
+    (words, old, new), (words_2, before, after) = keywords()
+    first = world.preview_working_edits("f.py", new, parent=old, unit="auto", instruction=words)
+    question = world.preview_working_edits("g.py", before, lesson_id=first["lesson_ids"][0], instruction=words_2)
+    assert question["questions"][0]["described"] and not question["patch"]
+    initial, = world.s.nodes("BindingExample")
+    preview = world.answer_working_edit("g.py", before, question["request_id"], "use")
+    approved, = set(world.s.nodes("BindingExample")) - {initial}
+    row, = code_practice.units(after, "python", first["unit"], typed_children=True)
+    attrs = world.s.node(approved)["attrs"]
+    assert attrs["result_subject"] == attrs["subject"] == row.subject
+    assert attrs["result_groups"] == row.groups and attrs["result_reserved"] == row.reserved
+    assert attrs["after"] == row.fields and preview["pattern"] == "supported"

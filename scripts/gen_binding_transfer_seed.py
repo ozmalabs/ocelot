@@ -2547,9 +2547,115 @@ def batch_rules():
     }
 
 
+def instruction_option():
+    # A question, never a prediction. Bind the unique words in a
+    # demonstrated change and copy both untouched edges from the new
+    # input. A varying width is allowed only before a fixed suffix
+    # where nothing was removed. Ambiguous sites have no default.
+    words, asked = A("ex", "instruction"), A("request", "instruction")
+    before, after = A("ex", "before"), A("ex", "after")
+    owner = A("ex", "subject")
+    changed = FilterList(IndexedMap(words, "w", "k", IfThenElse(
+        Eq(at(asked, V("k")), V("w")), L(None), at(V("w"), 1))), "w", Not(Eq(V("w"), L(None))))
+    named = And(Not(Eq(owner, L(None))), Eq(owner, A("ex", "result_subject")),
+                In(at(owner, 1), values(words)))
+    inputs = containers(values(before))
+    available = IfThenElse(V("named"), Union(inputs, SetT(at(owner, 1))), inputs)
+    introduced = containers(values(get(V("delta"), "new")))
+    grounded = And(Gt(Count(words), Count(V("changed"))),
+                   Covers(V("changed"), Union(V("available"), V("introduced"))),
+                   Exists(V("changed"), "name", In(V("name"), V("available"))),
+                   Exists(V("changed"), "name", And(In(V("name"), V("introduced")),
+                                                     Not(In(V("name"), V("available"))))))
+
+    def substitute_names(fields):
+        cell = V("token")
+        replacement = Vec(at(cell, 0), payload(asked, V("slot")))
+        return MapList(fields, "token", Let("slot", word_for(at(cell, 1)),
+                       IfThenElse(Eq(V("slot"), L(None)), cell, replacement)))
+
+    index, case = V("case_index"), V("case")
+    subject = at(A("request", "subjects"), index)
+    context = at(A("request", "contexts"), index)
+    groups = at(A("request", "groups"), index)
+    expected = Vec(at(owner, 0), payload(asked, word_for(at(owner, 1))))
+    names = IndexedMap(before, "token", "k", Or(
+        Not(In(at(V("token"), 1), V("vocabulary"))),
+        Eq(at(case, V("k")), at(V("aligned"), V("k")))))
+    aligned = And(Eq(layout(case), layout(before)), Covers(containers(A("ex", "groups")), containers(groups)),
+                  Eq(Slice(case, V("start"), V("stop")), Slice(V("aligned"), V("start"), V("stop"))))
+    tail = get(V("delta"), "right")
+    def last(fields, pos):
+        return at(fields, Minus(pos, L(1)))
+
+    insertion = And(Gt(Count(tail), L(0)), Gt(V("start"), L(0)), Gt(V("stop"), L(0)),
+                    Eq(Slice(case, V("stop"), L(None)), tail),
+                    Eq(at(at(case, 0), 0), at(at(before, 0), 0)),
+                    Eq(last(case, V("stop")), last(V("aligned"), V("start"))),
+                    Not(Exists(V("extra"), "entry", And(In(at(V("entry"), 1), V("changes")),
+                                                          In(V("entry"), case)))))
+    begin = IfThenElse(V("adding"), V("stop"), V("start"))
+    result = concat(concat(Slice(case, L(0), begin), V("extra")), Slice(case, V("stop"), L(None)))
+    valid = And(Not(Eq(V("output"), case)), Lte(Count(V("output")), L(128)),
+                Eq(V("locals"), added_locals(reserved_at(index), case, V("output"), asked)))
+    option = record(index=index, covers=Vec(index), trial=L(True), described=L(True),
+                    instruction=asked, before=case, use=V("output"), groups=groups, context=context, subject=subject)
+    fits = And(IfThenElse(V("adding"), insertion, aligned), Not(In(L(False), names)))
+    compare = Let("stop", Minus(Count(case), Count(tail)), IfThenElse(fits,
+                  Let("output", result, IfThenElse(valid, option, L(None))), L(None)))
+    suitable = And(addressed(index), Lte(Count(case), L(128)),
+                   Or(Not(V("named")), Eq(subject, expected)),
+                   Covers(containers(A("ex", "context")), containers(context)))
+    proposals = IndexedMap(A("request", "cases"), "case", "case_index",
+                           IfThenElse(suitable, compare, L(None)))
+    changes = MapSet(V("changed"), "spelling", payload(asked, word_for(V("spelling"))))
+    offer = bind(
+        ("changes", changes), ("aligned", substitute_names(before)),
+        ("start", Count(get(V("delta"), "left"))), ("adding", Eq(Count(get(V("delta"), "old")), L(0))),
+        ("extra", substitute_names(get(V("delta"), "new"))),
+        ("options", FilterList(proposals, "item", Not(Eq(V("item"), L(None))))),
+        IfThenElse(Eq(Count(V("options")), L(1)), at(V("options"), 0), L(None)))
+    ready = And(Eq(Count(words), Count(asked)), Eq(Count(words), Count(V("vocabulary"))),
+                Eq(Count(asked), Count(containers(values(asked)))), Not(Eq(V("locals"), L(None))))
+    return bind(
+        ("ex", Pick(OBSERVED)), ("vocabulary", containers(values(words))),
+        ("locals", added_locals(A("ex", "reserved"), before, after, words)),
+        IfThenElse(ready, bind(
+            ("changed", containers(changed)), ("delta", residual()), ("named", named),
+            ("available", available), ("introduced", introduced),
+            IfThenElse(grounded, offer, L(None))), L(None)))
+
+
+def may_ask_instruction():
+    return And(INSTRUCTED, Eq(A("pattern", "status"), L("need_distinct_instructions")),
+               Not(Eq(A("request", "instruction"), L(None))), Eq(Count(OBSERVED), L(1)),
+               Eq(Count(KEPT), L(0)), Eq(Count(InN("request", "considers_binding")), L(0)),
+               Lte(Count(A("request", "cases")), L(8192)), Not(Eq(A("request", "within"), L(True))))
+
+
 def question_identity(name):
     return Vec(A(name, "owner"), A(name, "lesson"), A(name, "question"), A(name, "document"),
                N(name, "used_binding_pattern"), A(name, "question_reserved"), A(name, "within"))
+
+
+def confirmed_instruction(q):
+    # Reuse only a sealed question on this lesson, version, site and
+    # instruction. For raw records there is no document digest, so
+    # compare the complete original batch including competing sites.
+    choice = A("request", "choice")
+    receipt = A("request", "readback")
+    use = And(Eq(choice, L("use")), Or(
+        And(Eq(A("request", "document"), L(None)), Eq(receipt, L(None))),
+        Eq(get(receipt, "fields"), get(q, "use"))))
+    same_batch = Or(Not(Eq(A("request", "document"), L(None))), And(*(
+        Eq(A("previous", key), A("request", key))
+        for key in ("cases", "contexts", "groups", "subjects", "reservations", "environments"))))
+    return And(may_ask_instruction(), Eq(A("previous", "status"), L("need_distinct_instructions")),
+               Eq(get(q, "described"), L(True)), Eq(get(q, "trial"), L(True)),
+               Eq(get(q, "instruction"), A("previous", "instruction")),
+               Eq(get(q, "instruction"), A("request", "instruction")), same_batch,
+               Eq(get(q, "subject"), at(A("request", "subjects"), get(q, "index"))),
+               Or(use, Eq(choice, L("keep"))))
 
 
 def accepts_answer():
@@ -2586,13 +2692,14 @@ def accepts_answer():
         Eq(at(A("request", "contexts"), i), get(q, "context")),
         Eq(at(A("request", "groups"), i), get(q, "groups")),
         Eq(reserved_at(i), A("previous", "question_reserved")),
-        IfThenElse(Eq(get(q, "moved"), L(True)),
-                   And(Eq(get(q, "trial"), L(True)),
-                       Let("exchange", replaced_field(),
-                           Eq(get(q, "use"), get(displaced_field(get(q, "before")), "use")))),
-                   Or(And(Eq(get(q, "part"), L(None)), recognized(example)),
-                      And(Eq(get(q, "trial"), L(True)), Not(Eq(get(q, "part"), L(None)))))),
-        Or(word, IfThenElse(fresh, trial, supported)),
+        IfThenElse(INSTRUCTED, confirmed_instruction(q), And(
+            IfThenElse(Eq(get(q, "moved"), L(True)),
+                       And(Eq(get(q, "trial"), L(True)),
+                           Let("exchange", replaced_field(),
+                               Eq(get(q, "use"), get(displaced_field(get(q, "before")), "use")))),
+                       Or(And(Eq(get(q, "part"), L(None)), recognized(example)),
+                          And(Eq(get(q, "trial"), L(True)), Not(Eq(get(q, "part"), L(None)))))),
+            Or(word, IfThenElse(fresh, trial, supported)))),
         Not(Exists(InN("previous", "answers_binding"), "reply", Eq(A("reply", "answered"), L(True)))))
     return bind(("previous", Pick(prior)), ("pattern", Pick(used)), checked)
 
@@ -2634,13 +2741,17 @@ def answer_rules():
             related = Let("previous", Pick(N("request", "answers_binding")),
                           Let("pattern", Pick(N("previous", "used_binding_pattern")),
                               IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)))
+            receipt = A("request", "readback")
             observation.update(
+                instruction=T(item("instruction")), subject=T(item("subject")),
+                result_subject=T(get(receipt, "subject")), result_reserved=T(get(receipt, "reserved")),
                 alongside=T(related), reserved=T(reserved_at(item("index"))), part=T(item("part")),
                 fixed_positions=T(IfThenElse(Eq(choice, L("fixed")), item("positions"), Vec())),
                 after=T(choose((Eq(choice, L("use")), local("use")),
                                (Eq(choice, L("carry")), item("carry")), default=item("fixed"))),
                 source=T(IfThenElse(Eq(path, L(None)), L(""), path)),
-                groups=T(local("groups")), result_groups=T(local("result_groups", Vec())))
+                groups=T(local("groups")), result_groups=T(IfThenElse(
+                    And(INSTRUCTED, Not(Eq(receipt, L(None)))), get(receipt, "groups"), local("result_groups", Vec()))))
         yield {
             "name": name, "match": match,
             "where": And(pending, Eq(Eq(choice, L("keep")), L(keep)), accepts_answer()),
@@ -3479,6 +3590,9 @@ def rules():
                 Not(And(INSTRUCTED, understands(A("request", "instruction"))))),
                 L("unknown_instruction"), A("request", "status")))],
             ["set_attr", "request", "word_roles", T(IfThenElse(instructed, instruction_roles(), L(None)))],
+            ["set_attr", "request", "option", T(IfThenElse(And(
+                Eq(A("request", "status"), L("need_distinct_instructions")), may_ask_instruction()),
+                instruction_option(), L(None)))],
             ["set_attr", "request", "output_basis", T(IfThenElse(
                 And(instructed, Not(Eq(learned("span"), L(None)))), L("addition"), L(None)))],
             ["set_attr", "request", "answers",
@@ -3517,7 +3631,10 @@ def rules():
                            Not(Eq(get(V("gap"), "missing"), L(None)))), Vec()))],
             ["set_attr", "request", "step", T(step_observation())],
             ["set_attr", "request", "uncertain", T(context_prompts())],
-            ["set_attr", "request", "question", T(IfThenElse(within, inside_question(), edit_question()))],
+            ["set_attr", "request", "question", T(choose(
+                (within, inside_question()), (Eq(A("pattern", "method"), L("instruction")), A("request", "option")),
+                default=edit_question()))],
+            ["set_attr", "request", "option", T(L(None))],
             ["set_attr", "request", "question_reserved",
              T(IfThenElse(Eq(A("request", "question"), L(None)), L(None),
                           reserved_at(get(A("request", "question"), "index"))))],
@@ -3579,7 +3696,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.53.0", "depends_on": [],
+        "id": SEED, "version": "1.54.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

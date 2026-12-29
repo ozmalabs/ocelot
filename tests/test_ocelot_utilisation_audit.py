@@ -353,6 +353,7 @@ def test_coding_probe_needs_the_rule_that_records_a_real_answer():
         assert result["edit_transfer"] and result["function_transfer"] and result["clarification"]
         assert not result["edit_answer"] and not result["passed"]
         assert not result["working_sequence"] and not result["inferred_label"]
+        assert not result["learned_instruction"] and result["prerequisite"]
 
 
 def test_coding_probe_needs_selection_by_the_observed_change():

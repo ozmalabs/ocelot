@@ -381,16 +381,21 @@ def probe_instruction(world):
     cue = f"nar{len(world.s.nodes('BindingPractice'))}"
     source = "pass_on(page)\nemit(place)\n"
     ask = f"{cue} emit ve pass_on"
-    lesson = None
     try:
         empty = world.preview_working_edits("next.py", source, instruction=ask)
         if empty["pattern"] != "unknown_instruction" or empty["patch"]:
             return False
-        for old, new, item in [("write", "copy", "number"), ("bring", "read", "name")]:
-            taught = world.preview_working_edits(
-                "edit.py", f"{new}({item})\n", parent=f"{old}({item})\n",
-                unit="call", instruction=f"{cue} {new} ve {old}", lesson_id=lesson)
-            lesson, = taught["lesson_ids"]
+        taught = world.preview_working_edits(
+            "edit.py", "copy(number)\n", parent="write(number)\n", unit="call", instruction=f"{cue} copy ve write")
+        lesson, = taught["lesson_ids"]
+        follow = world.preview_working_edits("more.py", "bring(name)\n", lesson_id=lesson,
+                                             instruction=f"{cue} read ve bring")
+        if (follow["patch"] or len(follow["questions"]) != 1 or
+                follow["questions"][0].get("options") != {"use": "read(name)", "keep": "bring(name)"}):
+            return False
+        approved = world.answer_working_edit("more.py", "bring(name)\n", follow["request_id"], "use")
+        if approved["after"] != hashlib.sha256(b"read(name)\n").hexdigest():
+            return False
         first = world.preview_working_edits("next.py", source, instruction=ask)
         other = world.preview_working_edits("next.py", source, instruction=f"{cue} pass_on ve emit")
     except ValueError:

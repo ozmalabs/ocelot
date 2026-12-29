@@ -6,8 +6,9 @@ Start with **a change you can demonstrate**. Ocelot can learn a
 repeated edit, ask about a decision the examples leave open, then
 reuse the answer on a different file. You can [describe an edit
 in your own words](ocelot-learning-instructions.md) and use those
-words with new values. Try [learning the scope](ocelot-teaching-scope.md)
-or [previewing a prerequisite and its use together](ocelot-dependent-edits.md#try-one-combined-preview).
+words with new values. Try [one edit and a question](ocelot-confirm-an-instruction.md#try-a-question),
+[learning the scope](ocelot-teaching-scope.md) or
+[previewing a prerequisite and its use together](ocelot-dependent-edits.md#try-one-combined-preview).
 It can learn [which second
 edit follows a first one](ocelot-linked-edits.md) from paired examples.
 Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch)

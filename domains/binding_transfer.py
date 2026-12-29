@@ -197,7 +197,7 @@ def unkeep(world, lesson, observation):
 
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
             reserved=None, trigger=None, changes=None, unit=None, within=False, answer_to=None, choice=None,
-            instruction=None, subjects=None, steps=1024):
+            instruction=None, subjects=None, readback=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -224,11 +224,22 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
         raise ValueError("match inside a record using one saved lesson")
     words = None if instruction is None else instruction_words(instruction)
     if words and (lesson is None or isinstance(lesson, (list, tuple)) or within or changes or trigger
-                  or answer_to is not None or not _instructed(world, lesson)):
+                  or not _instructed(world, lesson)):
         raise ValueError("use an instruction with one instructed practice")
+    if answer_to is not None and words:
+        question = world.s.node(answer_to)["attrs"].get("question") or {}
+        if not question.get("described") or words != question["instruction"]:
+            raise ValueError("answer the original instruction")
     shared = dict(cases=rows, contexts=roles, groups=spans, document=document, reservations=list(catalog),
                   instruction=words,
                   environments=indexes, trigger=_change(trigger))
+    if readback is not None:
+        if not words or answer_to is None or choice != "use":
+            raise ValueError("supply the resulting record only when approving an instructed example")
+        fields = _fields(readback["fields"])
+        shared["readback"] = dict(fields=fields, groups=_groups(readback["groups"], fields),
+                                  reserved=frozenset(_context(readback["reserved"], named=False)),
+                                  subject=_subject(readback["subject"]))
     if subjects is not None:
         shared["subjects"] = [_subject(s) for _, s in zip(rows, subjects, strict=True)]
 

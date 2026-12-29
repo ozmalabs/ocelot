@@ -630,7 +630,7 @@ def main(argv=None):
     action.add_argument("--learn-edits", action="store_true",
                         help="teach the graph from working replacements in 1 to 16 files, optionally extending --lesson")
     action.add_argument("--ask-edit", metavar="WORDS",
-                        help="preview a learned instruction from --load-session, optionally naming --lesson")
+                        help="preview a learned instruction or name --lesson after one example to ask for a second")
     parser.add_argument("--supply-edit", metavar="WORDS",
                         help="preview a learned prerequisite and the blocked --ask-edit together on one file")
     parser.add_argument("--describe-edit", metavar="WORDS",
@@ -913,8 +913,9 @@ def main(argv=None):
                         "effect_mismatch": "The new scope or use does not match the original request.",
                     }
                     print(reasons.get(result["pattern"], "Review both instructions."), file=sys.stderr)
-            if result["pattern"] == "need_distinct_instructions":
-                print("Teach the same lesson with another instruction and a different example.", file=sys.stderr)
+            if result["pattern"] == "need_distinct_instructions" and not result["questions"]:
+                print("Teach the same lesson with another instruction and a different example. "
+                      "You can also try --ask-edit with --lesson to review a possible example.", file=sys.stderr)
             if result["pattern"] == "unknown_instruction":
                 print("No current lesson covers those words.", file=sys.stderr)
             if result["pattern"] == "ambiguous_instruction":
@@ -976,7 +977,10 @@ def main(argv=None):
                 point = _edit_site(question)
                 if "options" in question:
                     if question.get("trial"):
-                        if question.get("new_context"):
+                        if question.get("described"):
+                            print("Check the suggested result for this instruction. "
+                                  "Choosing use teaches the displayed change as the second example.", file=sys.stderr)
+                        elif question.get("new_context"):
                             print("This occurrence has an unfamiliar context. Check whether it also belongs.",
                                   file=sys.stderr)
                         else:

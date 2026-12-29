@@ -37,3 +37,86 @@ flowchart LR
   question with the entire second edit before allowing a teacher
   answer. Count missing and wrong questions. Only the third input
   tests subsequent use. Include the original negative controls.
+
+## Try a question
+
+Use Bash from the repository root with the
+[practice dependencies](ocelot-coding-ability.md#learn-from-a-working-edit).
+Change one file by hand. Show a new request on a different file,
+naming the lesson explicitly. Exit code 2 means the agent needs help.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+work="$(mktemp -d)"
+repo="$work/repo"
+git init -q "$repo"
+printf 'send(user)\n' > "$repo/first.py"
+git -C "$repo" add first.py
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm original
+printf 'post(user)\n' > "$repo/first.py"
+printf 'fetch(order)\n' > "$repo/second.py"
+printf 'add(items[index], size)\n' > "$repo/third.py"
+ocelot_review_edit() { python -m scripts.ocelot_code --root "$repo" "$@"; }
+ocelot_review_edit --file first.py --learn-edits --unit auto \
+  --describe-edit 'route send through post' --save-session "$work/one" \
+  --json > "$work/a" || test "$?" -eq 2
+lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/a")
+ocelot_review_edit --file second.py --ask-edit 'route fetch through read' \
+  --lesson "$lesson" --load-session "$work/one" \
+  --save-session "$work/two" --json > "$work/b" || test "$?" -eq 2
+python -c 'import json,sys; print(json.load(sys.stdin)["questions"])' < "$work/b"
+```
+
+Expect `use` to show `read(order)` and `keep` to show
+`fetch(order)`. Until you choose, the lesson has one demonstration
+and cannot handle an independent request. Check the actual text
+before continuing. If the change is right, approve that **one**
+occurrence. Try the last request with no lesson ID.
+
+```bash
+request=$(python -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' < "$work/b")
+ocelot_review_edit --file second.py --load-session "$work/two" \
+  --answer-edit "$request" use --save-session "$work/three"
+ocelot_review_edit --file third.py --load-session "$work/three" \
+  --ask-edit 'route add through emit'
+```
+
+The last patch suggests `emit(items[index], size)`. No source file
+is written by these commands. To decline the example use `keep`
+instead of `use`. This records a counterexample. Supply a second
+full edit before expecting further use of that lesson.
+
+## Limits and results
+
+The graph tests one substitution on the changed region of the
+demonstration, retaining the untouched edges of the new input.
+It can also try a pure insertion before an unchanged closing
+sequence. It requires distinct words, one or more fixed words,
+a changing input or enclosing name and a changing value introduced
+by the edit. A repeated word, changed scope or competing site can
+prevent a question. Use `--target-site LINE:BYTE` to select one
+occurrence if necessary.
+
+The reader parses the option before display and again on approval.
+The graph checks the original request, snapshot, evidence and
+record and relearns from both examples. If they conflict, a
+teacher's choice alone cannot enable a general prediction. The
+same rules handle a shipment record with unfamiliar words in
+[the graph tests](../tests/test_binding_transfer_migrated.py).
+
+| [Eight small exercises](../evaluation/repository_coding/instruction_review.py) | Correct second option | Third edit after approval | Unwanted edits |
+| --- | ---: | ---: | ---: |
+| [Before](../evaluation/reports/ocelot_native_20261229/confirm-before.json) | 0 of 8 | No approvals | Not tested |
+| [After](../evaluation/reports/ocelot_native_20261229/confirm.json) | 8 of 8 | 8 of 8 | 0 of 16 |
+
+The evaluation approves an option only when it reconstructs the
+entire second result. The controls repeat the request on the
+finished file and try an unfamiliar phrase. The exercises were
+already known. This shows a reduction in typing for those examples.
+It does not establish that Ocelot could select the task or supply
+the instructions on its own.
+
+```bash
+out="$(mktemp -d)"
+python -m evaluation.repository_coding.instruction_review "$out/options.json"
+```

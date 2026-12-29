@@ -2772,3 +2772,108 @@ def test_a_matching_two_step_plan_still_needs_current_evidence_and_exact_effects
                             place=(1, 3) if fault == "retry_place" else (1, 2))
     learn.report_step(world, plan, retry, "loaded" if fault == "no_change" else "packed")
     assert world.s.node(plan)["attrs"]["decision"]["status"] not in ("retry", "preview")
+
+
+def one_instruction(world, *, context=(), words="miv cold dar freeze"):
+    lesson = learn.practice(world, unit="shipment", instructed=True)
+    observed = learn.observe(world, lesson, row("cold", "peas"), row("freeze", "peas"),
+                             instruction=words, context=context)
+    return lesson, observed
+
+
+def test_one_instruction_prompts_without_predicting_then_replays_after_explicit_confirmation(world, tmp_path):
+    lesson, first = one_instruction(world)
+    follow = "miv hot dar oven"
+    cases = [row("hot", "beans"), row("warm", "corn")]
+    question = learn.request(world, lesson, cases, instruction=follow)
+    before = world.s.node(question)["attrs"]
+    assert before["question"]["use"] == row("oven", "beans")
+    assert before["question"]["trial"] and before["question"]["described"]
+    assert not before["predictions"] and before["outcome"] == "needs_clarification"
+    assert world.s.neighbours(lesson, "binding_example") == [first]
+    assert not world.s.node(learn.interpret(world, follow))["attrs"]["matches"]
+    answer = learn.request(world, lesson, cases, instruction=follow, answer_to=question, choice="use", steps=0)
+    assert world.s.node(answer)["attrs"]["status"] == "answering"
+    world.save(tmp_path / "pending")
+    with closing(WorldAdapter.load(tmp_path / "pending")) as agent:
+        agent.s.tick(64)
+        reply = agent.s.node(answer)["attrs"]
+        assert reply["answered"] and reply["predictions"] == [dict(index=0, output=row("oven", "beans"))]
+        new, = set(agent.s.neighbours(lesson, "binding_example")) - {first}
+        observation = agent.s.node(new)["attrs"]
+        assert observation["instruction"] == learn.instruction_words(follow)
+        assert observation["before"] == cases[0] and observation["after"] == row("oven", "beans")
+        assert observation["alongside"] == frozenset({first})
+        heard = learn.interpret(agent, "miv dry dar pantry")
+        assert agent.s.node(heard)["attrs"]["matches"] == [lesson]
+        next_use = learn.request(agent, lesson, [row("dry", "flour")], instruction="miv dry dar pantry")
+        assert agent.s.node(next_use)["attrs"]["predictions"] == [dict(index=0, output=row("pantry", "flour"))]
+        again = learn.request(agent, lesson, cases, instruction=follow, answer_to=question, choice="use")
+        assert agent.s.node(again)["attrs"]["status"] == "stale_question"
+
+
+@pytest.mark.parametrize("fault", ["unknown", "repeated", "target", "unchanged", "collision", "duplicate",
+                                   "role", "no frame", "ambiguous cue", "other input", "too wide", "kept"])
+def test_no_invented_instruction_or_silent_choice_of_site(world, fault):
+    cue = {"no frame": "cold freeze", "ambiguous cue": "miv cold cold freeze"}.get(fault, "miv cold dar freeze")
+    lesson, _ = one_instruction(world, context=("parcel",), words=cue)
+    words = {"unknown": "miv hot no oven", "repeated": "miv hot dar hot", "target": "miv hot dar freeze",
+             "unchanged": "miv cold dar oven", "no frame": "hot oven"}.get(fault, "miv hot dar oven")
+    case = row("cold" if fault == "unchanged" else "hot", "beans")
+    if fault == "other input":
+        case = row("red", "beans")
+    elif fault == "too wide":
+        case += row(*range(129))
+    elif fault == "kept":
+        learn.keep(world, lesson, case)
+    cases = [case] * (2 if fault == "duplicate" else 1)
+    context = ("other",) if fault == "role" else ("parcel",)
+    query = learn.request(world, lesson, cases, instruction=words, contexts=[context] * len(cases),
+                          reserved=[["oven"]] if fault == "collision" else None)
+    reply = world.s.node(query)["attrs"]
+    assert not reply["question"] and not reply["predictions"]
+    assert len(world.s.neighbours(lesson, "binding_example")) == 1
+
+
+@pytest.mark.parametrize("fault", ["instruction", "case", "extra", "withdrawn", "owner", "question", "reply",
+                                   "original", "receipt", "keep", "rule"])
+def test_confirmation_is_bound_to_the_displayed_instruction_and_records(world, fault):
+    lesson, observed = one_instruction(world)
+    cases, words = [row("hot", "beans")], "miv hot dar oven"
+    query = learn.request(world, lesson, cases, instruction=words)
+    prompt = world.s.node(query)["attrs"]["question"]
+    assert prompt["use"] == row("oven", "beans")
+    if fault == "instruction":
+        with pytest.raises(ValueError, match="original instruction"):
+            learn.request(world, lesson, cases, instruction="miv hot dar fire", answer_to=query, choice="use")
+        return
+    if fault == "case":
+        cases[0] = row("hot", "oil")
+    if fault == "extra":
+        cases.append(row("hot", "parsley"))
+    readback = None
+    if fault == "receipt":
+        readback = dict(fields=row("pan", "beans"), groups=[], reserved=[], subject=None)
+    answer = learn.request(world, lesson, cases, instruction=words, answer_to=query,
+                           choice="keep" if fault == "keep" else "use", readback=readback, steps=0)
+    if fault == "withdrawn":
+        learn.withdraw(world, lesson, observed)
+    if fault == "owner":
+        world.s.set_attr(query, "owner", lesson)
+    if fault == "question":
+        world.s.set_attr(query, "question", dict(prompt, use=row("pan", "beans")))
+    if fault in ("reply", "original"):
+        world.s.set_attr(answer if fault == "reply" else query, "instruction", learn.instruction_words("x"))
+    if fault == "rule":
+        assert world.inner.remove_rule(world.inner.rule_names().index("binding_teach_answer"))
+    world.s.tick(64)
+    result = world.s.node(answer)["attrs"]
+    assert len(world.s.neighbours(lesson, "binding_example")) <= 1 and not result.get("predictions")
+    if fault == "keep":
+        assert result["answered"] and not result["question"]
+        keep, = world.s.neighbours(lesson, "binding_keep")
+        assert world.s.node(keep)["attrs"]["before"] == cases[0]
+        retry = learn.request(world, lesson, cases, instruction=words)
+        assert not world.s.node(retry)["attrs"]["question"]
+    else:
+        assert result["status"] == ("answering" if fault == "rule" else "stale_question")
