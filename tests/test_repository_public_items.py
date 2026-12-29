@@ -51,3 +51,195 @@ def test_independent_scoring_separates_unrequested_names_and_formatting():
     assert grade.score(BEFORE, target, target.replace("mod ", "pub mod "))["changed_other"]
     sources["thing/src/shapes/mod.rs"] = sources["thing/src/shapes.rs"]
     assert grade.append_import(dict(names="Re-export Face.", sources=sources), path) is None
+
+
+@pytest.fixture
+def editor():
+    from domains import repository_coding as coding
+
+    if not coding._ENGINE.is_file():
+        pytest.skip("requires the Rust coding engine")
+    return coding
+
+
+LIB = "draw/src/lib.rs"
+PROVIDER = "draw/src/shapes.rs"
+ITEMS = """pub struct Arc;
+pub type Edge = usize;
+#[derive(Debug)]
+pub enum Face { A, B }
+pub fn rotate(_: Edge) {}
+pub const UNITS: u32 = 4;
+"""
+FILES = {LIB: BEFORE, PROVIDER: ITEMS}
+NAMES = "Re-export Face, rotate, and UNITS."
+
+
+def changed(answer):
+    assert answer["status"] == "proposed", answer.get("reason")
+    edit, = [item for item in answer["revisions"] if "updated" in item]
+    assert edit["path"] == LIB
+    return edit["updated"]
+
+
+def refused(answer):
+    assert answer["status"] == "needs_clarification" and not answer["patch"] and answer["revisions"] == []
+
+
+@pytest.mark.parametrize("prefix", ["", "crate::", "self::"])
+@pytest.mark.parametrize("module", ["shapes.rs", "shapes/mod.rs"])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_bind_and_recheck_public_items_and_library(editor, capsys, prefix, module, newline):
+    from evaluation.repository_coding.public_items import grade
+    from scripts.ocelot_code import explain
+
+    path = "draw/src/" + module
+    library = BEFORE.replace("use shapes", "use " + prefix + "shapes").replace("\n", newline)
+    files = {LIB: library, path: ITEMS, "readme.py": "Face = 0"}
+    answer = editor.discover(NAMES, files)
+    result = changed(answer)
+    assert result == library.replace("Arc, Edge", "rotate, Arc, Edge, Face, UNITS")
+    assert grade.patch(files, answer)["path"] == LIB
+    assert {r["path"] for r in answer["revisions"]} == {LIB, path}
+    repeat = editor.discover(NAMES, {**files, LIB: result})
+    assert repeat["status"] == "already_satisfied"
+    assert grade.patch({**files, LIB: result}, repeat) is None
+    graph = answer["native_graph"]
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    bindings = [(nodes[e["src"]], nodes[e["tgt"]]) for e in graph["edges"] if e["type"] == "reexports_item"]
+    assert len(bindings) == 6
+    for use, item in bindings:
+        assert use["type"] == "CodeReexport" and item["type"] == "CodePublicItem"
+        assert use["attrs"]["name"] == item["attrs"]["name"]
+        assert item["attrs"]["path"] == path
+    assert [n["attrs"]["present"] for n, _ in bindings].count("true") == 3
+    explain(graph)
+    description = capsys.readouterr().err
+    assert "Add shapes::Face at line 2" in description and "Declared in " + path in description
+
+
+def test_widen_one_public_import_and_keep_user_order(editor):
+    library = BEFORE.replace("{Arc, Edge}", "Arc")
+    assert changed(editor.propose(NAMES, {**FILES, LIB: library})) == library.replace(
+        "shapes::Arc", "shapes::{rotate, Arc, Face, UNITS}")
+    library = BEFORE.replace("Arc, Edge", "Edge, Arc")
+    assert changed(editor.discover("Re-export Face, Arc.", {**FILES, LIB: library})) == library.replace(
+        "Edge, Arc", "Edge, Arc, Face")
+
+
+@pytest.mark.parametrize("other", [
+    "pub type Face = u32;",
+    "pub use other::Face;",
+    "pub use other::*;",
+    "use other::T as Face;",
+    "include!(\"external.rs\");",
+])
+def test_other_glob_might_provide_the_same_binding(editor, other):
+    library = BEFORE + "mod next;\npub use next::*;\n"
+    conflict = {LIB: library, PROVIDER: ITEMS, "draw/src/next.rs": other}
+    refused(editor.discover(NAMES, conflict))
+    refused(editor.discover(NAMES, {**FILES, LIB: library}))
+    clean = {**conflict, "draw/src/next.rs": "pub struct Other;\n"}
+    answer = editor.discover(NAMES, clean)
+    assert changed(answer).endswith("pub use next::*;\n")
+    assert len(answer["revisions"]) == 3
+
+
+@pytest.mark.parametrize("value", [
+    "struct Face;", "pub(crate) struct Face;", "pub(super) enum Face {}", "pub struct Face; pub type Face = u32;",
+    "pub mod inner { pub struct Face; }", "pub use other::Face;", "pub use other::Thing as Face;",
+    'pub const TEXT: &str = "pub struct Face;";', "// pub struct Face;", "pub struct FaceMask;",
+    "#[cfg(feature = \"shapes\")]\n// optional\npub struct Face;", "#[doc(hidden)] pub struct Face;",
+    "#[cfg_attr(debug_assertions, cfg(test))]\npub struct Face;", "#[make_public]\npub struct Face;",
+    "pub struct Face;\ninclude!(\"more.rs\");", "pub struct Face; use other::Face;", "pub struct Face {",
+])
+def test_reject_unverified_providers(editor, value):
+    refused(editor.discover("Re-export Face.", {**FILES, PROVIDER: value}))
+
+
+@pytest.mark.parametrize("library", [
+    BEFORE.replace("mod shapes;", ""),
+    BEFORE.replace("mod shapes;", "mod shapes {}"),
+    BEFORE.replace("mod shapes;", "mod shapes;\nmod shapes;"),
+    BEFORE.replace("pub use", "use"),
+    BEFORE.replace("pub use", "pub(crate) use"),
+    BEFORE.replace("pub use", "#[cfg(test)]\npub use"),
+    BEFORE.replace("{Arc, Edge}", "{Arc, /* note */Edge}"),
+    BEFORE.replace("{Arc, Edge}", "{Arc as Key, Edge}"),
+    BEFORE.replace("{Arc, Edge}", "{Arc, other::Edge}"),
+    BEFORE.replace("{Arc, Edge}", "{Arc, Arc}"),
+    BEFORE.replace("{Arc, Edge}", "*"),
+    BEFORE + "pub use shapes::RED;\n",
+    BEFORE + "pub struct Face;\n",
+    BEFORE + "use foo::r#Face;\n",
+    BEFORE + "use other::{A as Face};\n",
+    BEFORE + "pub use other::{Face, Twice};\n",
+    BEFORE + "pub use unknown::*;\n",
+    BEFORE + "include!(\"body.rs\");\n",
+    "#[cfg(any())]\n" + BEFORE,
+    "#[path = \"old.rs\"]\n" + BEFORE,
+    BEFORE.replace("mod shapes;", "mod shapes;\r\n"),
+])
+def test_keep_existing_visibility_and_ambiguous_groups(editor, library):
+    refused(editor.discover(NAMES, {**FILES, LIB: library}))
+
+
+@pytest.mark.parametrize("request_text", [
+    "Re-export Face, Face.", "Re-export Face, Missing.", "Re-export Face as Front.",
+    "Re-export all from shapes.", "Re-export Face from missing.", "Re-export Face in ../lib.rs.",
+    "Re-export Face in draw/src/shapes.rs.", "Re-export Face.\nRemove Arc.", "Re-export *."])
+def test_no_partial_or_implicit_publication(editor, request_text):
+    refused(editor.discover(request_text, FILES))
+
+
+def test_ambiguity_requires_an_explicit_library_and_module(editor):
+    files = {**FILES, "tool/src/lib.rs": BEFORE, "tool/src/shapes.rs": ITEMS}
+    refused(editor.discover("Re-export Face.", files))
+    scoped = "Re-export Face in draw/src/lib.rs."
+    assert "Arc, Edge, Face" in changed(editor.discover(scoped, files))
+    files[LIB] += "mod meshes;\npub use meshes::Grid;\n"
+    files["draw/src/meshes.rs"] = "pub struct Face;\npub struct Grid;\n"
+    refused(editor.discover(scoped, files))
+    explicit = "Re-export Face from shapes in draw/src/lib.rs."
+    assert "Arc, Edge, Face" in changed(editor.discover(explicit, files))
+    files["draw/src/shapes/mod.rs"] = ITEMS
+    refused(editor.discover(explicit, files))
+
+
+def test_discovery_can_read_more_files_than_the_edit_scope(editor):
+    decoys = {f"draw/src/example_{n}.rs": "// pub struct Face;" for n in range(100)}
+    answer = editor.discover("Re-export Face.", {**FILES, **decoys})
+    assert answer["files"] == 102 and len(answer["revisions"]) == 2
+    assert "Arc, Edge, Face" in changed(answer)
+
+
+def test_restored_agent_replays_the_proof_on_the_current_provider(editor, tmp_path):
+    from contextlib import closing
+    from substrate.world_adapter import WorldAdapter
+
+    checkpoint = tmp_path / "saved"
+    with closing(WorldAdapter(seeds=())) as world:
+        first = world.discover_code_change("Add a new unit for drawing", FILES, instructions=NAMES)
+        result = changed(first)
+        world.save(checkpoint)
+    with closing(WorldAdapter.load(checkpoint)) as world:
+        request = first["request_id"]
+        edited = {**FILES, LIB: result}
+        assert editor.reviewed_revisions(world, request, first, FILES) == edited
+        assert world.replay_code_change(request, edited)["status"] == "already_satisfied"
+        gone = {**edited, PROVIDER: ITEMS.replace("pub enum Face", "enum Face")}
+        refused(world.replay_code_change(request, gone))
+        with pytest.raises(ValueError):
+            editor.reviewed_revisions(world, request, first, gone)
+        assert len(list(world.s.nodes("CodeReexport"))) >= 6
+
+
+def test_grader_checks_the_read_only_dependencies_too(editor):
+    from evaluation.repository_coding.public_items import grade
+
+    answer = editor.discover("Re-export Face.", FILES)
+    changed(answer)
+    provider, = [item for item in answer["revisions"] if item["path"] == PROVIDER]
+    provider["after"] = "0" * 64
+    with pytest.raises(RuntimeError):
+        grade.patch(FILES, answer)

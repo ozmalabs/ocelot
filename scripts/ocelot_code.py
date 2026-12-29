@@ -637,6 +637,12 @@ def explain(graph):
         print(f"  {positions[current]}. {nodes[file]['attrs']['path']}  "
               f"{nodes[current]['attrs']['instruction']}{detail}", file=sys.stderr)
         for revision in edges[current, "reads"]:
+            for binding in edges[revision, "public_binding"]:
+                item, = edges[binding, "reexports_item"]
+                source, route = nodes[item]["attrs"], nodes[binding]["attrs"]
+                verb = "Keep" if route["present"] == "true" else "Add"
+                print(f"     {verb} {route['module']}::{route['name']} at line {route['line']}. "
+                      f"Declared in {source['path']} on line {source['line']}.", file=sys.stderr)
             for observation in edges[revision, "observed"]:
                 if nodes[observation]["type"] == "CodeVisitLifecycle":
                     rule = nodes[observation]["attrs"]

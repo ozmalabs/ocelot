@@ -59,15 +59,25 @@ def append_import(case, path):
 
 
 def patch(files, answer):
+    checked = set()
+    edits = []
+    for row in answer.get("revisions", []):
+        path = row["path"]
+        require(path in files and path not in checked and sha(files[path].encode()) == row["before"],
+                "unexpected or repeated source")
+        checked.add(path)
+        if "updated" in row:
+            edits.append(row)
+        else:
+            require(row["before"] == row["after"], "unreported edit in a checked dependency")
     if answer["status"] != "proposed":
         require(answer["status"] in ("error", "timeout", "needs_clarification", "already_satisfied")
-                and not answer.get("patch") and not answer.get("revisions"), "unexpected nonproposal")
+                and not answer.get("patch") and not edits, "unexpected nonproposal")
         return None
-    revision, = answer["revisions"]
+    revision, = edits
     path, output = revision["path"], revision["updated"]
     text = answer["patch"]
-    require(path in files and sha(files[path].encode()) == revision["before"]
-            and revision["before"] != revision["after"] == sha(output.encode())
+    require(revision["before"] != revision["after"] == sha(output.encode())
             and text.startswith(f"--- a/{path}\n+++ b/{path}\n") and "\ndiff --git " not in text,
             "unexpected patch identity")
     with tempfile.TemporaryDirectory() as folder:
@@ -95,7 +105,7 @@ def measure(editor, row, case, released, mode, reference):
         files = {**case["sources"], edit["path"]: edit["updated"]}
         repeat = submit.attempt(editor, files, ticket)["answer"]
         record.update(path=edit["path"], stable=repeat["status"] == "already_satisfied"
-                      and not repeat["patch"] and not repeat["revisions"], patch_sha256=sha(answer["patch"].encode()))
+                      and patch(files, repeat) is None, patch_sha256=sha(answer["patch"].encode()))
         if edit["path"] == row["path"]:
             actual = edit["updated"]
     result = score(case["sources"][row["path"]], reference, actual)

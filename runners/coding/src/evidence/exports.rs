@@ -61,3 +61,79 @@ impl Evidence {
         Err("current file outside the plan".into())
     }
 }
+
+impl Evidence {
+    pub(crate) fn public_item(
+        &mut self,
+        path: &str,
+        name: &str,
+        kind: &str,
+        line: usize,
+    ) -> Result<()> {
+        let item = self.node(
+            "CodePublicItem",
+            &[
+                ("name", name),
+                ("path", path),
+                ("declaration", kind),
+                ("line", &line.to_string()),
+            ],
+        );
+        self.link(self.step, "declares_item", item)
+    }
+
+    /// The provider's revision has its own obligation, read before
+    /// the library on each pass. Never reuse an earlier pass's evidence.
+    pub(crate) fn reexport(
+        &mut self,
+        provider: &str,
+        module: &str,
+        name: &str,
+        line: usize,
+        present: bool,
+    ) -> Result<()> {
+        if self.rechecking() && !present {
+            return Err(format!("the public route still omits {name}"));
+        }
+        let pass = if self.rechecking() {
+            "rechecks"
+        } else {
+            "reads"
+        };
+        let path = self.symbols.intern("path");
+        let key = self.symbols.intern("name");
+        let source = Value::Str(self.symbols.intern(provider));
+        let expected = Value::Str(self.symbols.intern(name));
+        let mut earlier = vec![];
+        for (step, file, _) in self.program()? {
+            let [revision] = self.related(step, pass)[..] else {
+                return Err("missing a provider observation".into());
+            };
+            if revision == self.step {
+                let [declaration] = earlier[..] else {
+                    return Err(format!("expected one public declaration for {name}"));
+                };
+                let binding = self.node(
+                    "CodeReexport",
+                    &[
+                        ("name", name),
+                        ("module", module),
+                        ("line", &line.to_string()),
+                        ("present", &present.to_string()),
+                    ],
+                );
+                self.link(self.step, "public_binding", binding)?;
+                return self.link(binding, "reexports_item", declaration);
+            }
+            if self.graph.node(file).attrs.get(&path) == Some(&source) {
+                for item in self.related(revision, "declares_item") {
+                    let attrs = &self.graph.node(item).attrs;
+                    if attrs.get(&key) == Some(&expected) && attrs.get(&path) == Some(&source) {
+                        earlier.push(item);
+                    }
+                }
+            }
+        }
+        Err("missing library observation".into())
+    }
+}
