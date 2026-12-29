@@ -278,11 +278,13 @@ def _practice(args, agent):
 
 
 def _function(args, agent):
-    data = _load_examples(args.learn_function)
     target = {}
     if args.files:
         path, = args.files
         target = {"path": path, "working": _read_sources(args.root, args.files)[path]}
+    if args.answer_function:
+        return agent.answer_function(*args.answer_function, **target)
+    data = _load_examples(args.learn_function)
     if not isinstance(data.get("examples"), list):
         raise ValueError("supply an examples array of named inputs and expected outputs")
     if args.lesson:
@@ -307,7 +309,7 @@ def _session_preview(args, instructions, *, working=None):
     else:
         agent = WorldAdapter(seeds=())
     with closing(agent):
-        if args.learn_function:
+        if args.learn_function or args.answer_function:
             result = _function(args, agent)
         elif args.learn_edits or args.recall_edits is not None:
             result = _practice(args, agent)
@@ -598,6 +600,8 @@ def main(argv=None):
                         help="teach the graph from working replacements in one file, optionally extending --lesson")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
                         help="teach an integer function or extend --lesson ID, optionally preview in one --file")
+    action.add_argument("--answer-function", type=int, nargs=2, metavar=("REQUEST", "VALUE"),
+                        help="give an integer answer to one question in --load-session")
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
                         help="use a saved edit lesson on one file (repeat to check agreement)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
@@ -666,6 +670,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     search = args.ticket is not None or args.clarify is not None
     practice = args.learn_edits or args.recall_edits is not None
+    function = args.learn_function or args.answer_function
+    if args.answer_function and (not args.load_session or args.lesson):
+        parser.error("--answer-function REQUEST VALUE needs --load-session and no --lesson")
     if args.unit is not None and not practice:
         parser.error("--unit needs --learn-edits or --recall-edits")
     if args.keep_line and not practice:
@@ -710,9 +717,8 @@ def main(argv=None):
     if practice and (len(args.files or []) != 1 or guided or args.prepare or args.apply
                      or len(args.lesson) > 1):
         parser.error("preview working examples with one --file, no instructions or writes and at most one lesson")
-    if args.learn_function and (len(args.files or []) > 1 or guided or args.prepare or args.apply
-                                or len(args.lesson) > 1):
-        parser.error("--learn-function previews at most one --file, with examples and at most one lesson")
+    if function and (len(args.files or []) > 1 or guided or args.prepare or args.apply or len(args.lesson) > 1):
+        parser.error("preview a function with at most one --file and at most one lesson")
     if args.recall_edits is not None and (not args.load_session or args.lesson):
         parser.error("--recall-edits ID needs --load-session without --lesson")
     if args.revision is not None and not (search or args.repeat_edit or args.learn_edits):
@@ -734,7 +740,7 @@ def main(argv=None):
     elif args.replay is not None:
         if not args.files or guided or args.lesson:
             parser.error("supply --file for replay, without new instructions or lessons")
-    elif (not practice and not args.learn_function and not args.repeat_edit and args.ticket is None
+    elif (not practice and not function and not args.repeat_edit and args.ticket is None
           and not args.repair and (not guided or (not args.files and not search))):
         parser.error("supply instructions with --file or --clarify, or use --ticket")
     if (args.prepare or args.apply) and len(args.files) != 1:
@@ -755,7 +761,7 @@ def main(argv=None):
             instructions = plan_text(json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object))
         if args.repeat_edit:
             result = _repeat_edit(args, instructions)
-        elif session or practice or args.learn_function:
+        elif session or practice or function:
             result = _session_preview(args, instructions)
         elif args.ticket is not None:
             commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files, include_html=True)
@@ -770,7 +776,7 @@ def main(argv=None):
     except ImportError as exc:
         if practice:
             parser.error(f"install the native substrate and parsers from requirements-dev.txt ({exc})")
-        if session or args.learn_function:
+        if session or function:
             parser.error(f"the agent session needs the native substrate ({exc})")
         parser.error(f"install Ozagia for --prepare and --apply ({exc})")
     except (OSError, ValueError, TimeoutError) as exc:
@@ -780,7 +786,7 @@ def main(argv=None):
         return 0 if result["status"] in ("improved", "preservation_only") else 2
     if args.save_session and not args.json:
         print(f"Request {result['request_id']} · lessons {result['lesson_ids']}", file=sys.stderr)
-    if args.learn_function:
+    if function:
         if args.explain or not args.json:
             search = result["search"] or {}
             print(f"{result['status']} · {search.get('tested', 0)} candidates · "
@@ -790,6 +796,10 @@ def main(argv=None):
                 point = json.dumps(question["inputs"], sort_keys=True)
                 print(f"What should {result['name']} return for {point}? "
                       "Give that input and its expected output as another example.", file=sys.stderr)
+                if args.save_session:
+                    values = [v for v, _ in question["answers"]]
+                    print(f"Possible results include {values}. To answer, load this saved session and use "
+                          f"--answer-function {result['request_id']} VALUE.", file=sys.stderr)
                 if args.explain:
                     print(f"The draft returns {question['draft']}. "
                           f"{question['behaviours']} distinct behaviours fit the examples.", file=sys.stderr)

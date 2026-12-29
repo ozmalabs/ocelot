@@ -91,7 +91,13 @@ def collect():
     # An example with a previously seen input can contradict, but
     # repeating the same pair must never qualify as a fresh check.
     conflict = Gt(Count(MapSet(V("all"), "row", V("row"))), V("distinct"))
+    answering = present(A("trial", "reply_to"))
+    expired = And(answering, Not(Eq(previous, A("trial", "reply_to"))))
+    absent = And(answering, Not(present(A("previous", "question"))))
+    label = record(inputs=get(A("previous", "question"), "inputs"), output=A("trial", "answer"))
     invalid = choose(
+        (expired, L("stale_question")),
+        (absent, L("no_question")),
         (duplicate, L("name_in_use")),
         (And(present(previous), Not(bound("study", "previous"))), L("stale_trial")),
         (conflict, L("contradictory_examples")),
@@ -101,8 +107,8 @@ def collect():
         default=L("ready"))
     return bind(
         ("previous", ACTIVE),
-        ("all", IfThenElse(present(previous), concat(A("previous", "examples"), A("trial", "new")),
-                           A("trial", "new"))),
+        ("new", IfThenElse(answering, IfThenElse(Or(expired, absent), Vec(), Vec(label)), A("trial", "new"))),
+        ("all", IfThenElse(present(previous), concat(A("previous", "examples"), V("new")), V("new"))),
         ("distinct", distinct(V("all"))),
         record(examples=V("all"), status=invalid))
 
@@ -729,8 +735,8 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.14.0", "depends_on": [],
-            "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
+    return {"id": SEED, "version": "1.15.0", "depends_on": [],
+            "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 
 

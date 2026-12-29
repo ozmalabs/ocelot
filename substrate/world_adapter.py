@@ -9128,6 +9128,12 @@ class WorldAdapter:
 
         return challenge(self, lesson_id, examples, path=path, working=working)
 
+    def answer_function(self, request_id, output, *, path=None, working=None):
+        """Send an expected integer to a pending question from a specific trial."""
+        from domains.function_practice import answer_question
+
+        return answer_question(self, request_id, output, path=path, working=working)
+
     def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None):
         """Show the graph a working edit or ask it to use a saved practice.

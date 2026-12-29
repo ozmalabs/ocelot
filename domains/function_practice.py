@@ -85,8 +85,8 @@ def _readback(world, source, name, parameters):
             "expanded": "".join(parts)}
 
 
-def _send(world, study, rows, site):
-    observed = {}
+def _send(world, study, rows, site, *, reply_to=None, answer=None):
+    observed = {"reply_to": reply_to, "answer": answer}
     if site:
         baseline = _readback(world, site.function(site.expression), site.name, site.parameters)
         if "read_error" in baseline:
@@ -148,6 +148,25 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
                                                  "choices": choices})
     world.s.add_edge(world.agent, "practises_function", study)
     return _send(world, study, rows, site)
+
+
+def answer_question(world, request_id, output, *, path=None, working=None):
+    """Deliver a label addressed to an exact request. The graph binds the inputs."""
+    if type(output) is not int or abs(output) >= 2**31:
+        raise ValueError("supply an integer answer of magnitude below 2**31")
+    if type(request_id) is not int or not 0 <= request_id < 2**32:
+        raise ValueError("expected a world-local function request ID")
+    request = NodeID(request_id)
+    if request not in world.s.nodes("FunctionTrial"):
+        raise ValueError("unknown function request in this agent")
+    study = world.s.node(request)["attrs"].get("study")
+    if (study is None or not world.inner.has_edge(world.agent, "practises_function", study)
+            or not world.inner.has_edge(study, "function_trial", request)):
+        raise ValueError("unknown function request in this agent")
+    data = world.s.node(study)["attrs"]
+    site = function_site.locate(path, working, data["name"], data["parameters"])
+    load_seeds_into(world.s, world.agent, (SEED,))
+    return _send(world, study, [], site, reply_to=request, answer=output)
 
 
 def challenge(world, lesson_id, examples, *, path=None, working=None):

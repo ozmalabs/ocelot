@@ -564,3 +564,53 @@ def test_representatives_cover_ties_and_each_possible_order_relative_to_the_lite
     choices = world.inner.evaluate(representatives(), {"trial": trial})
     assert min(choices) == -limit and max(choices) == limit
     assert len(choices) == 9
+
+
+def test_request_bound_answer_never_labels_a_different_question(world):
+    d = world.learn_function("cost", ["x"], rows(abs, [1, 2, 4]))
+    assert d["question"] and d["question"]["inputs"] == {"x": -2}
+    updated = world.answer_function(d["request_id"], 2)
+    assert not updated["validation"]["failed"]
+    trial = world.s.node(world.s.nodes("FunctionTrial")[-1])["attrs"]
+    assert trial["examples"][-1] == {"inputs": {"x": -2}, "output": 2}
+    obsolete = world.answer_function(d["request_id"], 9)
+    assert obsolete["status"] == "stale_question" and not obsolete["source"]
+    assert world.s.node(world.s.nodes("FunctionPractice")[0])["attrs"]["current"].value == updated["request_id"]
+    for bad in (True, "2", 2**31, None):
+        with pytest.raises(ValueError, match="integer answer"):
+            world.answer_function(updated["request_id"], bad)
+    with pytest.raises(ValueError, match="unknown"):
+        world.answer_function(d["lesson_ids"][0], 0)
+
+
+def test_answer_function_relies_on_the_saved_input_and_accepts_an_unlisted_label(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    module = root / "rates.py"
+    module.write_text("def rate(x): return 0\n")
+    spec = tmp_path / "examples.json"
+    spec.write_text(json.dumps(dict(name="rate", parameters=["x"], choices=[20, 100],
+                                    examples=rows(lambda x: x if x < 100 else 20, [10, 61, 101, 250]))))
+    first, second = tmp_path / "first", tmp_path / "second"
+
+    def reply(*args, status=0):
+        result = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--root", str(root),
+                                 "--file", module.name, "--json", "--explain", *map(str, args)],
+                                cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=30)
+        assert result.returncode == status, result.stderr
+        return json.loads(result.stdout), result.stderr
+
+    one, err = reply("--learn-function", spec, "--save-session", first, status=2)
+    request = one["request_id"]
+    assert one["question"]["inputs"] == {"x": 100}
+    assert f"--answer-function {request} VALUE".encode() in err
+    two, _ = reply("--load-session", first, "--answer-function", request, 100, "--save-session", second)
+    assert two["file_status"] == "preview" and "x <= 100" in two["patch"]
+    assert two["validation"]["count"] == 5
+    missing, _ = reply("--load-session", second, "--answer-function", two["request_id"], 7, status=2)
+    assert missing["status"] == "no_question" and not missing["patch"]
+    stale, _ = reply("--load-session", second, "--answer-function", request, 20, status=2)
+    assert stale["status"] == "stale_question" and not stale["patch"]
+    none, _ = reply("--load-session", first, "--answer-function", request, -3, status=2)
+    assert none["status"] == "unresolved" and not none["patch"]
+    assert module.read_text() == "def rate(x): return 0\n"
