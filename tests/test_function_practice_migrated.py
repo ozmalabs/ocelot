@@ -682,7 +682,9 @@ def test_single_comparison_predicates_return_booleans_on_both_sides_and_at_a_tie
 
 
 def test_distinguishing_predicate_examples_recover_a_conjunction(world):
-    test = lambda x: x > -8 and x != 21
+    def test(x):
+        return x > -8 and x != 21
+
     result = world.learn_function("admit", ["x"], rows(test, [-10, -8, -7, 21, 25]),
                                   choices=[-8, 21], predicate=True)
     assert not result["question"] and " and " in result["source"]
