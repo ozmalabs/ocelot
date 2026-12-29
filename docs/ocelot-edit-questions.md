@@ -44,3 +44,50 @@ flowchart LR
   correct edits, additional correct edits, wrong edits and changed
   controls. Keep this development result separate from the original
   three-argument comparison. Test both outcomes on other inputs.
+
+
+## What one answer transferred
+
+With [the graph at `dcd66c6a`](../scripts/gen_binding_transfer_seed.py),
+a named record can raise a choice when a previously fixed field has one
+unambiguous source and destination. The question includes two potential
+outputs, the original record and the sites whose differing fields are
+a subset of the selected ones. No response is chosen by default.
+The rule rechecks the saved question and its evidence on the tick
+that would record an example or an exception. It then runs induction
+again. The CLI requires the original file at the original path and
+checks its digest. Questions survive a restart, and a changed lesson
+can make a question stale.
+
+For the [development replay](../evaluation/reports/ocelot_native_20261229/edit-carry.json)
+of 51 rotations and 51 controls, the initial patches matched the
+prior run byte for byte. The teacher could select **carry** at one
+site in 18 files. These answers accounted for 18 of the 206 sites.
+Ocelot supplied **28 more correct edits at other sites**, bringing
+its contribution to 166. No prior correct edit was lost. There were
+no wrong edits and all 51 controls were unchanged.
+
+28 files were already complete. Another ten became complete through
+transfer after the answer. Four more finished with just the teacher's
+last edit. Six were partial and three withheld. This is a constructed
+exercise. All 18 answers were the same, so this alone would not
+distinguish learning from always copying.
+
+## Test both other answers on the same inputs
+
+Keep the exact same 102 presentations, initial predictions and
+questions. Change only the independent teacher's instruction on the
+51 rotations. For each argument that was identical in the two
+demonstrations, test two alternatives.
+
+* **Fixed** uses that demonstrated value in the rotated destination
+  even when the next argument is different.
+* **Keep** exempts the entire call whenever any such argument differs.
+  Calls satisfying the original constants still require the rotation.
+
+The reviewer selects a response only if its displayed source matches
+the required result exactly. Evaluate each answer on an independent
+copy of the session. Count lost edits, wrong edits and changed
+controls. Report any inability to protect all the affected calls or
+to generalise from the answer. These checks measure response to
+instruction on the same observations, with no claim of fresh data.
