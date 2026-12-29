@@ -104,9 +104,12 @@ def run(key, rule, domain, mode, saved):
         return [(check(source, rule, domain) if source else "withheld", tested)]
     budget = 16 if mode == "extended" else 4
     if mode == "random":
-        reference = json.loads((REPORT / "conditional-both.json").read_bytes())
-        budget = len(reference["results"][key]) - 1
-        grid = product((0, -1, 1, -2, 2, -4, 4), repeat=len(names))
+        reference = json.loads((REPORT / "conditional-orders.json").read_bytes())
+        budget = min(4, len(reference["results"][key]) - 1)
+        # With the exercise's consecutive constants, the graph takes
+        # arity more integers on either side of the interval.
+        width = len(names)
+        grid = product(range(-width - 1, width + 2), repeat=width)
         order = sorted((x for x in grid if x not in shown), key=lambda x: digest([key, x]))
     extra = {} if mode == "arithmetic" else {"choices": list(LITERALS)}
     with closing(WorldAdapter(seeds=())) as world:

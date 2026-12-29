@@ -515,3 +515,52 @@ def test_boolean_agreement_with_numeric_examples_cannot_validate_a_program(world
     result = world.learn_function("pick", ["x"], rows(lambda x: x, [0, 1]))
     assert result["status"] == "unverified" and not result["source"]
     assert result["validation"]["failed"] == [0, 1]
+
+
+@pytest.mark.parametrize("literals", [[1, 1], [True], [1.0], [0, 1, 2, 3], [2**31], "123"])
+def test_reject_invalid_selector_literals_before_collecting(world, literals):
+    with pytest.raises(ValueError, match="distinct integer"):
+        world.learn_function("clip", ["x"], rows(cost), choices=literals)
+    assert not world.s.nodes("FunctionPractice")
+
+
+def test_an_unobserved_threshold_comes_from_the_vocabulary(world, tmp_path):
+    original = {"path": "rates.py", "working": "def rate(x): return 0\n"}
+    examples = rows(lambda x: x if x < 100 else 20, [10, 61, 101, 250])
+    first = world.learn_function("rate", ["x"], examples, choices=[20, 100], **original)
+    assert first["file_status"] == "needs_clarification" and not first["patch"]
+    assert first["question"]["inputs"] == {"x": 100}
+    assert dict(first["question"]["answers"]) == {20: 1, 100: 1}
+    state = tmp_path / "question"
+    world.save(state)
+    for answer in (20, 100):
+        with closing(WorldAdapter.load(state)) as restored:
+            known = rows(lambda x: answer, [100])
+            reply = restored.challenge_function(first["lesson_ids"][0], known, **original)
+            assert reply["file_status"] == "preview" and not reply["question"]
+            def expected(x):
+                return answer if x == 100 else x if x < 100 else 20
+            exercise(reply, expected, [(x,) for x in range(-5, 301)])
+    # An answer outside the current hypotheses is still evidence.
+    rejected = world.challenge_function(first["lesson_ids"][0], rows(lambda x: -3, [100]), **original)
+    assert rejected["status"] == "unresolved" and not rejected["source"] and not rejected["patch"]
+
+
+def test_representatives_cover_ties_and_each_possible_order_relative_to_the_literals(world):
+    from itertools import combinations, product
+    from scripts.gen_function_practice_seed import representatives
+
+    def patterns(values, boundaries, arity):
+        return {tuple((a > b) - (a < b) for a, b in combinations(point + boundaries, 2))
+                for point in product(values, repeat=arity)}
+
+    for literals in [(), (5,), (4, -4, 0), (3, 2, -1), (-8, 7)]:
+        for count in (1, 2, 3):
+            trial = world.s.add_node("FunctionTrial", dict(parameters=list("xyz"[:count]), choices=list(literals)))
+            samples = world.inner.evaluate(representatives(), {"trial": trial})
+            assert patterns(samples, literals, count) == patterns(range(-12, 13), literals, count)
+    limit = 2**31 - 1
+    world.s.set_attr(trial, "choices", [-limit, 0, limit])
+    choices = world.inner.evaluate(representatives(), {"trial": trial})
+    assert min(choices) == -limit and max(choices) == limit
+    assert len(choices) == 9

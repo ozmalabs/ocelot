@@ -131,3 +131,31 @@ argument references and constants. These are structured teaching
 exercises with an instructor able to supply exact labels and an
 independent execution check on a finite domain. They establish
 neither arbitrary program synthesis nor autonomous repair.
+
+## A cutoff outside the default probes
+
+`x if x < 100 else 20` and `x if x <= 100 else 20` agreed at
+10, 61, 101 and 250. Both fit the same selection exercise. The
+old default probes near zero exposed no disagreement. Offering 100
+as a potential input immediately exposed it.
+
+The [graph](../scripts/gen_function_practice_seed.py) now considers
+each permitted literal and up to as many distinct integers in each
+gap and tail as there are parameters. With three inputs this
+includes each possible tie and ordering among them, relative to the
+literal boundaries. For any input, replace the distinct values in an
+interval with that many representatives in order. The comparison
+results are unchanged. If two returned values differ, their images
+will still differ. This argument assumes **only** comparisons, returning
+arguments or listed literals unchanged, and the full set of probes.
+Supplying a restricted `probes` list limits the check. It does not
+extend to arithmetic or to an intended function outside this language.
+
+On the [same tasks with these probes](../evaluation/reports/ocelot_native_20261229/conditional-orders.json),
+up to four replies yielded 42 correct drafts and 29 correct previews
+from 134 additional labels. The [matched comparison](../evaluation/reports/ocelot_native_20261229/conditional-orders-random.json)
+gave 29 correct drafts and 17 correct previews. Both withheld every
+wrong draft. With up to eight replies per task, 170 in all, the
+graph again released 48 correct previews. Reproduce these last two
+reports with `extended` and `random`. The earlier grid and results
+remain available at `3caaa405`.

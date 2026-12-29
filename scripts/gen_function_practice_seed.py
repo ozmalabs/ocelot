@@ -221,16 +221,34 @@ def evaluated_columns():
         helper=get(V("column"), "helper"), values=values))
 
 
+def representatives():
+    # Within this language only order and equality matter. Keep every
+    # boundary and up to arity distinct values per intervening interval,
+    # including both tails. This covers strict orders and ties among
+    # arguments without sampling literal magnitudes as a continuous range.
+    offsets = IndexedMap(A("trial", "parameters"), "p", "i", Plus(V("i"), L(1)))
+    below = MapList(V("offsets"), "d", Minus(V("first"), V("d")))
+    above = collect_all(V("literals"), "bound", MapList(V("offsets"), "d", Plus(V("bound"), V("d"))))
+    return bind(
+        ("literals", Sort(A("trial", "choices"))), ("offsets", offsets),
+        ("first", IfThenElse(Gt(Count(V("literals")), L(0)), at(V("literals"), 0), L(0))),
+        ("samples", concat(V("literals"), concat(below, above))),
+        Sort(MapList(FilterList(MapSet(V("samples"), "x", V("x")), "v", valid_integer(V("v"))),
+                     "v", V("v"))))
+
+
 def probe_grid():
     # Nothing in the grid is an observation. Build the Cartesian product
     # from the signature, in a stable order independent of the target.
     cell = {"type": "MkDict", "items": [V("parameter"), V("value")]}
     extended = {"type": "DictMerge", "a": V("point"), "b": cell}
-    choices = MapList(Vec(*(L(i) for i in (0, -1, 1, -2, 2, -4, 4))), "value", extended)
+    choices = MapList(V("available"), "value", extended)
     step = {"type": "Fold", "source": V("grid"), "init": Vec(), "acc_name": "next",
             "var_name": "point", "body": concat(V("next"), choices)}
-    return {"type": "Fold", "source": A("trial", "parameters"), "init": Vec(record()),
+    default = Vec(*(L(i) for i in (0, -1, 1, -2, 2, -4, 4)))
+    grid = {"type": "Fold", "source": A("trial", "parameters"), "init": Vec(record()),
             "acc_name": "grid", "var_name": "parameter", "body": step}
+    return Let("available", IfThenElse(present(A("trial", "choices")), representatives(), default), grid)
 
 
 def valid_integer(value):
@@ -711,7 +729,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.13.0", "depends_on": [],
+    return {"id": SEED, "version": "1.14.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 
