@@ -2525,7 +2525,7 @@ def test_cli_previews_a_dependent_edit_as_one_patch_and_exercises_the_result(wor
 
 def test_a_dependent_edit_retains_an_explicit_call_site_and_never_returns_a_partial_result(world, tmp_path):
     teach_forward(world)
-    teach_keyword(world)
+    lesson = teach_keyword(world)
     source = ("def run(a, b):\n    x = client.record(a)\n    y = client.record(b)\n    return x, y\n")
     wanted = "forward color to client.record"
     offer = "give run keyword color default None"
@@ -2547,6 +2547,15 @@ def test_a_dependent_edit_retains_an_explicit_call_site_and_never_returns_a_part
     duplicate = source + "\ndef run(x):\n    return x\n"
     ambiguous = request(data=duplicate)
     assert ambiguous["pattern"] == "supplier_mismatch" and not ambiguous["patch"]
+    with pytest.raises(ValueError, match="named group"):
+        request(offer.replace("None", "get(a)"))
+    # A third demonstration changes the evidence for the default.
+    # The added call still changes the ordinal of the intended use.
+    old = "def start(unit, x): pass\n"
+    learned = world.preview_working_edits("demo.py", old.replace("):", ", *, width=get(v)):"),
+                                          parent=old, lesson_id=lesson,
+                                          instruction="give start keyword width default get(v)")
+    assert learned["pattern"] == "supported"
     changed = request(offer.replace("None", "get(a)"))
     assert changed["pattern"] == "effect_mismatch" and not changed["patch"]
 
@@ -2562,3 +2571,30 @@ def test_a_dependent_edit_needs_a_unique_supported_offer_and_the_native_rule(wor
     assert world.inner.remove_rule(world.inner.rule_names().index("binding_compose"))
     with pytest.raises(ValueError, match="graph did not finish"):
         world.preview_dependent_edit("app.py", code, **options)
+
+
+@pytest.mark.parametrize("path, template, defaults, separator", [
+    ("app.py", "def NAME(ARGS): pass\n", ["None", "False", "True"], ", *, "),
+    ("app.js", "function NAME(ARGS) {}\n", ["null", "false", "true"], ", "),
+])
+def test_varying_literal_kinds_keep_shared_grammar_facts(world, tmp_path, path, template, defaults, separator):
+    lesson = None
+    for name, args, key, default in [("show", "data", "trace", defaults[0]),
+                                     ("save", "file, item, mode", "trim", defaults[1])]:
+        before = template.replace("NAME", name).replace("ARGS", args)
+        after = before.replace(")", f"{separator}{key}={default})")
+        taught = world.preview_working_edits(path, after, parent=before, unit="auto" if lesson is None else None,
+                                             instruction=f"give {name} keyword {key} default {default}",
+                                             lesson_id=lesson)
+        lesson, = taught["lesson_ids"]
+    assert taught["pattern"] == "supported"
+    world.save(tmp_path / "lesson")
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as agent:
+        code = template.replace("NAME", "format").replace("ARGS", "x, y")
+        cue = "give format keyword color default "
+        for value in (defaults[2], "23"):
+            preview = agent.preview_working_edits(path, code, instruction=cue + value)
+            assert apply(tmp_path, preview, code) == code.replace(")", f"{separator}color={value})")
+        for value in ("other", "x", "service.item", "x+1", "get(x)", "[1]"):
+            with pytest.raises(ValueError, match="named group"):
+                agent.preview_working_edits(path, code, instruction=cue + value)

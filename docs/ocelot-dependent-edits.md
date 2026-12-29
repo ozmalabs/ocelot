@@ -158,3 +158,25 @@ repeat the checks with the following commands.
 python -m evaluation.repository_coding.forward_option --combined ../ozagia "$out/combined.json"
 python -m evaluation.repository_coding.prerequisite_checks --combined "$out" "$out/combined-history.json"
 ```
+
+## What syntax can establish about a supplied word
+
+Two demonstrations can disagree on a precise node name and still
+agree on a broader property. For instance, Python `None` and
+`False` are different grammar symbols. When they are the only
+examples, the earlier intersection lost the entire constraint
+on a default value. Even an unbound variable or a new call could
+pass the readback.
+
+For a named child the parser now also exposes its immediate
+grammar categories and whether it is a leaf. The same intersection
+in the graph can preserve these facts across unlike node names.
+In Python and JavaScript the new tests accept a third Boolean
+spelling and a number. They reject names, member access, arithmetic,
+calls and lists when taught from those two simple defaults. Adding
+another demonstration can change that conclusion.
+
+This is a syntax check. It can reject a negative number or quoted
+string because the grammar exposes several parts. It can admit
+JavaScript `this` in the same grammar class. Review the meaning and
+lifetime of the default and any references in it.

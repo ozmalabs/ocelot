@@ -231,7 +231,7 @@ def _children(raw, node, chain):
             kind = child.type
             if child.is_named and not child.is_extra:
                 kind = node.type + "." + (node.field_name_for_child(i) or "item")
-            yield kind, raw[child.start_byte:child.end_byte].decode(), child.type if child.is_named else None
+            yield kind, raw[child.start_byte:child.end_byte].decode(), child if child.is_named else None
         offset = child.end_byte
     if offset < node.end_byte:
         yield node.type, raw[offset:node.end_byte].decode(), None
@@ -266,7 +266,16 @@ def _terminals(raw, node, indent):
     return fields, tuple(groups)
 
 
-def _reading(raw, node, chain, *, typed_children):
+def _categories(grammar):
+    """The parser's immediate supertype memberships for each grammar symbol."""
+    tags = {}
+    for parent in grammar.supertypes:
+        for child in grammar.subtypes(parent):
+            tags.setdefault(child, set()).add(grammar.node_kind_for_id(parent))
+    return {child: " ".join(sorted(parents)) for child, parents in tags.items()}
+
+
+def _reading(raw, node, chain, *, categories):
     """Expose the same fields for a proposed view and an explicit one."""
     if chain is None:
         leading = raw[node.start_byte - node.start_point.column:node.start_byte]
@@ -274,11 +283,14 @@ def _reading(raw, node, chain, *, typed_children):
         fields, groups = _terminals(raw, node, indent)
         return fields, groups, indent
     fields, parts = [], []
-    for role, text, name in _children(raw, node, chain):
-        # A role such as the callee can hold either a single
-        # name or a complete expression. Report both facts.
-        if typed_children and name:
-            parts.append((len(fields), len(fields) + 1, name))
+    for role, text, child in _children(raw, node, chain):
+        # Expose the precise symbol and broader structural facts.
+        # The graph retains only groups shared by the demonstrations.
+        if categories is not None and child is not None:
+            i = len(fields)
+            parts.append((i, i + 1, child.type))
+            parts.append((i, i + 1, ("tree", "branch" if child.child_count else "leaf")))
+            parts.append((i, i + 1, ("supertypes", categories.get(child.kind_id, "()"))))
         fields.append((role, text))
     return fields, tuple(parts), ""
 
@@ -297,8 +309,9 @@ def units(source, language, unit, stage="source", *, typed_children=False):
     raw, root = _tree(source, language, stage)
     symbols = _local_symbols(source, language)
     rows, last = [], 0
+    categories = _categories(grammar) if typed_children and not terminals else None
     for node in _selected(root, kind, field):
-        fields, groups, indent = _reading(raw, node, None if terminals else chain, typed_children=typed_children)
+        fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts, ancestor = [], node
         while ancestor:
@@ -337,6 +350,7 @@ def _observe_views(world, view, options, language, sources, catalogs):
     """Read the requested occurrences at each supported grammar depth."""
     material = [(s.encode(), _local_symbols(s, language)) for s in sources]
 
+    categories = _categories(ts_ingest._language(language))
     samples = []
     for index, option in enumerate(options):
         key = option["unit"]
@@ -347,7 +361,7 @@ def _observe_views(world, view, options, language, sources, catalogs):
             if len(samples) >= 1024:
                 raise ValueError("too many grammar views to compare, supply a unit")
             unit = key if chain is None else "/".join((name, *chain))
-            a, b = (_reading(m[0], n, chain, typed_children=True) for n, m in zip(pair, material, strict=True))
+            a, b = (_reading(m[0], n, chain, categories=categories) for n, m in zip(pair, material, strict=True))
             samples.append(dict(unit=unit, index=index, before=a[0], after=b[0], groups=(a[1], b[1]),
                                 terminals=int(chain is None),
                                 depth=len(chain or ()), field=int("." in name),
@@ -801,9 +815,13 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                         raise ValueError("the rendered proposal lost its named group")
             if instructed and replacements:
                 for i in replacements:
-                    if span.start <= i < span.stop and not all(
-                            group in checked[i - span.start].groups for group in required[i]):
-                        raise ValueError("the rendered instruction lost a demonstrated named group")
+                    if span.start <= i < span.stop:
+                        row = checked[i - span.start]
+                        for group in required[i]:
+                            if group not in row.groups:
+                                raise ValueError(
+                                    f"the rendered instruction lost a demonstrated named group on line {row.line}. "
+                                    "Check the supplied words or teach another example of the intended form")
             if within:
                 for i, row in enumerate(checked, span.start):
                     groups = windows[i]["groups"] if i in replacements else current[i].groups
