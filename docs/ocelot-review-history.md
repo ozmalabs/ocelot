@@ -4,6 +4,59 @@
 latest changes, checks and open questions. These notes record results
 on different revisions, in reverse order. Test groups overlap.
 
+## Guided editor results on 28 December
+
+### Working file comparison
+
+The [next 62 working files](ocelot-working-check.md) exposed two
+unwanted suggestions. On 28 files with multiple changes the editor
+finished one, made one wrong proposal and withheld 26. It also edited
+one of 34 single-change controls. The revised editor withheld both
+mistakes on replay and preserved the complete file. One earlier correct
+proposal now needs confirmation. A reviewer can [choose the matching
+lines](ocelot-working-example.md#choose-which-lines-to-change).
+Keep the original results separate from the answers supplied after review.
+
+### Guided SDK rollback test
+
+All [nine further SDK subjects](ocelot-rollback-test.md) needed
+clarification. The one selected for guided work already passed all
+15 checks on its parent. The production change was a comment. A new
+[explicit test plan](ocelot-coding-ability.md#test-rollback-after-a-failed-write)
+can now reuse a sibling test's local setup. On this known task the
+generated test and the upstream test each detected all four injected
+faults. The earlier suite detected one. This task is closed for
+independent scoring.
+
+### Recovery from trusted examples
+
+For an [SDK example](ocelot-coding-ability.md#summarize-a-loop-on-a-frozen-record),
+Ocelot now recovers a 132-byte instruction from the subject, parent
+source and two explicit test files. It can add a count and a sum to
+a frozen record while preserving its fields and constructor. The
+[recorded comparison](ocelot-loop-summary.md#recovery-results) includes
+two passes of 12 checks, a separate verification after restart and
+46 passes in the wider run. The seven SDK subjects in that sample
+still scored zero. Keep this example in development.
+
+### Working edits
+
+[Use the working file](ocelot-working-example.md#try-it) to supply
+one edit. The preview matched typing out the examples on 55 files.
+On 75 separate controls with just one recorded change, Ocelot first
+suggested six additional lines across three files. After inspection
+it asks or declines on all 75. Keep that replay separate from the
+first results.
+
+The [worked line comparison](ocelot-worked-edit.md) used 17 files
+for development and 38 for review. Given one edit and its location,
+Ocelot initially finished 5 of the 38 files, made 2 partial edits and
+3 wrong ones and declined 28. Repeating the literal line finished 4.
+Keep these results closed. The updated editor withheld the three wrong
+edits on replay. Answers to two scope questions reproduced two more
+test files after inspection. [Repeat the comparison](../evaluation/repository_coding/transfer/README.md#repeat-the-worked-line-comparison)
+using all five histories.
+
 ## Earlier guided SDK and Studio edits
 
 In the [next 41 subjects](ocelot-instruction-cost.md), all first
