@@ -95,6 +95,14 @@ both a patch and unresolved questions.
   working file. Coordinates start at 1. Give the UTF-8 byte column
   for multiple edits on a line. Other working edits are excluded.
   Repeat `--keep-line N` to give counterexamples on unchanged lines.
+* Repeat `--target-site LINE[:BYTE]` to restrict a new preview to
+  specific unchanged positions in the working file. For example,
+  `--target-site 1:1 --target-site 5:1` selects the first byte on
+  lines 1 and 5. The [initial statement lesson](ocelot-leading-statements.md)
+  can ask which positions to use in `questions[].candidates`.
+  Load the lesson again with your selection. It still checks each
+  match and respects counterexamples. A later recall starts without
+  that selection.
 * Extend a single practice with `--load-session FILE --learn-edits
   --lesson ID` and more working replacements. To
   [check agreement](ocelot-combining-lessons.md), repeat
@@ -104,7 +112,8 @@ both a patch and unresolved questions.
   questions may need a demonstrated replacement or a preserved line.
   See the [answer comparison](ocelot-edit-questions.md), the
   [group extension test](ocelot-group-extensions.md) and the
-  [guided SDK change](ocelot-native-learning.md#one-fully-guided-sdk-file).
+  [guided SDK change](ocelot-native-learning.md#one-fully-guided-sdk-file)
+  or the [guided Studio replay](ocelot-leading-statements.md#guided-studio-replay).
 
 ## Teach a small function
 
