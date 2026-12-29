@@ -192,6 +192,7 @@ def test_wildcard_is_data_and_empty_or_structured_values_are_refused(world):
         with pytest.raises(ValueError):
             learn.observe(world, lesson, malformed, row(1))
 
+
 def test_one_extra_observation_can_release_a_whole_scope_group(world):
     lesson = learn.practice(world)
     for term in ("rail_cost", "fuel_cost"):
@@ -237,3 +238,33 @@ def test_without_held_signature_the_output_map_alone_is_not_enough(world):
     pattern, = world.s.nodes("BindingPattern")
     world.s.set_attr(pattern, "signature", (("field_order", ["a_different_kind"]),))
     assert ask(world, lesson, question)["answers"] == [{"status": "outside_pattern"}]
+
+
+def test_shared_insertion_transfers_between_unequal_contexts(world):
+    lesson = learn.practice(world)
+    for prefix, suffix in [(("west",), ("a", "b")), (("north", "south"), ("c",))]:
+        learn.observe(world, lesson, row(*prefix, 4, 5, *suffix), row(*prefix, 4, 7, 5, *suffix))
+    result = ask(world, lesson, row("new", 4, 5), row(4, 5, 4, 5), row(4, 7, 5), row(4, 6))
+    assert result["method"] == "span"
+    assert result["answers"] == [prediction("new", 4, 7, 5),
+                                 {"status": "multiple_sites", "positions": [0, 2]},
+                                 {"status": "outside_pattern"}, {"status": "outside_pattern"}]
+
+
+def test_one_sided_insertion_and_ambiguous_training_are_withheld(world):
+    first = learn.practice(world)
+    for source in (("head", "one"), ("head", "two", "three")):
+        learn.observe(world, first, row(*source), row("new", *source))
+    assert ask(world, first, row("head", "test"))["status"] == "need_insertion_context"
+    second = learn.practice(world)
+    learn.observe(world, second, row(1, 1), row(1, 2))
+    learn.observe(world, second, row(1, 4, 3), row(2, 4, 3))
+    assert ask(world, second, row(1))["status"] == "inconsistent_layout"
+
+
+def test_shared_edge_of_the_record_is_a_constraint(world):
+    lesson = learn.practice(world)
+    learn.observe(world, lesson, row("front", "a", "b"), row("rear", "a", "b"))
+    learn.observe(world, lesson, row("front", "c"), row("rear", "c"))
+    result = ask(world, lesson, row("another", "front", "line"), row("front", "new"))
+    assert result["answers"] == [{"status": "outside_pattern"}, prediction("rear", "new")]

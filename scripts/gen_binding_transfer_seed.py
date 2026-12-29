@@ -6,7 +6,8 @@ from pathlib import Path
 
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, IndexAt,
-    IndexedMap, L, Let, MapList, MapSet, N, Not, PAntiUnifyWitness, Pick, Sort,
+    Argmin, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
+    Pick, Plus, Sort,
     SetT, Slice, T, ToJsonString, Union, V, Vec, ZipWith, productions,
 )
 
@@ -123,7 +124,7 @@ def induce():
                                 sources(V("ids"), V("pos"), "after"))))
     return Let("left", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "before"))),
                Let("right", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "after"))),
-                   record(before=at(V("left"), 0), after=at(V("right"), 0),
+                   record(method=L("record"), before=at(V("left"), 0), after=at(V("right"), 0),
                           aliases=aliases, routes=routes, structure=shared_structure())))
 
 
@@ -142,12 +143,152 @@ def disagreements(fields):
         Gt(Count(MapSet(V("group"), "pos", at(fields, V("pos")))), L(1)))
 
 
+def bind(*terms):
+    """Nested Let expressions. Each inner binding can see the preceding ones."""
+    *bindings, result = terms
+    for name, value in reversed(bindings):
+        result = Let(name, value, result)
+    return result
+
+
+def reverse(seq):
+    return {"type": "Reverse", "seq": seq}
+
+
+def concat(a, b):
+    return {"type": "Fold", "source": b, "var_name": "cell", "acc_name": "joined",
+            "init": a, "body": Append(V("joined"), V("cell"))}
+
+
+def first_difference(comparisons):
+    return bind(
+        ("same", comparisons),
+        ("offsets", IndexedMap(V("same"), "ok", "i",
+                               IfThenElse(V("ok"), L(None), V("i")))),
+        MinOver(FilterList(V("offsets"), "offset", Not(Eq(V("offset"), L(None)))),
+                "mismatch", V("mismatch"), Count(V("same"))))
+
+
+def prefix_size(a, b):
+    return first_difference(ZipWith(a, b, "a", "b", Eq(V("a"), V("b"))))
+
+
+def residual():
+    # Strip the shared beginning first. The shared end must not overlap it.
+    before, after = A("ex", "before"), A("ex", "after")
+    return bind(
+        ("start", prefix_size(before, after)),
+        ("x", Slice(before, V("start"), L(None))),
+        ("y", Slice(after, V("start"), L(None))),
+        ("tail", prefix_size(reverse(V("x")), reverse(V("y")))),
+        ("end", Minus(Count(V("x")), V("tail"))),
+        record(left=reverse(Slice(before, L(0), V("start"))),
+               right=Slice(V("x"), V("end"), L(None)),
+               old=Slice(V("x"), L(0), V("end")),
+               new=Slice(V("y"), L(0), Minus(Count(V("y")), V("tail")))))
+
+
+def shared_boundary(side):
+    # Work outwards from the change. A tie for shortest is immaterial,
+    # since all returned values have to agree across every row.
+    agrees = Not(Exists(V("rows"), "row", Not(Eq(at(V("row"), V("i")), V("cell")))))
+    return bind(
+        ("rows", MapList(V("deltas"), "d", get(V("d"), side))),
+        ("short", Argmin(V("rows"), "row", Count(V("row")))),
+        ("extent", first_difference(IndexedMap(V("short"), "cell", "i", agrees))),
+        Slice(V("short"), L(0), V("extent")))
+
+
+def local_relation():
+    changes = MapSet(V("deltas"), "d", Vec(get(V("d"), "old"), get(V("d"), "new")))
+    same_left = Eq(Count(MapSet(V("deltas"), "d", get(V("d"), "left"))), L(1))
+    same_right = Eq(Count(MapSet(V("deltas"), "d", get(V("d"), "right"))), L(1))
+    # A pure insertion into unlike records needs observed neighbours
+    # on both sides. An open end alone gives no evidence of which
+    # unmatched material should receive the addition.
+    open_end = And(Eq(Count(at(V("change"), 0)), L(0)),
+                   Not(And(Gt(Count(V("left")), L(0)), Gt(Count(V("right")), L(0)))))
+    return bind(
+        ("deltas", MapList(EXAMPLES, "ex", residual())),
+        ("changes", changes),
+        ("left", reverse(shared_boundary("left"))),
+        ("right", shared_boundary("right")),
+        IfThenElse(Eq(Count(V("changes")), L(1)),
+            Let("change", Pick(V("changes")),
+                record(at_start=same_left, at_end=same_right, open_end=open_end,
+                       before=concat(concat(V("left"), at(V("change"), 0)), V("right")),
+                       after=concat(concat(V("left"), at(V("change"), 1)), V("right")))),
+            L(None)))
+
+
+def located(fields, needle, *, decode=False):
+    # Compare every possible start, including overlapping occurrences.
+    stop = Plus(V("i"), Count(V("term")))
+    part = Slice(fields, V("i"), stop)
+    if decode:
+        match = And(Eq(at(V("cell"), 1), at(at(V("term"), 0), 1)),
+                    Eq(values(part), values(V("term"))), recognized(part))
+    else:
+        match = And(Eq(V("cell"), at(V("term"), 0)), Eq(part, V("term")))
+    anchored = And(IfThenElse(learned("at_start"), Eq(V("i"), L(0)), L(True)),
+                   IfThenElse(learned("at_end"), Eq(stop, Count(fields)), L(True)), match)
+    return Let("term", needle, FilterList(
+        IndexedMap(fields, "cell", "i", IfThenElse(anchored, V("i"), L(None))),
+        "pos", Not(Eq(V("pos"), L(None)))))
+
+
+def substitute(fields):
+    start = at(V("hits"), 0)
+    stop = Plus(start, Count(learned("before")))
+    return concat(concat(Slice(fields, L(0), start), learned("after")),
+                  Slice(fields, stop, L(None)))
+
+
+def local_replay():
+    fields = A("ex", "before")
+    fits = Let("hits", located(fields, learned("before")),
+               And(Eq(Count(V("hits")), L(1)),
+                   Eq(Count(located(fields, learned("after"))), L(0)),
+                   Eq(substitute(fields), A("ex", "after"))))
+    return IfThenElse(
+        And(Gt(Count(learned("before")), L(0)),
+            Not(Eq(learned("before"), learned("after"))),
+            Not(Exists(EXAMPLES, "ex", Not(fits)))),
+        IfThenElse(learned("open_end"), L("need_insertion_context"), L("supported")),
+        L("inconsistent_layout"))
+
+
+def local_prediction():
+    fields = V("case")
+    return Let("hits", located(fields, learned("before"), decode=True),
+               choose((Eq(Count(V("hits")), L(0)), record(status=L("outside_pattern"))),
+                      (Gt(Count(V("hits")), L(1)),
+                       record(status=L("multiple_sites"), positions=V("hits"))),
+                      (Gt(Count(located(fields, learned("after"))), L(0)),
+                       record(status=L("target_present"))),
+                      default=record(status=L("prediction"), output=substitute(fields))))
+
+
+def unbound(relation):
+    return Exists(IndexedMap(get(relation, "after"), "cell", "pos",
+                         And(Not(constant(V("cell"))),
+                             Eq(Count(at(get(relation, "routes"), V("pos"))), L(0)))),
+                     "absent", V("absent"))
+
+
+def relation():
+    # Even rows with the same layout can have a common change at different
+    # offsets. Try their shared span if binding by column leaves a hole.
+    aligned = And(uniform("before"), uniform("after"))
+    fallback = Let("local", local_relation(),
+                   IfThenElse(Eq(V("local"), L(None)), V("positional"), V("local")))
+    return Let("positional", IfThenElse(aligned, induce(), L(None)),
+               IfThenElse(And(aligned, Not(unbound(V("positional")))),
+                          V("positional"), fallback))
+
+
 def replay():
     # Refuse a relation that cannot reconstruct every demonstration.
-    missing = Exists(IndexedMap(learned("after"), "cell", "pos",
-                         And(Not(constant(V("cell"))),
-                             Eq(Count(at(learned("routes"), V("pos"))), L(0)))),
-                     "absent", V("absent"))
     return choose(
         (Exists(EXAMPLES, "ex", Exists(EXAMPLES, "other",
             And(Eq(A("ex", "before"), A("other", "before")),
@@ -155,20 +296,23 @@ def replay():
          L("contradictory_examples")),
         (Not(Gt(Count(MapSet(EXAMPLES, "ex", A("ex", "before"))), L(1))),
          L("need_distinct_examples")),
-        (Not(And(uniform("before"), uniform("after"))), L("inconsistent_layout")),
-        (missing, L("unbound_output")),
+        (Eq(A("pattern", "method"), L("span")), local_replay()),
+        (unbound(A("pattern", "relation")), L("unbound_output")),
         (Exists(EXAMPLES, "ex", Not(And(Covers(learned("before"), A("ex", "before")),
                        Eq(render(A("ex", "before")), A("ex", "after"))))),
          L("replay_failed")), default=L("supported"))
 
 
-def predict():
+def recognized(fields):
     # Scope the decoder to this practice. A different activity in the same
     # agent may have the very same field order and a different response.
-    recognized = Eq({"type": "ShapeDecode", "goal": signature(V("case")),
+    return Eq({"type": "ShapeDecode", "goal": signature(fields),
                      "codebook_type": "BindingPattern",
                      "codebook_scope": SetT(A("pattern", "name")),
                      "max_steps": 1, "field": "covered_count"}, L(1))
+
+
+def predict():
     candidate = Let("output", render(V("case")),
                     IfThenElse(Eq(V("case"), V("output")), record(status=L("unchanged")),
                                record(status=L("prediction"), output=V("output"))))
@@ -179,7 +323,7 @@ def predict():
                  IfThenElse(Exists(V("missing"), "loss", Gt(Count(V("loss")), L(0))),
                             record(status=L("uncertain_scope"), missing=V("missing")), candidate))
     return IfThenElse(
-        And(recognized, Covers(values(learned("before")), values(V("case")))),
+        And(recognized(V("case")), Covers(values(learned("before")), values(V("case")))),
         Let("divergent", disagreements(V("case")),
             IfThenElse(Gt(Count(V("divergent")), L(0)),
                        record(status=L("need_contrast"), positions=V("divergent")),
@@ -216,24 +360,28 @@ def questions():
 
 
 def rules():
-    observed = signature(A("ex", "before"))
-    example = IfThenElse(uniform("before"), Let("ex", Pick(EXAMPLES), observed), Vec())
+    prediction = IfThenElse(Eq(A("pattern", "method"), L("span")),
+                            local_prediction(), predict())
     yield {
         "name": "binding_induce", "match": [PRACTICE],
         "where": And(OWNER, Not(Exists(N("practice", "has_binding_pattern"), "pattern", CURRENT))),
         "effects": [
             ["add_node", "new", "BindingPattern", {
                 "status": "pending", "evidence": T(proof()), "owner": T(V("agent")),
-                "signature": T(example),
-                "name": T(ToJsonString(Vec({"type": "Str", "value": V("practice")}, example))),
-                "relation": T(induce())}],
+                "relation": T(relation())}],
             ["add_edge", "practice", "has_binding_pattern", "new", {}],
         ],
     }
     yield {
         "name": "binding_replay", "match": [PRACTICE, MEMORY],
         "where": And(OWNER, Eq(A("pattern", "status"), L("pending")), CURRENT),
-        "effects": [["set_attr", "pattern", "status", T(replay())]],
+        "effects": [
+            ["set_attr", "pattern", "method",
+             T(IfThenElse(Eq(learned("method"), L("record")), L("record"), L("span")))],
+            ["set_attr", "pattern", "name", T({"type": "Str", "value": V("pattern")})],
+            ["set_attr", "pattern", "signature", T(signature(learned("before")))],
+            ["set_attr", "pattern", "status", T(replay())],
+        ],
     }
     yield {
         "name": "binding_predict",
@@ -243,7 +391,8 @@ def rules():
         "effects": [
             ["set_attr", "request", "answers",
              T(IfThenElse(Eq(A("pattern", "status"), L("supported")),
-                          MapList(A("request", "cases"), "case", predict()), Vec()))],
+                          MapList(A("request", "cases"), "case", prediction), Vec()))],
+            ["set_attr", "request", "method", T(A("pattern", "method"))],
             ["set_attr", "request", "status", T(A("pattern", "status"))],
             ["add_edge", "request", "used_binding_pattern", "pattern", {}],
         ],
@@ -254,11 +403,13 @@ def rules():
         "effects": [
             ["set_attr", "request", "predictions", T(messages("prediction", "output"))],
             ["set_attr", "request", "contrasts", T(messages("need_contrast", "positions"))],
+            ["set_attr", "request", "ambiguous", T(messages("multiple_sites", "positions"))],
             ["set_attr", "request", "uncertain", T(questions())],
             ["set_attr", "request", "outcome", T(choose(
                 (Gt(Count(A("request", "predictions")), L(0)), L("preview")),
                 (Gt(Count(A("request", "contrasts")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "uncertain")), L(0)), L("needs_clarification")),
+                (Gt(Count(A("request", "ambiguous")), L(0)), L("needs_clarification")),
                 (Eq(A("request", "status"), L("supported")), L("no_change")),
                 default=L("needs_clarification")))],
         ],
@@ -277,7 +428,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.1.0", "depends_on": [], "self_load_only": True,
+        "id": SEED, "version": "1.2.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

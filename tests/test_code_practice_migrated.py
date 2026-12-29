@@ -138,3 +138,19 @@ def test_working_examples_cannot_apply_or_mix_commands(flags):
     with pytest.raises(SystemExit) as error:
         ocelot_code.main(["--learn-edits", "--file", "one.py", *flags])
     assert error.value.code == 2
+
+
+def test_rename_inside_different_shapes_preserves_strings_and_comments(tmp_path, world):
+    before = """class Sample:
+    pass
+
+pack = [Sample]
+item = Sample()
+message = "Sample"
+# Sample is still the public label.
+"""
+    working = before.replace("class Sample", "class Reading").replace("[Sample]", "[Reading]")
+    result = code_practice.preview(world, "sensors.py", working, parent=before)
+    assert result["method"] == "span"
+    assert result["changed"] == [5]
+    assert apply(tmp_path, result, working) == working.replace("item = Sample()", "item = Reading()")

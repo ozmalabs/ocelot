@@ -753,6 +753,10 @@ def main(argv=None):
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
             for question in result["questions"]:
+                if "sites" in question:
+                    print(f"Line {question['line']} matches at fields {question['sites']}. "
+                          "Show which occurrence to change.", file=sys.stderr)
+                    continue
                 if "scope" in question:
                     fields = json.dumps(question["scope"], ensure_ascii=False)
                     print(f"An example for {fields} at line {question['line']} "

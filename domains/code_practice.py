@@ -28,7 +28,7 @@ class Line:
         return self.prefix + "".join(text for _, text in fields) + self.ending
 
 
-def _tree(source, language):
+def _tree(source, language, stage):
     from tree_sitter import Parser
 
     raw = source.encode("utf-8")
@@ -36,7 +36,7 @@ def _tree(source, language):
         raise ValueError("supply at most 256 KiB of UTF-8 source")
     tree = Parser(ts_ingest._language(language)).parse(raw)
     if tree.root_node.has_error:
-        raise ValueError(f"cannot parse the complete {language} source")
+        raise ValueError(f"cannot parse the {language} {stage}")
     return raw, tree.root_node
 
 
@@ -50,9 +50,9 @@ def _spans(root):
             yield node.start_byte, node.end_byte, node.type
 
 
-def lines(source, language):
+def lines(source, language, stage="source"):
     """Lossless projection of the parser's leaves and byte gaps onto physical lines."""
-    raw, root = _tree(source, language)
+    raw, root = _tree(source, language, stage)
     spans = iter(_spans(root))
     finish = (len(raw), len(raw), "")
     start, end, kind = next(spans, finish)
@@ -97,8 +97,8 @@ def preview(world, path, working, *, parent=None, lesson_id=None):
     language = LANGUAGE.get(Path(path).suffix)
     if not language or not re.fullmatch(r"[a-zA-Z0-9_./+-]+", path):
         raise ValueError("expected a supported source path")
-    current = lines(working, language)
-    original = lines(parent, language) if parent is not None else current
+    current = lines(working, language, "working input")
+    original = lines(parent, language, "original input") if parent is not None else current
     if len(original) != len(current):
         raise ValueError("supply line replacements without adding or removing lines")
     edits, inputs = [], []
@@ -137,9 +137,13 @@ def preview(world, path, working, *, parent=None, lesson_id=None):
         questions.append({"line": i + 1,
                           "covers": [inputs[j] + 1 for j in item["covers"]],
                           "scope": [current[i].fields[j][1] for j in item["positions"]]})
+    for item in reply.get("ambiguous", ()):
+        i = inputs[item["index"]]
+        questions.append({"line": i + 1, "sites": [j + 1 for j in item["positions"]]})
     updated = "".join(emitted)
-    _tree(updated, language)
+    _tree(updated, language, "proposal")
     return {"status": reply.get("outcome", "pending"), "pattern": reply["status"],
+            "method": reply.get("method"),
             "request_id": request.value, "lesson_ids": [lesson.value],
             "path": path, "given": [i + 1 for i in edits], "changed": changed,
             "questions": questions, "patch": _patch(path, working, updated),
