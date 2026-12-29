@@ -151,6 +151,7 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
         ["add", "regression" | "transition", _, "in", name, "using", _]
         | ["bound", _, "as", _, "in", name, "using", _] => Some(*name),
         ["extract", "tail", .., "in", owner] => owner.split_once('.').map(|(class, _)| class),
+        ["track", "first" | "last", .., "on", class, "in", _] => Some(*class),
         ["track", .., "in", name] | ["report", _, "of", "optional", .., "in", name] => Some(*name),
         _ => None,
     };

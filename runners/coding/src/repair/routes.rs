@@ -1,9 +1,9 @@
 //! Diagnose a rejected keyword, then exercise a coordinated edit of the
 //! original modules. A partial repair may expose another public caller.
 //! Never edit the temporary result or publish an intermediate revision.
+use super::program::Candidate;
 use super::*;
 use crate::operations::coordinated::{infer_route, Diagnosis};
-use crate::Request;
 
 pub(super) fn identity(revisions: &[Revision]) -> Result<String> {
     if !(2..=16).contains(&revisions.len()) || revisions.windows(2).any(|a| a[0].path >= a[1].path)
@@ -105,93 +105,6 @@ impl Rejections {
             .filter(|v| !v.contains('`') && v.len() <= 1024 && lines.next().is_none())
             .ok_or("expected one ticket line and an optional Policy `{...}` line")?;
         Ok(Some(policy))
-    }
-}
-
-struct Candidate {
-    request: Request,
-    patch: String,
-    revisions: Vec<Revision>,
-    digest: String,
-}
-
-impl Candidate {
-    fn bind(ctx: &Context<'_>, diagnosis: Diagnosis) -> Result<Self> {
-        let request = diagnosis.request;
-        if request.sources.iter().any(|s| {
-            !ctx.editable(&s.path) || ctx.files.get(s.path.as_str()) != Some(&s.text.as_str())
-        }) {
-            return Err("the route would leave the editable source inventory".into());
-        }
-        let (patch, revisions) = crate::plan(&request, &mut Evidence::new(&request.instructions))?;
-        let digest = identity(&revisions)?;
-        Ok(Self {
-            request,
-            patch,
-            revisions,
-            digest,
-        })
-    }
-
-    fn compare(&self, parent: &Reading, reading: &Reading) -> Result<assessment::Assessment> {
-        let outcome = |reading: &Reading, before: bool| Observation {
-            suite_sha256: reading.suite_sha256.clone(),
-            passed: reading.passed.clone(),
-            failed: reading.failed.clone(),
-            sources: self
-                .revisions
-                .iter()
-                .map(|r| {
-                    (
-                        r.path.clone(),
-                        if before {
-                            r.before.clone()
-                        } else {
-                            r.after.clone()
-                        },
-                    )
-                })
-                .collect(),
-        };
-        assessment::compare(Trial {
-            patch_sha256: sha(&self.patch),
-            revisions: self
-                .revisions
-                .iter()
-                .map(|r| File {
-                    path: r.path.clone(),
-                    before: r.before.clone(),
-                    after: r.after.clone(),
-                })
-                .collect(),
-            parent: outcome(parent, true),
-            candidate: outcome(reading, false),
-        })
-    }
-
-    fn release(
-        &self,
-        ctx: &Context<'_>,
-        graph: &mut Evidence,
-        node: NodeID,
-    ) -> Result<(String, Vec<Revision>)> {
-        let (patch, revisions) = crate::stage(&self.request, graph)?;
-        if revisions != self.revisions || patch != self.patch {
-            return Err("the checked route changed on final reconstruction".into());
-        }
-        graph.bind_rejections(node)?;
-        let program = graph.program()?;
-        if program.len() != revisions.len() {
-            return Err("every revised module must have one verified route obligation".into());
-        }
-        for (step, _, instruction) in program {
-            if instruction != self.request.instructions {
-                return Err("the reconstructed option route has a different instruction".into());
-            }
-            graph.repair_binding(step, node, &self.digest)?;
-        }
-        graph.release(ctx.ticket, &patch, &revisions)?;
-        Ok((patch, revisions))
     }
 }
 
@@ -330,7 +243,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                 &diagnosis,
             )?;
             graph.route_candidate(goal, previous, proof, &diagnosis)?;
-            let current = Candidate::bind(self.ctx, diagnosis)?;
+            let current = Candidate::bind(self.ctx, diagnosis.request)?;
             loop {
                 let (node, phase) = match graph.next_repair(goal)? {
                     Action::Release(n, _) => return current.release(self.ctx, graph, n),

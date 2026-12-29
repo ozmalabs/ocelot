@@ -17,6 +17,7 @@ mod member;
 mod memory;
 mod metadata;
 mod patterns;
+mod program;
 mod protocol;
 mod questions;
 mod records;
@@ -40,6 +41,7 @@ use crate::{
 };
 pub(crate) use questions::PairSource;
 pub use questions::{Contract, Prediction, Question};
+pub(crate) use records::Extremum;
 use serde::{Deserialize, Serialize};
 use similar::TextDiff;
 use std::collections::{BTreeMap, BTreeSet};
@@ -499,6 +501,13 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         graph.repair_observation(goal, "parent", &parent, None)?;
         if parent.failed.is_empty() {
             return Err("no failing public check on this snapshot".into());
+        }
+        if self.ctx.records.is_some() {
+            trace::validate(self.ctx, &parent)?;
+            if let Some(proof) = records::extreme(self.ctx, self.checks, &parent)? {
+                graph.extreme_candidate(goal, &parent, &proof)?;
+                return self.run_program(graph, goal, &parent, proof.request);
+            }
         }
         let mut screen = screening::Screen::from_parent(self.checks, &parent, graph, goal)?;
         let mut watches = vec![];

@@ -106,6 +106,7 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
             }
             names.into_iter().all(function)
         }
+        ["track", "first" | "last", .., "on", class, "in", owner] => named("class_definition", class) && function(owner),
         ["track", _, "of", key, "after", _, "as", _, "in", owner]
         | ["report", _, "of", "optional", key, "as", _, "after", _, "in", owner] => {
             nodes(s.root(),"class_definition").any(|c| s.is(c,"name",owner) &&

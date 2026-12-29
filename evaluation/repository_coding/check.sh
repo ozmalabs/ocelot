@@ -80,6 +80,7 @@ suite=(
     tests/test_repository_bounded.py
     tests/test_repository_worked.py
     tests/test_repository_summary.py
+    tests/test_repository_extremum.py
     tests/test_repository_rollback.py
     tests/test_ozagia_adapter_migrated.py
     tests/test_ir_edit_migrated.py

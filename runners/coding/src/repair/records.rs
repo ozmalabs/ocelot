@@ -1,6 +1,9 @@
 //! Compare fields in literal dictionaries or infer a pair of properties
 //! from explicit test examples. No runtime locals, exception text or
 //! executable test terms become replacement code.
+mod extreme;
+pub(super) use extreme::diagnose as extreme;
+pub(crate) use extreme::Extremum;
 mod linked;
 mod pair;
 mod structured;

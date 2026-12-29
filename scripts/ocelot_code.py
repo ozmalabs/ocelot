@@ -358,6 +358,12 @@ def _explain_repair(nodes, edges, goal):
             print(f"    Try {facts['call']} on lines {uses}. "
                   f"{facts['class']} declares the method in {facts['path']}:{facts['line']} "
                   f"and iterates its result on line {facts['example']}.", file=sys.stderr)
+        for proof in edges[owner, "reports_extremum"]:
+            facts = nodes[proof]["attrs"]
+            print(f"    {facts['example']} line {facts['line']} pairs {facts['value']} "
+                  f"and {facts['position']} on {facts['record']}.", file=sys.stderr)
+            print(f"      {facts['factory']} compares {facts['seed']} and {facts['measure']} "
+                  f"with {facts['limit']} before returning on line {facts['returned']}.", file=sys.stderr)
         for proof in edges[owner, "summarizes_record"]:
             facts = nodes[proof]["attrs"]
             print(f"    Lines {facts['attributes']} and {facts['reduction']} in {facts['example']} "

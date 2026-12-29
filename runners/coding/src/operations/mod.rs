@@ -6,6 +6,8 @@ pub(crate) use blocks::binds as binds_name;
 pub(crate) mod coordinated;
 mod counters;
 mod examples;
+mod extreme;
+pub(crate) use extreme::{recurrences, Recurrence};
 mod fields;
 mod file_limit;
 mod fit;
@@ -109,6 +111,7 @@ pub(crate) fn resolve(
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["track", "first" | "last", "maximum" | "minimum", ..] => extreme::add(src, graph, args),
         ["summarize", ..] => summary::add(src, graph, args),
         ["repeat", "line", number, "from", before, "to", after, rest @ ..] => {
             worked::repeat(src, graph, number, before, after, rest)

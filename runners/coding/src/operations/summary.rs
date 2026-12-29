@@ -36,22 +36,11 @@ fn dataclass_import(s: &Source<'_>, name: &str, before: usize) -> bool {
         })
 }
 
-fn result_record<'a>(
+pub(super) fn frozen<'a>(
     s: &'a Source<'_>,
     graph: &mut Evidence,
-    factory: Node<'_>,
-) -> Result<(Node<'a>, Fields)> {
-    let ret = graph.one("direct record return", nodes(factory, "return_statement"))?;
-    s.check_reachable(ret)?;
-    if ret.parent() != Some(field(factory, "body")?) || ret.named_child_count() != 1 {
-        return Err("expected a single top-level record return".into());
-    }
-    let call = ret.named_child(0).ok_or("expected a constructor")?;
-    let target = field(call, "function")?;
-    if call.kind() != "call" || !plain(s, target) {
-        return Err("expected a direct constructor call".into());
-    }
-    let name = s.get(target);
+    name: &str,
+) -> Result<(Node<'a>, Node<'a>)> {
     let record = graph.one(
         "returned frozen dataclass",
         nodes(s.root(), "class_definition").filter(|n| s.is(*n, "name", name)),
@@ -70,6 +59,26 @@ fn result_record<'a>(
     {
         return Err("expected a unique top-level @dataclass(frozen=True) without bases".into());
     }
+    Ok((record, wrapper))
+}
+
+fn result_record<'a>(
+    s: &'a Source<'_>,
+    graph: &mut Evidence,
+    factory: Node<'_>,
+) -> Result<(Node<'a>, Fields)> {
+    let ret = graph.one("direct record return", nodes(factory, "return_statement"))?;
+    s.check_reachable(ret)?;
+    if ret.parent() != Some(field(factory, "body")?) || ret.named_child_count() != 1 {
+        return Err("expected a single top-level record return".into());
+    }
+    let call = ret.named_child(0).ok_or("expected a constructor")?;
+    let target = field(call, "function")?;
+    if call.kind() != "call" || !plain(s, target) {
+        return Err("expected a direct constructor call".into());
+    }
+    let name = s.get(target);
+    let (record, wrapper) = frozen(s, graph, name)?;
     let args = statements(field(call, "arguments")?);
     let mut fields = Fields::new();
     let mut names = BTreeSet::new();
