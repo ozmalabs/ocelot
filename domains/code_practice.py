@@ -1112,6 +1112,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     for item in reply.get("exceptions", ()):
         index = item["index"]
         prompt = {**position(inputs[index]), "exception": item["reasons"]}
+        if "bindings" in item:
+            prompt["bindings"] = item["bindings"]
         if index in needs:
             options = [dict(lesson=a["lesson"].value, words=a["words"]) for a in advice.get(index, ())]
             prompt.update(missing=needs[index]["value"], subject=needs[index]["subject"], suggestions=options)

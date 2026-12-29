@@ -1552,7 +1552,8 @@ def word_prediction():
 
 
 def captures_added(fields, proposed):
-    return bind(("start", L(0)), ("end", Count(fields)), changes_bindings(fields, proposed))
+    conflicts = conflicting_bindings(fields, proposed, contained=False)
+    return bind(("start", L(0)), ("end", Count(fields)), Gt(Count(conflicts), L(0)))
 
 
 def unbound(relation):
@@ -2236,25 +2237,45 @@ def contained_sites(fields, groups):
     return IfThenElse(compatible, search, Vec())
 
 
-def changes_bindings(fields, replacement):
-    # A new reference may pick up a local name. Require the same
-    # environment for that name in each example. Also keep a local
-    # that occurs later in the surrounding record.
-    def terms(seq):
-        return MapSet(seq, "pair", at(V("pair"), 1))
+def binding_terms(fields, groups):
+    terms = MapSet(fields, "pair", at(V("pair"), 1))
+    if groups is None:
+        return terms
+    # In a Python terminal observation, an attribute's final identifier
+    # and a keyword's label are not local reads. Keep the base object,
+    # the value of the keyword and every other occurrence of the name.
+    role = at(V("group"), 2)
+    labels = FilterList(groups, "group", In(role, Vec(L("attribute"), L("keyword_argument"))))
+    slots = MapSet(labels, "group", IfThenElse(Eq(role, L("attribute")),
+                   Minus(at(V("group"), 1), L(1)), at(V("group"), 0)))
+    kind = StringConcat(L("python/"), A("practice", "unit"), L("/identifier"))
+    selected = And(Eq(at(V("pair"), 0), kind), Not(In(V("i"), V("slots"))))
+    names = IndexedMap(fields, "pair", "i", IfThenElse(selected, at(V("pair"), 1), L(None)))
+    python = Eq(at({"type": "Split", "text": at(at(fields, 0), 0), "sep": L("/")}, 0), L("python"))
+    return IfThenElse(python,
+        Let("slots", slots, MapSet(FilterList(names, "n", Not(Eq(V("n"), L(None)))), "n", V("n"))),
+        terms)
+
+
+def conflicting_bindings(fields, replacement, *, contained=True):
+    def difference(a, b):
+        return {"type": "Difference", "a": a, "b": b}
 
     def local(names, environment):
         return {"type": "Intersect", "a": names, "b": environment}
 
+    template = A("request", "template")
     visible = reserved_at(V("case_index"))
-    added = {"type": "Difference", "a": V("new"), "b": V("old")}
-    removed = {"type": "Difference", "a": V("old"), "b": V("new")}
-    different = Not(Eq(local(V("added"), A("ex", "reserved")), V("bound")))
-    later = terms(Slice(fields, V("end"), L(None)))
-    return bind(
-        ("old", terms(Slice(fields, V("start"), V("end")))), ("new", terms(replacement)),
-        ("added", added), ("bound", local(V("added"), visible)),
-        Or(Exists(OBSERVED, "ex", different), Gt(Count(local(local(removed, visible), later)), L(0))))
+    before = binding_terms(Slice(fields, V("start"), V("end")), get(template, "before") if contained else None)
+    after = binding_terms(replacement, get(template, "after") if contained else None)
+    # Keep locals used later, and identify exactly which introduced
+    # names have different bindings in any of the demonstrations.
+    later = MapSet(Slice(fields, V("end"), L(None)), "pair", at(V("pair"), 1))
+    lost = local(local(difference(V("old"), V("new")), visible), later)
+    different = Not(Eq(In(V("name"), A("ex", "reserved")), In(V("name"), visible)))
+    conflict = FilterList(difference(V("new"), V("old")), "name", Exists(OBSERVED, "ex", different))
+    names = Union(lost, MapSet(conflict, "name", V("name")))
+    return bind(("old", before), ("new", after), Sort(MapList(names, "name", V("name"))))
 
 
 def replace_part(fields, groups):
@@ -2280,13 +2301,16 @@ def replace_part(fields, groups):
                     option=record(fragment=fragment, use=result))
     prompt = record(status=L("select_site"), window=record(start=start, end=end))
     targets = get(A("request", "document"), "targets")
-    return choose(
-        (Not(Or(Eq(get(inner, "status"), L("prediction")), unfamiliar)), inner),
-        (Gt(Count(located(fields, replacement, free=True)), L(0)), record(status=L("target_present"))),
-        (changes_bindings(fields, replacement), record(status=L("uncertain_exception"), reasons=L("reserved"))),
+    decision = choose(
+        (Gt(Count(V("conflicts")), L(0)), record(status=L("uncertain_exception"), reasons=L("reserved"),
+                                                 bindings=V("conflicts"))),
         (Eq(targets, L(None)), prompt),
         (Or(get(template, "trial"), unfamiliar), IfThenElse(Eq(Count(targets), L(1)), review, prompt)),
         default=output)
+    return choose(
+        (Not(Or(Eq(get(inner, "status"), L("prediction")), unfamiliar)), inner),
+        (Gt(Count(located(fields, replacement, free=True)), L(0)), record(status=L("target_present"))),
+        default=Let("conflicts", conflicting_bindings(fields, replacement), decision))
 
 
 def inside_prediction():
@@ -2340,9 +2364,14 @@ def recall():
 
 
 def messages(status, field):
+    values = {field: get(V("answer"), field)}
+    item = record(index=V("i"), **values)
+    if field == "reasons":
+        bindings = get(V("answer"), "bindings")
+        item = IfThenElse(Eq(bindings, L(None)), item, record(index=V("i"), bindings=bindings, **values))
     indexed = IndexedMap(A("request", "answers"), "answer", "i",
         IfThenElse(Eq(get(V("answer"), "status"), L(status)),
-                   record(index=V("i"), **{field: get(V("answer"), field)}), L(None)))
+                   item, L(None)))
     return FilterList(indexed, "message", Not(Eq(V("message"), L(None))))
 
 
@@ -4084,7 +4113,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.73.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.74.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

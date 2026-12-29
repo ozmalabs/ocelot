@@ -1235,7 +1235,11 @@ def main(argv=None):
                           file=sys.stderr)
                     continue
                 if question.get("exception") == "reserved":
-                    print(f"At {point} a local binding differs. Check the intended meaning.", file=sys.stderr)
+                    if names := question.get("bindings"):
+                        print(f"At {point} check the local bindings of {', '.join(names)}. "
+                              "Show their intended scope in the examples.", file=sys.stderr)
+                    else:
+                        print(f"At {point} a local binding differs. Check the intended meaning.", file=sys.stderr)
                     continue
                 if "exception" in question:
                     print(f"Line {point} partly matches an exception. "

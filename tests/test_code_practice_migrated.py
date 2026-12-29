@@ -2996,3 +2996,44 @@ def test_auto_calculation_preserves_the_common_context_and_file_boundaries(world
                          (working, {"instruction": "advance each"})]:
         with pytest.raises(ValueError, match="one language"):
             world.preview_working_files(files, parents=files, unit="auto", **extra)
+
+
+@pytest.mark.parametrize("old,new,conflicts", [
+    ("send({})", "obj.check({})", []),
+    ("send({})", "send(mode={})", []),
+    ("send({})", "obj.check(mode={})", []),
+    ("send({})", "obj.check(mode=check({}))", ["check"]),
+    ("send({})", "send(mode=mode({}))", ["mode"]),
+    ("send(mode={})", "send(mode, {})", ["mode"]),
+    ("send(obj.mode, {})", "send(mode, {})", ["mode"]),
+    ("send('mode', {})", "send(mode, {})", ["mode"]),
+    ("send({})", "mode.check({})", ["mode"]),
+    ("send({})", "check(mode, {})", ["check", "mode"]),
+])
+def test_block_bindings_distinguish_keyword_and_attribute_names_from_local_reads(world, old, new, conflicts):
+    def examples(pattern):
+        return "".join(f"def {fn}():\n    {pattern.format(x)}\n" for fn, x in zip("ab", "xy"))
+
+    lesson = world.preview_working_edits("demo.py", examples(new), parent=examples(old), unit="block/*")
+    src = f"def main(check, mode):\n    ready()\n    {old.format('z')}\n    finish()\n"
+    reply = world.preview_working_edits("task.py", src, lesson_id=lesson["lesson_ids"][0],
+                                        within=True, target_sites=["2"])
+    if conflicts:
+        assert reply["questions"] == [dict(line=2, column=5, exception="reserved", bindings=conflicts)]
+        assert not reply["patch"]
+    else:
+        assert not reply["questions"] and "+    " + new.format("z") in reply["patch"]
+
+
+def test_method_name_in_the_enclosing_class_is_not_a_local_use_in_an_attribute(world, tmp_path):
+    before = "def a(self, mode):\n    save(x)\ndef b(self, mode):\n    save(y)\n"
+    after = before.replace("save(", "self.check(mode, ")
+    lesson = world.preview_working_edits("method.py", after, parent=before, unit="function_definition.body/*")
+    world.save(tmp_path / "lesson")
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as agent:
+        src = "class C:\n    def check(self, mode, x): pass\n    def f(self, mode):\n        ready()\n        save(z)\n"
+        args = dict(lesson_id=lesson["lesson_ids"][0], within=True, target_sites=["4"])
+        preview = agent.preview_working_edits("next.py", src, **args)
+        assert "+        self.check(mode, z)" in preview["patch"]
+        different = agent.preview_working_edits("next.py", src.replace("f(self, mode)", "f(self)"), **args)
+        assert not different["patch"] and different["questions"][0]["bindings"] == ["mode"]
