@@ -104,7 +104,7 @@ def _lesson(world, lesson_id):
     return lesson
 
 
-def preview(world, path, working, *, parent=None, lesson_id=None):
+def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=()):
     """Ingest a named working file and optional original. Return a preview only."""
     language = LANGUAGE.get(Path(path).suffix)
     if not language or not re.fullmatch(r"[a-zA-Z0-9_./+-]+", path):
@@ -127,11 +127,17 @@ def preview(world, path, working, *, parent=None, lesson_id=None):
         raise ValueError("supply between 1 and 64 working replacements")
     if parent is None and lesson_id is None:
         raise ValueError("supply working edits or a saved practice")
+    keep = list(keep_lines)
+    if len(keep) > 64 or any(type(i) is not int or i-1 not in inputs for i in keep):
+        raise ValueError("supply at most 64 nonempty unchanged lines to preserve")
     lesson = (_lesson(world, lesson_id) if lesson_id is not None
               else binding_transfer.practice(world, path))
     for i in edits:
         binding_transfer.observe(world, lesson, original[i].fields, current[i].fields,
                                  site=f"{path}:{i + 1}", context=original[i].context)
+    for number in dict.fromkeys(keep):
+        row = current[number - 1]
+        binding_transfer.keep(world, lesson, row.fields, site=f"{path}:{number}", context=row.context)
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
                                        contexts=(current[i].context for i in inputs))
     reply = world.s.node(request)["attrs"]
@@ -156,12 +162,16 @@ def preview(world, path, working, *, parent=None, lesson_id=None):
     for item in reply.get("ambiguous", ()):
         i = inputs[item["index"]]
         questions.append({"line": i + 1, "sites": [j + 1 for j in item["positions"]]})
+    for item in reply.get("exceptions", ()):
+        questions.append({"line": inputs[item["index"]] + 1, "exception": item["reasons"]})
+    if set(keep).intersection(changed):
+        raise ValueError("the preview contradicts a protected line")
     updated = "".join(emitted)
     _tree(updated, language, "proposal")
     return {"status": reply.get("outcome", "pending"), "pattern": reply["status"],
             "method": reply.get("method"),
             "request_id": request.value, "lesson_ids": [lesson.value],
-            "path": path, "given": [i + 1 for i in edits], "changed": changed,
+            "path": path, "given": [i + 1 for i in edits], "kept": keep, "changed": changed,
             "questions": questions, "patch": _patch(path, working, updated),
             "before": hashlib.sha256(working.encode()).hexdigest(),
             "after": hashlib.sha256(updated.encode()).hexdigest()}

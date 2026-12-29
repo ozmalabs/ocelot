@@ -17,13 +17,14 @@ WILD = Vec(L("·?·"))
 PRACTICE = ["agent", "practises_binding", "practice"]
 MEMORY = ["practice", "has_binding_pattern", "pattern"]
 EXAMPLES = N("practice", "binding_example")
+KEPT = N("practice", "binding_keep")
 OWNER = Eq(A("practice", "owner"), V("agent"))
 
 
 def proof():
     # An edge may be removed or an observation amended while the lesson
     # stays live. A count cannot identify the evidence for a prediction.
-    return MapSet(EXAMPLES, "ex",
+    return MapSet(Union(EXAMPLES, KEPT), "ex",
                   Vec(V("ex"), ToJsonString(Vec(A("ex", "before"), A("ex", "after"),
                                                 A("ex", "site"), A("ex", "context")))))
 
@@ -117,6 +118,42 @@ def roles(context):
     # An ordered chain of surrounding roles, starting at the observation.
     pairs = IndexedMap(context, "role", "depth", Vec(V("depth"), V("role")))
     return MapSet(pairs, "pair", V("pair"))
+
+
+def facts(row, context):
+    # Nonnegative offsets name enclosing roles. Negative offsets number
+    # the observed fields. Keep them distinct even if their text agrees.
+    cells = IndexedMap(row, "f", "i", Vec(Minus(L(-1), V("i")), V("f")))
+    return Union(roles(context), MapSet(cells, "cell", V("cell")))
+
+
+def exclusions():
+    # Each fact unique to a protected observation is one possible reason
+    # to leave it alone. Eliminate any reason contradicted by a positive.
+    observed = {"type": "Fold", "source": EXAMPLES, "init": SetT(),
+                "acc_name": "seen", "var_name": "ex",
+                "body": Union(V("seen"), facts(A("ex", "before"), A("ex", "context")))}
+    remaining = {"type": "Difference", "a": facts(A("keep", "before"), A("keep", "context")),
+                 "b": V("observed")}
+    return IfThenElse(Gt(Count(KEPT), L(0)),
+                      Let("observed", observed, MapSet(KEPT, "keep", remaining)), SetT())
+
+
+def respect_exclusions(proposal):
+    # If only some surviving explanations apply, request a contrast
+    # instead of guessing which one the instructor meant.
+    guards = A("pattern", "exclusions")
+    match = Exists(guards, "guard", Covers(V("guard"), V("facts")))
+    partial = Exists(guards, "guard", Gt(Count(
+        {"type": "Intersect", "a": V("guard"), "b": V("facts")}), L(0)))
+    check = choose(
+        (match, record(status=L("preserved"))),
+        (And(Eq(get(V("answer"), "status"), L("prediction")), partial),
+         record(status=L("uncertain_exception"), reasons=L("partial_match"))),
+        default=V("answer"))
+    current = facts(V("case"), at(A("request", "contexts"), V("case_index")))
+    return Let("answer", proposal,
+               IfThenElse(Gt(Count(guards), L(0)), Let("facts", current, check), V("answer")))
 
 
 def exemplar():
@@ -309,6 +346,8 @@ def relation():
 def replay():
     # Refuse a relation that cannot reconstruct every demonstration.
     return choose(
+        (Exists(A("pattern", "exclusions"), "guard", Eq(Count(V("guard")), L(0))),
+         L("indistinguishable_exception")),
         (Exists(EXAMPLES, "ex", Exists(EXAMPLES, "other",
             And(Eq(A("ex", "before"), A("other", "before")),
                 Not(Eq(A("ex", "after"), A("other", "after")))))),
@@ -403,6 +442,7 @@ def rules():
         "effects": [
             ["add_node", "new", "BindingPattern", {
                 "status": "pending", "evidence": T(proof()), "owner": T(V("agent")),
+                "exclusions": T(exclusions()),
                 "relation": T(relation())}],
             ["add_edge", "practice", "has_binding_pattern", "new", {}],
         ],
@@ -426,7 +466,8 @@ def rules():
         "effects": [
             ["set_attr", "request", "answers",
              T(IfThenElse(Eq(A("pattern", "status"), L("supported")),
-                          IndexedMap(A("request", "cases"), "case", "case_index", prediction), Vec()))],
+                          IndexedMap(A("request", "cases"), "case", "case_index",
+                                     respect_exclusions(prediction)), Vec()))],
             ["set_attr", "request", "method", T(A("pattern", "method"))],
             ["set_attr", "request", "status", T(A("pattern", "status"))],
             ["add_edge", "request", "used_binding_pattern", "pattern", {}],
@@ -439,12 +480,14 @@ def rules():
             ["set_attr", "request", "predictions", T(messages("prediction", "output"))],
             ["set_attr", "request", "contrasts", T(messages("need_contrast", "positions"))],
             ["set_attr", "request", "ambiguous", T(messages("multiple_sites", "positions"))],
+            ["set_attr", "request", "exceptions", T(messages("uncertain_exception", "reasons"))],
             ["set_attr", "request", "uncertain", T(questions())],
             ["set_attr", "request", "outcome", T(choose(
                 (Gt(Count(A("request", "predictions")), L(0)), L("preview")),
                 (Gt(Count(A("request", "contrasts")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "uncertain")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "ambiguous")), L(0)), L("needs_clarification")),
+                (Gt(Count(A("request", "exceptions")), L(0)), L("needs_clarification")),
                 (Eq(A("request", "status"), L("supported")), L("no_change")),
                 default=L("needs_clarification")))],
         ],
@@ -455,6 +498,7 @@ def build_seed():
     grammar = productions(SEED, [
         ("Agent", "practises_binding", "BindingPractice"),
         ("BindingPractice", "binding_example", "BindingExample"),
+        ("BindingPractice", "binding_keep", "BindingExclusion"),
         ("BindingPractice", "has_binding_pattern", "BindingPattern"),
         ("BindingPractice", "binding_request", "BindingRequest"),
         ("BindingRequest", "used_binding_pattern", "BindingPattern"),
@@ -463,7 +507,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.3.0", "depends_on": [],
+        "id": SEED, "version": "1.4.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

@@ -271,8 +271,8 @@ def _practice(args, agent):
         commit, originals, _ = read_commit(args.root, args.revision or "HEAD", args.files)
         lesson = args.lesson[0] if args.lesson else None
         return dict(agent.preview_working_edits(path, working, parent=originals[path],
-                                                lesson_id=lesson), commit=commit)
-    return agent.preview_working_edits(path, working, lesson_id=args.recall_edits)
+                                                lesson_id=lesson, keep_lines=args.keep_line), commit=commit)
+    return agent.preview_working_edits(path, working, lesson_id=args.recall_edits, keep_lines=args.keep_line)
 
 
 def _session_preview(args, instructions, *, working=None):
@@ -578,6 +578,8 @@ def main(argv=None):
     action.add_argument("--recall-edits", type=int, metavar="ID",
                         help="use an edit pattern from --load-session on one working file")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
+    parser.add_argument("--keep-line", type=int, action="append", default=[], metavar="N",
+                        help="show the practice an unchanged counterexample (1-based, repeatable)")
     action.add_argument("--clarify", type=int, metavar="ID", help="answer a previous search on the same corpus")
     action.add_argument("--replay", type=int, metavar="ID", help="rebind a saved plan to named files")
     action.add_argument("--record-checks", type=int, metavar="ID", help="compare reported checks for a proposal")
@@ -640,6 +642,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     search = args.ticket is not None or args.clarify is not None
     practice = args.learn_edits or args.recall_edits is not None
+    if args.keep_line and not practice:
+        parser.error("--keep-line needs --learn-edits or --recall-edits")
     session = args.load_session or args.save_session
     guided = args.instruction or args.instructions_file or args.plan
     checks = args.repair_test or args.repair_examples or args.repair_suite or args.repair_pytest
@@ -751,6 +755,10 @@ def main(argv=None):
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
             for question in result["questions"]:
+                if "exception" in question:
+                    print(f"Line {question['line']} partly matches an exception. "
+                          "Show an edit or mark it with --keep-line.", file=sys.stderr)
+                    continue
                 if "missing_roles" in question:
                     roles = [label for _, label in question["missing_roles"]]
                     print(f"Line {question['line']} differs in {roles}. "

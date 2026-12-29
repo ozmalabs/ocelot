@@ -208,3 +208,48 @@ mode = "text"
     question, = result["questions"]
     assert question["covers"] == [5, 7]
     assert question["missing_roles"] == [(1, 'below mode = "binary"')]
+
+
+@pytest.mark.parametrize("lines", [[0], [-1], [True], [5], [1], [3], [4] * 65])
+def test_invalid_keep_has_no_side_effects(world, lines):
+    with pytest.raises(ValueError, match="unchanged lines"):
+        world.preview_working_edits("demo.py", "g(a)\ng(b)\n\nf(c)\n",
+                                    parent="f(a)\nf(b)\n\nf(c)\n", keep_lines=lines)
+    assert not world.s.nodes("BindingPractice")
+
+
+def test_contextual_exception_survives_cli_reload_on_another_path(tmp_path):
+    root = tmp_path / "code"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    source = root / "unit.py"
+    text = """def run():
+    tick()
+    red()
+    tick()
+    blue()
+    tick()
+    stop()
+    tick()
+    green()
+"""
+    source.write_text(text)
+    subprocess.run(["git", "add", "unit.py"], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=Demo", "-c", "user.email=demo@example.test",
+                    "commit", "-qm", "initial"], cwd=root, check=True)
+    working = text.replace("tick()", "update()", 2)
+    source.write_text(working)
+    # The two neighbours of line 6 differ from the positive sites.
+    # Both occur again around the same call on an independent path.
+    session = tmp_path / "one"
+    reply = cli(root, "--file", "unit.py", "--learn-edits", "--keep-line", "6",
+                "--save-session", str(session))
+    assert reply["kept"] == [6] and reply["changed"] == [8]
+    lesson, = reply["lesson_ids"]
+    (root / "other.py").write_text(working)
+    answer = cli(root, "--file", "other.py", "--recall-edits", str(lesson),
+                 "--load-session", str(session))
+    assert not answer["kept"] and answer["changed"] == [8]
+    assert source.read_text() == working
+    with pytest.raises(SystemExit):
+        ocelot_code.main(["--file", "unit.py", "--keep-line", "6", "--repeat-edit"])

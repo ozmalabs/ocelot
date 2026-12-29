@@ -49,6 +49,18 @@ def withdraw(world, lesson, example):
     return world.s.remove_edge(lesson, "binding_example", example)
 
 
+def keep(world, lesson, before, *, site="", context=()):
+    """Supply a counterexample, including the context in which it must remain unchanged."""
+    if not isinstance(site, str):
+        raise ValueError("expected a site name")
+    return _add(world, lesson, "binding_keep", "BindingExclusion",
+                before=_fields(before), site=site, context=_context(context))
+
+
+def unkeep(world, lesson, observation):
+    return world.s.remove_edge(lesson, "binding_keep", observation)
+
+
 def request(world, lesson, cases, *, contexts=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]

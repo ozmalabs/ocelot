@@ -314,3 +314,58 @@ def test_roles_are_ordered_and_withdrawing_an_observation_restores_uncertainty(w
     for invalid in ["text", [3], [""]]:
         with pytest.raises(ValueError):
             learn.observe(world, lesson, row("west"), row("in"), context=invalid)
+
+
+def test_negative_example_learns_a_reason_and_a_positive_removes_an_accidental_one(world, tmp_path):
+    # The instructor initially keeps channel c outdoors. Either 'c' or
+    # 'outdoors' could explain why. One indoor c resolves both ambiguities.
+    lesson = learn.practice(world)
+
+    def teach(agent, label):
+        learn.observe(agent, lesson, row(label), row("enable", label), context=["indoors"])
+
+    def query(agent):
+        cases = [row("c"), row("d"), row("d"), row("c")]
+        contexts = [("outdoors",), ("indoors",), ("outdoors",), ("indoors",)]
+        request = learn.request(agent, lesson, cases, contexts=contexts)
+        return agent.s.node(request)["attrs"]
+
+    for label in "ab":
+        teach(world, label)
+    initial = query(world)
+    assert len(initial["predictions"]) == 4
+    protect = learn.keep(world, lesson, row("c"), context=["outdoors"])
+    first = query(world)
+    assert [out["status"] for out in first["answers"]] == [
+        "preserved", "prediction", "uncertain_exception", "uncertain_exception"]
+    path = tmp_path / "examples"
+    world.save(path)
+    with closing(WorldAdapter.load(path)) as agent:
+        assert first == query(agent)
+        teach(agent, "c")
+        assert query(agent)["answers"] == [{"status": "preserved"}, prediction("enable", "d"),
+                                            {"status": "preserved"}, prediction("enable", "c")]
+        # Do not choose an arbitrary classification on contradictory labels.
+        learn.observe(agent, lesson, row("c"), row("enable", "c"), context=["outdoors"])
+        assert query(agent)["status"] == "indistinguishable_exception"
+    # The other fork eliminates the context, retaining just the channel.
+    outdoor = learn.observe(world, lesson, row("e"), row("enable", "e"), context=["outdoors"])
+    assert query(world)["answers"] == [{"status": "preserved"}, prediction("enable", "d"),
+                                       prediction("enable", "d"), {"status": "preserved"}]
+    assert learn.withdraw(world, lesson, outdoor) and query(world) == first
+    assert learn.unkeep(world, lesson, protect) and query(world) == initial
+
+
+def test_corrections_have_owners_and_are_bound_to_contents(world):
+    lesson = paired(world)
+    other = world.s.add_node("Agent", {})
+    foreign = world.s.add_node("BindingExclusion", {"owner": other})
+    with pytest.raises(InadmissibleEdge):
+        world.s.add_edge(lesson, "binding_keep", foreign)
+    query = row("from", "q", "q")
+    protected = learn.keep(world, lesson, query)
+    assert ask(world, lesson, query)["answers"] == [{"status": "preserved"}]
+    world.s.set_attr(protected, "before", row("from", "r", "r"))
+    assert ask(world, lesson, query)["answers"] == [prediction("to", "q")]
+    with pytest.raises(ValueError):
+        learn.keep(world, lesson, query, site=False)
