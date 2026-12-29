@@ -84,3 +84,22 @@ identify a field that is opaque in the observed record.
    the resulting grammar to agree with observed examples.
 3. Keep this selection closed. Use a separate sample to check
    any further claim about transfer.
+
+### Vary the instruction
+
+In the [first replay](../evaluation/reports/ocelot_native_20261229/calls-varied.json)
+we added a third full example to each lesson. `route desk.select
+through table.fetch` changes a call with a receiver. The statement
+also has a different parent. No recognition rule changed.
+
+| Assistance | Exact on 22 earlier | Exact on 10 unlisted | Other edits | Complete files |
+| --- | ---: | ---: | ---: | ---: |
+| Three examples and names | 7 | 3 | 0 | 0 |
+| Add an address | 15 | 4 | 0 | 0 |
+
+Three of 32 controls produced an extra preview. Each started
+with two calls using the old name. After the grader supplied the
+isolated edit, one source and one destination remained. Two had
+identical arguments. In the other case the source and destination
+were in different functions. This is a real cost of wider coverage.
+The results on these revisions are now development results.

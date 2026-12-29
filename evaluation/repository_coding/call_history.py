@@ -119,7 +119,7 @@ def prepare(siblings, folder):
     print(write(folder / "selection.json", dict(base=BASE, tips=TIPS, counts=counts, cases=selected)))
 
 
-def teach(folder):
+def teach(folder, varied=False):
     for path, _, examples, *_ in exercises():
         if not path.startswith("callee."):
             continue
@@ -134,6 +134,16 @@ def teach(folder):
                     "incorrect second example")
             approval = agent.answer_working_edit(path, before, offer["request_id"], "use")
             require(study.apply(dict(path=path, working=before), approval) == after, "preview differs")
+            if varied:
+                examples = {
+                    "python": "def demo(row):\n    return desk.select(row)\n",
+                    "javascript": "function demo(row) { return desk.select(row); }\n",
+                    "rust": original.replace("send(user)", "let entry = desk.select(row)"),
+                }
+                third = examples[language]
+                given = agent.preview_working_edits(path, third.replace("desk.select", "table.fetch"), parent=third,
+                                                    lesson_id=lesson, instruction="route desk.select through table.fetch")
+                require(given["pattern"] == "supported", "inconsistent third demonstration")
             agent.save(folder / language)
 
 
@@ -152,7 +162,7 @@ def score(data, reply, held):
     return dict(edit=status, whole=actual == held["complete"], status=reply["status"])
 
 
-def run(folder, label, *, grade):
+def run(folder, label, *, grade, varied):
     manifest = json.loads((folder / "selection.json").read_bytes())
     out = folder / label
     pin = digest(manifest)
@@ -160,10 +170,10 @@ def run(folder, label, *, grade):
         out.mkdir(mode=0o700)
     else:
         stored = json.loads((out / "responses.json").read_bytes())
-        require(stored["selection"] == pin, "selection changed")
+        require(stored["selection"] == pin and bool(stored.get("varied")) == varied, "selection or lesson changed")
     results = {}
     with tempfile.TemporaryDirectory() as tmp:
-        teach(Path(tmp))
+        teach(Path(tmp), varied)
         for revision, entry in manifest["cases"].items():
             data = read(folder, revision + ".json", entry["task"])
             model = Path(tmp) / entry["language"]
@@ -180,6 +190,8 @@ def run(folder, label, *, grade):
             results[revision] = dict(names=score(data, reply, held), address=score(data, direct, held),
                                      repeat=bool(ask(model, control)["patch"]))
     report = dict(selection=pin, results=results)
+    if varied:
+        report["varied"] = True
     if grade:
         for mode in ("names", "address"):
             print(mode, Counter(v[mode]["edit"] for v in results.values()), "whole",
@@ -191,6 +203,7 @@ def run(folder, label, *, grade):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--varied", action="store_true", help="include a third example on a member")
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--prepare", type=Path, metavar="SIBLINGS")
     action.add_argument("--run", metavar="LABEL")
@@ -199,4 +212,4 @@ if __name__ == "__main__":
     if args.prepare:
         prepare(args.prepare, args.folder)
     else:
-        run(args.folder, args.run or args.grade, grade=bool(args.grade))
+        run(args.folder, args.run or args.grade, grade=bool(args.grade), varied=args.varied)
