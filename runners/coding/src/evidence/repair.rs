@@ -876,6 +876,10 @@ impl Evidence {
                 "literal_equality_does_not_establish_order" => format!("a value on each side of {subject} that must stay outside the category on line {line}"),
                 "singleton_branch_uses_a_fixed_index" => format!("a multi-item {subject} that needs the calculated index on line {line}"),
                 "changes_returned_collection" => format!("the result type, ordering and duplicate behavior of {subject} on line {line} when called directly"),
+                "membership_controls_lookup" => format!("a missing {subject} that must skip the lookup on line {line}"),
+                "membership_controls_callback" => format!("a present and a missing key that determine whether to call {subject} on line {line}"),
+                "offset_membership_key" => format!("membership with an unshifted {subject} on line {line}, including a nonnumeric key when supported"),
+                "different_bounds" => format!("a value of {subject} different from the limit on line {line}"),
                 _ => return Err("unrecognized guard conflict".into()),
             };
             return Err(format!(

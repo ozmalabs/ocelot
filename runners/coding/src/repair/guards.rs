@@ -121,12 +121,115 @@ fn singleton(s: &Source<'_>, comparison: Node<'_>) -> Option<Binding> {
     ))
 }
 
+/// In a short-circuit test the membership check can make a later read
+/// safe. Reversing it can skip a required callback, or look up a missing
+/// key on an input outside the examples.
+fn membership(s: &Source<'_>, op: Node<'_>) -> Option<Binding> {
+    let expr = enclosing(op, "boolean_operator")?;
+    let left = ungroup(expr.child_by_field_name("left")?);
+    let right = expr.child_by_field_name("right")?;
+    if left.kind() != "comparison_operator"
+        || left.child_count() != 3
+        || (op != left.child(1)? && op != expr.child_by_field_name("operator")?)
+        || !matches!(
+            (
+                s.get(left.child(1)?),
+                s.get(expr.child_by_field_name("operator")?)
+            ),
+            ("not in", "or") | ("in", "and")
+        )
+    {
+        return None;
+    }
+    let [key, container] = children(left)[..] else {
+        return None;
+    };
+    if key.kind() != "identifier" || right.end_byte() - right.start_byte() > 512 {
+        return None;
+    }
+    for access in nodes(right, "subscript") {
+        if s.is(access, "value", s.get(container)) && s.is(access, "subscript", s.get(key)) {
+            return Some(conflict_at(s, "membership_controls_lookup", key, access));
+        }
+    }
+    let call =
+        nodes(right, "call").find(|n| nodes(*n, "identifier").any(|a| s.get(a) == s.get(key)))?;
+    Some(conflict_at(
+        s,
+        "membership_controls_callback",
+        call.child_by_field_name("function")?,
+        call,
+    ))
+}
+
+/// Adjacent bounds on two different quantities use distinct fields.
+/// Borrowing the other bound can mask a failure when the examples happen
+/// to give the fields convenient values.
+fn sibling_bound(s: &Source<'_>, node: Node<'_>, replacement: &str) -> Option<Binding> {
+    let attribute = node.parent()?;
+    let cmp = attribute.parent()?;
+    if attribute.kind() != "attribute"
+        || cmp.kind() != "comparison_operator"
+        || cmp.child_count() != 3
+        || cmp.child(2)? != attribute
+        || !matches!(s.get(cmp.child(1)?), ">" | "<" | "<=" | ">=")
+    {
+        return None;
+    }
+    let guard = cmp.parent()?;
+    if guard.kind() != "elif_clause" || guard.child_by_field_name("condition")? != cmp {
+        return None;
+    }
+    let previous = std::iter::successors(guard.prev_named_sibling(), |n| n.prev_named_sibling())
+        .find(|n| n.kind() != "comment")?;
+    let before = match previous.kind() {
+        "block" => guard.parent()?.child_by_field_name("condition")?,
+        "elif_clause" => previous.child_by_field_name("condition")?,
+        _ => return None,
+    };
+    let bound = before.child(2)?;
+    if before.kind() != "comparison_operator"
+        || before.child_count() != 3
+        || s.get(before.child(1)?) != s.get(cmp.child(1)?)
+        || bound.kind() != "attribute"
+        || !s.is(
+            bound,
+            "object",
+            s.get(attribute.child_by_field_name("object")?),
+        )
+        || !s.is(bound, "attribute", replacement)
+        || s.get(before.child(0)?) == s.get(cmp.child(0)?)
+    {
+        return None;
+    }
+    Some(conflict_at(s, "different_bounds", attribute, before))
+}
+
 pub(super) fn conflict(
     s: &Source<'_>,
     node: Node<'_>,
     operation: &str,
     replacement: &str,
 ) -> Option<Binding> {
+    if matches!(operation, "instance_field" | "sibling_attribute") {
+        return sibling_bound(s, node, replacement);
+    }
+    if operation == "index_boundary" && node.parent()?.kind() == "subscript" {
+        let owner = enclosing(node, "function_definition")?;
+        if s.is(owner, "name", "__contains__") {
+            return Some(conflict_at(
+                s,
+                "offset_membership_key",
+                node,
+                node.parent()?,
+            ));
+        }
+    }
+    if matches!(operation, "operator" | "reverse_operator")
+        && matches!(s.get(node), "and" | "or" | "in" | "not in")
+    {
+        return membership(s, node);
+    }
     if operation == "paired_builtin"
         && matches!(
             (s.get(node), replacement),

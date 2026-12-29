@@ -103,3 +103,38 @@ def distinct_count(tags):
     conflict, = [node["attrs"] for node in reply["native_graph"]["nodes"]
                  if node["type"] == "CodeGuardConflict"]
     assert conflict["subject"] == "expand" and conflict["witness"] == str(line)
+
+
+@pytest.mark.parametrize("source,control,failing,hint", [
+    ("def use(key, values):\n    return key not in values or values[key]\n",
+     "use('x', {'x': True})", "use('x', {'x': False})", "missing key"),
+    ("def use(key, table, accepts):\n    return key in table and accepts(key)\n",
+     "use('x', {'x'}, bool)", "use('x', {'x'}, lambda arg: False)", "whether to call accepts"),
+    ("""class Matches:
+    choices = {0: True, 1: False, 2: True, 3: True}
+    def __contains__(self, key):
+        return self.choices[key]
+""", "2 in Matches()", "1 in Matches()", "unshifted key"),
+    ("""class Cart:
+    def __init__(self):
+        self.weight = 6
+        self.limit = 3
+    def fits(self, grams, quantity):
+        if grams > self.weight:
+            return False
+        elif quantity > self.limit:
+            return False
+        return True
+""", "not Cart().fits(7, 1) and not Cart().fits(2, 7)", "Cart().fits(4, 5)", "different from the limit"),
+])
+def test_collapsing_distinct_cases_with_a_shortcut_is_ambiguous(tmp_path, source, control, failing, hint):
+    answer = run(tmp_path, source, control, failing)
+    assert answer["status"] == "needs_clarification" and not answer["patch"], answer["patch"]
+    assert hint in answer["reason"], answer["reason"]
+    assert any(e["type"] == "needs_control_for" for e in answer["native_graph"]["edges"])
+
+
+def test_independent_checks_can_use_a_different_operator(tmp_path):
+    source = "def permitted(active, senior):\n    return active and senior\n"
+    result = run(tmp_path, source, "not permitted(False, False)", "permitted(False, True)")
+    assert result["status"] == "proposed" and "active or senior" in result["patch"]
