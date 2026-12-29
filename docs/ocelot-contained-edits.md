@@ -118,3 +118,49 @@ Omit `--check` to skip running the trusted regression.
 ```bash
 python -m evaluation.repository_coding.guided_ozmaos "$study/ozmaos.json" --check
 ```
+
+## Ozagia and the cost of guidance
+
+An exploratory count used the latest 1,500 first-parent commits per
+[project](../evaluation/repository_coding/binding_transfer.py) with
+Ozma advanced to `da1aafca`. We dropped roots, merges and revisions
+with an [excluded topic](../evaluation/repository_coding/transfer/sibling_history.py)
+in a title or path. We found 1,163 Python file revisions with 2–256
+lines added and 2–256 removed under the
+[path filter](../evaluation/repository_coding/transfer/worked_inputs.py).
+We also excluded unsuitable file modes, files over 256 KiB, carriage
+returns, nulls, excluded topics anywhere in either version and failed
+parses. We required unchanged text outside the outer blocks, the
+same number of blocks and 2–64 changed blocks with different first
+and second examples. Only **six** files had a third change to
+predict. Nineteen stopped after two. None of these 25 pairs of
+whole blocks shared the group layouts required by `--within`.
+
+Two files in Ozagia had the same shorter statement changed twice
+inside different blocks. We used these as guided examples after
+inspection. The teacher wrote short demonstrations with different
+values and the same edit, then accepted all the proposed locations
+in the parent file. The [replay](../evaluation/reports/ocelot_native_20261229/ozagia.json)
+at `cc33dbc1` reproduced both test files byte for byte.
+
+| Revision | Change | Example bytes | Confirmations |
+| --- | --- | ---: | ---: |
+| `ba41b2fc` | Add a keyword argument to six methods | 322 | 6 |
+| `0e4a7a4a` | Update two lambdas in separate try blocks | 654 | 2 |
+
+Each file took two before/after examples. Whole-block recall from
+those examples produced no edits. After applying each confirmed
+preview, another query found no remaining matches. The
+[driver](../evaluation/repository_coding/guided_ozagia.py)
+uses independent CLI processes and does not run historical code.
+
+```bash
+python -m evaluation.repository_coding.guided_ozagia "$study/ozagia.json"
+```
+
+A simpler approach was cheaper here. In the
+[one-example study](ocelot-one-example.md#first-run-on-the-development-files)
+the method edit took one actual line and one answer to get the other
+four lines. Use the smaller example when it already describes the
+change. The extra context matters when the replacement depends on
+several neighbouring statements.
