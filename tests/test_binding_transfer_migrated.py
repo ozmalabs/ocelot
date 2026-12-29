@@ -934,3 +934,30 @@ def test_only_a_verified_regrouping_can_survive_an_interrupted_tick(world):
     world.s.tick(12)
     failed = world.s.node(query)["attrs"]
     assert failed["status"] == "stale_pattern" and not failed["predictions"]
+
+
+def test_reordering_changes_the_literal_delta_but_can_still_form_one_task(world):
+    lesson = learn.practice(world, unit="dispatch")
+    learn.observe(world, lesson, row("extra", 2), row("different", 4, 5), site="a")
+    learn.observe(world, lesson, row("in", 3, 4), row("out", 4, 3), site="b")
+    learn.observe(world, lesson, row("in", 5, 6), row("out", 6, 5), site="c")
+    query = ask(world, lesson, row("in", 9, 10))
+    assert query["grouping"]["used"] == ["b", "c"]
+    assert query["answers"] == [prediction("out", 10, 9)]
+    # Disappearing and appearing fields still agree, but the
+    # observations disagree on which value should travel where.
+    learn.observe(world, lesson, row("in", 7, 8), row("out", 7, 8), site="d")
+    assert not ask(world, lesson, row("in", 9, 10))["predictions"]
+
+
+def test_a_literal_pair_and_a_different_compatible_partition_are_a_tie(world):
+    lesson = learn.practice(world, unit="billing")
+    learn.observe(world, lesson, row(0), row("note"))
+    for n in (5, 6):
+        learn.observe(world, lesson, row(1, "kg", n), row(1, "lb", n))
+    assert ask(world, lesson, row(1, "kg", 10))["predictions"]
+    learn.observe(world, lesson, row(1, 2, "kg", 7, 8), row(1, 2, "lb", 8, 7))
+    # Possible groupings include both the shorter pair with a
+    # fixed replacement and all three unit conversions together.
+    answer = ask(world, lesson, row(1, "kg", 10))
+    assert not answer["grouping"] and not answer["predictions"]

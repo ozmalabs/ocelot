@@ -866,16 +866,34 @@ def group_for_change():
                           original=A("pattern", "status")), L(None)))
 
 
+def action_pairs():
+    # A value may have moved rather than disappeared. This projection
+    # only nominates examples. It cannot decide how to move a field,
+    # how often it occurs, or whether the rule replays.
+    def absent(source, target):
+        values = MapSet(A("ex", target), "field", V("field"))
+        return Let("seen", values, FilterList(A("ex", source), "field", Not(In(V("field"), V("seen")))))
+
+    span = Let("d", residual(), Vec(L("span"), get(V("d"), "old"), get(V("d"), "new")))
+    carried = Vec(L("difference"), absent("before", "after"), absent("after", "before"))
+    basic = Append(V("pairs"), Vec(span, V("ex")))
+    additional = Let("change", carried, IfThenElse(
+        Or(Gt(Count(at(V("change"), 1)), L(0)), Gt(Count(at(V("change"), 2)), L(0))),
+        Append(V("basic"), Vec(V("change"), V("ex"))), V("basic")))
+    return {"type": "Fold", "source": OBSERVED, "init": Vec(), "var_name": "ex",
+            "acc_name": "pairs", "body": Let("basic", basic, additional)}
+
+
 def focus():
     # A supported relation keeps all of its scope questions. Never
     # reinterpret contrary answers to the same observation as two jobs.
-    candidate = Let("d", residual(), Vec(Vec(get(V("d"), "old"), get(V("d"), "new")), V("ex")))
     find = bind(
-        ("edits", MapList(OBSERVED, "ex", candidate)),
+        ("edits", action_pairs()),
         ("actions", MapSet(V("edits"), "pair", at(V("pair"), 0))),
         ("groups", MapList(V("actions"), "action", group_for_change())),
         ("eligible", FilterList(V("groups"), "group", Not(Eq(V("group"), L(None))))),
-        IfThenElse(Eq(Count(V("eligible")), L(1)), at(V("eligible"), 0), L(None)))
+        ("partitions", MapSet(V("eligible"), "group", get(V("group"), "members"))),
+        IfThenElse(Eq(Count(V("partitions")), L(1)), at(V("eligible"), 0), L(None)))
     valid = And(Not(Eq(A("practice", "unit"), L(None))), Gt(Count(OBSERVED), L(2)),
                 Lte(Count(OBSERVED), L(64)),
                 In(A("pattern", "status"), SetT(L("unbound_output"), L("inconsistent_layout"))))
@@ -1241,7 +1259,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.17.0", "depends_on": [],
+        "id": SEED, "version": "1.18.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
