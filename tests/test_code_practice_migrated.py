@@ -413,3 +413,26 @@ def test_frame_keeps_the_insides_of_a_changed_expression_after_reload(world, tmp
         actual = apply(tmp_path, reply, other)
         assert actual == other.replace("51)).open() # here", "51), snap=True).show() # here")
         assert not agent.preview_working_edits("b.py", actual, lesson_id=lesson)["patch"]
+
+@pytest.mark.parametrize("keep", [False, True])
+def test_identical_input_in_a_new_context_gets_one_question_per_role(world, tmp_path, keep):
+    source = "".join(f"setup()\ntick()\n{name}()\n" for name in ("a", "b", "c", "d"))
+    working = source.replace("tick()", "run()", 2)
+    first = world.preview_working_edits("a.py", working, parent=source)
+    assert first["status"] == "needs_clarification" and not first["patch"]
+    assert first["questions"] == [{"line": 8, "new_roles": [(1, "below c()")], "covers": [8, 11]}]
+    lesson, = first["lesson_ids"]
+    world.save(tmp_path / "original")
+    with closing(WorldAdapter.load(tmp_path / "original")) as agent:
+        if keep:
+            answered = working
+            result = agent.preview_working_edits("a.py", answered, lesson_id=lesson, keep_lines=[8])
+        else:
+            answered = working.replace("tick()", "run()", 1)
+            result = agent.preview_working_edits("a.py", answered, parent=working, lesson_id=lesson)
+        assert result["changed"] == [11] and not result["questions"]
+        agent.save(tmp_path / "answered")
+    with closing(WorldAdapter.load(tmp_path / "answered")) as agent:
+        again = agent.preview_working_edits("b.py", answered, lesson_id=lesson)
+        assert again["changed"] == [11] and not again["questions"]
+        assert apply(tmp_path, again, answered) == answered.replace("tick()\nd()", "run()\nd()")

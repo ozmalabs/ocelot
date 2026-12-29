@@ -449,3 +449,63 @@ def test_tail_insertion_has_to_be_idempotent(world):
         learn.observe(world, lesson, row(f"to({x})"), row(f"to({x}!)"))
     result = ask(world, lesson, row("to(cd)"), row("to(cd!)"))
     assert result["answers"] == [prediction("to(cd!)"), {"status": "outside_pattern"}]
+
+def test_exact_recall_requests_a_contrast_until_role_variation_survives_omitting_one_site(world):
+    lesson = learn.practice(world)
+
+    def teach(site, colour):
+        return learn.observe(world, lesson, row("cold"), row("heat"), site=site, context=["bay", colour])
+
+    def query():
+        contexts = [("bay", name) for name in ("red", "green", "blue", "white")]
+        result = learn.request(world, lesson, [row("cold")] * 4, contexts=contexts)
+        return world.s.node(result)["attrs"]
+
+    teach("north", "red")
+    teach("south", "green")
+    first = query()
+    assert [item["index"] for item in first["predictions"]] == [0, 1]
+    assert first["uncertain"] == [{"index": 2, "novel": [(1, "blue")], "covers": [2, 3]}]
+    teach("south", "green")  # reimporting the same site adds no support
+    teach("east", "red")
+    assert query()["uncertain"] == first["uncertain"]
+    more = teach("west", "green")
+    assert len(query()["predictions"]) == 4
+    assert learn.withdraw(world, lesson, more)
+    assert query()["uncertain"] == first["uncertain"]
+    decoy = learn.keep(world, lesson, row("warm"), context=["bay", "gold"])
+    assert query()["uncertain"] == first["uncertain"]
+    assert learn.unkeep(world, lesson, decoy)
+    negative = learn.keep(world, lesson, row("cold"), context=["bay", "blue"])
+    response = query()
+    assert [item["index"] for item in response["predictions"]] == [0, 1, 3]
+    assert response["answers"][2] == {"status": "preserved"}
+    assert learn.unkeep(world, lesson, negative)
+    assert query()["uncertain"] == first["uncertain"]
+    teach("coast", "white")
+    assert len(query()["predictions"]) == 4
+
+def test_an_independent_source_can_disprove_a_replicated_context_constraint(world):
+    lesson = learn.practice(world)
+
+    def teach(site, origin, mode):
+        return learn.observe(world, lesson, row(0), row(1), site=site, source=origin, context=["active", mode])
+
+    def query():
+        request = learn.request(world, lesson, [row(0)], contexts=[("active", "idle")])
+        return world.s.node(request)["attrs"]["answers"][0]
+
+    teach("one", "benchtop", "fast")
+    satellite = teach("one", "remote", "slow")
+    assert query()["status"] == "new_context"
+    teach("two", "benchtop", "fast")
+    assert query() == prediction(1)
+    world.s.set_attr(satellite, "source", "benchtop")
+    world.s.set_attr(satellite, "site", "three")
+    assert query()["status"] == "new_context"
+    learn.keep(world, lesson, row(0), context=["inactive", "off"])
+    assert query()["status"] == "new_context"
+    world.s.set_attr(satellite, "source", "remote")
+    assert query() == prediction(1)
+    assert learn.withdraw(world, lesson, satellite)
+    assert query()["status"] == "uncertain_scope"

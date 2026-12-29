@@ -802,6 +802,12 @@ def main(argv=None):
                     print(f"Line {question['line']} partly matches an exception. "
                           "Show an edit or mark it with --keep-line.", file=sys.stderr)
                     continue
+                if "new_roles" in question:
+                    new = [label for _, label in question["new_roles"]]
+                    print(f"Line {question['line']} has an unseen context {new}. "
+                          f"Show an edit or mark it with --keep-line. "
+                          f"This could resolve lines {question['covers']}.", file=sys.stderr)
+                    continue
                 if "missing_roles" in question:
                     roles = [label for _, label in question["missing_roles"]]
                     print(f"Line {question['line']} differs in {roles}. "

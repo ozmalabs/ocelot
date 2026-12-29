@@ -7,7 +7,7 @@ from pathlib import Path
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, IndexAt,
     Argmin, In, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
-    Lte, Pick, Plus, Sort, StringConcat,
+    Lte, Or, Pick, Plus, Sort, StringConcat,
     SetT, Slice, T, ToJsonString, Union, V, Vec, ZipWith, productions,
 )
 
@@ -26,7 +26,7 @@ def proof():
     # stays live. A count cannot identify the evidence for a prediction.
     return MapSet(Union(EXAMPLES, KEPT), "ex",
                   Vec(V("ex"), ToJsonString(Vec(A("ex", "before"), A("ex", "after"),
-                                                A("ex", "site"), A("ex", "context")))))
+                                                A("ex", "site"), A("ex", "context"), A("ex", "source")))))
 
 
 CURRENT = And(Eq(proof(), A("pattern", "evidence")),
@@ -161,14 +161,50 @@ def respect_exclusions(proposal):
                IfThenElse(Gt(Count(guards), L(0)), Let("facts", current, check), V("answer")))
 
 
+def location(name):
+    return Vec(A(name, "source"), A(name, "site"))
+
+
+def provisional_roles():
+    # Two observations can disagree about a role just once. Require an
+    # independent witness of that variability, or an explicit exception
+    # for this same cue and role, before generalising to an unseen value.
+    def role(name):
+        return at(A(name, "context"), V("depth"))
+
+    known = MapSet(EXAMPLES, "ex", role("ex"))
+    remaining = FilterList(EXAMPLES, "ex", Not(Eq(location("ex"), location("omit"))))
+    # A change in a different source can refute a constant established
+    # at independent sites. Removing that single contrast should not
+    # erase what the instructor just demonstrated across sources.
+    sites = FilterList(V("rest"), "ex", Gt(Count(A("ex", "site")), L(0)))
+    origin = A("omit", "source")
+    independent = And(Gt(Count(origin), L(0)),
+                      Gt(Count(MapSet(sites, "ex", location("ex"))), L(1)),
+                      Not(Exists(V("rest"), "ex", Or(Eq(A("ex", "source"), origin),
+                                                      Eq(Count(A("ex", "source")), L(0))))))
+    fragile = Exists(EXAMPLES, "omit", Let("rest", remaining,
+                     And(Eq(Count(MapSet(V("rest"), "ex", role("ex"))), L(1)), Not(independent))))
+    excepted = Exists(KEPT, "keep", And(Eq(A("keep", "before"), A("sample", "before")),
+                                         Covers(V("common"), roles(A("keep", "context"))),
+                                         Not(Eq(role("keep"), L(None))),
+                                         Not(In(role("keep"), V("known")))))
+    provisional = And(Gt(Count(V("known")), L(1)), Not(In(L(None), V("known"))),
+                      fragile, Not(excepted))
+    return FilterList(
+        IndexedMap(A("sample", "context"), "role", "depth",
+                   Let("known", known, IfThenElse(provisional, Vec(V("depth"), V("known")), L(None)))),
+        "test", Not(Eq(V("test"), L(None))))
+
+
 def exemplar():
     # Separate locations support exact recall. They say nothing about how
     # to vary the observed fields. Keep the shared positional roles.
-    sites = MapSet(EXAMPLES, "ex", A("ex", "site"))
-    distinct = FilterList(sites, "site", Gt(Count(V("site")), L(0)))
-    return record(method=L("recall"), locations=Count(distinct),
-                  before=A("sample", "before"), after=A("sample", "after"),
-                  roles=AntiUnify(MapList(EXAMPLES, "ex", roles(A("ex", "context")))))
+    named = FilterList(EXAMPLES, "ex", Gt(Count(A("ex", "site")), L(0)))
+    distinct = MapSet(named, "ex", location("ex"))
+    return Let("common", AntiUnify(MapList(EXAMPLES, "ex", roles(A("ex", "context")))),
+               record(method=L("recall"), locations=Count(distinct), provisional=provisional_roles(),
+                      before=A("sample", "before"), after=A("sample", "after"), roles=V("common")))
 
 
 def structure():
@@ -525,13 +561,19 @@ def predict():
 def recall():
     context = at(A("request", "contexts"), V("case_index"))
     missing = {"type": "Difference", "a": learned("roles"), "b": roles(context)}
+    value = at(context, at(V("test"), 0))
+    novel = FilterList(learned("provisional"), "test",
+                       And(Not(Eq(value, L(None))), Not(In(value, at(V("test"), 1)))))
+    disputed = MapSet(V("novel"), "test", at(V("test"), 0))
+    generalise = Let("novel", novel, IfThenElse(Gt(Count(V("novel")), L(0)),
+                     record(status=L("new_context"), missing=Vec(disputed)),
+                     record(status=L("prediction"), output=learned("after"))))
     return choose(
         (Not(And(Eq(learned("before"), V("case")), recognized(V("case")))),
          record(status=L("outside_pattern"))),
         (Eq(learned("after"), V("case")), record(status=L("unchanged"))),
         default=Let("lost", missing, IfThenElse(Gt(Count(V("lost")), L(0)),
-                    record(status=L("uncertain_scope"), missing=Vec(V("lost"))),
-                    record(status=L("prediction"), output=learned("after")))))
+                    record(status=L("uncertain_scope"), missing=Vec(V("lost"))), generalise)))
 
 
 def messages(status, field):
@@ -541,7 +583,7 @@ def messages(status, field):
     return FilterList(indexed, "message", Not(Eq(V("message"), L(None))))
 
 
-def questions():
+def questions(status="uncertain_scope"):
     # A confirming observation removes precisely its missing relations from
     # the intersection. Ask about maximal losses. One such observation would
     # also settle every subset. Ties share the first location for display.
@@ -560,7 +602,11 @@ def questions():
                         record(index=number, roles=Sort(MapList(at(V("need"), 0), "r", V("r"))), covers=covered),
                         record(index=number, positions=Sort(MapList(positions, "pos", V("pos"))),
                                covers=covered))
-    return Let("items", messages("uncertain_scope", "missing"),
+    if status == "new_context":
+        current = at(A("request", "contexts"), number)
+        unknown = MapList(Sort(MapList(at(V("need"), 0), "i", V("i"))), "i", Vec(V("i"), at(current, V("i"))))
+        prompt = record(index=number, novel=unknown, covers=covered)
+    return Let("items", messages(status, "missing"),
                Let("unique", MapSet(V("items"), "item", loss),
                    MapList(maximal, "need", prompt)))
 
@@ -614,7 +660,7 @@ def rules():
             ["set_attr", "request", "contrasts", T(messages("need_contrast", "positions"))],
             ["set_attr", "request", "ambiguous", T(messages("multiple_sites", "positions"))],
             ["set_attr", "request", "exceptions", T(messages("uncertain_exception", "reasons"))],
-            ["set_attr", "request", "uncertain", T(questions())],
+            ["set_attr", "request", "uncertain", T(concat(questions(), questions("new_context")))],
             ["set_attr", "request", "outcome", T(choose(
                 (Gt(Count(A("request", "predictions")), L(0)), L("preview")),
                 (Gt(Count(A("request", "contrasts")), L(0)), L("needs_clarification")),
@@ -652,7 +698,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.7.0", "depends_on": [],
+        "id": SEED, "version": "1.8.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

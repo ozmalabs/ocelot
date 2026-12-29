@@ -213,7 +213,7 @@ def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=(),
 
     for i in edits:
         binding_transfer.observe(world, lesson, original[i].fields, current[i].fields,
-                                 site=site(i), context=original[i].context)
+                                 site=site(i), source=path, context=original[i].context)
     for i in inputs:
         if current[i].line in keep:
             binding_transfer.keep(world, lesson, current[i].fields, site=site(i), context=current[i].context)
@@ -245,9 +245,12 @@ def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=(),
                                            for group in item["positions"]]})
     for item in reply.get("uncertain", ()):
         i = inputs[item["index"]]
-        evidence = ({"missing_roles": item["roles"], "context": current[i].context}
-                    if "roles" in item else
-                    {"scope": [current[i].fields[j][1] for j in item["positions"]]})
+        if "novel" in item:
+            evidence = {"new_roles": item["novel"]}
+        elif "roles" in item:
+            evidence = {"missing_roles": item["roles"], "context": current[i].context}
+        else:
+            evidence = {"scope": [current[i].fields[j][1] for j in item["positions"]]}
         questions.append({**position(i), "covers": [current[inputs[j]].line for j in item["covers"]],
                           **evidence})
     for item in reply.get("ambiguous", ()):

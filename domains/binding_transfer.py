@@ -38,12 +38,12 @@ def _context(names):
     return roles
 
 
-def observe(world, lesson, before, after, *, site="", context=()):
-    """Supply one pair. A batch can be ingested before the next tick."""
-    if not isinstance(site, str):
-        raise ValueError("expected a site name")
+def observe(world, lesson, before, after, *, site="", context=(), source=""):
+    """Supply one pair. A named source can provide several distinct sites."""
+    if not isinstance(site, str) or not isinstance(source, str):
+        raise ValueError("expected a site and source name")
     return _add(world, lesson, "binding_example", "BindingExample",
-                before=_fields(before), after=_fields(after), site=site, context=_context(context))
+                before=_fields(before), after=_fields(after), site=site, source=source, context=_context(context))
 
 
 def withdraw(world, lesson, example):
