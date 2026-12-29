@@ -62,9 +62,12 @@ def attempt(session, ids, order, parent, *, reorder=False):
     trials = sum(s["tested"] + 1 for s in progress)
     require(len(observed) == trials + bool(preview["patch"]), "inconsistent run count")
     print(order, preview["pattern"], len(observed), flush=True)
-    return actual, dict(order=order, status=preview["pattern"], steps=progress, runs=len(observed),
-                        comparison=preview["comparison"], observation_digest=digest(observed),
-                        patch_sha256=study.sha(preview["patch"].encode()), final=preview["after"])
+    report = dict(order=order, status=preview["pattern"], steps=progress, runs=len(observed),
+                  comparison=preview["comparison"], observation_digest=digest(observed),
+                  patch_sha256=study.sha(preview["patch"].encode()), final=preview["after"])
+    if preview["order_evidence"]:
+        report["order_evidence"] = preview["order_evidence"]
+    return actual, report
 
 
 def teach(lessons, session):
