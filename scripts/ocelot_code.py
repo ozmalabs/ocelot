@@ -214,8 +214,9 @@ def _repair(args, sources, agent=None):
             from domains.repository_checks import suite_checks as observe
 
         with _suite_inputs(args, sources, args.repair_suite or args.repair_pytest) as (inventory, files, pins):
+            order = {"failures_first": True} if args.repair_failures_first else {}
             with observe(inventory, files, python_root=args.python_root or ".", records=args.repair_records,
-                         conditions=args.repair_conditions, routes=args.repair_routes) as checks:
+                         conditions=args.repair_conditions, routes=args.repair_routes, **order) as checks:
                 return {**run(inventory, checks=checks, budget=args.trial_budget or 32), **pins}
     if not args.repair_test:
         return run()
@@ -339,6 +340,10 @@ def _explain_repair(nodes, edges, goal):
             count = len(edges[site, "reported_by"])
             print(f"    Matched a rejected argument to {location['path']} line {location['line']} "
                   f"from {count} failing {'check' if count == 1 else 'checks'}.", file=sys.stderr)
+    for receipt in edges[goal, "order_trial"]:
+        facts = nodes[receipt]["attrs"]
+        print(f"    Failures first  {facts['status']}, {facts['additional_lines']} additional "
+              "source lines reached by failing checks.", file=sys.stderr)
     for receipt in edges[goal, "condition_trial"]:
         facts = nodes[receipt]["attrs"]
         if nodes[receipt]["type"] == "CodeConditionSample":
@@ -756,6 +761,8 @@ def main(argv=None):
                           help="run this trusted pytest file using the installed pytest package (repeatable, Linux)")
     parser.add_argument("--repair-conditions", action="store_true",
                         help="sample primitive categories at selected branches and test alternate outcomes")
+    parser.add_argument("--repair-failures-first", action="store_true",
+                        help="repeat pytest with failures first, then require a passing repair in both orders")
     parser.add_argument("--repair-routes", action="store_true",
                         help="follow rejected Python keyword arguments to an existing checked option across modules")
     parser.add_argument("--repair-records", action="store_true",
@@ -797,6 +804,10 @@ def main(argv=None):
         parser.error("--detail needs --repair --clarify and nonempty evidence")
     if checks and not args.repair:
         parser.error("repair checks need --repair")
+    if args.repair_failures_first and (not args.repair_pytest or args.repair_routes or args.repair_conditions
+                                      or args.repair_records or args.repair_from is not None
+                                      or (args.trial_budget is not None and args.trial_budget < 3)):
+        parser.error("--repair-failures-first needs --repair-pytest, at least three trials and no other repair mode")
     if args.repair_routes and (not (args.repair_suite or args.repair_pytest)
                                or args.repair_records or args.repair_conditions or args.repair_from is not None):
         parser.error("--repair-routes needs --repair-suite or --repair-pytest without conditions, records or transfer")

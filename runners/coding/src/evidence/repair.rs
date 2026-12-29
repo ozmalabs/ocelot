@@ -46,12 +46,37 @@ impl Evidence {
         if checks.is_some_and(|c| c.conditions) {
             attrs.push(("conditions", "observed"));
         }
+        if checks.is_some_and(|c| c.failures_first) {
+            attrs.push(("order", "failures_first"));
+        }
         if checks.is_some_and(|c| c.routes) {
             attrs.push(("routes", "observed"));
         }
         let goal = self.node("CodeRepairGoal", &attrs);
         self.link(self.request, "diagnoses", goal)?;
         Ok(goal)
+    }
+
+    pub(crate) fn order_sample(
+        &mut self,
+        goal: NodeID,
+        reading: &Reading,
+        status: &str,
+        additional: usize,
+    ) -> Result<()> {
+        let order = serde_json::to_string(&reading.execution_order).map_err(|e| e.to_string())?;
+        let receipt = self.node(
+            "CodeFailureOrder",
+            &[
+                ("trial", &reading.token),
+                ("suite_sha256", &reading.suite_sha256),
+                ("parent_sha256", &reading.snapshot_sha256),
+                ("order_sha256", &sha(&order)),
+                ("status", status),
+                ("additional_lines", &additional.to_string()),
+            ],
+        );
+        self.link(goal, "order_trial", receipt)
     }
 
     pub(crate) fn repair_candidates(
@@ -123,7 +148,17 @@ impl Evidence {
                         ("failure_frames", &frames.to_string()),
                     ],
                 );
-                self.link(baseline, relation, site)?;
+                let source = match self.related(goal, "order_trial").as_slice() {
+                    [] => baseline,
+                    [sample]
+                        if self.repair_attr(*sample, "status")? == "repeated"
+                            && self.repair_attr(*sample, "trial")? == parent.token =>
+                    {
+                        *sample
+                    }
+                    _ => return Err("coverage does not match the reordered observation".into()),
+                };
+                self.link(source, relation, site)?;
                 if rejected {
                     for check in self.related(baseline, "reproduces") {
                         self.link(site, "reported_by", check)?;
@@ -650,6 +685,19 @@ impl Evidence {
             ],
         );
         self.link(owner, "measured_by", receipt)?;
+        if let Some(execution) = &reading.execution_order {
+            let [goal] = self.related(self.request, "diagnoses")[..] else {
+                return Err("missing goal for reordered execution".into());
+            };
+            let [sample] = self.related(goal, "order_trial")[..] else {
+                return Err("missing failures-first observation".into());
+            };
+            let order = serde_json::to_string(execution).map_err(|e| e.to_string())?;
+            if phase != "confirmation" || self.repair_attr(sample, "order_sha256")? != sha(&order) {
+                return Err("the confirmation changed the requested execution order".into());
+            }
+            self.link(receipt, "repeats_order", sample)?;
+        }
         if phase == "parent" {
             for (rel, checks) in [("reproduces", &reading.failed), ("passes", &reading.passed)] {
                 for id in checks {
@@ -913,7 +961,10 @@ impl Evidence {
             .parse()
             .map_err(|_| "invalid repair budget")?;
         let mut remaining = budget
-            .checked_sub(self.related(goal, "condition_trial").len())
+            .checked_sub(
+                self.related(goal, "condition_trial").len()
+                    + self.related(goal, "order_trial").len(),
+            )
             .ok_or("diagnoses exceed the repair budget")?;
         let mut group = Vec::new();
         let mut best = i32::MIN;

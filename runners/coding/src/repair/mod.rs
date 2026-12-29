@@ -16,6 +16,7 @@ mod mapping;
 mod member;
 mod memory;
 mod metadata;
+mod order;
 mod patterns;
 mod program;
 mod protocol;
@@ -73,6 +74,9 @@ pub struct Checks {
     pub records: Option<Vec<Snapshot>>,
     #[serde(default)]
     pub conditions: bool,
+    /// Repeat the complete pytest inventory starting with the observed failures.
+    #[serde(default)]
+    pub failures_first: bool,
     #[serde(default)]
     pub routes: bool,
     pub(crate) transfer: Option<memory::Transfer>,
@@ -91,6 +95,8 @@ pub struct Probe<'a> {
     pub revisions: Option<&'a [Revision]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub watch: Option<&'a [conditions::Watch]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first: Option<&'a [String]>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub trace_revision: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -111,6 +117,7 @@ pub struct Reading {
     pub failed: Vec<String>,
     #[serde(default)]
     pub traces: Vec<Trace>,
+    pub execution_order: Option<Vec<String>>,
     #[serde(default)]
     pub diagnostics: BTreeMap<String, String>,
     // A checked program may fail to import, time out or lose a required test.
@@ -346,6 +353,7 @@ impl Reading {
     }
 
     fn validate(&self, probe: &Probe<'_>) -> Result<()> {
+        order::validate(self, probe)?;
         if probe.watch.is_none() && self.traces.iter().any(|t| !t.visits.is_empty()) {
             return Err("branch observations require an explicit condition probe".into());
         }
@@ -397,6 +405,7 @@ struct Experiment<'a, F> {
     observe: F,
     trial: usize,
     run_id: u64,
+    first: Vec<String>,
     question: Option<Question>,
 }
 
@@ -414,7 +423,9 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         trace_revision: bool,
         watch: Option<&[conditions::Watch]>,
     ) -> Result<Reading> {
-        if revision.is_some() || watch.is_some() {
+        let first = (!self.first.is_empty() && matches!(phase, "failures_first" | "confirmation"))
+            .then_some(self.first.as_slice());
+        if revision.is_some() || watch.is_some() || first.is_some() {
             if self.trial >= self.checks.budget {
                 return Err("repair budget exhausted before a complete observation".into());
             }
@@ -424,7 +435,18 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         let pair_sources = comparison
             .map(|pool| &pool.sources)
             .filter(|s| !s.is_empty());
-        let selection = if let Some(sites) = watch {
+        let selection = if let Some(names) = first {
+            if !self.checks.failures_first
+                || (phase == "confirmation") != revision.is_some()
+                || only.is_some()
+                || watch.is_some()
+                || comparison.is_some()
+                || trace_revision
+            {
+                return Err("a reordered trial requires the full parent or confirmation".into());
+            }
+            serde_json::to_string(&("first", names))
+        } else if let Some(sites) = watch {
             if !self.checks.conditions
                 || phase != "conditions"
                 || revision.is_some()
@@ -469,6 +491,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             revision,
             revisions: None,
             watch,
+            first,
             trace_revision,
             only,
             questions,
@@ -501,6 +524,11 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         if parent.failed.is_empty() {
             return Err("no failing public check on this snapshot".into());
         }
+        let parent = if self.checks.failures_first {
+            self.observe_order(graph, goal, &parent)?
+        } else {
+            parent
+        };
         if self.ctx.records.is_none()
             && self.checks.transfer.is_none()
             && self.checks.examples.is_none()
@@ -725,6 +753,20 @@ where
         }
     }
     if let Some(checks) = &request.checks {
+        if checks.failures_first
+            && (checks.conditions
+                || checks.routes
+                || checks.records.is_some()
+                || checks.transfer.is_some()
+                || checks.examples.is_some()
+                || !checks.screen.is_empty()
+                || !checks.protected.is_empty()
+                || checks.budget < 3)
+        {
+            return Err(
+                "reordering requires a complete separate suite and at least three trials".into(),
+            );
+        }
         if checks.routes
             && (checks.records.is_some()
                 || checks.conditions
@@ -789,6 +831,7 @@ where
             checks,
             observe,
             trial: 0,
+            first: Vec::new(),
             question: None,
             // Identical inputs in another experiment still need fresh
             // observations. This value never influences candidate order.

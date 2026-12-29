@@ -49,7 +49,11 @@ def framework():
 class PytestChecks(SuiteChecks):
     framework = "pytest"
 
-    def __init__(self, sources, added, folder, *, runtime, python_root=".", records=False, conditions=False, routes=False):
+    def __init__(self, sources, added, folder, *, runtime, python_root=".", records=False, conditions=False, routes=False,
+                 failures_first=False):
+        if type(failures_first) is not bool or (failures_first and (records or conditions or routes)):
+            raise ValueError("failures first requires a separate explicit boolean")
+        self.failures_first = failures_first
         local = python_view(sources, python_root)
         if "conftest.py" in added:
             raise ValueError("supply explicit pytest tests without conftest hooks")
@@ -68,6 +72,18 @@ class PytestChecks(SuiteChecks):
             path.write_bytes(text.encode())
         self.suite_sha256 = sha(b"\0".join([b"pytest", self.suite_sha256.encode(), self.entry.read_bytes(),
                                           corpus_id(runtime).encode()]))
+        if self.failures_first:
+            self.suite_sha256 = sha(b"failures_first\0" + self.suite_sha256.encode())
+
+    def observe(self, probe, revision):
+        phase = probe.get("phase")
+        if "first" in probe or phase == "failures_first" or (self.failures_first and phase == "confirmation"):
+            if (not self.failures_first or probe.get("first") is None
+                    or phase != ("failures_first" if revision is None else "confirmation")
+                    or {"only", "questions", "watch", "pair_sources", "trace_revision", "revisions"} & probe.keys()):
+                raise ValueError("reordering requires a full pytest parent or confirmation")
+            return self.measure(revision, trace=revision is None, first=probe["first"])
+        return super().observe(probe, revision)
 
     def invocation(self):
         return ["--ro-bind", str(self.framework_dir), "/framework", "--ro-bind", str(self.entry), "/observe.py",
@@ -80,8 +96,8 @@ class PytestChecks(SuiteChecks):
         return file
 
 
-def pytest_checks(sources, files, *, python_root=".", records=False, conditions=False, routes=False):
+def pytest_checks(sources, files, *, python_root=".", records=False, conditions=False, routes=False, failures_first=False):
     """Explicit trusted pytest files. Collect and execute only on a native probe."""
     added = _test_files(python_view(sources, python_root), None, files)
     return _pinned_suite(sources, added, python_root=python_root, runtime=framework(),
-                         records=records, conditions=conditions, routes=routes)
+                         records=records, conditions=conditions, routes=routes, failures_first=failures_first)

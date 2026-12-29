@@ -20,6 +20,7 @@ def run(root, modules, trace):
     files = [name + ".py" for name in modules]
     data = {"names": [], "passed": [], "failed": [], "traces": [], "diagnostics": {}}
     phases = []
+    first = json.loads(Path("/first.json").read_bytes()) if Path("/first.json").is_file() else None
 
     class Capture:
         error = None
@@ -38,6 +39,15 @@ def run(root, modules, trace):
                            for item in session.items)):
                 raise pytest.UsageError("expected 1–128 distinct pytest cases across all supplied files")
             data["names"] = names
+            if first is not None:
+                # Keep the collection order for inventory checks. Only the
+                # requested execution order can differ from the parent.
+                if not first or not set(first) <= set(names) or len(first) != len(set(first)):
+                    raise pytest.UsageError("invalid leading checks")
+                order = [*first, *(n for n in names if n not in first)]
+                by_name = {item.nodeid: item for item in session.items}
+                session.items[:] = [by_name[n] for n in order]
+                data["execution_order"] = order
 
         def pytest_collectreport(self, report):
             if not report.passed:
@@ -86,7 +96,8 @@ def run(root, modules, trace):
     if capture.error:
         raise ValueError(capture.error)
     if (code != (pytest.ExitCode.TESTS_FAILED if data["failed"] else pytest.ExitCode.OK)
-            or phases != [(n, p) for n in data["names"] for p in ("setup", "call", "teardown")]):
+            or phases != [(n, p) for n in data.get("execution_order", data["names"])
+                          for p in ("setup", "call", "teardown")]):
         raise ValueError("incomplete pytest run")
     return data
 

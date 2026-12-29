@@ -186,6 +186,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             revisions: Some(&plan.revisions),
             trace_revision: phase == "candidate",
             watch: None,
+            first: None,
             only: None,
             questions: None,
             pair_sources: None,

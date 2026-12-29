@@ -105,6 +105,8 @@ def _repair(engine, ticket, sources, *, checks, budget, timeout, transfer=None):
             request["checks"]["records"] = _snapshots(checks.records)
         if getattr(checks, "conditions", False):
             request["checks"]["conditions"] = checks.conditions
+        if getattr(checks, "failures_first", False):
+            request["checks"]["failures_first"] = checks.failures_first
         if getattr(checks, "routes", False):
             request["checks"]["routes"] = checks.routes
         if transfer is not None:

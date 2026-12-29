@@ -89,6 +89,8 @@ class Observer:
     def __call__(self, probe):
         if probe["corpus_sha256"] != self.corpus or probe["suite_sha256"] != self.suite_sha256:
             raise ValueError("the trial refers to a different source or test suite")
+        if ("first" in probe or probe.get("phase") == "failures_first") and not getattr(self, "failures_first", False):
+            raise ValueError("the observer does not support reordering")
         revision = probe["revision"]
         snapshot = self.corpus
         if "revisions" in probe:
@@ -366,8 +368,16 @@ class SuiteChecks(SnapshotChecks):
             sites[path, line] = dict(row, path=path[len(self.prefix):])
         return list(sites.values())
 
-    def measure(self, revision=None, *, trace=False, watch=None):
+    def measure(self, revision=None, *, trace=False, watch=None, first=None):
         helpers = ["--ro-bind", str(self.runner), "/check.py"]
+        if first is not None:
+            if (not getattr(self, "failures_first", False) or watch is not None or isinstance(revision, tuple)
+                    or trace != (revision is None) or not self.names or not isinstance(first, list) or not first
+                    or not all(isinstance(k, str) and k in self.names for k in first) or len(set(first)) != len(first)):
+                raise ValueError("expected distinct earlier checks from the full pytest inventory")
+            inputs = self.folder / "first.json"
+            inputs.write_text(json.dumps(first))
+            helpers.extend(["--ro-bind", str(inputs), "/first.json"])
         if watch is not None:
             if not self.conditions or not trace or revision is not None:
                 raise ValueError("condition observations require the unmodified parent")
@@ -393,16 +403,19 @@ class SuiteChecks(SnapshotChecks):
 
 
 @contextmanager
-def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False, conditions=False, routes=False):
+def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False, conditions=False, routes=False,
+                  failures_first=False):
     with tempfile.TemporaryDirectory(prefix="ocelot-suite-") as folder:
         if runtime is None:
+            if failures_first:
+                raise ValueError("failures first requires pytest")
             yield SuiteChecks(sources, added, Path(folder), python_root=python_root,
                               records=records, conditions=conditions, routes=routes)
         else:
             from .repository_pytest import PytestChecks
 
             yield PytestChecks(sources, added, Path(folder), runtime=runtime, python_root=python_root,
-                               records=records, conditions=conditions, routes=routes)
+                               records=records, conditions=conditions, routes=routes, failures_first=failures_first)
 
 
 def suite_checks(sources, files, *, python_root=".", records=False, conditions=False, routes=False):
