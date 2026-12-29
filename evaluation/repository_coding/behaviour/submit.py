@@ -18,6 +18,7 @@ from . import cases
 SELECTION = "ae615c17de5792d7349ae45820d7076648b66e26a8e1ebc1c15cf126b146bdc7"
 LARGE = "def0cfc62783af6df3e0eeaaa1c3a22d3e3f20faa44aa6b4408ad83e2a1613c0"
 CROSS = "677addeb53594841d4d653e61c992eca25e186b544e8ba276ee759ce8e5f0cd3"
+GENERAL = "1011fe8435c5c922e4fdfbefd885a1b2e68d5aa6f43a45f8efe67ebe3419e987"
 CALIBRATION = "0b7ae43d515e19c74ee5373b3517489ee4562b7401c8f9dcfc877030cab02cf5"
 BUDGET = 128
 SECONDS = 300
@@ -27,7 +28,7 @@ MODES = {"baseline": ("ticket", "public"), "revised": ("ticket", "public", "cond
 def selection(path, calibration):
     raw = path.read_bytes()
     digest = sha(raw)
-    require(digest in ({CALIBRATION} if calibration else {SELECTION, LARGE, CROSS}), "expected a frozen selection")
+    require(digest in ({CALIBRATION} if calibration else {SELECTION, LARGE, CROSS, GENERAL}), "expected a frozen selection")
     return json.loads(raw), digest
 
 

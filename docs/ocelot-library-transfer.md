@@ -62,3 +62,11 @@ full inventory and matches published executable syntax. Count passing
 alternatives separately. Report ticket-only and instrumented runs too.
 The target remains five accepted first proposals per ten with no lost
 passes. All subsequent experiments on these examples are development.
+
+## Screening
+
+Of 239 changes screened, **five single-line and ten broader tasks**
+qualified. Keep the smaller group. Setup accounted for 191 exclusions,
+20 lacked sufficient controls, eight failed reference checks, three
+had no executable change and two had no failure. The selection digest is
+`1011fe8435c5c922e4fdfbefd885a1b2e68d5aa6f43a45f8efe67ebe3419e987`.
