@@ -396,3 +396,20 @@ def test_a_named_unit_moves_whole_arguments_without_shared_spelling(world, tmp_p
                                         unit="call/argument_list")
     assert reply["changed"] == [3]
     assert apply(tmp_path, reply, working + rest) == working + rest.replace("visit(π, 42)", "show(42, π)")
+
+def test_frame_keeps_the_insides_of_a_changed_expression_after_reload(world, tmp_path):
+    source = 'draw(point("a", 12)).open()\ndraw(point("b", 12)).open()\n'
+    working = source.replace(")).open", "), snap=True).show")
+    result = world.preview_working_edits("a.py", working, parent=source, unit="call/argument_list")
+    assert result["method"] == "frame" and result["pattern"] == "supported"
+    world.save(tmp_path / "state")
+    lesson, = result["lesson_ids"]
+    other = ('tile = draw(point("π", 51)).open() # here\n'
+             'erase(point("π", 51)).open()\ndraw(path("π", 51)).open()\n'
+             'draw(point("b", 12), snap=True).show()\ndraw(point("x", 1)).open(2)\n')
+    with closing(WorldAdapter.load(tmp_path / "state")) as agent:
+        reply = agent.preview_working_edits("b.py", other, lesson_id=lesson)
+        assert reply["changed"] == [1]
+        actual = apply(tmp_path, reply, other)
+        assert actual == other.replace("51)).open() # here", "51), snap=True).show() # here")
+        assert not agent.preview_working_edits("b.py", actual, lesson_id=lesson)["patch"]

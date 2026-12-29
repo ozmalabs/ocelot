@@ -395,3 +395,57 @@ def test_a_named_unit_does_not_erase_discarded_fields_or_alias_constraints(world
     result = ask(world, lesson, row("A125", "c", "c"), row("B", "c", "c"), row("A126", "c", "d"))
     assert result["answers"][0] == prediction("ship", "c")
     assert [r["status"] for r in result["answers"][1:]] == ["uncertain_scope", "need_contrast"]
+
+def test_learn_text_boundaries_replay_after_reload_and_retract(world, tmp_path):
+    lesson = learn.practice(world, unit="receiver")
+    for x in ["甲", "乙"]:
+        learn.observe(world, lesson, row("monitor", f"値({x})", 25), row("monitor", f"📡[{x}]", 25))
+    query = row("monitor", "値(λζ)", 25)
+    examples = [query, row("alarm", "値(λζ)", 25), row("monitor", "値(λζ)", 24),
+                row("monitor", "値()", 25), row("monitor", "値(λ,ζ)", 25),
+                row("monitor", "値(a\0b)", 25), row("monitor", "値(" + "a" * 4100 + ")", 25),
+                row("monitor", "📡[λζ]", 25), row("monitor", 5, 25)]
+    result = ask(world, lesson, *examples)
+    assert result["method"] == "frame"
+    assert result["predictions"] == [{"index": 0, "output": row("monitor", "📡[λζ]", 25)}]
+    world.save(tmp_path / "saved")
+    with closing(WorldAdapter.load(tmp_path / "saved")) as agent:
+        assert ask(agent, lesson, *examples) == result
+        keep = learn.keep(agent, lesson, query)
+        assert ask(agent, lesson, query)["answers"] == [{"status": "preserved"}]
+        assert learn.unkeep(agent, lesson, keep)
+        bad = learn.observe(agent, lesson, row("monitor", "値(π)", 25), row("monitor", "📡[e]", 25))
+        assert ask(agent, lesson, query)["status"] == "unbound_output"
+        assert learn.withdraw(agent, lesson, bad)
+        assert ask(agent, lesson, *examples) == result
+
+
+@pytest.mark.parametrize("pairs", [
+    [("r(a)", "s(b)"), ("r(b)", "s(a)")],
+    [("r(1)", "s(2)"), ("r(3)", "s(4)")],
+    [("a", "s[a]"), ("b", "s[b]")],
+    [("a|c", "a|d"), ("b|c", "b|d")],
+    [("r(a\0)", "s[a\0]"), ("r(b\0)", "s[b\0]")],
+    [(1, 2), (2, 3)],
+])
+def test_reject_noncopying_or_unanchored_text_frames(world, pairs):
+    lesson = learn.practice(world, unit="sample")
+    for x, y in pairs:
+        learn.observe(world, lesson, row(x), row(y))
+    result = ask(world, lesson, row("r(c)"), row(4), row("c|c"))
+    assert result["status"] == "unbound_output" and not result["predictions"]
+
+
+def test_do_not_make_a_single_frame_out_of_two_edited_values(world):
+    lesson = learn.practice(world, unit="transit")
+    for x in ("a", "b"):
+        learn.observe(world, lesson, row(f"in({x})", f"near({x})"), row(f"out({x})", f"far({x})"))
+    assert ask(world, lesson, row("in(c)", "near(c)"))["status"] == "unbound_output"
+
+
+def test_tail_insertion_has_to_be_idempotent(world):
+    lesson = learn.practice(world, unit="transit")
+    for x in ("a", "b"):
+        learn.observe(world, lesson, row(f"to({x})"), row(f"to({x}!)"))
+    result = ask(world, lesson, row("to(cd)"), row("to(cd!)"))
+    assert result["answers"] == [prediction("to(cd!)"), {"status": "outside_pattern"}]

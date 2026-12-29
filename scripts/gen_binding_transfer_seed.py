@@ -7,7 +7,7 @@ from pathlib import Path
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, IndexAt,
     Argmin, In, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
-    Pick, Plus, Sort,
+    Lte, Pick, Plus, Sort, StringConcat,
     SetT, Slice, T, ToJsonString, Union, V, Vec, ZipWith, productions,
 )
 
@@ -87,14 +87,18 @@ def sources(inputs, index, side):
         Not(Eq(at(A("ex", "before"), V("src")), at(A("ex", side), index))))))
 
 
-def adjacency(text):
-    # Inserting a separator at every character boundary also adds an empty
-    # item at either end. Ignore both. Non-text values have no letter pairs.
-    chars = {"type": "Split", "sep": L("\0"),
+def characters(text):
+    # Slice counts Unicode characters even when a Text surface's Count
+    # measures bytes. Use the character vector for every boundary offset.
+    parts = {"type": "Split", "sep": L("\0"),
              "text": {"type": "Replace", "text": text, "old": L(""), "new": L("\0")}}
-    pairs = ZipWith(Slice(V("chars"), L(1), L(-1)), Slice(V("chars"), L(2), L(-1)),
+    return Slice(parts, L(1), L(-1))
+
+
+def adjacency(text):
+    pairs = ZipWith(V("chars"), Slice(V("chars"), L(1), L(None)),
                     "a", "b", Vec(V("a"), V("b")))
-    return Let("chars", chars, MapSet(pairs, "pair", V("pair")))
+    return Let("chars", characters(text), MapSet(pairs, "pair", V("pair")))
 
 
 def across(positions, fields):
@@ -255,15 +259,19 @@ def residual():
                new=Slice(V("y"), L(0), Minus(Count(V("y")), V("tail")))))
 
 
-def shared_boundary(side):
+def common_prefix(rows):
     # Work outwards from the change. A tie for shortest is immaterial,
     # since all returned values have to agree across every row.
     agrees = Not(Exists(V("rows"), "row", Not(Eq(at(V("row"), V("i")), V("cell")))))
     return bind(
-        ("rows", MapList(V("deltas"), "d", get(V("d"), side))),
+        ("rows", rows),
         ("short", Argmin(V("rows"), "row", Count(V("row")))),
         ("extent", first_difference(IndexedMap(V("short"), "cell", "i", agrees))),
         Slice(V("short"), L(0), V("extent")))
+
+
+def shared_boundary(side):
+    return common_prefix(MapList(V("deltas"), "d", get(V("d"), side)))
 
 
 def local_relation():
@@ -336,6 +344,114 @@ def local_prediction():
                       default=record(status=L("prediction"), output=substitute(fields))))
 
 
+def payload(fields, position):
+    return at(at(fields, position), 1)
+
+
+def shape(text):
+    # Words, casing and lengths can vary inside the capture.
+    return Let("shape", {"type": "TextShape", "text": text},
+               Vec(*(get(V("shape"), k) for k in (
+                   "kind", "delimiters", "balanced", "nesting_depth",
+                   "has_quotes", "seq_item_count", "kv_pair_count", "whitespace_kind"))))
+
+
+def text_candidate(text):
+    # No sentinel collisions or unbounded character expansion.
+    return And(Lte(Count(text), L(4096)),
+               Eq({"type": "StrCount", "text": text, "sub": L("\0")}, L(0)))
+
+
+def envelope(side):
+    value = payload(A("ex", side), V("column"))
+    tails = MapList(V("texts"), "t", reverse(Slice(V("t"), Count(V("start")), L(None))))
+    return bind(
+        ("texts", MapList(EXAMPLES, "ex", characters(value))),
+        ("start", common_prefix(V("texts"))),
+        record(start=V("start"), end=reverse(common_prefix(tails)),
+               shape=AntiUnify(MapList(EXAMPLES, "ex", shape(value)))))
+
+
+def frame_relation():
+    # Learn one opening, an intact variable part and a closing. Anchor
+    # the entire opening. Where the closing changes, leave its unchanged
+    # leading material in the copy, up to the first observed difference.
+    old, new = get(V("old"), "end"), get(V("new"), "end")
+    frame = bind(
+        ("old", envelope("before")),
+        ("new", envelope("after")),
+        ("shared", IfThenElse(Eq(old, new), L(0), prefix_size(old, new))),
+        record(method=L("frame"), before=get(V("positional"), "before"), column=V("column"),
+               opening=get(V("old"), "start"), closing=Slice(old, V("shared"), L(None)),
+               write_open=get(V("new"), "start"), write_close=Slice(new, V("shared"), L(None)),
+               input_shape=get(V("old"), "shape"), output_shape=get(V("new"), "shape")))
+    before, after = A("ex", "before"), A("ex", "after")
+    diff = FilterList(IndexedMap(before, "field", "index",
+                                 IfThenElse(Eq(V("field"), at(after, V("index"))),
+                                            L(None), V("index"))),
+                      "pos", Not(Eq(V("pos"), L(None))))
+    old_value, new_value = payload(before, V("column")), payload(after, V("column"))
+    eligible = And(Gt(Count(MapSet(EXAMPLES, "ex", old_value)), L(1)),
+                   Gt(Count(MapSet(EXAMPLES, "ex", new_value)), L(1)),
+                   Not(Exists(EXAMPLES, "ex", Not(And(text_candidate(old_value),
+                                                      text_candidate(new_value))))))
+    return bind(
+        ("edits", MapSet(EXAMPLES, "ex", diff)),
+        ("changed", Pick(V("edits"))),
+        ("column", at(V("changed"), 0)),
+        IfThenElse(And(Eq(Count(V("edits")), L(1)), Eq(Count(V("changed")), L(1)),
+                       Not(Exists(EXAMPLES, "ex", Not(Eq(layout(before), layout(after))))),
+                       eligible),
+                   frame, V("positional")))
+
+
+def fits(opening, closing):
+    size = Count(V("chars"))
+    return And(Gt(size, Plus(Count(opening), Count(closing))),
+               Eq(Slice(V("chars"), L(0), Count(opening)), opening),
+               Eq(Slice(V("chars"), Minus(size, Count(closing)), L(None)), closing))
+
+
+def join(seq):
+    return {"type": "Join", "separator": L(""), "items": seq}
+
+
+def framed_text(text):
+    old, tail = learned("opening"), learned("closing")
+    new, end = learned("write_open"), learned("write_close")
+    capture = Slice(text, Count(old), Minus(Count(V("chars")), Count(tail)))
+    written = StringConcat(join(new), capture, join(end))
+    valid = And(fits(old, tail), Not(fits(new, end)), Covers(learned("input_shape"), shape(text)))
+    return IfThenElse(text_candidate(text),
+        Let("chars", characters(text), IfThenElse(valid,
+            Let("written", written, IfThenElse(Covers(learned("output_shape"), shape(V("written"))),
+                                               V("written"), L(None))), L(None))), L(None))
+
+
+def frame_replay():
+    # The capture must be anchored and the transformation must account
+    # for every labelled text, including all punctuation.
+    field = learned("column")
+    check = Eq(framed_text(payload(A("ex", "before"), field)), payload(A("ex", "after"), field))
+    valid = And(Gt(Count(learned("opening")), L(0)), Gt(Count(learned("closing")), L(0)),
+                Not(Exists(EXAMPLES, "ex", Not(check))))
+    return IfThenElse(valid, L("supported"), L("unbound_output"))
+
+
+def frame_prediction():
+    column = learned("column")
+    output = IndexedMap(V("case"), "field", "i",
+                        IfThenElse(Eq(V("i"), column), Vec(at(V("field"), 0), V("replacement")),
+                                   V("field")))
+    decline = record(status=L("outside_pattern"))
+    return IfThenElse(
+        And(recognized(V("case")), Covers(values(learned("before")), values(V("case")))),
+        Let("replacement", framed_text(payload(V("case"), column)),
+            IfThenElse(Eq(V("replacement"), L(None)), decline,
+                       record(status=L("prediction"), output=output))),
+        decline)
+
+
 def unbound(relation):
     return Exists(IndexedMap(get(relation, "after"), "cell", "pos",
                          And(Not(constant(V("cell"))),
@@ -347,8 +463,10 @@ def relation():
     # Even rows with the same layout can have a common change at different
     # offsets. Try their shared span if binding by column leaves a hole.
     aligned = And(uniform("before"), uniform("after"))
+    inside = IfThenElse(And(aligned, Not(Eq(A("practice", "unit"), L(None)))),
+                        frame_relation(), V("positional"))
     fallback = Let("local", local_relation(),
-                   IfThenElse(Eq(V("local"), L(None)), V("positional"), V("local")))
+                   IfThenElse(Eq(V("local"), L(None)), inside, V("local")))
     same = Eq(Count(MapSet(EXAMPLES, "ex", A("ex", "before"))), L(1))
     return IfThenElse(
         same, Let("sample", Pick(EXAMPLES), exemplar()),
@@ -369,6 +487,7 @@ def replay():
          IfThenElse(Gt(learned("locations"), L(1)), L("supported"), L("need_distinct_examples"))),
         (Eq(Count(EXAMPLES), L(0)), L("need_distinct_examples")),
         (Eq(A("pattern", "method"), L("span")), local_replay()),
+        (Eq(A("pattern", "method"), L("frame")), frame_replay()),
         (unbound(A("pattern", "relation")), L("unbound_output")),
         (Exists(EXAMPLES, "ex", Not(And(Covers(learned("before"), A("ex", "before")),
                        Eq(render(A("ex", "before")), A("ex", "after"))))),
@@ -448,6 +567,7 @@ def questions():
 
 def rules():
     prediction = choose((Eq(A("pattern", "method"), L("span")), local_prediction()),
+                        (Eq(A("pattern", "method"), L("frame")), frame_prediction()),
                         (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     yield {
         "name": "binding_induce", "match": [PRACTICE],
@@ -532,7 +652,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.6.0", "depends_on": [],
+        "id": SEED, "version": "1.7.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
