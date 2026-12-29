@@ -69,3 +69,32 @@ integer grid −5 through 5 excluding the whole probe grid and all
 initial rows. Repeat each task with a broader initial sample as a
 control. The controls assess wasted questions. Neither set represents
 ordinary issue descriptions or independently supplied tickets.
+
+## First attempt
+
+[Before questions](../evaluation/reports/ocelot_native_20261229/questions-before.json) at
+`35c975f3`, the learner offered a result on all 38 ambiguous tasks.
+26 failed on independent inputs. The [first comparison](../evaluation/reports/ocelot_native_20261229/questions-first.json)
+at `bdad8549` kept every competing behaviour in the stated language.
+There are 38 target functions in twelve groups. These are correlated
+fixtures. The broader sample uses the same targets with seven initial
+examples each.
+
+| Ambiguous instructions | Extra labels | Correct drafts | Correct released | Wrong released | Questions still open |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Initial examples | 0 | 12 | 0 | 0 | 38 |
+| Fixed | 38 | 15 | 1 | 0 | 37 |
+| Pseudorandom | 38 | 24 | 10 | 2 | 26 |
+| Graph selection | 38 | 31 | 21 | 2 | 15 |
+
+All 38 broader examples passed on the first attempt and attracted
+zero questions. A release includes leaving an already correct
+return in place. The two wrong releases after graph selection were
+a cubic function and an addition involving a minimum. Neither was
+in the language of competing behaviours. The draft met all given
+examples in both cases.
+
+The next check adds a second operation where the first comparison
+found no disagreement. Keep the first study closed. Measure any
+additional requests on the broader controls and whether both wrong
+releases are withheld. Preserve the available search budget separately.

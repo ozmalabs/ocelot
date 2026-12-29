@@ -384,3 +384,68 @@ def test_range_check_rejects_wrapped_matches(world, monkeypatch):
     answer = world.learn_function("area", ["x"], rows(lambda x: 0, [0, 2**16]))
     assert answer["validation"] == {"count": 2, "failed": [1], "outside_range": [1]}
     assert answer["status"] == "unverified" and not answer["source"]
+
+def test_distinguishing_input_becomes_evidence_only_when_answered(world, tmp_path):
+    source = "def size(n):\n    return 0\n"
+    target = dict(path="sizes.py", working=source)
+    initial = rows(abs, [1, 2, 4], arg="n")
+    first = world.learn_function("size", ["n"], initial, **target)
+    question = first["question"]
+    assert first["file_status"] == "needs_clarification" and not first["patch"]
+    assert question["inputs"] == {"n": -2} and question["draft"] == -2
+    assert dict(question["answers"]) == {-2: 1, -1: 1, 0: 1, 1: 1, 2: 1}
+    assert question["behaviours"] == 5 and question["agreeing_pairs"] == 5 and question["probes"] == 3
+    attrs = world.s.node(NodeID(first["request_id"]))["attrs"]
+    assert attrs["examples"] == initial and attrs["question"] == question
+    world.save(tmp_path / "s")
+    with closing(WorldAdapter.load(tmp_path / "s")) as restored:
+        updated = restored.challenge_function(first["lesson_ids"][0], rows(abs, [-2], arg="n"), **target)
+        assert updated["status"] == "revised" and updated["verification"]["failed"] == [3]
+        assert updated["validation"]["count"] == 4
+        exercise(updated, abs, [(i,) for i in range(-8, 9)])
+
+
+def test_agreeing_on_a_new_input_does_not_resolve_a_known_disagreement(world):
+    def positive(x):
+        return max(x, x*x)
+
+    # On a diagonal, doubling either argument and adding them agree.
+    def data(values):
+        return [{"inputs": {"x": x, "y": x}, "output": 2*x} for x in values]
+
+    lesson = world.learn_function("double", ["x", "y"], data([-4, 3]))
+    checked = world.challenge_function(lesson["lesson_ids"][0], data([11]))
+    assert checked["status"] == "confirmed" and not checked["reusable"]
+    example = checked["question"]["inputs"]
+    assert example["x"] != example["y"]
+    assert "double" not in world.learn_function("other", ["x"], rows(positive))["offered"]
+    answered = dict(inputs=example, output=example["x"] + example["y"])
+    response = world.challenge_function(lesson["lesson_ids"][0], [answered])
+    assert response["validation"]["failed"] == []
+    exercise(response, lambda x, y: x + y, [(-3, 4), (7, 0)])
+
+
+def test_no_probe_on_a_conflict_or_an_exhausted_grid(world):
+    initial = world.learn_function("f", ["x"], rows(lambda x: x, range(-2, 3)))
+    assert initial["question"] is None
+    conflict = world.challenge_function(initial["lesson_ids"][0], rows(lambda x: 9, [1]))
+    assert conflict["status"] == "contradictory_examples"
+    assert not conflict["source"] and conflict["question"] is None
+    duplicate = world.learn_function("g", ["x"], rows(abs, [1, 1]))
+    assert duplicate["status"] == "need_distinct_examples" and duplicate["question"] is None
+
+
+def test_cli_reports_the_input_and_withholds_an_ambiguous_edit(tmp_path):
+    folder = tmp_path / "code"
+    folder.mkdir()
+    working = "def size(n): return 0\n"
+    (folder / "size.py").write_text(working)
+    examples = tmp_path / "examples.json"
+    examples.write_text(json.dumps(dict(name="size", parameters=["n"], examples=rows(abs, [1, 2, 4], "n"))))
+    cmd = [sys.executable, "-m", "scripts.ocelot_code", "--root", str(folder), "--file", "size.py",
+           "--learn-function", str(examples), "--save-session", str(tmp_path / "state"), "--explain"]
+    result = subprocess.run(cmd, cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=25)
+    assert result.returncode == 2 and not result.stdout
+    assert b'What should size return for {"n": -2}?' in result.stderr
+    assert b"5 distinct behaviours" in result.stderr
+    assert (tmp_path / "state").is_file() and (folder / "size.py").read_text() == working

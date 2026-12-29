@@ -785,11 +785,21 @@ def main(argv=None):
             search = result["search"] or {}
             print(f"{result['status']} · {search.get('tested', 0)} candidates · "
                   f"called {result['called']} · reusable {result['reusable']}", file=sys.stderr)
+            question = result.get("question")
+            if question:
+                point = json.dumps(question["inputs"], sort_keys=True)
+                print(f"What should {result['name']} return for {point}? "
+                      "Give that input and its expected output as another example.", file=sys.stderr)
+                if args.explain:
+                    print(f"The draft returns {question['draft']}. "
+                          f"{question['behaviours']} distinct behaviours fit the examples.", file=sys.stderr)
             if args.files:
                 failed = result["baseline"]["failed"]
                 print(f"{result['file_status']} · original failed example indices {failed}", file=sys.stderr)
         text = result["patch"] if args.files else result["source"]
         print(json.dumps(result) if args.json else text or "", end="\n" if args.json else "")
+        if result.get("question"):
+            return 2
         if args.files:
             return 0 if result["file_status"] in ("unchanged", "preview") else 2
         return 0 if result["source"] else 2
