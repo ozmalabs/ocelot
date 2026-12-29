@@ -321,8 +321,10 @@ def _function(args, agent):
         if set(data) != {"examples"}:
             raise ValueError("supply only examples when challenging a saved function")
         return agent.challenge_function(args.lesson[0], data["examples"], **target)
-    if set(data) - {"probes", "choices", "predicate"} != {"name", "parameters", "examples"}:
-        raise ValueError("supply name, parameters and examples with optional probes, choices or predicate")
+    if set(data) - {"probes", "choices", "predicate", "observed"} != {"name", "parameters", "examples"}:
+        raise ValueError("supply name, parameters and examples with optional probes, choices, predicate or observed")
+    if "observed" in data and not isinstance(data["observed"], list):
+        raise ValueError("supply an array of observed results")
     return agent.learn_function(**data, **target)
 
 
@@ -638,7 +640,8 @@ def main(argv=None):
     action.add_argument("--answer-edit", nargs=2, metavar=("REQUEST", "CHOICE"),
                         help="answer one saved edit question with a displayed choice (carry, fixed, use, keep or group-N)")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
-                        help="teach a function or predicate, optionally at one --target-site in a Python --file")
+                        help="teach a function or predicate. For a condition in a Python --file, "
+                             "give --target-site or include observed results in the examples file")
     action.add_argument("--answer-function", type=_label, nargs=2, metavar=("REQUEST", "VALUE"),
                         help="answer a saved function question with an integer, true or false")
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
@@ -886,7 +889,16 @@ def main(argv=None):
                 if args.explain:
                     print(f"The draft returns {question['draft']}. "
                           f"{question['behaviours']} distinct behaviours fit the examples.", file=sys.stderr)
-            if args.files:
+            if location := result.get("location"):
+                print(f"Condition search · {location['status']} · {len(location['candidates'])} with the given names",
+                      file=sys.stderr)
+                for key, label in (("matches", "Observed results"), ("existing", "Intended results")):
+                    if location[key]:
+                        print(label, *map(_edit_site, location[key]), file=sys.stderr)
+                if location["status"] in {"ambiguous_condition", "possible_current_result"}:
+                    print("Review the locations. To identify one directly, omit observed and use --target-site.",
+                          file=sys.stderr)
+            if args.files and result.get("baseline") is not None:
                 failed = result["baseline"]["failed"]
                 print(f"{result['file_status']} · original failed example indices {failed}", file=sys.stderr)
         text = result["patch"] if args.files else result["source"]

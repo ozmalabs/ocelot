@@ -334,3 +334,182 @@ def test_boolean_return_can_be_taught_without_a_location(agent):
     data["examples"].append(dict(inputs=dict(cap=9, end=9), output=False))
     result = agent.learn_function(**data, path="fit.py", working="def fits(end, cap): return True\n")
     assert result["file_status"] == "preview" and "+def fits(end, cap): return end < cap" in result["patch"]
+
+
+def locate_request(**overrides):
+    return dict(name="fits", predicate=True, parameters=["n"], choices=[4],
+                path="limits.py", working="if n < 2: run()\nif n < 4: save()\n",
+                observed=rows(lambda n: n < 4, values=[3, 4, 5]),
+                examples=rows(lambda n: n <= 4, values=[3, 4, 5])) | overrides
+
+
+def test_find_the_matching_condition_by_observed_behaviour_even_when_it_comes_second(agent, tmp_path):
+    data = locate_request()
+    reply = agent.learn_function(**data)
+    first, second = [dict(line=n, column=4) for n in (1, 2)]
+    assert reply["location"] == dict(index=1, status="matched", candidates=[first, second],
+                                     matches=[second], existing=[])
+    assert reply["file_status"] == "preview" and reply["baseline"]["failed"] == [1]
+    assert reply["validation"]["count"] == 3
+    path = tmp_path / data["path"]
+    path.write_text(data["working"])
+    apply_patch(tmp_path, reply["patch"])
+    assert path.read_text() == "if n < 2: run()\nif n <= 4: save()\n"
+
+
+@pytest.mark.parametrize(("changes", "reason"), [
+    ({"working": "assert 4 > n\nassert n < 4\n"}, "ambiguous_condition"),
+    ({"working": "assert n < 5\nassert n < 4\n"}, "possible_current_result"),
+    ({"working": "assert n <= 4\n"}, "no_matching_condition"),
+    ({"working": "assert call(n) < 4\nassert True\n"}, "no_matching_condition"),
+    ({"working": "assert n != 1\nassert n < k\n"}, "no_matching_condition"),
+    ({"working": "assert (n  # quantity\n        < 4)\n"}, "protected_condition"),
+    ({"observed": rows(lambda n: n <= 4, values=[3, 4, 5])}, "need_failure"),
+    ({"observed": rows(lambda n: n < 4, values=[4, 8])}, "need_agreement"),
+    ({"observed": rows(lambda n: n < 4, values=[3, 4]) + rows(lambda n: True, values=[4])},
+     "contradictory_observations"),
+    ({"examples": rows(lambda n: n <= 4, values=[3, 4]) + rows(lambda n: False, values=[4])},
+     "contradictory_examples"),
+])
+def test_location_requires_a_unique_writable_site_and_positive_and_negative_evidence(agent, changes, reason):
+    reply = agent.learn_function(**locate_request(**changes))
+    assert reply["location"]["status"] == reply["status"] == reason
+    assert reply["file_status"] == "withheld" and not reply["source"] and not reply["patch"]
+    assert reply["site"] is None and not reply["search"] and not reply["question"]
+
+
+def test_two_names_in_another_order_and_multibyte_prefixes(agent, tmp_path):
+    data = labels()
+    data["examples"].append(dict(inputs=dict(cap=9, end=9), output=True))
+    data["observed"] = [*data["examples"][:2], dict(inputs=dict(cap=9, end=9), output=False)]
+    text = ("\ufeffassert cap == end\r\n"
+            "value = '✓' if cap > end else '€'\r\n"
+            "assert cap >= 9\r\n")
+    reply = agent.learn_function(**data, path="file.py", working=text)
+    assert reply["location"]["matches"] == [dict(line=2, column=18)]
+    assert reply["site"]["expression"] == "cap > end" and len(reply["location"]["candidates"]) == 2
+    path = tmp_path / "file.py"
+    path.write_bytes(text.encode())
+    apply_patch(tmp_path, reply["patch"])
+    assert path.read_bytes() == text.replace("cap > end", "end <= cap").encode()
+
+
+@pytest.mark.parametrize("bad", [
+    dict(observed=[]), dict(observed=rows(lambda n: 0)), dict(observed=rows(lambda n: False, arg="m")),
+    dict(path=None, working=None), dict(target_site=1), dict(predicate=False, examples=rows(lambda n: 5)),
+    dict(working="assert n < 3\n" * 129),
+])
+def test_one_bounded_file_is_required_for_observations(agent, bad):
+    with pytest.raises(ValueError):
+        agent.learn_function(**locate_request(**bad))
+    assert not agent.s.nodes("FunctionPractice")
+
+
+def test_readings_alone_cannot_select_a_site():
+    from domains.function_practice import PracticeError
+    with closing(WorldAdapter(seeds=("function_practice",))) as world:
+        assert world.inner.remove_rule(world.inner.rule_names().index("function_locate"))
+        with pytest.raises(PracticeError):
+            world.learn_function(**locate_request())
+
+
+def condition_with_question():
+    return locate_request(working="if n > 2: run()\nif n == 4: save()\n",
+                          observed=rows(lambda n: n == 4, values=[3, 5]),
+                          examples=rows(lambda n: n <= 4, values=[3, 5]))
+
+
+def test_cli_find_a_guard_reload_and_answer_the_intended_equality_case(tmp_path):
+    data = condition_with_question()
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    file = repo / data.pop("path")
+    text = data.pop("working")
+    file.write_text(text)
+    spec = tmp_path / "data"
+    spec.write_text(json.dumps(data))
+
+    def cli(*args, code=2):
+        response = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--root", repo,
+                                   "--file", file.name, "--explain", "--json", *args],
+                                  cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=30, text=True)
+        assert response.returncode == code, response.stderr
+        return json.loads(response.stdout), response.stderr
+
+    saved = tmp_path / "question"
+    query, explanation = cli("--learn-function", spec, "--save-session", saved)
+    assert "Observed results 2:4" in explanation and "What should fits return" in explanation
+    assert not query["patch"] and query["question"]["inputs"] == {"n": 4}
+    answer = ["--load-session", saved, "--answer-function", str(query["request_id"]), "true"]
+    file.write_text(text + "# unrelated\n")
+    changed, _ = cli(*answer)
+    assert changed["status"] == "stale_question" and not changed["patch"]
+    file.write_text(text)
+    result, _ = cli(*answer, code=0)
+    assert result["location"] == query["location"] and result["validation"]["count"] == 3
+    assert file.read_text() == text
+    apply_patch(repo, result["patch"])
+    assert file.read_text() == text.replace("==", "<=")
+    file.write_text(text * 2)
+    duplicate, message = cli("--learn-function", spec)
+    assert duplicate["status"] == "ambiguous_condition" and not duplicate["patch"]
+    assert "Observed results 2:4 4:4" in message and "--target-site" in message
+
+
+@pytest.mark.parametrize("fault", ["prior", "basis", "old", "expected", "new_doc", "ambiguous", "second_answer"])
+def test_breaking_the_subject_of_a_condition_question_withholds_the_answer(agent, fault):
+    from substrate_rs import NodeID
+
+    data = condition_with_question()
+    first = agent.learn_function(**data)
+    request = first["request_id"]
+    lesson = NodeID(first["lesson_ids"][0])
+    target = dict(path=data["path"], working=data["working"])
+    if fault == "prior":
+        agent.s.set_attr(NodeID(request), "location", {})
+    if fault == "basis":
+        root = agent.s.node(NodeID(request))["attrs"]["readings"][0]["site_root"]
+        child, = agent.s.neighbours(root, "child.b")
+        agent.s.set_attr(child, "value", 4)
+    if fault in {"old", "expected"}:
+        comparison = agent.s.node(lesson)["attrs"]["comparison"]
+        comparison["observed" if fault == "old" else "desired"][1]["output"] = True
+        agent.s.set_attr(lesson, "comparison", comparison)
+    if fault == "new_doc":
+        target["path"] = "moved.py"
+    if fault == "ambiguous":
+        target["working"] += "if 4 == n: save()\n"
+    if fault == "second_answer":
+        assert agent.answer_function(request, False, **target)["patch"]
+    rejected = agent.answer_function(request, True, **target)
+    assert rejected["status"] in {"stale_question", "stale_trial"}
+    assert not rejected["source"] and not rejected["patch"]
+
+
+@pytest.mark.parametrize("fault", ["location", "readings", "child", "observed"])
+def test_condition_evidence_is_rechecked_at_release(agent, monkeypatch, fault):
+    from domains import function_practice
+
+    read = function_practice._readback
+
+    def altered(world, source, name, parameters):
+        trials = world.s.nodes("FunctionTrial")
+        if trials:
+            trial, = trials
+            attrs = world.s.node(trial)["attrs"]
+            if fault == "location":
+                world.s.set_attr(trial, "location", dict(attrs["location"], index=0))
+            if fault == "readings":
+                world.s.set_attr(trial, "readings", attrs["readings"][1:])
+            if fault == "child":
+                root = attrs["readings"][0]["site_root"]
+                child, = world.s.neighbours(root, "child.b")
+                world.s.set_attr(child, "value", 4)
+            if fault == "observed":
+                world.s.set_attr(attrs["study"], "comparison", None)
+        return read(world, source, name, parameters)
+
+    monkeypatch.setattr(function_practice, "_readback", altered)
+    result = agent.learn_function(**locate_request())
+    assert result["status"] == "stale_observation" and result["file_status"] == "withheld"
+    assert not result["source"] and not result["patch"] and not result["question"]

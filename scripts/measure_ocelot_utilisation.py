@@ -493,22 +493,26 @@ def checked_values(world, request, points):
 
 
 def probe_condition(world):
-    """A comparison in a running loop needs evidence at the boundary."""
+    """Find a comparison by what it does, then ask what it should do at equality."""
     from domains.function_practice import PracticeError
 
     name = f"fits_{len(world.s.nodes('FunctionPractice'))}"
-    work = "def keep(values, cap):\n    return [end for end in values if False]\n"
-    site = dict(working=work, path="room.py", target_site="2")
+    work = ("def count(values, cap):\n    return sum(1 for end in values if cap != end)\n"
+            "def keep(values, cap):\n    return [end for end in values if end == cap]\n")
+    site = dict(working=work, path="room.py")
     labels = [dict(inputs=dict(cap=12, end=3), output=True), dict(inputs=dict(cap=4, end=9), output=False)]
+    observations = [dict(row, output=False) for row in labels]
     try:
-        first = world.learn_function(name, ["end", "cap"], labels, predicate=True, **site)
+        first = world.learn_function(name, ["end", "cap"], labels, predicate=True, observed=observations, **site)
         ask = first.get("question")
         if not ask or first["patch"] or ask["inputs"]["end"] != ask["inputs"]["cap"]:
             return False
         result = world.answer_function(first["request_id"], True, **site)
     except PracticeError:
         return False
-    return (first["baseline"]["failed"] == [0] and result["file_status"] == "preview"
+    return (first["location"] == result["location"] and len(result["location"]["candidates"]) == 2
+            and result["site"]["line"] == 4 and result["site"]["expression"] == "end == cap"
+            and first["baseline"]["failed"] == [0] and result["file_status"] == "preview"
             and "if end <= cap]" in result["patch"] and not result["validation"]["failed"]
             and checked_values(world, result["request_id"], [((8, 8), True), ((34, 6), False), ((-9, -4), True)]))
 

@@ -1,7 +1,7 @@
 """Lossless file locations and a graph renderer for one integer expression.
 
-Only the named function crosses the reader boundary. The graph decides
-whether to keep it, offer a replacement or withhold a suggestion.
+Expose a named return, an addressed condition or the readable conditions
+over named inputs. The graph chooses any location and replacement.
 """
 from __future__ import annotations
 
@@ -206,8 +206,10 @@ def _return(module, name, parameters):
     return statements[0].value
 
 
-def locate(path, working, name, parameters, *, predicate=False, target_site=None):
-    """Address a return value or one complete condition by Python's UTF-8 byte offsets."""
+def locate(path, working, name, parameters, *, predicate=False, target_site=None, discover=False):
+    """Address one expression or expose all readable guards over the requested vocabulary."""
+    if discover and (not predicate or path is None or target_site is not None):
+        raise ValueError("supply observations with a predicate and one file without a target site")
     if target_site is not None and (not predicate or path is None):
         raise ValueError("select a condition only in a predicate exercise with a file")
     if path is None and working is None:
@@ -223,6 +225,19 @@ def locate(path, working, name, parameters, *, predicate=False, target_site=None
         module = ast.parse(working.removeprefix("\ufeff"))
     except (SyntaxError, RecursionError) as exc:
         raise ValueError("cannot parse the working module") from exc
+    if discover:
+        rows = []
+        for expr in sorted(_conditions(module), key=lambda e: (e.lineno, e.col_offset)):
+            try:
+                _check_condition(expr, parameters)
+            except ValueError:
+                continue  # Outside the input grammar, e.g. a call or a string comparison.
+            if len(rows) == 128:
+                raise ValueError("more than 128 readable conditions, supply an explicit site")
+            names = frozenset(p.id for p in ast.walk(expr) if isinstance(p, ast.Name))
+            site = _span(path, raw, expr, name, parameters, expr.col_offset + 1)
+            rows.append((names, site))
+        return tuple(rows)
     column = None
     if target_site is None:
         expr = _return(module, name, parameters)
@@ -239,14 +254,19 @@ def locate(path, working, name, parameters, *, predicate=False, target_site=None
         _check_condition(expr, parameters)
     else:
         _check_expression(expr, parameters)
+    site = _span(path, raw, expr, name, parameters, column)
+    if b"#" in raw[site.start:site.end]:
+        raise ValueError("cannot replace an expression containing comments without losing them")
+    return site
+
+
+def _span(path, raw, expr, name, parameters, column):
     lines = raw.split(b"\n")
     start = sum(len(line) + 1 for line in lines[:expr.lineno - 1]) + expr.col_offset
     end = sum(len(line) + 1 for line in lines[:expr.end_lineno - 1]) + expr.end_col_offset
-    if working.startswith("\ufeff"):
+    if raw.startswith(b"\xef\xbb\xbf"):
         start += 3 if expr.lineno == 1 else 0
         end += 3 if expr.end_lineno == 1 else 0
-    if b"#" in raw[start:end]:
-        raise ValueError("cannot replace an expression containing comments without losing them")
     return Site(path, raw, start, end, expr.lineno, name, tuple(parameters), ast.unparse(expr), column)
 
 

@@ -93,21 +93,34 @@ def _readback(world, source, name, parameters):
             "expanded": "".join(parts)}
 
 
+def _read_site(world, site):
+    baseline = _readback(world, site.function(site.expression), site.name, site.parameters)
+    if "read_error" in baseline:
+        raise ValueError(baseline["read_error"])
+    return dict(site=site.observation(), site_root=baseline["read_root"], site_term=baseline["expanded"])
+
+
 def _send(world, study, rows, site, *, reply_to=None, answer=None):
     observed = {"reply_to": reply_to, "answer": answer}
-    if site:
-        baseline = _readback(world, site.function(site.expression), site.name, site.parameters)
-        if "read_error" in baseline:
-            raise ValueError(baseline["read_error"])
-        observed.update(site=site.observation(), site_root=baseline["read_root"],
-                        site_term=baseline["expanded"])
+    scanning = isinstance(site, tuple)
+    if scanning:
+        observed["readings"] = [dict(names=names, protected=b"#" in item.raw[item.start:item.end],
+                                     **_read_site(world, item)) for names, item in site]
+    elif site:
+        observed.update(_read_site(world, site))
     trial = world.s.add_node("FunctionTrial", {"owner": world.agent, "new": rows,
-                                              "phase": "supplied", "status": "pending", **observed})
+                                              "phase": "observing" if scanning else "supplied",
+                                              "status": "pending", **observed})
     world.s.add_edge(study, "function_trial", trial)
     world.s.tick(max_steps=1024)
     output = world.s.node(trial)["attrs"]
     if output["phase"] != "written":
         raise PracticeError("the function draft did not reach the code reader")
+    if scanning:
+        index = output["location"].get("index")
+        site = site[index][1] if index is not None else None
+        if site and (output["site"] != site.observation() or b"#" in site.raw[site.start:site.end]):
+            raise PracticeError("the selected condition does not match a writable observation")
     observed = _readback(world, output["draft"], output["name"], output["parameters"])
     if output["render_inline"] and "expanded" in observed:
         inline = output.get("inline") or function_site.render(world, json.loads(observed["expanded"]))
@@ -126,6 +139,8 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
     keys = ("name", "parameters", "status", "search", "offered", "called", "reusable",
             "source", "verification", "validation", "read_error", "question")
     result = {"lesson_ids": [study.value], "request_id": trial.value, **{k: attrs.get(k) for k in keys}}
+    if scanning:
+        result.update(location=attrs["location"], site=None, baseline=None, file_status=attrs["file_status"], patch="")
     if site:
         result.update(site=attrs["site"], baseline=attrs["baseline"], file_status=attrs["file_status"],
                       patch=site.patch(attrs.get("replacement")))
@@ -133,7 +148,7 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
 
 
 def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
-          predicate=False, target_site=None):
+          predicate=False, target_site=None, observed=None):
     """Start a named function from typed observations on this agent."""
     _identifier(name)
     if not isinstance(parameters, (list, tuple)) or not 1 <= len(parameters) <= 3:
@@ -157,11 +172,15 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
                 or len(set(choices)) != len(choices)):
             raise ValueError("supply up to three distinct integer literals for selection")
         choices = list(choices)
-    site = function_site.locate(path, working, name, parameters, predicate=predicate, target_site=target_site)
+    comparison = None
+    if observed is not None:
+        comparison = dict(observed=_observations(parameters, observed, True), desired=rows)
+    site = function_site.locate(path, working, name, parameters, predicate=predicate, target_site=target_site,
+                                discover=comparison is not None)
     load_seeds_into(world.s, world.agent, (SEED,))
     study = world.s.add_node("FunctionPractice", {"owner": world.agent, "name": name,
                                                  "parameters": list(parameters), "probes": probes,
-                                                 "choices": choices, "predicate": predicate})
+                                                 "choices": choices, "predicate": predicate, "comparison": comparison})
     world.s.add_edge(world.agent, "practises_function", study)
     return _send(world, study, rows, site)
 
@@ -180,8 +199,8 @@ def answer_question(world, request_id, output, *, path=None, working=None, targe
     data = world.s.node(study)["attrs"]
     predicate = data.get("predicate", False)
     _output(output, predicate)
-    site = function_site.locate(path, working, data["name"], data["parameters"],
-                                predicate=predicate, target_site=target_site)
+    site = function_site.locate(path, working, data["name"], data["parameters"], predicate=predicate,
+                                target_site=target_site, discover=data.get("comparison") is not None)
     load_seeds_into(world.s, world.agent, (SEED,))
     return _send(world, study, [], site, reply_to=request, answer=output)
 
@@ -196,7 +215,7 @@ def challenge(world, lesson_id, examples, *, path=None, working=None, target_sit
     data = world.s.node(study)["attrs"]
     predicate = data.get("predicate", False)
     rows = _observations(data["parameters"], examples, predicate)
-    site = function_site.locate(path, working, data["name"], data["parameters"],
-                                predicate=predicate, target_site=target_site)
+    site = function_site.locate(path, working, data["name"], data["parameters"], predicate=predicate,
+                                target_site=target_site, discover=data.get("comparison") is not None)
     load_seeds_into(world.s, world.agent, (SEED,))
     return _send(world, study, rows, site)

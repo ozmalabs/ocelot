@@ -48,7 +48,8 @@ def seal(var):
     return Vec(body_identity(A(var, "read_root")), *(A(var, key) for key in (
         "name", "parameters", "examples", "status", "search", "used", "definition", "source",
         "dependencies", "read_root", "expanded", "verification", "validation", "reusable",
-        "site", "baseline", "file_status", "replacement", "question", "probes", "choices", "predicate")))
+        "site", "baseline", "file_status", "replacement", "question", "probes", "choices", "predicate",
+        "comparison", "location", "location_proof")))
 
 
 def bound(study, trial):
@@ -60,6 +61,9 @@ def bound(study, trial):
                Eq(A(study, "probes"), A(trial, "probes")),
                Eq(A(study, "choices"), A(trial, "choices")),
                Eq(A(study, "predicate"), A(trial, "predicate")),
+               Eq(A(study, "comparison"), A(trial, "comparison")),
+               IfThenElse(present(A(trial, "comparison")),
+                          Eq(A(trial, "location_proof"), location_proof(trial)), L(True)),
                Eq(A(trial, "seal"), seal(trial)))
 
 
@@ -97,11 +101,18 @@ def collect():
     expired = And(answering, Or(Not(Eq(previous, A("trial", "reply_to"))), moved))
     absent = And(answering, Not(present(A("previous", "question"))))
     label = record(inputs=get(A("previous", "question"), "inputs"), output=A("trial", "answer"))
+    locating = present(A("trial", "comparison"))
+    location = get(A("trial", "location"), "status")
     invalid = choose(
         (expired, L("stale_question")),
         (absent, L("no_question")),
         (duplicate, L("name_in_use")),
         (And(present(previous), Not(bound("study", "previous"))), L("stale_trial")),
+        (Not(location_valid()), L("stale_observation")),
+        (And(locating, Not(present(previous)), Not(Eq(A("trial", "new"), get(A("trial", "comparison"), "desired")))),
+         L("stale_observation")),
+        (And(locating, present(previous), moved), L("stale_condition")),
+        (And(locating, Not(Eq(location, L("matched")))), location),
         (conflict, L("contradictory_examples")),
         (Not(Gt(V("distinct"), L(1))), L("need_distinct_examples")),
         (And(present(previous), Not(Gt(V("distinct"), distinct(A("previous", "examples"))))),
@@ -130,11 +141,13 @@ def valid_operand(node):
     return IfThenElse(predicate, truth_value(value), valid_integer(value))
 
 
-def verify_source(root):
+def verify_source(root, examples=None):
     # Check the emitted Python as read back into the graph. Inputs are
     # signed 31-bit magnitudes. Require each interior operand to fit that
     # same range before trusting the result of a binary integer operation.
     # An out-of-range product can otherwise wrap into an apparent match.
+    if examples is None:
+        examples = A("trial", "examples")
     invalid = Not(valid_operand(V("__part")))
     env = record(**{f"__arg{i}": input_at(A("trial", "parameters"), i) for i in range(3)})
     valid = {"type": "Verify", "env": env, "expected": L(False),
@@ -143,20 +156,84 @@ def verify_source(root):
     # The scalar JSON forms preserve the result type as well as the value.
     check = {"type": "Verify", "env": env, "expected": ToJsonString(get(V("row"), "output")),
              "term": ToJsonString({"type": "EvalSubgraph", "node": V("__body")})}
-    outcomes = IndexedMap(A("trial", "examples"), "row", "i", Let("safe", valid,
+    outcomes = IndexedMap(examples, "row", "i", Let("safe", valid,
         IfThenElse(And(V("safe"), check), L(None), record(index=V("i"), unsafe=Not(V("safe"))))))
     failed = FilterList(outcomes, "failure", present(V("failure")))
     unsafe = FilterList(V("failed"), "failure", get(V("failure"), "unsafe"))
     return Let("__body", root, IfThenElse(present(V("__body")), bind(
         ("__parts", descendants(V("__body"))),
         ("failed", failed),
-        record(count=Count(A("trial", "examples")),
+        record(count=Count(examples),
                failed=MapList(V("failed"), "case", get(V("case"), "index")),
                outside_range=MapList(unsafe, "case", get(V("case"), "index")))), L(None)))
 
 
 def passed(checks):
     return And(present(checks), Eq(Count(get(checks, "failed")), L(0)))
+
+
+def condition_location():
+    # Require both one agreement and one disagreement at shared inputs.
+    # The observations identify the old behaviour. Only the desired rows
+    # are allowed to train its replacement.
+    observed = get(A("trial", "comparison"), "observed")
+    desired = get(A("trial", "comparison"), "desired")
+    inputs = MapSet(A("trial", "parameters"), "p", V("p"))
+    same = Eq(get(V("seen"), "inputs"), get(V("wanted"), "inputs"))
+    equal = Eq(get(V("seen"), "output"), get(V("wanted"), "output"))
+
+    def evidence(condition):
+        return Exists(observed, "seen", Exists(desired, "wanted", And(same, condition)))
+
+    def conflict(rows):
+        return Gt(Count(MapSet(rows, "row", V("row"))), distinct(rows))
+
+    root = get(V("part"), "site_root")
+    site = get(V("part"), "site")
+    check = record(index=V("i"), line=get(site, "line"), column=get(site, "column"),
+                   observed=passed(verify_source(root, observed)),
+                   intended=passed(verify_source(root, desired)), protected=get(V("part"), "protected"))
+    tests = IndexedMap(A("trial", "readings"), "part", "i",
+                       IfThenElse(Eq(get(V("part"), "names"), inputs), check, L(None)))
+    matched = FilterList(V("results"), "m", get(V("m"), "observed"))
+    existing = FilterList(V("results"), "m", get(V("m"), "intended"))
+
+    def sites(items):
+        return MapList(items, "m", record(line=get(V("m"), "line"), column=get(V("m"), "column")))
+
+    unique = Eq(Count(V("matched")), L(1))
+    result = choose(
+        (conflict(observed), L("contradictory_observations")),
+        (conflict(desired), L("contradictory_examples")),
+        (Not(evidence(Not(equal))), L("need_failure")),
+        (Not(evidence(equal)), L("need_agreement")),
+        (Eq(Count(V("matched")), L(0)), L("no_matching_condition")),
+        (Not(unique), L("ambiguous_condition")),
+        (Gt(Count(V("existing")), L(0)), L("possible_current_result")),
+        (get(V("first"), "protected"), L("protected_condition")),
+        default=L("matched"))
+    return bind(("results", FilterList(tests, "test", present(V("test")))),
+                ("matched", matched), ("existing", existing),
+                ("first", at(V("matched"), 0)), ("decision", result),
+                record(status=V("decision"), candidates=sites(V("results")), matches=sites(V("matched")),
+                       existing=sites(V("existing")),
+                       index=IfThenElse(Eq(V("decision"), L("matched")), get(V("first"), "index"), L(None))))
+
+
+def location_proof(trial="trial"):
+    # Recheck the input trees too. Swapping a child after the location
+    # rule must invalidate the selection before a draft is released.
+    roots = MapList(A(trial, "readings"), "r", body_identity(get(V("r"), "site_root")))
+    return Vec(roots, *(A(trial, key) for key in (
+        "comparison", "parameters", "readings", "location", "site", "site_root", "site_term", "new")))
+
+
+def location_valid():
+    return And(Eq(A("trial", "comparison"), A("study", "comparison")),
+               IfThenElse(present(A("trial", "comparison")),
+                          And(PREDICATE, Eq(A("trial", "parameters"), A("study", "parameters")),
+                              Eq(A("trial", "location_proof"), location_proof())),
+                          Not(present(A("trial", "location")))))
 
 
 def operator():
@@ -707,6 +784,7 @@ def file_status():
     # An edit needs a checked candidate and an exact round trip between
     # the expanded program and the inline Python expression.
     return choose(
+        (And(present(A("trial", "comparison")), Not(present(A("trial", "site")))), L("withheld")),
         (Not(present(A("trial", "site"))), L(None)),
         (Not(Eq(A("trial", "input_status"), L("ready"))), L("withheld")),
         (Not(present(A("trial", "baseline"))), L("withheld")),
@@ -729,6 +807,16 @@ def rule(name, phase, following, assignments):
 
 
 def rules():
+    index = get(A("trial", "location"), "index")
+    selected = at(A("trial", "readings"), index)
+    yield rule("function_locate", "observing", "supplied", [
+        ("trial", "parameters", A("study", "parameters")),
+        ("trial", "comparison", A("study", "comparison")),
+        ("trial", "location", condition_location()),
+        *(("trial", field, IfThenElse(present(index), get(selected, field), L(None)))
+          for field in ("site", "site_root", "site_term")),
+        ("trial", "location_proof", location_proof()),
+    ])
     yield rule("function_collect", "supplied", "collected", [
         ("trial", "study", V("study")),
         ("trial", "name", A("study", "name")),
@@ -775,7 +863,8 @@ def rules():
                                       Not(passed(A("trial", "baseline"))))),
     ])
     yield rule("function_release", "read", "complete", [
-        ("trial", "validation", IfThenElse(Eq(A("trial", "draft"), A("trial", "read_source")),
+        ("trial", "input_status", IfThenElse(location_valid(), A("trial", "input_status"), L("stale_observation"))),
+        ("trial", "validation", IfThenElse(And(ready, Eq(A("trial", "draft"), A("trial", "read_source"))),
             verify_source(A("trial", "read_root")), L(None))),
         ("trial", "status", status()),
         ("trial", "question", IfThenElse(passed(A("trial", "validation")), informative_question(), L(None))),
@@ -798,7 +887,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.17.0", "depends_on": [],
+    return {"id": SEED, "version": "1.18.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 

@@ -325,6 +325,18 @@ def test_coding_probe_needs_the_function_rules():
         assert not result["function_transfer"] and not result["condition"] and not result["passed"]
 
 
+def test_coding_probe_needs_the_graph_to_locate_a_condition():
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+        assert world.inner.remove_rule(world.inner.rule_names().index("function_locate"))
+        result = measure.probe_coding(world)
+        assert not result["condition"] and not result["passed"]
+        assert result["function_transfer"] and result["clarification"] and result["learned_instruction"]
+
+
 def test_coding_probe_cannot_pass_without_asking_for_evidence(monkeypatch):
     from contextlib import closing
     from scripts import measure_ocelot_utilisation as measure
