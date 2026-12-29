@@ -34,3 +34,30 @@ flowchart TD
   the 37 with three. Count changes to the 83 and 21 respective controls.
   Keep any effects on the other recorded and constructed tasks visible.
   A complete scoped exercise leaves the rest of the revision undone.
+
+
+## Replay
+
+The first version changed a property inside a longer chain in a
+separate Python check. The rule at `30a5a016` additionally requires
+the entire remainder to occupy the same kind of group. It now
+withholds the longer chain, existing and partial extensions and a
+different receiver. The corresponding JavaScript and non-code tests
+exercise the same rules. The rules contain no language or method names.
+
+On [three demonstrations](../evaluation/reports/ocelot_native_20261229/scoped-extensions.json)
+the terminal view completed the remaining two calls in the tunnel
+exercise. In the complete three-example set the graph now finished
+**5 of 16 files** with two further partial matches and 12 of 68
+sites correct. The [previous run](../evaluation/reports/ocelot_native_20261229/edit-recorded.json)
+had four complete, two partial and ten correct sites. Neither produced
+a wrong edit or changed any of 21 controls. Marking the last two
+demonstrations also gained these two edits. The conventional view
+was unchanged.
+
+The two-example counts and changed sites stayed the same across the
+120 mixed exercises and 15 whole-file exercises. No new file was
+finished with two demonstrations. These are development replays.
+Repeat the [record comparison](ocelot-record-transfers.md#results-of-grouping-the-last-two-examples)
+with the same saved inputs. Use `call_expression/*` in the CLI to
+expose the groups in this case.
