@@ -1,6 +1,6 @@
 {
  "id": "function_practice",
- "version": "1.12.0",
+ "version": "1.13.0",
  "depends_on": [],
  "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
  "productions": [
@@ -14339,6 +14339,17 @@
             "b": {
              "type": "Lit",
              "value": "Max"
+            }
+           },
+           {
+            "type": "Eq",
+            "a": {
+             "type": "Var",
+             "name": "op"
+            },
+            "b": {
+             "type": "Lit",
+             "value": "IfThenElse"
             }
            }
           ]

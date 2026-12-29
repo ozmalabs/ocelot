@@ -174,3 +174,59 @@ def test_unsafe_intermediate_does_not_justify_changing_the_file(agent):
     result = agent.learn_function("price", ["n"], rows(lambda n: 0, values=[0, 2**16]),
                                   path="price.py", working="def price(n): return (n*n)*(n*n)")
     assert result["file_status"] == "outside_range" and not result["patch"]
+
+
+def bounded(n, cap):
+    return n if 0 < n < cap else 0
+
+
+def exercise_pairs(fn, names, points):
+    return [{"inputs": dict(zip(names, point, strict=True)), "output": fn(*point)} for point in points]
+
+
+def test_conditional_becomes_a_helper_after_readback_and_retires_after_correction(agent, tmp_path):
+    from itertools import product
+    inputs = [-2, 0, 1, 3, 4]
+    given = exercise_pairs(bounded, ["n", "cap"], product(inputs, repeat=2))
+    first = agent.learn_function("within", ["n", "cap"], given, choices=[0])
+    assert not first["question"] and not first["reusable"] and " and " in first["source"]
+    lesson, = first["lesson_ids"]
+    extra = exercise_pairs(bounded, ["n", "cap"], [(5, 11), (-9, 4)])
+    checked = agent.challenge_function(lesson, extra)
+    assert checked["status"] == "confirmed" and checked["reusable"]
+    state = tmp_path / "learned"
+    agent.save(state)
+    with closing(WorldAdapter.load(state)) as restored:
+        path = tmp_path / "fee.py"
+        path.write_bytes(b"def fee(units,n,edge): return 0  # preserve\n")
+        points = product([-1, 2, 3], inputs, [-1, 0, 1, 2, 4])
+        def cost(units, n, edge):
+            return units * bounded(n, edge)
+        names = ["units", "n", "edge"]
+        data = exercise_pairs(cost, names, points)
+        priced = restored.learn_function("fee", names, data, path=path.name, working=path.read_text())
+        assert priced["called"] == ["within"] and priced["file_status"] == "preview"
+        assert not priced["validation"]["failed"] and priced["validation"]["count"] == 75
+        apply_patch(tmp_path, priced["patch"])
+        assert b"# preserve" in path.read_bytes() and b"within" not in path.read_bytes()
+        env = {"__builtins__": {}}
+        exec(path.read_text(), env)
+        for args in product(range(-6, 7), repeat=3):
+            assert type(env["fee"](*args)) is int and env["fee"](*args) == cost(*args)
+        changed = restored.challenge_function(lesson, [dict(inputs={"n": 5, "cap": 11}, output=0)])
+        assert changed["status"] == "contradictory_examples"
+        assert not restored.learn_function("other", names, data)["offered"]
+
+
+def test_can_read_an_existing_chained_condition_and_edit_a_boundary(agent):
+    from itertools import product
+    given = exercise_pairs(bounded, ["n", "cap"], product([-2, 0, 1, 3, 4], repeat=2))
+    source = "def within(n, cap): return n if 0 < n < cap else 0\n"
+    keep = agent.learn_function("within", ["n", "cap"], given, choices=[0],
+                                path="selection.py", working=source)
+    assert keep["file_status"] == "unchanged" and not keep["baseline"]["failed"]
+    with closing(WorldAdapter(seeds=())) as fresh:
+        change = fresh.learn_function("within", ["n", "cap"], given, choices=[0], path="selection.py",
+                                      working=source.replace("< cap", "<= cap"))
+        assert change["file_status"] == "preview" and change["baseline"]["failed"]
+        assert not change["validation"]["failed"] and " and " in change["patch"]

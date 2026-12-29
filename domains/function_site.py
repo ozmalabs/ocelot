@@ -81,12 +81,23 @@ class _Bindings(ast.NodeVisitor):
 
 def _check_expression(expr, parameters):
     allowed = (ast.Name, ast.Load, ast.Constant, ast.BinOp, ast.UnaryOp, ast.Add,
-               ast.Sub, ast.Mult, ast.USub, ast.Call)
+               ast.Sub, ast.Mult, ast.USub, ast.Call, ast.IfExp,
+               ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Eq, ast.And)
     builtins = set()
     parts = list(ast.walk(expr))
     if len(parts) > 128:
         raise ValueError("supply a return expression of at most 128 syntax nodes")
+    predicates = set()
     for part in parts:
+        if isinstance(part, ast.IfExp):
+            test = part.test
+            comparisons = [test]
+            if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And):
+                predicates.add(test)
+                comparisons = test.values
+            if not all(isinstance(c, ast.Compare) for c in comparisons):
+                raise ValueError("use explicit integer comparisons as conditions")
+            predicates.update(comparisons)
         if isinstance(part, ast.Call):
             if (not isinstance(part.func, ast.Name) or part.func.id not in ("min", "max")
                     or len(part.args) < 2 or part.keywords):
@@ -96,7 +107,7 @@ def _check_expression(expr, parameters):
             raise ValueError("the expression may only reference its arguments and min or max")
         if isinstance(part, ast.Constant) and (type(part.value) is not int or abs(part.value) >= 2**31):
             raise ValueError("use only integer constants of magnitude below 2**31")
-        if not isinstance(part, allowed):
+        if part not in predicates and not isinstance(part, allowed):
             raise ValueError(f"unsupported expression component {type(part).__name__}")
 
 

@@ -678,7 +678,7 @@ def rules():
     definitions = MapList(A("trial", "dependencies"), "prior", A("prior", "definition"))
     body = {"type": "FromJsonString", "text": A("trial", "expanded")}
     reusable = And(Eq(A("trial", "status"), L("confirmed")), Not(present(A("trial", "question"))),
-                   Let("op", get(body, "type"), Or(*(Eq(V("op"), L(op)) for op in OPS))))
+                   Let("op", get(body, "type"), Or(*(Eq(V("op"), L(op)) for op in (*OPS, "IfThenElse")))))
     adopt = Or(ready, In(A("trial", "input_status"), Vec(L("need_distinct_examples"),
                                                           L("contradictory_examples"))))
     yield rule("function_write", "searched", "written", [
@@ -711,7 +711,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.12.0", "depends_on": [],
+    return {"id": SEED, "version": "1.13.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 
