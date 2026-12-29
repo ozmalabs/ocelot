@@ -120,8 +120,10 @@ def verify_source(root):
     env = record(**{f"__arg{i}": input_at(A("trial", "parameters"), i) for i in range(3)})
     valid = {"type": "Verify", "env": env, "expected": L(False),
              "term": Exists(V("__parts"), "__part", invalid)}
-    check = {"type": "Verify", "env": env, "expected": get(V("row"), "output"),
-             "term": {"type": "EvalSubgraph", "node": V("__body")}}
+    # Verify's numeric equality accepts true for 1 and false for 0.
+    # The scalar JSON forms preserve the result type as well as the value.
+    check = {"type": "Verify", "env": env, "expected": ToJsonString(get(V("row"), "output")),
+             "term": ToJsonString({"type": "EvalSubgraph", "node": V("__body")})}
     outcomes = IndexedMap(A("trial", "examples"), "row", "i", Let("safe", valid,
         IfThenElse(And(V("safe"), check), L(None), record(index=V("i"), unsafe=Not(V("safe"))))))
     failed = FilterList(outcomes, "failure", present(V("failure")))
@@ -578,7 +580,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.9.0", "depends_on": [],
+    return {"id": SEED, "version": "1.10.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 

@@ -46,8 +46,16 @@ class _Bindings(ast.NodeVisitor):
 
     def visit_FunctionDef(self, node):
         self.names.append(node.name)
+        # Definitions create a local body. Their decorators, defaults,
+        # annotations and base expressions can still bind module names.
+        for child in ast.iter_child_nodes(node):
+            if not isinstance(child, ast.stmt):
+                self.visit(child)
 
     visit_AsyncFunctionDef = visit_ClassDef = visit_FunctionDef
+
+    def visit_Lambda(self, node):
+        self.visit(node.args)
 
     def visit_Name(self, node):
         if isinstance(node.ctx, (ast.Store, ast.Del)):

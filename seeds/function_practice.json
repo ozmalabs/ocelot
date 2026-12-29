@@ -1,6 +1,6 @@
 {
  "id": "function_practice",
- "version": "1.9.0",
+ "version": "1.10.0",
  "depends_on": [],
  "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
  "productions": [
@@ -1358,21 +1358,27 @@
                   ]
                  },
                  "expected": {
-                  "type": "DictGet",
-                  "dict": {
-                   "type": "Var",
-                   "name": "row"
-                  },
-                  "key": {
-                   "type": "Lit",
-                   "value": "output"
+                  "type": "ToJsonString",
+                  "value": {
+                   "type": "DictGet",
+                   "dict": {
+                    "type": "Var",
+                    "name": "row"
+                   },
+                   "key": {
+                    "type": "Lit",
+                    "value": "output"
+                   }
                   }
                  },
                  "term": {
-                  "type": "EvalSubgraph",
-                  "node": {
-                   "type": "Var",
-                   "name": "__body"
+                  "type": "ToJsonString",
+                  "value": {
+                   "type": "EvalSubgraph",
+                   "node": {
+                    "type": "Var",
+                    "name": "__body"
+                   }
                   }
                  }
                 }
@@ -1925,21 +1931,27 @@
                     ]
                    },
                    "expected": {
-                    "type": "DictGet",
-                    "dict": {
-                     "type": "Var",
-                     "name": "row"
-                    },
-                    "key": {
-                     "type": "Lit",
-                     "value": "output"
+                    "type": "ToJsonString",
+                    "value": {
+                     "type": "DictGet",
+                     "dict": {
+                      "type": "Var",
+                      "name": "row"
+                     },
+                     "key": {
+                      "type": "Lit",
+                      "value": "output"
+                     }
                     }
                    },
                    "term": {
-                    "type": "EvalSubgraph",
-                    "node": {
-                     "type": "Var",
-                     "name": "__body"
+                    "type": "ToJsonString",
+                    "value": {
+                     "type": "EvalSubgraph",
+                     "node": {
+                      "type": "Var",
+                      "name": "__body"
+                     }
                     }
                    }
                   }
@@ -7910,21 +7922,27 @@
                    ]
                   },
                   "expected": {
-                   "type": "DictGet",
-                   "dict": {
-                    "type": "Var",
-                    "name": "row"
-                   },
-                   "key": {
-                    "type": "Lit",
-                    "value": "output"
+                   "type": "ToJsonString",
+                   "value": {
+                    "type": "DictGet",
+                    "dict": {
+                     "type": "Var",
+                     "name": "row"
+                    },
+                    "key": {
+                     "type": "Lit",
+                     "value": "output"
+                    }
                    }
                   },
                   "term": {
-                   "type": "EvalSubgraph",
-                   "node": {
-                    "type": "Var",
-                    "name": "__body"
+                   "type": "ToJsonString",
+                   "value": {
+                    "type": "EvalSubgraph",
+                    "node": {
+                     "type": "Var",
+                     "name": "__body"
+                    }
                    }
                   }
                  }

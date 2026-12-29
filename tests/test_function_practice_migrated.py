@@ -501,3 +501,17 @@ def test_invalid_probe_sets_cannot_become_labels(world, probes):
     with pytest.raises(ValueError, match="probe"):
         world.learn_function("size", ["x"], rows(abs, [1, 3]), probes=probes)
     assert not world.s.nodes("FunctionPractice")
+
+
+def test_boolean_agreement_with_numeric_examples_cannot_validate_a_program(world, monkeypatch):
+    from domains import function_practice as practice
+    read = practice._readback
+
+    def changed_type(agent, source, name, parameters):
+        data = read(agent, "def pick(x): return x > 0", name, parameters)
+        return dict(data, read_source=source)
+
+    monkeypatch.setattr(practice, "_readback", changed_type)
+    result = world.learn_function("pick", ["x"], rows(lambda x: x, [0, 1]))
+    assert result["status"] == "unverified" and not result["source"]
+    assert result["validation"]["failed"] == [0, 1]
