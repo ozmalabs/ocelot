@@ -195,6 +195,46 @@ def measure(folder, label, *, grade):
     print(write(out / ("grades.json" if grade else "responses.json"), dict(selection=pin, results=results)))
 
 
+def review(folder, output):
+    """A teacher may approve exactly the displayed set of historical sites on this closed sample."""
+    manifest = json.loads((folder / "selection.json").read_bytes())
+    results = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        teach(Path(tmp))
+        for revision, entry in manifest["cases"].items():
+            data = read(folder, revision + ".json", entry["task"])
+            model = Path(tmp) / entry["language"]
+            path, working = data["path"], data["working"]
+            with closing(WorldAdapter.load(model)) as world:
+                try:
+                    reply = world.preview_working_edits(path, working, instruction=data["words"])
+                except ValueError:
+                    reply = dict(status="refusal", patch="")
+                options = reply.get("scope_options", {}).get("groups", [])
+                if options:
+                    world.save(Path(tmp) / revision)
+            held = read(folder, revision + ".held", entry["reference"])
+            expected = held["expected"]
+            record = results[revision] = dict(
+                without_answer=score(expected, working, study.apply(data, reply)),
+                sizes=[len(option["sites"]) for option in options])
+            for option in options:
+                sites = [f"{s['line']}:{s['column']}" for s in option["sites"]]
+                if sites != held["sites"]:
+                    continue
+                require(not reply["patch"], "unapproved change")
+                with closing(WorldAdapter.load(Path(tmp) / revision)) as agent:
+                    answer = agent.answer_working_edit(path, working, reply["request_id"], option["choice"])
+                    require(answer["answered_sites"] == option["sites"], "different options on reload")
+                    record.update(choice=option["choice"], assisted=score(expected, working, study.apply(data, answer)))
+                    repeat = agent.preview_working_edits(path, expected, instruction=data["words"])
+                    record["repeat"] = bool(repeat["patch"])
+                break
+    print(Counter(r["without_answer"] for r in results.values()), Counter(
+        r["assisted"] for r in results.values() if "assisted" in r))
+    print(write(output, dict(selection=digest(manifest), results=results)))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
@@ -202,8 +242,11 @@ if __name__ == "__main__":
     action.add_argument("--prepare", type=Path, metavar="SIBLINGS")
     action.add_argument("--run", metavar="LABEL")
     action.add_argument("--grade", metavar="LABEL")
+    action.add_argument("--review", type=Path, metavar="OUTPUT")
     args = parser.parse_args()
     if args.prepare:
         prepare(args.folder, args.prepare)
+    elif args.review:
+        review(args.folder, args.review)
     else:
         measure(args.folder, args.run or args.grade, grade=bool(args.grade))

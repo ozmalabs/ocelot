@@ -815,7 +815,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         targets = saved.get("targets")
     document = {**snapshot, "given": list(dict.fromkeys(address(i) for i in examples)), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
-    if _staged is not None:
+    if _staged is not None or (instructed and parents is None):
         document["origins"] = [current[i].origin for i in inputs]
     if within:
         document["within"] = True
@@ -824,8 +824,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         document.update(sources=[numbers[paths[i]] for i in inputs], examples=[site(i) for i in examples])
     if targets is not None:
         document["targets"] = targets
-        if nested and len(targets) > 1:
-            document["extents"] = [current[i].extent for i in inputs]
+    if nested:
+        document["extents"] = [current[i].extent for i in inputs]
     if others:
         document["other"] = [site(i) for i in others]
     if unit:
@@ -866,7 +866,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         row = checked[i - ranges[path].start]
         return dict(fields=row.fields, groups=row.groups, subject=row.subject, reserved=row.reserved)
 
-    readback = read_option(prior) if choice == "use" and instructed else None
+    readback = read_option(prior) if choice == "use" and instructed and prior.get("trial") else None
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
                                        changes=[change(i) for i in examples] if follow_keys else None, within=within,
                                        trigger=change(trigger) if linked and trigger is not None else None, unit=unit,
@@ -887,7 +887,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
     required = {inputs[item["index"]]: item["result_groups"] for item in reply.get("result_groups", ())}
 
-    def render_checked(path, replacements, boundaries):
+    def render_checked(path, replacements, boundaries, *, required_groups=required):
         span = ranges[path]
         updated, checked = read_proposal(path, replacements)
         if checked is not None:
@@ -899,7 +899,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                 for i in replacements:
                     if span.start <= i < span.stop:
                         row = checked[i - span.start]
-                        for group in required[i]:
+                        for group in required_groups[i]:
                             if group not in row.groups:
                                 raise ValueError(
                                     f"the rendered instruction lost a demonstrated named group on line {row.line}. "
@@ -935,7 +935,21 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             prompt["possible_results"] = [position(inputs[i]) for i in possible]
         questions.append(prompt)
     question = reply.get("question")
-    if question and (question.get("trial") or "use" not in question):
+    scope_options = None
+    if question and question.get("site_sets"):
+        choices = [dict(choice=g["choice"], sites=[position(inputs[j]) for j in g["covers"]])
+                   for g in question["site_sets"]]
+        changes, proposed, expected = [], {}, {}
+        for item in question["site_items"]:
+            i = inputs[item["index"]]
+            proposed[i] = item["proposal"]["output"]
+            expected[i] = item["proposal"]["result_groups"]
+            changes.append(dict(**position(i), before=current[i].body(current[i].fields),
+                                use=current[i].body(proposed[i])))
+        for path in ranges:
+            render_checked(path, proposed, [], required_groups=expected)
+        scope_options = dict(groups=choices, changes=changes)
+    elif question and (question.get("trial") or "use" not in question):
         i = inputs[question["index"]]
         labels = ("use",) if question.get("trial") else ("carry", "fixed")
         options = {key: current[i].body(question[key]) for key in labels}
@@ -1064,7 +1078,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         } for link in reply.get("links", ())]
     elif linked:
         metadata.update(teach_pairs=document["pairs"], follow_site=document["trigger"])
-    if reply.get("answered"):
+    if scope_options:
+        metadata["scope_options"] = scope_options
+    if reply.get("answered_indices"):
+        metadata.update(answered_sites=[position(inputs[j]) for j in reply["answered_indices"]], choice=choice)
+    elif reply.get("answered"):
         metadata.update(answered_site=position(inputs[reply["answered_index"]]), choice=choice)
     if reply.get("grouping"):
         metadata["grouping"] = reply["grouping"]

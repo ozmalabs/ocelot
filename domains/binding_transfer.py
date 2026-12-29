@@ -214,9 +214,11 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
             indexes.append(catalog.setdefault(frozenset(_context(names, named=False)), len(catalog)))
     introductions = list(introduced)
     if answer_to is not None or choice is not None:
-        if (answer_to is None or choice not in ("carry", "fixed", "use", "keep") or introductions
+        group = (isinstance(choice, str) and choice.startswith("group-") and len(choice) <= 9
+                 and choice[6:].isascii() and choice[6:].isdigit())
+        if (answer_to is None or (not group and choice not in ("carry", "fixed", "use", "keep")) or introductions
                 or isinstance(lesson, (list, tuple))):
-            raise ValueError("answer one question with carry, fixed, use or keep")
+            raise ValueError("answer one question with carry, fixed, use, keep or a displayed group")
         if answer_to not in world.s.nodes("BindingRequest"):
             raise ValueError("unknown binding request for this agent")
 

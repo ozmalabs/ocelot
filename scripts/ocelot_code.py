@@ -636,7 +636,7 @@ def main(argv=None):
     parser.add_argument("--describe-edit", metavar="WORDS",
                         help="teach an instruction alongside --learn-edits in a saved practice")
     action.add_argument("--answer-edit", nargs=2, metavar=("REQUEST", "CHOICE"),
-                        help="answer one saved edit question with a displayed choice (carry, fixed, use or keep)")
+                        help="answer one saved edit question with a displayed choice (carry, fixed, use, keep or group-N)")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
                         help="teach a function or predicate, optionally at one --target-site in a Python --file")
     action.add_argument("--answer-function", type=_label, nargs=2, metavar=("REQUEST", "VALUE"),
@@ -961,6 +961,17 @@ def main(argv=None):
                     print("More than sixteen lessons match. Select one with --lesson.", file=sys.stderr)
             if result.get("other_sites"):
                 print(f"Other working edits excluded from the lesson {result['other_sites']}", file=sys.stderr)
+            if scope := result.get("scope_options"):
+                print("Review the proposed changes before choosing a group.", file=sys.stderr)
+                for change in scope["changes"]:
+                    print(f"  {_edit_site(change)}  {change['before']!r} -> {change['use']!r}", file=sys.stderr)
+                for item in scope["groups"]:
+                    print(f"  {item['choice']} ", *map(_edit_site, item["sites"]), file=sys.stderr)
+                if args.save_session:
+                    print(f"Load the saved session with --answer-edit {result['request_id']} group-N "
+                          "for one preview.", file=sys.stderr)
+                else:
+                    print("Use --save-session to keep these choices.", file=sys.stderr)
             for question in result["questions"]:
                 if "candidates" in question:
                     choices = " ".join(map(_edit_site, question["candidates"]))

@@ -2638,6 +2638,13 @@ def question_identity(name):
                N(name, "used_binding_pattern"), A(name, "question_reserved"), A(name, "within"))
 
 
+def same_records():
+    # Raw batches have no document digest and retain their full input.
+    return Or(Not(Eq(A("request", "document"), L(None))), And(*(
+        Eq(A("previous", key), A("request", key))
+        for key in ("cases", "contexts", "groups", "subjects", "reservations", "environments"))))
+
+
 def confirmed_instruction(q):
     # Reuse only a sealed question on this lesson, version, site and
     # instruction. For raw records there is no document digest, so
@@ -2647,13 +2654,10 @@ def confirmed_instruction(q):
     use = And(Eq(choice, L("use")), Or(
         And(Eq(A("request", "document"), L(None)), Eq(receipt, L(None))),
         Eq(get(receipt, "fields"), get(q, "use"))))
-    same_batch = Or(Not(Eq(A("request", "document"), L(None))), And(*(
-        Eq(A("previous", key), A("request", key))
-        for key in ("cases", "contexts", "groups", "subjects", "reservations", "environments"))))
     return And(may_ask_instruction(), Eq(A("previous", "status"), L("need_distinct_instructions")),
                Eq(get(q, "described"), L(True)), Eq(get(q, "trial"), L(True)),
                Eq(get(q, "instruction"), A("previous", "instruction")),
-               Eq(get(q, "instruction"), A("request", "instruction")), same_batch,
+               Eq(get(q, "instruction"), A("request", "instruction")), same_records(),
                Eq(get(q, "subject"), at(A("request", "subjects"), get(q, "index"))),
                Or(use, Eq(choice, L("keep"))))
 
@@ -2708,7 +2712,7 @@ def answer_rules():
     # Recheck on the tick that adds the observation. A stale answer
     # cannot revive a practice, even after a restart or an interruption.
     choice = A("request", "choice")
-    pending = And(OWNER, Eq(A("request", "status"), L("answering")))
+    pending = And(OWNER, Eq(A("request", "status"), L("answering")), Not(reviewing_sites()))
     match = [PRACTICE, ["practice", "binding_request", "request"]]
     yield {
         "name": "binding_refuse_answer", "match": match,
@@ -3119,6 +3123,73 @@ def overlapping_predictions():
     return And(Not(Eq(extents, L(None))), Let("spans", selected, In(L(True), checks)))
 
 
+def reviewing_sites():
+    prior = Pick(N("request", "answers_binding"))
+    scope = get(A("previous", "question"), "site_sets")
+    return And(Eq(A("request", "status"), L("answering")),
+               Let("previous", prior, Not(Eq(scope, L(None)))))
+
+
+def site_options():
+    # Offer sets of compatible proposals, preserving their original
+    # order. A set may describe a whole file, an enclosing record or
+    # a grammatical role. Collapse identical choices across these views.
+    doc, answers = A("request", "document"), A("request", "answers")
+    sites = MapList(messages("select_site", "status"), "m", get(V("m"), "index"))
+    indexes = V("indexes")
+
+    def holder(i):
+        return Vec(request_path(i), at(get(doc, "origins"), i), at(A("request", "subjects"), i))
+
+    def related(key):
+        members = FilterList(indexes, "other", Eq(key(V("i")), key(V("other"))))
+        return MapSet(indexes, "i", members)
+
+    groups = Union(related(request_path), Union(related(holder),
+                   related(lambda i: at(A("request", "contexts"), i))))
+    proper = And(Gt(Count(V("group")), L(1)), Not(Eq(V("group"), indexes)))
+    distinct = Sort(MapList(FilterList(groups, "group", proper), "group", V("group")))
+    code = StringConcat(L("group-"), ToJsonString(Plus(V("number"), L(1))))
+    choices = IndexedMap(concat(Vec(indexes), distinct), "group", "number",
+                         record(choice=code, covers=V("group")))
+    i = V("i")
+    item = record(index=i, before=at(A("request", "cases"), i),
+                  subject=at(A("request", "subjects"), i), context=at(A("request", "contexts"), i),
+                  groups=at(A("request", "groups"), i), reserved=reserved_at(i),
+                  proposal=get(at(answers, i), "proposal"))
+    question = record(described=L(True), instruction=A("request", "instruction"), index=at(indexes, 0),
+                      site_items=MapList(indexes, "i", item), site_sets=choices)
+    clear = And(Gt(Count(indexes), L(1)), Lte(Count(indexes), L(64)),
+                Not(Eq(A("request", "overlap"), L(True))),
+                Eq(get(doc, "targets"), L(None)), Eq(A("request", "answer_scope"), L(None)),
+                Not(Exists(answers, "a", In(get(V("a"), "status"),
+                    SetT(L("uncertain_scope"), L("uncertain_exception"), L("prediction"))))))
+    return Let("indexes", sites, IfThenElse(clear, question, L(None)))
+
+
+def approved_sites():
+    # Only an exact replay of the old question can supply the selected
+    # proposals. A reply never creates an example or changes the lesson.
+    prior = N("request", "answers_binding")
+    q = A("request", "option")
+    choices = FilterList(get(q, "site_sets"), "pick", Eq(get(V("pick"), "choice"), A("request", "choice")))
+    valid = And(INSTRUCTED, VERIFIED, Eq(A("request", "status"), L("supported")),
+                Eq(A("request", "owner"), V("agent")), Eq(A("request", "lesson"), V("practice")),
+                Eq(Count(prior), L(1)), In(V("previous"), N("practice", "binding_request")),
+                Eq(A("previous", "owner"), V("agent")), Eq(A("previous", "lesson"), V("practice")),
+                Eq(A("previous", "status"), L("supported")),
+                Eq(A("previous", "outcome"), L("needs_clarification")),
+                Eq(N("previous", "used_binding_pattern"), SetT(V("pattern"))),
+                Eq(question_identity("previous"), A("previous", "question_proof")),
+                Eq(A("previous", "document"), A("request", "document")), same_records(),
+                Eq(A("previous", "instruction"), A("request", "instruction")),
+                Not(Eq(q, L(None))), Eq(A("previous", "question"), q),
+                Not(Exists(InN("previous", "answers_binding"), "other", Eq(A("other", "answered"), L(True)))))
+    confirmed = Let("selection", choices, IfThenElse(Eq(Count(V("selection")), L(1)),
+                    get(at(V("selection"), 0), "covers"), Vec()))
+    return Let("previous", Pick(prior), IfThenElse(valid, confirmed, Vec()))
+
+
 def instruction_sites():
     # A phrase identifies an operation. Require a site when no word
     # identifies an input, or when several locations still fit.
@@ -3129,7 +3200,7 @@ def instruction_sites():
                   Exists(A("request", "word_roles"), "role", Gt(Count(get(V("role"), "inputs")), L(0))))
     narrow = And(Eq(get(A("request", "document"), "targets"), L(None)), Or(repeated, Not(specific)))
     reason = IfThenElse(V("overlap"), record(status=L("select_site"), overlap=L(True)),
-                        record(status=L("select_site")))
+                        record(status=L("select_site"), proposal=V("a")))
     locations = MapList(answers, "a", IfThenElse(candidate, reason, V("a")))
     return Let("overlap", overlapping_predictions(), IfThenElse(Or(narrow, V("overlap")), locations, answers))
 
@@ -3622,11 +3693,16 @@ def rules():
     cases = IndexedMap(A("request", "cases"), "case", "case_index",
                        IfThenElse(addressed(V("case_index")), guarded, record(status=L("outside_pattern"))))
     decisions = Let("candidates", cases, IfThenElse(instructed, instruction_sites(), V("candidates")))
+    reviewing = Eq(A("request", "review_sites"), L(True))
+    accepted = Gt(Count(A("request", "answered_indices")), L(0))
+    subset = IndexedMap(A("request", "answers"), "a", "i", IfThenElse(
+        In(V("i"), A("request", "answered_indices")), get(V("a"), "proposal"), record(status=L("outside_pattern"))))
     yield {
         "name": "binding_predict",
         "match": [PRACTICE, MEMORY, ["practice", "binding_request", "request"]],
-        "where": And(OWNER, Eq(A("request", "status"), L("pending")), CURRENT, Not(UNTESTED)),
+        "where": And(OWNER, Or(Eq(A("request", "status"), L("pending")), reviewing_sites()), CURRENT, Not(UNTESTED)),
         "effects": [
+            ["set_attr", "request", "review_sites", T(reviewing_sites())],
             ["set_attr", "request", "status", T(IfThenElse(VERIFIED, A("pattern", "status"), L("stale_pattern")))],
             ["set_attr", "request", "template", T(IfThenElse(And(within, Or(supported, possible)), inside_template(), L(None)))],
             ["set_attr", "request", "status", T(IfThenElse(And(within, Or(supported, possible), Eq(A("request", "template"), L(None))),
@@ -3656,6 +3732,14 @@ def rules():
             ["set_attr", "request", "answers", T(IfThenElse(Gt(Count(A("request", "possible_results")), L(0)),
                 MapList(A("request", "answers"), "a", IfThenElse(Eq(get(V("a"), "status"), L("prediction")),
                         record(status=L("select_site")), V("a"))), A("request", "answers")))],
+            ["set_attr", "request", "option", T(IfThenElse(instructed, site_options(), A("request", "option")))],
+            ["set_attr", "request", "answered_indices", T(IfThenElse(reviewing, approved_sites(), Vec()))],
+            ["set_attr", "request", "answered", T(IfThenElse(reviewing, accepted, A("request", "answered")))],
+            ["set_attr", "request", "answers", T(IfThenElse(reviewing, IfThenElse(accepted, subset, Vec()),
+                                                               A("request", "answers")))],
+            ["set_attr", "request", "status", T(IfThenElse(And(reviewing, Not(accepted)), L("stale_question"),
+                                                             A("request", "status")))],
+            ["set_attr", "request", "option", T(IfThenElse(reviewing, L(None), A("request", "option")))],
             ["set_attr", "request", "grouping", T(group_report())],
             ["set_attr", "request", "method", T(IfThenElse(within, L("within"), A("pattern", "method")))],
             ["set_attr", "request", "template", T(L(None))],
@@ -3751,7 +3835,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.56.0", "depends_on": [],
+        "id": SEED, "version": "1.57.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

@@ -2754,3 +2754,33 @@ def test_rendering_checks_nesting_even_if_the_proposed_ranges_are_inconsistent()
         changed = outer.fields[:-1] + [(outer.fields[-1][0], body)]
         with pytest.raises(ValueError, match="syntax boundary"):
             code_practice._render_occurrences(source, readings, {0: changed}, parse)
+
+
+def test_cli_one_group_can_select_a_repeated_edit_without_applying_it_elsewhere(tmp_path):
+    from evaluation.repository_coding.guided_ozma import original
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    source = "def one():\n    return (2, 2)\n\ndef two():\n    return 2\n"
+    original(root, {"a.py": "x = 1\n", "b.py": "def f():\n    return 3\n", "c.py": source})
+    lesson = []
+    for name, before, after in (("a", "1", "7"), ("b", "3", "9")):
+        path = root / f"{name}.py"
+        path.write_text(path.read_text().replace(before, after))
+        given = cli(root, "--file", path.name, "--learn-edits", "--unit", "integer", "--describe-edit",
+                    f"switch {before} to {after}", *lesson, "--save-session", tmp_path / name, code=0 if lesson else 2)
+        lesson = ["--load-session", tmp_path / name, "--lesson", str(given["lesson_ids"][0])]
+    question = cli(root, "--file", "c.py", "--load-session", tmp_path / "b", "--ask-edit", "switch 2 to 5",
+                   "--save-session", tmp_path / "choose", code=2)
+    assert not question["patch"]
+    options = question["scope_options"]
+    assert [len(g["sites"]) for g in options["groups"]] == [3, 2]
+    assert [(c["before"], c["use"]) for c in options["changes"]] == [("2", "5")] * 3
+    answer = cli(root, "--file", "c.py", "--load-session", tmp_path / "choose", "--answer-edit",
+                 str(question["request_id"]), options["groups"][1]["choice"], "--save-session", tmp_path / "used")
+    assert answer["answered_sites"] == answer["changed_sites"] == options["groups"][1]["sites"]
+    assert apply(tmp_path, answer, source) == source.replace("(2, 2)", "(5, 5)")
+    repeat = cli(root, "--file", "c.py", "--load-session", tmp_path / "used", "--ask-edit", "switch 2 to 5",
+                 code=2)
+    assert repeat["scope_options"] == options and not repeat["patch"]
+    assert (root / "c.py").read_text() == source

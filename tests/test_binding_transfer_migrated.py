@@ -2910,3 +2910,81 @@ def test_explicitly_selected_records_cannot_both_rewrite_the_same_source_range(w
         assert not result["predictions"] and [s["index"] for s in result["locations"]] == [0, 2]
     else:
         assert [s["index"] for s in result["predictions"]] == [0, 2]
+
+
+def parcel_options(world):
+    lesson, examples = routing(world)
+    cases = [row("dry", name) for name in ("tea", "rice", "flour", "sugar")]
+    options = dict(instruction="miv dry dar pantry", contexts=[("tin",), ("bag",)] * 2,
+                   subjects=[("zone", name) for name in ("east", "east", "west", "west")])
+    query = learn.request(world, lesson, cases, **options)
+    return lesson, examples, cases, options, query
+
+
+def test_a_named_group_authorises_one_preview_without_teaching_another_example(world, tmp_path):
+    lesson, examples, cases, options, query = parcel_options(world)
+    reply = world.s.node(query)["attrs"]
+    groups = reply["question"]["site_sets"]
+    assert groups[0] == dict(choice="group-1", covers=[0, 1, 2, 3])
+    assert {tuple(g["covers"]) for g in groups[1:]} == {(0, 1), (2, 3), (0, 2), (1, 3)}
+    assert not reply["predictions"]
+    choice, = [g["choice"] for g in groups if g["covers"] == [1, 3]]
+    answer = learn.request(world, lesson, cases, **options, answer_to=query, choice=choice, steps=0)
+    world.save(tmp_path / "pending")
+    with closing(WorldAdapter.load(tmp_path / "pending")) as fresh:
+        fresh.s.tick(64)
+        outcome = fresh.s.node(answer)["attrs"]
+        assert outcome["answered_indices"] == [1, 3] and outcome["answered"]
+        assert outcome["predictions"] == [dict(index=1, output=row("pantry", "rice")),
+                                          dict(index=3, output=row("pantry", "sugar"))]
+        assert set(fresh.s.neighbours(lesson, "binding_example")) == set(examples)
+        again = learn.request(fresh, lesson, cases, **options)
+        response = fresh.s.node(again)["attrs"]
+        assert not response["predictions"] and response["question"]["site_sets"] == groups
+        already = learn.request(fresh, lesson, cases, **options, answer_to=query, choice="group-1")
+        assert fresh.s.node(already)["attrs"]["status"] == "stale_question"
+
+
+@pytest.mark.parametrize("fault", ["changed", "new", "option", "owner", "unknown", "instruction", "evidence",
+                                   "response", "context", "rule", "keep"])
+def test_only_the_current_site_question_can_release_a_group(world, fault):
+    lesson, examples, cases, options, query = parcel_options(world)
+    if fault == "changed":
+        cases[1] = row("dry", "powder")
+    if fault == "new":
+        cases.append(row("dry", "seed"))
+        options["contexts"].append(("bag",))
+        options["subjects"].append(("zone", "east"))
+    if fault == "context":
+        options["contexts"][0] = ("box",)
+    if fault == "option":
+        question = world.s.node(query)["attrs"]["question"]
+        question["site_sets"][0]["covers"] = [2, 3]
+        world.s.set_attr(query, "question", question)
+    if fault == "instruction":
+        world.s.set_attr(query, "instruction", learn.instruction_words("miv dry dar bin"))
+    if fault == "evidence":
+        learn.withdraw(world, lesson, examples[0])
+    if fault == "rule":
+        assert world.inner.remove_rule(world.inner.rule_names().index("binding_predict"))
+    choice = {"unknown": "group-99", "keep": "keep"}.get(fault, "group-1")
+    answer = learn.request(world, lesson, cases, **options, answer_to=query, choice=choice, steps=0)
+    if fault == "owner":
+        world.s.set_attr(query, "owner", lesson)
+    if fault == "response":
+        world.s.set_attr(answer, "instruction", learn.instruction_words("miv dry dar boxes"))
+    world.s.tick(64)
+    result = world.s.node(answer)["attrs"]
+    assert not result.get("answers") and not result.get("predictions") and not result.get("answered")
+    assert result["status"] == ("answering" if fault == "rule" else "stale_question")
+    assert not world.s.neighbours(lesson, "binding_keep")
+
+
+def test_a_site_question_does_not_suggest_approving_an_unresolved_or_excessive_group(world):
+    lesson, _ = routing(world)
+    for size, conflict in ((3, True), (65, False)):
+        query = learn.request(world, lesson, [row("dry", i) for i in range(size)],
+                              instruction="miv dry dar pantry",
+                              reserved=[["pantry"] if i == 0 and conflict else [] for i in range(size)])
+        result = world.s.node(query)["attrs"]
+        assert not result["question"] and not result["predictions"] and result["locations"]

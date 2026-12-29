@@ -83,3 +83,51 @@ have made a mistake.
    overlap, a second answer and non-code records. Replay the
    same files. Report when a reviewer can identify the right
    group separately from what the agent chose alone.
+
+## Answer a location question
+
+Load the saved lesson and ask for the edit with `--save-session`.
+When there are two to 64 compatible candidates, check each proposed
+change in `scope_options.changes`. The graph groups sites by file,
+owner and role and includes a choice covering all candidates.
+Identical choices collapse. For example, if only the second listed
+group is correct, reload that session and use
+`--answer-edit REQUEST group-2` on the same files. Replace `REQUEST`
+with the displayed request ID. Each choice belongs to one question.
+If no group fits, select individual sites on the original request
+with `--target-site`.
+
+The [assisted replay](../evaluation/reports/ocelot_native_20261229/substitution-review.json)
+used the recorded addresses as a teacher. It accepted a group only
+when **every** position matched. The first proposals still matched
+11 files. The remaining four had these outcomes.
+
+| File at revision | Candidate group sizes | Selected | Result |
+| --- | --- | --- | --- |
+| Ozagia `07833689` | 4, 2, 3 | 4 | Exact |
+| Ozma `21b83239` | 19, 2, 15 | 19 | Exact |
+| Ozagia `ef05cadc` | 5, 3 | 3 | Exact |
+| SDK `bd867c96` | None | None | Withheld |
+
+For the three files that needed locations this replaced typing
+26 addresses with three decisions. It still required inspecting
+28 candidate changes. We have no measured time saving. No repeat
+request on the three finished files proposed another change.
+The answer authorizes one preview. It leaves the original lesson
+intact. The [command test](../tests/test_code_practice_migrated.py)
+runs the request, answer and another request in separate processes.
+
+## Repeat the comparison
+
+Use the [evaluation environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+with all five repositories. The first three commands also run at
+`05a79c16`. Use the later version for the review.
+
+```bash
+out="$(mktemp -d)"
+folder="$out/files"
+python -m evaluation.repository_coding.substitution_history "$folder" --prepare ..
+python -m evaluation.repository_coding.substitution_history "$folder" --run initial
+python -m evaluation.repository_coding.substitution_history "$folder" --grade initial
+python -m evaluation.repository_coding.substitution_history "$folder" --review "$out/review.json"
+```
