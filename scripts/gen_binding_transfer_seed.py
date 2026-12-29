@@ -30,10 +30,13 @@ def proof():
                   Vec(V("ex"), A("ex", "alongside"), A("ex", "reserved"), ToJsonString(Vec(
                       A("ex", "before"), A("ex", "after"), A("ex", "fixed_positions"),
                       A("ex", "site"), A("ex", "context"), A("ex", "source"), A("ex", "part"),
-                      A("ex", "groups"), A("ex", "result_groups"), A("ex", "follow"), A("ex", "follow_site")))))
+                      A("ex", "groups"), A("ex", "result_groups"), A("ex", "follow"), A("ex", "follow_site"),
+                      A("ex", "isolate"), A("ex", "frame")))))
 
 
-CURRENT = And(Eq(proof(), A("pattern", "evidence")),
+UNFRAMED = And(Eq(A("ex", "isolate"), L(True)), Eq(A("ex", "frame"), L(None)))
+READY = Not(Exists(OBSERVED, "ex", UNFRAMED))
+CURRENT = And(READY, Eq(proof(), A("pattern", "evidence")),
               Eq(A("practice", "unit"), A("pattern", "unit")),
               Eq(A("practice", "linked"), A("pattern", "linked")))
 # A change to the learned transformation or one of its exceptions can
@@ -1468,6 +1471,9 @@ def relation():
 def replay():
     # Refuse a relation that cannot reconstruct every demonstration.
     return choose(
+        (Exists(OBSERVED, "ex", And(Eq(A("ex", "isolate"), L(True)),
+                                    Not(Eq(get(A("ex", "frame"), "valid"), L(True))))),
+         L("need_complete_sequence")),
         (Exists(A("pattern", "exclusions"), "guard", Eq(Count(V("guard")), L(0))),
          L("indistinguishable_exception")),
         (Eq(A("pattern", "method"), L("linked")), linked_replay()),
@@ -1838,14 +1844,86 @@ def root_span(groups, size):
     return And(Gt(Count(groups), L(1)), Eq(at(root, 0), L(0)), Eq(at(root, 1), size))
 
 
+def outer_limits(groups, size):
+    # Preorder makes each outermost child precede its descendants. Only
+    # a whole child is a possible start or end of the demonstrated edit.
+    limits, group = V("limits"), V("group")
+    start, end = at(group, 0), at(group, 1)
+    extend = Vec(end, Append(at(limits, 1), start), Append(at(limits, 2), Minus(size, end)))
+    return {"type": "Fold", "source": Slice(groups, L(1), L(None)), "init": Vec(L(0), Vec(), Vec()),
+            "acc_name": "limits", "var_name": "group", "body": IfThenElse(Lte(at(limits, 0), start), extend, limits)}
+
+
+def edit_frame():
+    # Retain the longest unchanged beginning and end that both trees
+    # allow. An insertion/deletion needs a nonempty anchor on both sides.
+    before, after = A("ex", "before"), A("ex", "after")
+    old, new = A("ex", "groups"), A("ex", "result_groups")
+    left, right = V("left"), V("right")
+    old_size, new_size = Count(before), Count(after)
+
+    def common(index, limit, *requirements):
+        same = {"type": "Intersect", "a": MapSet(at(V("old"), index), "p", V("p")),
+                "b": MapSet(at(V("new"), index), "p", V("p"))}
+        options = FilterList(same, "n", And(Lte(V("n"), limit), *requirements))
+        return Argmax(options, "n", V("n"), L(-1))
+
+    def surrounding(groups, size):
+        children = Slice(groups, L(1), L(None))
+        end = Minus(size, right)
+        earlier = FilterList(children, "g", Lte(at(V("g"), 1), left))
+        later = FilterList(children, "g", Lte(end, at(V("g"), 0)))
+        return Vec(earlier, shifted_groups(later, Minus(L(0), end)))
+
+    def crosses(groups, size):
+        def spans(offset):
+            return And(Gt(offset, at(V("g"), 0)), Gt(at(V("g"), 1), offset))
+        return Exists(Slice(groups, L(1), L(None)), "g", Or(spans(left), spans(Minus(size, right))))
+
+    valid = And(root_span(old, old_size), root_span(new, new_size),
+                Eq(at(at(old, 0), 2), at(at(new, 0), 2)), Not(Eq(before, after)),
+                Gt(left, L(-1)), Gt(right, L(-1)), Not(crosses(old, old_size)), Not(crosses(new, new_size)),
+                Eq(surrounding(old, old_size), surrounding(new, new_size)))
+    return bind(
+        ("change", residual()), ("old", outer_limits(old, old_size)), ("new", outer_limits(new, new_size)),
+        ("left", common(1, Count(get(V("change"), "left")))),
+        ("right", common(2, Count(get(V("change"), "right")),
+                         Gt(old_size, Plus(left, V("n"))), Gt(new_size, Plus(left, V("n"))))),
+        record(valid=valid, left=left, right=right))
+
+
+def frame_rule():
+    # Reduce only observations explicitly offered for learning inside a
+    # larger record. The resulting pair goes through ordinary induction.
+    frame = A("ex", "frame")
+    left, right = get(frame, "left"), get(frame, "right")
+    effects = [["set_attr", "ex", "frame", T(edit_frame())]]
+    for name, key in (("before", "groups"), ("after", "result_groups")):
+        row, groups = A("ex", name), A("ex", key)
+        end = Minus(Count(row), right)
+        root = Vec(L(0), Minus(end, left), at(at(groups, 0), 2))
+        nested = FilterList(Slice(groups, L(1), L(None)), "g",
+                            And(Lte(left, at(V("g"), 0)), Lte(at(V("g"), 1), end)))
+        shape = concat(Vec(root), shifted_groups(nested, Minus(L(0), left)))
+        effects.extend([
+            ["set_attr", "ex", key, T(IfThenElse(get(frame, "valid"), shape, groups))],
+            ["set_attr", "ex", name, T(IfThenElse(get(frame, "valid"), Slice(row, left, end), row))],
+        ])
+    return {
+        "name": "binding_isolate", "match": [PRACTICE, ["practice", "binding_example", "ex"]],
+        "where": And(OWNER, UNFRAMED), "effects": effects,
+    }
+
+
 def inside_template():
     # One record permits a question. A prediction needs two complete
     # records with a common arrangement on each side, nested groups included.
     before, after = A("sample", "groups"), A("sample", "result_groups")
     same = And(Eq(A("ex", "groups"), before), Eq(A("ex", "result_groups"), after))
     trial = Eq(A("request", "status"), L("need_distinct_examples"))
-    ready = And(Eq(A("pattern", "method"), L("record")),
-                Exists(learned("routes"), "r", Gt(Count(V("r")), L(0))))
+    ready = Or(Eq(A("pattern", "method"), L("recall")),
+               And(Eq(A("pattern", "method"), L("record")),
+                   Exists(learned("routes"), "r", Gt(Count(V("r")), L(0)))))
     useful = And(Not(FOCUSED), Not(Eq(A("practice", "unit"), L(None))),
                  Or(trial, ready),
                  Exists(learned("before"), "field", constant(V("field"))),
@@ -1903,7 +1981,7 @@ def contained_sites(fields, groups):
     part = V("part")
     trial = get(A("request", "template"), "trial")
     confirmed = And(Covers(learned("before"), part), Eq(Count(disagreements(part)), L(0)))
-    trace = And(Eq(layout(part), V("layout")), traceable(part))
+    trace = Or(Eq(part, learned("before")), And(Eq(layout(part), V("layout")), traceable(part)))
     fits = Let("part", Slice(fields, start, end),
                And(IfThenElse(trial, trace, confirmed), Eq(relative, V("expected")), recognized(part)))
     starts = MapSet(groups, "child", at(V("child"), 0))
@@ -1936,7 +2014,8 @@ def changes_bindings(fields, replacement):
 
 def replace_part(fields, groups):
     start, end, inner = V("start"), V("end"), V("inner")
-    replacement = get(inner, "output")
+    unfamiliar = And(Eq(A("pattern", "method"), L("recall")), Eq(get(inner, "status"), L("new_context")))
+    replacement = IfThenElse(unfamiliar, learned("after"), get(inner, "output"))
     result = concat(concat(Slice(fields, L(0), start), replacement), Slice(fields, end, L(None)))
     move = Minus(Count(replacement), Minus(end, start))
     root = Vec(L(0), Plus(Count(fields), move), at(at(groups, 0), 2))
@@ -1957,11 +2036,11 @@ def replace_part(fields, groups):
     prompt = record(status=L("select_site"), window=record(start=start, end=end))
     targets = get(A("request", "document"), "targets")
     return choose(
-        (Not(Eq(get(inner, "status"), L("prediction"))), inner),
+        (Not(Or(Eq(get(inner, "status"), L("prediction")), unfamiliar)), inner),
         (Gt(Count(located(fields, replacement, free=True)), L(0)), record(status=L("target_present"))),
         (changes_bindings(fields, replacement), record(status=L("uncertain_exception"), reasons=L("reserved"))),
         (Eq(targets, L(None)), prompt),
-        (get(template, "trial"), IfThenElse(Eq(Count(targets), L(1)), review, prompt)),
+        (Or(get(template, "trial"), unfamiliar), IfThenElse(Eq(Count(targets), L(1)), review, prompt)),
         default=output)
 
 
@@ -1969,7 +2048,8 @@ def inside_prediction():
     fields, groups = V("case"), at(A("request", "groups"), V("case_index"))
     context = containers(at(A("request", "contexts"), V("case_index")))
     lost = {"type": "Difference", "a": get(A("request", "template"), "scope"), "b": context}
-    proposal = IfThenElse(get(A("request", "template"), "trial"), inner_trial(), predict())
+    proposal = choose((get(A("request", "template"), "trial"), inner_trial()),
+                      (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     apply = bind(
         ("start", at(V("hits"), 0)), ("end", Plus(V("start"), Count(learned("before")))),
         ("inner", Let("case", Slice(fields, V("start"), V("end")),
@@ -1986,6 +2066,7 @@ def inside_question():
     index = get(V("review"), "index")
     option = get(V("review"), "option")
     question = record(index=index, covers=Vec(index), trial=L(True), use=get(option, "use"),
+                      new_context=Eq(A("request", "status"), L("supported")),
                       fragment=get(option, "fragment"), before=at(A("request", "cases"), index),
                       context=at(A("request", "contexts"), index), groups=at(A("request", "groups"), index))
     return Let("offers", messages("review_site", "option"),
@@ -2328,15 +2409,17 @@ def accepts_answer():
     used = N("previous", "used_binding_pattern")
     prior = N("request", "answers_binding")
     choice = A("request", "choice")
-    recall_choice = And(Eq(get(q, "use"), learned("after")), Eq(get(q, "before"), learned("before")),
+    inner = Not(Eq(get(q, "fragment"), L(None)))
+    part = IfThenElse(inner, get(q, "fragment"), q)
+    example = get(part, "before")
+    recall_choice = And(Eq(get(part, "use"), learned("after")), Eq(example, learned("before")),
                         In(choice, SetT(L("use"), L("keep"))))
     binding_choice = And(Eq(get(q, "use"), L(None)), In(choice, SetT(L("carry"), L("fixed"), L("keep"))))
     trial = And(single_example(), Eq(A("previous", "status"), L("need_distinct_examples")),
                 In(choice, SetT(L("use"), L("keep"))), Not(Eq(get(q, "use"), L(None))))
     supported = And(Eq(A("pattern", "status"), L("supported")),
                     IfThenElse(Eq(A("pattern", "method"), L("recall")), recall_choice, binding_choice))
-    inner = Not(Eq(get(q, "fragment"), L(None)))
-    example = IfThenElse(inner, get(get(q, "fragment"), "before"), get(q, "before"))
+    fresh = And(Eq(get(q, "trial"), L(True)), Not(Eq(get(q, "new_context"), L(True))))
     checked = And(
         OWNER, CURRENT, VERIFIED, Eq(A("request", "owner"), V("agent")),
         Eq(A("request", "lesson"), V("practice")), Eq(Count(prior), L(1)), Eq(Count(used), L(1)),
@@ -2358,7 +2441,7 @@ def accepts_answer():
                            Eq(get(q, "use"), get(displaced_field(get(q, "before")), "use")))),
                    Or(And(Eq(get(q, "part"), L(None)), recognized(example)),
                       And(Eq(get(q, "trial"), L(True)), Not(Eq(get(q, "part"), L(None)))))),
-        IfThenElse(Eq(get(q, "trial"), L(True)), trial, supported),
+        IfThenElse(fresh, trial, supported),
         Not(Exists(InN("previous", "answers_binding"), "reply", Eq(A("reply", "answered"), L(True)))))
     return bind(("previous", Pick(prior)), ("pattern", Pick(used)), checked)
 
@@ -2424,6 +2507,7 @@ def answer_rules():
 
 
 def rules():
+    yield frame_rule()
     yield from answer_rules()
     training = IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)
     retry = And(FOCUSED, Not(A("pattern", "used_focus")))
@@ -2437,7 +2521,7 @@ def rules():
                         (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     yield {
         "name": "binding_induce", "match": [PRACTICE],
-        "where": And(OWNER, Not(Exists(N("practice", "has_binding_pattern"), "pattern", CURRENT))),
+        "where": And(OWNER, READY, Not(Exists(N("practice", "has_binding_pattern"), "pattern", CURRENT))),
         "effects": [
             ["add_node", "new", "BindingPattern", {
                 "status": "pending", "evidence": T(proof()), "owner": T(V("agent")),
@@ -2570,7 +2654,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.41.0", "depends_on": [],
+        "id": SEED, "version": "1.42.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

@@ -69,13 +69,15 @@ def _change(pair):
 
 
 def observe(world, lesson, before, after, *, site="", context=(), source="", groups=(), result_groups=(),
-            reserved=(), follow=None, follow_site=""):
+            reserved=(), follow=None, follow_site="", isolate=False):
     """Supply one pair. A named source can provide several distinct sites."""
+    if type(isolate) is not bool or (isolate and follow is not None):
+        raise ValueError("isolate a sequence in one unpaired observation")
     if not all(isinstance(s, str) for s in (site, source, follow_site)):
         raise ValueError("expected a site and source name")
     before, after = _fields(before), _fields(after)
     return _add(world, lesson, "binding_example", "BindingExample",
-                before=before, after=after, site=site, source=source, context=_context(context),
+                before=before, after=after, site=site, source=source, context=_context(context), isolate=isolate,
                 groups=_groups(groups, before), result_groups=_groups(result_groups, after),
                 reserved=frozenset(_context(reserved, named=False)), follow=_change(follow), follow_site=follow_site)
 

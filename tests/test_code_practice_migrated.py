@@ -1804,3 +1804,66 @@ def test_one_sequence_requires_unambiguous_provenance_and_a_single_selected_site
         world.answer_working_edit("work.py", many + "# extra line\n", ask["request_id"], "use")
     result = world.answer_working_edit("work.py", many, ask["request_id"], "use")
     assert result["changed"] == [2] and result["windows"] == ask["windows"]
+
+
+@pytest.mark.parametrize("old, new, expected", [
+    (["x(a)", "y(b)"], ["x(a)", "z()", "y(b)"], ("y(b)", "z()|y(b)")),
+    (["x(a)", "z()", "y(b)"], ["x(a)", "y(b)"], ("z()|y(b)", "y(b)")),
+    (["x(a)", "y(b)"], ["z()", "x(a)", "y(b)"], ("x(a)", "z()|x(a)")),
+    (["x(a)", "y(b)"], ["x(a)", "y(b)", "z()"], ("y(b)", "y(b)|z()")),
+    (["x(a)", "use(b)", "exit()"], ["x(a)", "use(b, True)", "exit()"], ("use(b)", "use(b, True)")),
+    (["x(a)", "use(b)", "end(b)", "exit()"], ["x(a)", "send(b)", "exit()"], ("use(b)|end(b)", "send(b)")),
+])
+def test_extract_statements_retains_an_anchor_on_both_sides(world, old, new, expected):
+    def source(rows):
+        return "def task():\n\t" + "\n\t".join(rows) + "\n"
+    proposal = world.preview_working_edits("training.py", source(new), parent=source(old),
+                                           unit="function_definition.body/*", within=True)
+    assert len(proposal["taught_parts"]) == 1
+    sample, = world.s.nodes("BindingExample")
+    data = world.s.node(sample)["attrs"]
+    assert tuple("".join(x for _, x in data[side]).replace("\n", "|") for side in ("before", "after")) == expected
+
+
+def test_extract_js_from_a_working_file_and_only_use_the_confirmed_body(world, tmp_path):
+    before = ("function run(x) {\n  start();\n  read(x);\n  stop();\n}\n"
+              "function next(y) {\n  go();\n  read(y);\n  end();\n}\n")
+    current = before.replace("read(x);", "write(x, x);")
+    result = world.preview_working_edits("run.js", current, parent=before, unit="function_declaration.body/*",
+                                         within=True, target_sites=["6"])
+    assert result["taught_parts"] == [dict(line=1, column=17, first=3, last=3)]
+    assert result["windows"] == [dict(line=6, column=18, first=8, last=8)]
+    assert not result["patch"] and result["questions"][0]["options"]["use"] == "write(y, y);"
+    answer = world.answer_working_edit("run.js", current, result["request_id"], "use")
+    assert apply(tmp_path, answer, current) == current.replace("read(y);", "write(y, y);")
+
+
+def test_confirm_an_identical_fragment_again_in_an_unfamiliar_context(tmp_path):
+    from evaluation.repository_coding.guided_ozma import original
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    old = "".join(f"class {name}:\n    tag = '{name}'\n    def value(self):\n        return ready()\n"
+                  for name in ("Hot", "Cool", "Cold", "Warm"))
+    original(root, {"state.py": old})
+    working = old.replace("ready()", "valid()", 1)
+    (root / "state.py").write_text(working)
+    file = ["--file", "state.py"]
+    args = ["--within", "--unit", "block/*"]
+    offer = cli(root, *file, *args, "--learn-edits", "--target-site", "6", "--save-session", tmp_path / "q", code=2)
+    assert offer["taught_parts"] == [dict(line=2, column=5, first=3, last=4)]
+    assert offer["questions"][0]["trial"] and not offer["patch"]
+    accept = cli(root, *file, "--load-session", tmp_path / "q", "--answer-edit", str(offer["request_id"]),
+                 "use", "--save-session", tmp_path / "same")
+    assert accept["changed"] == [6]
+    recall = [*file, *args, "--recall-edits", str(offer["lesson_ids"][0])]
+    changed_context = cli(root, *recall, "--load-session", tmp_path / "same", "--target-site", "10",
+                          "--save-session", tmp_path / "again", code=2)
+    assert not changed_context["patch"] and changed_context["questions"][0]["new_context"]
+    approval = ["--load-session", tmp_path / "again", "--answer-edit", str(changed_context["request_id"])]
+    assert not cli(root, *file, *approval, "keep")["patch"]
+    third = cli(root, *file, *approval, "use", "--save-session", tmp_path / "third")
+    assert third["changed"] == [10]
+    last = cli(root, *recall, "--load-session", tmp_path / "third", "--target-site", "14")
+    assert last["changed"] == [14]
+    assert apply(tmp_path, last, working) == "valid()".join(working.rsplit("ready()", 1))

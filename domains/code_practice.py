@@ -408,9 +408,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("use the syntax unit recorded with every practice")
         unit, = saved_units
 
-    if within and (parents is not None or teach_sites or keep_lines or answer is not None
-                   or len(lessons) != 1 or not (unit or "").endswith("/*")):
-        raise ValueError("look inside a unit with one saved terminal lesson and no new observations")
+    if within and (linked or keep_lines or answer is not None or len(lessons) > 1
+                   or not (unit or "").endswith("/*") or (parents is None and (not lessons or teach_sites))):
+        raise ValueError("look inside a unit with one terminal lesson or working examples")
     if answer_to is not None:
         within = saved.get("within", False)
 
@@ -489,7 +489,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         shown = [binding_transfer.observe(world, lesson, *change(i),
                                           groups=original[i].groups, result_groups=current[i].groups,
                                           reserved=original[i].reserved, site=site(i),
-                                          source=paths[i], context=original[i].context) for i in examples]
+                                          source=paths[i], context=original[i].context, isolate=within) for i in examples]
     for i in inputs:
         if address(i) in keep:
             binding_transfer.keep(world, lesson, current[i].fields, site=site(i), context=current[i].context)
@@ -532,7 +532,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                        groups=(current[i].groups for i in inputs),
                                        reserved=(current[i].reserved for i in inputs),
                                        contexts=(current[i].context for i in inputs), document=document,
-                                       introduced=shown if unit and not linked else (), answer_to=answer_to, choice=choice)
+                                       introduced=shown if unit and not linked and not within else (),
+                                       answer_to=answer_to, choice=choice)
     reply = world.s.node(request)["attrs"]
     if recalling:
         lessons = reply.get("selected", ())
@@ -592,6 +593,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                 render_checked(paths[i], {i: question["use"]}, [])
                 prompt["options"] = {"use": current[i].body(fragment["use"]),
                                      "keep": current[i].body(fragment["before"])}
+                if question.get("new_context"):
+                    prompt["new_context"] = True
             if part := question.get("part"):
                 # The same spelling can associate differently inside a
                 # larger expression. Check this before displaying a choice.
@@ -661,6 +664,13 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             return {**position(i), "first": first, "last": last}
 
         metadata["windows"] = [region(i, bounds) for i, bounds in windows.items()]
+        if shown:
+            metadata["taught_parts"] = []
+            for i, node in zip(examples, shown, strict=True):
+                frame = world.s.node(node)["attrs"].get("frame") or {}
+                if frame.get("valid"):
+                    metadata["taught_parts"].append(region(i, {
+                        "start": frame["left"], "end": len(current[i].fields) - frame["right"]}))
     if follow_keys:
         metadata["links"] = [{
             "source": position(examples[link["source"]]), "reason": link["reason"],

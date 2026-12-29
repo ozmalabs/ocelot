@@ -48,7 +48,8 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed == build_seed()
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
-        "binding_induce", "binding_replay", "binding_predict", "binding_report", "binding_agree", "binding_archive",
+        "binding_isolate", "binding_induce", "binding_replay", "binding_predict", "binding_report",
+        "binding_agree", "binding_archive",
         "binding_find_links", "binding_consider_link", "binding_read_change", "binding_require_keys",
         "binding_teach_answer", "binding_preserve_answer", "binding_refuse_answer"}
     for term in ("AntiUnifyWitness", "ShapeDecode", "Covers"):
@@ -2099,3 +2100,40 @@ def test_one_inner_answer_rechecks_its_proof(world, damage):
     assert attrs["status"] == ("answering" if damage == "rule" else "stale_question")
     assert not attrs.get("predictions") and not attrs.get("answered")
     assert len(world.s.neighbours(lesson, "binding_example")) == 1
+
+
+@pytest.mark.parametrize("damage", ["none", "root", "retained", "missing", "overlap", "rule"])
+def test_graph_isolates_whole_groups_before_induction_or_declines(world, damage):
+    lesson = learn.practice(world, unit="page")
+    old = row("origin", "port", 1, "in", 2, "done")
+    new = row("origin", "ship", 2, 1, "done")
+    before = [(0, 6, "page"), (0, 1, "top"), (1, 3, "left"), (3, 5, "right"), (5, 6, "bottom")]
+    after = [(0, 5, "page"), (0, 1, "top"), (1, 4, "result"), (4, 5, "bottom")]
+    if damage == "root":
+        after[0] = (0, 5, "list")
+    if damage == "retained":
+        after[-1] = (4, 5, "table")
+    if damage == "missing":
+        before = []
+    if damage == "overlap":
+        after.append((3, 5, "crosses"))
+    if damage == "rule":
+        assert world.inner.remove_rule(world.inner.rule_names().index("binding_isolate"))
+    sample = learn.observe(world, lesson, old, new, groups=before, result_groups=after,
+                           isolate=True, site="p1", source="book")
+    request = learn.request(world, lesson, [old], groups=[before], within=True)
+    response = world.s.node(request)["attrs"]
+    data = world.s.node(sample)["attrs"]
+    assert not response.get("predictions")
+    if damage == "rule":
+        assert not world.s.neighbours(lesson, "has_binding_pattern")
+        assert response["status"] == "pending"
+    elif damage == "none":
+        assert data["before"] == old[1:5] and data["after"] == new[1:4]
+        assert data["frame"] == {"valid": True, "left": 1, "right": 1}
+        assert data["groups"] == ((0, 4, "page"), (0, 2, "left"), (2, 4, "right"))
+        assert data["result_groups"] == ((0, 3, "page"), (0, 3, "result"))
+        assert response["status"] == "need_distinct_examples"
+    else:
+        assert response["status"] == "need_complete_sequence" and not data["frame"]["valid"]
+        assert data["before"] == old and data["after"] == new and not response["question"]
