@@ -99,7 +99,9 @@ stopped after 29 runs. Omitting the final pair stopped after
 had treated an updated movement condition as an added guard.
 Correcting the observer to distinguish a replacement from an
 insertion made it possible to run the experiment. The learner
-and the tests stayed the same.
+and the tests stayed the same. In a [comparison of all 120
+orders](ocelot-edit-order.md#results), letting the graph retry
+blocked steps helped 65 additional orders finish.
 
 ### What weak evidence misses
 
@@ -178,7 +180,9 @@ of failed checks. A step may also be an object with `lesson_id`
 and, for a described lesson, `instruction`. An explicit ID
 resolves an ambiguous phrase. Two to eight steps are allowed.
 The limit is 55 trials and one original measurement per step,
-then one confirmation, up to 449 runs. For one step see
+then one confirmation, up to 449 runs in the given order. For
+[optional reordering](ocelot-edit-order.md#try-changing-the-order)
+the bound rises to 2,017. For one step see
 [testing placements](ocelot-select-by-checks.md#try-a-trusted-suite).
 
 The [rules](../scripts/practice_sequences.py) decide when to

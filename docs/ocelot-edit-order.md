@@ -48,3 +48,62 @@ flowchart TD
   This measures sensitivity to an instructor's ordering on one
   known task. No instruction or example is inferred from the
   historical patch during selection.
+
+## Results
+
+[All 120 orders](../evaluation/reports/ocelot_native_20261229/edit-orders.json)
+were tried once each way from a reloaded session at `0e8f594b`.
+No run knew how another had ended. This is one inspected task
+on one Studio file with ten demonstrations, five supplied
+instructions, no positions and one fixed suite of 15 checks.
+
+| Supplied order | With permission to postpone | Number of orders |
+| --- | --- | ---: |
+| Complete | Complete | 15 |
+| No progress | Complete | 55 |
+| Incompatible improvements | Complete | 10 |
+| No progress | Blocked | 25 |
+| No progress | Incomplete | 10 |
+| Incomplete | Incomplete | 5 |
+
+Allowing postponement recovered **80 of 120 orders** including
+the 15 that already worked. In 25 cases none of the remaining
+steps could advance the current file. In 15, steps made progress
+but failed to resolve every check. Ocelot does not backtrack over
+an earlier successful edit. The two modes took 4,839 and 14,934
+suite invocations respectively. A single order cost 16–79 runs
+when fixed and 58–248 with permission to retry. All 95 complete
+previews reproduced one file byte for byte. It differed from
+the historical change in three defensive expressions. Its digest
+matches the [independently graded proposal](ocelot-checked-sequences.md#results)
+and the repeated 15-check suite passed.
+
+All six reversed Python instructions recovered their expected
+files. The other 48 cases had the same final decisions, including
+six proposals that broke a caller absent from the supplied
+checks. Invocations grew from 336 to 522 across the 54 cases.
+Giving the tests every important requirement remains essential.
+
+## Try changing the order
+
+In the [two-instruction example](ocelot-checked-sequences.md#try-two-instructions),
+add `--allow-reordering`. The checker can now try a later step
+when the first gives no improvement. Omit the flag when the order
+matters. The [sequence tests](../tests/test_practice_sequences_migrated.py)
+include a reversed chain of eight changes, ties and prior failures.
+At most 36 attempts can be made with eight steps. Each can cost
+one original measurement plus ten singles and 45 pairs. Including
+the final confirmation the upper bound is 2,017 calls.
+
+On a later file Ocelot can [use a saved observation about
+order](ocelot-learning-order.md#results). This also needs the
+flag. Reuse can waste checks if the dependency changes.
+
+To repeat, use the [evaluation environment](ocelot-native-learning.md#environment-for-the-history-exercises),
+trusted Node code, Python tests and Bubblewrap.
+
+```bash
+work="$(mktemp -d)"
+python -m evaluation.repository_coding.edit_orders ../ozmastudio "$work/orders.json" \
+  --proposals "$work/proposals"
+```

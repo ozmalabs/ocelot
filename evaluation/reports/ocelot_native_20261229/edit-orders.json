@@ -1,0 +1,229 @@
+{
+  "prices": {
+    "postpone": {
+      "outcomes": "15c2259574256b0d4d0c1eb4cac69aad6a3ddd249d03a92950de203c61fa4aa6",
+      "rows": {
+        "added_control": {
+          "blocked": 6,
+          "cases": 6,
+          "runs": 72
+        },
+        "ambiguous": {
+          "blocked": 6,
+          "cases": 6,
+          "runs": 66
+        },
+        "dependent": {
+          "cases": 6,
+          "matches_planned_bytes": 6,
+          "passed_review": 6,
+          "preview": 6,
+          "runs": 48
+        },
+        "incompatible": {
+          "blocked": 6,
+          "cases": 6,
+          "runs": 72
+        },
+        "incomplete": {
+          "cases": 6,
+          "incomplete": 6,
+          "runs": 48
+        },
+        "independent": {
+          "cases": 6,
+          "matches_planned_bytes": 6,
+          "passed_review": 6,
+          "preview": 6,
+          "runs": 48
+        },
+        "joint": {
+          "cases": 6,
+          "matches_planned_bytes": 6,
+          "passed_review": 6,
+          "preview": 6,
+          "runs": 48
+        },
+        "missing_control": {
+          "cases": 6,
+          "failed_review": 6,
+          "matches_planned_bytes": 6,
+          "preview": 6,
+          "runs": 48
+        },
+        "reversed": {
+          "cases": 6,
+          "matches_planned_bytes": 6,
+          "passed_review": 6,
+          "preview": 6,
+          "runs": 72
+        }
+      }
+    },
+    "strict": {
+      "outcomes": "5f3a7289f2b22d4c09a2be81d14f865f28335f9c6158f37a065079228c9b206f",
+      "rows": {
+        "added_control": {
+          "cases": 6,
+          "no_progress": 6,
+          "runs": 24
+        },
+        "ambiguous": {
+          "ambiguous": 6,
+          "cases": 6,
+          "runs": 24
+        },
+        "dependent": {
+          "cases": 6,
+          "matches_planned_bytes": 6,
+          "passed_review": 6,
+          "preview": 6,
+          "runs": 48
+        },
+        "incompatible": {
+          "cases": 6,
+          "incompatible": 6,
+          "runs": 24
+        },
+        "incomplete": {
+          "cases": 6,
+          "incomplete": 6,
+          "runs": 48
+        },
+        "independent": {
+          "cases": 6,
+          "matches_planned_bytes": 6,
+          "passed_review": 6,
+          "preview": 6,
+          "runs": 48
+        },
+        "joint": {
+          "cases": 6,
+          "matches_planned_bytes": 6,
+          "passed_review": 6,
+          "preview": 6,
+          "runs": 48
+        },
+        "missing_control": {
+          "cases": 6,
+          "failed_review": 6,
+          "matches_planned_bytes": 6,
+          "preview": 6,
+          "runs": 48
+        },
+        "reversed": {
+          "cases": 6,
+          "no_progress": 6,
+          "runs": 24
+        }
+      }
+    }
+  },
+  "studio": {
+    "checks": {
+      "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848": {
+        "failed": [],
+        "passed": [
+          "owner",
+          "remembered",
+          "move idle",
+          "move same",
+          "move other",
+          "second down",
+          "onpointercancel other",
+          "onpointercancel owner",
+          "onpointercancel idle",
+          "onpointerup other",
+          "onpointerup owner",
+          "onpointerup idle",
+          "onlostpointercapture other",
+          "onlostpointercapture owner",
+          "onlostpointercapture idle"
+        ],
+        "sources": {
+          "graph/studio/studio.mjs": "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848"
+        },
+        "suite_sha256": "45f6ba5c471f4131d37488459b32364ae6a84edb1e6de9db04f29541b55b37a4"
+      }
+    },
+    "lessons": "1ccae02902b843cf8d7043f270bd42d3c33894035c491585bd3ef7e86f51f3ca",
+    "paired": [
+      {
+        "count": 10,
+        "postpone": "preview",
+        "strict": "incompatible"
+      },
+      {
+        "count": 5,
+        "postpone": "incomplete",
+        "strict": "incomplete"
+      },
+      {
+        "count": 25,
+        "postpone": "blocked",
+        "strict": "no_progress"
+      },
+      {
+        "count": 10,
+        "postpone": "incomplete",
+        "strict": "no_progress"
+      },
+      {
+        "count": 55,
+        "postpone": "preview",
+        "strict": "no_progress"
+      },
+      {
+        "count": 15,
+        "postpone": "preview",
+        "strict": "preview"
+      }
+    ],
+    "previous": "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848",
+    "results": {
+      "postpone": {
+        "attempts": {
+          "incompatible": 39,
+          "no_progress": 248,
+          "selected": 575
+        },
+        "cases": 120,
+        "evidence": "5a0cb0cdd410e133f92e7cee3b30e831caa7f02ce9ded1a19199f2a06262f2b8",
+        "maximum": 248,
+        "measurements": 14934,
+        "minimum": 58,
+        "recovered": 80,
+        "status": {
+          "blocked": 25,
+          "incomplete": 15,
+          "preview": 80
+        },
+        "versions": {
+          "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848": 80
+        }
+      },
+      "strict": {
+        "attempts": {
+          "incompatible": 10,
+          "no_progress": 90,
+          "selected": 198
+        },
+        "cases": 120,
+        "evidence": "56da515db44172b022ebcc1ef4478c4e1758b350a658292058937d01f7bd706d",
+        "maximum": 79,
+        "measurements": 4839,
+        "minimum": 16,
+        "recovered": 15,
+        "status": {
+          "incompatible": 10,
+          "incomplete": 5,
+          "no_progress": 90,
+          "preview": 15
+        },
+        "versions": {
+          "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848": 15
+        }
+      }
+    }
+  }
+}
