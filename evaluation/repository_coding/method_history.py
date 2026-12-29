@@ -86,9 +86,9 @@ def load(repo, entry):
     return max(valid, key=lambda v: v["count"]), after
 
 
-def prepare(siblings, folder):
+def prepare(siblings, folder, *, loader=load, base=BASE):
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
-    seen = history.prior(BASE)
+    seen = history.prior(base)
     roster, private, counts = {}, {}, {}
     revisions, examples, files = set(), set(), set()
     for project, tip in sorted(TIPS.items()):
@@ -99,7 +99,7 @@ def prepare(siblings, folder):
             if rev in seen or rev in revisions:
                 stats["already_seen"] += 1
                 continue
-            item = load(repo, entry)
+            item = loader(repo, entry)
             if isinstance(item, str):
                 stats[item] += 1
                 continue

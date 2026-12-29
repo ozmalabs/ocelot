@@ -44,3 +44,62 @@ flowchart LR
    separate any new examples from those already inspected. Record
    proposals before reading expected files. Give no credit for
    reviewed sites or edits following a wrong approval.
+
+## Automatic selection
+
+With `--learn-edits --unit auto`, supply one edited file and a
+parent. The adapter reports grammar leaves, intervening bytes and
+the outermost spans for each named node and field. The
+[graph rule](../scripts/gen_binding_transfer_seed.py) finds
+occurrences that explain the entire change. It requires all other
+occurrences of that kind to stay aligned. It compares field kinds
+and retained evidence in the original. An occurrence can vary in
+attributes, but must still contain the cues removed by the edit.
+
+The graph prefers an exact or one-field match, then the wider
+context, fewer differences, more comparable occurrences and fewer
+unrelated ones. A tie over different ranges asks for `--unit`.
+When two names cover exactly the same ranges in both files, the
+graph takes the first name in sorted order and lists both. Future
+recall uses that name. The two names may have different scope in
+another file.
+
+Only one occurrence may have changed within a candidate view.
+The original needs 2 to 128 fields and its replacement at most
+128. There must be another comparable occurrence, with at most
+8,192 other occurrences in total. This choice by itself never
+licenses an edit. Review the chosen unit, positions and options.
+As with explicit units, inspect the preview before using it.
+
+## On the method inputs
+
+The [automatic replay](../evaluation/reports/ocelot_native_20261229/methods-auto.json)
+at `83ece218` selected a unit in two of 79 files. In Ozma it found
+the value of the declaration on its own. One review produced the
+[one further correct label](../evaluation/reports/ocelot_native_20261229/methods-auto-grade.json).
+In the other file, a control, it asked no question. The remaining
+77 files had no matching unit under these constraints. Choosing
+the unit automatically saved one piece of instruction on a known
+case. It did not solve any new method examples.
+
+## Separate comparison on first edits
+
+For the next comparison use [the first Git hunk](../evaluation/repository_coding/first_hunk.py),
+without selecting for any syntax unit. Start from the same five
+tips and the [method inventory](ocelot-learning-in-place.md#first-comparison-on-different-revisions),
+excluding revision IDs already referenced at `83ece218`.
+Use zero context and the Myers diff without indent adjustment.
+Keep files with one to 64 replacement hunks, all with both removed
+and added lines. Require the parent, working copy and final file
+to parse. Verify the changes reconstruct the final source. Give
+Ocelot only the parent, a working copy containing the first hunk
+and the path. Use a fresh world per file.
+
+Freeze the selection before generating any outputs. Require the
+same response when the selected unit is later supplied explicitly.
+Save every alternative independently, including refusal, before
+grading. Score whole-file agreement. Where the chosen unit still
+accounts for every held edit, also count approvals, subsequent
+predictions and wrong predictions separately. A control has no
+remaining edit. Even an unanswered question on one represents
+work for the developer.
