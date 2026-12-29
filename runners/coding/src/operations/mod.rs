@@ -33,6 +33,7 @@ pub(crate) use location::{declares, Catalog, Extracted};
 mod methods;
 mod optional;
 mod parameters;
+mod projection;
 mod python;
 mod refactor;
 mod regions;

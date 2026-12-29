@@ -17,6 +17,7 @@ mod exports;
 mod goals;
 mod history;
 mod limits;
+mod projection;
 mod repair;
 mod routes;
 mod schedule;
@@ -499,6 +500,7 @@ impl Evidence {
         self.check_file_limits()?;
         self.check_option_routes()?;
         self.check_histories()?;
+        self.check_projections()?;
         let patch_hash = crate::sha(patch);
         let mut attrs = vec![
             ("patch_sha256", patch_hash.as_str()),

@@ -1,6 +1,6 @@
 //! Whole requests that bind a set of files before any edit can run.
 //! Discovery and exact-snapshot replay use the same parser and binder.
-use super::{file_limit, history, route};
+use super::{file_limit, history, projection, route};
 use crate::{evidence::Evidence, source::*, Contents, Request, Snapshot};
 pub(crate) use route::{infer_route, Diagnosis};
 
@@ -18,18 +18,23 @@ pub(crate) fn might_define(text: &str, keyword: &str, name: &str) -> bool {
 }
 
 pub(crate) enum Goal {
+    Projection(Box<projection::Goal>),
     History(history::Goal),
     Limit(file_limit::Limit),
     Route(route::Goal),
 }
 
 pub(crate) enum Plan {
+    Projection(Box<projection::Plan>),
     History(Box<history::Plan>),
     Limit(file_limit::Plan),
     Route(route::Plan),
 }
 
 pub(crate) fn parse(input: &str) -> Result<Option<Goal>> {
+    if let Some(rule) = projection::parse(input)? {
+        return Ok(Some(Goal::Projection(Box::new(rule))));
+    }
     if let Some(history) = history::parse(input)? {
         return Ok(Some(Goal::History(history)));
     }
@@ -50,6 +55,7 @@ impl Goal {
     pub(crate) fn request(&self, input: &str, sources: &[Snapshot]) -> Result<Request> {
         match self {
             Self::History(goal) => goal.request(input, sources),
+            Self::Projection(goal) => goal.request(input, sources),
             Self::Limit(goal) => goal.request(input, sources),
             Self::Route(goal) => goal.request(input, sources),
         }
@@ -62,6 +68,10 @@ impl Goal {
         instruction: &str,
     ) -> Result<Plan> {
         match self {
+            Self::Projection(goal) => goal
+                .bind(graph, files, instruction)
+                .map(Box::new)
+                .map(Plan::Projection),
             Self::History(goal) => goal
                 .bind(graph, files, instruction)
                 .map(Box::new)
@@ -81,6 +91,7 @@ impl Plan {
     ) -> Result<Vec<Edit>> {
         match self {
             Self::History(plan) => plan.edits(src, path, graph),
+            Self::Projection(plan) => plan.edits(src, path, graph),
             Self::Limit(plan) => plan.edits(src, path, graph),
             Self::Route(plan) => plan.edits(src, path, graph),
         }

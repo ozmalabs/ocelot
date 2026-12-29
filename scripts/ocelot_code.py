@@ -569,6 +569,12 @@ def explain(graph):
         facts = nodes[policy]["attrs"]
         print(f"  Forward {facts['option']} on {facts['acquire']} and clear it on {facts['release']}.",
               file=sys.stderr)
+    for policy in edges[current, "offers_rows"]:
+        facts = nodes[policy]["attrs"]
+        print(f"  Offer up to {facts['count']} {facts['option']} from {facts['producer']} through "
+              f"{facts['caller']} to {facts['output']} for {facts['audience']} views.", file=sys.stderr)
+        print(f"    Check {facts['owner']}.{facts['current']} before and after reading. "
+              f"Match {facts['term']} and {facts['actor']}.{facts['endpoint']}.", file=sys.stderr)
     for policy in edges[current, "tracks_changes"]:
         facts = nodes[policy]["attrs"]
         print(f"  Keep the last {facts['limit']} completed changes to {facts['class']}.{facts['field']}. "
