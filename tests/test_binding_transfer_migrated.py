@@ -1293,3 +1293,95 @@ def test_context_question_prefers_coverage_then_presentation_order(world, roles,
     assert not result["predictions"]
     prompt = result["question"]
     assert prompt["index"] == index and prompt["covers"] == covers
+
+
+def one_dispatch(world, before=("from", "a", "b"), after=("to", "b", "a"), site="one"):
+    lesson = learn.practice(world, unit="dispatch")
+    example = learn.observe(world, lesson, row(*before), row(*after), site=site)
+    return lesson, example
+
+
+def test_one_example_can_teach_a_second_but_cannot_release_a_prediction(world, tmp_path):
+    lesson, first = one_dispatch(world)
+    cases = [row("from", "a", "d"), row("from", "c", "d"), row("from", "e", "f")]
+    doc = {"sites": ["two", "three", "four"]}
+    request = learn.request(world, lesson, cases, document=doc)
+    initial = world.s.node(request)["attrs"]
+    assert initial["status"] == "need_distinct_examples" and not initial["predictions"]
+    prompt = initial["question"]
+    assert prompt["trial"] and prompt["index"] == 1 and prompt["covers"] == [0, 1, 2]
+    assert prompt["use"] == row("to", "d", "c")
+    world.save(tmp_path / "checkpoint")
+    with closing(WorldAdapter.load(tmp_path / "checkpoint")) as agent:
+        def submit(value):
+            reply = learn.request(agent, lesson, cases, document=doc, answer_to=request, choice=value)
+            return agent.s.node(reply)["attrs"]
+
+        for invalid in ("carry", "fixed"):
+            assert submit(invalid)["status"] == "stale_question"
+        assert agent.s.neighbours(lesson, "binding_example") == [first]
+        answer = submit("use")
+        assert answer["answered_index"] == 1 and answer["status"] == "supported"
+        assert answer["predictions"] == [dict(index=i, output=row("to", y, x))
+                                         for i, (x, y) in enumerate([("a", "d"), ("c", "d"), ("e", "f")])]
+        assert submit("use")["status"] == "stale_question"
+        assert ask(agent, lesson, row("from", "p", "q"))["answers"] == [prediction("to", "q", "p")]
+        assert learn.withdraw(agent, lesson, first)
+        assert not ask(agent, lesson, row("from", "p", "q"))["predictions"]
+
+
+@pytest.mark.parametrize(("before", "after", "case"), [
+    (("from", 1, 1), ("to", 1), row("from", 2, 3)),
+    (("from", 1), ("to", 1, 1), row("from", 2)),
+    (("from", 1), ("to", 1), row("other", 2)),
+    (("from", 1), ("to", 1), [("value", "from"), ("kind", 2)]),
+    ((1, 2), (2, 1), row(3, 4)),
+    ((1, 2), (1, 2), row(1, 2)),
+])
+def test_no_question_about_ambiguous_sources_missing_cues_or_unrelated_shapes(world, before, after, case):
+    lesson, _ = one_dispatch(world, before, after)
+    request = learn.request(world, lesson, [case], document={"sites": ["two"]})
+    result = world.s.node(request)["attrs"]
+    assert not result["predictions"] and not result["question"]
+
+
+@pytest.mark.parametrize(("site", "other"), [("", "two"), ("one", ""), ("one", "one")])
+def test_a_second_example_needs_a_distinct_address(world, site, other):
+    lesson, _ = one_dispatch(world, site=site)
+    query = learn.request(world, lesson, [row("from", "c", "d")], document={"sites": [other]})
+    assert not world.s.node(query)["attrs"]["question"]
+
+
+@pytest.mark.parametrize("damage", ["signature", "withdraw", "rule", "offer", "keep"])
+def test_trial_respects_evidence_withdrawal_and_a_negative_example(world, damage):
+    lesson, example = one_dispatch(world)
+    cases = [row("from", "c", "d"), row("from", "c", "e"), row("from", "f", "g")]
+    doc = {"sites": ["two", "three", "four"], "targets": [1, 2]}
+    first = learn.request(world, lesson, cases, document=doc)
+    prompt = world.s.node(first)["attrs"]["question"]
+    assert prompt["index"] == 1 and prompt["covers"] == [1, 2]
+    if damage == "withdraw":
+        learn.withdraw(world, lesson, example)
+    elif damage == "signature":
+        pattern, = world.s.neighbours(first, "used_binding_pattern")
+        world.s.set_attr(pattern, "signature", None)
+        query = learn.request(world, lesson, cases, document=doc)
+        assert not world.s.node(query)["attrs"]["question"]
+    elif damage == "offer":
+        world.s.set_attr(first, "question", {**prompt, "use": row("to", "c", "e")})
+    elif damage == "rule":
+        assert world.inner.remove_rule(world.inner.rule_names().index("binding_teach_answer"))
+    submitted = learn.request(world, lesson, cases, document=doc, answer_to=first,
+                              choice="keep" if damage == "keep" else "use")
+    attrs = world.s.node(submitted)["attrs"]
+    if damage == "keep":
+        assert len(world.s.neighbours(lesson, "binding_keep")) == 1
+        assert not attrs["predictions"]
+        assert ask(world, lesson, cases[1])["answers"][0]["status"] == "preserved"
+        again = learn.request(world, lesson, cases, document={"sites": doc["sites"]})
+        new = world.s.node(again)["attrs"]
+        assert new["question"]["covers"] == [2]
+        assert [item["index"] for item in new["exceptions"]] == [0]
+    else:
+        assert attrs["status"] == ("answering" if damage == "rule" else "stale_question")
+    assert len(world.s.neighbours(lesson, "binding_example")) == int(damage != "withdraw")

@@ -418,12 +418,16 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if locations := reply.get("locations"):
         questions.append({"candidates": [position(inputs[m["index"]]) for m in locations]})
     question = reply.get("question")
-    if question and "use" not in question:
+    if question and (question.get("trial") or "use" not in question):
         i = inputs[question["index"]]
-        options = {key: current[i].body(question[key]) for key in ("carry", "fixed")}
+        labels = ("use",) if question.get("trial") else ("carry", "fixed")
+        options = {key: current[i].body(question[key]) for key in labels}
         options["keep"] = current[i].body(current[i].fields)
-        questions.append({**position(i), "options": options,
-                          "covers": [position(inputs[j]) for j in question["covers"]]})
+        prompt = {**position(i), "options": options,
+                  "covers": [position(inputs[j]) for j in question["covers"]]}
+        if question.get("trial"):
+            prompt["trial"] = True
+        questions.append(prompt)
     if hint := reply.get("demonstration"):
         questions.append({**position(inputs[hint["index"]]), "like": position(examples[hint["example"]]),
                           "similar": hint["count"]})

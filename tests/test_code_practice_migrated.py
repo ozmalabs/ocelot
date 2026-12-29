@@ -1018,3 +1018,38 @@ def test_protected_working_line_and_disagreement_across_two_files(world):
     safe = world.preview_working_files(sources, lesson_id=lessons[0], keep_lines=["b.py:1"])
     assert safe["changed"] == ["a.py:1"] and "b.py" not in safe["patch"]
     assert safe["kept"] == ["b.py:1"]
+
+
+@pytest.mark.parametrize("unit", [None, "call/argument_list"])
+def test_one_working_change_and_one_choice_can_teach_across_two_restarts(tmp_path, unit):
+    root = tmp_path / "repo"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    originals = {"old.py": "f(1, 2)\n", "next.py": "f(3, 4)\nf(5, 6)\nf(7, 8)\n"}
+    for path, data in originals.items():
+        (root / path).write_text(data)
+    subprocess.run(["git", "add", "."], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=Teacher", "-c", "user.email=test@example.org",
+                    "-c", "commit.gpgSign=false", "commit", "-qm", "before"], cwd=root, check=True)
+    current = {**originals, "old.py": "g(2, 1)\n"}
+    (root / "old.py").write_text(current["old.py"])
+    first, second = tmp_path / "one", tmp_path / "two"
+    files = ["--file", "old.py", "--file", "next.py"]
+    extra = ["--unit", unit] if unit else []
+    initial = cli(root, *files, "--learn-edits", *extra, "--target-site", "next.py:2",
+                  "--target-site", "next.py:3", "--save-session", first, code=2)
+    assert initial["given"] == ["old.py:1"] and not initial["patch"]
+    question, = initial["questions"]
+    assert question["trial"] and question["path"] == "next.py" and question["line"] == 2
+    assert question["options"] == {"use": "g(6, 5)", "keep": "f(5, 6)"}
+    assert question["covers"] == initial["target_sites"]
+    approved = cli(root, *files, "--load-session", first, "--answer-edit", str(initial["request_id"]),
+                   "use", "--save-session", second)
+    assert approved["answered_site"] == approved["changed_sites"][0]
+    assert approved["changed"] == ["next.py:2", "next.py:3"]
+    (root / "later.py").write_text("f(9, 10)\n")
+    preview = cli(root, "--file", "later.py", "--load-session", second, "--recall-edits",
+                  str(initial["lesson_ids"][0]))
+    assert "+g(10, 9)" in preview["patch"]
+    assert (root / "later.py").read_text() == "f(9, 10)\n"
+    assert apply_files(root, approved, current) == {**current, "next.py": "f(3, 4)\ng(6, 5)\ng(8, 7)\n"}

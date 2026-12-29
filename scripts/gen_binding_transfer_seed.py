@@ -1147,7 +1147,38 @@ def recognized(fields):
     return IfThenElse(Eq(A("pattern", "signature"), signature(learned("before"))), decoded, L(False))
 
 
-def uncertain_constant():
+def request_path(index):
+    doc = A("request", "document")
+    file = at(get(doc, "sources"), index)
+    return IfThenElse(Eq(get(doc, "files"), L(None)), get(doc, "path"),
+                      get(at(get(doc, "files"), file), "path"))
+
+
+def request_site(index):
+    doc = A("request", "document")
+    sites = get(doc, "sites")
+    line = at(get(doc, "lines"), index)
+    path = request_path(index)
+    return choose((Not(Eq(sites, L(None))), at(sites, index)),
+                  (And(Not(Eq(path, L(None))), Not(Eq(line, L(None)))),
+                   StringConcat(path, L(":"), ToJsonString(line))),
+                  default=L(""))
+
+
+def single_example():
+    # One addressed observation permits asking about another location.
+    # It still cannot support a prediction.
+    return And(Eq(A("pattern", "method"), L("recall")),
+               Eq(A("pattern", "status"), L("need_distinct_examples")),
+               Eq(learned("locations"), L(1)), Eq(Count(OBSERVED), L(1)),
+               recognized(learned("before")),
+               Not(Eq(learned("before"), learned("after"))),
+               Lte(Count(learned("before")), L(128)), Lte(Count(learned("after")), L(128)),
+               Lte(Count(A("request", "cases")), L(8192)),
+               Eq(Count(InN("request", "considers_binding")), L(0)))
+
+
+def uncertain_constant(*, single=False):
     # A fixed value may be an argument that has never varied. Only
     # ask if there is exactly one source and one destination for it.
     fields, template = V("case"), learned("before")
@@ -1165,6 +1196,15 @@ def uncertain_constant():
     enabled = And(Not(Eq(A("pattern", "unit"), L(None))),
                   Eq(A("pattern", "method"), L("record")), Lte(Count(template), L(128)),
                   Eq(Count(learned("structure")), L(0)), Eq(Count(disagreements(fields)), L(0)))
+    if single:
+        # Distinct uses must retain the cue that disappeared in the
+        # example. Only uniquely traceable fields may vary. A repeated
+        # input could refer to either of two different new values.
+        cue = Exists(template, "f", Not(In(V("f"), learned("after"))))
+        usable = Or(Eq(fields, template), And(cue, usable))
+        site = request_site(V("case_index"))
+        enabled = And(Eq(Count(fields), Count(template)), Eq(layout(fields), layout(template)),
+                      Gt(Count(site), L(0)), Not(Exists(OBSERVED, "prior", Eq(A("prior", "site"), site))))
     outside = record(status=L("outside_pattern"))
     ask = record(status=L("uncertain_constant"), positions=MapSet(V("lost"), "pos", V("pos")))
     return IfThenElse(enabled, Let("lost", positions, IfThenElse(usable, ask, outside)), outside)
@@ -1185,13 +1225,16 @@ def constant_question():
     copied = IndexedMap(learned("after"), "field", "i", Let("src", source,
                          IfThenElse(Eq(Count(V("src")), L(1)), at(V("row"), at(V("src"), 0)),
                                     at(V("fixed"), V("i")))))
+    common = dict(index=V("index"), covers=covers, before=V("row"),
+                  context=at(A("request", "contexts"), V("index")),
+                  groups=at(A("request", "groups"), V("index")))
     result = bind(
         ("best", ranked), ("index", position), ("row", at(A("request", "cases"), V("index"))),
         ("fixed", render(V("row"))), ("carry", copied),
-        record(index=V("index"), positions=Sort(MapList(V("best"), "j", V("j"))), covers=covers,
-               before=V("row"), fixed=V("fixed"), carry=V("carry"),
-               context=at(A("request", "contexts"), V("index")),
-               groups=at(A("request", "groups"), V("index"))))
+        IfThenElse(Eq(A("request", "status"), L("need_distinct_examples")),
+                   record(**common, trial=L(True), use=V("carry")),
+                   record(**common, positions=Sort(MapList(V("best"), "j", V("j"))),
+                          fixed=V("fixed"), carry=V("carry"))))
     return bind(
         ("items", messages("uncertain_constant", "positions")), ("options", votes),
         IfThenElse(And(Gt(Count(V("options")), L(0)), Lte(Count(V("options")), L(128)),
@@ -1426,12 +1469,16 @@ def accepts_answer():
     recall_choice = And(Eq(get(q, "use"), learned("after")), Eq(get(q, "before"), learned("before")),
                         In(choice, SetT(L("use"), L("keep"))))
     binding_choice = And(Eq(get(q, "use"), L(None)), In(choice, SetT(L("carry"), L("fixed"), L("keep"))))
+    trial = And(single_example(), Eq(A("previous", "status"), L("need_distinct_examples")),
+                In(choice, SetT(L("use"), L("keep"))), Not(Eq(get(q, "use"), L(None))))
+    supported = And(Eq(A("pattern", "status"), L("supported")),
+                    IfThenElse(Eq(A("pattern", "method"), L("recall")), recall_choice, binding_choice))
     checked = And(
         OWNER, CURRENT, VERIFIED, Eq(A("request", "owner"), V("agent")),
         Eq(A("request", "lesson"), V("practice")), Eq(Count(prior), L(1)), Eq(Count(used), L(1)),
         In(V("previous"), N("practice", "binding_request")),
         In(V("pattern"), N("practice", "has_binding_pattern")),
-        Eq(A("pattern", "status"), L("supported")), Eq(A("previous", "lesson"), V("practice")),
+        Eq(A("previous", "lesson"), V("practice")),
         Eq(A("previous", "owner"), V("agent")), Not(Eq(q, L(None))),
         Eq(question_identity("previous"), A("previous", "question_proof")),
         Eq(A("previous", "document"), A("request", "document")),
@@ -1439,7 +1486,7 @@ def accepts_answer():
         Eq(at(A("request", "contexts"), i), get(q, "context")),
         Eq(at(A("request", "groups"), i), get(q, "groups")),
         recognized(get(q, "before")),
-        IfThenElse(Eq(A("pattern", "method"), L("recall")), recall_choice, binding_choice),
+        IfThenElse(Eq(get(q, "trial"), L(True)), trial, supported),
         Not(Exists(InN("previous", "answers_binding"), "reply", Eq(A("reply", "answered"), L(True)))))
     return bind(("previous", Pick(prior)), ("pattern", Pick(used)), checked)
 
@@ -1466,17 +1513,10 @@ def answer_rules():
                        get(A("previous", "question"), field))
 
         doc = A("request", "document")
-        sites = get(doc, "sites")
-        line = at(get(doc, "lines"), item("index"))
         # The address belongs to the selected observation. A set of
         # working files still presents only one choice to the teacher.
-        file = at(get(doc, "sources"), item("index"))
-        path = IfThenElse(Eq(get(doc, "files"), L(None)), get(doc, "path"),
-                          get(at(get(doc, "files"), file), "path"))
-        site = choose((Not(Eq(sites, L(None))), at(sites, item("index"))),
-                      (And(Not(Eq(path, L(None))), Not(Eq(line, L(None)))),
-                       StringConcat(path, L(":"), ToJsonString(line))),
-                      default=L(""))
+        path = request_path(item("index"))
+        site = request_site(item("index"))
         observation = dict(
             owner=T(V("agent")), before=T(item("before")), context=T(item("context")),
             site=T(site))
@@ -1548,9 +1588,12 @@ def rules():
         "effects": [
             ["set_attr", "request", "status", T(IfThenElse(VERIFIED, A("pattern", "status"), L("stale_pattern")))],
             ["set_attr", "request", "answers",
-             T(IfThenElse(Eq(A("request", "status"), L("supported")),
+             T(IfThenElse(Or(Eq(A("request", "status"), L("supported")),
+                             And(Eq(A("request", "status"), L("need_distinct_examples")), single_example())),
                           IndexedMap(A("request", "cases"), "case", "case_index",
-                                     IfThenElse(addressed(V("case_index")), respect_exclusions(focused(prediction)),
+                                     IfThenElse(addressed(V("case_index")), respect_exclusions(
+                                         IfThenElse(Eq(A("request", "status"), L("supported")),
+                                                    focused(prediction), uncertain_constant(single=True))),
                                                 record(status=L("outside_pattern")))), Vec()))],
             ["set_attr", "request", "grouping", T(group_report())],
             ["set_attr", "request", "method", T(A("pattern", "method"))],
@@ -1570,7 +1613,8 @@ def rules():
             ["set_attr", "request", "question", T(edit_question())],
             ["set_attr", "request", "question_proof",
              T(IfThenElse(Eq(A("request", "question"), L(None)), L(None), question_identity("request")))],
-            ["set_attr", "request", "demonstration", T(demonstration_question())],
+            ["set_attr", "request", "demonstration",
+             T(IfThenElse(Eq(A("request", "question"), L(None)), demonstration_question(), L(None)))],
             ["set_attr", "request", "outcome", T(choose(
                 (Gt(Count(A("request", "predictions")), L(0)), L("preview")),
                 (Gt(Count(A("request", "contrasts")), L(0)), L("needs_clarification")),
@@ -1616,7 +1660,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.24.0", "depends_on": [],
+        "id": SEED, "version": "1.25.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

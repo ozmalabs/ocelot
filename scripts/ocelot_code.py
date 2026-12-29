@@ -850,7 +850,9 @@ def main(argv=None):
                     continue
                 point = _edit_site(question)
                 if "options" in question:
-                    if "use" in question["options"]:
+                    if question.get("trial"):
+                        print("One example so far. Choosing use teaches a second example.", file=sys.stderr)
+                    elif "use" in question["options"]:
                         roles = question.get("new_roles") or question["missing_roles"]
                         print(f"The context differs at {roles}.", file=sys.stderr)
                     print(f"Which result at {point}? This could resolve {len(question['covers'])} sites.",
