@@ -348,6 +348,12 @@ def _explain_repair(nodes, edges, goal):
             print(f"    Diagnostic only. Always {direction} the branch in {facts['path']}:{facts['line']}. "
                   f"Fixed {facts['fixed']}, lost {facts['regressed']}, result {facts['status']}.", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "derives_schedule"]:
+            facts = nodes[proof]["attrs"]
+            for site in edges[proof, "imports_at"]:
+                location = nodes[site]["attrs"]
+                print(f"    {location['failing_checks']} failed imports identify {facts['ready']} and "
+                      f"{facts['rank']}. Insert before {location['before']} in {location['path']}.", file=sys.stderr)
         for proof in edges[owner, "derives_preparation"]:
             facts = nodes[proof]["attrs"]
             print(f"    {facts['example']} line {facts['line']} calls {facts['owner']}.{facts['method']}. "
@@ -533,6 +539,11 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     {rule['method']} line {rule['line']}  {rule['effect']}  {rule['bound']}",
                           file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeSchedulingPolicy":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Validate {rule['width']}-digit revisions and the full dependency graph. "
+                          f"Rank by {rule['ordering']} before limiting to {rule['capacity']}.", file=sys.stderr)
+                    print(f"     Eligible rows require {rule['eligibility']}.", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeReviewedSelection":
                     rule = nodes[observation]["attrs"]
                     print(f"     Require {rule['gate']}.{rule['field']} = {rule['state']}. "

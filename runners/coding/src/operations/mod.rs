@@ -40,6 +40,7 @@ pub(crate) use regression::supporting_api;
 mod report;
 mod requirements;
 mod rust;
+pub(crate) mod schedule;
 mod summary;
 pub(crate) use summary::infer as infer_summary;
 mod tail;
@@ -74,7 +75,7 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
         _ => {}
     }
     Some(match args.first().copied() {
-        Some("prepare") => Language::Python,
+        Some("prepare" | "schedule") => Language::Python,
         Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
         Some(
             "defer" | "expand" | "fit" | "expose" | "require" | "let" | "extend" | "share" | "show"
@@ -123,6 +124,7 @@ pub(crate) fn resolve(
             regions::add(src, graph, owner, name, limit)
         }
         ["prepare", ..] => batch::add(src, graph, args),
+        ["schedule", ..] => schedule::add(src, graph, args),
         ["track", "first" | "last", "maximum" | "minimum", ..] => extreme::add(src, graph, args),
         ["decide", name, "in", class, "from", reader, "using", policy] => {
             decision::add(src, graph, class, name, reader, policy)

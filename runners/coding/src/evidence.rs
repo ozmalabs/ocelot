@@ -18,6 +18,7 @@ mod goals;
 mod limits;
 mod repair;
 mod routes;
+mod schedule;
 
 #[derive(Clone)]
 pub(crate) struct Evidence {

@@ -12,6 +12,9 @@ pub(super) use extreme::diagnose as extreme;
 pub(crate) use extreme::Extremum;
 mod linked;
 mod pair;
+mod schedule;
+pub(super) use schedule::diagnose as schedule;
+pub(crate) use schedule::Schedule;
 mod structured;
 pub(super) mod summary;
 

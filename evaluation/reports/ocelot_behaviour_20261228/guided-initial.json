@@ -1,0 +1,86 @@
+{
+  "scheduler": {
+    "after": {
+      "passed": 65,
+      "sha256": "a318dd40fd730439e6d2baf65980870cca9d618cb6722a9e3ccb6ccbe840c4e1",
+      "total": 65
+    },
+    "before": {
+      "passed": 41,
+      "sha256": "f0801cf5797a38196983c1723417bdfcb9ccf5270a32ae7ab3d0020282726442",
+      "total": 65
+    },
+    "detail": "Rank by priority urgent high normal low default normal then project_id work_id intent_id for kind task state queued when dependencies_ready unless blocked",
+    "detail_bytes": 154,
+    "engine_sha256": "457689ecedc598575fc949b8e9ab04de7737701b2fbb913c62baf96aad4e9509",
+    "extra": {
+      "passed": 14,
+      "sha256": "8a72cc479749c4cb24b1e3c62b279d025943da39e28e63dc11e5b9d11f915145",
+      "total": 14
+    },
+    "extra_sha256": "9bc2b1201065eccd3974275ee83fccb39901464b2fed22599883714841e6cf93",
+    "id": "b05aea0b6a85400ff82058cecf01533f294f9d7a",
+    "instruction": "Schedule ready_pack_projects and plan_project_wave before ProjectRunner on heads dependencies verified slots rows using `Rank by priority urgent high normal low default normal then project_id work_id intent_id for kind task state queued when dependencies_ready unless blocked`",
+    "parent": "8947400bbab864d2093c8860a2a92645d8262083",
+    "patch_sha256": "1e7ca3519de45cc467b1fa251a86f79a5757d45550d3efd28574ccc4d7523357",
+    "updated_sha256": "41b77383941cba01560bc2c91336fec7ba07119968b4ef957299f9dc9943d8d5"
+  },
+  "schema": "ocelot.behaviour.guided_first.v1",
+  "tiles": {
+    "candidate_checks": 11,
+    "controls": {
+      "early_overflow": {
+        "extra_failures": 1,
+        "published_failures": 0,
+        "withheld_on_replay": true
+      },
+      "every_update_is_full": {
+        "extra_failures": 3,
+        "published_failures": 0,
+        "withheld_on_replay": true
+      },
+      "no_fallback": {
+        "extra_failures": 1,
+        "published_failures": 1,
+        "withheld_on_replay": true
+      },
+      "no_reset": {
+        "extra_failures": 3,
+        "published_failures": 2,
+        "withheld_on_replay": true
+      },
+      "omit_last_run": {
+        "extra_failures": 2,
+        "published_failures": 1,
+        "withheld_on_replay": true
+      },
+      "skip_seed": {
+        "extra_failures": 1,
+        "published_failures": 1,
+        "withheld_on_replay": true
+      },
+      "skip_vertical_merge": {
+        "extra_failures": 1,
+        "published_failures": 0,
+        "withheld_on_replay": true
+      }
+    },
+    "extra_sha256": "5dd8b35b17ab5f5da14c2673ab7f9f4873690ed02515ce2387c51f54e4821be6",
+    "id": "72851ff0beda7fd6bc20ecc1022adbd3aa0658f9",
+    "parent": "50f348a26ae605ca162b1dbe0598ed3c05ae80b9",
+    "parent_checks": 10,
+    "parent_with_new_api": {
+      "errors": [
+        "E0425",
+        "E0599",
+        "E0599",
+        "E0599",
+        "E0599",
+        "E0599"
+      ]
+    },
+    "patch_sha256": "f6e8fd394fbe68f020b548308a7ea6479c8b3dd0ceed355483128d6254bd8df5",
+    "updated_sha256": "2136d1034adb6d2ee56627bab612fd6fee71e4ca85cee326d07caaa901a1973a",
+    "with_extra": 15
+  }
+}

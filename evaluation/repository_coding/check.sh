@@ -86,6 +86,7 @@ suite=(
     tests/test_repository_extremum.py
     tests/test_repository_decision.py
     tests/test_repository_batch.py
+    tests/test_repository_schedule.py
     tests/test_repository_rollback.py
     tests/test_ozagia_adapter_migrated.py
     tests/test_ir_edit_migrated.py

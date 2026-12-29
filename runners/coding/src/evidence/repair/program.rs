@@ -1,16 +1,9 @@
 //! Bridge measured repairs and reconstructed structural programs.
 use super::*;
-use crate::repair::{Batch, Decision, Extremum};
+use crate::repair::{Batch, Decision, Extremum, Schedule};
 
 impl Evidence {
-    fn measured_site(
-        &mut self,
-        goal: NodeID,
-        parent: &Reading,
-        path: &str,
-        line: usize,
-        returned: Option<usize>,
-    ) -> Result<NodeID> {
+    fn program_baseline(&mut self, goal: NodeID, parent: &Reading) -> Result<NodeID> {
         let [baseline] = self.related(goal, "measured_by")[..] else {
             return Err("missing observation of the program".into());
         };
@@ -21,6 +14,18 @@ impl Evidence {
         {
             return Err("invalid baseline for an inferred program".into());
         }
+        Ok(baseline)
+    }
+
+    fn measured_site(
+        &mut self,
+        goal: NodeID,
+        parent: &Reading,
+        path: &str,
+        line: usize,
+        returned: Option<usize>,
+    ) -> Result<NodeID> {
+        let baseline = self.program_baseline(goal, parent)?;
         let mut passed = 0;
         let mut failed = 0;
         let mut frames = 0;
@@ -52,6 +57,101 @@ impl Evidence {
         );
         self.link(baseline, "reaches", site)?;
         Ok(site)
+    }
+
+    /// A rejected import provides evidence of a missing public name.
+    /// The proposed insertion point is a structural anchor. No statement
+    /// coverage or stack frame at that location is claimed.
+    pub(crate) fn schedule_candidate(
+        &mut self,
+        goal: NodeID,
+        parent: &Reading,
+        p: &Schedule,
+    ) -> Result<()> {
+        let baseline = self.program_baseline(goal, parent)?;
+        let mut observed = BTreeMap::new();
+        for check in self.related(baseline, "reproduces") {
+            observed.insert(self.repair_attr(check, "name")?.to_owned(), check);
+        }
+        let position = p.rules.position.to_string();
+        let site = self.node(
+            "CodeMissingImportSite",
+            &[
+                ("path", &p.path),
+                ("line", &position),
+                ("before", &p.inputs.owner),
+                ("failing_checks", &parent.failed.len().to_string()),
+                ("passing_checks", "0"),
+                ("failure_frames", "0"),
+            ],
+        );
+        self.link(baseline, "missing_imports", site)?;
+        for proof in &p.imports {
+            let item = self.node(
+                "CodeSelectorImport",
+                &[
+                    ("example", &proof.example),
+                    ("line", &proof.line.to_string()),
+                    ("name", &proof.name),
+                    ("call", &proof.call.to_string()),
+                ],
+            );
+            self.link(site, "imported_in", item)?;
+            for name in &proof.checks {
+                let check = observed
+                    .remove(name)
+                    .ok_or("missing or duplicate observed import failure")?;
+                self.link(item, "reported_by", check)?;
+            }
+        }
+        if !observed.is_empty() {
+            return Err("missing scheduling evidence for one or more failures".into());
+        }
+        let contract = self.node(
+            if p.request.is_some() {
+                "CodeSchedulingExample"
+            } else {
+                "CodeSchedulingQuestion"
+            },
+            &[
+                ("owner", &p.inputs.owner),
+                ("ready", &p.inputs.ready),
+                ("rank", &p.inputs.rank),
+                ("inputs", &p.inputs.inputs()),
+                ("fields", &p.fields.join(" ")),
+                ("capacity", &p.rules.capacity.to_string()),
+                ("width", &p.rules.width.to_string()),
+                (
+                    "ordering",
+                    &p.policy.as_ref().map(|x| x.order()).unwrap_or_default(),
+                ),
+                (
+                    "eligibility",
+                    &p.policy
+                        .as_ref()
+                        .map(|x| x.eligibility())
+                        .unwrap_or_default(),
+                ),
+            ],
+        );
+        self.link(contract, "imports_at", site)?;
+        let Some(request) = p.request.as_ref() else {
+            return self.link(self.request, "asks_scheduling_rule", contract);
+        };
+        let candidate = self.node(
+            "CodeRepairCandidate",
+            &[
+                ("index", "0"),
+                ("priority", "1"),
+                ("operation", "schedule_rows"),
+                ("path", &p.path),
+                ("line", &position),
+                ("replacement", &request.instructions),
+            ],
+        );
+        self.link(goal, "considers", candidate)?;
+        self.link(candidate, "at_site", site)?;
+        self.link(candidate, "derives_schedule", contract)
     }
 
     pub(crate) fn batch_candidate(
@@ -206,14 +306,29 @@ impl Evidence {
             self.related(chosen, "reports_extremum").as_slice(),
             self.related(chosen, "derives_decision").as_slice(),
             self.related(chosen, "derives_preparation").as_slice(),
+            self.related(chosen, "derives_schedule").as_slice(),
         ) {
-            ([e], [], []) => (
+            ([e], [], [], []) => (
                 *e,
                 "observed",
                 &["record", "factory", "measure", "seed", "value", "position"],
             ),
-            ([], [d], []) => (*d, "decides_by", &["reader", "field"]),
-            ([], [], [b]) => (
+            ([], [d], [], []) => (*d, "decides_by", &["reader", "field"]),
+            ([], [], [], [s]) => (
+                *s,
+                "orders_selection",
+                &[
+                    "owner",
+                    "ready",
+                    "rank",
+                    "inputs",
+                    "capacity",
+                    "width",
+                    "ordering",
+                    "eligibility",
+                ],
+            ),
+            ([], [], [b], []) => (
                 *b,
                 "assembles",
                 &[

@@ -152,6 +152,7 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
     let mut found = None;
     let required = anchor(args);
     let class = match args {
+        ["schedule", _, "and", _, "before", owner, ..] => Some(*owner),
         ["prepare", _, "in", name, "from", _, "through", _, ..]
         | ["decide", _, "in", name, "from", _, "using", _] => Some(*name),
         ["add", "regression" | "transition", _, "in", name, "using", _]

@@ -47,9 +47,33 @@ impl Evidence {
         );
         self.link(self.step, "observed", source)?;
         self.link(self.step, "assembles", source)?;
+        self.ordered_steps(
+            source,
+            "CodePreparationStep",
+            stages,
+            &[
+                ("select", "scope"),
+                ("scope", "plan"),
+                ("plan", "agree"),
+                ("preview", "agree"),
+                ("agree", "recheck"),
+                ("recheck", "return"),
+            ],
+        )
+    }
+
+    /// Use the graph order both when proposing and checking a program.
+    /// A missing obligation, ambiguous next step or cycle blocks release.
+    pub(super) fn ordered_steps(
+        &mut self,
+        source: NodeID,
+        kind: &str,
+        stages: Vec<Stage<'_>>,
+        required: &[(&str, &str)],
+    ) -> Result<Vec<String>> {
         let mut all = BTreeMap::new();
         for Stage(name, _, text) in &stages {
-            let stage = self.node("CodePreparationStep", &[("name", name), ("source", text)]);
+            let stage = self.node(kind, &[("name", name), ("source", text)]);
             self.link(source, "includes_step", stage)?;
             if all.insert(*name, stage).is_some() {
                 return Err("duplicate preparation step".into());
@@ -87,14 +111,7 @@ impl Evidence {
             self.link(done.last().copied().unwrap_or(source), "next_step", step)?;
             done.push(step);
         }
-        for (earlier, later) in [
-            ("select", "scope"),
-            ("scope", "plan"),
-            ("plan", "agree"),
-            ("preview", "agree"),
-            ("agree", "recheck"),
-            ("recheck", "return"),
-        ] {
+        for &(earlier, later) in required {
             let at = |name: &str| {
                 all.get(name)
                     .and_then(|n| done.iter().position(|item| item == n))

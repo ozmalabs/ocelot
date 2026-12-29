@@ -41,7 +41,7 @@ use crate::{
 };
 pub(crate) use questions::PairSource;
 pub use questions::{Contract, Prediction, Question};
-pub(crate) use records::{Batch, Decision, Extremum};
+pub(crate) use records::{Batch, Decision, Extremum, Schedule};
 use serde::{Deserialize, Serialize};
 use similar::TextDiff;
 use std::collections::{BTreeMap, BTreeSet};
@@ -506,6 +506,16 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         }
         if self.ctx.records.is_some() {
             trace::validate(self.ctx, &parent)?;
+            if let Some(proof) = records::schedule(self.ctx, self.checks, &parent)? {
+                graph.schedule_candidate(goal, &parent, &proof)?;
+                let Some(request) = proof.request else {
+                    return Err(proof.question());
+                };
+                return self.run_program(graph, goal, &parent, request);
+            }
+            if ranking_answer(self.ctx.ticket) {
+                return Err("the ranking policy requires matching missing imports".into());
+            }
             if let Some(proof) = records::batch(self.ctx, self.checks, &parent)? {
                 graph.batch_candidate(goal, &parent, &proof)?;
                 let Some(request) = proof.request else {
@@ -770,7 +780,9 @@ where
     )?;
     let mut trials = 0;
     let mut question = None;
-    let result = if decision_answer(ticket) && ctx.records.is_none() {
+    let result = if ranking_answer(ticket) && ctx.records.is_none() {
+        Err("a ranking policy needs a trusted record suite with missing imports".into())
+    } else if decision_answer(ticket) && ctx.records.is_none() {
         Err("a decision policy needs a trusted record suite with a rejected method call".into())
     } else if let Some(checks) = &request.checks {
         let mut run = Experiment {
@@ -831,6 +843,13 @@ where
         public_checks,
         question,
     })
+}
+
+fn ranking_answer(ticket: &str) -> bool {
+    ticket
+        .lines()
+        .skip(1)
+        .any(|line| line.trim_start().starts_with("Rank by "))
 }
 
 fn decision_answer(ticket: &str) -> bool {
