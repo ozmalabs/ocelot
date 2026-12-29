@@ -4,7 +4,7 @@ use super::{
     contracts, release, suggestions, Action, Change, Context, Evidence, NodeID, Result, Revision,
 };
 use crate::source::{enclosing, identifier, Source};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 /// A named function at the start of a title can distinguish repeated
@@ -228,10 +228,87 @@ fn pairs(ticket: &str) -> Result<BTreeSet<Pair<'_>>> {
     Ok(found)
 }
 
+/// Squashed change descriptions often include a history of updates to
+/// separately supplied tests. Interpret a bare history entry only if the
+/// actual failing test exercised the unique corresponding module. Never
+/// grant permission to touch the tests or broaden the repair scope.
+pub(super) fn referenced_tests(
+    ctx: &Context<'_>,
+    reading: &super::Reading,
+    graph: &mut Evidence,
+) -> Result<BTreeMap<String, String>> {
+    let mut result = BTreeMap::new();
+    let mut lines = ctx.ticket.lines();
+    if !lines.next().is_some_and(|title| {
+        title
+            .trim_end()
+            .strip_suffix(')')
+            .and_then(|t| t.rsplit_once(" (#"))
+            .is_some_and(|(text, n)| {
+                !text.is_empty() && !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
+            })
+    }) {
+        return Ok(result);
+    }
+    for name in lines.filter_map(|s| s.trim().strip_prefix("* Update ")) {
+        let (folder, file) = name.rsplit_once('/').unwrap_or(("", name));
+        let Some(module) = file
+            .strip_prefix("test_")
+            .and_then(|s| s.strip_suffix(".py"))
+        else {
+            continue;
+        };
+        if identifier(module).is_err()
+            || crate::check_path(name).is_err()
+            || ctx.files.contains_key(name)
+            || !matches!(folder, "" | "tests") && !folder.ends_with("/tests")
+        {
+            continue;
+        }
+        let prefix = folder.strip_suffix("tests").unwrap_or("");
+        let path = format!("{prefix}{module}.py");
+        let suffix = format!("/{path}");
+        let mut paths = ctx
+            .files
+            .keys()
+            .copied()
+            .filter(|p| *p == path || p.ends_with(&suffix));
+        let Some(target) = paths.next() else { continue };
+        if paths.next().is_some()
+            || !ctx.editable(target)
+            || !reading.traces.iter().any(|t| {
+                t.path == target
+                    && !t.lines.is_empty()
+                    && reading.failed.contains(&t.check)
+                    && t.check
+                        .split_once("::")
+                        .is_some_and(|(test, _)| test == file)
+            })
+        {
+            continue;
+        }
+        if result.insert(name.to_owned(), target.to_owned()).is_none() {
+            graph.record(
+                "references_test",
+                "CodeTestReference",
+                &[("test", name), ("path", target)],
+            )?;
+        }
+    }
+    Ok(result)
+}
+
 pub(super) fn paths<'a>(ctx: &'a Context<'_>) -> Result<Vec<&'a str>> {
     let mut named = BTreeSet::new();
     let mut headers = BTreeSet::new();
     for line in ctx.ticket.lines().map(str::trim) {
+        if let Some(target) = line
+            .strip_prefix("* Update ")
+            .and_then(|n| ctx.referenced_tests.get(n))
+        {
+            named.insert(target.as_str());
+            continue;
+        }
         if let Some(file) = line
             .strip_prefix("--- a/")
             .or_else(|| line.strip_prefix("+++ b/"))

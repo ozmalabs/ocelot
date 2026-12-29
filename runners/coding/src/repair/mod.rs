@@ -264,6 +264,7 @@ struct Context<'a> {
     files: BTreeMap<&'a str, &'a str>,
     corpus: &'a str,
     protected: BTreeSet<&'a str>,
+    referenced_tests: BTreeMap<String, String>,
     records: Option<records::Catalog>,
 }
 
@@ -388,7 +389,7 @@ impl Reading {
 }
 
 struct Experiment<'a, F> {
-    ctx: &'a Context<'a>,
+    ctx: &'a mut Context<'a>,
     checks: &'a Checks,
     observe: F,
     trial: usize,
@@ -496,6 +497,12 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         graph.repair_observation(goal, "parent", &parent, None)?;
         if parent.failed.is_empty() {
             return Err("no failing public check on this snapshot".into());
+        }
+        if self.ctx.records.is_none()
+            && self.checks.transfer.is_none()
+            && self.checks.examples.is_none()
+        {
+            self.ctx.referenced_tests = ticket::referenced_tests(self.ctx, &parent, graph)?;
         }
         if self.ctx.records.is_some() {
             trace::validate(self.ctx, &parent)?;
@@ -693,6 +700,7 @@ where
             .map(|s| (s.path.as_str(), s.text.as_str()))
             .collect(),
         protected: BTreeSet::new(),
+        referenced_tests: BTreeMap::new(),
         records: None,
     };
     if let Some(checks) = &mut request.checks {
@@ -766,7 +774,7 @@ where
         Err("a decision policy needs a trusted record suite with a rejected method call".into())
     } else if let Some(checks) = &request.checks {
         let mut run = Experiment {
-            ctx: &ctx,
+            ctx: &mut ctx,
             checks,
             observe,
             trial: 0,

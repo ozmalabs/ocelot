@@ -34,6 +34,7 @@ fn context<'a>(src: &'a str, helper: &'a str) -> Context<'a> {
         files: [(PATH, src), (LIB, helper)].into(),
         corpus: "",
         protected: Default::default(),
+        referenced_tests: Default::default(),
         records: None,
     }
 }
