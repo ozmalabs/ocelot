@@ -208,5 +208,7 @@ def test_large_batches_receive_separate_pinned_support(monkeypatch):
     assert result.files == case.files and result.tests[name].startswith("import helpers\n")
     assert result.support == {"helpers.py": "value = 1", "typing_extensions.py": "VERSION = 'sample'"}
     assert "support_sha256" in result.identity({name + "::test_one": False})
+    other = large.supported(None, dict(row, project="networkx", profile="cross-batches"), case)
+    assert other.tests == case.tests and other.support == {"typing_extensions.py": "VERSION = 'sample'"}
     with pytest.raises(ValueError):
         large.supported(None, {**row, "test": "tests/other/" + name}, case)

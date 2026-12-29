@@ -71,3 +71,22 @@ Record the chosen revisions and binary digests. Only a first submission
 matching the published executable syntax and passing every check gets
 automatic credit. Report different passing answers separately. Any
 post-trial changes belong to development.
+
+## A measurement issue discovered during setup
+
+The first selection digest is
+`677addeb53594841d4d653e61c992eca25e186b544e8ba276ee759ce8e5f0cd3`.
+Of 219 changes screened, 183 had setup problems. Ten qualified in
+each group. No individual case or submission has been inspected.
+
+On an **older PyDash development task**, the installed Python 3.14.10
+interpreter omitted a final return from both line-event traces after
+a loop exhausted normally. The same return appeared on a break. The
+return event reported the correct instruction offset on both paths.
+
+Keep the primary trial on the earlier observer and scripts from
+`5f7e2e7a`, including grading. Compare the same two editors separately
+on the **same selected cases** with added return observations. Seal
+all four sets of answers before looking at any score or individual case.
+Neither run replaces the other. Preserve the original selection and
+grading rules even where a change is lost to a time limit.

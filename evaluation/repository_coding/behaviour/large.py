@@ -87,7 +87,7 @@ def supported(repo, row, case):
     if not re.fullmatch(r"test_\w+\.py", name, re.ASCII):
         raise ValueError("unexpected test name")
     support = {"typing_extensions.py": installed()}
-    if row["profile"] == "cross-batches":
+    if row.get("profile") == "cross-batches":
         require(row["project"] in CROSS, "unexpected new project")
         return Batched(case.ticket, case.files, case.tests, case.root, support)
     require(row["project"] == "pydash", "unexpected support project")
