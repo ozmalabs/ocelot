@@ -160,15 +160,16 @@ def lines(source, language, stage="source"):
     return result
 
 
-def _selected(root, kind):
-    """Outermost named occurrences are disjoint, in source order."""
-    todo = [root]
+def _selected(root, kind, field=""):
+    """Outermost named occurrences of a kind or its field, in source order."""
+    todo = [(root, False)]
     while todo:
-        node = todo.pop()
-        if node.type == kind and node.is_named:
+        node, selected = todo.pop()
+        if selected or (not field and node.type == kind and node.is_named):
             yield node
         else:
-            todo.extend(reversed(node.named_children))
+            matches = set(node.children_by_field_name(field)) if field and node.type == kind else ()
+            todo.extend((child, child in matches) for child in reversed(node.named_children))
 
 
 def _children(raw, node, chain):
@@ -222,17 +223,19 @@ def _terminals(raw, node, indent):
 
 def units(source, language, unit, stage="source"):
     """Split at named grammar nodes. Every byte outside those nodes stays literal."""
-    if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:(?:/\w+)*|/\*)", unit, re.ASCII):
-        raise ValueError("supply a syntax kind with optional child kinds separated by / or a final /*")
+    if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
+        raise ValueError("supply a syntax kind or kind.field with optional child kinds or a final /*")
     terminals = unit.endswith("/*")
-    kind, *chain = unit.removesuffix("/*").split("/")
+    root_name, *chain = unit.removesuffix("/*").split("/")
+    kind, _, field = root_name.partition(".")
     grammar = ts_ingest._language(language)
-    if len(chain) > 32 or any(grammar.id_for_node_kind(k, True) is None for k in (kind, *chain)):
+    if (len(chain) > 32 or any(grammar.id_for_node_kind(k, True) is None for k in (kind, *chain))
+            or (field and not grammar.field_id_for_name(field))):
         raise ValueError(f"unknown or excessively deep {language} syntax unit")
     raw, root = _tree(source, language, stage)
     symbols = _local_symbols(source, language)
     rows, last = [], 0
-    for node in _selected(root, kind):
+    for node in _selected(root, kind, field):
         indent, groups = "", ()
         if terminals:
             start = node.start_byte - node.start_point.column

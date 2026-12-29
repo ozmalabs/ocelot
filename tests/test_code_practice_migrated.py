@@ -1688,3 +1688,44 @@ def test_disagreement_about_an_enclosing_field_cannot_fall_back_to_a_text_edit(w
                                          parent=shown + more)
     assert not answer["patch"] and answer["pattern"] == "need_common_role"
     assert answer["status"] == "needs_clarification"
+
+
+def test_select_disjoint_fields_including_calls_inside_other_arguments():
+    text = "π = render(pkg.make(a),read(b), maker()())\n"
+    rows = code_practice.units(text, "python", "call.function")
+    assert [(r.column, "".join(value for _, value in r.fields)) for r in rows] == [
+        (6, "render"), (13, "pkg.make"), (25, "read"), (34, "maker()")]
+    assert "".join(r.render(r.fields) for r in rows) == text
+    # A field may exist elsewhere in the grammar but have no occurrences here.
+    missing, = code_practice.units(text, "python", "call.condition")
+    assert not missing.fields and missing.render([]) == text
+    for invalid in ("call..function", "call.function.name", ".function", "call.",
+                    "invalid.function", "call.nonexistent", "call.function/argument_list.value"):
+        with pytest.raises(ValueError):
+            code_practice.units(text, "python", invalid)
+
+
+def test_learn_method_bodies_inside_a_class_and_confirm_one_field_after_reload(world, tmp_path):
+    unit = "function_definition.body/*"
+    source = ("class Reader:\n    def one(self):\n        read(a)\n"
+              "    def two(self):\n        read(b)\n")
+    rows = code_practice.units(source, "python", unit)
+    assert [(row.line, row.column) for row in rows] == [(3, 9), (5, 9)]
+    assert "function_definition two" in rows[1].context and "self" in rows[1].reserved
+    assert "".join(r.render(r.fields) for r in rows) == source
+    changed = source.replace("read(", "start()\n        fetch(")
+    lesson, = world.preview_working_edits("train.py", changed, parent=source, unit=unit)["lesson_ids"]
+    session = tmp_path / "learned"
+    world.save(session)
+    root = tmp_path / "work"
+    root.mkdir()
+    target = ("class Reader:\n    def main(self):\n        begin()\n        read(x)\n        end()\n"
+              "    def other(self):\n        foo()\n        read(y)\n")
+    (root / "use.py").write_text(target)
+    options = ["--file", "use.py", "--within", "--load-session", session, "--recall-edits", str(lesson)]
+    query = cli(root, *options, code=2)
+    assert not query["patch"] and query["windows"] == [
+        dict(line=3, column=9, first=4, last=4), dict(line=7, column=9, first=8, last=8)]
+    answer = cli(root, *options, "--target-site", "3:9")
+    assert answer["unit"] == unit
+    assert apply(tmp_path, answer, target) == target.replace("read(x)", "start()\n        fetch(x)")

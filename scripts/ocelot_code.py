@@ -627,7 +627,8 @@ def main(argv=None):
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
                         help="use a saved edit lesson on the named files (repeat to check agreement)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
-    parser.add_argument("--unit", help="observe syntax nodes, e.g. call/argument_list or call/* for all tokens")
+    parser.add_argument("--unit", help="observe a grammar kind or field, e.g. call/argument_list, "
+                                       "call.function or function_definition.body/* for all body tokens")
     parser.add_argument("--teach-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="use only these working replacements as examples (repeatable)")
     parser.add_argument("--teach-pair", action="append", nargs=2, default=[], metavar=("FIRST", "NEXT"),
