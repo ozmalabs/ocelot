@@ -59,12 +59,52 @@ fn scoped_offer(
         return None;
     }
     rule.edits.sort_by_key(|e| e.range.start);
+    // Related methods contribute exact expression replacements. Keep
+    // unchanged declarations and comments out of the imported snippet.
+    let mut related_methods = Vec::new();
+    if matches!(
+        rule.rule,
+        "read_nullable_entry" | "include_operation_options"
+    ) {
+        let class = owner.parent()?.parent()?;
+        if class.kind() != "class_definition" {
+            return None;
+        }
+        let (local, related): (Vec<_>, Vec<_>) = rule
+            .edits
+            .into_iter()
+            .partition(|e| owner.start_byte() <= e.range.start && e.range.end <= owner.end_byte());
+        if local.len() != 1 || related.is_empty() {
+            return None;
+        }
+        let kind = if rule.rule == "read_nullable_entry" {
+            "comparison_operator"
+        } else {
+            "tuple"
+        };
+        for e in local.iter().chain(&related) {
+            let target = src
+                .root()
+                .named_descendant_for_byte_range(e.range.start, e.range.end)?;
+            if target.byte_range() != e.range
+                || target.kind() != kind
+                || enclosing(target, "function_definition")?.parent() != owner.parent()
+                || e.value.contains(['\n', '\r'])
+                || e.value.len() > 512
+                || src.check_reachable(target).is_err()
+            {
+                return None;
+            }
+        }
+        rule.edits = local;
+        related_methods = related;
+    }
     let start = rule.edits.first()?.range.start;
     let end = rule.edits.last()?.range.end;
     if start < owner.start_byte() || end > owner.end_byte() || end - start > 4096 {
         return None;
     }
-    let mut sites = vec![];
+    let mut sites: Vec<_> = related_methods.iter().map(|e| e.range.start).collect();
     let removed_import = if rule.rule == "bound_parallel_items" {
         ctx.and_then(|ctx| flow::parallel::unused_import(src, anchor, path, ctx))
     } else {
@@ -99,6 +139,7 @@ fn scoped_offer(
         binding: Some(Box::new(Binding::Invariant {
             dependencies: vec![],
             removed_import,
+            related_methods,
             anchor: anchor.start_byte(),
             anchor_end: anchor.end_byte(),
             syntax: anchor.kind(),
@@ -551,22 +592,26 @@ pub(super) fn enumerate(
     }
 }
 
-/// Keep an independent import deletion out of the contiguous expression
-/// range. Its exact origin and last use are rechecked with the function.
+/// Companion expressions and import deletion are separate from the
+/// primary expression. Validation re-derives the entire set together.
 pub(super) fn edits(edit: &Change) -> Vec<Edit> {
     let mut parts = vec![Edit {
         range: edit.start..edit.end,
         value: edit.replacement.clone(),
     }];
     if let Some(Binding::Invariant {
-        removed_import: Some(range),
+        removed_import,
+        related_methods,
         ..
     }) = edit.binding.as_deref()
     {
-        parts.push(Edit {
-            range: range.clone(),
-            value: String::new(),
-        });
+        parts.extend_from_slice(related_methods);
+        if let Some(range) = removed_import {
+            parts.push(Edit {
+                range: range.clone(),
+                value: String::new(),
+            });
+        }
     }
     parts
 }

@@ -401,6 +401,7 @@ impl Evidence {
                 Some(Binding::Invariant {
                     dependencies,
                     removed_import,
+                    related_methods,
                     supports,
                     anchor,
                     anchor_end,
@@ -420,6 +421,18 @@ impl Evidence {
                         ],
                     );
                     self.link(alternative, "preserves_invariant", proof)?;
+                    for related in related_methods {
+                        let point = self.node(
+                            "CodeRelatedMethodEdit",
+                            &[
+                                ("path", &change.path),
+                                ("start_byte", &related.range.start.to_string()),
+                                ("end_byte", &related.range.end.to_string()),
+                                ("replacement", &related.value),
+                            ],
+                        );
+                        self.link(proof, "updates_related_method", point)?;
+                    }
                     if let Some(import) = removed_import {
                         let dropped = self.node(
                             "CodeRemovedImport",

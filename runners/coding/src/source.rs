@@ -428,6 +428,7 @@ impl<'s> Source<'s> {
     }
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Edit {
     pub range: Range<usize>,
     pub value: String,

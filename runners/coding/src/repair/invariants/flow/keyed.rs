@@ -33,6 +33,11 @@ pub(super) fn requested(rule: &str, ticket: &str) -> bool {
     }
     let mentions = |items: &[&str]| items.iter().any(|s| words.contains(s));
     match rule {
+        "read_nullable_entry" => {
+            mentions(&["none", "null"])
+                && mentions(&["stored", "present", "existing"])
+                && mentions(&["missing", "absent", "default", "read", "get"])
+        }
         "update_existing_entry" => {
             mentions(&["update", "overwrite", "replace", "refresh"])
                 && mentions(&["existing", "exists", "present", "already"])
@@ -215,5 +220,121 @@ pub(super) fn write(s: &Source<'_>, branch: Node<'_>) -> Option<Rewrite> {
         line: line(branch),
         supports,
         edits,
+    })
+}
+
+/// Read and subscript share a single absence policy. The lookup must
+/// default to None, and the reader must return its caller's fallback
+/// unchanged. Never rewrite an unrelated test on the same value.
+fn absence<'n>(s: &Source<'_>, branch: Node<'n>, name: &str, negated: bool) -> Option<Node<'n>> {
+    let test = branch.child_by_field_name("condition")?;
+    (branch.kind() == "if_statement"
+        && branch.child_by_field_name("alternative").is_none()
+        && test.kind() == "comparison_operator"
+        && test.child_count() == 3
+        && s.get(test.child(0)?) == name
+        && s.get(test.child(1)?) == if negated { "is not" } else { "is" }
+        && test.child(2)?.kind() == "none")
+        .then_some(test)
+}
+
+fn returned(s: &Source<'_>, stmt: Node<'_>, name: &str) -> bool {
+    stmt.kind() == "return_statement"
+        && stmt.named_child_count() == 1
+        && stmt.named_child(0).is_some_and(|n| s.get(n) == name)
+}
+
+pub(super) fn read(s: &Source<'_>, branch: Node<'_>) -> Option<Rewrite> {
+    let get_item = enclosing(branch, "function_definition")?;
+    if !s.is(get_item, "name", "__getitem__") {
+        return None;
+    }
+    let methods = get_item.parent()?;
+    if state::method(s, methods, "__getitem__")? != get_item
+        || !plain_scope(s, get_item)
+        || children(get_item.child_by_field_name("parameters")?).len() != 2
+    {
+        return None;
+    }
+    let key = parameter(s, get_item, 1)?;
+    let [access, fail, send] = statements(get_item)?[..] else {
+        return None;
+    };
+    let (holding, delegate) = plain_assignment(access)?;
+    if fail != branch
+        || !s.is(delegate, "function", "self.get")
+        || s.get(one_arg(delegate)?) != key
+        || !returned(s, send, s.get(holding))
+    {
+        return None;
+    }
+    let test = absence(s, fail, s.get(holding), false)?;
+    let [error] = suite(fail.child_by_field_name("consequence")?)[..] else {
+        return None;
+    };
+    let exception = error.named_child(0)?;
+    if error.kind() != "raise_statement"
+        || !s.is(exception, "function", "KeyError")
+        || s.get(one_arg(exception)?) != key
+        || !edits::builtin_at(s, "KeyError", error)
+    {
+        return None;
+    }
+
+    let get = state::method(s, methods, "get")?;
+    if !plain_scope(s, get) {
+        return None;
+    }
+    let param = parameter(s, get, 1)?;
+    let [_, _, fallback] = children(get.child_by_field_name("parameters")?)[..] else {
+        return None;
+    };
+    let default = fallback.child_by_field_name("name")?;
+    if !matches!(
+        fallback.kind(),
+        "default_parameter" | "typed_default_parameter"
+    ) || !s.is(fallback, "value", "None")
+        || !stable(s, get.child_by_field_name("body")?, s.get(default))
+    {
+        return None;
+    }
+    let [load, found, miss] = statements(get)?[..] else {
+        return None;
+    };
+    let (item, call) = plain_assignment(load)?;
+    let (map, slot) = lookup(s, call)?;
+    state::member(s, map)?;
+    let store = s.get(map);
+    if s.get(slot) != param || !returned(s, miss, s.get(default)) {
+        return None;
+    }
+    let check = absence(s, found, s.get(item), true)?;
+    let [touch, hit] = suite(found.child_by_field_name("consequence")?)[..] else {
+        return None;
+    };
+    if touch.kind() != "expression_statement"
+        || !refresh(s, touch.named_child(0)?, store, param)
+        || !returned(s, hit, s.get(item))
+    {
+        return None;
+    }
+    let mut supports = storage(s, methods, store)?;
+    supports.extend([
+        ("delegated read", line(access)),
+        ("mapping lookup", line(load)),
+        ("value check", line(found)),
+        ("fallback", line(miss)),
+        ("missing key", line(error)),
+        ("refresh on read", line(touch)),
+    ]);
+    Some(Rewrite {
+        rule: "read_nullable_entry",
+        value: store.to_owned(),
+        line: line(branch),
+        supports,
+        edits: vec![
+            Edit::replace(test, format!("{key} not in {store}")),
+            Edit::replace(check, format!("{param} in {store}")),
+        ],
     })
 }

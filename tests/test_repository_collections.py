@@ -117,3 +117,83 @@ def test_update_key_and_order_by_consistent_argument_roles(tmp_path, source, ini
 def test_require_the_same_key_for_membership_write_and_update(tmp_path, old, new, ticket):
     result = repair(tmp_path, WRITE.replace(old, new), BASIC.format(initial="'old'"), ticket, budget=3)
     assert not {"update_existing_entry", "test_stored_key"}.intersection(candidates(result))
+
+
+READ = CORRECT + """
+    def __getitem__(self, item_id):
+        result = self.get(item_id)
+        if result is None:
+            raise KeyError(item_id)
+        return result
+
+    def get(self, tab_id, fallback=None):
+        title = self.tabs.get(tab_id)
+        if title is not None:
+            self.tabs.move_to_end(tab_id)
+            return title
+        return fallback
+"""
+NULLS = "Fix stored None values treated as missing."
+OBSERVE_READ = """from support import Recent
+
+
+def test_nullable():
+    book = Recent()
+    book[0] = None
+    assert book[0] is None
+
+
+def test_read():
+    book = Recent()
+    book[1] = 3
+    assert book[1] == 3
+"""
+EXTRA_READ = """import pytest
+from support import Recent
+
+
+def test_fallback_and_order():
+    marker = object()
+    for value in (None, False, 0, [1], {}, marker):
+        book = Recent()
+        book['here'] = value
+        book['there'] = marker
+        assert book.get('here', marker) is value
+        assert list(book.tabs) == ['there', 'here']
+        assert book['there'] is marker and book['here'] is value
+        assert book.get('missing', marker) is marker
+        assert book.get('missing') is None
+        with pytest.raises(KeyError) as exc:
+            book['missing']
+        assert exc.value.args == ('missing',)
+        assert list(book.tabs) == ['there', 'here']
+"""
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_both_read_paths_preserve_none_and_absence(tmp_path, newline):
+    result = repair(tmp_path, READ.replace("\n", newline), OBSERVE_READ, NULLS)
+    expected = READ.replace("result is None", "item_id not in self.tabs").replace(
+        "title is not None", "tab_id in self.tabs")
+    updated = checked(result)
+    assert updated == expected.replace("\n", newline)
+    points = [n["attrs"] for n in result["native_graph"]["nodes"] if n["type"] == "CodeRelatedMethodEdit"]
+    assert {n["replacement"] for n in points} == {"tab_id in self.tabs"}
+    extra = tmp_path / "test_other.py"
+    extra.write_text(EXTRA_READ)
+    with pytest_checks({"support.py": updated}, [extra]) as checks:
+        assert checks.measure()["passed"] == ["test_other.py::test_fallback_and_order"]
+
+
+@pytest.mark.parametrize("old,new,ticket", [
+    ("return title", "return str(title)", NULLS),
+    ("self.get(item_id)", "self.get(int(item_id))", NULLS),
+    ("self.tabs.get(tab_id)", "self.tabs.get(tab_id, None)", NULLS),
+    ("return fallback", "return None", NULLS),
+    ("result is None", "not result", NULLS),
+    ("result is None", "result is None", "Never return stored None for missing keys"),
+    ("result is None", "result is None", "Change the fallback"),
+])
+def test_require_the_whole_read_protocol(tmp_path, old, new, ticket):
+    result = repair(tmp_path, READ.replace(old, new), OBSERVE_READ, ticket, budget=3)
+    assert "read_nullable_entry" not in candidates(result)

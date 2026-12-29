@@ -817,3 +817,73 @@ fn the_last_import_use_must_be_derived_before_removal() {
         assert!(run(&candidate).is_err());
     }
 }
+
+#[test]
+fn reconstruct_every_related_method_before_applying_either_change() {
+    let code = r#"from collections import OrderedDict
+
+class Store:
+    def __init__(self):
+        self.items = OrderedDict()
+    def __contains__(self, k):
+        return k in self.items
+    def get(self, key, miss=None):
+        value = self.items.get(key)
+        if value is not None:
+            self.items.move_to_end(key)
+            return value
+        return miss
+    def __getitem__(self, index):
+        item = self.get(index)
+        if item is None:
+            raise KeyError(index)
+        return item
+"#;
+    let src = Source::snapshot("data.py", code).unwrap();
+    let stmt = nodes(src.root(), "if_statement").last().unwrap();
+    let mut ctx = Context {
+        ticket: "Fix stored None treated as missing",
+        files: [("data.py", code)].into(),
+        corpus: "",
+        protected: Default::default(),
+        referenced_tests: Default::default(),
+        records: None,
+    };
+    let edit = scoped_offer(
+        &src,
+        stmt,
+        derive(&src, stmt).unwrap(),
+        "data.py",
+        100,
+        Some(&ctx),
+    )
+    .unwrap();
+    let run =
+        |ctx: &Context, edit: &Change| ctx.update(Source::snapshot("data.py", code).unwrap(), edit);
+    assert_eq!(
+        run(&ctx, &edit).unwrap(),
+        code.replace("value is not None", "key in self.items")
+            .replace("item is None", "index not in self.items")
+    );
+    for i in 0..4 {
+        let mut forged = edit.clone();
+        let Binding::Invariant {
+            related_methods, ..
+        } = forged.binding.as_deref_mut().unwrap()
+        else {
+            panic!()
+        };
+        match i {
+            0 => related_methods.clear(),
+            1 => related_methods[0].value = "False".into(),
+            2 => related_methods[0].range.start += 1,
+            _ => related_methods.push(Edit {
+                range: 0..0,
+                value: "#".into(),
+            }),
+        }
+        assert!(run(&ctx, &forged).is_err());
+    }
+    ctx.ticket = "Do not change how stored None values are read";
+    assert!(run(&ctx, &edit).is_err());
+}
