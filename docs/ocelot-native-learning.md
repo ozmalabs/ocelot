@@ -196,3 +196,49 @@ and the occurrence as a separate address. Check whether an example
 in a new context removes an accidental restriction. Measure both what
 it unlocks and what it wrongly changes. Keep these replays separate
 from first results.
+
+## Recall, context and one answer
+
+The graph now distinguishes repeated edits at different locations
+from importing one edit twice. It records the enclosing syntax and the
+two adjacent lines. If a later occurrence lacks a shared condition,
+it can ask for an example in that context. A protected line supplies
+negative evidence. When only some reasons for protection match, the
+graph asks which cases the instructor intended. These operations use
+the same typed observations as the non-code tests.
+
+[Teaching file replay](../evaluation/reports/ocelot_native_20261229/recall.json)
+at `e9595334`. Ocelot finished eight of 48 files and partly matched
+one. One further file contained both a correct and a wrong change.
+Across 145 remaining lines, 52 edits matched and one did not. All
+62 controls remained untouched. The mixed file, Ozma `97bb6f4d`,
+had two identical assertions in different contexts. In a separate
+guided replay protecting the first one yielded exactly the expected
+file after reload. The first mistake counts.
+
+The graph now archives the evidence, sparse replies and document
+fingerprint, omitting the bulk input rows from completed requests.
+109 checkpoints reproduced their replies, one input failed to parse.
+The median checkpoint decreased to 81,033 bytes. Checkpoints can
+still contain private examples and surrounding source.
+
+[Other file replay](../evaluation/reports/ocelot_native_20261229/other-replay.json).
+Of 673 changed files Ocelot completed three, all from one commit,
+and partly matched two, with no wrong edits. That covered seven of
+1,099 changed lines. It edited no controls. Literal repetition still
+completed 17 files and partly matched five at the cost of mistakes
+in three changed files and two controls. Many teaching pairs show
+two different operations. Joining them into a single pattern fails.
+
+### Protocol for one additional answer
+
+[One answer](../evaluation/repository_coding/one_answer.py) uses the
+same inspected files. For each lesson take the first question in the
+saved other-file responses in roster order. That order prioritises
+changed files. Supply just that line from the recorded change, or mark
+the original line to keep when unchanged. If the single-line example
+cannot be parsed, retain the original responses. Save the world again.
+Omit the entire shown path from both scores. Restore independently
+for each remaining path. Record submissions before grading them,
+counting both the cost of instruction and mistakes on controls. This
+simulates a helpful reviewer with access to the actual outcome.
