@@ -87,15 +87,41 @@ def suites(case, public):
     return ids
 
 
-def grade_case(libraries, row, files, entries, index):
+def validate_ids(row, parent, target, *, dated=False):
+    """Both full inventories must match the sealed outcomes, including every failure."""
+    def matches(before, after):
+        return (cases.digest(before) == row["parent_sha256"]
+                and cases.digest(after) == row["reference_sha256"])
+
+    require(parent.keys() == target.keys() and all(target.values())
+            and cases.split(parent) == row["public"], "the original outcomes changed")
+    if matches(parent, target):
+        return {}
+    # Two already-open development tasks include str(date.today()) in a
+    # pytest parameter ID. Do not change the actual test input, any result
+    # or the IDs used to score the candidate against this day's controls.
+    require(dated and row["project"] == "pydash" and row["test"] == "tests/test_objects.py",
+            "the original outcomes changed")
+    found = [k for k in parent if re.fullmatch(r"test_objects\.py::test_to_string\[case[0-9]+-\d{4}-\d\d-\d\d\]", k)]
+    require(len(found) == 1 and found[0] not in row["public"], "unexpected dated test selection")
+    actual, = found
+    prior = actual[:-11] + "2026-12-28]"
+    require(prior not in parent, "dated test name collision")
+
+    def relabel(outcomes):
+        return {prior if k == actual else k: v for k, v in outcomes.items()}
+
+    require(matches(relabel(parent), relabel(target)), "the original outcomes changed beyond a date in one ID")
+    return {"dated_id": {"selection": prior, "replay": actual}}
+
+
+def grade_case(libraries, row, files, entries, index, *, dated=False):
     case = submit.load(libraries, row)
     reference = cases.reference(libraries, row, case)
     require(reference is not None, "missing reference code")
     parent = case.check()
     target = case.check(reference)
-    require(cases.digest(parent) == row["parent_sha256"] and cases.digest(target) == row["reference_sha256"]
-            and parent.keys() == target.keys() and all(target.values()) and cases.split(parent) == row["public"],
-            "the original outcomes changed")
+    labels = validate_ids(row, parent, target, dated=dated)
     ids = suites(case, case.public(row["public"]))
     results = {}
     cache = {}
@@ -133,7 +159,7 @@ def grade_case(libraries, row, files, entries, index):
             result.update(**counts, accepted=counts["all_passed"] and label != "different")
     return dict(id=row["id"], project=row["project"], group=row["group"], parent=row["parent"],
                 checks=len(parent), failed=len(parent)-sum(parent.values()), public=len(row["public"]),
-                public_failed=len(row["public"])-sum(row["public"].values()), results=results)
+                public_failed=len(row["public"])-sum(row["public"].values()), results=results, **labels)
 
 
 def summarize(rows):
@@ -160,14 +186,15 @@ def summarize(rows):
     return summary
 
 
-def grade(libraries, selection, calibration, files):
+def grade(libraries, selection, calibration, files, *, dated=False):
     chosen, key = submit.selection(selection, calibration)
+    require(not dated or key == submit.LARGE, "dated IDs only apply to the PyDash development replay")
     entries, metadata = {}, {}
     for role in submit.MODES:
         entries[role], metadata[role] = verify(files[role], chosen["cases"], role, key,
                                               repeat=files.get("repeat") if role == "baseline" else None)
     require(metadata["baseline"]["editor_sha256"] != metadata["revised"]["editor_sha256"], "same editors")
-    rows = [grade_case(libraries, row, files, entries, i) for i, row in enumerate(chosen["cases"])]
+    rows = [grade_case(libraries, row, files, entries, i, dated=dated) for i, row in enumerate(chosen["cases"])]
     return dict(schema="ocelot.behaviour.results.v1", editors=metadata, calibration=calibration,
                 projects=chosen["tips"], inventory=chosen["inventory"], setup=select.summary(chosen),
                 cases=rows, totals=summarize(rows))
@@ -178,11 +205,14 @@ def main():
     for name in ["libraries", "selection", "baseline", "revised", "output"]:
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--calibration", action="store_true")
+    parser.add_argument("--pydash-date-ids", action="store_true",
+                        help="verify the dated PyDash parameter ID against both original outcome digests")
     parser.add_argument("--baseline-repeat", type=Path,
                         help="verify the initial baseline against a second run after the unused observer changed")
     args = parser.parse_args()
     report = grade(args.libraries, args.selection, args.calibration,
-                   dict(baseline=args.baseline, revised=args.revised, repeat=args.baseline_repeat))
+                   dict(baseline=args.baseline, revised=args.revised, repeat=args.baseline_repeat),
+                   dated=args.pydash_date_ids)
     print(write(args.output, report), json.dumps(report["totals"], sort_keys=True))
 
 

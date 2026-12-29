@@ -212,3 +212,34 @@ def test_large_batches_receive_separate_pinned_support(monkeypatch):
     assert other.tests == case.tests and other.support == {"typing_extensions.py": "VERSION = 'sample'"}
     with pytest.raises(ValueError):
         large.supported(None, {**row, "test": "tests/other/" + name}, case)
+
+
+def test_only_a_held_out_pytest_date_label_can_change():
+    from evaluation.repository_coding.behaviour import grade
+
+    old = "test_objects.py::test_to_string[case7-2026-12-28]"
+    new = old.replace("28]", "29]")
+    controls = {f"test_objects.py::test_{letter}": letter != "c" for letter in "abcd"}
+    baseline = {**controls, old: True}
+    target = dict.fromkeys(baseline, True)
+    row = dict(project="pydash", test="tests/test_objects.py", public=cases.split(baseline),
+               parent_sha256=cases.digest(baseline), reference_sha256=cases.digest(target))
+    today = {**controls, new: True}
+    green = dict.fromkeys(today, True)
+    assert grade.validate_ids(row, baseline, target) == {}
+    with pytest.raises(RuntimeError):
+        grade.validate_ids(row, today, green)
+    assert grade.validate_ids(row, today, green, dated=True) == {
+        "dated_id": {"selection": old, "replay": new}
+    }
+    assert new in today and new in green
+    for facts, before, after in [
+        ({**row, "project": "another"}, today, green),
+        ({**row, "reference_sha256": cases.digest(green)}, today, green),
+        (row, {**today, new: False}, green),
+        (row, today, {**green, new: False}),
+        (row, {**today, old: True}, {**green, old: True}),
+        (row, {**today, "extra": True}, {**green, "extra": True}),
+    ]:
+        with pytest.raises(RuntimeError):
+            grade.validate_ids(facts, before, after, dated=True)
