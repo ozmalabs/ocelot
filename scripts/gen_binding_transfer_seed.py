@@ -177,7 +177,7 @@ def respect_exclusions(proposal):
     check = choose(
         (match, record(status=L("preserved"))),
         (And(In(get(V("answer"), "status"), SetT(L("prediction"), L("uncertain_constant"), L("select_site"),
-                                                  L("uncertain_scope"), L("new_context"))), partial),
+                                                  L("displaced_field"), L("uncertain_scope"), L("new_context"))), partial),
          record(status=L("uncertain_exception"), reasons=L("partial_match"))),
         default=V("answer"))
     current = facts(V("case"), at(A("request", "contexts"), V("case_index")))
@@ -1178,6 +1178,61 @@ def single_example():
                Eq(Count(InN("request", "considers_binding")), L(0)))
 
 
+def replaced_field():
+    # Strip the unchanged edges once. Require a one-to-one exchange
+    # within one kind of field. Duplicates have no unique origin.
+    before, after = learned("before"), learned("after")
+    old, new = V("old"), V("new")
+
+    def once(seq, field):
+        return Eq(Count(FilterList(seq, "f", Eq(V("f"), field))), L(1))
+
+    valid = And(Eq(Count(get(V("delta"), "old")), L(1)), Eq(Count(get(V("delta"), "new")), L(1)),
+                Eq(at(old, 0), at(new, 0)), once(before, old), once(after, new),
+                Not(In(old, after)), Not(In(new, before)))
+    return bind(
+        ("delta", Let("ex", Pick(OBSERVED), residual())),
+        ("old", at(get(V("delta"), "old"), 0)), ("new", at(get(V("delta"), "new"), 0)),
+        IfThenElse(valid, Vec(old, new, Count(get(V("delta"), "left"))), L(None)))
+
+
+def displaced_field(fields):
+    old, new, previous = (at(V("exchange"), i) for i in range(3))
+    # A second record can have a different width or contain the field
+    # at another offset. Keep the rest of that record exactly intact.
+    hits = FilterList(IndexedMap(fields, "f", "i", IfThenElse(Eq(V("f"), old), V("i"), L(None))),
+                      "i", Not(Eq(V("i"), L(None))))
+    moved = Or(Not(Eq(Count(fields), Count(learned("before")))), Not(Eq(V("offset"), previous)))
+    unique = And(Eq(Count(V("hits")), L(1)), moved, Not(In(new, fields)))
+    changed = IndexedMap(fields, "f", "i", IfThenElse(Eq(V("i"), V("offset")), new, V("f")))
+    outside = record(status=L("outside_pattern"))
+    return IfThenElse(And(Not(Eq(V("exchange"), L(None))), Lte(Count(fields), L(128)), In(old, fields)),
+                      bind(("hits", hits), ("offset", at(V("hits"), 0)),
+                           IfThenElse(unique, record(status=L("displaced_field"), use=changed), outside)),
+                      outside)
+
+
+def second_observation():
+    site = request_site(V("case_index"))
+    distinct = And(Gt(Count(site), L(0)), Not(Exists(OBSERVED, "prior", Eq(A("prior", "site"), site))))
+    question = Let("same_order", uncertain_constant(single=True),
+                   IfThenElse(Eq(get(V("same_order"), "status"), L("outside_pattern")),
+                              displaced_field(V("case")), V("same_order")))
+    return IfThenElse(distinct, question, record(status=L("outside_pattern")))
+
+
+def field_question():
+    first = at(V("moves"), 0)
+    position = get(first, "index")
+    prompt = record(index=position, trial=L(True), moved=L(True), use=get(first, "use"),
+                    covers=MapList(V("moves"), "move", get(V("move"), "index")),
+                    before=at(A("request", "cases"), position),
+                    context=at(A("request", "contexts"), position),
+                    groups=at(A("request", "groups"), position))
+    return Let("moves", messages("displaced_field", "use"),
+               IfThenElse(Gt(Count(V("moves")), L(0)), prompt, L(None)))
+
+
 def uncertain_constant(*, single=False):
     # A fixed value may be an argument that has never varied. Only
     # ask if there is exactly one source and one destination for it.
@@ -1202,9 +1257,7 @@ def uncertain_constant(*, single=False):
         # input could refer to either of two different new values.
         cue = Exists(template, "f", Not(In(V("f"), learned("after"))))
         usable = Or(Eq(fields, template), And(cue, usable))
-        site = request_site(V("case_index"))
-        enabled = And(Eq(Count(fields), Count(template)), Eq(layout(fields), layout(template)),
-                      Gt(Count(site), L(0)), Not(Exists(OBSERVED, "prior", Eq(A("prior", "site"), site))))
+        enabled = And(Eq(Count(fields), Count(template)), Eq(layout(fields), layout(template)))
     outside = record(status=L("outside_pattern"))
     ask = record(status=L("uncertain_constant"), positions=MapSet(V("lost"), "pos", V("pos")))
     return IfThenElse(enabled, Let("lost", positions, IfThenElse(usable, ask, outside)), outside)
@@ -1238,7 +1291,8 @@ def constant_question():
     return bind(
         ("items", messages("uncertain_constant", "positions")), ("options", votes),
         IfThenElse(And(Gt(Count(V("options")), L(0)), Lte(Count(V("options")), L(128)),
-                       Eq(Count(InN("request", "considers_binding")), L(0))), result, L(None)))
+                       Eq(Count(InN("request", "considers_binding")), L(0))), result,
+                   IfThenElse(Eq(A("request", "status"), L("need_distinct_examples")), field_question(), L(None))))
 
 
 def context_prompts():
@@ -1485,7 +1539,11 @@ def accepts_answer():
         Eq(at(A("request", "cases"), i), get(q, "before")),
         Eq(at(A("request", "contexts"), i), get(q, "context")),
         Eq(at(A("request", "groups"), i), get(q, "groups")),
-        recognized(get(q, "before")),
+        IfThenElse(Eq(get(q, "moved"), L(True)),
+                   And(Eq(get(q, "trial"), L(True)),
+                       Let("exchange", replaced_field(),
+                           Eq(get(q, "use"), get(displaced_field(get(q, "before")), "use")))),
+                   recognized(get(q, "before"))),
         IfThenElse(Eq(get(q, "trial"), L(True)), trial, supported),
         Not(Exists(InN("previous", "answers_binding"), "reply", Eq(A("reply", "answered"), L(True)))))
     return bind(("previous", Pick(prior)), ("pattern", Pick(used)), checked)
@@ -1581,6 +1639,12 @@ def rules():
             ["set_attr", "pattern", "seal", T(IfThenElse(retry, L(None), DECISION))],
         ],
     }
+    supported = Eq(A("request", "status"), L("supported"))
+    possible = And(Eq(A("request", "status"), L("need_distinct_examples")), single_example())
+    proposal = IfThenElse(supported, focused(prediction), second_observation())
+    cases = IndexedMap(A("request", "cases"), "case", "case_index",
+                       IfThenElse(addressed(V("case_index")), respect_exclusions(proposal),
+                                  record(status=L("outside_pattern"))))
     yield {
         "name": "binding_predict",
         "match": [PRACTICE, MEMORY, ["practice", "binding_request", "request"]],
@@ -1588,13 +1652,8 @@ def rules():
         "effects": [
             ["set_attr", "request", "status", T(IfThenElse(VERIFIED, A("pattern", "status"), L("stale_pattern")))],
             ["set_attr", "request", "answers",
-             T(IfThenElse(Or(Eq(A("request", "status"), L("supported")),
-                             And(Eq(A("request", "status"), L("need_distinct_examples")), single_example())),
-                          IndexedMap(A("request", "cases"), "case", "case_index",
-                                     IfThenElse(addressed(V("case_index")), respect_exclusions(
-                                         IfThenElse(Eq(A("request", "status"), L("supported")),
-                                                    focused(prediction), uncertain_constant(single=True))),
-                                                record(status=L("outside_pattern")))), Vec()))],
+             T(IfThenElse(Or(supported, possible),
+                          Let("exchange", IfThenElse(supported, L(None), replaced_field()), cases), Vec()))],
             ["set_attr", "request", "grouping", T(group_report())],
             ["set_attr", "request", "method", T(A("pattern", "method"))],
             ["add_edge", "request", "used_binding_pattern", "pattern", {}],
@@ -1660,7 +1719,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.25.0", "depends_on": [],
+        "id": SEED, "version": "1.26.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
