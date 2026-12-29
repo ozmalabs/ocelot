@@ -128,3 +128,19 @@ complete group enclosing each occurrence that was shared across input
 and output, inside the observed constant surroundings. Hold onto the
 other neighbours when such a boundary is missing. Verify this separately
 with grouped signals, without a parser or any code vocabulary.
+
+## Which part of the record fixes an insertion point?
+
+The OzmaOS example that prompted relative indentation still failed at
+`56c38e6e`. Two equal-length demonstrations both added the same group.
+The next record had a different layout *after* the insertion point.
+An aligned map consequently declined it.
+
+Check for a complete new group directly before another of its kind
+that survives intact. Require the same leading fields, old neighbour
+and separator in every demonstration. The records may differ later.
+Before adding anything, learn the shortest initial sequence that
+distinguishes the new group from all such groups in the inputs.
+Test an existing entry with the same beginning but a different value,
+changed neighbours, another container and another record type. Test
+the same idea on grouped loads without source text.
