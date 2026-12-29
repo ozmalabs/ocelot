@@ -53,6 +53,14 @@ def coverage(trace):
             trace.lines.setdefault(name[len(trace.prefix):], set()).add(number)
         return monitor.DISABLE
 
+    def start(code, offset):
+        # A one-line function can run without a line transition.
+        # Multiline code still requires actual line observations.
+        if code.co_filename.startswith(trace.prefix) and all(
+                n is None or n == code.co_firstlineno for _, _, n in code.co_lines()):
+            line(code, code.co_firstlineno)
+        return monitor.DISABLE
+
     tool = monitor.COVERAGE_ID
     monitor.use_tool_id(tool, "ocelot")
     try:
@@ -60,10 +68,12 @@ def coverage(trace):
         # may have disabled exactly the locations this method will visit.
         monitor.restart_events()
         monitor.register_callback(tool, monitor.events.LINE, line)
-        monitor.set_events(tool, monitor.events.LINE)
+        monitor.register_callback(tool, monitor.events.PY_START, start)
+        monitor.set_events(tool, monitor.events.LINE | monitor.events.PY_START)
         yield
     finally:
         monitor.set_events(tool, 0)
+        monitor.register_callback(tool, monitor.events.PY_START, None)
         monitor.register_callback(tool, monitor.events.LINE, None)
         monitor.free_tool_id(tool)
 

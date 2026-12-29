@@ -76,17 +76,19 @@ def test_selection_must_be_explicit_regular_unique_and_separate(modules, tmp_pat
 
 
 @guest
-def test_same_outcomes_and_line_hits_as_named_checks_across_repeated_calls(modules):
-    with suite_checks(SOURCES, modules, python_root="lib") as checks:
+@pytest.mark.parametrize("source,line", [(SOURCE, 2), (SOURCE.replace("\n    ", " "), 1)])
+def test_same_outcomes_and_line_hits_as_named_checks_across_repeated_calls(modules, source, line):
+    sources = {"lib/gate.py": source}
+    with suite_checks(sources, modules, python_root="lib") as checks:
         parent = checks.run(None)
         assert checks.names == NAMES
         assert parent["failed"] == NAMES[1:2] and parent["passed"] == NAMES[::2]
         assert [(t["check"], t["path"], t["lines"]) for t in parent["traces"]] == [
-            (key, "lib/gate.py", [2]) for key in NAMES]
+            (key, "lib/gate.py", [line]) for key in NAMES]
         assert set(parent["diagnostics"]) == {NAMES[1]}
-        revised = checks.run({"path": "lib/gate.py", "updated": SOURCE.replace("<", "<=")})
+        revised = checks.run({"path": "lib/gate.py", "updated": source.replace("<", "<=")})
         assert revised == {"passed": NAMES, "failed": [], "diagnostics": {}, "traces": []}
-    with unittest_checks(SOURCES, NAMES, test_files=modules, python_root="lib") as named:
+    with unittest_checks(sources, NAMES, test_files=modules, python_root="lib") as named:
         assert named.run(None) == parent
 
 
