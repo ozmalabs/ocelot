@@ -344,6 +344,9 @@ def _explain_repair(nodes, edges, goal):
         facts = nodes[receipt]["attrs"]
         print(f"    Failures first  {facts['status']}, {facts['additional_lines']} additional "
               "source lines reached by failing checks.", file=sys.stderr)
+        if int(facts.get("relocated_messages", 0)):
+            print("      Only object addresses changed in "
+                  f"{facts['relocated_messages']} pytest failure explanation(s).", file=sys.stderr)
     for receipt in edges[goal, "condition_trial"]:
         facts = nodes[receipt]["attrs"]
         if nodes[receipt]["type"] == "CodeConditionSample":

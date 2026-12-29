@@ -202,3 +202,40 @@ The second editor had already been developed on these examples.
 Use the [next independent trial](ocelot-library-transfer.md) to assess
 transfer. [Reproduction instructions](../evaluation/repository_coding/behaviour/README.md)
 identify the observer versions.
+
+
+## What changes when failures run first?
+
+Earlier calls can fill a shared cache before a failing check runs.
+The editor can now repeat the parent with those failures first.
+It uses one complete observation at a time. Each trial runs in a new
+guest. See [how to run it](ocelot-coding-ability.md#check-a-warmed-cache).
+
+Both comparisons below used the 20 **opened** tasks. Each editor
+submitted an ordinary and a reordered run. Each ordinary run took
+589 trials and matched 12 published fixes.
+
+| Reordered run | Same failure on repeat | Tasks with more lines | Additional lines | Accepted | Other passes | Trials |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [First run](../evaluation/reports/ocelot_behaviour_20261228/cross-order-grade.json) at `90971e11` | 18/20 | 8 | 242 | 12 | 2 | 423 |
+| [Stricter frame check](../evaluation/reports/ocelot_behaviour_20261228/cross-relocated-grade.json) at `5de52316` | 19/20 | 7 | 228 | 12 | 2 | 491 |
+
+Both reordered runs reached 30 more lines on the Marshmallow URL
+fragment example and recovered that repair. The first run lost the
+NetworkX edge-connectivity repair. Pytest displayed different addresses
+in descriptions of otherwise matching Python objects on two tasks.
+
+The second editor compares the actual failures and the recorded
+exception frames. It can recognize changes to object addresses in
+pytest explanation lines while preserving which references denote the
+same object. It recovered the edge-connectivity repair and withheld a
+different NetworkX repair. For the custom weight example, six further
+paired observations agreed on `KeyError: 'distance'` and the frames in
+`steinertree.py`. Only the reordered runs had a recorded frame on line
+789 of `decorators.py`. A different call path warrants inspection.
+
+Neither comparison gained an accepted repair overall or lost passing
+checks on submitted changes. Stopping early on a changed failure saves
+trials and can discard a useful change. Trial counts alone therefore
+say little about efficiency. On the [next 15 tasks](ocelot-library-transfer.md#blind-results)
+this mode reached no additional lines.

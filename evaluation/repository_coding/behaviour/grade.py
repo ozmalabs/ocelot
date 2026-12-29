@@ -140,6 +140,8 @@ def grade_case(libraries, row, files, entries, index, *, dated=False, channels=s
                 require(len(samples) <= 1, "more than one reordered parent")
                 if samples:
                     result.update(repeat=samples[0]["status"], additional_lines=int(samples[0]["additional_lines"]))
+                    if "relocated_messages" in samples[0]:
+                        result["relocated_messages"] = int(samples[0]["relocated_messages"])
             results[role + "_" + mode] = result
             revision = patch(case.files, answer)
             if not revision:
@@ -193,6 +195,8 @@ def summarize(rows, channels=submit.MODES):
                     totals[key].update(repeat=dict(Counter(r.get("repeat", "absent") for r in runs)),
                                        coverage_gains=sum(r.get("additional_lines", 0) > 0 for r in runs),
                                        additional_lines=sum(r.get("additional_lines", 0) for r in runs))
+                    if any("relocated_messages" in r for r in runs):
+                        totals[key]["relocated_messages"] = sum(r.get("relocated_messages", 0) for r in runs)
         summary[group] = totals
     return summary
 

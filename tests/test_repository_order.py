@@ -297,7 +297,9 @@ def test_require_an_unambiguous_path_to_compilation(tmp_path, before, after):
     assert not any(n["operation"] == "extend_suffix_delimiters" for n in attrs(answer, "CodeRepairCandidate"))
 
 
-def test_addresses_in_explanations_can_change_but_frames_cannot(tmp_path):
+def test_addresses_in_explanations_can_change_but_frames_cannot(tmp_path, capsys):
+    from scripts.ocelot_code import explain
+
     def relocate(probe, report):
         if probe["phase"] not in ("parent", "failures_first"):
             return
@@ -311,6 +313,8 @@ def test_addresses_in_explanations_can_change_but_frames_cannot(tmp_path):
     answer, _ = run(tmp_path, alter=relocate)
     assert answer["status"] == "proposed"
     assert attrs(answer, "CodeFailureOrder")[0]["relocated_messages"] == "1"
+    explain(answer["native_graph"])
+    assert "Only object addresses changed in 1 pytest failure" in capsys.readouterr().err
 
     def move_frame(probe, report):
         relocate(probe, report)

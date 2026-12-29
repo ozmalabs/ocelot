@@ -277,6 +277,10 @@ def test_report_order_sensitivity_even_when_no_candidate_was_measured():
     assert totals["order_failures_first"]["additional_lines"] == 9
     assert totals["order_failures_first"]["repeat"] == {"changed": 1, "repeated": 2}
     assert "repeat" not in totals["order_public"]
+    assert "relocated_messages" not in totals["order_failures_first"]
+    rows[1]["results"]["order_failures_first"]["relocated_messages"] = 2
+    totals = grade.summarize(rows, {"order": submit.STUDIES["order"]})["one"]
+    assert totals["order_failures_first"]["relocated_messages"] == 2
 
 
 def test_collection_limit_applies_per_project_and_size_even_inside_a_worker_batch(monkeypatch):

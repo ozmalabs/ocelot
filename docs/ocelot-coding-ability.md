@@ -363,6 +363,29 @@ with the same source and import root. Matching a handful of visits
 can still select a coincidental input. Review the result against
 other cases. See the [comparison plan](ocelot-behavioural-repair.md).
 
+#### Check a warmed cache
+
+Use `--repair-failures-first` with trusted pytest files when a passing
+test might populate a cache that the failure then reads. Supply at
+least three trials. With more than one plausible edit, allow more.
+For the [tested age-boundary example](../tests/test_repository_order.py),
+the committed parent contains `src/demo.py` and the separate test file
+exercises the cache before it tests the boundary.
+
+```bash
+python -m scripts.ocelot_code --root "$repo" --python-root src \
+    --ticket "Fix the inclusive age boundary for qualifies." --repair \
+    --repair-pytest "$tests/test_demo.py" --repair-failures-first \
+    --trial-budget 8 --explain
+```
+
+The repeated parent counts as one trial. The editor stops if outcomes,
+diagnoses or recorded exception frames change. A candidate must pass
+the supplied checks in the ordinary order and again with the original
+failures first. This experiment runs separately from condition,
+record, route and transfer modes. The [paired results](ocelot-cross-package-repair.md#what-changes-when-failures-run-first)
+include both a recovered repair and a lost repair.
+
 #### Import from a package directory
 
 For repositories that import Python from `src` or `python`, pass
