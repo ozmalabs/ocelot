@@ -284,3 +284,40 @@ while doing the other work separately?
    completions of the isolated replacements, controls and literal
    repetition. Report any overlapping paths. Keep this comparison
    fixed even if the result suggests another change.
+
+### First comparison on larger edits
+
+The [roster](../evaluation/reports/ocelot_native_20261229/mixed-history.json)
+and the [earlier](../evaluation/reports/ocelot_native_20261229/mixed-before.json)
+and [later](../evaluation/reports/ocelot_native_20261229/mixed-after.json)
+questions were recorded at `129b1c91`. Of the 206 files, 53 repeated a
+path. One of the 144 controls was refused by both versions. All 62
+multi-edit files could be read. They came from Ozagia (16), Ozma (25),
+the SDK (8), OzmaOS (12) and Studio (1). Fifty had a single remaining
+replacement after the first example. The 62 files left 83 lines to
+supply by answer or prediction.
+
+| Version | Questions | Use / keep / neither | Finished by teaching alone | Extra correct | Unwanted | Control questions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Earlier](../evaluation/reports/ocelot_native_20261229/mixed-before-grade.json) | 13 | 7 / 5 / 1 | 4 | 0 of 76 | 2 | 10 |
+| [Shared group](../evaluation/reports/ocelot_native_20261229/mixed-after-grade.json) | 14 | 8 / 5 / 1 | 5 | 0 of 75 | 2 | 14 |
+
+**Neither version predicted an additional correct line.** The
+extra accepted question concerned an awaited expression. In both
+runs the only two unrequested changes occurred together in OzmaOS
+`0c5d30e7`. Repeating the first example literally made those same
+mistakes. On controls the graph made no changes. Repetition made 22
+in five files or 18 in four with the same reviewer's answers.
+
+To repeat, start with the [previous inputs](#reproduce). Run this
+selection at `365b5b61` or later.
+
+```bash
+python -m evaluation.repository_coding.mixed_history "$study/one" "$study/later" "$study/mixed"
+cp -r "$study/mixed" "$study/mixed-earlier"
+```
+
+Run `python -m evaluation.repository_coding.second_example ask "$study/mixed-earlier"`
+at `32e27a64` and the same command for `"$study/mixed"` at
+`cc302900`. Check the question digests, then repeat with `answer` and
+`grade` in order at each revision.
