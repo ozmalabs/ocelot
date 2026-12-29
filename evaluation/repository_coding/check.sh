@@ -72,6 +72,7 @@ suite=(
     tests/test_repository_keywords.py
     tests/test_repository_flow.py
     tests/test_repository_iteration.py
+    tests/test_repository_regions.py
     tests/test_repository_guard_controls.py
     tests/test_repository_file_limit.py
     tests/test_repository_routes.py

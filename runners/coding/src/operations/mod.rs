@@ -33,6 +33,7 @@ mod optional;
 mod parameters;
 mod python;
 mod refactor;
+mod regions;
 mod regression;
 pub(crate) use regression::public as public_name;
 pub(crate) use regression::supporting_api;
@@ -82,7 +83,7 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
         ) => Language::Python,
         Some("watch" | "run") => Language::Yaml,
         Some("limit") => Language::Requirements,
-        Some("derive") => Language::Rust,
+        Some("derive" | "collect") => Language::Rust,
         _ => return None,
     })
 }
@@ -118,6 +119,9 @@ pub(crate) fn resolve(
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["collect", "up", "to", limit, name, "from", "changed", "tiles", "in", owner] => {
+            regions::add(src, graph, owner, name, limit)
+        }
         ["prepare", ..] => batch::add(src, graph, args),
         ["track", "first" | "last", "maximum" | "minimum", ..] => extreme::add(src, graph, args),
         ["decide", name, "in", class, "from", reader, "using", policy] => {

@@ -582,6 +582,11 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     Restore {rule['keys']} from {rule['storage']} only while the fields "
                           f"match {rule['selection']} formatted with {rule['format']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeTileRegions":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Collect up to {rule['capacity']} rectangles in "
+                          f"{rule['type']}.{rule['method']} when {rule['changed']} is true. "
+                          f"Use {rule['bounds']} if capacity is exceeded.", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeMeteredRead":
                     rule = nodes[observation]["attrs"]
                     print(f"     Reuse {rule['example']} to check {rule['source']} before decoding. "
