@@ -373,6 +373,106 @@ def located(fields, needle, *, decode=False, free=False):
         "pos", Not(Eq(V("pos"), L(None)))))
 
 
+def group_starts(groups, pos):
+    return FilterList(groups, "g", Eq(at(V("g"), 0), pos))
+
+
+def additions():
+    # A new complete group and its separator before an unchanged one.
+    # Keep the prefix through the old group fixed. Require its position,
+    # kind, contents and separator to be exactly the same in every pair.
+    before = A("ex", "before")
+    start, change = V("start"), V("insert")
+    label, end = at(V("anchor"), 2), at(V("anchor"), 1)
+    width = Minus(at(V("added"), 1), start)
+    shifted = Vec(Plus(start, Count(change)), Plus(end, Count(change)), label)
+    separator = Slice(change, width, L(None))
+    tail = Plus(end, Count(separator))
+    siblings = And(Eq(label, at(V("added"), 2)), Gt(Count(separator), L(0)),
+                   In(shifted, A("ex", "result_groups")),
+                   Eq(separator, Slice(before, end, tail)))
+    matches = FilterList(V("new_groups"), "added", siblings)
+    entries = MapList(matches, "added", Vec(Slice(before, L(0), tail), V("anchor"), change, width))
+    # Shared opening fields may be part of the inserted group. Every
+    # offset between the independent suffix and prefix fits the bytes.
+    # Let the observed group boundaries disambiguate those offsets.
+    after = A("ex", "after")
+    offset = at(V("anchor"), 0)
+    candidates = FilterList(A("ex", "groups"), "anchor", And(
+        Gt(offset, L(0)), Lte(V("first"), offset), Lte(offset, V("last"))))
+    options = bind(
+        ("start", offset),
+        ("insert", Slice(after, start, Plus(start, V("growth")))),
+        ("new_groups", group_starts(A("ex", "result_groups"), start)),
+        Union(V("collected"), MapSet(entries, "option", V("option"))))
+    spans = {"type": "Fold", "source": V("anchors"),
+             "acc_name": "collected", "var_name": "anchor", "init": SetT(),
+             "body": options}
+    possible = bind(
+        ("first", Minus(Count(before), prefix_size(reverse(before), reverse(after)))),
+        ("last", prefix_size(before, after)), ("anchors", candidates),
+        IfThenElse(Lte(Count(V("anchors")), L(64)), spans, SetT()))
+    return Let("growth", Minus(Count(after), Count(before)),
+               IfThenElse(Gt(V("growth"), L(1)), possible, SetT()))
+
+
+def peer_groups(fields, groups, anchor):
+    same = FilterList(groups, "part", Eq(at(V("part"), 2), at(anchor, 2)))
+    return MapList(same, "part", Slice(fields, at(V("part"), 0), at(V("part"), 1)))
+
+
+def insertion_relation():
+    # The first difference from every existing peer gives the shortest
+    # observed distinguishing prefix. Withhold if even the full group
+    # is already present.
+    anchor, change = at(V("one"), 1), at(V("one"), 2)
+    peers = peer_groups(A("ex", "before"), A("ex", "groups"), anchor)
+    nearest = MinOver(peers, "peer", Minus(L(0), prefix_size(V("added"), V("peer"))), L(0))
+    size = Minus(L(1), MinOver(EXAMPLES, "ex", nearest, L(0)))
+    model = bind(
+        ("one", at(V("options"), 0)),
+        ("added", Slice(change, L(0), at(V("one"), 3))),
+        record(method=L("insert"), before=at(V("one"), 0), anchor=anchor,
+               change=change, key=Slice(V("added"), L(0), size), scope=shared_containers()))
+    common = AntiUnify(MapList(EXAMPLES, "ex", additions()))
+    # Prefer the whole item to a nested part which would count part of
+    # the item itself as the separator. Different positions still tie.
+    one, other = at(V("option"), 1), at(V("other"), 1)
+    nested = Exists(V("common"), "other",
+                    And(Eq(at(one, 0), at(other, 0)), Gt(at(other, 1), at(one, 1)),
+                        Gt(at(V("other"), 3), at(V("option"), 3))))
+    return bind(
+        ("common", common), ("options", FilterList(V("common"), "option", Not(nested))),
+        IfThenElse(Eq(Count(V("options")), L(1)), model, L(None)))
+
+
+def insert_before(fields):
+    position = at(learned("anchor"), 0)
+    return concat(concat(Slice(fields, L(0), position), learned("change")), Slice(fields, position, L(None)))
+
+
+def present_key(fields, groups):
+    peers = peer_groups(fields, groups, learned("anchor"))
+    return Exists(peers, "peer", Eq(Slice(V("peer"), L(0), Count(learned("key"))), learned("key")))
+
+
+def insertion_replay():
+    fields = A("ex", "before")
+    exact = And(Not(present_key(fields, A("ex", "groups"))), Eq(insert_before(fields), A("ex", "after")))
+    return IfThenElse(Exists(EXAMPLES, "ex", Not(exact)), L("replay_failed"), L("supported"))
+
+
+def insertion_prediction():
+    groups = at(A("request", "groups"), V("case_index"))
+    fields = V("case")
+    prefix = Slice(fields, L(0), Count(learned("before")))
+    match = And(In(learned("anchor"), groups), Eq(prefix, learned("before")), recognized(prefix))
+    return choose(
+        (Not(match), record(status=L("outside_pattern"))),
+        (present_key(fields, groups), record(status=L("target_present"))),
+        default=within_scope(insert_before(fields)))
+
+
 def repeat_relation():
     # One example must isolate a single replacement. A second must
     # demonstrate that it applies throughout one observation. Equal
@@ -750,10 +850,15 @@ def relation():
     fallback = Let("local", local_relation(),
                    IfThenElse(Eq(V("local"), L(None)), routes, V("local")))
     same = Eq(Count(MapSet(EXAMPLES, "ex", A("ex", "before"))), L(1))
+    ordinary = Let("positional", IfThenElse(aligned, induce(), L(None)),
+                   IfThenElse(And(aligned, Not(unbound(V("positional")))), V("positional"), fallback))
+    grouped = And(Not(Eq(A("practice", "unit"), L(None))),
+                  Not(Exists(EXAMPLES, "ex", Or(Eq(Count(A("ex", "groups")), L(0)),
+                                                Eq(Count(A("ex", "result_groups")), L(0))))))
     return IfThenElse(
         same, Let("sample", Pick(EXAMPLES), exemplar()),
-        Let("positional", IfThenElse(aligned, induce(), L(None)),
-            IfThenElse(And(aligned, Not(unbound(V("positional")))), V("positional"), fallback)))
+        Let("insertion", IfThenElse(grouped, insertion_relation(), L(None)),
+            IfThenElse(Eq(V("insertion"), L(None)), ordinary, V("insertion"))))
 
 
 def replay():
@@ -768,6 +873,7 @@ def replay():
         (Eq(A("pattern", "method"), L("recall")),
          IfThenElse(Gt(learned("locations"), L(1)), L("supported"), L("need_distinct_examples"))),
         (Eq(Count(EXAMPLES), L(0)), L("need_distinct_examples")),
+        (Eq(A("pattern", "method"), L("insert")), insertion_replay()),
         (Eq(A("pattern", "method"), L("span")), local_replay()),
         (Eq(A("pattern", "method"), L("repeat")),
          IfThenElse(repeat_fits(learned("before"), learned("after")), L("supported"), L("replay_failed"))),
@@ -849,7 +955,7 @@ def questions(status="uncertain_scope"):
                  "var_name": "part", "body": Union(V("used"), V("part"))}
     number = get(at(equal, 0), "index")
     covered = MapList(related, "item", get(V("item"), "index"))
-    prompt = IfThenElse(In(A("pattern", "method"), SetT(L("recall"), L("span"), L("repeat"))),
+    prompt = IfThenElse(In(A("pattern", "method"), SetT(L("recall"), L("span"), L("repeat"), L("insert"))),
                         record(index=number, roles=Sort(MapList(at(V("need"), 0), "r", V("r"))), covers=covered),
                         record(index=number, positions=Sort(MapList(positions, "pos", V("pos"))),
                                covers=covered))
@@ -973,6 +1079,7 @@ def review_rule():
 def rules():
     prediction = choose((Eq(A("pattern", "method"), L("span")), local_prediction()),
                         (Eq(A("pattern", "method"), L("repeat")), repeat_prediction()),
+                        (Eq(A("pattern", "method"), L("insert")), insertion_prediction()),
                         (Eq(A("pattern", "method"), L("choice")), choice_prediction()),
                         (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     yield {
@@ -1064,7 +1171,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.15.1", "depends_on": [],
+        "id": SEED, "version": "1.16.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

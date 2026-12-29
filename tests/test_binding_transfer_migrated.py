@@ -829,3 +829,36 @@ def test_mutating_a_replayed_pattern_withdraws_its_authority(world, key, altered
         assert saved.s.node(request)["attrs"]["status"] == "stale_pattern"
     with closing(WorldAdapter.load(tmp_path / "original")) as saved:
         assert ask(saved, first, *cases)["answers"] == [prediction("go", "q")]
+
+
+def test_insert_an_item_next_to_a_stable_neighbour_without_learning_manifest_length(world):
+    lesson = learn.practice(world, unit="manifest")
+    anchor = ("kind", 1)
+
+    def load(*parts):
+        values, spans = ["load"], []
+        for part in parts:
+            spans.append((len(values), len(values) + len(part), "item"))
+            values.extend([*part, ";"])
+        return row(*values), spans
+
+    for n in (2, 3):
+        fields, groups = load(anchor, ("id", n))
+        result, output = load(("zone", 8), anchor, ("id", n))
+        learn.observe(world, lesson, fields, result, groups=groups,
+                      result_groups=output, context=["dock"])
+
+    cases = [load(anchor, ("slot", 7, 4)), load(anchor, ("zone", 4)), load(anchor),
+             load(("kind", 2)), load(anchor), load(anchor), load(anchor)]
+    rows, groups = map(list, zip(*cases, strict=True))
+    rows[4][0] = ("value", "dispatch")
+    groups[5] = [(1, 3, "summary")]
+    request = learn.request(world, lesson, rows, groups=groups, contexts=[["dock"]] * 6 + [["hangar"]])
+    result = world.s.node(request)["attrs"]
+    assert result["method"] == "insert" and result["status"] == "supported"
+    assert result["predictions"] == [
+        {"index": 0, "output": load(("zone", 8), anchor, ("slot", 7, 4))[0]},
+        {"index": 2, "output": load(("zone", 8), anchor)[0]}]
+    assert result["answers"][1] == {"status": "target_present"}
+    assert result["answers"][3:6] == [{"status": "outside_pattern"}] * 3
+    assert result["uncertain"] == [{"index": 6, "roles": ["dock"], "covers": [6]}]

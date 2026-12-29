@@ -631,3 +631,22 @@ def test_terminal_repeat_survives_reload_without_rewriting_quoted_text(
         actual = apply(tmp_path, result, second)
         assert actual == prefix + next_calls.replace("legacy(a)", "fresh(a)") + untouched + suffix
         assert not agent.preview_working_edits("again_" + file, actual, lesson_ids=first["lesson_ids"])["patch"]
+
+
+@pytest.mark.parametrize("value", ["1", "2"])
+def test_group_insertion_handles_shared_opening_tokens_and_rejects_an_existing_key(world, tmp_path, value):
+    source = 'one = {"schema": 1, "id": a}\ntwo = {"schema": 1, "id": b}\n'
+    inserted = '{"mode": ' + value + ', "schema"'
+    first = world.preview_working_edits("source.py", source.replace('{"schema"', inserted),
+                                        parent=source, unit="dictionary/*")
+    assert first["method"] == "insert"
+    world.save(tmp_path / "lesson")
+    other = ('three = {"schema": 1, "id": data.id, "more": [1, 2]}\n'
+             'extra = {"schema": 1, "mode": 3}\nwrong = {"schema": 2, "id": c}\n'
+             'existing = {"mode": 3, "schema": 1, "id": a}\n')
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as agent:
+        preview = agent.preview_working_edits("other.py", other, lesson_ids=first["lesson_ids"])
+        assert preview["changed"] == [1]
+        actual = apply(tmp_path, preview, other)
+        assert actual == other.replace('{"schema"', inserted, 1)
+        assert not agent.preview_working_edits("other.py", actual, lesson_ids=first["lesson_ids"])["patch"]
