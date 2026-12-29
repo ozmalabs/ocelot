@@ -231,3 +231,87 @@ def test_verify_after_restart_uses_separate_checks_and_keeps_working_files(tmp_p
     verified = json.loads(capsys.readouterr().out)
     assert len(verified["fixed"]) == 2 and verified["preserved"] == 2
     assert (root / PATH).read_text() == "changed locally"
+
+
+COPIES = """import copy
+import unittest
+from rack.items import Bin
+
+
+class Runs(unittest.TestCase):
+    def test_share(self):
+        a = Bin()
+        a.data = [7]
+        duplicate = a.copy()
+        duplicate.data.append(2)
+        self.assertEqual(a.data, [7, 2])
+
+    def test_detach(self):
+        a = Bin()
+        a.data = [7]
+        duplicate = copy.deepcopy(a)
+        duplicate.data.append(2)
+        self.assertEqual(a.data, [7])
+"""
+STORE = SOURCE + """
+    def copy(self):
+        return Bin(self)
+"""
+
+
+def test_copy_retains_aliases_cycles_subtypes_and_instance_state(tmp_path):
+    files = {**FILES, PATH: STORE}
+    answer = repair(tmp_path, COPIES, files=files, ticket="Fix deep copy")
+    updated = proposal(answer)
+    assert updated.startswith(STORE)
+    checks = tmp_path / "test_cycle.py"
+    checks.write_text(COPIES + """
+    def test_cycle(self):
+        class Truck(Bin):
+            pass
+        a = Truck()
+        a.left = a.right = []
+        a.loop = a
+        object.__setattr__(a, '_extra', a.left)
+        result = copy.deepcopy(a)
+        self.assertIs(type(result), Truck)
+        self.assertIs(result.loop, result)
+        self.assertIs(result.left, result.right)
+        self.assertIsNot(result.left, a.left)
+        self.assertIs(result.left, vars(result)['_extra'])
+        self.assertEqual(set(a), {'left', 'right', 'loop'})
+        self.assertEqual(set(a), set(result))
+""")
+    with suite_checks({**files, PATH: updated}, [checks], python_root="src") as run:
+        observed = run.measure()
+        assert len(observed["passed"]) == 3 and observed["failed"] == []
+
+
+@pytest.mark.parametrize("changed", [
+    COPIES.replace("test_share", "ignored"),
+    COPIES.replace("a.data, [7]", "a.data, [8]"),
+    COPIES.replace("a.data, [7]", "duplicate.data, [7]"),
+    COPIES.replace("a.data, [7, 2]", "a.data, [7]"),
+    COPIES.replace("duplicate = a.copy()", "duplicate = Bin(a)"),
+    COPIES.replace("duplicate = copy.deepcopy(a)", "duplicate = copy.deepcopy(Bin())"),
+    COPIES.replace("duplicate.data.append", "a.data.append", 1),
+    COPIES.replace("duplicate = copy", "a = Bin()\n        duplicate = copy"),
+    COPIES.replace("import copy", "import copy as c\ncopy = c"),
+])
+def test_copy_evidence_must_relate_the_same_change_to_the_original(tmp_path, changed):
+    answer = repair(tmp_path, changed, files={**FILES, PATH: STORE}, ticket="Fix deepcopy")
+    assert answer["status"] == "needs_clarification" and answer["trials"] == 0
+
+
+@pytest.mark.parametrize("extra", [
+    "    __slots__ = ()\n",
+    "    def __getstate__(self): return {}\n",
+    "    def __deepcopy__(self, memo): return None\n",
+    "    def items(self): return []\n",
+    "    def __len__(self): return 1\n",
+    "\nvars = len\n",
+    "\nid = 4\n",
+])
+def test_copy_requires_plain_mapping_layout_and_unshadowed_builtins(tmp_path, extra):
+    answer = repair(tmp_path, COPIES, files={**FILES, PATH: STORE + "\n" + extra}, ticket="Fix deepcopy")
+    assert answer["status"] == "needs_clarification" and answer["trials"] == 0

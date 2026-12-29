@@ -185,7 +185,10 @@ pub(super) fn derive(
             pattern.forward
         };
     }
-    let text=format!("    def {}(self, other):\n        if not self:\n            return other\n        return NotImplemented",op.member);
+    let text = format!(
+        "    def {}(self, other):\n        if not self:\n            return other\n        return NotImplemented",
+        op.member
+    );
     let method = insert_method(&s, cls, &text)?;
     let proof = Proof {
         owner: name,

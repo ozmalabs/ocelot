@@ -15,6 +15,7 @@ use crate::{
 use std::collections::BTreeSet;
 use tree_sitter::Node;
 
+mod detached;
 mod examples;
 mod identity;
 use examples::Example;
@@ -165,6 +166,7 @@ fn insert_method(s: &Source<'_>, owner: Node<'_>, text: &str) -> Option<Edit> {
 
 enum Goal {
     Identity(identity::Operator),
+    Detached,
 }
 
 impl Goal {
@@ -174,24 +176,36 @@ impl Goal {
                 && !l.starts_with("Merge pull request #")
                 && !l.starts_with("Co-authored-by:")
         }))?;
+        if detached::requested(summary) {
+            return Some(Self::Detached);
+        }
         identity::requested(summary).map(Self::Identity)
     }
 
     fn derive(&self, ctx: &Context<'_>, suite: &Suite, tests: &[(String, bool)]) -> Option<Plan> {
         match self {
             Self::Identity(op) => identity::derive(*op, ctx, suite, tests),
+            Self::Detached => detached::derive(ctx, suite, tests),
         }
     }
 
     fn diagnostic(&self, reading: &Reading, proof: &Proof) -> bool {
         match self {
             Self::Identity(op) => op.diagnostic(reading, proof),
+            Self::Detached => {
+                let expected = format!("TypeError: '{}' object is not callable", proof.owner);
+                reading
+                    .failed
+                    .iter()
+                    .all(|n| reading.diagnostics.get(n) == Some(&expected))
+            }
         }
     }
 
     fn question(&self) -> &'static str {
-        match self{
-            Self::Identity(_)=>"show the same operation on an empty placeholder, a populated mapping and an existing number",
+        match self {
+            Self::Identity(_) => "show an empty path, a populated mapping and an existing number",
+            Self::Detached => "compare a mutable child after copying and deep copying a mapping",
         }
     }
 }

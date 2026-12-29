@@ -23,7 +23,7 @@ impl Example<'_> {
     }
 }
 
-fn module_import(s: &Source<'_>, name: &str) -> bool {
+pub(super) fn module_import(s: &Source<'_>, name: &str) -> bool {
     let Some(binding) =
         one(nodes(s.root(), "identifier").filter(|&n| s.get(n) == name && python_declaration(n)))
     else {
