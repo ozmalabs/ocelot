@@ -190,6 +190,8 @@ def set_item(name, payload, original):
 
 
 @pytest.mark.parametrize("program,control,failure,hint", [
+    ("def pair(a, b):\n    return (a, b)\n", "pair(1, 1)[1] == 1",
+     "pair(2, 1)[1] == 2", "varying independently"),
     (ASSIGNMENTS, "Entry(1, 1).identity == 1", "Entry(2, 1).identity == 2", "independent inputs"),
     (TOUCH, "set_item('a', 3, 3)[1] == 3", "set_item('a', 5, 2)[1] == 5", "bypass the refresh"),
     (TOUCH,

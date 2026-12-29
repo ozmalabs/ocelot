@@ -655,6 +655,8 @@ pub(super) fn validate(
                 flow::affix::parse(ticket)?.derive(before, n)?
             } else if edit.operation == "extend_suffix_delimiters" {
                 flow::delimiter::parse(ticket)?.derive(before, n)?
+            } else if edit.operation == "include_operation_options" {
+                flow::identity::parse(ticket)?.derive(before, n)?
             } else {
                 flow::derive(before, n)?
             };

@@ -58,6 +58,35 @@ fn key_use(s: &Source<'_>, call: Node<'_>, op: &str, replacement: Option<&str>) 
     Some(conflict_at(s, reason, key, use_site))
 }
 
+fn inputs(s: &Source<'_>, f: Node<'_>, value: Node<'_>, replacement: &str) -> Option<()> {
+    let params = f.child_by_field_name("parameters")?;
+    [s.get(value), replacement]
+        .iter()
+        .all(|&v| {
+            nodes(params, "identifier")
+                .any(|id| s.get(id) == v && crate::operations::python_declaration(id))
+        })
+        .then_some(())
+}
+
+/// Returning the same argument twice can make two calls look distinct
+/// solely because the callbacks differ. Preserve positional roles.
+fn pair(s: &Source<'_>, value: Node<'_>, replacement: &str) -> Option<Binding> {
+    let tuple = value.parent()?;
+    if tuple.kind() != "tuple"
+        || tuple.parent()?.kind() != "return_statement"
+        || tuple.named_child_count() != 2
+    {
+        return None;
+    }
+    let f = enclosing(tuple, "function_definition")?;
+    inputs(s, f, value, replacement)?;
+    let peer = children(tuple)
+        .into_iter()
+        .find(|&n| n != value && s.get(n) == replacement)?;
+    Some(conflict_at(s, "collapses_output_inputs", value, peer))
+}
+
 /// Overwriting two distinct constructor arguments with the same parameter
 /// can bypass validation and make independent fields aliases.
 fn capture(s: &Source<'_>, value: Node<'_>, replacement: &str) -> Option<Binding> {
@@ -70,13 +99,8 @@ fn capture(s: &Source<'_>, value: Node<'_>, replacement: &str) -> Option<Binding
         return None;
     }
     let f = enclosing(assignment, "function_definition")?;
-    let params = f.child_by_field_name("parameters")?;
-    if !s.is(f, "name", "__init__")
-        || ![s.get(value), replacement].iter().all(|&v| {
-            nodes(params, "identifier")
-                .any(|id| s.get(id) == v && crate::operations::python_declaration(id))
-        })
-    {
+    inputs(s, f, value, replacement)?;
+    if !s.is(f, "name", "__init__") {
         return None;
     }
     let peer = nodes(f.child_by_field_name("body")?, "assignment").find(|&v| {
@@ -103,7 +127,7 @@ pub(super) fn conflict(
             if n.parent()?.kind() == "argument_list" {
                 key_use(s, n.parent()?.parent()?, op, Some(replacement))
             } else {
-                capture(s, n, replacement)
+                capture(s, n, replacement).or_else(|| pair(s, n, replacement))
             }
         }
         _ => None,

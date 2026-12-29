@@ -197,3 +197,93 @@ def test_both_read_paths_preserve_none_and_absence(tmp_path, newline):
 def test_require_the_whole_read_protocol(tmp_path, old, new, ticket):
     result = repair(tmp_path, READ.replace(old, new), OBSERVE_READ, ticket, budget=3)
     assert "read_nullable_entry" not in candidates(result)
+
+
+TRANSFORMS = """def apply(scale, item, rounding):
+    return round(scale * item, rounding)
+
+
+class Rates:
+    unit = 'kg'
+
+    def wrap(self, convert, key):
+        return (convert, key)
+
+    def weigh(self, factor, places=0):
+        def compute(n):
+            return apply(factor, n, places)
+
+        return self.wrap(compute, ('weigh', self.unit, factor))
+
+    def charge(self, rate: float, places: int = 0):
+        def fee(amount):
+            return apply(rate, amount, places)
+
+        return self.wrap(fee, ("charge", self.unit, rate))
+
+    def estimate(self, rate, places=0):
+        def approx(n):
+            return apply(rate, n, places)
+
+        return self.wrap(approx, ('estimate', self.unit, rate))
+"""
+OPTIONS = "Include places in operation keys for weigh and charge."
+OBSERVE_OPTIONS = """from support import Rates
+
+def test_distinct():
+    q = Rates()
+    assert q.weigh(1, 0)[1] != q.weigh(1, 2)[1]
+
+def test_weights():
+    assert Rates().weigh(2)[0](3) == 6
+"""
+PROBE_OPTIONS = """from support import Rates
+
+def test_preserve_key_components():
+    q = Rates()
+    seen = {}
+    for unit in ('g', 'kg'):
+        q.unit = unit
+        for fn in (q.weigh, q.charge):
+            for rate in (1, 5):
+                assert fn(rate)[1] == fn(rate, 0)[1]
+                for p in range(4):
+                    op, key = fn(rate, p)
+                    assert key not in seen
+                    seen[key] = op
+                    assert op(1.2345) == round(rate * 1.2345, p)
+    assert len(seen) == 32
+"""
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+@pytest.mark.parametrize("both", [False, True])
+def test_include_shared_option_in_requested_methods_only(tmp_path, newline, both):
+    suite = OBSERVE_OPTIONS
+    if both:
+        suite = suite.replace("assert q.weigh", "q.charge(4)\n    assert q.weigh")
+    result = repair(tmp_path, TRANSFORMS.replace("\n", newline), suite, OPTIONS)
+    updated = checked(result)
+    expected = TRANSFORMS.replace(", factor))", ", factor, places))").replace(", rate))", ", rate, places))", 1)
+    assert updated == expected.replace("\n", newline)
+    assert candidates(result).count("include_operation_options") == 1
+    extra = tmp_path / "test_distinct.py"
+    extra.write_text(PROBE_OPTIONS)
+    with pytest_checks({"support.py": updated}, [extra]) as checks:
+        assert checks.measure()["passed"] == ["test_distinct.py::test_preserve_key_components"]
+
+
+@pytest.mark.parametrize("old,new,ticket", [
+    ('"charge"', '"other"', OPTIONS),
+    ("amount, places)", "amount, 0)", OPTIONS),
+    ("return apply(rate, amount", "places = 2\n            return apply(rate, amount", OPTIONS),
+    ("int = 0", "int = 1", OPTIONS),
+    ("return (convert, key)", "return (convert, None)", OPTIONS),
+    ("return (convert, key)", "return (convert, key)", "Do not add places to weigh or charge keys"),
+    ("charge", "charge", "Include places in the weigh key"),
+    ("charge", "charge", "Fix weigh and charge keys"),
+    ("charge", "charge", "Use places in weigh and charge calculations"),
+])
+def test_refuse_when_option_and_key_do_not_agree(tmp_path, old, new, ticket):
+    result = repair(tmp_path, TRANSFORMS.replace(old, new), OBSERVE_OPTIONS, ticket, budget=3)
+    assert "include_operation_options" not in candidates(result)

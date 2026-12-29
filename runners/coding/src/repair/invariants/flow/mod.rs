@@ -12,6 +12,7 @@ mod coordinates;
 pub(super) mod delimiter;
 mod distinct;
 mod generator;
+pub(super) mod identity;
 mod index;
 pub(super) mod iteration;
 mod keyed;
@@ -119,6 +120,30 @@ fn argument<'n>(s: &Source<'_>, f: Node<'n>, name: &str) -> Option<Node<'n>> {
         };
         (id.kind() == "identifier" && s.get(id) == name).then_some(id)
     }))
+}
+
+fn statements(f: Node<'_>) -> Option<Vec<Node<'_>>> {
+    let mut body = suite(f.child_by_field_name("body")?);
+    if body.first().is_some_and(|v| {
+        v.kind() == "expression_statement" && v.named_child(0).is_some_and(|s| s.kind() == "string")
+    }) {
+        body.remove(0);
+    }
+    Some(body)
+}
+
+fn stable_parameter<'s>(s: &Source<'s>, f: Node<'_>, position: usize) -> Option<&'s str> {
+    let item = children(f.child_by_field_name("parameters")?)
+        .get(position)
+        .copied()?;
+    let id = match item.kind() {
+        "identifier" => item,
+        "typed_parameter" => item.named_child(0)?,
+        "default_parameter" | "typed_default_parameter" => item.child_by_field_name("name")?,
+        _ => return None,
+    };
+    let name = s.get(id);
+    (argument(s, f, name)? == id && stable(s, f.child_by_field_name("body")?, name)).then_some(name)
 }
 
 pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
@@ -303,6 +328,7 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "include_operation_options" => assertion && seen("factory return"),
                 "read_nullable_entry" => msg.starts_with("KeyError:") && seen("missing key")
                     && seen("mapping lookup") && seen("value check") && seen("fallback") && seen("delegated read"),
                 "test_stored_key" => assertion && seen("ordered mapping") && seen("write on insertion"),
@@ -506,6 +532,8 @@ pub(super) fn enumerate(
     let ticket = ctx.ticket;
     let requested = affix::parse(ticket);
     let delimiter = delimiter::parse(ticket);
+    let identity = identity::parse(ticket);
+    let mut included = std::collections::BTreeSet::new();
     if words.observed("KeyError") || words.observed("AttributeError") {
         for call in nodes(s.root(), "call")
             .filter(|&n| {
@@ -562,6 +590,7 @@ pub(super) fn enumerate(
         let Some(rule) = requested
             .as_ref()
             .and_then(|a| a.derive(s, stmt))
+            .or_else(|| identity.as_ref()?.derive(s, stmt))
             .or_else(|| delimiter.as_ref()?.derive(s, stmt))
             .or_else(|| derive(s, stmt))
         else {
@@ -570,6 +599,13 @@ pub(super) fn enumerate(
         if self::requested(&rule, ticket) && supported(&rule, path, reading, words) {
             if let Some(change) = scoped_offer(s, stmt, rule, path, site.priority + 185, Some(ctx))
             {
+                // A failing test can exercise both named operations. Count
+                // their joint repair only once even with two possible anchors.
+                if change.operation == "include_operation_options"
+                    && !included.insert(edits(&change).iter().map(|e| e.range.start).min())
+                {
+                    continue;
+                }
                 out.push(change);
             }
         }

@@ -969,6 +969,7 @@ impl Evidence {
                 "null_value_confused_with_absent_key" => format!("the refresh of {subject} on line {line} when the stored value is None"),
                 "refreshes_absent_key" => format!("a missing {subject} that must bypass the refresh on line {line}"),
                 "collapses_constructor_inputs" => format!("independent inputs for {subject} and the attribute assigned on line {line}"),
+                "collapses_output_inputs" => format!("{subject} varying independently of the other return value on line {line}"),
                 _ => return Err("unrecognized guard conflict".into()),
             };
             return Err(format!(

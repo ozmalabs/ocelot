@@ -1,7 +1,8 @@
 //! Ticket-only changes are previews. They need a concrete requested effect
 //! and one live binding in the supplied corpus. Never execute ticket text.
 use super::{
-    contracts, release, suggestions, Action, Change, Context, Evidence, NodeID, Result, Revision,
+    contracts, release, suggestions, Action, Binding, Change, Context, Evidence, NodeID, Result,
+    Revision,
 };
 use crate::source::{enclosing, identifier, Source};
 use std::collections::{BTreeMap, BTreeSet};
@@ -68,10 +69,11 @@ fn restrict_owner(ctx: &Context<'_>, changes: &mut Vec<Change>) -> Result<()> {
     for path in paths {
         let src = Source::snapshot(path, ctx.files[path])?;
         for (i, change) in changes.iter().enumerate().filter(|(_, c)| c.path == path) {
-            keep[i] = src
-                .root()
-                .descendant_for_byte_range(change.start, change.start + 1)
-                .is_some_and(|n| within(&src, n, scope));
+            keep[i] = !related_methods(change)
+                && src
+                    .root()
+                    .descendant_for_byte_range(change.start, change.start + 1)
+                    .is_some_and(|n| within(&src, n, scope));
         }
     }
     let mut flags = keep.into_iter();
@@ -80,6 +82,10 @@ fn restrict_owner(ctx: &Context<'_>, changes: &mut Vec<Change>) -> Result<()> {
         return Err("no supported edit in the requested function".into());
     }
     Ok(())
+}
+
+fn related_methods(change: &Change) -> bool {
+    matches!(change.binding.as_deref(), Some(Binding::Invariant { related_methods, .. }) if !related_methods.is_empty())
 }
 
 #[derive(Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -541,6 +547,14 @@ pub(super) fn constrain(
         contract.constrain(ctx, changes)?;
     }
     if edits.is_empty() && requested.is_empty() {
+        // Every named method and option has a checked role in this
+        // request. A change confined to the factory cannot implement it,
+        // even if replacing the key by the callback passes a public test.
+        let complete =
+            |c: &Change| c.operation == "include_operation_options" && related_methods(c);
+        if changes.iter().any(complete) {
+            changes.retain(complete);
+        }
         return Ok(());
     }
     let [goal] = edits.as_slice() else {
@@ -562,7 +576,7 @@ pub(super) fn constrain(
         }
         // A single expression description cannot authorize edits in
         // other consumers. Compare the actual multi-site diff.
-        if matches!(c.binding.as_deref(), Some(super::Binding::Access(_))) {
+        if related_methods(c) || matches!(c.binding.as_deref(), Some(super::Binding::Access(_))) {
             return ctx
                 .materialize(c)
                 .is_ok_and(|(proposed, _)| proposed == patch);

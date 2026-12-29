@@ -52,25 +52,12 @@ pub(super) fn requested(rule: &str, ticket: &str) -> bool {
     }
 }
 
-fn statements(f: Node<'_>) -> Option<Vec<Node<'_>>> {
-    let mut body = suite(f.child_by_field_name("body")?);
-    if body.first().is_some_and(|v| {
-        v.kind() == "expression_statement" && v.named_child(0).is_some_and(|s| s.kind() == "string")
-    }) {
-        body.remove(0);
-    }
-    Some(body)
-}
-
 fn parameter<'s>(s: &Source<'s>, f: Node<'_>, position: usize) -> Option<&'s str> {
-    let item = *children(f.child_by_field_name("parameters")?).get(position)?;
-    let id = match item.kind() {
-        "identifier" => item,
-        "typed_parameter" => item.named_child(0)?,
-        _ => return None,
-    };
-    let name = s.get(id);
-    (argument(s, f, name)? == id && stable(s, f.child_by_field_name("body")?, name)).then_some(name)
+    let item = children(f.child_by_field_name("parameters")?)
+        .get(position)
+        .copied()?;
+    matches!(item.kind(), "identifier" | "typed_parameter")
+        .then(|| stable_parameter(s, f, position))?
 }
 
 /// A shared receiver alone does not establish mapping semantics. Look for
