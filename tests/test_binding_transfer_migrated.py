@@ -268,3 +268,49 @@ def test_shared_edge_of_the_record_is_a_constraint(world):
     learn.observe(world, lesson, row("front", "c"), row("rear", "c"))
     result = ask(world, lesson, row("another", "front", "line"), row("front", "new"))
     assert result["answers"] == [{"status": "outside_pattern"}, prediction("rear", "new")]
+
+
+def test_reimport_does_not_count_as_a_second_site(world):
+    lesson = learn.practice(world)
+    for _ in range(2):
+        learn.observe(world, lesson, row("north"), row("out"), site="path:1", context=["dock"])
+    assert ask(world, lesson, row("north"))["status"] == "need_distinct_examples"
+    second = learn.observe(world, lesson, row("north"), row("out"), site="path:3", context=["dock"])
+    result = ask(world, lesson, row("north"))
+    assert result["method"] == "recall" and not result["predictions"]
+    assert result["uncertain"] == [{"index": 0, "roles": [(0, "dock")], "covers": [0]}]
+    world.s.set_attr(second, "site", "path:1")
+    assert ask(world, lesson, row("north"))["status"] == "need_distinct_examples"
+    world.s.set_attr(second, "site", "path:2")
+    world.s.set_attr(second, "context", ("road",))
+    result = ask(world, lesson, row("north"), row("south"))
+    assert result["answers"] == [prediction("out"), {"status": "outside_pattern"}]
+    world.s.set_attr(second, "after", row("opposite"))
+    assert ask(world, lesson, row("north"))["status"] == "contradictory_examples"
+
+
+def test_roles_are_ordered_and_withdrawing_an_observation_restores_uncertainty(world):
+    lesson = learn.practice(world)
+    for site in ["f", "g"]:
+        learn.observe(world, lesson, row("west"), row("in"), site=site, context=["dock", "ship"])
+
+    def query():
+        contexts = [("dock", "ship"), ("ship", "dock"), ("dock",)]
+        reply = learn.request(world, lesson, [row("west")] * 3, contexts=contexts)
+        return world.s.node(reply)["attrs"]
+
+    first = query()
+    assert first["predictions"] == [{"index": 0, "output": row("in")}]
+    assert first["uncertain"] == [{"index": 1, "roles": [(0, "dock"), (1, "ship")],
+                                   "covers": [1, 2]}]
+    third = learn.observe(world, lesson, row("west"), row("in"), site="k", context=["dock"])
+    assert [r["index"] for r in query()["predictions"]] == [0, 2]
+    assert learn.withdraw(world, lesson, third)
+    assert first == query()
+    with pytest.raises(ValueError):
+        learn.request(world, lesson, [row("west")], contexts=[])
+    with pytest.raises(ValueError):
+        learn.observe(world, lesson, row("west"), row("in"), site=1)
+    for invalid in ["text", [3], [""]]:
+        with pytest.raises(ValueError):
+            learn.observe(world, lesson, row("west"), row("in"), context=invalid)

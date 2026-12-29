@@ -751,6 +751,11 @@ def main(argv=None):
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
             for question in result["questions"]:
+                if "missing_roles" in question:
+                    roles = [label for _, label in question["missing_roles"]]
+                    print(f"Line {question['line']} differs in {roles}. "
+                          f"An example could resolve lines {question['covers']}.", file=sys.stderr)
+                    continue
                 if "sites" in question:
                     print(f"Line {question['line']} matches at fields {question['sites']}. "
                           "Show which occurrence to change.", file=sys.stderr)

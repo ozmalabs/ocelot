@@ -72,16 +72,16 @@ def test_lossless_rows_and_contrast(world, tmp_path, suffix, end, eol):
     assert apply(tmp_path, result, working) == working.replace("send(π, π)", "use(π)")
 
 
-def test_empty_one_duplicate_and_conflicting_examples_never_preview(world):
+def test_repeated_site_changes_do_not_justify_varying_an_argument(world):
     parent = "f(x)\nf(x)\nf(y)\nf(z)\n"
     for given, why in [
         ("g(x)\nf(x)", "need_distinct_examples"),
-        ("g(x)\ng(x)", "need_distinct_examples"),
+        ("g(x)\ng(x)", "supported"),  # exact recall only, never g(y) or g(z)
         ("g(x)\nh(x)", "contradictory_examples"),
     ]:
         result = code_practice.preview(world, "input.py", given + "\nf(y)\nf(z)\n", parent=parent)
         assert result["pattern"] == why and not result["patch"]
-        assert result["status"] == "needs_clarification"
+        assert result["status"] == ("no_change" if why == "supported" else "needs_clarification")
     with pytest.raises(ValueError, match="working replacements"):
         code_practice.preview(world, "input.py", parent, parent=parent)
 
@@ -154,3 +154,57 @@ message = "Sample"
     assert result["method"] == "span"
     assert result["changed"] == [5]
     assert apply(tmp_path, result, working) == working.replace("item = Sample()", "item = Reading()")
+
+
+def test_same_return_different_surroundings_ask_then_learn(tmp_path, world):
+    source = """class Order:
+    def quote(self):
+        return estimate()
+    def total(self):
+        return estimate()
+"""
+    reply = world.preview_working_edits("billing.py", source.replace("estimate", "price"),
+                                        parent=source)
+    assert reply["method"] == "recall"
+    lesson, = reply["lesson_ids"]
+    snapshot = tmp_path / "world"
+    world.save(snapshot)
+    other = """def retail():
+    return estimate()
+def free():
+    return estimate()
+def wholesale():
+    return estimate(order)
+"""
+    with closing(WorldAdapter.load(snapshot)) as restored:
+        result = restored.preview_working_edits("wholesale.py", other, lesson_id=lesson)
+        assert result["status"] == "needs_clarification" and not result["patch"]
+        question, = result["questions"]
+        assert question["line"] == 2 and question["covers"] == [2, 4]
+        assert (6, "class_definition") in question["missing_roles"]
+        json.dumps(result)
+        confirmed = other.replace("return estimate()", "return price()", 1)
+        response = restored.preview_working_edits("wholesale.py", confirmed,
+                                                   parent=other, lesson_id=lesson)
+        assert response["changed"] == [4]
+        assert apply(tmp_path, response, confirmed) == other.replace("estimate()", "price()")
+
+
+def test_recall_respects_adjacent_evidence_and_asks_once(world):
+    source = """open_file()
+mode = "binary"
+open_file()
+mode = "binary"
+open_file()
+mode = "text"
+open_file()
+mode = "text"
+"""
+    result = world.preview_working_edits("read.py", source.replace("open_file", "read_bytes", 2),
+                                         parent=source)
+    # Both demonstrated rows are followed by binary mode. Withhold a
+    # superficially identical change in two different surroundings.
+    assert result["status"] == "needs_clarification" and not result["patch"]
+    question, = result["questions"]
+    assert question["covers"] == [5, 7]
+    assert question["missing_roles"] == [(1, 'below mode = "binary"')]

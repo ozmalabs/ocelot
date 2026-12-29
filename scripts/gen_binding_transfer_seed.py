@@ -24,7 +24,8 @@ def proof():
     # An edge may be removed or an observation amended while the lesson
     # stays live. A count cannot identify the evidence for a prediction.
     return MapSet(EXAMPLES, "ex",
-                  Vec(V("ex"), ToJsonString(Vec(A("ex", "before"), A("ex", "after")))))
+                  Vec(V("ex"), ToJsonString(Vec(A("ex", "before"), A("ex", "after"),
+                                                A("ex", "site"), A("ex", "context")))))
 
 
 CURRENT = Eq(proof(), A("pattern", "evidence"))
@@ -110,6 +111,22 @@ def shared_structure():
     shared = AntiUnify(MapList(EXAMPLES, "ex", across(V("scope"), A("ex", "before"))))
     constraints = Let("ids", columns("left"), MapList(groups, "scope", Vec(V("scope"), shared)))
     return FilterList(constraints, "test", Gt(Count(at(V("test"), 1)), L(0)))
+
+
+def roles(context):
+    # An ordered chain of surrounding roles, starting at the observation.
+    pairs = IndexedMap(context, "role", "depth", Vec(V("depth"), V("role")))
+    return MapSet(pairs, "pair", V("pair"))
+
+
+def exemplar():
+    # Separate locations support exact recall. They say nothing about how
+    # to vary the observed fields. Keep the shared positional roles.
+    sites = MapSet(EXAMPLES, "ex", A("ex", "site"))
+    distinct = FilterList(sites, "site", Gt(Count(V("site")), L(0)))
+    return record(method=L("recall"), locations=Count(distinct),
+                  before=A("sample", "before"), after=A("sample", "after"),
+                  roles=AntiUnify(MapList(EXAMPLES, "ex", roles(A("ex", "context")))))
 
 
 def induce():
@@ -282,9 +299,11 @@ def relation():
     aligned = And(uniform("before"), uniform("after"))
     fallback = Let("local", local_relation(),
                    IfThenElse(Eq(V("local"), L(None)), V("positional"), V("local")))
-    return Let("positional", IfThenElse(aligned, induce(), L(None)),
-               IfThenElse(And(aligned, Not(unbound(V("positional")))),
-                          V("positional"), fallback))
+    same = Eq(Count(MapSet(EXAMPLES, "ex", A("ex", "before"))), L(1))
+    return IfThenElse(
+        same, Let("sample", Pick(EXAMPLES), exemplar()),
+        Let("positional", IfThenElse(aligned, induce(), L(None)),
+            IfThenElse(And(aligned, Not(unbound(V("positional")))), V("positional"), fallback)))
 
 
 def replay():
@@ -294,8 +313,9 @@ def replay():
             And(Eq(A("ex", "before"), A("other", "before")),
                 Not(Eq(A("ex", "after"), A("other", "after")))))),
          L("contradictory_examples")),
-        (Not(Gt(Count(MapSet(EXAMPLES, "ex", A("ex", "before"))), L(1))),
-         L("need_distinct_examples")),
+        (Eq(A("pattern", "method"), L("recall")),
+         IfThenElse(Gt(learned("locations"), L(1)), L("supported"), L("need_distinct_examples"))),
+        (Eq(Count(EXAMPLES), L(0)), L("need_distinct_examples")),
         (Eq(A("pattern", "method"), L("span")), local_replay()),
         (unbound(A("pattern", "relation")), L("unbound_output")),
         (Exists(EXAMPLES, "ex", Not(And(Covers(learned("before"), A("ex", "before")),
@@ -331,6 +351,18 @@ def predict():
         record(status=L("outside_pattern")))
 
 
+def recall():
+    context = at(A("request", "contexts"), V("case_index"))
+    missing = {"type": "Difference", "a": learned("roles"), "b": roles(context)}
+    return choose(
+        (Not(And(Eq(learned("before"), V("case")), recognized(V("case")))),
+         record(status=L("outside_pattern"))),
+        (Eq(learned("after"), V("case")), record(status=L("unchanged"))),
+        default=Let("lost", missing, IfThenElse(Gt(Count(V("lost")), L(0)),
+                    record(status=L("uncertain_scope"), missing=Vec(V("lost"))),
+                    record(status=L("prediction"), output=learned("after")))))
+
+
 def messages(status, field):
     indexed = IndexedMap(A("request", "answers"), "answer", "i",
         IfThenElse(Eq(get(V("answer"), "status"), L(status)),
@@ -351,17 +383,20 @@ def questions():
                      IfThenElse(Gt(Count(V("lack")), L(0)), at(V("test"), 0), Vec()))
     positions = {"type": "Fold", "source": fields, "init": SetT(), "acc_name": "used",
                  "var_name": "part", "body": Union(V("used"), V("part"))}
-    prompt = record(index=get(at(equal, 0), "index"),
-                    positions=Sort(MapList(positions, "pos", V("pos"))),
-                    covers=MapList(related, "item", get(V("item"), "index")))
+    number = get(at(equal, 0), "index")
+    covered = MapList(related, "item", get(V("item"), "index"))
+    prompt = IfThenElse(Eq(A("pattern", "method"), L("recall")),
+                        record(index=number, roles=Sort(MapList(at(V("need"), 0), "r", V("r"))), covers=covered),
+                        record(index=number, positions=Sort(MapList(positions, "pos", V("pos"))),
+                               covers=covered))
     return Let("items", messages("uncertain_scope", "missing"),
                Let("unique", MapSet(V("items"), "item", loss),
                    MapList(maximal, "need", prompt)))
 
 
 def rules():
-    prediction = IfThenElse(Eq(A("pattern", "method"), L("span")),
-                            local_prediction(), predict())
+    prediction = choose((Eq(A("pattern", "method"), L("span")), local_prediction()),
+                        (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     yield {
         "name": "binding_induce", "match": [PRACTICE],
         "where": And(OWNER, Not(Exists(N("practice", "has_binding_pattern"), "pattern", CURRENT))),
@@ -377,7 +412,7 @@ def rules():
         "where": And(OWNER, Eq(A("pattern", "status"), L("pending")), CURRENT),
         "effects": [
             ["set_attr", "pattern", "method",
-             T(IfThenElse(Eq(learned("method"), L("record")), L("record"), L("span")))],
+             T(IfThenElse(Eq(learned("method"), L(None)), L("span"), learned("method")))],
             ["set_attr", "pattern", "name", T({"type": "Str", "value": V("pattern")})],
             ["set_attr", "pattern", "signature", T(signature(learned("before")))],
             ["set_attr", "pattern", "status", T(replay())],
@@ -391,7 +426,7 @@ def rules():
         "effects": [
             ["set_attr", "request", "answers",
              T(IfThenElse(Eq(A("pattern", "status"), L("supported")),
-                          MapList(A("request", "cases"), "case", prediction), Vec()))],
+                          IndexedMap(A("request", "cases"), "case", "case_index", prediction), Vec()))],
             ["set_attr", "request", "method", T(A("pattern", "method"))],
             ["set_attr", "request", "status", T(A("pattern", "status"))],
             ["add_edge", "request", "used_binding_pattern", "pattern", {}],
@@ -428,7 +463,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.2.0", "depends_on": [],
+        "id": SEED, "version": "1.3.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

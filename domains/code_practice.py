@@ -23,6 +23,7 @@ class Line:
     prefix: str
     fields: list[tuple[str, str]]
     ending: str
+    context: tuple[str, ...]
 
     def render(self, fields):
         return self.prefix + "".join(text for _, text in fields) + self.ending
@@ -51,16 +52,26 @@ def _spans(root):
 
 
 def lines(source, language, stage="source"):
-    """Lossless projection of the parser's leaves and byte gaps onto physical lines."""
+    """Expose leaves, byte gaps, ancestry and both adjacent rows to the graph."""
     raw, root = _tree(source, language, stage)
     spans = iter(_spans(root))
     finish = (len(raw), len(raw), "")
     start, end, kind = next(spans, finish)
     result, offset = [], 0
-    for line in raw.splitlines(keepends=True):
+    physical = raw.splitlines(keepends=True)
+    bodies = [line.rstrip(b"\r\n").lstrip(b" \t").decode() for line in physical]
+    for i, line in enumerate(physical):
         size = len(line) - len(line.lstrip(b" \t"))
         limit = offset + len(line.rstrip(b"\r\n"))
         pos = offset + size
+        context = ["above " + bodies[i-1] if i else "start of file",
+                   "below " + bodies[i+1] if i+1 < len(physical) else "end of file"]
+        if pos < limit:
+            node = root.named_descendant_for_byte_range(pos, limit)
+            while node:
+                if node.is_named:
+                    context.append(node.type)
+                node = node.parent
         cells = []
         while pos < limit:
             while end <= pos:
@@ -69,7 +80,8 @@ def lines(source, language, stage="source"):
             stop = min(stop, limit)
             cells.append((f"{language}/{token}", raw[pos:stop].decode("utf-8")))
             pos = stop
-        result.append(Line(line[:size].decode(), cells, raw[limit:offset + len(line)].decode()))
+        result.append(Line(line[:size].decode(), cells, raw[limit:offset + len(line)].decode(),
+                           tuple(context)))
         offset += len(line)
     return result
 
@@ -118,8 +130,10 @@ def preview(world, path, working, *, parent=None, lesson_id=None):
     lesson = (_lesson(world, lesson_id) if lesson_id is not None
               else binding_transfer.practice(world, path))
     for i in edits:
-        binding_transfer.observe(world, lesson, original[i].fields, current[i].fields)
-    request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs))
+        binding_transfer.observe(world, lesson, original[i].fields, current[i].fields,
+                                 site=f"{path}:{i + 1}", context=original[i].context)
+    request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
+                                       contexts=(current[i].context for i in inputs))
     reply = world.s.node(request)["attrs"]
     emitted = [row.render(row.fields) for row in current]
     changed, questions = [], []
@@ -134,9 +148,11 @@ def preview(world, path, working, *, parent=None, lesson_id=None):
                                            for group in item["positions"]]})
     for item in reply.get("uncertain", ()):
         i = inputs[item["index"]]
-        questions.append({"line": i + 1,
-                          "covers": [inputs[j] + 1 for j in item["covers"]],
-                          "scope": [current[i].fields[j][1] for j in item["positions"]]})
+        evidence = ({"missing_roles": item["roles"], "context": current[i].context}
+                    if "roles" in item else
+                    {"scope": [current[i].fields[j][1] for j in item["positions"]]})
+        questions.append({"line": i + 1, "covers": [inputs[j] + 1 for j in item["covers"]],
+                          **evidence})
     for item in reply.get("ambiguous", ()):
         i = inputs[item["index"]]
         questions.append({"line": i + 1, "sites": [j + 1 for j in item["positions"]]})

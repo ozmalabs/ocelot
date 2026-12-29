@@ -27,10 +27,21 @@ def practice(world, label=""):
     return _add(world, world.agent, "practises_binding", "BindingPractice", label=label)
 
 
-def observe(world, lesson, before, after):
+def _context(names):
+    if isinstance(names, str):
+        raise ValueError("expected a sequence of role names")
+    roles = tuple(names)
+    if any(not isinstance(name, str) or not name for name in roles):
+        raise ValueError("expected nonempty role names")
+    return roles
+
+
+def observe(world, lesson, before, after, *, site="", context=()):
     """Supply one pair. A batch can be ingested before the next tick."""
+    if not isinstance(site, str):
+        raise ValueError("expected a site name")
     return _add(world, lesson, "binding_example", "BindingExample",
-                before=_fields(before), after=_fields(after))
+                before=_fields(before), after=_fields(after), site=site, context=_context(context))
 
 
 def withdraw(world, lesson, example):
@@ -38,9 +49,13 @@ def withdraw(world, lesson, example):
     return world.s.remove_edge(lesson, "binding_example", example)
 
 
-def request(world, lesson, cases, *, steps=1024):
+def request(world, lesson, cases, *, contexts=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
+    rows = [_fields(case) for case in cases]
+    roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
+    if len(rows) != len(roles):
+        raise ValueError("supply one context per case")
     node = _add(world, lesson, "binding_request", "BindingRequest",
-                status="pending", cases=[_fields(case) for case in cases])
+                status="pending", cases=rows, contexts=roles)
     world.s.tick(max_steps=steps)
     return node

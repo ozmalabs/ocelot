@@ -105,7 +105,7 @@ def attempt(item, checkpoint):
         lesson, = agent.s.nodes("BindingPractice")
         old, = agent.s.nodes("BindingRequest")
         original = agent.s.node(old)["attrs"]
-        trial = binding_transfer.request(agent, lesson, original["cases"])
+        trial = binding_transfer.request(agent, lesson, original["cases"], contexts=original["contexts"])
         response = agent.s.node(trial)["attrs"]
         proposal["stable"] = (
             original == response and len(agent.s.nodes("BindingPattern")) == 1
