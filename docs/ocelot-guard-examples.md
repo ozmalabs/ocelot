@@ -75,3 +75,73 @@ extra labels from the same set of possible questions, in a fixed
 digest order. Save and load between labels in both runs. Count
 drafts separately from actual previews applied with Git. These
 are tasks from the learner's own expression language.
+
+## Results
+
+The [48 tasks](../evaluation/reports/ocelot_native_20261229/guard-examples.json)
+used 190 additional labels per method. Four initial labels alone
+produced 11 correct drafts and **one** agreed patch. A correct draft
+may coincide with the answer while other possible functions would
+disagree on new inputs. A preview requires agreement.
+
+| Additional labels | Correct drafts | Correct patches | Wrong patches | Withheld |
+| --- | ---: | ---: | ---: | ---: |
+| Inputs selected by the graph | 46 | 39 | 0 | 9 |
+| Same budget per case, fixed order | 25 | 7 | 0 | 41 |
+
+All seven tasks solved in fixed order were also solved with questions.
+Asking solved all 16 tasks on one parameter, all 16 on two and seven
+of 16 on three. For three parameters it took 92 more labels and
+still left nine open. These results measure active learning with
+correct answers and a known set of possible conditions. They say
+little about discovering a condition outside that set, choosing a
+location or understanding an issue report.
+
+## An SDK test with a missing condition
+
+In the [guided SDK exercise](../evaluation/repository_coding/guided_layouts.py)
+a developer supplies two demonstrations of adding a third layout
+and two demonstrations of a new loop and an expanded pair of tuples.
+The loop has a placeholder `if False`. The graph learns how five
+names correspond across the old assignment, the new loop and the
+new assignment. It asks where to apply each lesson. Confirming the
+same method body twice lets it change lines 289 and 296 in successive
+versions. `--unit 'function_definition.body/*'` observes the body of
+each method. `block/*` would stop at the enclosing class.
+
+We then select line 302, identify `end` and `cap` and say that
+4,096 fits under 8,192 and the reverse fails. The graph asks about
+`end = cap = 4096`. We reload the same saved agent twice. Answering
+true produces `end <= cap` and false produces `end < cap`.
+
+The [completed file](../evaluation/reports/ocelot_native_20261229/sdk-layouts.json)
+matches the SDK commit byte for byte. The original and the generated
+files both pass all 12 tests on the parent SDK. The placeholder and
+the strict comparison each fail six subtests. Two separate changes
+to the observed property show why the new loop matters.
+
+| Broken result in the focused case | Parent failures | New inputs without the loop | Complete test failures |
+| --- | ---: | ---: | ---: |
+| Omit the grouped layout | 0 | 0 | 2 |
+| Reverse the reported order | 0 | 0 | 4 |
+
+This required **2,152 bytes of demonstrations for 705 added bytes**,
+two location confirmations, a condition address, input names and
+three labels. The teacher designed the algorithm, selected the
+layouts, fixed the batch indices and supplied the formatting. The
+graph transferred that structure and learned the boundary test. The
+exercise measures how these abilities combine. It does not establish
+an independent repair or a saving in effort.
+
+## Repeat
+
+Use the [study environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+The [constructed comparison](../evaluation/repository_coding/guard_examples.py)
+runs small generated functions. The second command executes the pinned
+SDK tests and two altered behaviours in a disposable copy. Omit
+`--check` for the file comparison alone.
+
+```bash
+python -m evaluation.repository_coding.guard_examples "$study/guard-examples.json"
+python -m evaluation.repository_coding.guided_layouts "$study/sdk-layouts.json" --check
+```

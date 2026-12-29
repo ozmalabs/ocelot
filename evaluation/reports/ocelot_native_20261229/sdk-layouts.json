@@ -1,0 +1,87 @@
+{
+  "checks": {
+    "failed_assertions": {
+      "excluded_tie": 6,
+      "parent": 0,
+      "pending": 6,
+      "preview": 0,
+      "without_loop": 0
+    },
+    "focused_mutations": {
+      "omit": {
+        "parent": 0,
+        "preview": 2,
+        "without_loop": 0
+      },
+      "reverse": {
+        "parent": 0,
+        "preview": 4,
+        "without_loop": 0
+      }
+    },
+    "suite_tests": 12
+  },
+  "commit": "f2a1d5615802fe67c6188db119092d7d4c4ddb9c",
+  "confirmations": 2,
+  "exact": true,
+  "parent": "fbb6cf4ba34d4e6c26c0127edd22d04372675aae",
+  "path": "conformance/suites/python/test_ozmapack_aligned_output.py",
+  "predicate": {
+    "alternate_sha256": "d71b740daf950401c294acac09d136d423b22ff757c2eb0a2c5e8a41e0b2b417",
+    "condition": 302,
+    "given": [
+      {
+        "inputs": {
+          "cap": 8192,
+          "end": 4096
+        },
+        "output": true
+      },
+      {
+        "inputs": {
+          "cap": 4096,
+          "end": 8192
+        },
+        "output": false
+      }
+    ],
+    "tie": {
+      "cap": 4096,
+      "end": 4096
+    }
+  },
+  "sha256": "168d0b5e7f42dc6d2673922e88426b5735517fe7d1ed20a8908d9fbcd233247a",
+  "steps": [
+    {
+      "after": "a85e01e7e101cedbd4c17eecf9eae0b118cffe4c20be81c2b56cb1b1cc1e63c9",
+      "bytes": 550,
+      "examples": 2,
+      "lesson": "configure.py",
+      "match": [
+        {
+          "column": 9,
+          "first": 289,
+          "last": 289,
+          "line": 289
+        }
+      ],
+      "method": "record"
+    },
+    {
+      "after": "89786af3c4f1a134521e9a33206e328fa7846595823720e5fafff3ce1ff82b82",
+      "bytes": 1602,
+      "examples": 2,
+      "lesson": "inspect.py",
+      "match": [
+        {
+          "column": 9,
+          "first": 296,
+          "last": 296,
+          "line": 289
+        }
+      ],
+      "method": "record"
+    }
+  ],
+  "unit": "function_definition.body/*"
+}
