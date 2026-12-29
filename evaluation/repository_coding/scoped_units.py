@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from contextlib import closing
+import json
 from pathlib import Path
 
 from domains import code_practice as code
@@ -93,7 +95,6 @@ def select(siblings, output):
 
 def answer(item, entry, reply, edits, question, first):
     """Supply exactly one review label. The teacher alone sees the held edits."""
-    from contextlib import closing
     from substrate.world_adapter import WorldAdapter
 
     def site(row):
@@ -140,9 +141,9 @@ def answer(item, entry, reply, edits, question, first):
 
 
 def follow(folder, output):
-    import json
     seal = (folder / "submissions.json").read_bytes()
     manifest = json.loads(seal)
+    require(not manifest.get("terminals"), "answer uses the original syntax view")
     data = units.checked(folder / "selection.json", manifest["selection"])
     results = {}
     for key, entry in data["files"].items():
@@ -158,13 +159,64 @@ def follow(folder, output):
     print(write(output, dict(submissions=study.sha(seal), outcomes=results)))
 
 
+def third_example(folder, output):
+    """Compare all vs last two lessons in the identical three-edit file."""
+    from substrate.world_adapter import WorldAdapter
+    pins, counts, results = {}, {}, {}
+    for part in ("development", "review"):
+        root = folder / part
+        manifest = (root / "selection.json").read_bytes()
+        pins[part] = study.sha(manifest)
+        for key, entry in json.loads(manifest)["files"].items():
+            if entry["group"] != "changed":
+                continue
+            require(key not in results, "repeated selection")
+            item = units.checked(root / f"{key}.json", entry["input"])
+            edits = units.checked(root / f"{key}.held", entry["held"])
+            raw = item["parent"].encode()
+            require(len(edits) >= 3 and units.replace(raw, edits[:2]) == item["working"].encode(),
+                    "changed demonstrations")
+            item["working"] = units.replace(raw, edits[:3]).decode()
+            language = code.LANGUAGE[Path(item["path"]).suffix]
+            kind = entry["unit"].split("/")[0]
+            _, tree = code._tree(item["parent"], language, "original")
+            indices = {n.start_byte: i for i, n in enumerate(code._selected(tree, kind))}
+            group = "control" if len(edits) == 3 else "changed"
+            scores = counts.setdefault(group, {})
+            results[key] = dict(group=group, remaining=len(edits) - 3)
+            for view, unit in (("syntax", entry["unit"]), ("tokens", kind + "/*")):
+                for policy in ("all", "last"):
+                    label = view + "_" + policy
+                    with closing(WorldAdapter(seeds=())) as agent:
+                        try:
+                            rows = code.units(item["working"], language, unit)
+                            require(len(rows) == len(indices), "different number of observations")
+                            sites = [f"{r.line}:{r.column}" for r in
+                                     (rows[indices[start]] for start, _, _ in edits[1:3])]
+                            reply = agent.preview_working_edits(**item, unit=unit,
+                                teach_sites=sites if policy == "last" else ())
+                        except ValueError:
+                            reply = dict(status="refusal", patch="")
+                    actual = study.apply(item, reply)
+                    decision, correct = units.score(raw, actual, edits, given=3)
+                    scores.setdefault(label, Counter()).update({
+                        decision: 1, "files": 1, "correct": correct, "remaining": len(edits) - 3,
+                        "refusal": int(reply["status"] == "refusal"), "questions": len(reply.get("questions", ()))})
+                    results[key][label] = [decision, correct, study.sha(actual.encode())]
+    print(write(output, dict(selections=pins, counts=counts, outcomes=digest(results))))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--siblings", type=Path, default=Path(".."))
-    parser.add_argument("--answer", type=Path, metavar="SUBMISSIONS")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--answer", type=Path, metavar="SUBMISSIONS")
+    mode.add_argument("--third", type=Path, metavar="SELECTION")
     args = parser.parse_args()
     if args.answer:
         follow(args.answer, args.output)
+    elif args.third:
+        third_example(args.third, args.output)
     else:
         select(args.siblings, args.output)

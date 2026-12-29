@@ -218,3 +218,22 @@ agent rule is needed for this test.
 Count a three-replacement file as a control. A replacement made by the
 teacher earns no credit. On the others, count exact remaining edits and
 complete files on the same terms as above. Never run the sibling code.
+
+### Results of grouping the last two examples
+
+At `4363bf00`, only 16 of the 37 still needed an edit. In the
+[comparison](../evaluation/reports/ocelot_native_20261229/scoped-third.json)
+all four conditions left the 21 new controls alone. No method made
+an incorrect change on the other 16. The last two examples helped
+in an Ozagia call migration and an Ozma struct change.
+
+| View and demonstrations | Complete | Partial | Withheld | Correct sites |
+| --- | ---: | ---: | ---: | ---: |
+| Syntax, all three | 3 | 1 | 12 | 5/68 |
+| Syntax, last two | 4 | 2 | 10 | 11/68 |
+| Terminals, all three | 2 | 1 | 13 | 4/68 |
+| Terminals, last two | 3 | 2 | 11 | 9/68 |
+
+Recreate both selections above and run
+`python -m evaluation.repository_coding.scoped_units --third "$study" "$study/third.json"`.
+The last-two condition supplies an extra instruction.
