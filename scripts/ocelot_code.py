@@ -1037,6 +1037,11 @@ def main(argv=None):
             for site in result.get("call_review", {}).get("sites", ()):
                 print(f"No original test trace includes line {site['line']} in {site['caller']}(). "
                       f"What should this call to {site['target']}() return after the change?", file=sys.stderr)
+            for site in result.get("call_review", {}).get("passing_only", ()):
+                checks = ", ".join(site["checks"])
+                print(f"Only tests that passed both versions reached line {site['line']} in {site['caller']}() "
+                      f"on the original ({checks}). What result should the call to {site['target']}() give?",
+                      file=sys.stderr)
             if finding := result.get("finding"):
                 reasons = {
                     "repeated_site": "A run visits the same site more than once.",

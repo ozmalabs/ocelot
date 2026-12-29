@@ -81,10 +81,33 @@ def test_unrelated_or_unresolved_names_are_not_gaps(agent, tmp_path, caller):
     assert result["patch"] and not result["call_review"]["sites"]
 
 
-def test_covered_line_is_not_a_claim_about_what_was_asserted(agent, tmp_path):
-    # A weak test can hit the line and still miss a price regression.
-    result = try_edit(agent, tmp_path, extra="partner()")
+@pytest.mark.parametrize("many", [False, True])
+@pytest.mark.parametrize("extra", ["partner()", "self.assertGreater(partner(), 0)"])
+def test_covered_line_is_not_a_claim_about_what_was_asserted(agent, tmp_path, many, extra):
+    # An executed call and a passing assertion can both miss a price change.
+    result = try_edit(agent, tmp_path, many=many, extra=extra)
     assert result["patch"] and not result["call_review"]["sites"]
+    assert result["call_review"]["passing_only"] == [
+        dict(EDIT, checks=["test_charges.Charges.test_other"])]
+
+
+@pytest.mark.parametrize("extra", [
+    "self.assertEqual(partner(), 6)",
+    "partner(); self.assertEqual(rush(), 6)",
+    "partner()\n    def test_updated(self): self.assertEqual(partner(), 6)",
+])
+def test_a_repaired_method_on_the_same_line_removes_the_passing_only_question(agent, tmp_path, extra):
+    # A separate failing assertion in the same method remains a blind spot.
+    result = try_edit(agent, tmp_path, extra=extra)
+    assert result["patch"] and not result["call_review"]["sites"]
+    assert not result["call_review"]["passing_only"]
+
+
+def test_supply_the_names_of_all_passing_methods_only_once(agent, tmp_path):
+    extra = "partner(); partner()\n    def test_a(self): partner()"
+    result = try_edit(agent, tmp_path, extra=extra)
+    assert result["call_review"]["passing_only"] == [
+        dict(EDIT, checks=["test_charges.Charges.test_a", "test_charges.Charges.test_other"])]
 
 
 def test_the_call_line_can_be_missing_inside_an_executed_function(agent, tmp_path):
@@ -96,7 +119,7 @@ def test_the_call_line_can_be_missing_inside_an_executed_function(agent, tmp_pat
 
 
 @pytest.mark.parametrize("many", [False, True])
-@pytest.mark.parametrize("fault", ["source", "revision", "receipt", "suite"])
+@pytest.mark.parametrize("fault", ["source", "revision", "receipt", "suite", "candidate"])
 def test_questions_must_describe_the_same_experiment(agent, tmp_path, many, fault):
     result = try_edit(agent, tmp_path, many=many)
     request = NodeID(result["request_id"])
@@ -112,6 +135,12 @@ def test_questions_must_describe_the_same_experiment(agent, tmp_path, many, faul
         after += "# changed\n"
     elif fault == "suite":
         observation = dict(observation, suite_sha256="0" * 64)
+    elif fault == "candidate":
+        if many:
+            agent.s.set_attr(request, "confirmation", None)
+        else:
+            attrs = agent.s.node(request)["attrs"]
+            agent.s.set_attr(request, "effect", dict(attrs["effect"], candidate=None))
     elif fault == "receipt":
         agent.s.set_attr(request, "receipt", ["invalid"])
     with pytest.raises(ValueError, match="verify the call"):

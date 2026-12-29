@@ -526,18 +526,21 @@ def probe_collection(world):
     inputs = dict(tags=["a", "b", "c"], sizes=[8, 4, 7], limit=6)
     smaller = dict(tags=["d", "e"], sizes=[-2, 5], limit=0)
     rows = [dict(inputs=inputs, output=["b"]), dict(inputs=smaller, output=["d"])]
+    target = dict(path="panel.py", working=f"def panel(view, ends, cap):\n    return {name}(view.tags, ends, cap)\n",
+                  target_site=2)
     try:
         result = world.learn_function(name, ["tags", "sizes", "limit"], rows, collection=layout,
-                                      probes=[dict(inputs, limit=7)])
+                                      probes=[dict(inputs, limit=7)], **target)
         question = result.get("question")
         if not question or question["inputs"] != dict(inputs, limit=7) or result["source"]:
             return False
-        reply = world.answer_function(result["request_id"], ["b", "c"])
+        reply = world.answer_function(result["request_id"], ["b", "c"], **target)
     except PracticeError:
         return False
     fresh = [((["b", "b", "a"], [2, 2], 2), ("b", "b")), ((["x", "y"], [5, -3], -2), ("y",)),
              (([], [], -1), ())]
     return (reply["status"] == "draft" and not reply["validation"]["failed"]
+            and "+    return tuple(tag for tag, n in zip(view.tags, ends) if n <= cap)" in reply["patch"]
             and checked_values(world, reply["request_id"], fresh))
 
 

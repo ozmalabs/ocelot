@@ -64,7 +64,8 @@ def main():
         counted = Counter(k for row in rows for k, failed in row["review"].items() if not failed)
         report[name] = dict(status=status, questions=sum(len(r["questions"]) for r in rows),
                             passing_only=sum(len(r["passing_only"]) for r in rows),
-                            runs=sum(r["runs"] for r in rows), accepted=counted, first=rows[0], evidence=digest(rows))
+                            runs=sum(r["runs"] for r in rows), accepted=counted, first=rows[0], evidence=digest(rows),
+                            without_advice=digest([dict(row, passing_only=[]) for row in rows]))
         print(name, dict(status), report[name]["questions"], report[name]["passing_only"], dict(counted), flush=True)
     print(write(args.report, dict(matches=matches, trials=report)))
 

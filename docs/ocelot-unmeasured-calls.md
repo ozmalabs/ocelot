@@ -139,3 +139,33 @@ question if all those methods passed both before and after.
 The graph must check the source, suite and outcome identities.
 Keep both kinds of advice outside selection. Test that a changed
 receipt or missing confirmation cannot license the review.
+
+### New evidence
+
+The [baseline](../evaluation/reports/ocelot_native_20261229/covered-calls-first.json)
+and [replay](../evaluation/reports/ocelot_native_20261229/covered-calls.json)
+each took 312 suite runs for the 42 previews or refusals. After
+removing the new advice, the digests of the observations match
+for every group of six. They include the parent, proposal,
+previous questions, run count and independent checks.
+
+| Evidence about the returned price | Previews | No trace | Only passing methods |
+| --- | ---: | ---: | ---: |
+| Omitted | 6 | 6 | 0 |
+| Ignore the return value | 6 | 0 | 6 |
+| Assert that the price is positive | 6 | 0 | 6 |
+| Require the old price | 0 | 0 | 0 |
+| Require the new price | 6 | 0 | 0 |
+| Ignore the value in a method failing on a second call | 6 | 0 | 0 |
+| One method ignores it and another requires the new price | 6 | 0 | 0 |
+
+The [rule](../scripts/practice_callers.py) reports the second
+question in `call_review.passing_only`. Each entry lists the
+methods that reached the line on the parent. Their pass/fail
+results agree across both files. **Only the parent was traced.**
+This does not show that the same path ran on the preview.
+Positivity might be the whole requirement, in which case asking
+again is unnecessary. All six cases where an unrelated assertion
+failed in the same test escaped the question. In those cases,
+the evidence attaches to a whole method and cannot isolate a
+single use of the value.
