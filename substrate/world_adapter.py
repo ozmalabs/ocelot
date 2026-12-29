@@ -9156,6 +9156,20 @@ class WorldAdapter:
 
         return preview(self, path, working, answer=(request_id, choice))
 
+    def preview_working_files(self, sources, *, parents=None, lesson_id=None, lesson_ids=(),
+                              keep_lines=(), unit=None, teach_sites=(), target_sites=()):
+        """Present one ordered set of named files. Prefix sites with PATH: for multiple files."""
+        from domains.code_practice import preview_files
+
+        return preview_files(self, sources, parents=parents, lesson_id=lesson_id, lesson_ids=lesson_ids,
+                             keep_lines=keep_lines, unit=unit, teach_sites=teach_sites, target_sites=target_sites)
+
+    def answer_working_files(self, sources, request_id, choice):
+        """Answer against the same ordered files and return a joint preview."""
+        from domains.code_practice import preview_files
+
+        return preview_files(self, sources, answer=(request_id, choice))
+
     def propose_code_change(self, instructions, sources, *, lessons=()):
         """Propose an edit to explicit path-to-text snapshots and retain its graph.
 

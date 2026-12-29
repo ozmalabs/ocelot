@@ -1198,6 +1198,20 @@ def constant_question():
                        Eq(Count(InN("request", "considers_binding")), L(0))), result, L(None)))
 
 
+def context_prompts():
+    # A new role and a missing shared role are both reasons to ask.
+    # Cover the most observations first, breaking ties by input order.
+    prompts = concat(questions(), questions("new_context"))
+    count = Count(get(V("candidate"), "covers"))
+    top = Argmax(V("prompts"), "candidate", count)
+    tied = FilterList(V("prompts"), "candidate", Eq(count, Count(get(V("top"), "covers"))))
+    best = Argmin(tied, "candidate", get(V("candidate"), "index"))
+    rest = FilterList(V("prompts"), "candidate", Not(Eq(V("candidate"), V("first"))))
+    ordered = bind(("top", top), ("first", best), concat(Vec(V("first")), rest))
+    return Let("prompts", prompts, IfThenElse(And(Eq(A("pattern", "method"), L("recall")),
+                                                  Gt(Count(V("prompts")), L(1))), ordered, V("prompts")))
+
+
 def edit_question():
     # In an unfamiliar context the observation itself still matches
     # exactly. Offer the one supported output. The same question cannot
@@ -1454,9 +1468,14 @@ def answer_rules():
         doc = A("request", "document")
         sites = get(doc, "sites")
         line = at(get(doc, "lines"), item("index"))
+        # The address belongs to the selected observation. A set of
+        # working files still presents only one choice to the teacher.
+        file = at(get(doc, "sources"), item("index"))
+        path = IfThenElse(Eq(get(doc, "files"), L(None)), get(doc, "path"),
+                          get(at(get(doc, "files"), file), "path"))
         site = choose((Not(Eq(sites, L(None))), at(sites, item("index"))),
-                      (And(Not(Eq(get(doc, "path"), L(None))), Not(Eq(line, L(None)))),
-                       StringConcat(get(doc, "path"), L(":"), ToJsonString(line))),
+                      (And(Not(Eq(path, L(None))), Not(Eq(line, L(None)))),
+                       StringConcat(path, L(":"), ToJsonString(line))),
                       default=L(""))
         observation = dict(
             owner=T(V("agent")), before=T(item("before")), context=T(item("context")),
@@ -1470,7 +1489,7 @@ def answer_rules():
                 fixed_positions=T(IfThenElse(Eq(choice, L("fixed")), item("positions"), Vec())),
                 after=T(choose((Eq(choice, L("use")), item("use")),
                                (Eq(choice, L("carry")), item("carry")), default=item("fixed"))),
-                source=T(IfThenElse(Eq(get(doc, "path"), L(None)), L(""), get(doc, "path"))),
+                source=T(IfThenElse(Eq(path, L(None)), L(""), path)),
                 groups=T(item("groups")), result_groups=T(Vec()))
         yield {
             "name": name, "match": match,
@@ -1547,7 +1566,7 @@ def rules():
             ["set_attr", "request", "ambiguous", T(messages("multiple_sites", "positions"))],
             ["set_attr", "request", "locations", T(messages("select_site", "status"))],
             ["set_attr", "request", "exceptions", T(messages("uncertain_exception", "reasons"))],
-            ["set_attr", "request", "uncertain", T(concat(questions(), questions("new_context")))],
+            ["set_attr", "request", "uncertain", T(context_prompts())],
             ["set_attr", "request", "question", T(edit_question())],
             ["set_attr", "request", "question_proof",
              T(IfThenElse(Eq(A("request", "question"), L(None)), L(None), question_identity("request")))],

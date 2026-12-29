@@ -260,24 +260,25 @@ def probe_transfer(world):
 
 
 def probe_edit_answer(world):
-    """A mixed lesson and one answer must transfer to a separate call."""
+    """A single answer on one file must transfer to a second and survive a later recall."""
     try:
         given = world.preview_working_edits(
             "a.py", "note(a, b)\npost(0, a)\npost(0, b)\n",
             parent="log(a)\nsend(a, 0)\nsend(b, 0)\n", unit="call/argument_list")
         if len(given.get("grouping", {}).get("used", ())) != 2:
             return False
-        source = "send(customer, 1)\nsend(batch, 2)\nlog(c)\n"
-        first = world.preview_working_edits("b.py", source, lesson_id=given["lesson_ids"][0])
+        sources = {"b.py": "send(customer, 1)\n", "c.py": "send(batch, 2)\nlog(c)\n"}
+        first = world.preview_working_files(sources, lesson_id=given["lesson_ids"][0])
         options = [q for q in first["questions"] if "options" in q]
         if first["patch"] or len(options) != 1 or len(options[0]["covers"]) != 2:
             return False
-        answer = world.answer_working_edit("b.py", source, first["request_id"], "fixed")
-        fresh = world.preview_working_edits("c.py", "send(group, 3)\n", lesson_id=given["lesson_ids"][0])
+        answer = world.answer_working_files(sources, first["request_id"], "fixed")
+        fresh = world.preview_working_edits("d.py", "send(group, 3)\n", lesson_id=given["lesson_ids"][0])
     except ValueError:
         return False
-    expected = b"post(0, customer)\npost(0, batch)\nlog(c)\n"
-    return (answer["changed"] == [1, 2] and answer["after"] == hashlib.sha256(expected).hexdigest()
+    expected = [b"post(0, customer)\n", b"post(0, batch)\nlog(c)\n"]
+    return (answer["changed"] == ["b.py:1", "c.py:1"] and answer["answered_site"]["path"] == "b.py"
+            and [v["after"] for v in answer["files"]] == [hashlib.sha256(v).hexdigest() for v in expected]
             and len(answer.get("grouping", {}).get("used", ())) == 3
             and fresh["after"] == hashlib.sha256(b"post(0, group)\n").hexdigest())
 

@@ -889,3 +889,132 @@ def test_missing_roles_display_the_choice_and_transfer_to_another_file(world, tm
     assert apply(tmp_path, result, new) == "run()\nrun()\n"
     follow = world.preview_working_edits("c.py", new, lesson_id=lesson)
     assert follow["changed"] == [1, 2] and not follow["questions"]
+
+
+def apply_files(root, reply, originals):
+    assert [x["path"] for x in reply["files"]] == list(originals)
+    subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", "-"], cwd=root,
+                   input=reply["patch"].encode(), timeout=20, check=True)
+    actual = {path: (root / path).read_bytes().decode() for path in originals}
+    for info in reply["files"]:
+        name = info["path"]
+        assert info["before"] == hashlib.sha256(originals[name].encode()).hexdigest()
+        assert info["after"] == hashlib.sha256(actual[name].encode()).hexdigest()
+    return actual
+
+
+@pytest.mark.parametrize("unit", [None, "call/*"])
+def test_one_question_across_files_and_one_cli_patch_after_restart(tmp_path, unit):
+    root = tmp_path / "repo"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    template = "def example():\n    tick()\n"
+    originals = {"one/a.py": template, "two/a.py": template, "empty.py": "",
+                 "next/a.py": "tick()\r\n", "last.py": "tick()"}
+    flags = []
+    for name, text in originals.items():
+        file = root / name
+        file.parent.mkdir(exist_ok=True)
+        file.write_bytes(text.encode())
+        flags.extend(("--file", name))
+    subprocess.run(["git", "add", "."], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=Teacher", "-c", "user.email=test@example.org",
+                    "-c", "commit.gpgSign=false", "commit", "-qm", "before"], cwd=root, check=True)
+    current = dict(originals)
+    for name in ("one/a.py", "two/a.py"):
+        current[name] = template.replace("tick", "run")
+        (root / name).write_bytes(current[name].encode())
+    first, second = tmp_path / "asked", tmp_path / "answered"
+    extra = ["--unit", unit] if unit else []
+    query = cli(root, *flags, "--learn-edits", *extra, "--save-session", first, code=2)
+    assert not query["patch"] and query["given"] == ["one/a.py:2", "two/a.py:2"]
+    question, = query["questions"]
+    assert question["path"] == "next/a.py" and question["line"] == 1
+    assert question["covers"] == ["next/a.py:1", "last.py:1"]
+    assert question["options"] == {"use": "run()", "keep": "tick()"}
+    answer = cli(root, *flags, "--load-session", first, "--answer-edit", str(query["request_id"]), "use",
+                 "--save-session", second)
+    assert answer["changed"] == ["next/a.py:1", "last.py:1"]
+    assert answer["answered_site"] == answer["changed_sites"][0] and not answer["questions"]
+    assert all((root / name).read_bytes() == text.encode() for name, text in current.items())
+    with closing(WorldAdapter.load(second)) as agent:
+        observations = [agent.s.node(ex)["attrs"] for ex in agent.s.nodes("BindingExample")]
+        assert {o["source"] for o in observations} == {"one/a.py", "two/a.py", "next/a.py"}
+        expected = "next/a.py:call/*:1" if unit else "next/a.py:1"
+        assert expected in {o["site"] for o in observations}
+        follow = agent.preview_working_edits("later.py", "tick()\n", lesson_id=query["lesson_ids"][0])
+        assert follow["changed"] == [1]
+    assert apply_files(root, answer, current) == {k: v.replace("tick", "run") for k, v in current.items()}
+
+
+def test_saved_answer_requires_every_file_in_the_same_order(world):
+    old = "def first():\n    tick()\n    tick()\n"
+    lesson, = world.preview_working_edits("first.py", old.replace("tick", "run"), parent=old)["lesson_ids"]
+    current = {"first/a.py": "tick()\n", "last/a.py": "tick()\n", "blank.py": ""}
+    initial = world.preview_working_files(current, lesson_id=lesson)
+    assert len(initial["questions"]) == 1 and not initial["patch"]
+    request = initial["request_id"]
+    for revised in ({**current, "last/a.py": "tick(3)\n"}, dict(reversed(current.items())),
+                    {"first/a.py": current["first/a.py"]}, {**current, "spare.py": ""}):
+        with pytest.raises(ValueError, match="contents"):
+            world.answer_working_files(revised, request, "use")
+    assert len(world.s.nodes("BindingExample")) == 2
+    result = world.answer_working_files(current, request, "use")
+    assert result["changed"] == ["first/a.py:1", "last/a.py:1"]
+
+
+def test_named_working_positions_and_a_changed_argument_bound_to_the_right_file(world, tmp_path):
+    old = {"a.py": "log(a)\nsend(a, 0)\n", "b.py": "send(b, 0)\n", "c.py": "send(x, 1); send(y, 2)\n",
+           "d.py": "send(z, 3)\n"}
+    current = dict(old)
+    current.update({"a.py": "note(a)\npost(0, a)\n", "b.py": "post(0, b)\n"})
+    flags = dict(parents=old, unit="call/argument_list", teach_sites=["a.py:2", "b.py:1"],
+                 target_sites=["c.py:1:13", "d.py:1"])
+    first = world.preview_working_files(current, **flags)
+    assert first["other_sites"] == [{"path": "a.py", "line": 1, "column": 1}]
+    question, = first["questions"]
+    assert question["options"] == {"carry": "post(2, y)", "fixed": "post(0, y)", "keep": "send(y, 2)"}
+    assert question["covers"] == first["target_sites"]
+    result = world.answer_working_files(current, first["request_id"], "carry")
+    assert result["changed_sites"] == question["covers"]
+    assert result["other_sites"] == first["other_sites"]
+    assert result["answered_site"] == {"path": "c.py", "line": 1, "column": 13}
+    for path, text in current.items():
+        (tmp_path / path).write_bytes(text.encode())
+    assert apply_files(tmp_path, result, current) == {
+        **current, "c.py": "send(x, 1); post(2, y)\n", "d.py": "post(3, z)\n"}
+
+
+def test_reject_unaddressable_sites_and_separate_independent_boundaries(world):
+    old = {"one.py": "f(a)\n", "two.py": "f(b)\n"}
+    with pytest.raises(ValueError, match="original paths"):
+        world.preview_working_files({"one.py": "g(a)\n"}, parents=old)
+    for unit, match in [(None, "lines"), ("call/*", "number of syntax units")]:
+        with pytest.raises(ValueError, match=match):
+            world.preview_working_files({"one.py": "", "two.py": "g(a)\ng(b)\n"}, parents=old, unit=unit)
+    for source in ({}, {f"a{n}.py": "" for n in range(17)}, {"a.py": "", "../two.py": ""},
+                   {"one.py": "a()\n", "two.py": "b("}):
+        with pytest.raises(ValueError):
+            world.preview_working_files(source, parents=source)
+    current = {"one.py": "g(a)\n", "two.py": "f(b)\n"}
+    for option in (dict(keep_lines=[1]), dict(keep_lines=["one.py:1"]), dict(teach_sites=["1"]),
+                   dict(target_sites=["1"]), dict(target_sites=["absent.py:1"]),
+                   dict(target_sites=["two.py:1", "two.py:1:1"])):
+        with pytest.raises(ValueError):
+            world.preview_working_files(current, parents=old, **option)
+    assert not world.s.nodes("BindingPractice")
+
+
+def test_protected_working_line_and_disagreement_across_two_files(world):
+    before = "f(a)\nf(b)\n"
+    lessons = [world.preview_working_edits("ref.py", before.replace("f(", name + "("), parent=before,
+                                          unit="call/*")["lesson_ids"][0] for name in ("g", "h")]
+    sources = {"a.py": "f(c)\n", "b.py": "f(d)\n"}
+    dispute = world.preview_working_files(sources, lesson_ids=lessons)
+    assert not dispute["patch"]
+    assert [q["path"] for q in dispute["questions"]] == list(sources)
+    for question in dispute["questions"]:
+        assert {claim["lesson"] for claim in question["claims"]} == set(lessons)
+    safe = world.preview_working_files(sources, lesson_id=lessons[0], keep_lines=["b.py:1"])
+    assert safe["changed"] == ["a.py:1"] and "b.py" not in safe["patch"]
+    assert safe["kept"] == ["b.py:1"]

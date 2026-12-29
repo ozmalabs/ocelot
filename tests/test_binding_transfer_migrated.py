@@ -1276,3 +1276,20 @@ def test_use_is_not_a_choice_between_fixed_and_carried_values(world):
     attempt = learn.request(world, lesson, cases, answer_to=first, choice="use")
     assert world.s.node(attempt)["attrs"]["status"] == "stale_question"
     assert len(world.s.neighbours(lesson, "binding_example")) == 2
+
+
+@pytest.mark.parametrize(("roles", "index", "covers"), [
+    ([["ship", "red"], ["bay", "blue"]], 0, [0]),
+    ([["bay", "blue"], ["ship", "red"]], 0, [0]),
+    ([["ship", "red"], ["bay", "blue"], ["road", "green"]], 1, [1, 2]),
+    ([["bay", "blue"], ["ship", "red"], ["ship", "grey"]], 1, [1, 2]),
+])
+def test_context_question_prefers_coverage_then_presentation_order(world, roles, index, covers):
+    lesson = learn.practice(world)
+    for site, colour in [("first", "blue"), ("second", "green")]:
+        learn.observe(world, lesson, row("north"), row("return"), site=site, context=["ship", colour])
+    first = learn.request(world, lesson, [row("north")] * len(roles), contexts=roles)
+    result = world.s.node(first)["attrs"]
+    assert not result["predictions"]
+    prompt = result["question"]
+    assert prompt["index"] == index and prompt["covers"] == covers

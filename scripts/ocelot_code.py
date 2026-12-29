@@ -267,20 +267,24 @@ def _repeat_edit(args, scope):
 
 
 def _practice(args, agent):
-    path, = args.files
-    working = _read_sources(args.root, args.files)[path]
+    working = _read_sources(args.root, args.files)
     if args.answer_edit:
         request, choice = args.answer_edit
-        return agent.answer_working_edit(path, working, int(request), choice)
+        return agent.answer_working_files(working, int(request), choice)
     if args.learn_edits:
         commit, originals, _ = read_commit(args.root, args.revision or "HEAD", args.files)
         lesson = args.lesson[0] if args.lesson else None
-        return dict(agent.preview_working_edits(path, working, parent=originals[path],
+        return dict(agent.preview_working_files(working, parents=originals,
                                                 lesson_id=lesson, keep_lines=args.keep_line,
                                                 unit=args.unit, teach_sites=args.teach_site,
                                                 target_sites=args.target_site), commit=commit)
-    return agent.preview_working_edits(path, working, lesson_ids=args.recall_edits,
+    return agent.preview_working_files(working, lesson_ids=args.recall_edits,
                                        keep_lines=args.keep_line, unit=args.unit, target_sites=args.target_site)
+
+
+def _edit_site(point):
+    location = f"{point['path']}:" if "path" in point else ""
+    return location + str(point["line"]) + (f":{point['column']}" if "column" in point else "")
 
 
 def _function(args, agent):
@@ -603,7 +607,7 @@ def main(argv=None):
     action.add_argument("--repeat-edit", action="store_true",
                         help="preview further edits from one working line changed since --revision (default HEAD)")
     action.add_argument("--learn-edits", action="store_true",
-                        help="teach the graph from working replacements in one file, optionally extending --lesson")
+                        help="teach the graph from working replacements in 1 to 16 files, optionally extending --lesson")
     action.add_argument("--answer-edit", nargs=2, metavar=("REQUEST", "CHOICE"),
                         help="answer one saved edit question with a displayed choice (carry, fixed, use or keep)")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
@@ -611,15 +615,16 @@ def main(argv=None):
     action.add_argument("--answer-function", type=int, nargs=2, metavar=("REQUEST", "VALUE"),
                         help="give an integer answer to one question in --load-session")
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
-                        help="use a saved edit lesson on one file (repeat to check agreement)")
+                        help="use a saved edit lesson on the named files (repeat to check agreement)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
     parser.add_argument("--unit", help="observe syntax nodes, e.g. call/argument_list or call/* for all tokens")
-    parser.add_argument("--teach-site", action="append", default=[], metavar="LINE[:BYTE]",
+    parser.add_argument("--teach-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="use only these working replacements as examples (repeatable)")
-    parser.add_argument("--target-site", action="append", default=[], metavar="LINE[:BYTE]",
+    parser.add_argument("--target-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="limit predictions to these unchanged working positions (repeatable)")
-    parser.add_argument("--keep-line", type=int, action="append", default=[], metavar="N",
-                        help="show the practice an unchanged counterexample (1-based, repeatable)")
+    parser.add_argument("--keep-line", type=lambda v: v if ":" in v else int(v), action="append",
+                        default=[], metavar="[PATH:]N",
+                        help="mark a counterexample (1-based, prefix sites with PATH: for multiple files)")
     action.add_argument("--clarify", type=int, metavar="ID", help="answer a previous search on the same corpus")
     action.add_argument("--replay", type=int, metavar="ID", help="rebind a saved plan to named files")
     action.add_argument("--record-checks", type=int, metavar="ID", help="compare reported checks for a proposal")
@@ -732,9 +737,9 @@ def main(argv=None):
     if args.repeat_edit and (len(args.files or []) != 1 or args.plan or args.instructions_file or args.lesson
                              or len(args.instruction or []) > 1 or args.prepare or args.apply):
         parser.error("--repeat-edit previews one --file with an optional --instruction for scope")
-    if practice and (len(args.files or []) != 1 or guided or args.prepare or args.apply
+    if practice and (not args.files or guided or args.prepare or args.apply
                      or len(args.lesson) > 1):
-        parser.error("preview working examples with one --file, no instructions or writes and at most one lesson")
+        parser.error("preview working examples with --file, no instructions or writes and at most one lesson")
     if function and (len(args.files or []) > 1 or guided or args.prepare or args.apply or len(args.lesson) > 1):
         parser.error("preview a function with at most one --file and at most one lesson")
     if args.recall_edits is not None and (not args.load_session or args.lesson):
@@ -839,14 +844,12 @@ def main(argv=None):
                 print(f"Other working edits excluded from the lesson {result['other_sites']}", file=sys.stderr)
             for question in result["questions"]:
                 if "candidates" in question:
-                    choices = " ".join(f"{p['line']}:{p['column']}" for p in question["candidates"])
-                    print("Which sites need the new statement? Repeat --target-site LINE:BYTE for "
+                    choices = " ".join(map(_edit_site, question["candidates"]))
+                    print("Which sites need the new statement? Repeat --target-site for "
                           f"the intended positions among {choices}.", file=sys.stderr)
                     continue
+                point = _edit_site(question)
                 if "options" in question:
-                    point = str(question["line"])
-                    if "column" in question:
-                        point += f":{question['column']}"
                     if "use" in question["options"]:
                         roles = question.get("new_roles") or question["missing_roles"]
                         print(f"The context differs at {roles}.", file=sys.stderr)
@@ -861,46 +864,41 @@ def main(argv=None):
                         print("Use --save-session to keep this question.", file=sys.stderr)
                     continue
                 if "like" in question:
-                    example = question["like"]
-                    pos = f"{question['line']}:{question['column']}"
-                    given = f"{example['line']}:{example['column']}"
-                    print(f"Should {pos} follow the edit at {given}? Show that edit and select the two "
-                          f"working positions with --teach-site {given} --teach-site {pos}.", file=sys.stderr)
+                    given = _edit_site(question["like"])
+                    print(f"Should {point} follow the edit at {given}? Show that edit and select the two "
+                          f"working positions with --teach-site {given} --teach-site {point}.", file=sys.stderr)
                     continue
                 if "claims" in question:
                     claims = ", ".join(f"{c['lesson']} ({c['decision']})" for c in question["claims"])
-                    site = f"line {question['line']}"
-                    if "column" in question:
-                        site += f", byte {question['column']}"
-                    print(f"Review {site} with lessons {claims}. Refine one lesson or select fewer.",
+                    print(f"Review {point} with lessons {claims}. Refine one lesson or select fewer.",
                           file=sys.stderr)
                     continue
                 if "exception" in question:
-                    print(f"Line {question['line']} partly matches an exception. "
+                    print(f"Line {point} partly matches an exception. "
                           "Show an edit or mark it with --keep-line.", file=sys.stderr)
                     continue
                 if "new_roles" in question:
                     new = [label for _, label in question["new_roles"]]
-                    print(f"Line {question['line']} has an unseen context {new}. "
+                    print(f"Line {point} has an unseen context {new}. "
                           f"Show an edit or mark it with --keep-line. "
                           f"This could resolve lines {question['covers']}.", file=sys.stderr)
                     continue
                 if "missing_roles" in question:
                     roles = [label for _, label in question["missing_roles"]]
-                    print(f"Line {question['line']} differs in {roles}. "
+                    print(f"Line {point} differs in {roles}. "
                           f"An example could resolve lines {question['covers']}.", file=sys.stderr)
                     continue
                 if "sites" in question:
-                    print(f"Line {question['line']} matches at fields {question['sites']}. "
+                    print(f"Line {point} matches at fields {question['sites']}. "
                           "Show which occurrence to change.", file=sys.stderr)
                     continue
                 if "scope" in question:
                     fields = json.dumps(question["scope"], ensure_ascii=False)
-                    print(f"An example for {fields} at line {question['line']} "
+                    print(f"An example for {fields} at line {point} "
                           f"could resolve lines {question['covers']}.", file=sys.stderr)
                     continue
                 values = json.dumps(question["alternatives"], ensure_ascii=False)
-                print(f"Line {question['line']} needs an example that distinguishes {values}.", file=sys.stderr)
+                print(f"Line {point} needs an example that distinguishes {values}.", file=sys.stderr)
         if args.json:
             print(json.dumps(result, ensure_ascii=False))
         else:

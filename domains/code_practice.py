@@ -212,16 +212,21 @@ def _lesson(world, lesson_id):
     return lesson
 
 
-def _positions(current, candidates, sites, role):
+def _positions(current, candidates, sites, role, paths=None):
     """Translate working coordinates to exactly one observation per address."""
     if isinstance(sites, str) or len(sites) > 64:
         raise ValueError(f"supply up to 64 {role} sites")
     selected = set()
     for site in sites:
+        if paths is not None:
+            if not isinstance(site, str) or ":" not in site:
+                raise ValueError(f"supply PATH:LINE or PATH:LINE:BYTE for a {role} site across files")
+            path, _, site = site.partition(":")
         if not isinstance(site, str) or not re.fullmatch(r"[1-9][0-9]{0,6}(:[1-9][0-9]{0,6})?", site):
             raise ValueError(f"use LINE or LINE:BYTE as the {role} site")
         line, _, column = site.partition(":")
         matches = [i for i in candidates if current[i].line == int(line)
+                   and (paths is None or paths[i] == path)
                    and (not column or current[i].column == int(column))]
         if len(matches) != 1 or matches[0] in selected:
             raise ValueError(f"each {role} site must identify one distinct eligible occurrence")
@@ -229,7 +234,7 @@ def _positions(current, candidates, sites, role):
     return sorted(selected)
 
 
-def _question(world, path, working, request_id):
+def _question(world, snapshot, request_id):
     """Find a saved question on this exact source snapshot."""
     from substrate_rs import NodeID
 
@@ -244,7 +249,7 @@ def _question(world, path, working, request_id):
     if (lesson is None or not world.inner.has_edge(lesson, "binding_request", request)
             or not prior.get("question")):
         raise ValueError("expected a request with an edit choice")
-    if document.get("path") != path or document.get("sha256") != hashlib.sha256(working.encode()).hexdigest():
+    if any(document.get(key) != value for key, value in snapshot.items()):
         raise ValueError("the edit question needs the same working file and contents")
     return request, lesson.value, document
 
@@ -252,18 +257,37 @@ def _question(world, path, working, request_id):
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
             unit=None, teach_sites=(), target_sites=(), answer=None):
     """Ingest a named working file and optional original. Return a preview only."""
-    language = LANGUAGE.get(Path(path).suffix)
-    if (not language or not re.fullmatch(r"[a-zA-Z0-9_./+-]+", path)
-            or any(p.lower() in ("", ".", "..", ".git", ".ozagia") for p in path.split("/"))):
-        raise ValueError("expected a supported source path")
+    return preview_files(world, {path: working}, parents=None if parent is None else {path: parent},
+                         lesson_id=lesson_id, lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit,
+                         teach_sites=teach_sites, target_sites=target_sites, answer=answer)
+
+
+def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
+                  unit=None, teach_sites=(), target_sites=(), answer=None):
+    """Ingest independent source snapshots as one ordered observation set."""
+    if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
+        raise ValueError("supply one to sixteen named files")
+    if parents is not None and (not isinstance(parents, dict) or sources.keys() != parents.keys()):
+        raise ValueError("the working and original paths must be identical")
+    files = []
+    for path, working in sources.items():
+        if (not isinstance(path, str) or Path(path).suffix not in LANGUAGE
+                or not re.fullmatch(r"[a-zA-Z0-9_./+-]{1,512}", path)
+                or any(p.lower() in ("", ".", "..", ".git", ".ozagia") for p in path.split("/"))):
+            raise ValueError("expected a supported source path")
+        if not isinstance(working, str) or (parents is not None and not isinstance(parents[path], str)):
+            raise ValueError("expected source text")
+        files.append({"path": path, "sha256": hashlib.sha256(working.encode()).hexdigest()})
+    multi = len(files) > 1
+    snapshot = {"files": files} if multi else files[0]
     answer_to = choice = None
     if answer is not None:
-        if (parent is not None or lesson_ids or lesson_id is not None or keep_lines
+        if (parents is not None or lesson_ids or lesson_id is not None or keep_lines
                 or unit is not None or teach_sites or target_sites):
             raise ValueError("supply only the file and an answer")
         request_id, choice = answer
-        answer_to, lesson_id, saved = _question(world, path, working, request_id)
-    if lesson_ids and (parent is not None or lesson_id is not None or (len(lesson_ids) > 1 and keep_lines)):
+        answer_to, lesson_id, saved = _question(world, snapshot, request_id)
+    if lesson_ids and (parents is not None or lesson_id is not None or (len(lesson_ids) > 1 and keep_lines)):
         raise ValueError("teach or correct one practice at a time")
     ids = list(lesson_ids) if lesson_id is None else [lesson_id]
     lessons = [_lesson(world, i) for i in ids]
@@ -275,15 +299,24 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
             raise ValueError("use the syntax unit recorded with every practice")
         unit, = saved_units
 
-    def split(text, stage):
+    def split(path, text, stage):
+        language = LANGUAGE[Path(path).suffix]
         return lines(text, language, stage) if unit is None else units(text, language, unit, stage)
 
-    current = split(working, "working input")
-    original = split(parent, "original input") if parent is not None else current
-    if len(original) != len(current):
-        if unit:
-            raise ValueError("preserve the number of syntax units")
-        raise ValueError("supply line replacements without adding or removing lines")
+    # Never allow a line, neighbouring context or syntax unit to
+    # straddle a file boundary, even if the total count is preserved.
+    paths, original, current, ranges = [], [], [], {}
+    for path, text in sources.items():
+        rows = split(path, text, "working input")
+        old = split(path, parents[path], "original input") if parents is not None else rows
+        if len(old) != len(rows):
+            if unit:
+                raise ValueError("preserve the number of syntax units")
+            raise ValueError("supply line replacements without adding or removing lines")
+        ranges[path] = slice(len(current), len(current) + len(rows))
+        paths.extend([path] * len(rows))
+        original.extend(old)
+        current.extend(rows)
     edits, inputs = [], []
     for index, (old, new) in enumerate(zip(original, current, strict=True)):
         if (old.prefix, old.ending) != (new.prefix, new.ending):
@@ -296,39 +329,47 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
             edits.append(index)
         elif new.fields:
             inputs.append(index)
-    if len(edits) > 64 or (parent is not None and not edits):
+    if len(edits) > 64 or (parents is not None and not edits):
         raise ValueError("supply between 1 and 64 working replacements")
-    if parent is None and not lessons:
+    if parents is None and not lessons:
         raise ValueError("supply working edits or a saved practice")
-    examples = _positions(current, edits, teach_sites, "teaching") if teach_sites else edits
+    addresses = paths if multi else None
+    examples = _positions(current, edits, teach_sites, "teaching", addresses) if teach_sites else edits
     targets = None
     if target_sites:
-        selected = set(_positions(current, inputs, target_sites, "target"))
+        selected = set(_positions(current, inputs, target_sites, "target", addresses))
         targets = [j for j, i in enumerate(inputs) if i in selected]
     others = [i for i in edits if i not in examples]
+
+    def address(i):
+        return f"{paths[i]}:{current[i].line}" if multi else current[i].line
+
     keep = list(keep_lines)
-    eligible = {current[i].line for i in inputs} - {current[i].line for i in edits}
-    if len(keep) > 64 or any(type(i) is not int or i not in eligible for i in keep):
+    eligible = {address(i) for i in inputs} - {address(i) for i in edits}
+    line_type = str if multi else int
+    if len(keep) > 64 or any(type(i) is not line_type or i not in eligible for i in keep):
         raise ValueError("supply at most 64 nonempty unchanged lines to preserve")
     if not lessons:
-        lessons.append(binding_transfer.practice(world, path, unit=unit))
+        lessons.append(binding_transfer.practice(world, ", ".join(sources), unit=unit))
     lesson = lessons[0] if len(lessons) == 1 else lessons
 
     def site(index):
-        return f"{path}:{unit}:{index + 1}" if unit else f"{path}:{index + 1}"
+        path = paths[index]
+        ordinal = index - ranges[path].start + 1
+        return f"{path}:{unit}:{ordinal}" if unit else f"{path}:{ordinal}"
 
     shown = [binding_transfer.observe(world, lesson, original[i].fields, current[i].fields,
                                       groups=original[i].groups, result_groups=current[i].groups,
-                                      site=site(i), source=path, context=original[i].context) for i in examples]
+                                      site=site(i), source=paths[i], context=original[i].context) for i in examples]
     for i in inputs:
-        if current[i].line in keep:
+        if address(i) in keep:
             binding_transfer.keep(world, lesson, current[i].fields, site=site(i), context=current[i].context)
     if answer_to is not None:
         # A previously edited unit is evidence or an unrelated working change.
         # Neither becomes a target when the parent is no longer present.
         ids = {site(i): i for i in inputs}
         try:
-            shown_sites = saved["examples"] if unit else (site(line - 1) for line in saved["given"])
+            shown_sites = saved["examples"] if unit or multi else (site(line - 1) for line in saved["given"])
             examples = [ids[key] for key in shown_sites]
             others = [ids[key] for key in saved.get("other", ())]
         except KeyError as exc:
@@ -337,9 +378,11 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         inputs = [i for i in inputs if i not in excluded]
         keep = saved["kept"]
         targets = saved.get("targets")
-    document = {"path": path, "sha256": hashlib.sha256(working.encode()).hexdigest(),
-                "given": sorted({current[i].line for i in examples}), "kept": keep,
+    document = {**snapshot, "given": list(dict.fromkeys(address(i) for i in examples)), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
+    if multi:
+        numbers = {path: i for i, path in enumerate(sources)}
+        document.update(sources=[numbers[paths[i]] for i in inputs], examples=[site(i) for i in examples])
     if targets is not None:
         document["targets"] = targets
     if others:
@@ -358,6 +401,8 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
 
     def position(i):
         point = {"line": current[i].line}
+        if multi:
+            point["path"] = paths[i]
         if unit:
             point["column"] = current[i].column
         return point
@@ -368,7 +413,7 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
             raise ValueError("proposal exceeded the selected sites")
         i = inputs[item["index"]]
         emitted[i] = current[i].render(item["output"])
-        changed.append(current[i].line)
+        changed.append(address(i))
         predicted[i] = item["output"]
     if locations := reply.get("locations"):
         questions.append({"candidates": [position(inputs[m["index"]]) for m in locations]})
@@ -404,7 +449,7 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         if question and "use" in question and question["index"] == item["index"]:
             evidence["options"] = {"use": current[i].body(question["use"]),
                                    "keep": current[i].body(current[i].fields)}
-        questions.append({**position(i), "covers": [current[inputs[j]].line for j in item["covers"]],
+        questions.append({**position(i), "covers": [address(inputs[j]) for j in item["covers"]],
                           **evidence})
     for item in reply.get("ambiguous", ()):
         i = inputs[item["index"]]
@@ -413,18 +458,26 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         questions.append({**position(inputs[item["index"]]), "exception": item["reasons"]})
     if set(keep).intersection(changed):
         raise ValueError("the preview contradicts a protected line")
-    updated = "".join(emitted)
-    metadata = {}
+    patches, versions = [], []
+    for info, (path, span) in zip(files, ranges.items(), strict=True):
+        updated = "".join(emitted[span])
+        if unit:
+            checked = split(path, updated, "proposal")
+            if len(checked) != span.stop - span.start or any(
+                    (current[i].prefix, current[i].ending, list(map(tuple, predicted.get(i, current[i].fields)))) !=
+                    (row.prefix, row.ending, row.fields) for i, row in enumerate(checked, span.start)):
+                raise ValueError("the rendered proposal changed a syntax boundary")
+        else:
+            _tree(updated, LANGUAGE[Path(path).suffix], "proposal")
+        patches.append(_patch(path, sources[path], updated))
+        versions.append(dict(path=path, before=info["sha256"],
+                             after=hashlib.sha256(updated.encode()).hexdigest()))
+
+    metadata = {"files": versions} if multi else versions[0]
     if unit:
-        checked = split(updated, "proposal")
-        if len(checked) != len(current) or any(
-                (a.prefix, a.ending, list(map(tuple, predicted.get(i, a.fields)))) !=
-                (b.prefix, b.ending, b.fields) for i, (a, b) in enumerate(zip(current, checked))):
-            raise ValueError("the rendered proposal changed a syntax boundary")
-        metadata = dict(unit=unit, given_sites=[position(i) for i in examples],
-                        changed_sites=[position(i) for i in predicted])
-    else:
-        _tree(updated, language, "proposal")
+        metadata.update(unit=unit)
+    if unit or multi:
+        metadata.update(given_sites=[position(i) for i in examples], changed_sites=[position(i) for i in predicted])
     if targets is not None:
         metadata.update(target_sites=[position(inputs[i]) for i in targets])
     if others:
@@ -439,7 +492,5 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
     return {**metadata, "status": reply.get("outcome", "pending"), "pattern": reply["status"],
             "method": reply.get("method"),
             "request_id": request.value, "lesson_ids": [item.value for item in lessons],
-            "path": path, "given": document["given"], "kept": keep, "changed": sorted(set(changed)),
-            "questions": questions, "patch": _patch(path, working, updated),
-            "before": document["sha256"],
-            "after": hashlib.sha256(updated.encode()).hexdigest()}
+            "given": document["given"], "kept": keep, "changed": list(dict.fromkeys(changed)),
+            "questions": questions, "patch": "".join(patches)}
