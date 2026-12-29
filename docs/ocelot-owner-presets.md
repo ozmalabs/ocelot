@@ -54,3 +54,33 @@ As in the [history experiment](ocelot-focus-transfer.md), count all
 supplied files, guidance and policy decisions. Use a distinct fixture
 with different names. Report the tests, any failures and any changes
 after opening the published implementation separately.
+
+## Inputs and assumptions frozen before coding
+
+The [baseline](../evaluation/reports/ocelot_behaviour_20261228/presets-parent.json)
+used the editor built at `311ea0a4`. The three production files plus
+the new tests led to clarification. A separate 211-byte request and
+five production files also led to clarification. Add
+`mesh_intent.py` and `mesh_activity_owner.py` as read-only evidence for
+the inherited constructor and the current binding. The guided request
+uses no test source. It is informed by our reading of that source.
+
+```text
+Offer 8 presets of label up to 32 characters and value from ManipulationAction.adjustment via MeshActivities.surface to build_surface for solo audience under ActivityOwner.current matching term and seat.endpoint
+```
+
+In a guest with the parent controller and web support, all 58 checks
+across seven earlier modules passed. The 23 checks in the revised module
+all stopped at the same rejected keyword. No permission to read a
+provider follows from a successfully constructed object.
+
+For the first proposal, read only when rendering a visible adjustment.
+Use the existing owner's current binding. Match its term and destination
+and the live claim before and after calling a synchronous provider.
+Omit absent or ineligible data. Exclude adjustments without declared
+static bounds. Treat malformed data and ordinary provider exceptions
+as an empty result. Accept up to eight plain dictionaries in a list,
+with a printable, unpadded label of one to 32 characters and a unique
+integer in the existing inclusive range. Rebuild each row. These are
+working assumptions to test against new examples and the published
+behavior. The new tests alone do not specify all of them.

@@ -1,0 +1,160 @@
+{
+  "command": "Offer 8 presets of label up to 32 characters and value from ManipulationAction.adjustment via MeshActivities.surface to build_surface for solo audience under ActivityOwner.current matching term and seat.endpoint",
+  "engine_sha256": "3c01950331b438f5385e4500492f1e98b83b0ffd1d69aab8c9711eec5adc6810",
+  "git_inputs_sha256": "75493f9c7c35cdec0852957902a95598701b54847edc94f3ffad1be0a9f8303c",
+  "guest_inputs_sha256": "10c1f7081229444d28519edc3f6be5a66855a8e987d618662884baba4f5de977",
+  "guest_sources": 438,
+  "guided_files": [
+    "controller/mesh_activity.py",
+    "controller/mesh_activity_owner.py",
+    "controller/mesh_hci.py",
+    "controller/mesh_intent.py",
+    "controller/mesh_manipulation.py"
+  ],
+  "guided_inputs_sha256": "34836b38e6319fa6756fd2f7d31bc653ea9330ae0ff0740e664c84d4586fb2d5",
+  "guided_patch": false,
+  "guided_status": "needs_clarification",
+  "id": "1541fc90a300ec7580b7fbb58146055aa8d39ce6",
+  "leads": [
+    {
+      "line": 82,
+      "path": "controller/tests/test_mesh_manipulation.py",
+      "score": 16,
+      "terms": [
+        "adjustments",
+        "browser",
+        "intent",
+        "owner",
+        "presets",
+        "project",
+        "seat"
+      ]
+    },
+    {
+      "line": 76,
+      "path": "controller/mesh_hci.py",
+      "score": 5,
+      "terms": [
+        "adjustments",
+        "project"
+      ]
+    },
+    {
+      "line": 12,
+      "path": "controller/mesh_manipulation.py",
+      "score": 5,
+      "terms": [
+        "intent",
+        "owner",
+        "seat"
+      ]
+    },
+    {
+      "line": 222,
+      "path": "controller/mesh_activity.py",
+      "score": 3,
+      "terms": [
+        "adjustments",
+        "owner",
+        "project"
+      ]
+    }
+  ],
+  "original": {
+    "node": "v26.13.1",
+    "results": {
+      "test_mesh_activity.MeshActivityTests.test_attention_no_interruption_or_automatic_replay": "passed",
+      "test_mesh_activity.MeshActivityTests.test_expiry_revoke_and_owner": "passed",
+      "test_mesh_activity.MeshActivityTests.test_move_control_keep_process": "passed",
+      "test_mesh_activity.MeshActivityTests.test_private_transition_invalidates_control": "passed",
+      "test_mesh_activity.MeshActivityTests.test_reopen_fences_old_view_and_sibling_read_is_independent": "passed",
+      "test_mesh_hci.SurfaceTests.test_no_implicit_replacement_and_explicit_focus_wins": "passed",
+      "test_mesh_hci.SurfaceTests.test_same_activity_different_surfaces": "passed",
+      "test_mesh_hci.SurfaceTests.test_same_contract_in_browser_and_controller": "passed",
+      "test_mesh_intent.IntentUI.test_browser_action_invoke_on_bound_stream": "passed",
+      "test_mesh_intent.IntentUI.test_invalid_ref_and_collision": "passed",
+      "test_mesh_intent.IntentUI.test_one_intent_two_presentations": "passed",
+      "test_mesh_intent.IntentUI.test_revoked_permission": "passed",
+      "test_mesh_intent.IntentUI.test_transfer_during_fallback": "passed",
+      "test_mesh_intent.IntentUI.test_uncertainty_and_replay": "passed",
+      "test_mesh_manipulation.Manipulations.test_browser_wire_to_owner": "passed",
+      "test_mesh_manipulation.Manipulations.test_cancel_and_competing_sessions": "passed",
+      "test_mesh_manipulation.Manipulations.test_decoded_invoke_strict_and_single_use": "passed",
+      "test_mesh_manipulation.Manipulations.test_fences": "passed",
+      "test_mesh_manipulation.Manipulations.test_interrupted_dispatch_is_unknown": "passed",
+      "test_mesh_manipulation.Manipulations.test_lease_expiry_and_wrong_input": "passed",
+      "test_mesh_manipulation.Manipulations.test_local_preview_and_independent_observation": "passed",
+      "test_mesh_manipulation.Manipulations.test_no_fallback_or_parameterless_bypass": "passed",
+      "test_mesh_manipulation.Manipulations.test_only_authorised_controls_expose_declared_readback": "passed",
+      "test_mesh_manipulation.Manipulations.test_paired_adjustment_requires_independent_readback": "passed",
+      "test_mesh_manipulation.Manipulations.test_paired_adjustment_stale_and_revoked": "passed",
+      "test_mesh_manipulation.Manipulations.test_preview_lookup_requires_visible_admitted_control": "passed",
+      "test_mesh_manipulation.Manipulations.test_progress_does_not_renew_control": "passed",
+      "test_mesh_manipulation.Manipulations.test_progress_requires_explicit_seek_epoch": "passed",
+      "test_mesh_manipulation.Manipulations.test_seek_control_transfer_keeps_presentation_independent": "passed",
+      "test_mesh_manipulation.Manipulations.test_seek_is_bound_to_the_observed_cut": "passed",
+      "test_mesh_manipulation.Manipulations.test_seek_progress_cannot_bridge_discontinuities": "passed",
+      "test_mesh_manipulation.Manipulations.test_seek_progress_preserves_only_opted_in_drafts": "passed",
+      "test_mesh_manipulation.Manipulations.test_seek_projection": "passed",
+      "test_mesh_manipulation.Manipulations.test_seek_rechecks_revision_and_requires_media": "passed",
+      "test_mesh_manipulation.Manipulations.test_stalled_provider_hits_session_deadline": "passed",
+      "test_mesh_manipulation.Manipulations.test_timer_duration_is_not_remaining_percentage": "passed",
+      "test_mesh_owner.CompositionTest.test_expiry_and_replacement": "passed",
+      "test_mesh_owner.CompositionTest.test_same_seat_same_term_isolation_and_revocation": "passed",
+      "test_mesh_owner.CompositionTest.test_transfer_text_preserves_dial_and_passive_view": "passed",
+      "test_mesh_owner.PeerTest.test_decline_and_timeout_preserve_source": "passed",
+      "test_mesh_owner.PeerTest.test_late_disconnect_cannot_release_replacement_link": "passed",
+      "test_mesh_owner.PeerTest.test_partition_local_observation_and_explicit_reacquisition": "passed",
+      "test_mesh_owner.PeerTest.test_restart_and_unknown_effect_do_not_replay": "passed",
+      "test_mesh_owner.PeerTest.test_target_permission_loss": "passed",
+      "test_mesh_owner.PeerTest.test_transfer_fences_queued_input_before_source_receives_update": "passed",
+      "test_mesh_presentation.Presentation.test_appearance_choice_keeps_motion_and_authority": "passed",
+      "test_mesh_presentation.Presentation.test_appearance_vectors": "passed",
+      "test_mesh_presentation.Presentation.test_artwork_vectors": "passed",
+      "test_mesh_presentation.Presentation.test_composition_vectors": "passed",
+      "test_mesh_presentation.Presentation.test_feature_veto_and_privacy": "passed",
+      "test_mesh_presentation.Presentation.test_ir_reference_vectors": "passed",
+      "test_mesh_presentation.Presentation.test_only_bound_visible_actions_get_art": "passed",
+      "test_mesh_presentation.Presentation.test_presentation_cannot_add_actions_or_override_accessibility": "passed",
+      "test_mesh_presentation.Presentation.test_transfer_preserves_identity_but_adopts_destination_style": "passed",
+      "test_mesh_recovery.Recovery.test_end_watermark_and_boundaries": "passed",
+      "test_mesh_recovery.Recovery.test_one_shot_delivery_cancellation_and_restart": "passed",
+      "test_mesh_recovery.Recovery.test_provider_heartbeat_outage_expiry_and_stop": "passed",
+      "test_mesh_recovery.Recovery.test_restart_fences_authority_and_duplicate_alerts": "passed"
+    }
+  },
+  "parent": "ba143ad4ecb0599da6b5df680cce0e338a0b4a6e",
+  "patch": false,
+  "public": {
+    "node": "v26.13.1",
+    "results": {
+      "test_mesh_manipulation.Manipulations.test_browser_wire_to_owner": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_cancel_and_competing_sessions": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_decoded_invoke_strict_and_single_use": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_fences": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_interrupted_dispatch_is_unknown": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_lease_expiry_and_wrong_input": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_local_preview_and_independent_observation": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_no_fallback_or_parameterless_bypass": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_only_authorised_controls_expose_declared_readback": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_paired_adjustment_requires_independent_readback": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_paired_adjustment_stale_and_revoked": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_presets_stay_with_the_authorised_seat": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_preview_lookup_requires_visible_admitted_control": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_progress_does_not_renew_control": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_progress_requires_explicit_seek_epoch": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_seek_control_transfer_keeps_presentation_independent": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_seek_is_bound_to_the_observed_cut": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_seek_progress_cannot_bridge_discontinuities": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_seek_progress_preserves_only_opted_in_drafts": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_seek_projection": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_seek_rechecks_revision_and_requires_media": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_stalled_provider_hits_session_deadline": "unexpected presets keyword",
+      "test_mesh_manipulation.Manipulations.test_timer_duration_is_not_remaining_percentage": "unexpected presets keyword"
+    }
+  },
+  "python": "3.14.10",
+  "schema": "ocelot.behaviour.presets.parent.v1",
+  "status": "needs_clarification",
+  "ticket": "Project seat-specific owner presets into browser and native Intent UI adjustments"
+}
