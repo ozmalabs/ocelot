@@ -300,3 +300,51 @@ DEMONSTRATIONS SUBMISSIONS --same-file --output NEW_DIR` against the
 inputs and responses from `binding_transfer`. Confirm that the initial
 questions match. Check that the protected and taught rows receive
 no credit and that a fresh restore reuses the same pattern.
+## Two further replays on the inspected files
+
+The [first change](../evaluation/reports/ocelot_native_20261229/bracketed.json)
+at `9083d928` used neighbouring fields to recover a shared piece of text
+inside a name. This added one completed file from OzmaOS. The
+[syntax comparison](ocelot-syntax-units.md) describes the related
+case of moving whole expressions.
+
+An [initial attempt](../evaluation/reports/ocelot_native_20261229/choice-first.json)
+to handle alternatives let one observed value choose a different
+output layout. This finished an Ozma assertion change. It also treated
+two pairs of ordinary numbers as instructions. **25 wrong edits**
+resulted across two files. At `7241407f` each alternative requires a
+distinct field kind or repeated evidence across different inputs.
+One other field must vary and survive the change. The agent can still
+learn the wrong association if both conditions happen to hold.
+
+The [corrected replay](../evaluation/reports/ocelot_native_20261229/choice-replay.json)
+finished nine of 48 files and partially matched one. It made **51 of 145**
+remaining edits, no wrong edits and no changes on 62 controls. Two
+completions came from the 12 originally unreferenced files. The separate
+783-file comparison and both syntax-unit comparisons were unchanged.
+These are repeat measurements after examining the examples. The small
+reports give the differences from `context-lines.json` and the digest
+of the complete score.
+
+### One fully guided SDK file
+
+Without additional instruction Ocelot withheld the SDK change at
+`333fa184`. After inspection I chose `comparison_operator/call/argument_list`
+as the unit for the original two demonstrations. The graph inferred two
+different edits, one for each comparison operator. Its preview matched
+12 more comparisons on ten lines. Another edit was needed on one of
+those lines and on another line.
+
+I wrote four more demonstrations in two small files. They showed
+two forms of an integer range check, each with two variable names.
+The [CLI exercise](../evaluation/repository_coding/guided_sdk.py) uses
+a fresh process for each instruction or recall. The harness accepts
+the previews with Git in a disposable directory. The [final bytes](../evaluation/reports/ocelot_native_20261229/guided-sdk.json)
+match the recorded change. Another similar comparison correctly stayed
+unchanged. The reviewer supplied six examples, the grammar view and
+the sequence of lessons. This demonstrates supervised transfer on a known
+case. It gives no estimate of success on a new ticket.
+
+After recreating the two-example inputs, run
+`python -m evaluation.repository_coding.guided_sdk INPUTS ../ozma-sdk`.
+The harness never executes the SDK code.
