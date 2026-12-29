@@ -113,7 +113,12 @@ both a patch and unresolved questions.
   [check agreement](ocelot-combining-lessons.md), repeat
   `--recall-edits ID` for up to 16 lessons with the same unit.
   A contrary prediction can withhold an edit.
-* `--answer-edit` applies to questions with `options`.
+* `--answer-edit` applies to questions with `options`. After just
+  [one demonstration](ocelot-one-example.md), a question marked
+  `trial` offers a possible second example. Choose `use` to teach
+  the displayed change or `keep` to protect the original. Leave the
+  question unanswered if neither fits. Check the resulting patch
+  for changes beyond the example.
   An [edit remembered in a new context](ocelot-context-answers.md)
   offers `use` to repeat it or `keep` to protect that occurrence.
   Inspect other changes after either response. Other

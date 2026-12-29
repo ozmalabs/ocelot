@@ -30,7 +30,7 @@ def roster(folder, method):
             yield name, item, record, reply
 
 
-def select(item, unit, question, edits):
+def select(item, unit, question, edits, *, given=3):
     """Independent teacher. Identify the call by ordinal in the unedited file."""
     lang = code.LANGUAGE[Path(item["path"]).suffix]
     rows = code.units(item["working"], lang, unit)
@@ -40,7 +40,7 @@ def select(item, unit, question, edits):
     index, = [i for i, r in enumerate(rows) if (r.line, r.column) == (question["line"], question["column"])]
     node = nodes[index]
     target = next((i for i, e in enumerate(edits) if e[0] == node.start_byte), None)
-    require(target is None or target >= 3, "asked about a demonstration")
+    require(target is None or target >= given, "asked about a demonstration")
     expected = raw[node.start_byte:node.end_byte].decode() if target is None else edits[target][2]
     choices = [key for key, value in question["options"].items() if value == expected]
     return (choices[0] if len(choices) == 1 else None), target
