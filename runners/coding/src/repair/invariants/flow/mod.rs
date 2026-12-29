@@ -9,6 +9,7 @@ pub(super) mod affix;
 mod branch;
 mod consumer;
 mod coordinates;
+pub(super) mod delimiter;
 mod distinct;
 mod generator;
 mod index;
@@ -85,6 +86,25 @@ fn scope_except<'a>(s: &Source<'_>, f: Node<'a>, permit: impl Fn(Node<'a>) -> bo
 
 fn stable(s: &Source<'_>, scope: Node<'_>, name: &str) -> bool {
     !nodes(scope, "identifier").any(|id| s.get(id) == name && python_declaration(id))
+}
+
+fn pattern_module<'n>(s: &'n Source<'_>, f: Node<'_>) -> Option<Node<'n>> {
+    let import = unique(
+        children(s.root())
+            .into_iter()
+            .filter(|&n| s.get(n) == "import re"),
+    )?;
+    if import.end_byte() > f.start_byte()
+        || nodes(s.root(), "wildcard_import").next().is_some()
+        || nodes(s.root(), "identifier").any(|n| {
+            s.get(n) == "re"
+                && python_declaration(n)
+                && enclosing(n, "import_statement") != Some(import)
+        })
+    {
+        return None;
+    }
+    Some(import)
 }
 
 fn argument<'n>(s: &Source<'_>, f: Node<'n>, name: &str) -> Option<Node<'n>> {
@@ -277,6 +297,9 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "extend_suffix_delimiters" => seen("compiled pattern")
+                    && (seen("assembled suffix") || seen("compiled suffix"))
+                    && (assertion || msg.starts_with("ValueError:") || msg.starts_with("ValidationError:")),
                 "expand_normalized_prefix" => seen("canonical token") && seen("original input")
                     && !seen("first replacement")
                     && (assertion || msg.starts_with("ValueError:") || msg.starts_with("ValidationError:")),
@@ -472,6 +495,7 @@ pub(super) fn enumerate(
 ) {
     let ticket = ctx.ticket;
     let requested = affix::parse(ticket);
+    let delimiter = delimiter::parse(ticket);
     if words.observed("KeyError") || words.observed("AttributeError") {
         for call in nodes(s.root(), "call")
             .filter(|&n| {
@@ -528,6 +552,7 @@ pub(super) fn enumerate(
         let Some(rule) = requested
             .as_ref()
             .and_then(|a| a.derive(s, stmt))
+            .or_else(|| delimiter.as_ref()?.derive(s, stmt))
             .or_else(|| derive(s, stmt))
         else {
             continue;

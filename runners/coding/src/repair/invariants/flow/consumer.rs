@@ -140,21 +140,7 @@ pub(super) fn independent(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
     argument(s, f, s.get(text))?;
     argument(s, f, s.get(patterns))?;
     truth_only(s, f)?;
-    let import = unique(
-        children(s.root())
-            .into_iter()
-            .filter(|&n| s.get(n) == "import re"),
-    )?;
-    if import.end_byte() > f.start_byte()
-        || nodes(s.root(), "wildcard_import").next().is_some()
-        || nodes(s.root(), "identifier").any(|n| {
-            s.get(n) == "re"
-                && python_declaration(n)
-                && enclosing(n, "import_statement") != Some(import)
-        })
-    {
-        return None;
-    }
+    let import = pattern_module(s, f)?;
     // Bind the same collection that the helper already visits one rule at a time.
     let precedent = unique(nodes(f, "for_in_clause").filter(|&c| {
         c.end_byte() < stmt.start_byte()

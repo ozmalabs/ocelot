@@ -231,3 +231,67 @@ def test_cli_opt_in_uses_the_pinned_parent(tmp_path, capsys):
     assert result["revisions"][0]["updated"] == CODE.replace("> 3", ">= 3")
     assert attrs(result, "CodeFailureOrder")
     assert source.read_text() == "# working copy\n"
+
+
+PATTERN = r'''import re
+from functools import cache
+
+
+@cache
+def rule():
+    suffix = r"[;,]\S+\Z"
+    return re.compile(suffix)
+
+
+def accepted(text):
+    return bool(rule().fullmatch(text))
+'''
+SEPARATOR = """from demo import accepted
+
+
+def test_existing():
+    assert accepted(';section')
+    assert accepted(',Name')
+    assert not accepted('@')
+    assert not accepted('!unknown')
+    assert not accepted(',two words')
+
+
+def test_new():
+    assert accepted('@part')
+"""
+SUFFIX = "Allow '@' to introduce a section suffix."
+ASSEMBLED = PATTERN.replace("def rule()", "def rule(base='')").replace(
+    "    return re.compile(suffix)",
+    '    if base:\n        parts = (base, suffix)\n    else:\n        parts = (r"^", suffix)\n'
+    '    return re.compile("".join(parts), re.IGNORECASE)',
+)
+
+
+def attempt(tmp_path, source, *, reorder=True):
+    file = tmp_path / "test_format.py"
+    file.write_text(SEPARATOR)
+    with pytest_checks({"src/demo.py": source}, [file], python_root="src", failures_first=reorder) as checks:
+        return coding.repair(SUFFIX, {"src/demo.py": source}, checks=checks, budget=6)
+
+
+@pytest.mark.parametrize("source", [PATTERN, ASSEMBLED])
+def test_only_expand_an_executed_and_explicitly_requested_suffix(tmp_path, source):
+    ordinary = attempt(tmp_path, source, reorder=False)
+    assert not any(n["operation"] == "extend_suffix_delimiters" for n in attrs(ordinary, "CodeRepairCandidate"))
+    answer = attempt(tmp_path, source)
+    assert answer["status"] == "proposed", answer["reason"]
+    assert answer["revisions"][0]["updated"] == source.replace("[;,]", "[;,@]")
+    assert any(n["rule"] == "extend_suffix_delimiters" for n in attrs(answer, "CodeRepairInvariant"))
+
+
+@pytest.mark.parametrize("before,after", [
+    ("(base, suffix)", "(base, other)"),
+    ("(base, suffix)", "(suffix, base)"),
+    ("parts = (base, suffix)", "parts = (base, suffix)\n        parts += (base,)"),
+    ("re.IGNORECASE", "re.VERBOSE"),
+    ("@cache", "import re as rx\nre = rx\n\n@cache"),
+])
+def test_require_an_unambiguous_path_to_compilation(tmp_path, before, after):
+    answer = attempt(tmp_path, ASSEMBLED.replace(before, after))
+    assert not any(n["operation"] == "extend_suffix_delimiters" for n in attrs(answer, "CodeRepairCandidate"))

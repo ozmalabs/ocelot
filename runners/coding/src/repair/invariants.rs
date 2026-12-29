@@ -608,6 +608,8 @@ pub(super) fn validate(
                 derive(before, n)?
             } else if matches!(edit.operation, "preserve_affix" | "extend_affix_case") {
                 flow::affix::parse(ticket)?.derive(before, n)?
+            } else if edit.operation == "extend_suffix_delimiters" {
+                flow::delimiter::parse(ticket)?.derive(before, n)?
             } else {
                 flow::derive(before, n)?
             };
