@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
-from scripts import practice_observations as observations, practice_routines
+from scripts import practice_observations as observations, practice_routines, practice_surround
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
@@ -2264,7 +2264,7 @@ def conflicting_bindings(fields, replacement, *, contained=True):
     def local(names, environment):
         return {"type": "Intersect", "a": names, "b": environment}
 
-    template = A("request", "template")
+    template = V("bounds")
     visible = reserved_at(V("case_index"))
     before = binding_terms(Slice(fields, V("start"), V("end")), get(template, "before") if contained else None)
     after = binding_terms(replacement, get(template, "after") if contained else None)
@@ -2275,6 +2275,12 @@ def conflicting_bindings(fields, replacement, *, contained=True):
     different = Not(Eq(In(V("name"), A("ex", "reserved")), In(V("name"), visible)))
     conflict = FilterList(difference(V("new"), V("old")), "name", Exists(OBSERVED, "ex", different))
     names = Union(lost, MapSet(conflict, "name", V("name")))
+    if contained:
+        # A copied statement can rebind one of the two added names.
+        # Refuse to reuse the same local across a write we cannot prove safe.
+        additions = concat(get(learned("wrap"), "left"), get(learned("wrap"), "right"))
+        overlap = local(local(MapSet(additions, "p", at(V("p"), 1)), V("old")), visible)
+        names = Union(names, IfThenElse(get(template, "surround"), overlap, SetT()))
     return bind(("old", before), ("new", after), Sort(MapList(names, "name", V("name"))))
 
 
@@ -2287,10 +2293,10 @@ def replace_part(fields, groups):
     root = Vec(L(0), Plus(Count(fields), move), at(at(groups, 0), 2))
     left = FilterList(groups, "g", Lte(at(V("g"), 1), start))
     right = FilterList(groups, "g", Lte(end, at(V("g"), 0)))
-    children = Slice(get(A("request", "template"), "after"), L(1), L(None))
+    template = V("bounds")
+    children = Slice(get(template, "after"), L(1), L(None))
     arrangement = concat(concat(concat(Vec(root), left), shifted_groups(children, start)),
                          shifted_groups(right, move))
-    template = A("request", "template")
     window = record(start=start, end=end, groups=arrangement)
     output = record(status=L("prediction"), output=result, window=window)
     # Keep the small aligned pair separate from the whole body used
@@ -2323,12 +2329,17 @@ def inside_prediction():
         ("start", at(V("hits"), 0)), ("end", Plus(V("start"), Count(learned("before")))),
         ("inner", Let("case", Slice(fields, V("start"), V("end")),
                       respect_exclusions(proposal))),
-        replace_part(fields, groups))
-    return Let("hits", contained_sites(fields, groups), choose(
+        record(start=V("start"), end=V("end"), inner=V("inner"), bounds=A("request", "template")))
+    ordinary = Let("hits", contained_sites(fields, groups), choose(
         (Eq(Count(V("hits")), L(0)), record(status=L("outside_pattern"))),
         (Gt(Count(V("hits")), L(1)), record(status=L("multiple_sites"), positions=V("hits"))),
         (Gt(Count(lost), L(0)), record(status=L("uncertain_scope"), missing=Vec(lost))),
         default=apply))
+    surround = practice_surround.apply(fields, groups, learned, context, shifted_groups, root_span, located)
+    plan = IfThenElse(Eq(learned("method"), L("surround")), surround, ordinary)
+    ready = bind(*((key, get(V("plan"), key)) for key in ("start", "end", "inner", "bounds")),
+                 replace_part(fields, groups))
+    return Let("plan", plan, IfThenElse(Eq(get(V("plan"), "bounds"), L(None)), V("plan"), ready))
 
 
 def inside_question():
@@ -3887,7 +3898,12 @@ def rules():
     training = IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)
     retry = And(FOCUSED, Not(A("pattern", "used_focus")))
     linked = Eq(A("pattern", "linked"), L(True))
-    prediction = choose((INSTRUCTED, instruction_prediction()),
+    surround = Eq(learned("method"), L("surround"))
+    available = And(Not(Or(INSTRUCTED, linked, FOCUSED)), Eq(Count(KEPT), L(0)),
+                    Not(Eq(A("practice", "unit"), L(None))),
+                    Eq(A("pattern", "status"), L("inconsistent_layout")))
+    trial = practice_surround.learn(located, root_span, shifted_groups, layout, shared_containers(), constant)
+    prediction = choose((surround, record(status=L("outside_pattern"))), (INSTRUCTED, instruction_prediction()),
                         (linked, linked_prediction()),
                         (Eq(A("pattern", "method"), L("computed")), calculated_prediction()),
                         (Eq(A("pattern", "method"), L("span")), local_prediction()),
@@ -3930,6 +3946,11 @@ def rules():
                                                     L("computed"), A("pattern", "method")))],
             ["set_attr", "pattern", "status", T(IfThenElse(Eq(A("pattern", "method"), L("computed")),
                                                     L("supported"), A("pattern", "status")))],
+            ["set_attr", "pattern", "relation", T(IfThenElse(available, Let("training", training,
+                Let("trial", trial, IfThenElse(functions.present(V("trial")), V("trial"), A("pattern", "relation")))),
+                A("pattern", "relation")))],
+            ["set_attr", "pattern", "method", T(IfThenElse(surround, L("surround"), A("pattern", "method")))],
+            ["set_attr", "pattern", "status", T(IfThenElse(surround, L("supported"), A("pattern", "status")))],
             ["set_attr", "pattern", "focus", T(IfThenElse(INSTRUCTED, L(None), focus()))],
             ["set_attr", "pattern", "status", T(IfThenElse(retry, L("pending"), A("pattern", "status")))],
             ["set_attr", "pattern", "pending_focus", T(IfThenElse(retry, A("pattern", "focus"), L(None)))],
@@ -3962,7 +3983,8 @@ def rules():
         "effects": [
             ["set_attr", "request", "review_sites", T(reviewing_sites())],
             ["set_attr", "request", "status", T(IfThenElse(VERIFIED, A("pattern", "status"), L("stale_pattern")))],
-            ["set_attr", "request", "template", T(IfThenElse(And(within, Or(supported, possible)), inside_template(), L(None)))],
+            ["set_attr", "request", "template", T(IfThenElse(And(within, Or(supported, possible)),
+                IfThenElse(surround, learned("wrap"), inside_template()), L(None)))],
             ["set_attr", "request", "status", T(IfThenElse(And(within, Or(supported, possible), Eq(A("request", "template"), L(None))),
                 L("need_grouped_record"), A("request", "status")))],
             ["set_attr", "request", "addition", T(IfThenElse(And(supported, linked), linked_input(), L(None)))],
@@ -4113,7 +4135,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.75.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.76.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
