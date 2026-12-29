@@ -2850,3 +2850,100 @@ def test_cli_declaration_changes_require_a_fresh_answer_after_inspection(tmp_pat
                  "--answer-edit", str(ask["request_id"]), "use")
     assert apply(tmp_path, answer, source) == sample("length")
     assert (root / "c.py").read_text() == source
+
+
+def arithmetic_rows(fn, inputs):
+    return [{"inputs": {"n": n}, "output": fn(n)} for n in inputs]
+
+
+def teach_arithmetic(world, name, function):
+    study = world.learn_function(name, ["n"], arithmetic_rows(function, [-6, -4, 0, 1, 2, 5, 10]))
+    reply = world.challenge_function(study["lesson_ids"][0], arithmetic_rows(function, [-67, 67]))
+    assert reply["reusable"]
+
+
+@pytest.mark.parametrize("path,unit,source", [
+    ("a.py", None, 'read(3)\nread(7)\nread(12)\nleave(12)\nread("12")\nread(other())\n'),
+    ("a.py", "call/argument_list", 'read(3)\nread(7)\nread(12)\nleave(12)\nread("12")\nread(other())\n'),
+    ("a.js", "call_expression/arguments", "function run(){read(3);read(7);read(12);leave(12);}\n"),
+    ("a.rs", "call_expression/arguments", "fn main(){read(3);read(7);read(12);leave(12);}\n"),
+    ("a.py", "comparison_operator", "assert x == 3\nassert y == 7\nassert z == 12\nassert w != 12\n"),
+])
+def test_computed_edit_reviews_prior_outputs_and_leaves_other_syntax_alone(world, tmp_path, path, unit, source):
+    teach_arithmetic(world, "rotate", lambda n: n + 1)
+    working = source.replace("3", "4").replace("7", "8")
+    first = world.preview_working_edits(path, working, parent=source, unit=unit)
+    assert first["method"] == "computed" and first["calculations"] == ["rotate"]
+    assert not first["questions"]
+    result = apply(tmp_path, first, working)
+    assert result == working.replace("12", "13", 1)
+    lesson, = first["lesson_ids"]
+    replay = world.preview_working_edits(path, result, lesson_id=lesson)
+    assert not replay["patch"] and len(replay["questions"][0]["candidates"]) == 3
+
+
+def test_computed_edit_remembers_results_per_file_even_if_positions_shift(world):
+    teach_arithmetic(world, "rotate", lambda n: n + 1)
+    first = world.preview_working_edits("a.py", "read(4)\nread(8)\n", parent="read(3)\nread(7)\n",
+                                        unit="call/argument_list")
+    lesson, = first["lesson_ids"]
+    inputs = {"b.py": "read(8)\nread(22)\n", "a.py": "read(4)\nread(8)\nread(12)\n"}
+    multi = world.preview_working_files(inputs, lesson_id=lesson, keep_lines=["b.py:2"])
+    assert multi["changed"] == ["b.py:1", "a.py:3"]
+    assert [q["path"] for q in multi["questions"][0]["candidates"]] == ["a.py"] * 2
+    shifted = "other()\nread(9)\nread(22)\n"
+    again = world.preview_working_edits("b.py", shifted, lesson_id=lesson)
+    assert not again["changed"] and again["questions"][0]["candidates"] == [{"line": 2, "column": 1}]
+    repeat = world.preview_working_edits("b.py", shifted, lesson_id=lesson, target_sites=["2", "3"])
+    assert repeat["changed"] == [2] and "+read(10)" in repeat["patch"]
+
+
+def test_computed_edit_asks_when_two_operators_fit_until_an_extra_example(world):
+    teach_arithmetic(world, "square", lambda n: n * n)
+    teach_arithmetic(world, "step", lambda n: n + 2)
+    old, edited = "get(-1)\nget(2)\nget(3)\nget(5)\n", "get(1)\nget(4)\nget(3)\nget(5)\n"
+    first = world.preview_working_edits("a.py", edited, parent=old, unit="call/argument_list")
+    assert first["status"] == "needs_clarification" and not first["patch"]
+    assert first["questions"][0]["computations"] == [
+        {"function": "square", "value": "9"}, {"function": "step", "value": "5"}]
+    new = edited.replace("get(3)", "get(9)")
+    answer = world.preview_working_edits("a.py", new, parent=edited, lesson_id=first["lesson_ids"][0])
+    assert answer["changed"] == [4] and "+get(25)" in answer["patch"]
+    assert answer["calculations"] == ["square"]
+
+
+def test_computed_edit_cli_learns_function_then_uses_it_on_another_file_after_restart(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    source = root / "first.py"
+    source.write_text("read(3)\nread(7)\n")
+    subprocess.run(["git", "add", "first.py"], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=Demo", "-c", "user.email=demo@example.test",
+                    "commit", "-qm", "initial"], cwd=root, check=True)
+    labels = tmp_path / "examples.json"
+    draft, confirmed, shown, proposed = [str(tmp_path / n) for n in ("draft", "confirmed", "shown", "proposed")]
+
+    def examples(*xs):
+        return arithmetic_rows(lambda n: n + 1, xs)
+
+    labels.write_text(json.dumps(dict(name="rotate", parameters=["n"], examples=examples(-4, 0, 1, 2, 5))))
+    start = cli(root, "--learn-function", str(labels), "--save-session", draft)
+    labels.write_text(json.dumps(dict(examples=examples(67))))
+    checked = cli(root, "--learn-function", str(labels), "--lesson", str(start["lesson_ids"][0]),
+                  "--load-session", draft, "--save-session", confirmed)
+    assert checked["reusable"] and not start["reusable"]
+    source.write_text("read(4)\nread(8)\n")
+    learned = cli(root, "--learn-edits", "--file", source.name, "--unit", "call/argument_list",
+                  "--load-session", confirmed, "--save-session", shown)
+    assert not learned["patch"] and learned["method"] == "computed"
+    fresh = root / "fresh.py"
+    fresh.write_text("read(12)\nother(12)\n")
+    args = ("--recall-edits", str(learned["lesson_ids"][0]), "--file", fresh.name)
+    preview = cli(root, *args, "--load-session", shown, "--save-session", proposed)
+    assert preview["calculations"] == ["rotate"] and preview["changed"] == [1]
+    assert fresh.read_text() == "read(12)\nother(12)\n"
+    fresh.write_text(apply(tmp_path, preview, fresh.read_text()))
+    assert fresh.read_text() == "read(13)\nother(12)\n"
+    repeat = cli(root, *args, "--load-session", proposed, code=2)
+    assert not repeat["patch"] and repeat["questions"] == [{"candidates": [{"line": 1, "column": 1}]}]

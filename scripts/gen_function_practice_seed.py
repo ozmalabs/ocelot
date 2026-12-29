@@ -68,12 +68,13 @@ def bound(study, trial):
                Eq(A(trial, "seal"), seal(trial)))
 
 
-def live(trial):
+def live(trial, *, check_shadowing=True):
     # A changed or withdrawn prerequisite retires dependent operators too.
+    use = Not(In(A(trial, "name"), A("study", "parameters")))
     return Let("origin", A(trial, "study"),
                And(In(V("origin"), STUDIES), Eq(A("origin", "owner"), V("agent")),
                    Eq(A("origin", "current"), V(trial)), Eq(A(trial, "reusable"), L(True)),
-                   Not(In(A(trial, "name"), A("study", "parameters"))),
+                   use if check_shadowing else L(True),
                    bound("origin", trial)))
 
 

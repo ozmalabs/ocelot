@@ -48,7 +48,7 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     text = OUT.read_text(encoding="utf-8")
     assert seed == json.loads(text)
     assert seed_text(seed) == text
-    assert seed["depends_on"] == [] and not seed.get("nodes")
+    assert seed["depends_on"] == ["function_practice"] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
         "binding_check_prerequisites", "binding_prerequisites", "binding_interpret", "binding_compose",
         "binding_choose_unit", "binding_choose_projection", "binding_isolate",
@@ -3080,3 +3080,132 @@ def test_paused_request_only_records_word_counts_from_the_surroundings(world, tm
         reply = restored.s.node(query)["attrs"]
         assert reply["question"]["rename"]["subject"] == ("tag", "yellow")
         assert not reply["predictions"]
+
+
+def confirm_numeric(world, name, fn, *, first_only=False):
+    def rows(*xs):
+        return [dict(inputs=dict(n=x), output=fn(x)) for x in xs]
+    draft = world.learn_function(name, ["n"], rows(-6, -4, 0, 1, 2, 5, 10))
+    if first_only:
+        return draft
+    result = world.challenge_function(draft["lesson_ids"][0], rows(-67, 67))
+    assert result["reusable"] and result["status"] == "confirmed"
+    return result
+
+
+def quantity_lesson(world, convert=int, examples=((-1, 1), (2, 4))):
+    lesson = learn.practice(world)
+    for before, after in examples:
+        learn.observe(world, lesson, row("boxes", convert(before)), row("boxes", convert(after)))
+    return lesson
+
+
+@pytest.mark.parametrize("convert", [int, str])
+def test_a_numeric_record_can_reuse_a_later_confirmed_function_after_restart(world, tmp_path, convert):
+    from substrate_rs import NodeID
+
+    lesson = quantity_lesson(world, convert)
+    sample = row("boxes", convert(3))
+    assert ask(world, lesson, sample)["status"] == "unbound_output"
+    draft = confirm_numeric(world, "area", lambda x: x*x, first_only=True)
+    assert not ask(world, lesson, sample)["predictions"]
+    checked = world.challenge_function(draft["lesson_ids"][0], [dict(inputs=dict(n=7), output=49)])
+    assert checked["reusable"]
+    world.save(tmp_path / "pairs")
+    with closing(WorldAdapter.load(tmp_path / "pairs")) as active:
+        first = learn.request(active, lesson, [sample, row("other", convert(3)), row("boxes", convert(1)),
+                                               row("boxes", convert(46341))])
+        result = active.s.node(first)["attrs"]
+        assert result["calculations"] == ["area"] and result["method"] == "computed"
+        assert result["answers"] == [prediction("boxes", convert(9)), {"status": "outside_pattern"},
+                                     {"status": "unchanged"}, {"status": "outside_pattern"}]
+        # n*n and n+2 both explain -1 -> 1 and 2 -> 4.
+        confirm_numeric(active, "spares", lambda x: x + 2)
+        conflict = ask(active, lesson, sample)
+        assert conflict["outcome"] == "needs_clarification" and not conflict["predictions"]
+        assert conflict["conflicts"] == [dict(index=0, choices=[
+            dict(function="area", value=convert(9)), dict(function="spares", value=convert(5))])]
+        assert ask(active, lesson, row("boxes", convert(2)))["answers"] == [prediction("boxes", convert(4))]
+        example = learn.observe(active, lesson, sample, row("boxes", convert(5)))
+        assert ask(active, lesson, row("boxes", convert(11)))["answers"] == [prediction("boxes", convert(13))]
+        assert learn.withdraw(active, lesson, example)
+        assert ask(active, lesson, sample)["conflicts"] == conflict["conflicts"]
+        assert active.s.remove_edge(active.agent, "practises_function", NodeID(checked["lesson_ids"][0]))
+        assert ask(active, lesson, sample)["answers"] == [prediction("boxes", convert(5))]
+        assert active.s.node(first)["attrs"] == result
+
+
+@pytest.mark.parametrize("defect", ["withdraw", "retire", "data", "root", "child", "evidence", "owner"])
+def test_pending_calculation_rechecks_the_live_function_and_its_source(world, defect):
+    from substrate_rs import NodeID
+
+    reply = confirm_numeric(world, "area", lambda n: n*n)
+    study = NodeID(reply["lesson_ids"][0])
+    op = NodeID(reply["request_id"])
+    lesson = quantity_lesson(world)
+    probe = row("boxes", 9)
+    assert ask(world, lesson, probe)["answers"] == [prediction("boxes", 81)]
+    pending = learn.request(world, lesson, [probe], steps=0)
+    if defect == "withdraw":
+        world.s.remove_edge(study, "function_trial", op)
+    elif defect == "retire":
+        world.s.set_attr(study, "current", None)
+    elif defect == "data":
+        world.s.set_attr(op, "examples", [])
+    elif defect == "root":
+        world.s.set_attr(op, "read_root", None)
+    elif defect == "child":
+        child, _ = world.s.neighbours(world.s.node(op)["attrs"]["read_root"], "child.items")
+        world.s.set_attr(child, "name", "__arg1")
+    elif defect == "evidence":
+        world.s.set_attr(op, "seal", None)
+    else:
+        world.s.set_attr(study, "owner", lesson)
+    world.s.tick(16)
+    record = world.s.node(pending)["attrs"]
+    assert record["status"] == "unbound_output" and not record["predictions"]
+
+
+@pytest.mark.parametrize("invalid", [0, 12, "1_2", "01", "2.0", " 12", "12 ", "+12", "-0", "", "n",
+                                     "1e4", "0o10", "0x20", "2147483648", "-2147483648", "９"])
+def test_text_numbers_must_keep_their_representation_and_fit_the_input_range(world, invalid):
+    confirm_numeric(world, "area", lambda n: n*n)
+    lesson = quantity_lesson(world, str)
+    answer = ask(world, lesson, row("boxes", invalid), row("boxes", "12"))
+    assert answer["answers"] == [dict(status="outside_pattern"), prediction("boxes", "144")]
+
+
+def test_a_competitor_must_explain_every_example_and_keep_every_other_field(world):
+    confirm_numeric(world, "area", lambda n: n*n)
+    for examples in (((2, 4), (3, 8)), ((2, 4), (3, 9), (4, 17))):
+        lesson = quantity_lesson(world, examples=examples)
+        assert not ask(world, lesson, row("boxes", 8))["predictions"]
+    lesson = learn.practice(world)
+    for n in (3, 4):
+        learn.observe(world, lesson, row("crate", n), row("volume", n*n))
+    assert not ask(world, lesson, row("crate", 9))["predictions"]
+
+
+def test_a_later_contradiction_withdraws_a_numeric_edit_without_a_new_demonstration(world):
+    area = confirm_numeric(world, "area", lambda n: n*n)
+    lesson = quantity_lesson(world)
+    assert ask(world, lesson, row("boxes", 9))["answers"] == [prediction("boxes", 81)]
+    rejected = world.challenge_function(area["lesson_ids"][0], [dict(inputs=dict(n=1), output=4)])
+    assert rejected["status"] == "contradictory_examples"
+    assert not ask(world, lesson, row("boxes", 9))["predictions"]
+
+
+def test_computed_field_retires_with_a_changed_prerequisite(world):
+    from substrate_rs import NodeID
+
+    def cost(n):
+        return n * n + 1
+
+    helper = confirm_numeric(world, "cost", cost)
+    bundle = confirm_numeric(world, "bundle", lambda n: cost(n) ** 2)
+    assert bundle["called"] == ["cost"]
+    lesson = quantity_lesson(world, examples=((-1, 4), (2, 25)))
+    test = row("boxes", 3)
+    assert ask(world, lesson, test)["answers"] == [prediction("boxes", 100)]
+    world.s.remove_edge(world.agent, "practises_function", NodeID(helper["lesson_ids"][0]))
+    assert not ask(world, lesson, test)["predictions"]

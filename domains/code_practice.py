@@ -994,6 +994,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                    "output": current[i].body(claim["output"]) if claim["output"] else None}
                   for claim in item["objections"]]
         questions.append({**position(i), "claims": claims})
+    for item in reply.get("conflicts", ()):
+        questions.append({**position(inputs[item["index"]]), "computations": item["choices"]})
     for item in reply.get("contrasts", ()):
         i = inputs[item["index"]]
         questions.append({**position(i),
@@ -1083,6 +1085,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         } for link in reply.get("links", ())]
     elif linked:
         metadata.update(teach_pairs=document["pairs"], follow_site=document["trigger"])
+    if reply.get("calculations"):
+        metadata["calculations"] = reply["calculations"]
     if scope_options:
         metadata["scope_options"] = scope_options
     if reply.get("answered_indices"):

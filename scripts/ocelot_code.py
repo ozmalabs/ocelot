@@ -928,6 +928,8 @@ def main(argv=None):
         if args.explain or not args.json:
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
+            if result.get("calculations"):
+                print("Confirmed functions that explain the edits", *result["calculations"], file=sys.stderr)
             if result.get("method") == "dependent":
                 if result.get("steps"):
                     for step in result["steps"]:
@@ -1016,6 +1018,10 @@ def main(argv=None):
                         continue
                     if possible := question.get("possible_results"):
                         print("A possible result already appears at", *map(_edit_site, possible), file=sys.stderr)
+                    if result["method"] == "computed":
+                        print(f"These sites match earlier results in this file. To calculate again, "
+                              f"select each intended --target-site among {choices}.", file=sys.stderr)
+                        continue
                     if (result["method"] == "within" and
                             (result["pattern"] == "need_distinct_examples" or result.get("target_sites"))):
                         print(f"Select one body with --target-site from {choices} to review the proposed change.",
@@ -1067,6 +1073,10 @@ def main(argv=None):
                     given = _edit_site(question["like"])
                     print(f"Should {point} follow the edit at {given}? Show that edit and select the two "
                           f"working positions with --teach-site {given} --teach-site {point}.", file=sys.stderr)
+                    continue
+                if "computations" in question:
+                    choices = ", ".join(f"{c['function']} gives {c['value']}" for c in question["computations"])
+                    print(f"At {point}, {choices}. Show the intended value as another edit.", file=sys.stderr)
                     continue
                 if "claims" in question:
                     claims = ", ".join(f"{c['lesson']} ({c['decision']})" for c in question["claims"])

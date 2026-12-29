@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from scripts import gen_function_practice_seed as functions
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
@@ -24,6 +25,18 @@ OWNER = Eq(A("practice", "owner"), V("agent"))
 INSTRUCTED = Eq(A("practice", "instructed"), L(True))
 
 
+def unary_library():
+    # A template applies the confirmed body directly. No function name
+    # is inserted into a file. Recheck the actual subgraph and every
+    # dependency, including helpers called by other helpers.
+    trials = MapSet(functions.STUDIES, "owner", A("owner", "current"))
+    current = FilterList(trials, "op", And(functions.present(V("op")),
+                                           functions.live("op", check_shadowing=False)))
+    missing = Exists(A("op", "dependencies"), "dep", Not(In(V("dep"), V("live"))))
+    unary = FilterList(V("live"), "op", And(Eq(Count(A("op", "parameters")), L(1)), Not(missing)))
+    return Let("live", current, Sort(MapList(unary, "op", V("op"))))
+
+
 def proof():
     # An edge may be removed or an observation amended while the lesson
     # stays live. A count cannot identify the evidence for a prediction.
@@ -43,11 +56,16 @@ READY = Not(Exists(OBSERVED, "ex", UNFRAMED))
 CURRENT = And(READY, Eq(proof(), A("pattern", "evidence")),
               Eq(A("practice", "unit"), A("pattern", "unit")),
               Eq(A("practice", "linked"), A("pattern", "linked")))
+# Only ordinary record induction, predictions and multi-lesson review
+# can use a calculation. Do not expand the operator check in other rules.
+APPLICABLE = And(CURRENT, IfThenElse(functions.present(A("pattern", "library")),
+                                     Eq(A("pattern", "library"), unary_library()), L(True)))
 # A change to the learned transformation or one of its exceptions can
 # invalidate the replay even when the examples are still current. Keep
 # the decoded signature separate so a missing shape remains a nonmatch.
 DECISION = Vec(*(A("pattern", key) for key in (
-    "owner", "unit", "linked", "evidence", "exclusions", "relation", "method", "status", "name", "focus")))
+    "owner", "unit", "linked", "evidence", "exclusions", "relation", "method", "status", "name", "focus",
+    "library")))
 VERIFIED = And(Eq(A("pattern", "owner"), V("agent")),
                Eq(A("pattern", "seal"), DECISION))
 UNTESTED = And(Eq(A("pattern", "status"), L("pending")), Eq(A("pattern", "seal"), L(None)),
@@ -1186,6 +1204,26 @@ def bracketed(pattern):
                anchor(Slice(pattern, Plus(V("column"), L(1)), L(None))))
 
 
+def integer_field(value, text):
+    # ParseInt also accepts padded and signed text. Only take a spelling
+    # we can reconstruct exactly. Never turn a number into text or back.
+    number = {"type": "ParseInt", "text": IfThenElse(text, value, ToJsonString(value))}
+    original = IfThenElse(text, ToJsonString(V("number")), V("number"))
+    return Let("number", number, IfThenElse(And(functions.valid_integer(V("number")),
+                                               Eq(value, original)), V("number"), L(None)))
+
+
+def numeric_slot():
+    def value(side):
+        return payload(A("ex", side), V("column"))
+
+    both = And(*(functions.present(integer_field(value(side), V("text"))) for side in ("before", "after")))
+    spelling = functions.present({"type": "ParseInt", "text": value("before")})
+    return bind(("ex", Pick(EXAMPLES)), ("text", spelling),
+                IfThenElse(Exists(EXAMPLES, "ex", Not(both)), L(None),
+                           record(column=V("column"), text=V("text"), scope=shared_containers())))
+
+
 def frame_relation():
     # Learn one opening, an intact variable part and a closing. Anchor
     # the entire opening. Copy the closing up to the first difference.
@@ -1206,19 +1244,87 @@ def frame_relation():
                                             L(None), V("index"))),
                       "pos", Not(Eq(V("pos"), L(None))))
     old_value, new_value = payload(before, V("column")), payload(after, V("column"))
-    eligible = And(Gt(Count(MapSet(EXAMPLES, "ex", old_value)), L(1)),
-                   Gt(Count(MapSet(EXAMPLES, "ex", new_value)), L(1)),
-                   Not(Exists(EXAMPLES, "ex", Not(And(text_candidate(old_value),
-                                                      text_candidate(new_value))))))
+    eligible = And(Eq(Count(V("edits")), L(1)), Eq(Count(V("changed")), L(1)),
+                   Not(Exists(EXAMPLES, "ex", Not(Eq(layout(before), layout(after))))),
+                   Gt(Count(MapSet(EXAMPLES, "ex", old_value)), L(1)),
+                   Gt(Count(MapSet(EXAMPLES, "ex", new_value)), L(1)))
+    textual = And(Or(V("bracketed"), Not(Eq(A("practice", "unit"), L(None)))),
+                  Not(Exists(EXAMPLES, "ex", Not(And(text_candidate(old_value), text_candidate(new_value))))))
+    annotated = {"type": "DictMerge", "a": IfThenElse(textual, frame, V("positional")),
+                 "b": record(numeric=numeric_slot())}
     return bind(
         ("edits", MapSet(EXAMPLES, "ex", diff)),
         ("changed", Pick(V("edits"))),
         ("column", at(V("changed"), 0)),
         ("bracketed", bracketed(get(V("positional"), "before"))),
-        IfThenElse(And(Eq(Count(V("edits")), L(1)), Eq(Count(V("changed")), L(1)),
-                       Not(Exists(EXAMPLES, "ex", Not(Eq(layout(before), layout(after))))),
-                       Or(V("bracketed"), Not(Eq(A("practice", "unit"), L(None)))), eligible),
-                   frame, V("positional")))
+        IfThenElse(eligible, annotated, V("positional")))
+
+
+def evaluated_input(value, text):
+    # Only graph terms from the checked function library can be applied.
+    # Bind the positional input used in the read-back. As in function
+    # practice, bound all intermediate values before trusting the root.
+    invalid = Exists(functions.descendants(V("body")), "step", Not(functions.valid_operand(V("step"))))
+    output = IfThenElse(text, ToJsonString(V("result")), V("result"))
+    return bind(("__arg0", integer_field(value, text)), ("body", A("op", "read_root")),
+                IfThenElse(And(functions.present(V("__arg0")), Not(invalid)),
+                           Let("result", {"type": "EvalSubgraph", "node": V("body")},
+                               IfThenElse(functions.valid_integer(V("result")), output, L(None))), L(None)))
+
+
+def calculated_relation():
+    # All fields except this position were proved identical in each
+    # example by frame_relation. The operation must explain every pair.
+    slot = learned("numeric")
+    old = payload(A("ex", "before"), get(slot, "column"))
+    new = payload(A("ex", "after"), get(slot, "column"))
+    fits = Eq(evaluated_input(old, get(slot, "text")), new)
+    matches = FilterList(A("pattern", "library"), "op", Not(Exists(EXAMPLES, "ex", Not(fits))))
+    answer = record(method=L("computed"), before=learned("before"), aliases=learned("aliases"),
+                    scope=get(slot, "scope"), column=get(slot, "column"), text=get(slot, "text"),
+                    operators=V("matches"))
+    return Let("matches", matches, IfThenElse(Gt(Count(V("matches")), L(0)), answer, A("pattern", "relation")))
+
+
+def prior_results():
+    # Many functions can be applied twice. A row in the same file
+    # that looks like a demonstrated or proposed result may be done.
+    # Match by content even if lines moved. The teacher can still
+    # identify an intended repeat explicitly.
+    shown = MapSet(OBSERVED, "ex", Vec(A("ex", "source"), ToJsonString(A("ex", "after"))))
+    prior = FilterList(N("practice", "binding_request"), "past",
+                       And(functions.present(A("past", "document")), Eq(A("past", "outcome"), L("preview"))))
+    index = get(V("item"), "index")
+    outputs = MapSet(A("past", "predictions"), "item",
+                     Vec(request_path(index, "past"), ToJsonString(get(V("item"), "output"))))
+    known = {"type": "Fold", "source": prior, "init": shown, "var_name": "past",
+             "acc_name": "seen", "body": Union(V("seen"), outputs)}
+    doc = A("request", "document")
+    needed = And(Eq(A("pattern", "method"), L("computed")), functions.present(doc),
+                 Eq(get(doc, "targets"), L(None)))
+    return IfThenElse(needed, known, SetT())
+
+
+def calculated_prediction():
+    column = learned("column")
+    case = V("case")
+    values = MapList(learned("operators"), "op",
+                     record(function=A("op", "name"),
+                            value=evaluated_input(payload(case, column), learned("text"))))
+    agree = MapSet(V("answers"), "answer", get(V("answer"), "value"))
+    updated = IndexedMap(case, "field", "i", IfThenElse(Eq(V("i"), column),
+                         Vec(at(V("field"), 0), Pick(V("results"))), V("field")))
+    outside = record(status=L("outside_pattern"))
+    application = bind(
+        ("divergent", disagreements(case)), ("answers", values), ("results", agree),
+        choose((Gt(Count(V("divergent")), L(0)), record(status=L("need_contrast"), positions=V("divergent"))),
+               (In(L(None), V("results")), outside),
+               (Not(Eq(Count(V("results")), L(1))), record(status=L("operator_conflict"), choices=V("answers"))),
+               (Eq(Pick(V("results")), payload(case, column)), record(status=L("unchanged"))),
+               (In(Vec(request_path(V("case_index")), ToJsonString(case)), V("completed")),
+                record(status=L("select_site"))),
+               default=within_scope(updated)))
+    return IfThenElse(And(recognized(case), Covers(learned("before"), case)), application, outside)
 
 
 def fits(opening, closing):
@@ -1591,8 +1697,8 @@ def recognized(fields):
     return IfThenElse(Eq(A("pattern", "signature"), signature(learned("before"))), decoded, L(False))
 
 
-def request_path(index):
-    doc = A("request", "document")
+def request_path(index, request="request"):
+    doc = A(request, "document")
     file = at(get(doc, "sources"), index)
     return IfThenElse(Eq(get(doc, "files"), L(None)), get(doc, "path"),
                       get(at(get(doc, "files"), file), "path"))
@@ -2400,7 +2506,7 @@ def supported_review(*, recheck=False):
         And(OWNER, Eq(parents, SetT(V("practice"))), Eq(Count(used), L(1)),
             In(V("practice"), N("agent", "practises_binding")),
             In(V("pattern"), N("practice", "has_binding_pattern")),
-            CURRENT, VERIFIED, Eq(A("member", "status"), L("supported")),
+            APPLICABLE, VERIFIED, Eq(A("member", "status"), L("supported")),
             Eq(A("pattern", "status"), L("supported")),
             Eq(Count(A("member", "answers")), Count(A("member", "cases"))),
             Eq(A("pattern", "unit"), A("review", "unit")), same))
@@ -3669,6 +3775,7 @@ def rules():
     linked = Eq(A("pattern", "linked"), L(True))
     prediction = choose((INSTRUCTED, instruction_prediction()),
                         (linked, linked_prediction()),
+                        (Eq(A("pattern", "method"), L("computed")), calculated_prediction()),
                         (Eq(A("pattern", "method"), L("span")), local_prediction()),
                         (Eq(A("pattern", "method"), L("repeat")), repeat_prediction()),
                         (Eq(A("pattern", "method"), L("insert")), insertion_prediction()),
@@ -3678,7 +3785,7 @@ def rules():
                         (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     yield {
         "name": "binding_induce", "match": [PRACTICE],
-        "where": And(OWNER, READY, Not(Exists(N("practice", "has_binding_pattern"), "pattern", CURRENT))),
+        "where": And(OWNER, READY, Not(Exists(N("practice", "has_binding_pattern"), "pattern", APPLICABLE))),
         "effects": [
             ["add_node", "new", "BindingPattern", {
                 "status": "pending", "evidence": T(proof()), "owner": T(V("agent")),
@@ -3699,6 +3806,16 @@ def rules():
             ["set_attr", "pattern", "name", T({"type": "Str", "value": V("pattern")})],
             ["set_attr", "pattern", "signature", T(signature(learned("before")))],
             ["set_attr", "pattern", "status", T(Let("training", training, replay()))],
+            ["set_attr", "pattern", "library", T(IfThenElse(
+                And(Not(FOCUSED), Eq(A("pattern", "status"), L("unbound_output")),
+                    functions.present(learned("numeric"))),
+                unary_library(), L(None)))],
+            ["set_attr", "pattern", "relation", T(IfThenElse(functions.present(A("pattern", "library")),
+                Let("training", training, calculated_relation()), A("pattern", "relation")))],
+            ["set_attr", "pattern", "method", T(IfThenElse(Eq(learned("method"), L("computed")),
+                                                    L("computed"), A("pattern", "method")))],
+            ["set_attr", "pattern", "status", T(IfThenElse(Eq(A("pattern", "method"), L("computed")),
+                                                    L("supported"), A("pattern", "status")))],
             ["set_attr", "pattern", "focus", T(IfThenElse(INSTRUCTED, L(None), focus()))],
             ["set_attr", "pattern", "status", T(IfThenElse(retry, L("pending"), A("pattern", "status")))],
             ["set_attr", "pattern", "pending_focus", T(IfThenElse(retry, A("pattern", "focus"), L(None)))],
@@ -3717,7 +3834,8 @@ def rules():
                  Gt(Count(learned("after")), Count(learned("before"))))
     cases = IndexedMap(A("request", "cases"), "case", "case_index",
                        IfThenElse(addressed(V("case_index")), guarded, record(status=L("outside_pattern"))))
-    decisions = Let("candidates", cases, IfThenElse(instructed, instruction_sites(), V("candidates")))
+    decisions = Let("candidates", Let("completed", prior_results(), cases),
+                    IfThenElse(instructed, instruction_sites(), V("candidates")))
     reviewing = Eq(A("request", "review_sites"), L(True))
     accepted = Gt(Count(A("request", "answered_indices")), L(0))
     subset = IndexedMap(A("request", "answers"), "a", "i", IfThenElse(
@@ -3725,7 +3843,7 @@ def rules():
     yield {
         "name": "binding_predict",
         "match": [PRACTICE, MEMORY, ["practice", "binding_request", "request"]],
-        "where": And(OWNER, Or(Eq(A("request", "status"), L("pending")), reviewing_sites()), CURRENT, Not(UNTESTED)),
+        "where": And(OWNER, Or(Eq(A("request", "status"), L("pending")), reviewing_sites()), APPLICABLE, Not(UNTESTED)),
         "effects": [
             ["set_attr", "request", "review_sites", T(reviewing_sites())],
             ["set_attr", "request", "status", T(IfThenElse(VERIFIED, A("pattern", "status"), L("stale_pattern")))],
@@ -3784,6 +3902,9 @@ def rules():
                 And(Eq(A("pattern", "method"), L("span")), Not(Eq(learned("group"), L(None)))),
                 messages("prediction", "boundary"), Vec()))],
             ["set_attr", "request", "contrasts", T(messages("need_contrast", "positions"))],
+            ["set_attr", "request", "calculations", T(IfThenElse(Eq(A("pattern", "method"), L("computed")),
+                MapList(learned("operators"), "op", A("op", "name")), Vec()))],
+            ["set_attr", "request", "conflicts", T(messages("operator_conflict", "choices"))],
             ["set_attr", "request", "ambiguous", T(messages("multiple_sites", "positions"))],
             ["set_attr", "request", "locations", T(messages("select_site", "status"))],
             ["set_attr", "request", "windows", T(IfThenElse(within,
@@ -3809,6 +3930,7 @@ def rules():
             ["set_attr", "request", "outcome", T(choose(
                 (Gt(Count(A("request", "predictions")), L(0)), L("preview")),
                 (Gt(Count(A("request", "contrasts")), L(0)), L("needs_clarification")),
+                (Gt(Count(A("request", "conflicts")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "uncertain")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "ambiguous")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "exceptions")), L(0)), L("needs_clarification")),
@@ -3860,7 +3982,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.58.0", "depends_on": [],
+        "id": SEED, "version": "1.59.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
