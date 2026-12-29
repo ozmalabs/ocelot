@@ -108,7 +108,10 @@ both a patch and unresolved questions.
   [check agreement](ocelot-combining-lessons.md), repeat
   `--recall-edits ID` for up to 16 lessons with the same unit.
   A contrary prediction can withhold an edit.
-* `--answer-edit` applies to questions with `options`. Other
+* `--answer-edit` applies to questions with `options`.
+  An [edit remembered in a new context](ocelot-context-answers.md)
+  offers `use` to repeat it or `keep` to protect that occurrence.
+  Inspect other changes after either response. Other
   questions may need a demonstrated replacement or a preserved line.
   See the [answer comparison](ocelot-edit-questions.md), the
   [group extension test](ocelot-group-extensions.md) and the
