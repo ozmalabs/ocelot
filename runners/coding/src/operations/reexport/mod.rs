@@ -2,6 +2,7 @@
 //! discovery search and a scoped replay must agree on the provider,
 //! library and any sibling whose glob could also supply a name.
 mod conditions;
+mod forward;
 mod group;
 mod items;
 
@@ -67,8 +68,15 @@ fn is_library(path: &str) -> bool {
 
 type Files<'a> = BTreeMap<&'a str, &'a str>;
 
-fn child<'a>(files: &Files<'a>, library: &str, module: &str) -> Result<&'a str> {
-    let base = library.strip_suffix("lib.rs").ok_or("expected a library")?;
+fn child<'a>(files: &Files<'a>, parent: &str, module: &str) -> Result<&'a str> {
+    let base = if is_library(parent) || parent == "mod.rs" || parent.ends_with("/mod.rs") {
+        parent[..parent.rfind('/').map_or(0, |i| i + 1)].to_string()
+    } else {
+        format!(
+            "{}/",
+            parent.strip_suffix(".rs").ok_or("expected a Rust source")?
+        )
+    };
     let mut found = None;
     for key in [
         format!("{base}{module}.rs"),
@@ -80,7 +88,7 @@ fn child<'a>(files: &Files<'a>, library: &str, module: &str) -> Result<&'a str> 
             }
         }
     }
-    found.ok_or_else(|| format!("supply the source for module {module} beside {library}"))
+    found.ok_or_else(|| format!("supply the source for module {module} under {parent}"))
 }
 
 pub(crate) struct Plan {
@@ -89,12 +97,15 @@ pub(crate) struct Plan {
     module: String,
     names: BTreeSet<String>,
     scope: Guard,
+    origins: forward::Origins,
     globs: BTreeMap<String, String>,
 }
 
 impl Plan {
     fn sources(&self) -> impl Iterator<Item = &str> {
-        std::iter::once(self.provider.as_str())
+        self.origins
+            .files()
+            .chain(std::iter::once(self.provider.as_str()))
             .chain(self.globs.keys().map(String::as_str))
             .chain(std::iter::once(self.library.as_str()))
     }
@@ -149,7 +160,7 @@ impl Goal {
             }
         }
         let (library, module) =
-            found.ok_or("supply a lib.rs and one direct child declaring all requested items")?;
+            found.ok_or("supply a lib.rs and one direct child providing all requested items")?;
         let provider = child(files, library, module)?;
         let root = Source::snapshot(library, files[library])?;
         let group = group::inspect(&root, module, &self.names)?;
@@ -158,8 +169,11 @@ impl Goal {
             let path = child(files, library, &sibling)?;
             globs.insert(path.to_string(), sibling);
         }
-        if globs.len() > 14 {
-            return Err("too many glob imports to check".into());
+        let origins = forward::Origins::resolve(files, provider, &self.names, &group.scope)?;
+        if globs.len() + origins.files().count() > 14
+            || origins.files().any(|p| globs.contains_key(p))
+        {
+            return Err("expected distinct supporting modules within the file limit".into());
         }
         Ok(Plan {
             library: library.into(),
@@ -167,6 +181,7 @@ impl Goal {
             module: module.into(),
             names: self.names.clone(),
             scope: group.scope,
+            origins,
             globs,
         })
     }
@@ -206,7 +221,9 @@ impl Goal {
                 .find(|(_, (s, _, _))| s.path == path)
                 .ok_or("missing checked module")?
                 .0;
-            let check = if path == plan.provider {
+            let check = if plan.origins.files().any(|p| p == path) {
+                "Locate the original declaration behind a public import"
+            } else if path == plan.provider {
                 "Locate the requested public declarations"
             } else if plan.globs.contains_key(path) {
                 "Check the other glob import for conflicting names"
@@ -221,8 +238,10 @@ impl Goal {
 
 impl Plan {
     pub(crate) fn edits(&self, s: &Source<'_>, path: &str, g: &mut Evidence) -> Result<Vec<Edit>> {
-        if path == self.provider {
-            items::public(s, &self.names, path, &self.scope, g)?;
+        if self.origins.files().any(|p| p == path) {
+            self.origins.check_leaf(s, path, &self.scope, g)?;
+        } else if path == self.provider {
+            self.origins.check_provider(s, path, &self.scope, g)?;
         } else if let Some(module) = self.globs.get(path) {
             items::exclude(s, &self.names)?;
             g.observe("CodeCheckedGlob", &[("module", module), ("path", path)])?;

@@ -16,7 +16,7 @@ fn local(text: &str) -> &str {
         .unwrap_or(text)
 }
 
-fn members(s: &Source<'_>, arg: Node<'_>) -> Result<Vec<String>> {
+pub(super) fn members(s: &Source<'_>, arg: Node<'_>) -> Result<Vec<String>> {
     let entries = match arg.kind() {
         "scoped_identifier" => vec![field(arg, "name")?],
         "scoped_use_list" => children(field(arg, "list")?),

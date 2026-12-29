@@ -641,8 +641,9 @@ def explain(graph):
                 item, = edges[binding, "reexports_item"]
                 source, route = nodes[item]["attrs"], nodes[binding]["attrs"]
                 verb = "Keep" if route["present"] == "true" else "Add"
+                origin = "Re-exported" if edges[item, "forwarded_by"] else "Declared"
                 print(f"     {verb} {route['module']}::{route['name']} at line {route['line']}. "
-                      f"Declared in {source['path']} on line {source['line']}.", file=sys.stderr)
+                      f"{origin} in {source['path']} on line {source['line']}.", file=sys.stderr)
                 if source.get("scope", "true") != "true":
                     print(f"       Available under cfg({source['scope']}).", file=sys.stderr)
                 for variant in edges[item, "defined_when"]:

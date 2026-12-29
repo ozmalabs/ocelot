@@ -1,7 +1,7 @@
 //! Cross-file dependencies are explicit. A spelling shared by two modules
 //! cannot provide the binding. The matching obligation must have exported
 //! the declaration on this same pass over the exact sibling source.
-use super::{Evidence, Result, Value};
+use super::{Evidence, NodeID, Result, Value};
 
 impl Evidence {
     pub(crate) fn export_function(&mut self, name: &str, parameters: &str) -> Result<()> {
@@ -70,7 +70,7 @@ impl Evidence {
         kind: &str,
         scope: &str,
         variants: &[(usize, String)],
-    ) -> Result<()> {
+    ) -> Result<NodeID> {
         let (line, _) = variants.first().ok_or("missing public declaration")?;
         let item = self.node(
             "CodePublicItem",
@@ -89,7 +89,12 @@ impl Evidence {
             );
             self.link(item, "defined_when", definition)?;
         }
-        self.link(self.step, "declares_item", item)
+        self.link(self.step, "declares_item", item)?;
+        Ok(item)
+    }
+
+    pub(crate) fn forwarded_item(&mut self, item: NodeID, binding: NodeID) -> Result<()> {
+        self.link(item, "forwarded_by", binding)
     }
 
     /// The provider's revision has its own obligation, read before
@@ -101,7 +106,7 @@ impl Evidence {
         name: &str,
         line: usize,
         present: bool,
-    ) -> Result<()> {
+    ) -> Result<NodeID> {
         if self.rechecking() && !present {
             return Err(format!("the public route still omits {name}"));
         }
@@ -133,7 +138,8 @@ impl Evidence {
                     ],
                 );
                 self.link(self.step, "public_binding", binding)?;
-                return self.link(binding, "reexports_item", declaration);
+                self.link(binding, "reexports_item", declaration)?;
+                return Ok(binding);
             }
             if self.graph.node(file).attrs.get(&path) == Some(&source) {
                 for item in self.related(revision, "declares_item") {

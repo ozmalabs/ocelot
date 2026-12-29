@@ -330,3 +330,84 @@ pub struct Face(u32);
     (tmp_path / "lib.rs").write_text(library + "\npub use shapes::Face;\n")
     failed = subprocess.run(command, cwd=tmp_path, timeout=15, capture_output=True)
     assert failed.returncode and b"E0432" in failed.stderr
+
+
+LEAF = "draw/src/shapes/polygons.rs"
+ROUTE = "mod polygons;\npub use polygons::Face;\n"
+LOCAL = "pub struct Arc;\npub type Edge = u8;\npub fn rotate() {}\n"
+FORWARDED = {LIB: BEFORE, PROVIDER: LOCAL + ROUTE, LEAF: "pub struct Face;\n"}
+
+
+@pytest.mark.parametrize("provider,leaf,attr", [
+    ("draw/src/shapes.rs", LEAF, ""),
+    ("draw/src/shapes/mod.rs", LEAF, ""),
+    ("draw/src/shapes.rs", "draw/src/shapes/polygons/mod.rs", ""),
+    ("draw/src/shapes.rs", "draw/src/three.rs", '#[path = "three.rs"]\n'),
+    ("draw/src/shapes/mod.rs", "draw/src/shapes/three.rs", '#[path = "three.rs"]\n'),
+])
+@pytest.mark.parametrize("entry", ["polygons::Face", "self::polygons::{Face, Vertex}"])
+def test_verify_all_nodes_between_library_and_definition(editor, capsys, provider, leaf, attr, entry):
+    from scripts.ocelot_code import explain
+
+    middle = LOCAL + attr + ROUTE.replace("polygons::Face", entry)
+    sources = {LIB: BEFORE, provider: middle, leaf: "pub enum Face { Wide }\npub struct Vertex;\n"}
+    instruction = "Re-export Face, rotate."
+    answer = editor.discover(instruction, sources)
+    assert changed(answer) == BEFORE.replace("Arc, Edge", "rotate, Arc, Edge, Face")
+    repeat = editor.discover(instruction, {**sources, LIB: changed(answer)})
+    assert repeat["status"] == "already_satisfied"
+    assert {r["path"] for r in answer["revisions"]} == set(sources)
+    graph = answer["native_graph"]
+    nodes = {n["id"]: n["attrs"] for n in graph["nodes"]}
+    hops = {e["src"]: e["tgt"] for e in graph["edges"] if e["type"] == "forwarded_by"}
+    targets = {e["src"]: e["tgt"] for e in graph["edges"] if e["type"] == "reexports_item"}
+    assert len(hops) == 2 and len(targets) == 6
+    for item, binding in hops.items():
+        assert item in targets.values()
+        assert nodes[item]["name"] == nodes[binding]["name"] == nodes[targets[binding]]["name"] == "Face"
+        assert (nodes[item]["path"], nodes[targets[binding]]["path"]) == (provider, leaf)
+        assert nodes[binding]["present"] == "true"
+    explain(graph)
+    description = capsys.readouterr().err
+    assert "Re-exported in " + provider in description
+    assert "Declared in " + leaf in description
+
+
+@pytest.mark.parametrize("route", [
+    "pub use polygons::Face;", ROUTE.replace("pub ", ""), ROUTE.replace("mod polygons;", "mod polygons {}"),
+    ROUTE + "pub struct Face;", ROUTE + "pub use other::Face;", ROUTE + "pub use other::*;",
+    ROUTE.replace("polygons::", "crate::polygons::"), ROUTE.replace("polygons::", "super::polygons::"),
+    ROUTE.replace("::Face", "::Name as Face"), ROUTE.replace("::Face", "::*"),
+    "#[cfg(drawing)]\n" + ROUTE, ROUTE.replace("pub use", "#[cfg(test)]\npub use"),
+    '#[path = "../src/shapes/polygons.rs"]\n' + ROUTE, '#[path = "polygons.rs"]\n' + ROUTE,
+    '#[path = "shapes.rs"]\n' + ROUTE, '#[path = "lib.rs"]\n' + ROUTE,
+    '#[path = "one.rs"] #[path = "two.rs"]\n' + ROUTE,
+])
+def test_unverified_intermediate_route_blocks_whole_request(editor, route):
+    refused(editor.discover("Re-export Face, rotate.", {**FORWARDED, PROVIDER: LOCAL + route}))
+
+
+@pytest.mark.parametrize("leaf", ["", "struct Face;", "pub use missing::Face;", "pub struct Face; pub use t::*;",
+                                  "#[cfg(not(unix))] pub struct Face;", "pub struct Face; pub enum Face {}"])
+def test_require_one_public_definition_at_end_of_route(editor, leaf):
+    refused(editor.discover("Re-export Face.", {**FORWARDED, LEAF: leaf}))
+
+
+def test_forwarding_must_remain_unambiguous_after_reload(editor, tmp_path):
+    from contextlib import closing
+    from substrate.world_adapter import WorldAdapter
+
+    checkpoint = tmp_path / "saved"
+    sources = {**FORWARDED, LIB: guarded("drawing", "drawing"), PROVIDER: LOCAL + guarded(
+        "drawing", "drawing").replace("shapes", "polygons").replace("Arc", "Face")}
+    with closing(WorldAdapter(seeds=())) as world:
+        first = world.discover_code_change("Complete the drawing API", sources, instructions="Re-export Face.")
+        result = changed(first)
+        world.save(checkpoint)
+    with closing(WorldAdapter.load(checkpoint)) as world:
+        key = first["request_id"]
+        current = {**sources, LIB: result}
+        assert world.replay_code_change(key, current)["status"] == "already_satisfied"
+        refused(world.replay_code_change(key, {**current, LEAF: "struct Face;"}))
+        refused(editor.discover("Re-export Face.", {**current, "draw/src/shapes/polygons/mod.rs": current[LEAF]}))
+        refused(editor.discover("Re-export Face.", {p: v for p, v in current.items() if p != LEAF}))

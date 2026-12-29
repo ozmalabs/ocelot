@@ -41,9 +41,11 @@ fn same(s: &Source<'_>, n: Node<'_>, name: &str) -> bool {
 
 pub(super) fn declares(s: &Source<'_>, names: &BTreeSet<String>) -> bool {
     let items = children(s.root());
-    names
-        .iter()
-        .all(|name| items.iter().any(|&n| direct(n) && same(s, n, name)))
+    names.iter().all(|name| {
+        items
+            .iter()
+            .any(|&n| direct(n) && same(s, n, name) || forward::offers(s, n, name))
+    })
 }
 
 pub(super) fn declares_module(s: &Source<'_>, name: &str) -> bool {
@@ -71,17 +73,46 @@ fn attribute(s: &Source<'_>, node: Node<'_>, conditions: &mut Vec<Guard>) -> Res
 }
 
 pub(super) fn guard(s: &Source<'_>, item: Node<'_>) -> Result<Guard> {
+    let (guard, path) = attributes(s, item)?;
+    if path.is_some() {
+        return Err("unexpected module path".into());
+    }
+    Ok(guard)
+}
+
+fn attributes(s: &Source<'_>, item: Node<'_>) -> Result<(Guard, Option<String>)> {
     let mut prior = item.prev_named_sibling();
     let mut conditions = vec![];
+    let mut path = None;
     while let Some(attr) = prior {
         prior = attr.prev_named_sibling();
         match attr.kind() {
             "line_comment" | "block_comment" => continue,
-            "attribute_item" => attribute(s, attr, &mut conditions)?,
+            "attribute_item" => {
+                let inner = attr.named_child(0).ok_or("missing module attribute")?;
+                if inner.kind() == "attribute"
+                    && inner.named_child(0).is_some_and(|n| s.get(n) == "path")
+                {
+                    let literal = field(inner, "value")?;
+                    let value = s
+                        .get(literal)
+                        .strip_prefix('"')
+                        .and_then(|v| v.strip_suffix('"'))
+                        .ok_or("expected a plain module filename")?;
+                    plain(value.strip_suffix(".rs").ok_or("expected a Rust source")?)?;
+                    if literal.kind() != "string_literal"
+                        || path.replace(value.to_owned()).is_some()
+                    {
+                        return Err("expected one plain module filename".into());
+                    }
+                } else {
+                    attribute(s, attr, &mut conditions)?;
+                }
+            }
             _ => break,
         }
     }
-    Ok(Guard::conjunction(conditions))
+    Ok((Guard::conjunction(conditions), path))
 }
 
 // A conditional literal compile_error! diagnostic does not introduce
@@ -126,6 +157,14 @@ pub(super) fn explicit(s: &Source<'_>) -> Result<Guard> {
 }
 
 pub(super) fn module(s: &Source<'_>, module: &str) -> Result<Guard> {
+    let (guard, path) = module_attributes(s, module)?;
+    if path.is_some() {
+        return Err("expected a direct module with its usual filename".into());
+    }
+    Ok(guard)
+}
+
+pub(super) fn module_attributes(s: &Source<'_>, module: &str) -> Result<(Guard, Option<String>)> {
     plain(module)?;
     let items = children(s.root())
         .into_iter()
@@ -138,7 +177,7 @@ pub(super) fn module(s: &Source<'_>, module: &str) -> Result<Guard> {
     {
         return Err(format!("expected mod {module} in a separate file"));
     }
-    guard(s, n)
+    attributes(s, n)
 }
 
 pub(super) fn conflict(s: &Source<'_>, n: Node<'_>, name: &str) -> bool {
@@ -158,6 +197,11 @@ pub(super) fn public(
     g: &mut Evidence,
 ) -> Result<()> {
     let common = explicit(s)?;
+    if children(s.root()).into_iter().any(|n| {
+        n.kind() == "use_declaration" && visible(s, n) && nodes(n, "use_wildcard").next().is_some()
+    }) {
+        return Err("a public glob in the provider can change the exported names".into());
+    }
     for name in names {
         let mut alternatives = vec![];
         let mut variants = vec![];
