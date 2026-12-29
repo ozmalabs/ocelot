@@ -212,21 +212,19 @@ def _lesson(world, lesson_id):
     return lesson
 
 
-def _teaching(current, edits, sites):
-    """Map explicit working coordinates to demonstrations. Never turn the rest into targets."""
-    if not sites:
-        return edits
+def _positions(current, candidates, sites, role):
+    """Translate working coordinates to exactly one observation per address."""
     if isinstance(sites, str) or len(sites) > 64:
-        raise ValueError("supply up to 64 teaching sites")
+        raise ValueError(f"supply up to 64 {role} sites")
     selected = set()
     for site in sites:
         if not isinstance(site, str) or not re.fullmatch(r"[1-9][0-9]{0,6}(:[1-9][0-9]{0,6})?", site):
-            raise ValueError("use LINE or LINE:BYTE as the teaching site")
+            raise ValueError(f"use LINE or LINE:BYTE as the {role} site")
         line, _, column = site.partition(":")
-        matches = [i for i in edits if current[i].line == int(line)
+        matches = [i for i in candidates if current[i].line == int(line)
                    and (not column or current[i].column == int(column))]
         if len(matches) != 1 or matches[0] in selected:
-            raise ValueError("each teaching site must identify one distinct working replacement")
+            raise ValueError(f"each {role} site must identify one distinct eligible occurrence")
         selected.add(matches[0])
     return sorted(selected)
 
@@ -252,7 +250,7 @@ def _question(world, path, working, request_id):
 
 
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
-            unit=None, teach_sites=(), answer=None):
+            unit=None, teach_sites=(), target_sites=(), answer=None):
     """Ingest a named working file and optional original. Return a preview only."""
     language = LANGUAGE.get(Path(path).suffix)
     if (not language or not re.fullmatch(r"[a-zA-Z0-9_./+-]+", path)
@@ -260,7 +258,8 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         raise ValueError("expected a supported source path")
     answer_to = choice = None
     if answer is not None:
-        if parent is not None or lesson_ids or lesson_id is not None or keep_lines or unit is not None or teach_sites:
+        if (parent is not None or lesson_ids or lesson_id is not None or keep_lines
+                or unit is not None or teach_sites or target_sites):
             raise ValueError("supply only the file and an answer")
         request_id, choice = answer
         answer_to, lesson_id, saved = _question(world, path, working, request_id)
@@ -301,7 +300,11 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         raise ValueError("supply between 1 and 64 working replacements")
     if parent is None and not lessons:
         raise ValueError("supply working edits or a saved practice")
-    examples = _teaching(current, edits, teach_sites)
+    examples = _positions(current, edits, teach_sites, "teaching") if teach_sites else edits
+    targets = None
+    if target_sites:
+        selected = set(_positions(current, inputs, target_sites, "target"))
+        targets = [j for j, i in enumerate(inputs) if i in selected]
     others = [i for i in edits if i not in examples]
     keep = list(keep_lines)
     eligible = {current[i].line for i in inputs} - {current[i].line for i in edits}
@@ -332,9 +335,12 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         excluded = set(examples + others)
         inputs = [i for i in inputs if i not in excluded]
         keep = saved["kept"]
+        targets = saved.get("targets")
     document = {"path": path, "sha256": hashlib.sha256(working.encode()).hexdigest(),
                 "given": sorted({current[i].line for i in examples}), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
+    if targets is not None:
+        document["targets"] = targets
     if others:
         document["other"] = [site(i) for i in others]
     if unit:
@@ -357,6 +363,8 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
 
     changed, questions, predicted = [], [], {}
     for item in reply.get("predictions", ()):
+        if targets is not None and item["index"] not in targets:
+            raise ValueError("proposal exceeded the selected sites")
         i = inputs[item["index"]]
         emitted[i] = current[i].render(item["output"])
         changed.append(current[i].line)
@@ -410,6 +418,8 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
                         changed_sites=[position(i) for i in predicted])
     else:
         _tree(updated, language, "proposal")
+    if targets is not None:
+        metadata.update(target_sites=[position(inputs[i]) for i in targets])
     if others:
         metadata.update(other_sites=[position(i) for i in others])
     if reply.get("answered"):

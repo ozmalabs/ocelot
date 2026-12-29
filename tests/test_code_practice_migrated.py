@@ -754,3 +754,40 @@ def test_extend_a_group_only_before_one_demonstrated_continuation(world, tmp_pat
         assert actual == other.replace("queue.box.send()", "queue.box.wrap().read().send()").replace(
             "queue.box.close(", "queue.box.wrap().read().close(")
         assert not agent.preview_working_edits(file, actual, lesson_id=lesson)["patch"]
+
+
+def test_a_target_is_a_limit_on_this_request_including_questions_and_restarts(world, tmp_path):
+    from substrate_rs import NodeID
+
+    source = "post(a, 0)\npost(b, 0)\nπ=post(c, 1); post(d, 2)\npost(e, 3)\n"
+    working = source.replace("post", "deliver", 2)
+    unit = "call/argument_list"
+    for targets in (["1"], ["3"], ["3:3"], ["4", "4"], ["0:0"], ["missing"]):
+        with pytest.raises(ValueError, match="target site"):
+            world.preview_working_edits("demo.py", working, parent=source, unit=unit, target_sites=targets)
+    assert not world.s.nodes("BindingPractice")
+    first = world.preview_working_edits("demo.py", working, parent=source, unit=unit,
+                                        target_sites=["3:4", "4"])
+    target = [{"line": 3, "column": 4}, {"line": 4, "column": 1}]
+    assert first["target_sites"] == first["questions"][0]["covers"] == target
+    world.save(tmp_path / "lesson")
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as agent:
+        result = agent.answer_working_edit("demo.py", working, first["request_id"], "carry")
+        assert result["target_sites"] == result["changed_sites"] == target
+        request = agent.s.node(NodeID(result["request_id"]))["attrs"]
+        assert [p["index"] for p in request["predictions"]] == request["document"]["targets"] == [0, 2]
+        assert apply(tmp_path, result, working) == working.replace("post(c", "deliver(c").replace("post(e", "deliver(e")
+        lesson, = first["lesson_ids"]
+        later = agent.preview_working_edits("other.py", "post(d, 2)\n", lesson_id=lesson)
+        assert later["changed"] == [1] and "target_sites" not in later
+
+
+def test_target_selection_cannot_override_protection_or_disagreement(world):
+    lessons = [teach_calls(world, "move", name) for name in ("send", "post")]
+    place = dict(path="a.py", working="move(x, y)\nmove(p, q)\n", target_sites=["2"])
+    reply = world.preview_working_edits(**place, lesson_id=lessons[0])
+    assert reply["changed"] == [2]
+    conflict = world.preview_working_edits(**place, lesson_ids=lessons)
+    assert not conflict["patch"] and [q["line"] for q in conflict["questions"]] == [2]
+    protected = world.preview_working_edits(**place, lesson_id=lessons[0], keep_lines=[2])
+    assert not protected["patch"]

@@ -162,6 +162,11 @@ def exclusions():
                       Let("observed", observed, MapSet(KEPT, "keep", remaining)), SetT())
 
 
+def addressed(index):
+    selected = get(A("request", "document"), "targets")
+    return Or(Eq(selected, L(None)), In(index, selected))
+
+
 def respect_exclusions(proposal):
     # If only some surviving explanations apply, request a contrast
     # instead of guessing which one the instructor meant.
@@ -1177,7 +1182,7 @@ def demonstration_question():
     different = Not(In(V("probe"), V("observed")))
     same_cue = Not(Exists(V("changed"), "j",
                           Not(Eq(at(before, V("j")), at(V("probe"), V("j"))))))
-    relevant = And(Eq(Count(before), Count(V("probe"))), same_cue, different,
+    relevant = And(addressed(V("i")), Eq(Count(before), Count(V("probe"))), same_cue, different,
                    Eq(layout(V("probe")), V("layout")))
     distance = Count(FilterList(ZipWith(before, V("probe"), "x", "y", Eq(V("x"), V("y"))),
                                 "equal", Not(V("equal"))))
@@ -1398,7 +1403,8 @@ def rules():
             ["set_attr", "request", "answers",
              T(IfThenElse(Eq(A("request", "status"), L("supported")),
                           IndexedMap(A("request", "cases"), "case", "case_index",
-                                     respect_exclusions(focused(prediction))), Vec()))],
+                                     IfThenElse(addressed(V("case_index")), respect_exclusions(focused(prediction)),
+                                                record(status=L("outside_pattern")))), Vec()))],
             ["set_attr", "request", "grouping", T(group_report())],
             ["set_attr", "request", "method", T(A("pattern", "method"))],
             ["add_edge", "request", "used_binding_pattern", "pattern", {}],
@@ -1461,7 +1467,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.22.0", "depends_on": [],
+        "id": SEED, "version": "1.23.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

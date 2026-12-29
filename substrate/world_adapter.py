@@ -9135,18 +9135,20 @@ class WorldAdapter:
         return answer_question(self, request_id, output, path=path, working=working)
 
     def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
-                              keep_lines=(), unit=None, teach_sites=()):
+                              keep_lines=(), unit=None, teach_sites=(), target_sites=()):
         """Show the graph a working edit or ask it to use a saved practice.
 
         Supply the original text as parent for new observations. Omit it to
         try a lesson on another file. A unit selects grammar nodes such as
         call/argument_list in place of lines. Use lesson_ids to compare saved
-        practices on the same input. This only returns a proposed patch.
+        practices on the same input. Target sites limit this preview to
+        explicit line and byte positions. It only returns a proposed patch.
         """
         from domains.code_practice import preview
 
         return preview(self, path, working, parent=parent, lesson_id=lesson_id,
-                       lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit, teach_sites=teach_sites)
+                       lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit, teach_sites=teach_sites,
+                       target_sites=target_sites)
 
     def answer_working_edit(self, path, working, request_id, choice):
         """Choose carry, fixed or keep on the original working source and preview again."""

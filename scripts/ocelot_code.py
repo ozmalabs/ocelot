@@ -277,9 +277,10 @@ def _practice(args, agent):
         lesson = args.lesson[0] if args.lesson else None
         return dict(agent.preview_working_edits(path, working, parent=originals[path],
                                                 lesson_id=lesson, keep_lines=args.keep_line,
-                                                unit=args.unit, teach_sites=args.teach_site), commit=commit)
+                                                unit=args.unit, teach_sites=args.teach_site,
+                                                target_sites=args.target_site), commit=commit)
     return agent.preview_working_edits(path, working, lesson_ids=args.recall_edits,
-                                       keep_lines=args.keep_line, unit=args.unit)
+                                       keep_lines=args.keep_line, unit=args.unit, target_sites=args.target_site)
 
 
 def _function(args, agent):
@@ -615,6 +616,8 @@ def main(argv=None):
     parser.add_argument("--unit", help="observe syntax nodes, e.g. call/argument_list or call/* for all tokens")
     parser.add_argument("--teach-site", action="append", default=[], metavar="LINE[:BYTE]",
                         help="use only these working replacements as examples (repeatable)")
+    parser.add_argument("--target-site", action="append", default=[], metavar="LINE[:BYTE]",
+                        help="limit predictions to these unchanged working positions (repeatable)")
     parser.add_argument("--keep-line", type=int, action="append", default=[], metavar="N",
                         help="show the practice an unchanged counterexample (1-based, repeatable)")
     action.add_argument("--clarify", type=int, metavar="ID", help="answer a previous search on the same corpus")
@@ -688,6 +691,8 @@ def main(argv=None):
         parser.error("--unit needs --learn-edits or --recall-edits")
     if args.teach_site and not args.learn_edits:
         parser.error("--teach-site needs --learn-edits")
+    if args.target_site and not (args.learn_edits or args.recall_edits is not None):
+        parser.error("--target-site needs --learn-edits or --recall-edits")
     if args.keep_line and not practice:
         parser.error("--keep-line needs --learn-edits or --recall-edits")
     session = args.load_session or args.save_session
