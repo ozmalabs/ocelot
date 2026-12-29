@@ -133,7 +133,10 @@ both a patch and unresolved questions.
   question unanswered if neither fits. Check the resulting patch
   for changes beyond the example. The graph lists the possible
   sites and limits that preview to the list. A [field that moved](ocelot-local-questions.md)
-  can match an unrelated name. For named Python functions and
+  can match an unrelated name. A question marked `group` offers an
+  [intact named part](ocelot-local-questions.md#what-changed-after-the-first-trial),
+  such as a key and value in a larger record. A `use` answer keeps
+  that boundary for future matches. For named Python functions and
   classes, the graph checks for conflicts with local names. Inspect
   the patch and unresolved questions even when the source parses.
   An [edit remembered in a new context](ocelot-context-answers.md)

@@ -190,3 +190,61 @@ flowchart LR
   questions, wrong patches and questions on unchanged controls.
   Compare the earlier choices with any new ones. Keep the constructed
   call tasks separate.
+
+### What changed after the first trial
+
+At `3633414d` the question preferred the longest matching
+group. The [first replay](../evaluation/reports/ocelot_native_20261229/parts-first.json)
+added one correct line to finish a Studio file (`4119e4bd`).
+The [other branches](../evaluation/reports/ocelot_native_20261229/parts-branch-first.json)
+still got no additional lines. For example in Ozagia `1b9a7856`
+two lines used an attribute inside a call and a third used the
+same attribute in a loop. Asking about the second call left the
+smaller pattern undiscovered.
+
+At `cc302900` the graph looks for the widest group common to the
+matching records and asks about one with fewer possible explanations.
+Here it picked the attribute and asked about the loop. An affirmative
+answer supported the other call. In OzmaOS `31ed1ec7` it identified
+a key/value pair among multiple appearances of the old number.
+It previously asked about the wrong key at the same offset.
+
+Every trial still requires a response. A confirmed change has
+to explain both examples and stay inside the named group during
+recall. The graph also checks that the example being answered
+is still live. The reader [checks the changed syntax](../domains/code_practice.py)
+before showing the question and after rendering an edit. In a
+[precedence check](../tests/test_code_practice_migrated.py),
+changing `a * b` to `a + b` works in `5 - (a * b)`. In
+`5 - a * b` the new expression would parse as `(5 - a) + b`.
+That proposal was possible during development and is now refused
+even with two agreeing lessons.
+
+### Group result
+
+The last two rows use [the history replay](../evaluation/reports/ocelot_native_20261229/parts-history.json)
+and [the side-branch replay](../evaluation/reports/ocelot_native_20261229/parts-branch.json).
+Each starts with one demonstrated line. The simulated reviewer
+chooses `use`, `keep` or neither by comparing the question with the
+recorded change. A confirmed line is never counted as a prediction.
+
+| Agent and sample | Questions | Use / keep / neither | Extra lines correct | Files finished with work left | Control questions |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Earlier, first parents | 34 | 18 / 14 / 2 | 45 of 237 | 5 of 103 | 7 of 75 |
+| Earlier, other branches | 4 | 3 / 1 / 0 | 0 of 26 | 0 of 19 | 6 of 64 |
+| Shared group, first parents | 36 | 20 / 14 / 2 | 48 of 235 | 7 of 103 | 8 of 75 |
+| Shared group, other branches | 4 | 3 / 1 / 0 | 1 of 26 | 1 of 19 | 7 of 64 |
+
+The graph applied every accepted label. The four conditions made
+no unwanted edits. Seven of the 110 first-parent files and two
+of the 21 other files needed no further work after the answer.
+The 120 constructed tasks still had 306 correct sites out of 338
+remaining. The two extra control questions both concerned whether
+to transfer a visibility change. A question can still demand
+review when the right action is to leave everything else alone.
+
+The [same commands](#reproduce) at `cc302900` use one set of files
+per selection and no custom unit for the history tasks. Use
+`32e27a64` to repeat the earlier results. The new measurements
+include no credit for the earlier manual examples and carry
+no lessons from one file to the next.
