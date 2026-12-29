@@ -62,8 +62,7 @@ def bound(study, trial):
                Eq(A(study, "choices"), A(trial, "choices")),
                Eq(A(study, "predicate"), A(trial, "predicate")),
                Eq(A(study, "comparison"), A(trial, "comparison")),
-               IfThenElse(present(A(trial, "comparison")),
-                          Eq(A(trial, "location_proof"), location_proof(trial)), L(True)),
+               Eq(A(trial, "location_proof"), location_proof(trial)),
                Eq(A(trial, "seal"), seal(trial)))
 
 
@@ -86,6 +85,23 @@ def registrations():
         And(Not(Eq(V("other"), V("study"))), Eq(A("other", "owner"), V("agent")),
             admitted))
     return Sort(MapList(eligible, "other", A("other", "current")))
+
+
+def available_inputs():
+    # For an explicitly addressed condition we can introduce a local
+    # on compiler evidence alone. Every read at that byte span must
+    # agree, including the read on the back edge of a while loop.
+    addressed = And(PREDICATE, Not(present(A("trial", "comparison"))),
+                    present(get(A("trial", "site"), "column")))
+    inputs = get(A("trial", "site"), "inputs")
+    names = MapList(inputs, "item", get(V("item"), "name"))
+    reads = get(V("item"), "reads")
+    fast = In(V("op"), Vec(L("LOAD_FAST"), L("LOAD_FAST_BORROW")))
+    local = And(Gt(Count(reads), L(0)), Not(Exists(reads, "op", Not(fast))))
+    available = And(Not(In(L("LOAD_FAST_CHECK"), reads)),
+                    Or(Eq(get(V("item"), "lexical"), L(True)), local))
+    return IfThenElse(addressed, And(Eq(names, A("trial", "parameters")),
+                                    Not(Exists(inputs, "item", Not(available)))), L(True))
 
 
 def collect():
@@ -113,6 +129,7 @@ def collect():
          L("stale_observation")),
         (And(locating, present(previous), moved), L("stale_condition")),
         (And(locating, Not(Eq(location, L("matched")))), location),
+        (Not(available_inputs()), L("unavailable_input")),
         (conflict, L("contradictory_examples")),
         (Not(Gt(V("distinct"), L(1))), L("need_distinct_examples")),
         (And(present(previous), Not(Gt(V("distinct"), distinct(A("previous", "examples"))))),
@@ -257,16 +274,20 @@ def location_proof(trial="trial"):
     # Recheck the input trees too. Swapping a child after the location
     # rule must invalidate the selection before a draft is released.
     roots = MapList(A(trial, "readings"), "r", body_identity(get(V("r"), "site_root")))
-    return Vec(roots, *(A(trial, key) for key in (
+    scan = Vec(roots, *(A(trial, key) for key in (
         "comparison", "parameters", "choices", "predicate", "readings", "location", "site", "site_root",
         "site_term", "new")))
+    explicit = Vec(A(trial, "site"), A(trial, "parameters"), A(trial, "predicate"),
+                   A(trial, "site_term"), body_identity(A(trial, "site_root")))
+    return IfThenElse(present(A(trial, "comparison")), scan,
+                      IfThenElse(present(A(trial, "site")), explicit, L(None)))
 
 
 def location_valid():
     return And(Eq(A("trial", "comparison"), A("study", "comparison")),
+               Eq(A("trial", "location_proof"), location_proof()),
                IfThenElse(present(A("trial", "comparison")),
-                          And(PREDICATE, Eq(A("trial", "parameters"), A("study", "parameters")),
-                              Eq(A("trial", "location_proof"), location_proof())),
+                          And(PREDICATE, Eq(A("trial", "parameters"), A("study", "parameters"))),
                           Not(present(A("trial", "location")))))
 
 
@@ -882,6 +903,8 @@ def rules():
         ("trial", "choices", A("study", "choices")),
         ("trial", "predicate", A("study", "predicate")),
         ("trial", "previous", ACTIVE),
+        ("trial", "location_proof", IfThenElse(present(A("trial", "comparison")),
+                                               A("trial", "location_proof"), location_proof())),
         ("trial", "specification", collect()),
         ("trial", "input_status", get(A("trial", "specification"), "status")),
         ("trial", "examples", get(A("trial", "specification"), "examples")),
@@ -944,7 +967,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.20.0", "depends_on": [],
+    return {"id": SEED, "version": "1.21.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 

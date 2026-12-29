@@ -6,10 +6,14 @@ over named inputs. The graph chooses any location and replacement.
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import dis
 import hashlib
 from pathlib import PurePosixPath
 import re
+import sys
+from types import CodeType
+import warnings
 
 
 @dataclass(frozen=True)
@@ -23,12 +27,15 @@ class Site:
     parameters: tuple[str, ...]
     expression: str
     column: int | None = None
+    inputs: tuple[tuple[str, bool, tuple[str, ...]], ...] | None = None
 
     def observation(self):
         data = dict(path=self.path, sha256=hashlib.sha256(self.raw).hexdigest(),
                     start=self.start, end=self.end, line=self.line, expression=self.expression)
         if self.column is not None:
             data["column"] = self.column
+        if self.inputs is not None:
+            data["inputs"] = [dict(name=n, lexical=seen, reads=list(reads)) for n, seen, reads in self.inputs]
         return data
 
     def function(self, expression):
@@ -168,6 +175,29 @@ def _inputs(module, expr):
     return names
 
 
+def _reads(site, name):
+    """Read the compiler's instructions for one identifier at this byte span."""
+    if sys.implementation.name != "cpython" or sys.version_info < (3, 12):
+        return ()
+    raw = site.raw[:site.start] + name.encode() + site.raw[site.end:]
+    column = site.column - 1
+    position = (site.line, site.line, column, column + len(name.encode()))
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            module = compile(raw.decode("utf-8-sig"), "<condition>", "exec", dont_inherit=True, optimize=0)
+    except (SyntaxError, ValueError, OverflowError, RecursionError):
+        return ()
+    pending, instructions = [module], []
+    while pending:
+        code = pending.pop()
+        pending.extend(c for c in code.co_consts if isinstance(c, CodeType))
+        if name in code.co_varnames + code.co_names + code.co_freevars + code.co_cellvars:
+            instructions.extend(i.opname for i in dis.get_instructions(code)
+                                if i.argval == name and i.positions == position)
+    return tuple(instructions)
+
+
 def _check_condition(expr, parameters):
     if isinstance(expr, ast.Constant) and type(expr.value) is bool:
         return
@@ -248,8 +278,6 @@ def locate(path, working, name, parameters, *, predicate=False, target_site=None
         line, _, byte = str(target_site).partition(":")
         expr = _condition(module, int(line), int(byte) if byte else None)
         column = expr.col_offset + 1
-        if not set(parameters) <= _inputs(module, expr):
-            raise ValueError("use inputs from this condition, function parameters or enclosing loops")
     if predicate:
         _check_condition(expr, parameters)
     else:
@@ -257,6 +285,11 @@ def locate(path, working, name, parameters, *, predicate=False, target_site=None
     site = _span(path, raw, expr, name, parameters, column)
     if b"#" in raw[site.start:site.end]:
         raise ValueError("cannot replace an expression containing comments without losing them")
+    if column is not None:
+        lexical = _inputs(module, expr)
+        existing = {p.id for p in ast.walk(expr) if isinstance(p, ast.Name)}
+        site = replace(site, inputs=tuple((p, p in lexical, () if p in existing else _reads(site, p))
+                                         for p in parameters))
     return site
 
 

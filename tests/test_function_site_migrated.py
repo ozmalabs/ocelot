@@ -615,3 +615,143 @@ def test_accepting_or_still_requires_two_plain_comparisons(agent, bad):
     with pytest.raises(ValueError):
         agent.learn_function("check", ["n"], rows(lambda n: n < 0), predicate=True,
                              path="a.py", working=f"if {bad}: pass\n", target_site=1)
+
+
+# CPython 3.12 split checked and definitely initialised local reads.
+local_positions = pytest.mark.skipif(
+    sys.implementation.name != "cpython" or sys.version_info < (3, 12)
+    or not any(first is not None for _, _, first, _ in square_plus_one.__code__.co_positions()),
+    reason="requires CPython 3.12 or later with instruction ranges")
+
+
+@local_positions
+@pytest.mark.parametrize("setup", [
+    "cap = end + 5",
+    "if end: cap = 3\n    else: cap = 5",
+    "if end: return ''\n    else: cap = 5",
+    "cap, unused = values()",
+])
+def test_introduce_a_local_at_one_exact_condition_after_restart(agent, tmp_path, setup):
+    # The adapter may compile the text. Executing it would fail.
+    before = ("\ufefffail_if_imported()\ndef f(end):\n    " + setup +
+              "\n    return '✓' if False else 'no' if False else None  # keep").replace("\n", "\r\n")
+    line = before.splitlines()[-1]
+    column = len(line[:line.index("False")].encode()) + 1
+    target = dict(path="example.py", working=before, target_site=f"{len(before.splitlines())}:{column}")
+    reply = agent.learn_function(**labels(), **target)
+    assert reply["question"] and not reply["patch"]
+    cap = reply["site"]["inputs"][1]
+    assert cap["name"] == "cap" and not cap["lexical"]
+    assert cap["reads"] and set(cap["reads"]) <= {"LOAD_FAST", "LOAD_FAST_BORROW"}
+    agent.save(tmp_path / "question")
+    with closing(WorldAdapter.load(tmp_path / "question")) as restored:
+        response = restored.answer_function(reply["request_id"], True, **target)
+    assert response["file_status"] == "preview"
+    path = tmp_path / "example.py"
+    path.write_bytes(before.encode())
+    apply_patch(tmp_path, response["patch"])
+    assert path.read_bytes() == before.replace("False", "end <= cap", 1).encode()
+
+
+@pytest.mark.parametrize("source", [
+    "def f(end):\n    if end: cap = 3\n    if False: return",
+    "def f(end):\n    cap = 3\n    del cap\n    if False: return",
+    "def f(end):\n    cap = 3\n    while False:\n        del cap",
+    "def f(end):\n    cap = 3\n    try: pass\n    except Exception as cap: pass\n    if False: return",
+    "def f(end):\n    try: cap = value()\n    except Exception: pass\n    if False: return",
+    "def f(end):\n    if False: return\n    cap = 1",
+    "def f(end):\n    for cap in seq: pass\n    if False: return",
+    "def f(end):\n    cap = 1\n    def other(): return cap\n    if False: return",
+    "def f(end):\n    cap = 1\n    def other(end):\n        if False: return",
+    "def f(end):\n    cap = 1\n    def other(end):\n        if False: return\n        cap = 2",
+    "def f(end):\n    global cap\n    cap = 1\n    if False: return",
+    "end, cap = 2, 3\nif False: pass",
+    "def f(end):\n    cap = 5\n    return [end for end in seq if False for cap in seq]",
+])
+def test_no_new_unbound_nonlocal_or_module_input(agent, source):
+    line = next(i for i, s in enumerate(source.splitlines(), 1) if "False" in s)
+    with pytest.raises(ValueError, match="available at this condition"):
+        agent.learn_function(**labels(), path="a.py", working=source, target_site=line)
+    trial, = agent.s.nodes("FunctionTrial")
+    state = agent.s.node(trial)["attrs"]
+    assert state["status"] == "unavailable_input" and state["file_status"] == "withheld"
+    assert not state["search"] and not state["question"] and not state["replacement"]
+
+
+@local_positions
+@pytest.mark.parametrize("prelude", [
+    "def f(end, cap):\n    del end",
+    "def f(end):\n    for cap in seq:\n        del cap",
+])
+def test_compiler_check_vetoes_even_an_enclosing_argument_or_loop_target(agent, prelude):
+    source = prelude + "\n" + prelude.splitlines()[-1].split("del")[0] + "if False: pass"
+    with pytest.raises(ValueError, match="available at this condition"):
+        agent.learn_function(**labels(), path="a.py", working=source, target_site=len(source.splitlines()))
+    trial, = agent.s.nodes("FunctionTrial")
+    inputs = agent.s.node(trial)["attrs"]["site"]["inputs"]
+    assert all(p["lexical"] for p in inputs)
+    assert any("LOAD_FAST_CHECK" in p["reads"] for p in inputs)
+
+
+@pytest.mark.parametrize("reads", [
+    (), ("LOAD_FAST_CHECK",), ("LOAD_NAME",), ("LOAD_GLOBAL",), ("LOAD_DEREF",),
+    ("LOAD_FAST", "LOAD_FAST_CHECK"), ("LOAD_FAST_BORROW", "unexpected"),
+])
+def test_unknown_or_conflicting_instruction_evidence_is_insufficient(agent, monkeypatch, reads):
+    from domains import function_site
+    monkeypatch.setattr(function_site, "_reads", lambda site, name: reads if name == "cap" else ())
+    source = "def f(end):\n    cap = 5\n    if False: return"
+    with pytest.raises(ValueError, match="available at this condition"):
+        agent.learn_function(**labels(), path="a.py", working=source, target_site=3)
+
+
+def test_a_changed_binding_observation_cannot_answer_an_earlier_question(agent, monkeypatch):
+    from domains import function_site
+    monkeypatch.setattr(function_site, "_reads", lambda *a: ("LOAD_FAST",))
+    target = dict(path="a.py", working="def f(end):\n    cap = 5\n    if False: return", target_site=3)
+    query = agent.learn_function(**labels(), **target)
+    monkeypatch.setattr(function_site, "_reads", lambda *a: ())
+    stale = agent.answer_function(query["request_id"], True, **target)
+    assert stale["status"] == "stale_question" and not stale["patch"] and not stale["question"]
+    monkeypatch.setattr(function_site, "_reads", lambda *a: ("LOAD_FAST",))
+    assert agent.answer_function(query["request_id"], True, **target)["patch"]
+
+
+def test_input_evidence_is_bound_to_the_explicit_site_until_release(agent, monkeypatch):
+    from domains import function_practice, function_site
+    monkeypatch.setattr(function_site, "_reads", lambda *a: ("LOAD_FAST",))
+    read = function_practice._readback
+
+    def altered(world, source, name, parameters):
+        trials = world.s.nodes("FunctionTrial")
+        if trials:
+            trial, = trials
+            site = world.s.node(trial)["attrs"]["site"]
+            site["inputs"][1]["reads"] = []
+            world.s.set_attr(trial, "site", site)
+        return read(world, source, name, parameters)
+
+    monkeypatch.setattr(function_practice, "_readback", altered)
+    data = labels()
+    data["examples"].append(dict(inputs=dict(end=4, cap=4), output=True))
+    result = agent.learn_function(**data, path="a.py", working="def f(end):\n    cap = 5\n    if False: return",
+                                  target_site=3)
+    assert result["status"] == "stale_observation" and result["file_status"] == "withheld"
+    assert not result["patch"] and not result["source"] and not result["question"]
+
+
+def test_disabling_source_ranges_prevents_a_new_local_from_being_inferred():
+    # A read elsewhere in the code object cannot witness a particular site.
+    program = ("from domains.function_site import locate\n"
+               "site = locate('a.py', 'def f(end):\\n    cap = 5\\n    if False: return cap\\n', "
+               "'fits', ['end', 'cap'], predicate=True, target_site=3)\n"
+               "print(site.inputs[1])\n")
+    child = subprocess.run([sys.executable, "-X", "no_debug_ranges", "-c", program],
+                           cwd=Path(__file__).resolve().parents[1], timeout=15, capture_output=True, check=True)
+    assert child.stdout.strip() == b"('cap', False, ())"
+
+
+def test_without_a_compileable_module_there_is_no_evidence_for_a_new_local(agent):
+    source = "def f(end):\n    cap = 3\n    if False: return\nreturn 5"
+    with pytest.raises(ValueError, match="available at this condition"):
+        agent.learn_function(**labels(), path="a.py", working=source, target_site=3)

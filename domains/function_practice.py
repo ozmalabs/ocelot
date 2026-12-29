@@ -136,6 +136,8 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
     attrs = world.s.node(trial)["attrs"]
     if attrs["phase"] != "complete":
         raise PracticeError("the graph did not finish checking the function")
+    if attrs["status"] == "unavailable_input":
+        raise PracticeError("use inputs available at this condition, including definitely assigned locals")
     keys = ("name", "parameters", "status", "search", "offered", "called", "reusable",
             "source", "verification", "validation", "read_error", "question")
     result = {"lesson_ids": [study.value], "request_id": trial.value, **{k: attrs.get(k) for k in keys}}
