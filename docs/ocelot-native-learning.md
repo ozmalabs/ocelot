@@ -1,0 +1,46 @@
+# Can Ocelot learn a change inside its own graph?
+
+29 December 2026. Start at `a58ee2b8`. Keep the engine, the existing
+repository editor and the agent's initial vocabulary fixed. The previous
+working-file study found [one complete file among 28](ocelot-working-check.md#first-results)
+from a single edit. Here we supply more than one example. Report the
+cost and measure only the remaining work.
+
+[Refazer](https://www.microsoft.com/en-us/research/publication/learning-syntactic-program-transformations-from-examples/)
+shows why related edits with different expressions are useful evidence.
+[Feedback-driven synthesis](https://www.microsoft.com/en-us/research/publication/feedback-driven-semi-supervised-synthesis-of-program-transformations/)
+suggests testing what happens after an example contradicts a generalisation.
+For Ocelot the question is whether existing operations for learning shapes
+and comparing structures can do this work in the ordinary agent.
+
+## Plan
+
+```mermaid
+flowchart LR
+ A[Supply paired observations] --> B[Infer constants and shared roles in the graph]
+ B --> C[Try a new observation]
+ C --> D[Show where competing answers disagree]
+ D --> E[Supply a distinguishing example]
+ E --> F[Save and restore the agent]
+ F --> G[Predict a different change]
+ F --> H[Remove evidence or contradict it]
+ G --> I[Check source and behaviour independently]
+ H --> I
+```
+
+* Load the same seed in a small world and in Ocelot's coding profile.
+  Use the existing runtime unchanged. Keep decisions in graph rules and
+  the grammar. A world adapter can translate syntax and return previews.
+  No search in a second editor, model call or code execution by the learner.
+* Learn a relation from distinct observations. Cover moved and repeated
+  values, constants and an output with no support. Given `f(x, x) → g(x)`
+  and `f(y, y) → g(y)`, let the agent surface the uncertainty on
+  `f(a, b)`. Try both possible disambiguating examples in separate copies
+  of the same world. Keep earlier predictions auditable.
+* Verify that answers depend on live evidence owned by the right agent.
+  Check restart, removal of evidence, a contrary example, unrelated inputs
+  and a body outside programming. Record what the agent still cannot do.
+* Test useful coding behaviour on unseen inputs. For sibling changes
+  separate the demonstrations from the remaining edits. Compare with
+  literal repetition on exactly the same inputs. Keep replays of previously
+  inspected files separate from first attempts.
