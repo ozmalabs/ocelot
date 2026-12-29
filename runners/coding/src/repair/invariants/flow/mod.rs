@@ -14,6 +14,7 @@ mod distinct;
 mod generator;
 mod index;
 pub(super) mod iteration;
+mod keyed;
 mod mapping;
 mod membership;
 mod padding;
@@ -147,6 +148,7 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
             .or_else(|| index::branch(s, stmt))
             .or_else(|| mapping::optional_group(s, stmt))
             .or_else(|| prefix::derive(s, stmt))
+            .or_else(|| keyed::write(s, stmt))
             .or_else(|| roles::callback(s, stmt));
     }
     if stmt.kind() != "expression_statement" || stmt.named_child_count() != 1 {
@@ -277,6 +279,7 @@ pub(super) fn requested(rule: &Rewrite, ticket: &str) -> bool {
         "translate_index_arguments" => coordinates::requested(&rule.value, ticket),
         "bound_parallel_items" => parallel::requested(&rule.value, ticket),
         "expand_normalized_prefix" => prefix::requested(&rule.value, ticket),
+        "test_stored_key" | "update_existing_entry" => keyed::requested(rule.rule, ticket),
         _ => authorized(rule.rule, ticket),
     }
 }
@@ -297,6 +300,8 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "test_stored_key" => assertion && seen("ordered mapping") && seen("write on insertion"),
+                "update_existing_entry" => assertion && seen("ordered mapping") && seen("write on insertion") && seen("refresh on update"),
                 "extend_suffix_delimiters" => seen("compiled pattern")
                     && (seen("assembled suffix") || seen("compiled suffix"))
                     && (assertion || msg.starts_with("ValueError:") || msg.starts_with("ValidationError:")),
