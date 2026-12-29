@@ -556,7 +556,7 @@ pub(super) fn validate(
             } else {
                 flow::derive(before, n)?
             };
-            if !flow::authorized(rule.rule, ticket) {
+            if !flow::requested(&rule, ticket) {
                 return None;
             }
             offer(before, n, rule, &edit.path, edit.priority)

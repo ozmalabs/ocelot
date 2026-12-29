@@ -6,6 +6,7 @@ use crate::operations::python_declaration;
 use crate::repair::Reading;
 
 pub(super) mod affix;
+mod branch;
 mod consumer;
 mod distinct;
 mod generator;
@@ -92,13 +93,14 @@ fn argument<'n>(s: &Source<'_>, f: Node<'n>, name: &str) -> Option<Node<'n>> {
 
 pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
     if stmt.kind() == "for_statement" {
-        return positions::removal(s, stmt);
+        return positions::removal(s, stmt).or_else(|| branch::early_loop(s, stmt));
     }
     if stmt.kind() == "while_statement" {
         return positions::backward(s, stmt);
     }
     if stmt.kind() == "return_statement" {
         return projection::comparison(s, stmt)
+            .or_else(|| branch::combined(s, stmt))
             .or_else(|| distinct::result(s, stmt))
             .or_else(|| consumer::independent(s, stmt))
             .or_else(|| projection::alphanumeric(s, stmt))
@@ -231,6 +233,14 @@ pub(super) fn authorized(rule: &str, ticket: &str) -> bool {
     }
 }
 
+pub(super) fn requested(rule: &Rewrite, ticket: &str) -> bool {
+    match rule.rule {
+        "require_previous_predicate" => branch::requested(&rule.value, ticket),
+        "defer_duplicate_traversal" => branch::remove_duplicate(ticket),
+        _ => authorized(rule.rule, ticket),
+    }
+}
+
 fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) -> bool {
     reading
         .traces
@@ -247,6 +257,13 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "require_previous_predicate" => assertion && seen("next level"),
+                "defer_duplicate_traversal" => {
+                    assertion
+                        && seen("shared decision")
+                        && seen("same fallback loop")
+                        && seen("iterator source")
+                }
                 "restore_callback_arguments" => {
                     t.frames.contains(&rule.line)
                         && (msg.starts_with("TypeError:") || msg.starts_with("AttributeError:"))
@@ -452,7 +469,7 @@ pub(super) fn enumerate(
         else {
             continue;
         };
-        if authorized(rule.rule, ticket) && supported(&rule, path, reading, words) {
+        if self::requested(&rule, ticket) && supported(&rule, path, reading, words) {
             if let Some(change) = offer(s, stmt, rule, path, site.priority + 185) {
                 out.push(change);
             }

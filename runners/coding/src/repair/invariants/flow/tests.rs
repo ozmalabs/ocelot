@@ -585,3 +585,93 @@ def read(rows, row, col, accept):
         assert!(proposals(&other).is_empty(), "{other}");
     }
 }
+
+#[test]
+fn predicate_order_and_arguments_are_bound_to_the_same_flag() {
+    let source = "def active(x, policy, level):
+    if level == 5:
+        return policy.ready(x)
+    elif level == 6:
+        return not policy.closed(x)
+    return False
+";
+    assert_eq!(
+        proposals(source),
+        [source.replace("return not", "return policy.ready(x) and not")]
+    );
+    for other in [
+        source.replace("closed(x)", "closed(y)"),
+        source.replace("policy.closed", "other.closed"),
+        source.replace("level == 6", "kind == 6"),
+        source.replace("level == 6", "level == 8"),
+        source.replace("ready(x)", "ready(next(x))"),
+        source.replace("elif", "if"),
+        source.replace("return not", "return"),
+    ] {
+        assert!(proposals(&other).is_empty(), "{other}");
+    }
+    let roles = "ready closed";
+    assert!(branch::requested(roles, "Use ready in addition to closed"));
+    for no in [
+        "Use ready in addition to delayed",
+        "Do not check both ready and closed",
+        "Skip the ready check and use closed",
+        "Check both ready and closed. Never include ready",
+        "Ready",
+    ] {
+        assert!(!branch::requested(roles, no));
+    }
+}
+
+#[test]
+fn only_remove_a_duplicate_before_shared_iterator_dispatch() {
+    let source = "def show(items, swap, wrap):
+    out = []
+    if swap:
+        if wrap:
+            values = iter(items)
+        else:
+            values = iter(reversed(items))
+        for value in values:
+            out.append(value)
+    else:
+        values = iter(items)
+    if wrap:
+        for value in values:
+            out.append([value])
+    else:
+        for value in values:
+            out.append(value)
+    return out
+";
+    assert_eq!(
+        proposals(source),
+        [source.replacen(
+            "        for value in values:\n            out.append(value)\n",
+            "",
+            1
+        )]
+    );
+    for other in [
+        source.replace("iter(items)", "list(items)"),
+        source.replace(
+            "for value in values:\n            out.append([value])",
+            "for value in other:\n            out.append([value])",
+        ),
+        source.replacen("out.append(value)", "out.append(2 * value)", 1),
+        source.replacen("out.append(value)", "out.append(value)  # keep note", 1),
+        source.replace("return out", "return out, value"),
+        source.replace("return out", "return out, values"),
+        source.replace("iter(reversed(items))", "other(items)"),
+        source.replace(
+            "if wrap:\n        for",
+            "if wrap:\n        values = iter(out)\n        for",
+        ),
+    ] {
+        assert!(proposals(&other).is_empty(), "{other}");
+    }
+    assert!(branch::remove_duplicate("Remove premature iteration"));
+    assert!(!branch::remove_duplicate(
+        "Do not remove premature iteration"
+    ));
+}

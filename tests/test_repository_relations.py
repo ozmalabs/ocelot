@@ -193,3 +193,75 @@ def test_an_unexecuted_forwarder_cannot_supply_an_example(tmp_path):
     program = PAIRS.replace("    visit(grid, i, reject)", "    if i < 0:\n        visit(grid, i, reject)")
     answer = repair(tmp_path, program, PAIRS_TEST, "Fix the lookup after traversal")
     assert all(n["rule"] != "restore_callback_arguments" for n in attrs(answer, "CodeRepairInvariant"))
+
+
+STAGES = """def clear(order, level, checks):
+    if level == 1:
+        return checks.active(order)
+    elif level == 2:
+        return not checks.cancelled(order)
+    return False
+"""
+STAGES_TEST = """from demo.menu import clear
+
+class Policy:
+    def active(self, order):
+        return order[0]
+    def cancelled(self, order):
+        return order[1]
+
+def test_missing():
+    assert not clear((False, False), 2, Policy())
+
+def test_blocked():
+    assert not clear((True, True), 2, Policy())
+
+def test_ready():
+    assert clear((True, False), 2, Policy())
+"""
+
+
+def test_require_both_checks_in_the_next_branch(tmp_path):
+    answer = repair(tmp_path, STAGES, STAGES_TEST, "Check both active and cancelled for level two")
+    changed(answer, STAGES.replace("return not", "return checks.active(order) and not"))
+    assert attrs(answer, "CodeRepairInvariant")[0]["value"] == "active cancelled"
+
+
+def test_do_not_merge_unrequested_predicates(tmp_path):
+    answer = repair(tmp_path, STAGES, STAGES_TEST, "Do not check both active and cancelled")
+    assert not any(n["rule"] == "require_previous_predicate" for n in attrs(answer, "CodeRepairInvariant"))
+
+
+CONSUME = """def labels(raw, forward, grouped):
+    result = []
+    if forward:
+        labels = iter(raw)
+        for item in labels:
+            result.append(item)
+    else:
+        labels = iter(reversed(raw))
+    if grouped:
+        for item in labels:
+            result.append((item,))
+    else:
+        for item in labels:
+            result.append(item)  # unchanged fallback
+    return result
+"""
+CONSUME_TEST = """from demo.menu import labels
+
+def test_grouped_and_original():
+    raw = 'ab'
+    assert labels(raw, True, False) == ['a', 'b']
+    assert labels(raw, True, True) == [('a',), ('b',)]
+
+def test_reverse():
+    assert labels('ab', False, False) == ['b', 'a']
+    assert labels('ab', False, True) == [('b',), ('a',)]
+"""
+
+
+def test_defer_the_duplicate_consumer_until_after_the_dispatch(tmp_path):
+    answer = repair(tmp_path, CONSUME, CONSUME_TEST, "Remove the premature consumption of labels")
+    changed(answer, CONSUME.replace("        for item in labels:\n            result.append(item)\n", "", 1))
+    assert attrs(answer, "CodeRepairInvariant")[0]["rule"] == "defer_duplicate_traversal"
