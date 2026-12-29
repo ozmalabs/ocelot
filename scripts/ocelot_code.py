@@ -289,8 +289,8 @@ def _function(args, agent):
         if set(data) != {"examples"}:
             raise ValueError("supply only examples when challenging a saved function")
         return agent.challenge_function(args.lesson[0], data["examples"], **target)
-    if set(data) - {"probes"} != {"name", "parameters", "examples"}:
-        raise ValueError("supply name, parameters, examples and optional probes for a new function")
+    if set(data) - {"probes", "choices"} != {"name", "parameters", "examples"}:
+        raise ValueError("supply name, parameters and examples with optional probes and choices")
     return agent.learn_function(**data, **target)
 
 

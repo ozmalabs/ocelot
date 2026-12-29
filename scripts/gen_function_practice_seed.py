@@ -6,8 +6,8 @@ from pathlib import Path
 
 from scripts.gen_binding_transfer_seed import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
-    A, And, Append, Argmin, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, MapList, MapSet,
-    IndexedMap, Max, Min, Minus, Mod, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, T, Times,
+    A, And, Append, Argmin, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, MapList, MapSet,
+    IndexedMap, Lt, Max, Min, Minus, Mod, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, T, Times,
     Sum, ToJsonString, Union, V, Vec, ZipWith, productions,
 )
 
@@ -38,7 +38,7 @@ def body_identity(root):
     terms = Union(SetT(root), descendants(root))
     return IfThenElse(present(root), MapSet(terms, "part", Vec(
         V("part"), A("part", "name"), A("part", "value"),
-        *(N("part", "child." + field) for field in ("a", "b", "items", "arg")))), L(None))
+        *(N("part", "child." + field) for field in ("a", "b", "items", "arg", "cond", "then", "other")))), L(None))
 
 
 def seal(var):
@@ -48,7 +48,7 @@ def seal(var):
     return Vec(body_identity(A(var, "read_root")), *(A(var, key) for key in (
         "name", "parameters", "examples", "status", "search", "used", "definition", "source",
         "dependencies", "read_root", "expanded", "verification", "validation", "reusable",
-        "site", "baseline", "file_status", "replacement", "question", "probes")))
+        "site", "baseline", "file_status", "replacement", "question", "probes", "choices")))
 
 
 def bound(study, trial):
@@ -58,6 +58,7 @@ def bound(study, trial):
                Eq(A(study, "name"), A(trial, "name")),
                Eq(A(study, "parameters"), A(trial, "parameters")),
                Eq(A(study, "probes"), A(trial, "probes")),
+               Eq(A(study, "choices"), A(trial, "choices")),
                Eq(A(trial, "seal"), seal(trial)))
 
 
@@ -110,13 +111,20 @@ def input_at(arguments, i):
     return {"type": "DictGet", "dict": get(V("row"), "inputs"), "key": at(arguments, i)}
 
 
+def valid_operand(node):
+    value = {"type": "EvalSubgraph", "node": node}
+    predicate = In({"type": "TypeOf", "node": node},
+                   Vec(*(L("Term." + op) for op in ("Eq", "Gt", "Lt", "Gte", "Lte", "And"))))
+    truth = Let("json", ToJsonString(value), Or(Eq(V("json"), L("true")), Eq(V("json"), L("false"))))
+    return IfThenElse(predicate, truth, valid_integer(value))
+
+
 def verify_source(root):
     # Check the emitted Python as read back into the graph. Inputs are
     # signed 31-bit magnitudes. Require each interior operand to fit that
     # same range before trusting the result of a binary integer operation.
     # An out-of-range product can otherwise wrap into an apparent match.
-    node = {"type": "EvalSubgraph", "node": V("__part")}
-    invalid = Not(valid_integer(node))
+    invalid = Not(valid_operand(V("__part")))
     env = record(**{f"__arg{i}": input_at(A("trial", "parameters"), i) for i in range(3)})
     valid = {"type": "Verify", "env": env, "expected": L(False),
              "term": Exists(V("__parts"), "__part", invalid)}
@@ -236,8 +244,7 @@ def trial_probes():
     def argument(i):
         return {"type": "DictGet", "dict": V("point"), "key": at(A("trial", "parameters"), i)}
 
-    bad = Exists(V("parts"), "part",
-                 Not(valid_integer({"type": "EvalSubgraph", "node": V("part")})))
+    bad = Exists(V("parts"), "part", Not(valid_operand(V("part"))))
     outcome = bind(
         *((f"__arg{i}", argument(i)) for i in range(3)),
         IfThenElse(bad, L(None), Let("value", {"type": "EvalSubgraph", "node": A("trial", "read_root")},
@@ -326,9 +333,104 @@ def informative_question():
     menu = IndexedMap(V("probes"), "probe", "i", choice)
     return bind(
         ("labelled", MapList(A("trial", "examples"), "row", get(V("row"), "inputs"))),
-        ("probes", trial_probes()), ("behaviours", competing_behaviours()),
+        ("probes", trial_probes()),
+        ("behaviours", IfThenElse(present(A("trial", "choices")),
+                                  get(A("trial", "selection"), "behaviours"), competing_behaviours())),
         IfThenElse(Gt(Count(V("behaviours")), L(1)),
                    Argmin(menu, "choice", get(V("choice"), "agreeing_pairs")), L(None)))
+
+
+# An instructor can constrain a function to selecting an input or a
+# literal. Represent observations by their positions, including ties.
+def collect_all(source, name, items):
+    return {"type": "Fold", "source": source, "var_name": name, "init": Vec(),
+            "acc_name": "collected", "body": concat(V("collected"), items)}
+
+
+def positions(source, item, test):
+    indices = IndexedMap(source, item, "i", IfThenElse(test, V("i"), L(None)))
+    return MapSet(FilterList(indices, "index", present(V("index"))), "index", V("index"))
+
+
+def selection_values():
+    names = A("trial", "parameters")
+    params = MapList(names, "key", record(name=V("key"), term=record(type=L("Var"), name=V("key"))))
+    literals = MapList(A("trial", "choices"), "n",
+        record(name=ToJsonString(V("n")), term=record(type=L("Lit"), value=V("n"))))
+    cell = IfThenElse(Eq(get(V("term"), "type"), L("Lit")), get(V("term"), "value"),
+                      {"type": "DictGet", "dict": V("point"), "key": get(V("term"), "name")})
+    return IndexedMap(concat(params, literals), "value", "index", bind(
+        ("term", get(V("value"), "term")),
+        ("vector", MapList(V("points"), "point", cell)),
+        record(index=V("index"), name=get(V("value"), "name"), term=V("term"), vector=V("vector"),
+               fits=positions(V("labels"), "label", Eq(V("label"), at(V("vector"), V("i")))))))
+
+
+def selection_guards():
+    a, b = V("a"), V("b")
+    ops = ((Eq, " == "), (Gt, " > "), (Lt, " < "))
+    tests = Vec(*(record(
+        expression=StringConcat(get(a, "name"), L(symbol), get(b, "name")),
+        term=record(type=L(op.__name__), a=get(a, "term"), b=get(b, "term")),
+        mask=positions(get(a, "vector"), "left", op(V("left"), at(get(b, "vector"), V("i")))))
+        for op, symbol in ops))
+    # Reverse choices cover the complementary comparisons.
+    return collect_all(Slice(V("values"), L(0), Count(A("trial", "parameters"))), "a",
+                       collect_all(Slice(V("values"), Plus(get(a, "index"), L(1)), L(None)), "b", tests))
+
+
+def selection_pairs():
+    # Neither arm alone should explain the entire demonstration. A row
+    # explained by both arms cannot constrain the guard.
+    choices = FilterList(V("values"), "v", Lt(Count(get(V("v"), "fits")), Count(V("labels"))))
+    yes, no = get(V("yes"), "fits"), get(V("no"), "fits")
+    covers = Eq(Count(Union(yes, no)), Count(V("labels")))
+    pair = record(yes=V("yes"), no=V("no"), need={"type": "Difference", "a": yes, "b": no},
+                  avoid={"type": "Difference", "a": no, "b": yes})
+    return Let("partial", choices, collect_all(V("partial"), "yes",
+        MapList(FilterList(V("partial"), "no", covers), "no", pair)))
+
+
+def selection_matches():
+    mask = get(V("guard"), "mask")
+    fits = And(Covers(get(V("pair"), "need"), mask),
+               Eq(Count({"type": "Intersect", "a": mask, "b": get(V("pair"), "avoid")}), L(0)))
+    return collect_all(V("pairs"), "pair", MapList(FilterList(V("guards"), "guard", fits), "guard",
+                       record(pair=V("pair"), guard=V("guard"))))
+
+
+def selection():
+    # The comparison budget covers at most 6*6 arm pairs and 30*36
+    # tests of a comparison against a pair. Predict on unlabelled rows
+    # only after choosing among the programs that fit the labels.
+    allowed = IfThenElse(present(A("trial", "probes")), A("trial", "probes"), probe_grid())
+    probes = FilterList(allowed, "point", Not(In(V("point"), V("labelled"))))
+    mask = get(get(V("fit"), "guard"), "mask")
+    def branch(name):
+        return get(get(V("fit"), "pair"), name)
+    vector = ZipWith(get(branch("yes"), "vector"), get(branch("no"), "vector"),
+                     "yes", "no", Vec(V("yes"), V("no")))
+    output = IndexedMap(vector, "out", "j", IfThenElse(In(V("j"), mask), at(V("out"), 0), at(V("out"), 1)))
+    forecasts = MapSet(V("matches"), "fit", Slice(output, Count(V("labels")), L(None)))
+    program = record(type=L("IfThenElse"), cond=get(V("guard"), "term"),
+                     then=get(branch("yes"), "term"), other=get(branch("no"), "term"))
+    expr = StringConcat(L("("), get(branch("yes"), "name"), L(" if "), get(V("guard"), "expression"),
+                        L(" else "), get(branch("no"), "name"), L(")"))
+    receipt = record(found=V("ok"), halt_reason=IfThenElse(V("ok"), L("selected"), L("no_selection")),
+                     tested=Plus(Times(Count(V("values")), Count(V("values"))),
+                                 Times(Count(V("pairs")), Count(V("guards")))),
+                     pairs=Count(V("pairs")), guards=Count(V("guards")), matches=Count(V("matches")),
+                     term=IfThenElse(V("ok"), ToJsonString(program), L(None)),
+                     term_str=IfThenElse(V("ok"), expr, L(None)),
+                     size=IfThenElse(V("ok"), L(6), L(0)), columns=Vec())
+    return bind(
+        ("labelled", MapList(A("trial", "examples"), "row", get(V("row"), "inputs"))),
+        ("labels", MapList(A("trial", "examples"), "row", get(V("row"), "output"))),
+        ("points", concat(V("labelled"), probes)),
+        ("values", selection_values()), ("pairs", selection_pairs()), ("guards", selection_guards()),
+        ("matches", selection_matches()), ("ok", Gt(Count(V("matches")), L(0))),
+        ("fit", at(V("matches"), 0)), ("guard", get(V("fit"), "guard")),
+        record(search=receipt, behaviours=MapList(forecasts, "forecast", V("forecast"))))
 
 
 def projected(selected):
@@ -525,6 +627,7 @@ def rules():
         ("trial", "name", A("study", "name")),
         ("trial", "parameters", A("study", "parameters")),
         ("trial", "probes", A("study", "probes")),
+        ("trial", "choices", A("study", "choices")),
         ("trial", "previous", ACTIVE),
         ("trial", "specification", collect()),
         ("trial", "input_status", get(A("trial", "specification"), "status")),
@@ -537,10 +640,13 @@ def rules():
     ])
     ready = Eq(A("trial", "input_status"), L("ready"))
     found = Eq(result("found"), L(True))
+    selecting = present(A("trial", "choices"))
     yield rule("function_search", "collected", "searched", [
-        ("trial", "pool", IfThenElse(ready, registrations(), Vec())),
+        ("trial", "pool", IfThenElse(And(ready, Not(selecting)), registrations(), Vec())),
+        ("trial", "selection", IfThenElse(And(ready, selecting), selection(), L(None))),
         ("trial", "offered", MapList(A("trial", "pool"), "prior", A("prior", "name"))),
-        ("trial", "search", IfThenElse(ready, solve(), L(None))),
+        ("trial", "search", IfThenElse(selecting, get(A("trial", "selection"), "search"),
+                                       IfThenElse(ready, solve(), L(None)))),
         ("trial", "used", IfThenElse(found, used_helpers(), Vec())),
         ("trial", "dependencies", dependencies()),
         ("trial", "called", MapList(A("trial", "used"), "prior", A("prior", "name"))),
@@ -562,6 +668,7 @@ def rules():
             verify_source(A("trial", "read_root")), L(None))),
         ("trial", "status", status()),
         ("trial", "question", IfThenElse(passed(A("trial", "validation")), informative_question(), L(None))),
+        ("trial", "selection", L(None)),
         ("trial", "reusable", reusable),
         ("trial", "source", IfThenElse(passed(A("trial", "validation")), A("trial", "draft"), L(""))),
         ("trial", "file_status", file_status()),
@@ -580,7 +687,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.10.0", "depends_on": [],
+    return {"id": SEED, "version": "1.11.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 

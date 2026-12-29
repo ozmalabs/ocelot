@@ -124,7 +124,7 @@ def _send(world, study, rows, site):
     return result
 
 
-def learn(world, name, parameters, examples, *, path=None, working=None, probes=None):
+def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None):
     """Start a named function from typed observations on this agent."""
     _identifier(name)
     if not isinstance(parameters, (list, tuple)) or not 1 <= len(parameters) <= 3:
@@ -135,10 +135,17 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
         raise ValueError("use distinct parameter names")
     rows = _observations(parameters, examples)
     probes = _probes(parameters, probes)
+    if choices is not None:
+        if (not isinstance(choices, (tuple, list)) or len(choices) > 3
+                or any(type(i) is not int or abs(i) >= 2**31 for i in choices)
+                or len(set(choices)) != len(choices)):
+            raise ValueError("supply up to three distinct integer literals for selection")
+        choices = list(choices)
     site = function_site.locate(path, working, name, parameters)
     load_seeds_into(world.s, world.agent, (SEED,))
     study = world.s.add_node("FunctionPractice", {"owner": world.agent, "name": name,
-                                                 "parameters": list(parameters), "probes": probes})
+                                                 "parameters": list(parameters), "probes": probes,
+                                                 "choices": choices})
     world.s.add_edge(world.agent, "practises_function", study)
     return _send(world, study, rows, site)
 
