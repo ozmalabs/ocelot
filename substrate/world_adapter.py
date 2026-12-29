@@ -9142,7 +9142,9 @@ class WorldAdapter:
 
         Supply the original text as parent for new observations. Omit it to
         try a lesson on another file. A unit selects grammar nodes such as
-        call/argument_list in place of lines. Use lesson_ids to compare saved
+        call/argument_list in place of lines. Use unit="auto" for
+        the graph to choose a unit from one edit in one file.
+        Use lesson_ids to compare saved
         practices on the same input. Target sites limit this preview to
         explicit line and byte positions. Use teach_pairs for ordered
         demonstrations and follow_site for the new edit to follow.

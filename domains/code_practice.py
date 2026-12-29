@@ -172,6 +172,38 @@ def _selected(root, kind, field=""):
             todo.extend((child, child in matches) for child in reversed(node.named_children))
 
 
+def _views(source, language, stage):
+    """Index the same outermost grammar nodes as units(), by token offset."""
+    raw, root = _tree(source, language, stage)
+    tokens = {(start, end): kind for start, end, kind in _spans(root)}
+    points = {0, len(raw)}
+    for bounds in tokens:
+        points.update(bounds)
+    # The same occurrence can be both a named group and a parent's
+    # named field. Descendants of a selected occurrence are excluded
+    # for that name alone, just as for an explicit selector.
+    ranges, todo = {}, [(root, None, frozenset())]
+    while todo:
+        node, field, ancestors = todo.pop()
+        keys = {node.type}
+        if field:
+            keys.add(node.parent.type + "." + field)
+        bounds = node.start_byte, node.end_byte
+        for key in keys - ancestors:
+            if node.end_byte > node.start_byte and re.fullmatch(r"\w+(?:\.\w+)?", key, re.ASCII):
+                ranges.setdefault(key + "/*", []).append(bounds)
+                points.update(bounds)
+        parents = ancestors | keys
+        for index in reversed(range(node.named_child_count)):
+            todo.append((node.named_child(index), node.field_name_for_named_child(index), parents))
+    # A comment can end inside a gap between grammar leaves. Keep its
+    # boundary as well so every named range refers to whole fields.
+    offsets = sorted(points)
+    positions = {x: i for i, x in enumerate(offsets)}
+    fields = [(tokens.get((a, b), "gap"), raw[a:b].decode()) for a, b in zip(offsets, offsets[1:])]
+    return fields, {key: [(positions[a], positions[b]) for a, b in spans] for key, spans in ranges.items()}
+
+
 def _children(raw, node, chain):
     # Open only the grammar levels requested by the observer. The text
     # of every other named subtree is one opaque field in its parent.
@@ -414,6 +446,25 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if answer_to is not None:
         within = saved.get("within", False)
 
+    view = selection = None
+    if unit == "auto":
+        if (multi or parents is None or answer is not None or linked or lessons or within or teach_sites):
+            raise ValueError("choose a unit from one edited file without a saved lesson, paired or partial examples")
+        path, = sources
+        language = LANGUAGE[Path(path).suffix]
+        before, original = _views(parents[path], language, "original input")
+        after, revised = _views(sources[path], language, "working input")
+        view = binding_transfer.compare_ranges(world, before, after, original=original, revised=revised)
+        selection = world.s.node(view)["attrs"].get("selection")
+        if not selection:
+            raise ValueError("the graph did not finish comparing units")
+        unit = selection.get("unit")
+        if unit is None:
+            return dict(path=path, before=snapshot["sha256"], after=snapshot["sha256"],
+                        status="needs_clarification", pattern=selection["status"], method="unit",
+                        selection=selection, request_id=view.value, lesson_ids=[], given=[], kept=[],
+                        changed=[], questions=[], patch="")
+
     def split(path, text, stage):
         language = LANGUAGE[Path(path).suffix]
         return lines(text, language, stage) if unit is None else units(text, language, unit, stage)
@@ -444,6 +495,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             edits.append(index)
         elif new.fields:
             inputs.append(index)
+    if selection and (len(edits) != 1 or len(current) != selection["size"]):
+        raise ValueError("the selected syntax ranges do not preserve a single working example")
     if len(edits) > 64 or (parents is not None and not edits):
         raise ValueError("supply between 1 and 64 working replacements")
     if parents is None and not lessons:
@@ -472,6 +525,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if not lessons and not recalling:
         lessons.append(binding_transfer.practice(world, ", ".join(sources), unit=unit, linked=linked))
     lesson = lessons[0] if len(lessons) == 1 else lessons or None
+    if view is not None:
+        world.s.add_edge(lesson, "uses_ranges", view)
 
     def site(index):
         path = paths[index]
@@ -651,6 +706,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                              after=hashlib.sha256(updated.encode()).hexdigest()))
 
     metadata = {"files": versions} if multi else versions[0]
+    if selection:
+        metadata.update(selection=selection)
     if unit:
         metadata.update(unit=unit)
     if unit or multi:

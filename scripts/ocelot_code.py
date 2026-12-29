@@ -628,7 +628,8 @@ def main(argv=None):
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
                         help="use a saved edit lesson on the named files (repeat to check agreement)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
-    parser.add_argument("--unit", help="observe a grammar kind or field, e.g. call/argument_list, "
+    parser.add_argument("--unit", help="use auto for one working change or specify a grammar kind or field, "
+                                       "e.g. call/argument_list, "
                                        "call.function or function_definition.body/* for all body tokens")
     parser.add_argument("--teach-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="use only these working replacements as examples (repeatable)")
@@ -875,6 +876,14 @@ def main(argv=None):
         if args.explain or not args.json:
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
+            if view := result.get("selection"):
+                if view["status"] == "selected":
+                    print(f"Selected {view['unit']} among {view['size']} occurrences. "
+                          f"Nearest match differs in {view['nearest']} fields.", file=sys.stderr)
+                elif view["status"] == "ambiguous_unit":
+                    print("Choose one of these units with --unit", *view["alternatives"], file=sys.stderr)
+                else:
+                    print("No comparable unit found. Supply --unit or show several examples.", file=sys.stderr)
             if result["pattern"] == "need_common_role":
                 print("The replacement occupies different roles. Select examples of one role "
                       "with --teach-site or teach them separately.", file=sys.stderr)

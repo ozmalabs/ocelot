@@ -2643,7 +2643,125 @@ def answer_rules():
         }
 
 
+def containing_span():
+    # A change must fit one occurrence without moving any of its peers.
+    # Prefix and suffix are measured independently. Repetition can make
+    # a greedy text alignment extend past the intended parent.
+    before, after = V("old"), V("new")
+    start, end = at(before, 0), at(before, 1)
+    tail = Minus(V("n"), end)
+    possible = And(Eq(start, at(after, 0)), Eq(tail, Minus(V("m"), at(after, 1))),
+                   Lte(start, V("prefix")), Lte(tail, V("suffix")),
+                   Gt(Minus(end, start), L(1)), Lte(Minus(end, start), L(128)),
+                   Lte(Minus(at(after, 1), start), L(128)))
+    aligned = ZipWith(V("prior"), V("current"), "old", "new",
+                      IfThenElse(possible, Vec(before, after), L(None)))
+    return FilterList(aligned, "pair", Not(Eq(V("pair"), L(None))))
+
+
+def corresponding_ranges():
+    a, b = V("old"), V("new")
+    left = And(Lte(at(a, 1), V("start")), Eq(a, b))
+    right = And(Lte(V("end"), at(a, 0)),
+                Eq(Plus(at(a, 0), V("shift")), at(b, 0)), Eq(Plus(at(a, 1), V("shift")), at(b, 1)))
+    valid = Or(left, right, Eq(Vec(a, b), V("pair")))
+    return Not(In(L(False), ZipWith(V("prior"), V("current"), "old", "new", valid)))
+
+
+def comparable_ranges():
+    # Keep the same field kinds. Values lost in the demonstration
+    # must still be present, in position, in a proposed peer.
+    span = V("span")
+    source = V("source")
+    peer = Slice(V("before"), at(span, 0), at(span, 1))
+    changed = ZipWith(source, V("peer"), "x", "y", Not(Eq(V("x"), V("y"))))
+    compatible = And(Eq(layout(V("peer")), V("layout")),
+                     Not(Exists(V("cues"), "i", Not(Eq(at(source, V("i")), at(V("peer"), V("i")))))))
+    score = Count(FilterList(changed, "different", V("different")))
+    comparable = Let("peer", peer, IfThenElse(compatible, score, L(None)))
+    possible = And(Not(Eq(at(span, 0), V("start"))), Eq(Minus(at(span, 1), at(span, 0)), V("width")))
+    distances = MapList(V("prior"), "span", IfThenElse(possible, comparable, L(None)))
+    removed = IndexedMap(source, "f", "i", IfThenElse(In(V("f"), V("target")), L(None), V("i")))
+    return bind(("layout", layout(source)), ("cues", FilterList(removed, "i", Not(Eq(V("i"), L(None))))),
+                FilterList(distances, "d", And(Not(Eq(V("d"), L(None))), Gt(V("width"), V("d")))))
+
+
+def evaluate_unit():
+    first = at(V("pairs"), 0)
+    old, new = at(V("pair"), 0), at(V("pair"), 1)
+    peers = Count(FilterList(V("distances"), "d", Eq(V("d"), V("nearest"))))
+    rating = record(unit=V("name"), width=V("width"), nearest=V("nearest"), peers=peers,
+                    priority=IfThenElse(Lte(V("nearest"), L(1)), L(0), V("nearest")),
+                    size=Count(V("prior")), span=old)
+    result = bind(("source", Slice(V("before"), V("start"), V("end"))),
+                  ("target", Slice(V("after"), V("start"), at(new, 1))),
+                  ("distances", comparable_ranges()),
+                  ("nearest", MinOver(V("distances"), "d", V("d"), L(-1))),
+                  IfThenElse(Gt(Count(V("distances")), L(0)), rating, L(None)))
+    test = bind(("pair", first), ("start", at(old, 0)), ("end", at(old, 1)),
+                ("width", Minus(V("end"), V("start"))),
+                IfThenElse(corresponding_ranges(), result, L(None)))
+    decide = Let("pairs", containing_span(), IfThenElse(Eq(Count(V("pairs")), L(1)), test, L(None)))
+    allowed = And(Gt(Count(V("prior")), L(1)), Lte(Count(V("prior")), L(8193)),
+                  Eq(Count(V("prior")), Count(V("current"))))
+    return bind(("name", at(V("entry"), 0)), ("prior", at(V("entry"), 1)),
+                ("current", {"type": "DictGet", "dict": A("view", "revised"), "key": V("name")}),
+                IfThenElse(allowed, decide, L(None)))
+
+
+def unit_ranking():
+    # Prefer an exact or one-field analogue. Among those, keep as
+    # much shared context as possible, then more comparable occurrences
+    # and fewer unrelated ones. Never break a tie by map traversal.
+    def best(source, key, rank=Argmin):
+        value = get(V("item"), key)
+        winner = rank(source, "item", value)
+        return Let("winner", winner, FilterList(source, "item", Eq(value, get(V("winner"), key))))
+
+    key = get(V("entry"), "unit")
+
+    def boundaries(side):
+        return {"type": "DictGet", "dict": A("view", side), "key": key}
+
+    names = Sort(MapList(V("finalists"), "entry", key))
+    distinct = MapSet(V("finalists"), "entry", Vec(boundaries("original"), boundaries("revised")))
+    top = Pick(FilterList(V("finalists"), "entry", Eq(key, at(V("names"), 0))))
+    selected = record(status=L("selected"), unit=at(V("names"), 0), alternatives=V("names"),
+                      width=get(V("top"), "width"), nearest=get(V("top"), "nearest"),
+                      peers=get(V("top"), "peers"), size=get(V("top"), "size"))
+    return bind(
+        ("near", best(V("candidates"), "priority")), ("wide", best(V("near"), "width", Argmax)),
+        ("close", best(V("wide"), "nearest")), ("many", best(V("close"), "peers", Argmax)),
+        ("finalists", best(V("many"), "size")), ("names", names), ("top", top),
+        IfThenElse(Eq(Count(distinct), L(1)), selected,
+                   record(status=L("ambiguous_unit"), alternatives=V("names"))))
+
+
+def unit_rule():
+    before, after = A("view", "before"), A("view", "after")
+    entries = {"type": "DictItems", "seq": A("view", "original")}
+    candidates = FilterList(MapList(entries, "entry", evaluate_unit()), "choice", Not(Eq(V("choice"), L(None))))
+    infer = bind(
+        ("before", before), ("after", after), ("n", Count(V("before"))), ("m", Count(V("after"))),
+        ("shift", Minus(V("m"), V("n"))),
+        ("prefix", prefix_size(V("before"), V("after"))),
+        ("suffix", prefix_size(reverse(V("before")), reverse(V("after")))),
+        ("candidates", candidates),
+        IfThenElse(Eq(Count(V("candidates")), L(0)),
+                   record(status=L("need_unit"), alternatives=Vec()), unit_ranking()))
+    return {
+        "name": "binding_choose_unit", "match": [["agent", "compares_ranges", "view"]],
+        "where": And(Eq(A("view", "owner"), V("agent")), Eq(A("view", "selection"), L(None))),
+        "effects": [
+            ["set_attr", "view", "selection", T(IfThenElse(Eq(before, after),
+                record(status=L("unchanged"), alternatives=Vec()), infer))],
+            *[["set_attr", "view", field, T(L(None))] for field in ("before", "after", "original", "revised")],
+        ],
+    }
+
+
 def rules():
+    yield unit_rule()
     yield frame_rule()
     yield from answer_rules()
     training = IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)
@@ -2783,6 +2901,8 @@ def build_seed():
         ("BindingBatch", "checks_binding", "BindingReview"),
         ("Agent", "reviews_bindings", "BindingReview"),
         ("BindingReview", "considers_binding", "BindingRequest"),
+        ("Agent", "compares_ranges", "BindingView"),
+        ("BindingPractice", "uses_ranges", "BindingView"),
         ("Agent", "practises_binding", "BindingPractice"),
         ("BindingPractice", "binding_example", "BindingExample"),
         ("BindingPractice", "binding_keep", "BindingExclusion"),
@@ -2795,7 +2915,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.43.0", "depends_on": [],
+        "id": SEED, "version": "1.44.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

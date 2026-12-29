@@ -1945,3 +1945,87 @@ def test_a_new_call_in_a_label_obeys_the_local_environment_before_and_after_revi
     more = world.preview_working_edits("more.py", body("notes", True) + body("index"), lesson_id=lesson)
     assert more["changed"] == [4]
     assert more["questions"][0]["exception"] == "reserved"
+
+
+@pytest.mark.parametrize(("path", "prefix", "unit"), [
+    ("ship.py", "", "assignment.right/*"),
+    ("ship.js", "const ", "call_expression/*"),
+])
+def test_auto_unit_asks_the_same_question_as_explicit_instruction_at_utf8_sites(tmp_path, path, prefix, unit):
+    from evaluation.repository_coding.guided_ozma import original
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    before = "; ".join(f"{prefix}{out} = send({name})" for out, name in zip("abc", "πky")) + "\r\n"
+    original(root, {path: before})
+    working = before.replace("send(π)", "post(0, π)")
+    (root / path).write_bytes(working.encode())
+    file = ["--file", path]
+    auto = cli(root, *file, "--unit", "auto", "--learn-edits", "--save-session", tmp_path / "asked", code=2)
+    assert auto["unit"] == unit and auto["selection"]["peers"] == 2
+    explicit = cli(root, *file, "--unit", unit, "--learn-edits", code=2)
+    for key in ("questions", "given_sites", "given", "pattern", "patch", "changed_sites"):
+        assert auto[key] == explicit[key]
+    assert not auto["patch"] and auto["selection"]["nearest"] == 1
+    question, = auto["questions"]
+    assert question["options"] == dict(use="post(0, k)", keep="send(k)")
+    assert question["column"] == working.encode().index(b"send(k)") + 1
+    decide = [*file, "--load-session", tmp_path / "asked", "--answer-edit", str(auto["request_id"])]
+    answered = cli(root, *decide, "use", "--save-session", tmp_path / "lesson")
+    assert apply(tmp_path, answered, working) == working.replace("send(", "post(0, ")
+    assert answered["changed_sites"] == question["covers"]
+    assert (root / path).read_bytes() == working.encode()
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as agent:
+        lesson, = agent.s.nodes("BindingPractice")
+        view, = agent.s.neighbours(lesson, "uses_ranges")
+        assert agent.s.node(view)["attrs"]["selection"] == auto["selection"]
+        new = prefix + "other = send(parcel)\n"
+        reply = agent.preview_working_edits(path, new, lesson_id=auto["lesson_ids"][0])
+        assert apply(tmp_path, reply, new) == new.replace("send(", "post(0, ")
+
+
+@pytest.mark.parametrize("language", ["python", "javascript"])
+def test_auto_units_observe_the_same_named_ranges_as_explicit_nested_units(language):
+    text = "f(x, f(δ, y))\r\nhold(a, b)\r\n"
+    text += "# comment\nq = object.send(g(β))\n" if language == "python" else "// comment\nlet q = obj.send(g(β))\n"
+    fields, views = code_practice._views(text, language, "original")
+    assert "".join(s for _, s in fields) == text
+    for name, spans in views.items():
+        selected = code_practice.units(text, language, name)
+        assert [r.body(r.fields) for r in selected] == ["".join(s for _, s in fields[a:b]) for a, b in spans]
+
+
+@pytest.mark.parametrize(("text", "result", "reason"), [
+    ("a = send(a)\nb = send(b)\nother()\nc = 1\n", "a = send(a)\nb = send(b)\nother()\nc = 1\n", "unchanged"),
+    ("a = send(a)\nb = send(b)\nother()\nc = 1\n", "a = post(0, a)\nb = send(b)\nother()\nc = 1\n", "ambiguous_unit"),
+    ("send(a)\n", "post(a)\n", "need_unit"),
+    ("f(a)\ng(b)\nf(c)\n", "f(p)\ng(b)\nf(q)\n", "need_unit"),
+    ("f(a)\ng(b)\n", "f(c)\ng(b)\n", "need_unit"),
+])
+def test_auto_cannot_choose_an_unexplained_range_or_break_a_tie_at_another_site(world, text, result, reason):
+    reply = world.preview_working_edits("x.py", result, parent=text, unit="auto")
+    assert reply["selection"]["status"] == reason
+    assert not reply["patch"] and not reply["questions"] and not reply["lesson_ids"]
+    assert reply["before"] == reply["after"] and not world.s.nodes("BindingPractice")
+    if reason == "ambiguous_unit":
+        assert reply["selection"]["alternatives"] == ["assignment.right/*", "call/*"]
+
+
+def test_auto_unit_requires_the_native_rule_and_one_new_demonstration(world):
+    old = "show(a)\nshow(b)\nshow(c)\n"
+    changed = old.replace("show(a)", 'show(a, "read a")')
+    first = world.preview_working_edits("x.py", changed, parent=old, unit="auto")
+    assert first["questions"][0]["word"] and not first["patch"]
+    with pytest.raises(ValueError, match="contents"):
+        world.answer_working_edit("x.py", changed + "\n", first["request_id"], "carry")
+    for extra in (dict(within=True), dict(teach_sites=["1"])):
+        with pytest.raises(ValueError):
+            world.preview_working_edits("x.py", changed, parent=old, unit="auto", **extra)
+    with pytest.raises(ValueError):
+        world.preview_working_files({"x.py": changed, "y.py": old}, parents={"x.py": old, "y.py": old}, unit="auto")
+    with pytest.raises(ValueError):
+        world.preview_working_edits("x.py", old, lesson_id=first["lesson_ids"][0], unit="auto")
+    assert world.inner.remove_rule(world.inner.rule_names().index("binding_choose_unit"))
+    with pytest.raises(ValueError, match="graph did not finish"):
+        world.preview_working_edits("x.py", changed, parent=old, unit="auto")
+    assert len(world.s.nodes("BindingPractice")) == 1

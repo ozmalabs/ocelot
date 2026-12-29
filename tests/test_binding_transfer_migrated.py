@@ -48,7 +48,7 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed == build_seed()
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
-        "binding_isolate", "binding_induce", "binding_replay", "binding_predict", "binding_report",
+        "binding_choose_unit", "binding_isolate", "binding_induce", "binding_replay", "binding_predict", "binding_report",
         "binding_agree", "binding_archive",
         "binding_find_links", "binding_consider_link", "binding_read_change", "binding_require_keys",
         "binding_teach_answer", "binding_preserve_answer", "binding_refuse_answer"}
@@ -2240,3 +2240,71 @@ def test_single_word_offer_depends_on_its_exact_input_and_observation(world, rea
         assert world.s.node(result)["attrs"]["status"] == "stale_question"
     else:
         assert not q
+
+
+def test_comparing_ranges_keeps_the_larger_context_of_a_nearby_record(world, tmp_path):
+    before = row("send", "paper", "north", ";", "send", "cloth", "north")
+    after = row("send", "paper", "fragile", "north", ";", "send", "cloth", "north")
+    ranges = dict(parcel=[(0, 3), (4, 7)], goods=[(0, 2), (4, 6)], region=[(1, 3), (5, 7)])
+    updated = dict(parcel=[(0, 4), (5, 8)], goods=[(0, 3), (5, 7)], region=[(1, 4), (6, 8)])
+    for order in itertools.permutations(ranges):
+        original = {k: ranges[k] for k in order}
+        node = learn.compare_ranges(world, before, after, original=original, revised=updated)
+        data = world.s.node(node)["attrs"]
+        assert data["selection"] == dict(status="selected", unit="parcel", alternatives=["parcel"],
+                                          width=3, nearest=1, peers=1, size=2)
+        assert all(data[key] is None for key in ("before", "after", "original", "revised"))
+    # If two equally supported views point at different records,
+    # decline to choose. Aliases of exactly the same spans can agree.
+    ranges.pop("parcel")
+    updated.pop("parcel")
+    check = learn.compare_ranges(world, before, after, original=ranges, revised=updated)
+    result = world.s.node(check)["attrs"]["selection"]
+    assert result == dict(status="ambiguous_unit", alternatives=["goods", "region"])
+    for catalog in (ranges, updated):
+        catalog.pop("region")
+        catalog["labels"] = catalog.pop("goods")
+        catalog["contents"] = catalog["labels"]
+    check = learn.compare_ranges(world, before, after, original=ranges, revised=updated, steps=0)
+    assert not world.s.node(check)["attrs"].get("selection")
+    world.save(tmp_path / "pending")
+    with closing(WorldAdapter.load(tmp_path / "pending")) as agent:
+        agent.s.tick(max_steps=5)
+        result = agent.s.node(check)["attrs"]["selection"]
+        assert result["unit"] == "contents" and result["alternatives"] == ["contents", "labels"]
+
+
+@pytest.mark.parametrize("fault", ["extra", "moved", "role", "cue", "second change", "absent", "empty", "too large"])
+def test_comparing_ranges_requires_complete_consistent_boundaries_and_a_similar_peer(world, fault):
+    before = row("a", "b", "c", "a", "b", "c", "end")
+    after = row("a", "B", "c", "a", "b", "c", "end")
+    original, revised = {"packet": [(0, 3), (3, 6)]}, {"packet": [(0, 3), (3, 6)]}
+    if fault == "extra":
+        revised["packet"].append((6, 7))
+    elif fault == "moved":
+        revised["packet"][1] = (4, 7)
+    elif fault == "role":
+        before[4] = after[4] = ("other", "b")
+    elif fault == "cue":
+        before[4] = after[4] = ("value", "other")
+    elif fault == "second change":
+        after[6] = ("value", "stop")
+    elif fault == "absent":
+        revised = {"other": revised["packet"]}
+    elif fault == "empty":
+        original = revised = {}
+    else:
+        before = row(*range(129), *range(129))
+        after = before.copy()
+        after[0] = ("value", "other")
+        original = revised = {"packet": [(0, 129), (129, 258)]}
+    node = learn.compare_ranges(world, before, after, original=original, revised=revised)
+    assert world.s.node(node)["attrs"]["selection"]["status"] == "need_unit"
+
+
+@pytest.mark.parametrize("ranges", [{"": [(0, 1)]}, {"a": [(-1, 2)]}, {"b": [(0, 2), (1, 4)]},
+                                    {"a": [(0, 5)]}, {"a": [(2, 3), (0, 2)]}, {"b": [(False, 3)]}])
+def test_views_must_describe_in_order_occurrences(world, ranges):
+    with pytest.raises(ValueError):
+        learn.compare_ranges(world, row(1, 2, 3, 4), row(5, 2, 3, 4), original={}, revised=ranges)
+    assert not world.s.nodes("BindingView")
