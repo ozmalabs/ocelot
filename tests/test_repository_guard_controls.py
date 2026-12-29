@@ -138,3 +138,34 @@ def test_independent_checks_can_use_a_different_operator(tmp_path):
     source = "def permitted(active, senior):\n    return active and senior\n"
     result = run(tmp_path, source, "not permitted(False, False)", "permitted(False, True)")
     assert result["status"] == "proposed" and "active or senior" in result["patch"]
+
+
+LOOKUPS = """def available(table, keys):
+    if not keys:
+        return False
+    return len(set(keys)) == len(keys) and all('yes' in table[k] for k in keys)
+"""
+
+
+@pytest.mark.parametrize("predicate", [
+    "len(set(keys)) == len(keys)",
+    "len(keys) == len(set(keys))",
+])
+def test_an_impossible_count_cannot_replace_the_traversal(tmp_path, predicate):
+    source = LOOKUPS.replace("len(set(keys)) == len(keys)", predicate)
+    answer = run(tmp_path, source, "not available({}, [])", "not available({}, ['missing'])")
+    assert answer["status"] == "needs_clarification" and not answer["patch"]
+    assert "distinct, valid items" in answer["reason"], answer["reason"]
+    nodes = answer["native_graph"]["nodes"]
+    assert any(n["type"] == "CodeGuardConflict" and n["attrs"].get("reason") == "changes_distinct_count_check"
+               and n["attrs"]["subject"] == "keys" for n in nodes)
+
+
+@pytest.mark.parametrize("source", [
+    LOOKUPS.replace("len(keys) and", "len(table) and"),
+    "def available(table, keys, set=tuple):\n" + LOOKUPS.split("\n", 1)[1],
+])
+def test_distinct_count_evidence_needs_the_builtin_on_the_same_input(tmp_path, source):
+    answer = run(tmp_path, source, "not available({}, [])", "not available(dict(a=True), ['missing'])")
+    assert not any(n["type"] == "CodeGuardConflict" and n["attrs"].get("reason") == "changes_distinct_count_check"
+                   for n in answer["native_graph"]["nodes"])

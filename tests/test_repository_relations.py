@@ -309,3 +309,92 @@ def test_retain_padding_when_an_indexed_access_needs_the_tail(tmp_path):
     program = PADDING + "\n    def at(self, index):\n        return self.left[index]\n"
     result = repair(tmp_path, program, PADDING_TEST, "Ignore empty padding in the count")
     assert all(n["rule"] != "exclude_counted_padding" for n in attrs(result, "CodeRepairInvariant"))
+
+
+INDEXED = """from itertools import pairwise
+
+
+def route(links, stops):
+    if len(stops) == 0:
+        return False
+    if len(stops) == 1:
+        return stops[0] in links
+    return len(set(stops)) == len(stops) and all(b in links[a] for a, b in pairwise(stops))
+"""
+ROUTES = """from demo.menu import route
+
+
+def test_routes():
+    table = {1: [1, 2, 3], 2: [], 3: [2]}
+    assert not route(table, [])
+    assert route(table, [1])
+    assert not route(table, [4])
+    assert route(table, [1, 2])
+    assert route(table, [1, 3, 2])
+    assert not route(table, [1, 1])
+    assert not route(table, [2, 1])
+
+
+def test_missing():
+    assert not route({2: []}, [1, 2])
+    assert not route({1: [2]}, [1, 2])
+"""
+KEYS = "Reject a missing stop in route."
+
+
+@pytest.mark.parametrize("iterate", ["pairwise(stops)", "zip(stops, stops[1:])"])
+def test_infer_missing_key_membership_for_a_chain(tmp_path, iterate):
+    answer = repair(tmp_path, INDEXED.replace("pairwise(stops)", iterate), ROUTES, KEYS)
+    expected = INDEXED.split("    return len(set(")[0] + f"""    return (
+        len(set(stops)) == len(stops)
+        and all(a in links for a in stops)
+        and all(b in links[a] for a, b in {iterate})
+    )
+"""
+    changed(answer, expected)
+    assert "and all(b in links[a] for a, b in " + iterate + ")" in answer["patch"]
+    assert {n["role"] for n in attrs(answer, "CodeFlowEvidence")} >= {
+        "singleton check", "membership", "indexed access", "distinct inputs"}
+    assert answer["trials"] == 2
+
+
+def test_lift_membership_to_direct_lookups_without_requiring_pairs(tmp_path):
+    source = INDEXED.split("    return len(set(")[0] + "    return all(links[stop] for stop in stops)\n"
+    tests = """from demo.menu import route
+
+
+def test_missing():
+    assert not route({'east': True}, ['west', 'east'])
+
+
+def test_available():
+    assert route({'east': True, 'west': True}, ['east', 'west'])
+    assert not route({'east': False, 'west': True}, ['east', 'west'])
+"""
+    expected = source.split("    return all(")[0] + """    return (
+        all(stop in links for stop in stops)
+        and all(links[stop] for stop in stops)
+    )
+"""
+    changed(repair(tmp_path, source, tests, KEYS), expected)
+
+
+@pytest.mark.parametrize("old,new", [
+    ("pairwise(stops)", "zip(stops, stops[1:3])"),
+    ("return stops[0] in links", "return True"),
+    ("return stops[0] in links", "return stops[-1] in links"),
+    ("if len(stops) == 1:", "if len(stops) <= 1:"),
+    ("for a, b", "for b, a"),
+    ("if len(stops) == 0:", "links = dict(links)\n    if len(stops) == 0:"),
+    ("len(set(stops))", "len(set(links))"),
+    ("from itertools import pairwise", "from itertools import pairwise as pairs\npairwise = pairs"),
+    ("def route(links, stops):", "def route(links, stops, all=all):"),
+])
+def test_decline_inconsistent_membership_proof(tmp_path, old, new):
+    answer = repair(tmp_path, INDEXED.replace(old, new), ROUTES, KEYS)
+    assert not any(n["operation"] == "check_indexed_inputs" for n in attrs(answer, "CodeRepairCandidate"))
+
+
+def test_do_not_turn_an_explicit_request_to_raise_into_a_false_result(tmp_path):
+    answer = repair(tmp_path, INDEXED, ROUTES, "Raise for an unknown stop in route.")
+    assert not any(n["operation"] == "check_indexed_inputs" for n in attrs(answer, "CodeRepairCandidate"))

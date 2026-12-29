@@ -13,6 +13,7 @@ mod generator;
 mod index;
 pub(super) mod iteration;
 mod mapping;
+mod membership;
 mod padding;
 mod paired;
 mod positions;
@@ -101,6 +102,7 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
     }
     if stmt.kind() == "return_statement" {
         return projection::comparison(s, stmt)
+            .or_else(|| membership::checked_index(s, stmt))
             .or_else(|| branch::combined(s, stmt))
             .or_else(|| distinct::result(s, stmt))
             .or_else(|| consumer::independent(s, stmt))
@@ -239,6 +241,7 @@ pub(super) fn requested(rule: &Rewrite, ticket: &str) -> bool {
         "require_previous_predicate" => branch::requested(&rule.value, ticket),
         "defer_duplicate_traversal" => branch::remove_duplicate(ticket),
         "exclude_counted_padding" => padding::requested(ticket),
+        "check_indexed_inputs" => membership::requested(ticket),
         _ => authorized(rule.rule, ticket),
     }
 }
@@ -259,6 +262,8 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "check_indexed_inputs" => msg.starts_with("KeyError:") && seen("singleton check")
+                    && t.frames.last() == Some(&rule.line),
                 "exclude_counted_padding" => {
                     assertion
                         && rule.supports.windows(2).any(|w|matches!(w,[("stored groups",a),("excess group check",b)] if t.lines.contains(a)&&t.lines.contains(b)))

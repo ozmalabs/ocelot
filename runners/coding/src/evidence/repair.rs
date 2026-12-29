@@ -880,6 +880,7 @@ impl Evidence {
                 "membership_controls_callback" => format!("a present and a missing key that determine whether to call {subject} on line {line}"),
                 "offset_membership_key" => format!("membership with an unshifted {subject} on line {line}, including a nonnumeric key when supported"),
                 "different_bounds" => format!("a value of {subject} different from the limit on line {line}"),
+                "changes_distinct_count_check" => format!("{subject} with distinct, valid items and with one repeated item at the check on line {line}"),
                 _ => return Err("unrecognized guard conflict".into()),
             };
             return Err(format!(

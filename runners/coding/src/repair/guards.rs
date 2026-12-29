@@ -205,12 +205,65 @@ fn sibling_bound(s: &Source<'_>, node: Node<'_>, replacement: &str) -> Option<Bi
     Some(conflict_at(s, "different_bounds", attribute, before))
 }
 
+/// Both counts must measure exactly the same input. The count after
+/// deduplication can only stay equal or shrink.
+pub(super) fn distinct_input<'a>(s: &Source<'_>, cmp: Node<'a>) -> Option<Node<'a>> {
+    fn arg<'a>(s: &Source<'_>, call: Node<'a>, name: &str) -> Option<Node<'a>> {
+        let [value] = children(call.child_by_field_name("arguments")?)[..] else {
+            return None;
+        };
+        (call.kind() == "call"
+            && s.is(call, "function", name)
+            && super::edits::builtin_at(s, name, call))
+        .then_some(ungroup(value))
+    }
+    if cmp.kind() != "comparison_operator"
+        || cmp.child_count() != 3
+        || !matches!(s.get(cmp.child(1)?), "==" | "!=")
+    {
+        return None;
+    }
+    let [a, b] = children(cmp)[..] else {
+        return None;
+    };
+    let (a, b) = (arg(s, ungroup(a), "len")?, arg(s, ungroup(b), "len")?);
+    let (items, group) = if a.kind() == "identifier" {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    let original = arg(s, group, "set")?;
+    (items.kind() == "identifier" && s.get(items) == s.get(original)).then_some(items)
+}
+
+fn distinct_control(s: &Source<'_>, node: Node<'_>, operation: &str) -> Option<Binding> {
+    let cmp = if operation == "paired_builtin" && s.get(node) == "set" {
+        enclosing(node, "comparison_operator")?
+    } else if matches!(operation, "operator" | "reverse_operator") {
+        let parent = node.parent()?;
+        if parent.kind() == "boolean_operator"
+            && parent.child_by_field_name("operator") == Some(node)
+        {
+            ungroup(parent.child_by_field_name("left")?)
+        } else {
+            parent
+        }
+    } else {
+        return None;
+    };
+    let items = distinct_input(s, cmp)?;
+    Some(conflict_at(s, "changes_distinct_count_check", items, cmp))
+}
+
 pub(super) fn conflict(
     s: &Source<'_>,
     node: Node<'_>,
     operation: &str,
     replacement: &str,
 ) -> Option<Binding> {
+    if let Some(binding) = distinct_control(s, node, operation) {
+        return Some(binding);
+    }
     if matches!(operation, "instance_field" | "sibling_attribute") {
         return sibling_bound(s, node, replacement);
     }
