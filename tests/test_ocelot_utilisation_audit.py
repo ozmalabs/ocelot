@@ -307,7 +307,8 @@ def test_checked_edit_needs_readings_and_observed_outcomes():
     from scripts import measure_ocelot_utilisation as measure
     from substrate.world_adapter import WorldAdapter
 
-    for rule in ("binding_locate_loss", "binding_readback", "binding_assess", "binding_remember"):
+    for rule in ("binding_locate_loss", "binding_readback", "binding_assess", "binding_remember",
+                 "binding_plan_effect", "binding_test_effect"):
         with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
             assert measure.probe_checked_edit(world)
             assert world.inner.remove_rule(world.inner.rule_names().index(rule))

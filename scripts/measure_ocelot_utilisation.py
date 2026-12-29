@@ -602,7 +602,25 @@ def probe_checked_edit(world):
                 return False
         repeated = ask("5")
         failures = repeated.get("refutations", ())
-        return not repeated["patch"] and len(failures) == 1 and failures[0]["regressed"] == ["bonus"]
+        if repeated["patch"] or len(failures) != 1 or failures[0]["regressed"] != ["bonus"]:
+            return False
+
+        # Reuse the lesson with no location at all. At n=1 the two
+        # changes are indistinguishable. Ask for a useful new label.
+        formula = "def fee(n): return n * 3 + 3\n"
+        rows = [dict(inputs={"n": 1}, output=9)]
+        spec = dict(name="fee", parameters=["n"], examples=rows)
+        query = dict(path=path, working=formula, instruction=f"{cue} 3 for 6",
+                     observations=dict(sources={path: hashlib.sha256(formula.encode()).hexdigest()}, function=spec))
+        first = world.preview_working_edits(**query)
+        if first["patch"] or len(first["questions"]) != 1:
+            return False
+        value = first["questions"][0].get("inputs", {}).get("n")
+        if value is None or value == 1:
+            return False
+        rows.append(dict(inputs={"n": value}, output=value * 3 + 6))
+        selected = world.preview_working_edits(**query)
+        return (selected["effect"]["status"] == "selected" and "+def fee(n): return n * 3 + 6" in selected["patch"])
     except ValueError:
         return False
 

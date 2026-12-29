@@ -352,3 +352,9 @@ The [check replay](ocelot-check-feedback.md#result) found it
 could. The agent rejected a second attempt at the same edit
 and a broader repair that fixed the symptom but broke another
 caller. It still relied on a human to correct the locations.
+
+The [return-expression trial](ocelot-edit-examples.md#results)
+let the agent compute the effects of individual edits and ask
+where they disagreed. This eliminated position hints on generated
+examples. The function grammar was too restrictive for a direct
+comparison on the five histories.

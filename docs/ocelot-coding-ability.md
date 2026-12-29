@@ -10,7 +10,8 @@ words with new values. Try [one edit and a question](ocelot-confirm-an-instructi
 [learning the scope](ocelot-teaching-scope.md) or
 [previewing a prerequisite and its use together](ocelot-dependent-edits.md#try-one-combined-preview).
 If several sites match, [supply observations of a missing
-value](ocelot-observed-transfers.md#ask-for-an-observation).
+value](ocelot-observed-transfers.md#ask-for-an-observation)
+or [give examples of an integer function's expected results](ocelot-edit-examples.md#try-a-function-example).
 It can learn [which second
 edit follows a first one](ocelot-linked-edits.md) from paired examples.
 Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch)
