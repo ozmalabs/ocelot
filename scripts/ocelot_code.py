@@ -315,6 +315,11 @@ def _explain_repair(nodes, edges, goal):
     candidates = edges[goal, "considers"]
     noun = "candidate" if len(candidates) == 1 else "candidates"
     print(f"  {len(candidates)} repair {noun}", file=sys.stderr)
+    for question in edges[goal, "needs_comparison"]:
+        print(f"    {nodes[question]['attrs']['request']}", file=sys.stderr)
+        for option in edges[question, "compares_repair"]:
+            site = nodes[option]["attrs"]
+            print(f"      {site['operation'].replace('_', ' ')} at {site['path']}:{site['line']}", file=sys.stderr)
     for owner in [goal, *candidates]:
         for observation in edges[owner, "measured_by"]:
             for reason in edges[observation, "rejects_option"]:

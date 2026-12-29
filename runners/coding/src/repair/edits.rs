@@ -259,6 +259,16 @@ fn builtin_in(src: &Source<'_>, name: &str, site: Option<Node<'_>>) -> bool {
                     "call" => p.child_by_field_name("function") == Some(id),
                     "attribute" => p.child_by_field_name("attribute") == Some(id),
                     "argument_list" | "keyword_argument" => true,
+                    // A tuple of types on the right of a module constant
+                    // reads a builtin. Never accept a destructuring target.
+                    "tuple"
+                        if p.parent().is_some_and(|assign| {
+                            assign.kind() == "assignment"
+                                && assign.child_by_field_name("right") == Some(p)
+                        }) =>
+                    {
+                        true
+                    }
                     "global_statement" | "nonlocal_statement" => false,
                     _ => site.is_some_and(|use_at| {
                         enclosing(id, "function_definition").is_some_and(|owner| {

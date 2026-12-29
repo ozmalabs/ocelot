@@ -184,3 +184,80 @@ def test_reuse_an_existing_arity_adapter(tmp_path, capsys, source):
 def test_require_consistent_evidence(tmp_path, options):
     result = attempt(tmp_path, **options)
     assert not any(n["type"] == "CodeImportedIteration" for n in result["native_graph"]["nodes"])
+
+
+KEYS = """\
+from collections.abc import Mapping as Fields
+from .stream import read, pairs
+
+def matches(subject, expected):
+    return includes(subject, expected)
+
+def includes(record, wanted):
+    if not isinstance(wanted, Fields):
+        return record == wanted
+    same = True
+    for field, value in pairs(wanted):
+        try:
+            current = read(record, field)
+        except (TypeError, ValueError):
+            same = False
+        else:
+            same = current == value
+        if not same:
+            break
+    return same
+"""
+
+READ = SUPPORT + """
+ABSENT = object()
+TYPES = (str, int)
+
+def read(data, name):
+    found = data.get(name, ABSENT)
+    if found is ABSENT:
+        found = data.get(int(name), ABSENT)
+    return found
+"""
+
+LITERAL = "Require literal mapping keys in partial matches."
+KEPT = "assert read({2: 'v'}, '2') == 'v'"
+MATCH = """\
+    def test_missing(self):
+        assert not matches({2: "v"}, {"2": "v"})
+
+    def test_lookup(self):
+        """ + KEPT + "\n"
+DIRECTION = """\
+        assert matches({2: "v", 3: "more"}, {2: "v"})
+        assert not matches({2: "v"}, {2: "v", 3: "more"})
+"""
+
+
+def test_distinguish_key_lookup_from_reversed_arguments(tmp_path, capsys):
+    conflict = attempt(tmp_path, KEYS, READ, LITERAL, MATCH)
+    assert conflict["status"] == "needs_clarification" and not conflict["patch"]
+    assert "extra key" in conflict["reason"] and "report/render.py:5" in conflict["reason"]
+    explain(conflict["native_graph"])
+    note = capsys.readouterr().err
+    assert "which direction" in note and "argument order" in note
+    clarified = attempt(tmp_path, KEYS, READ, LITERAL, MATCH + DIRECTION)
+    assert clarified["public_checks"] == "improved_twice", clarified.get("reason")
+    revision, = clarified["revisions"]
+    assert revision["path"] == "report/render.py"
+    assert "if isinstance(record, Fields) and field not in record:" in revision["updated"]
+    assert "return includes(subject, expected)" in revision["updated"]
+
+
+@pytest.mark.parametrize("options", [
+    dict(ticket="Do not require exact mapping keys."),
+    dict(support=READ.replace("TYPES = (str, int)", "TYPES = (int, str)\n(int, _) = TYPES")),
+    dict(support=READ.replace("data.get(int(name), ABSENT)", "data.get(2, ABSENT)")),
+    dict(source=KEYS.replace("current == value", "current is not None")),
+    dict(source=KEYS.replace("same = False", "same = True")),
+    dict(source=KEYS.replace("read(record, field)", "read(record, str(field))")),
+])
+def test_no_key_guard_without_a_literal_mismatch_path(tmp_path, options):
+    arguments = dict(source=KEYS, support=READ, ticket=LITERAL, examples=MATCH)
+    result = attempt(tmp_path, **{**arguments, **options})
+    assert not any(n["type"] == "CodeImportedIteration" for n in result["native_graph"]["nodes"])

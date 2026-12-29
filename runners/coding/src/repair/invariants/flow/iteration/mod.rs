@@ -5,6 +5,7 @@ use super::*;
 use crate::repair::forward::import_path;
 
 mod dispatch;
+mod literal;
 mod pairs;
 mod projection;
 mod reverse;
@@ -13,6 +14,7 @@ type Facts = Vec<(&'static str, usize)>;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Intent {
+    Literal,
     Project,
     Reverse,
 }
@@ -21,12 +23,25 @@ fn intent(ticket: &str) -> Option<Intent> {
     let head = ticket.lines().next()?.to_ascii_lowercase();
     let words: Vec<_> = head.split(|c: char| !c.is_ascii_alphanumeric()).collect();
     let has = |options: &[&str]| words.iter().any(|w| options.contains(w));
-    if !has(&["index", "indices", "indexes", "position", "positions"])
-        || has(&[
-            "not", "avoid", "never", "remove", "without", "drop", "don", "ignore", "stop",
-        ])
-    {
+    if has(&[
+        "not", "avoid", "never", "remove", "without", "drop", "don", "ignore", "stop",
+    ]) {
         return None;
+    }
+    if !has(&["index", "indices", "indexes", "position", "positions"]) {
+        return (has(&["literal", "exact", "strict"])
+            && has(&["key", "keys"])
+            && has(&["dict", "dictionary", "mapping", "mappings"])
+            && has(&[
+                "require",
+                "match",
+                "compare",
+                "matches",
+                "comparison",
+                "matching",
+                "use",
+            ]))
+        .then_some(Intent::Literal);
     }
     let reverse = has(&["right", "reverse", "reversed", "backward", "backwards"])
         && has(&["preserve", "keep", "retain", "original"]);
@@ -190,6 +205,40 @@ impl<'a> Library<'a> {
     }
 }
 
+/// A forwarding wrapper may exchange the two inputs instead of repairing
+/// the consumer. A change in lexical rank must not hide this alternative.
+fn forwarded(s: &Source<'_>, stmt: Node<'_>) -> Option<Facts> {
+    let owner = enclosing(stmt, "function_definition")?;
+    let target = s.get(owner.child_by_field_name("name")?);
+    let mut sites = Vec::new();
+    for call in nodes(s.root(), "call").filter(|&n| s.is(n, "function", target)) {
+        let Some(caller) = enclosing(call, "function_definition") else {
+            continue;
+        };
+        if caller == owner
+            || caller.parent() != Some(s.root())
+            || call.parent()?.kind() != "return_statement"
+            || !stable(s, caller, target)
+        {
+            continue;
+        }
+        let [x, y] = arguments(call)?[..] else {
+            continue;
+        };
+        if s.get(x) != s.get(y)
+            && [x, y]
+                .iter()
+                .all(|&v| v.kind() == "identifier" && argument(s, caller, s.get(v)).is_some())
+        {
+            sites.push((
+                "direct forwarding caller",
+                line(call.child_by_field_name("arguments")?),
+            ));
+        }
+    }
+    Some(sites)
+}
+
 pub(in crate::repair::invariants) fn derive(
     ctx: &Context<'_>,
     path: &str,
@@ -197,11 +246,13 @@ pub(in crate::repair::invariants) fn derive(
     stmt: Node<'_>,
     priority: i32,
 ) -> Option<Change> {
-    let (rule, library) = match (stmt.kind(), intent(ctx.ticket)?) {
+    let (mut rule, library) = match (stmt.kind(), intent(ctx.ticket)?) {
         ("if_statement", Intent::Reverse) => reverse::recover(ctx, path, s, stmt)?,
+        ("expression_statement", Intent::Literal) => literal::recover(ctx, path, s, stmt)?,
         ("expression_statement", Intent::Project) => projection::recover(ctx, path, s, stmt)?,
         _ => return None,
     };
+    rule.supports.extend(forwarded(s, stmt)?);
     let mut change = offer(s, stmt, rule, path, priority)?;
     let Binding::Invariant { dependency, .. } = change.binding.as_deref_mut()? else {
         return None;
@@ -232,7 +283,24 @@ fn corroborated(change: &Change, reading: &Reading) -> bool {
                     .iter()
                     .any(|&(role, l)| role == what && t.lines.contains(&l))
             };
+            let reached = |what| {
+                reading.traces.iter().any(|other| {
+                    other.path == helper.path
+                        && other.check == t.check
+                        && helper
+                            .supports
+                            .iter()
+                            .any(|&(role, l)| role == what && other.lines.contains(&l))
+                })
+            };
             match change.operation {
+                "literal_mapping_keys" => {
+                    msg.starts_with("AssertionError:")
+                        && seen("pair comparison")
+                        && seen("stop on difference")
+                        && reached("original mapping keys")
+                        && reached("converted fallback")
+                }
                 "project_callback_arguments" => {
                     msg.starts_with("TypeError:")
                         && msg.contains(" missing ")
@@ -246,13 +314,7 @@ fn corroborated(change: &Change, reading: &Reading) -> bool {
                         && seen("delegate call")
                         && seen("pair consumption")
                         && seen("index argument")
-                        && reading.traces.iter().any(|other| {
-                            other.path == helper.path
-                                && other.check == t.check
-                                && helper.supports.iter().any(|&(role, l)| {
-                                    role == "sequence positions" && other.lines.contains(&l)
-                                })
-                        })
+                        && reached("sequence positions")
                 }
                 _ => false,
             }
@@ -272,12 +334,12 @@ pub(in crate::repair::invariants) fn enumerate(
     };
     let kind = match request {
         Intent::Reverse => "if_statement",
-        Intent::Project => "expression_statement",
+        Intent::Project | Intent::Literal => "expression_statement",
     };
     for site in sites
         .iter()
         .filter(|site| match request {
-            Intent::Reverse => site.faults.assertion,
+            Intent::Reverse | Intent::Literal => site.faults.assertion,
             Intent::Project => site.faults.type_error,
         })
         .take(256)

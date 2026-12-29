@@ -355,6 +355,9 @@ class Output(unittest.TestCase):
     ambiguous = answer(methods[:2])
     assert ambiguous["status"] == "needs_clarification"
     assert "different sites" in ambiguous["reason"]
+    assert "lib.py:7" in ambiguous["reason"] and "lib.py:10" in ambiguous["reason"]
+    assert "reversing the two arguments" in ambiguous["reason"]
+    assert len([e for e in ambiguous["native_graph"]["edges"] if e["type"] == "compares_repair"]) == 2
     assert not ambiguous["patch"]
     assert any(e["type"] == "challenged_by" for e in ambiguous["native_graph"]["edges"])
     resolved = answer(methods)

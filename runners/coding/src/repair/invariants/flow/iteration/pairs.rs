@@ -65,7 +65,7 @@ fn sequence<'a>(s: &Source<'_>, branch: Node<'a>, input: &str) -> Option<Node<'a
         .filter(|n| n.kind() == "return_statement")
 }
 
-pub(super) fn source(s: &Source<'_>, f: Node<'_>) -> Option<Facts> {
+pub(super) fn mapping<'a>(s: &Source<'_>, f: Node<'a>) -> Option<(String, Node<'a>, usize)> {
     let names = params(s, f)?;
     let [input] = names.as_slice() else {
         return None;
@@ -83,7 +83,12 @@ pub(super) fn source(s: &Source<'_>, f: Node<'_>) -> Option<Facts> {
     if s.get(mapping.named_child(0)?) != format!("{input}.items()") {
         return None;
     }
-    let counted = sequence(s, branch, input)?;
+    Some((input.clone(), branch, line(mapping)))
+}
+
+pub(super) fn source(s: &Source<'_>, f: Node<'_>) -> Option<Facts> {
+    let (input, branch, mapping) = mapping(s, f)?;
+    let counted = sequence(s, branch, &input)?;
     let call = counted.named_child(0)?;
     if !s.is(call, "function", "enumerate")
         || !edits::builtin_at(s, "enumerate", call)
@@ -92,7 +97,7 @@ pub(super) fn source(s: &Source<'_>, f: Node<'_>) -> Option<Facts> {
         return None;
     }
     Some(vec![
-        ("original mapping keys", line(mapping)),
+        ("original mapping keys", mapping),
         ("sequence positions", line(counted)),
     ])
 }

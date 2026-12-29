@@ -778,6 +778,15 @@ impl Evidence {
             let mut high = i32::MIN;
             let compare = self.has("tests_behavior");
             let mut rivals = Vec::new();
+            let mut callers = BTreeSet::new();
+            for proof in self.related(winner, "preserves_invariant") {
+                for fact in self.related(proof, "supported_by") {
+                    if self.repair_attr(fact, "role")? == "direct forwarding caller" {
+                        callers.insert(self.repair_attr(fact, "line")?.to_owned());
+                    }
+                }
+            }
+            let path = self.repair_attr(winner, "path")?.to_owned();
             for node in self.related(goal, "considers") {
                 if !self.related(node, "measured_by").is_empty()
                     || !self.related(node, "rejected_by").is_empty()
@@ -794,6 +803,14 @@ impl Evidence {
                     continue;
                 }
                 let (bad, good, frame) = self.coverage_at(other)?;
+                if bad > 0
+                    && !callers.is_empty()
+                    && self.repair_attr(node, "operation")? == "argument_order"
+                    && self.repair_attr(node, "path")? == path
+                    && callers.contains(self.repair_attr(node, "line")?)
+                {
+                    rivals.push(node);
+                }
                 if bad < fails || good > passes || stack && !frame {
                     continue;
                 }
@@ -809,7 +826,13 @@ impl Evidence {
                     pending.push(node);
                 }
             }
-            pending.extend(rivals);
+            // Keep the ordinary strongest challenge even when a direct
+            // caller also warrants testing. Never count the same trial twice.
+            for rival in rivals {
+                if !pending.contains(&rival) {
+                    pending.push(rival);
+                }
+            }
             for &other in &pending {
                 self.link(winner, "challenged_by", other)?;
             }
@@ -823,10 +846,12 @@ impl Evidence {
                 if self.has("tests_behavior") {
                     return Ok(Some(self.contrast(winner, node)?));
                 }
-                return Err(
-                    "repairs at different sites both pass. Add a check that distinguishes them"
-                        .into(),
-                );
+                return Err(self.distinguish_repairs(
+                    goal,
+                    winner,
+                    node,
+                    "repairs at different sites both pass",
+                )?);
             }
             let index = self
                 .repair_attr(node, "index")?
@@ -921,9 +946,12 @@ impl Evidence {
             if let Some(question) = self.distinguish_conditions(a.0, b.0)? {
                 return Err(question);
             }
-            return Err(
-                "two equally supported repairs pass. Add a check that distinguishes them".into(),
-            );
+            return Err(self.distinguish_repairs(
+                goal,
+                a.0,
+                b.0,
+                "two equally supported repairs pass",
+            )?);
         }
         if let Some(&(id, index, _)) = group.iter().find(|(_, _, n)| *n == 0) {
             if remaining < 2 {
@@ -940,6 +968,46 @@ impl Evidence {
             [(id, index, 2)] => Ok(Action::Release(id, index)),
             _ => Err("no single confirmed repair within budget".into()),
         }
+    }
+
+    /// Identify the two measured alternatives without treating one as
+    /// correct. Ask for a separating control without inventing its label.
+    fn distinguish_repairs(
+        &mut self,
+        goal: NodeID,
+        a: NodeID,
+        b: NodeID,
+        reason: &str,
+    ) -> Result<String> {
+        let mut sites = Vec::new();
+        let mut operations = BTreeSet::new();
+        for candidate in [a, b] {
+            let operation = self.repair_attr(candidate, "operation")?.to_owned();
+            let path = self.repair_attr(candidate, "path")?.to_owned();
+            let line = self.repair_attr(candidate, "line")?;
+            sites.push(format!("{} at {path}:{line}", operation.replace('_', " ")));
+            operations.insert(operation);
+        }
+        let request = if operations.contains("argument_order")
+            && operations.contains("literal_mapping_keys")
+        {
+            "Add a check where one mapping has an extra key and specify which direction should match."
+        } else if operations.contains("argument_order") {
+            "Add a check where reversing the two arguments changes the result and assert the intended order."
+        } else if operations.contains("literal_mapping_keys") {
+            "Add a check that distinguishes a literal key from its converted form."
+        } else {
+            "Add a check that distinguishes the two edits."
+        };
+        let choice = self.node("CodeRepairComparison", &[("request", request)]);
+        self.link(goal, "needs_comparison", choice)?;
+        for candidate in [a, b] {
+            self.link(choice, "compares_repair", candidate)?;
+        }
+        Ok(format!(
+            "{reason}. The alternatives are {} and {}. {request}",
+            sites[0], sites[1]
+        ))
     }
 
     pub(crate) fn repair_binding(
