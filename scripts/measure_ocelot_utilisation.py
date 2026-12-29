@@ -259,10 +259,19 @@ def probe_transfer(world):
             and len(before) == 1 and before == after)
 
 
+def checked_values(world, request, points):
+    from substrate_rs import NodeID
+
+    root = world.s.node(NodeID(request))["attrs"]["read_root"]
+    return all(world.inner.evaluate(
+        {"type": "Let", "name": "__arg0", "value": {"type": "Lit", "value": x},
+         "body": {"type": "EvalSubgraph", "node": {"type": "Var", "name": "body"}}},
+        {"body": root}) == expected for x, expected in points)
+
+
 def probe_function(world):
     """Observe working code, challenge it and check reuse on independent inputs."""
     from domains.function_practice import PracticeError
-    from substrate_rs import NodeID
 
     def rows(param, values, power=1):
         return [{"inputs": {param: x}, "output": (x * x + 1)**power} for x in values]
@@ -282,11 +291,28 @@ def probe_function(world):
             and checked["reusable"] and actual["called"] and actual["file_status"] == "preview"
             and actual["patch"] and not actual["validation"]["failed"]):
         return False
-    root = world.s.node(NodeID(actual["request_id"]))["attrs"]["read_root"]
-    return all(world.inner.evaluate(
-        {"type": "Let", "name": "__arg0", "value": {"type": "Lit", "value": q},
-         "body": {"type": "EvalSubgraph", "node": {"type": "Var", "name": "body"}}},
-        {"body": root}) == (q * q + 1)**2 for q in [-11, 12, 19])
+    return checked_values(world, actual["request_id"], [(q, (q * q + 1)**2) for q in (-11, 12, 19)])
+
+
+def probe_question(world):
+    """Give a new label only if the graph asks about a distinguishing input."""
+    from domains.function_practice import PracticeError
+
+    name = f"magnitude_{len(world.s.nodes('FunctionPractice'))}"
+    site = dict(path="reading.py", working=f"def {name}(n): return 0\n")
+    try:
+        first = world.learn_function(name, ["n"], [{"inputs": {"n": n}, "output": n} for n in (1, 2, 4)],
+                                     **site)
+        query = first.get("question")
+        if not query or query["inputs"]["n"] >= 0 or first["patch"] or first["reusable"]:
+            return False
+        answer = {"inputs": query["inputs"], "output": abs(query["inputs"]["n"])}
+        revised = world.challenge_function(first["lesson_ids"][0], [answer], **site)
+    except PracticeError:
+        return False
+    if not (revised["status"] == "revised" and revised["patch"] and not revised["question"]):
+        return False
+    return checked_values(world, revised["request_id"], [(-19, 19), (0, 0), (7, 7)])
 
 
 def probe_coding(world):
@@ -319,10 +345,12 @@ def probe_coding(world):
                 verified += 1
     transfer = probe_transfer(world)
     function = probe_function(world)
-    return {"function_transfer": function, "probe": "coding", "area_round_trip": round_trip, "edit_transfer": transfer,
+    clarification = probe_question(world)
+    return {"function_transfer": function, "probe": "coding", "area_round_trip": round_trip,
+            "edit_transfer": transfer, "clarification": clarification,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
-            "passed": round_trip and transfer and function and attempt.get("status") == "accepted"
+            "passed": round_trip and transfer and function and clarification and attempt.get("status") == "accepted"
             and verified == len(held_out)}
 
 

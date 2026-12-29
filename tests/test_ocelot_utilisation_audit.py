@@ -283,7 +283,7 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         measure.coding_readers(world)
         result = measure.probe_coding(world)
         assert result["area_round_trip"] and result["passed"]
-        assert result["edit_transfer"] and result["function_transfer"]
+        assert result["edit_transfer"] and result["function_transfer"] and result["clarification"]
         assert result["verified"] == result["held_out"] == 3
 
         # The label "accepted" alone supplies no executable evidence.
@@ -318,3 +318,19 @@ def test_coding_probe_needs_the_function_rules():
         result = measure.probe_coding(world)
         assert result["verified"] == 3 and result["edit_transfer"]
         assert not result["function_transfer"] and not result["passed"]
+
+def test_coding_probe_cannot_pass_without_asking_for_evidence(monkeypatch):
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+        learn = world.learn_function
+
+        def without_questions(*args, **kwargs):
+            return {**learn(*args, **kwargs), "question": None}
+
+        monkeypatch.setattr(world, "learn_function", without_questions)
+        result = measure.probe_coding(world)
+        assert result["function_transfer"] and result["edit_transfer"]
+        assert not result["clarification"] and not result["passed"]
