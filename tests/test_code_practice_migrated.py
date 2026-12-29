@@ -1729,3 +1729,78 @@ def test_learn_method_bodies_inside_a_class_and_confirm_one_field_after_reload(w
     answer = cli(root, *options, "--target-site", "3:9")
     assert answer["unit"] == unit
     assert apply(tmp_path, answer, target) == target.replace("read(x)", "start()\n        fetch(x)")
+
+
+def teach_one_sequence(world, before="read(a)\n    record(b)", after="write(b, a)"):
+    header = "def teach():\n    "
+    reply = world.preview_working_edits("train.py", header + after + "\n", parent=header + before + "\n",
+                                        unit="function_definition.body/*")
+    assert reply["pattern"] == "need_distinct_examples" and not reply["patch"]
+    return reply["lesson_ids"][0]
+
+
+def test_lesson_from_one_sequence_and_one_answer_predicts_a_new_method_in_a_fresh_process(world, tmp_path):
+    lesson = teach_one_sequence(world, after="write(b, a)\n    report(a)")
+    state, review, accepted = (tmp_path / x for x in ("state", "ask", "confirmed"))
+    world.save(state)
+    work = tmp_path / "repo"
+    work.mkdir()
+    source = ("class Owner:\n    def load(self, x, y):\n        start()\n        read(x)\n"
+              "        record(y)\n        finish()\n")
+    (work / "app.py").write_text(source)
+    file = ["--file", "app.py"]
+    opts = [*file, "--recall-edits", str(lesson), "--within"]
+    location = cli(work, *opts, "--load-session", state, code=2)
+    assert location["windows"] == [dict(line=3, column=9, first=4, last=5)]
+    select = [*opts, "--target-site", "3:9"]
+    question = cli(work, *select, "--load-session", state, "--save-session", review, code=2)
+    assert not question["patch"] and question["windows"] == location["windows"]
+    prompt, = question["questions"]
+    assert prompt["options"] == dict(use="write(y, x)\n        report(x)", keep="read(x)\n        record(y)")
+    decision = ["--load-session", review, "--answer-edit", str(question["request_id"])]
+    assert not cli(work, *file, *decision, "keep", code=2)["patch"]
+    approved = cli(work, *file, *decision, "use", "--save-session", accepted)
+    assert approved["answered_site"] == {"line": 3, "column": 9}
+    assert apply(tmp_path, approved, source) == source.replace(prompt["options"]["keep"], prompt["options"]["use"])
+    other = ("class Ledger:\n    def post(self, debit, credit):\n        begin()\n        read(debit)\n"
+             "        record(credit)\n        close()\n")
+    (work / "app.py").write_text(other)
+    result = cli(work, *select, "--load-session", accepted)
+    assert not result["questions"] and result["changed"] == [3]
+    generated = apply(tmp_path, result, other)
+    assert generated == other.replace("read(debit)\n        record(credit)", "write(credit, debit)\n        report(debit)")
+
+    def trace(code):
+        calls = []
+        def event(name):
+            return lambda *xs: calls.append((name, *xs))
+        namespace = {key: event(key) for key in ("begin", "read", "record", "write", "report", "close")}
+        exec(code, namespace)
+        namespace["Ledger"]().post(6, 9)
+        return calls
+
+    assert trace(generated) == [("begin",), ("write", 9, 6), ("report", 6), ("close",)]
+    assert trace(other) == [("begin",), ("read", 6), ("record", 9), ("close",)]
+
+
+def test_one_sequence_requires_unambiguous_provenance_and_a_single_selected_site(world):
+    lesson = teach_one_sequence(world)
+    def try_on(text, *sites, learned=lesson):
+        return world.preview_working_edits("work.py", text, lesson_id=learned, within=True, target_sites=sites)
+
+    source = "def more():\n    start()\n    read(x)\n    record(y)\n"
+    many = source + source.replace("more", "finish").replace("(x)", "(u)")
+    both = try_on(many, "2", "6")
+    assert len(both["windows"]) == 2 and not any("options" in q for q in both["questions"])
+    assert not try_on(source + "    read(m)\n    record(n)\n", "2")["windows"]
+    assert not try_on(source.replace("read(x)", "parse(x)"), "2")["windows"]
+    assert not try_on(source.replace("(x)", "(write)"), "2")["windows"]
+    repeated = teach_one_sequence(world, "read(a)\n    record(a)", "write(a)")
+    assert not try_on(source, "2", learned=repeated)["windows"]
+    hidden = try_on(source.replace("more()", "more(write)"), "2")
+    assert not hidden["windows"] and hidden["questions"][0]["exception"] == "reserved"
+    ask = try_on(many, "2")
+    with pytest.raises(ValueError, match="same working"):
+        world.answer_working_edit("work.py", many + "# extra line\n", ask["request_id"], "use")
+    result = world.answer_working_edit("work.py", many, ask["request_id"], "use")
+    assert result["changed"] == [2] and result["windows"] == ask["windows"]

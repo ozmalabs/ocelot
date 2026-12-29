@@ -122,8 +122,7 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
         if answer_to not in world.s.nodes("BindingRequest"):
             raise ValueError("unknown binding request for this agent")
 
-    if within and (lesson is None or isinstance(lesson, (list, tuple)) or trigger is not None
-                   or introductions or answer_to is not None):
+    if within and (lesson is None or isinstance(lesson, (list, tuple)) or trigger is not None or introductions):
         raise ValueError("match inside a record using one saved lesson")
     shared = dict(cases=rows, contexts=roles, groups=spans, document=document, reservations=list(catalog),
                   environments=indexes, trigger=_change(trigger))

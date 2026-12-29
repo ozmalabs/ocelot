@@ -895,6 +895,10 @@ def main(argv=None):
             for question in result["questions"]:
                 if "candidates" in question:
                     choices = " ".join(map(_edit_site, question["candidates"]))
+                    if result["method"] == "within" and result["pattern"] == "need_distinct_examples":
+                        print(f"Select one body with --target-site from {choices} to review the proposed change.",
+                              file=sys.stderr)
+                        continue
                     insertion = {"linked": "the follow-up edit", "within": "the inner change"}.get(
                         result["method"], "the new statement")
                     print(f"Which sites need {insertion}? Repeat --target-site for "
@@ -914,7 +918,8 @@ def main(argv=None):
                     elif "use" in question["options"]:
                         roles = question.get("new_roles") or question["missing_roles"]
                         print(f"The context differs at {roles}.", file=sys.stderr)
-                    print(f"Which result at {point}? This could resolve {len(question['covers'])} sites.",
+                    count = len(question["covers"])
+                    print(f"Which result at {point}? This could resolve {count} site{'s' if count != 1 else ''}.",
                           file=sys.stderr)
                     for label, body in question["options"].items():
                         print(f"  {label}  {body!r}", file=sys.stderr)

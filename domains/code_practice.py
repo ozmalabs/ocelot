@@ -411,6 +411,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if within and (parents is not None or teach_sites or keep_lines or answer is not None
                    or len(lessons) != 1 or not (unit or "").endswith("/*")):
         raise ValueError("look inside a unit with one saved terminal lesson and no new observations")
+    if answer_to is not None:
+        within = saved.get("within", False)
 
     def split(path, text, stage):
         language = LANGUAGE[Path(path).suffix]
@@ -507,6 +509,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         targets = saved.get("targets")
     document = {**snapshot, "given": list(dict.fromkeys(address(i) for i in examples)), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
+    if within:
+        document["within"] = True
     if multi:
         numbers = {path: i for i, path in enumerate(sources)}
         document.update(sources=[numbers[paths[i]] for i in inputs], examples=[site(i) for i in examples])
@@ -584,6 +588,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                   "covers": [position(inputs[j]) for j in question["covers"]]}
         if question.get("trial"):
             prompt["trial"] = True
+            if fragment := question.get("fragment"):
+                render_checked(paths[i], {i: question["use"]}, [])
+                prompt["options"] = {"use": current[i].body(fragment["use"]),
+                                     "keep": current[i].body(fragment["before"])}
             if part := question.get("part"):
                 # The same spelling can associate differently inside a
                 # larger expression. Check this before displaying a choice.

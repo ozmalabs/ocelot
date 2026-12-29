@@ -2028,3 +2028,74 @@ def test_one_value_can_replace_multiple_fields_in_the_same_role(world, change):
     else:
         assert not result.get("predictions")
         assert bool(result.get("answered")) == (change == "keep")
+
+
+def single_page(world):
+    lesson = learn.practice(world, unit="page")
+    example = learn.observe(world, lesson, row("port", 1, "in", 2), row("ship", 2, 1, 2),
+                            groups=[(0, 4, "page"), (0, 2, "left"), (2, 4, "right")],
+                            result_groups=[(0, 4, "page"), (0, 4, "tag")],
+                            context=["desk"], source="book", site="book:1")
+    return lesson, example
+
+
+def inspect_page(world, lesson, before, *, inside=True, answer=None, choice=None, groups=None):
+    layout = [(0, 6, "page"), (0, 1, "top"), (1, 3, "left"), (3, 5, "right"), (5, 6, "bottom")]
+    return learn.request(world, lesson, [before], within=inside, contexts=[("desk",)], groups=[groups or layout],
+                         document={"targets": [0], "sites": ["shelf:4"]}, answer_to=answer, choice=choice)
+
+
+def test_one_inner_example_can_only_ask_and_the_reply_teaches_a_small_record(world, tmp_path):
+    lesson, _ = single_page(world)
+    page = row("top", "port", 5, "in", 8, "end")
+    answer = row("top", "ship", 8, 5, 8, "end")
+    query = inspect_page(world, lesson, page)
+    first = world.s.node(query)["attrs"]
+    assert first["question"]["use"] == answer and not first["predictions"]
+    assert first["question"]["fragment"]["before"] == page[1:5]
+    world.save(tmp_path / "asked")
+    with closing(WorldAdapter.load(tmp_path / "asked")) as agent:
+        confirmed = inspect_page(agent, lesson, page, answer=query, choice="use")
+        assert agent.s.node(confirmed)["attrs"]["predictions"] == [{"index": 0, "output": answer}]
+        examples = [agent.s.node(n)["attrs"] for n in agent.s.neighbours(lesson, "binding_example")]
+        assert len(examples) == 2 and all(len(ex["before"]) == 4 for ex in examples)
+        repeated = inspect_page(agent, lesson, page, answer=query, choice="keep")
+        assert agent.s.node(repeated)["attrs"]["status"] == "stale_question"
+        agent.save(tmp_path / "learned")
+    with closing(WorldAdapter.load(tmp_path / "learned")) as agent:
+        more = row("intro", "port", 6, "in", 9, "stop")
+        third = agent.s.node(inspect_page(agent, lesson, more))["attrs"]
+        assert third["predictions"] == [{"index": 0, "output": row("intro", "ship", 9, 6, 9, "stop")}]
+        assert agent.s.tick(8) == 0
+    with closing(WorldAdapter.load(tmp_path / "asked")) as agent:
+        decline = inspect_page(agent, lesson, page, answer=query, choice="keep")
+        assert agent.s.node(decline)["attrs"]["answered"]
+        kept, = agent.s.neighbours(lesson, "binding_keep")
+        assert agent.s.node(kept)["attrs"]["before"] == page[1:5]
+        again = inspect_page(agent, lesson, row("next") + page[1:])
+        assert not agent.s.node(again)["attrs"]["question"]
+        assert not agent.s.node(again)["attrs"]["predictions"]
+
+
+@pytest.mark.parametrize("damage", ["mode", "rule", "question", "evidence", "group", "source", "fixed"])
+def test_one_inner_answer_rechecks_its_proof(world, damage):
+    lesson, example = single_page(world)
+    page = row("top", "port", 5, "in", 8, "end")
+    query = inspect_page(world, lesson, page)
+    if damage == "rule":
+        assert world.inner.remove_rule(world.inner.rule_names().index("binding_teach_answer"))
+    if damage == "evidence":
+        world.s.set_attr(example, "after", row("ship", 2, 2, 1))
+    if damage == "source":
+        page[0] = ("value", "other")
+    if damage == "question":
+        question = world.s.node(query)["attrs"]["question"]
+        question["fragment"]["use"] = row("unrelated")
+        world.s.set_attr(query, "question", question)
+    attempt = inspect_page(world, lesson, page, inside=damage != "mode", answer=query,
+                           groups=[(0, 6, "page")] if damage == "group" else None,
+                           choice="fixed" if damage == "fixed" else "use")
+    attrs = world.s.node(attempt)["attrs"]
+    assert attrs["status"] == ("answering" if damage == "rule" else "stale_question")
+    assert not attrs.get("predictions") and not attrs.get("answered")
+    assert len(world.s.neighbours(lesson, "binding_example")) == 1
