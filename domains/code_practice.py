@@ -314,16 +314,16 @@ def _question(world, snapshot, request_id):
 
 
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
-            unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None, answer=None):
+            unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None, follow_keys=False, answer=None):
     """Ingest a named working file and optional original. Return a preview only."""
     return preview_files(world, {path: working}, parents=None if parent is None else {path: parent},
                          lesson_id=lesson_id, lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit,
                          teach_sites=teach_sites, target_sites=target_sites, teach_pairs=teach_pairs,
-                         follow_site=follow_site, answer=answer)
+                         follow_site=follow_site, follow_keys=follow_keys, answer=answer)
 
 
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
-                  unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None, answer=None):
+                  unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None, follow_keys=False, answer=None):
     """Ingest independent source snapshots as one ordered observation set."""
     if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
         raise ValueError("supply one to sixteen named files")
@@ -338,8 +338,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if not isinstance(working, str) or (parents is not None and not isinstance(parents[path], str)):
             raise ValueError("expected source text")
         files.append({"path": path, "sha256": hashlib.sha256(working.encode()).hexdigest()})
-    linked = bool(teach_pairs) or follow_site is not None
-    recalling = follow_site is not None and not teach_pairs and lesson_id is None
+    if follow_keys and (teach_pairs or follow_site is not None or lesson_id is not None or target_sites or keep_lines):
+        raise ValueError("follow all keys without specifying pairs, lessons or positions")
+    linked = bool(teach_pairs) or follow_site is not None or follow_keys
+    recalling = follow_keys or (follow_site is not None and not teach_pairs and lesson_id is None)
     if linked:
         if parents is None or answer is not None or teach_sites or lesson_ids:
             raise ValueError("use paired changes with parents and without single teaching sites")
@@ -405,7 +407,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if parents is None and not lessons:
         raise ValueError("supply working edits or a saved practice")
     addresses = paths if multi else None
-    if linked:
+    if follow_keys:
+        pairs, trigger, examples = [], None, edits
+    elif linked:
         pairs, trigger, examples = _pair_positions(current, edits, teach_pairs, follow_site, addresses)
     else:
         examples = _positions(current, edits, teach_sites, "teaching", addresses) if teach_sites else edits
@@ -473,10 +477,13 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if unit:
         document.update(unit=unit, columns=[current[i].column for i in inputs],
                         examples=[site(i) for i in examples], sites=[site(i) for i in inputs])
-    if linked:
+    if follow_keys:
+        document["changes"] = [site(i) for i in examples]
+    elif linked:
         document.update(pairs=[(site(i), site(j)) for i, j in pairs],
                         trigger=site(trigger) if trigger is not None else None)
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
+                                       changes=[change(i) for i in examples] if follow_keys else None,
                                        trigger=change(trigger) if linked and trigger is not None else None, unit=unit,
                                        groups=(current[i].groups for i in inputs),
                                        reserved=(current[i].reserved for i in inputs),
@@ -578,7 +585,13 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         metadata.update(target_sites=[position(inputs[i]) for i in targets])
     if others:
         metadata.update(other_sites=[position(i) for i in others])
-    if linked:
+    if follow_keys:
+        metadata["links"] = [{
+            "source": position(examples[link["source"]]), "reason": link["reason"],
+            "sites": [position(inputs[i]) for i in link.get("sites") or ()],
+            "lessons": [n.value for n in link["lessons"]],
+        } for link in reply.get("links", ())]
+    elif linked:
         metadata.update(teach_pairs=document["pairs"], follow_site=document["trigger"])
     if reply.get("answered"):
         metadata.update(answered_site=position(inputs[reply["answered_index"]]), choice=choice)

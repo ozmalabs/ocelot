@@ -298,6 +298,25 @@ def probe_linked_edit(world):
             and answer["changed"] == [2] and answer["after"] == hashlib.sha256(expected).hexdigest())
 
 
+def probe_keyed_changes(world):
+    """Two changes in one file must reach distinct rows in a different order."""
+    unit = "tuple/*"
+    first = "('Tea',)\n('Tea', 'black')\n('Jam',)\n('Jam', 'plum')\n"
+    done = "('Tea', 'green')\n('Tea', 'black green')\n('Jam', 'rose')\n('Jam', 'plum rose')\n"
+    world.preview_working_edits("orders.py", done, parent=first, unit=unit, teach_pairs=[("1", "2"), ("3", "4")])
+    table = "[('Pie', 'hot'),\n ('Milk', 'cold'),\n ('Berry', 'sweet')]\n"
+    parent = {"keys.py": "('Berry',)\n('Pie',)\n", "index.py": table}
+    current = {**parent, "keys.py": "('Berry', 'red')\n('Pie', 'sour')\n"}
+    answer = world.preview_working_files(current, parents=parent, unit=unit, follow_keys=True)
+    expected = b"[('Pie', 'hot sour'),\n ('Milk', 'cold'),\n ('Berry', 'sweet red')]\n"
+    duplicate = table + "('Pie', 'fresh')\n"
+    held = world.preview_working_files({**current, "index.py": duplicate},
+                                       parents={**parent, "index.py": duplicate}, unit=unit, follow_keys=True)
+    return (answer["changed"] == ["index.py:3", "index.py:1"]
+            and answer["files"][1]["after"] == hashlib.sha256(expected).hexdigest()
+            and held["pattern"] == "unresolved_changes" and not held["patch"])
+
+
 def checked_values(world, request, points):
     from substrate_rs import NodeID
 
@@ -384,13 +403,15 @@ def probe_coding(world):
     transfer = probe_transfer(world)
     answered = probe_edit_answer(world)
     linked = probe_linked_edit(world)
+    keyed = probe_keyed_changes(world)
     function = probe_function(world)
     clarification = probe_question(world)
     return {"function_transfer": function, "probe": "coding", "area_round_trip": round_trip,
-            "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "clarification": clarification,
+            "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked,
+            "keyed_edits": keyed, "clarification": clarification,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
-            "passed": round_trip and transfer and answered and linked and function and clarification
+            "passed": round_trip and transfer and answered and linked and keyed and function and clarification
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 

@@ -88,7 +88,7 @@ def unkeep(world, lesson, observation):
 
 
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
-            reserved=None, trigger=None, unit=None, answer_to=None, choice=None, steps=1024):
+            reserved=None, trigger=None, changes=None, unit=None, answer_to=None, choice=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -122,14 +122,25 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
             world.s.add_edge(node, "answers_binding", answer_to)
         return node
 
+    if changes is not None:
+        if (lesson is not None or trigger is not None or introductions or answer_to is not None
+                or (document is not None and "targets" in document)):
+            raise ValueError("supply changes without lessons, target sites or answers")
+        changes = [_change(pair) for pair in changes]
+        if not 1 <= len(changes) <= 16 or any(pair is None for pair in changes):
+            raise ValueError("supply one to sixteen changes with keys")
     if lesson is None:
-        if trigger is None or introductions or answer_to is not None:
+        if (trigger is None and changes is None) or introductions or answer_to is not None:
             raise ValueError("supply a new change to recall linked practices")
         if unit is not None and (not isinstance(unit, str) or not unit):
             raise ValueError("expected a nonempty unit name")
         ensure_native_seeds(world.s, world.agent, (SEED,))
-        node = _add(world, world.agent, "reviews_bindings", "BindingReview",
-                    status="recalling", unit=unit, method="linked", **shared)
+        if changes is None:
+            node = _add(world, world.agent, "reviews_bindings", "BindingReview",
+                        status="recalling", unit=unit, method="linked", **shared)
+        else:
+            node = _add(world, world.agent, "submits_changes", "BindingBatch", status="pending",
+                        unit=unit, method="keyed", changes=changes, **shared)
     elif isinstance(lesson, (list, tuple)):
         if not 2 <= len(lesson) <= 16 or len(set(lesson)) != len(lesson):
             raise ValueError("supply two to sixteen distinct practices for a review")

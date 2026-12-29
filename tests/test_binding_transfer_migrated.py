@@ -49,7 +49,7 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
         "binding_induce", "binding_replay", "binding_predict", "binding_report", "binding_agree", "binding_archive",
-        "binding_find_links", "binding_consider_link",
+        "binding_find_links", "binding_consider_link", "binding_read_change", "binding_require_keys",
         "binding_teach_answer", "binding_preserve_answer", "binding_refuse_answer"}
     for term in ("AntiUnifyWitness", "ShapeDecode", "Covers"):
         assert term in str(seed)
@@ -1737,3 +1737,84 @@ def test_an_unexplained_join_is_never_a_lesson(world, fault, reason):
                             trigger=trigger, document={"targets": [0]})
     reply = world.s.node(request)["attrs"]
     assert not reply["predictions"] and reply["status"] == reason
+
+
+def key_lesson(agent, label="show", offset=0):
+    lesson = learn.practice(agent, linked=True)
+    for i, value in enumerate(["oak", "pine"], offset):
+        learn.observe(agent, lesson, row(i, "map"), row(i, value, "map"),
+                      follow=(row(i, "tray"), row(i, label, value, "tray")))
+    return lesson
+
+
+def test_keyed_edits_need_one_distinct_live_destination_per_change(world):
+    first = key_lesson(world)
+    second = key_lesson(world, offset=4)
+    blue, red = (row(8, "map"), row(8, "blue", "map")), (row(9, "map"), row(9, "red", "map"))
+    tray = row(8, "tray")
+    rows = [row(9, "tray"), row(9, "other"), tray]
+    changes = [blue, red]
+
+    def run(cases=rows, requests=changes):
+        batch = learn.request(world, None, cases, changes=requests, document={"digest": "fresh"})
+        result = world.s.node(batch)["attrs"]
+        assert not result["cases"] and world.s.tick(8) == 0
+        return result
+
+    expected = [{"index": 2, "output": row(8, "show", "blue", "tray")},
+                {"index": 0, "output": row(9, "show", "red", "tray")}]
+    result = run()
+    assert result["outcome"] == "preview" and result["selected"] == [first, second]
+    assert result["predictions"] == expected
+    assert run(requests=changes[::-1])["predictions"] == expected[::-1]
+    overlap = run(requests=[blue, blue])
+    assert overlap["status"] == "overlapping_destinations" and not overlap["predictions"]
+    for cases, cause, triggers in [
+        (rows[:-1], "no_destination", changes), (rows + [tray], "multiple_destinations", changes),
+        (rows + [row("blue", 8, "tray")], "multiple_destinations", changes),
+        (rows, "no_matching_lesson", [(row(8, "map"), row(8, "blue", "tint", "map")), red]),
+    ]:
+        refused = run(cases, triggers)
+        assert not refused["predictions"] and refused["links"][0]["reason"] == cause
+        assert refused["outcome"] == "needs_clarification"
+    kept = learn.keep(world, first, tray)
+    protected = run()
+    assert not protected["predictions"] and protected["links"][0]["reason"] == "withheld"
+    assert learn.unkeep(world, first, kept)
+    key_lesson(world, "hide")
+    dissent = run()
+    assert not dissent["predictions"] and {a["reason"] for a in dissent["links"]} == {"withheld"}
+
+
+def test_unique_position_without_a_shared_key_requires_explicit_selection(world):
+    package_lesson(world)
+    trigger = row(3, "package"), row(3, "label", "paper", "package")
+    node = learn.request(world, None, [row(5, "box")], changes=[trigger])
+    result = world.s.node(node)["attrs"]
+    assert not result["predictions"] and result["links"][0]["reason"] == "no_shared_key"
+    for options in [dict(changes=[]), dict(changes=[trigger] * 17), dict(changes=[trigger], trigger=trigger),
+                    dict(changes=[trigger], document={"targets": [0]})]:
+        with pytest.raises(ValueError):
+            learn.request(world, None, [], **options)
+
+
+@pytest.mark.parametrize("change", ["withdraw", "new", "untouched"])
+def test_batch_revalidates_finished_reviews_before_releasing_an_edit(world, change):
+    lesson = key_lesson(world)
+    assert world.inner.remove_rule(world.inner.rule_names().index("binding_require_keys"))
+    query = learn.request(world, None, [row(9, "tray")], changes=[(row(9, "map"), row(9, "grey", "map"))],
+                          document={"digest": "one"})
+    review, = world.s.neighbours(query, "checks_binding")
+    assert world.s.node(review)["attrs"]["outcome"] == "preview" and not world.s.node(query)["attrs"].get("predictions")
+    if change == "withdraw":
+        learn.withdraw(world, lesson, world.s.neighbours(lesson, "binding_example")[0])
+    if change == "new":
+        key_lesson(world, "hide")
+    world.inner.add_rule(next(r for r in build_seed()["rules"] if r["name"] == "binding_require_keys"))
+    assert world.s.tick(20)
+    result = world.s.node(query)["attrs"]
+    if change == "untouched":
+        assert result["outcome"] == "preview" and result["predictions"]
+    else:
+        assert result["outcome"] == "needs_clarification" and not result["predictions"]
+        assert result["links"][0]["reason"] == "stale_review"

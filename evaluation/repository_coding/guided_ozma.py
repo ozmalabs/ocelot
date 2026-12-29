@@ -132,6 +132,18 @@ def table(repo, scratch):
     args = [*flags, *session, "--file", "instructions.py", "--file", CHECK]
     request = "".join(f"('{name}', '{mode}', '{value}')\n" for name, mode, value, _ in INSTRUCTIONS)
     (work / "instructions.py").write_text(request)
+    together = cli(work, *args, "--follow-keys")
+    require((work / CHECK).read_text() == old and (work / "instructions.py").read_text() == request,
+            "batch preview wrote to the source")
+    require(len(together["links"]) == len(INSTRUCTIONS) and not together["questions"], "incomplete batch")
+    require(together["changed"] == [f"{CHECK}:{line}" for *_, line in INSTRUCTIONS], "incorrect assignment")
+    # Apply the one joint patch to a separate copy of the parent.
+    joint = scratch / "joint"
+    dest = joint / CHECK
+    dest.parent.mkdir(parents=True)
+    dest.write_text(old)
+    subprocess.run(["git", "apply", "--no-index", "-"], cwd=joint, check=True,
+                   input=together["patch"].encode(), timeout=20)
     questions = []
     for index, (_, _, _, line) in enumerate(INSTRUCTIONS, 1):
         single = [*args, "--follow-site", f"instructions.py:{index}"]
@@ -147,11 +159,12 @@ def table(repo, scratch):
         subprocess.run(["git", "apply", "-"], cwd=work, check=True, input=result["patch"].encode(), timeout=20)
         require(not cli(work, *single)["questions"], "duplicate target")
     actual = (work / CHECK).read_text()
-    require(actual == study.version(repo, COMMIT, CHECK), "incorrect table")
+    require(actual == study.version(repo, COMMIT, CHECK) == dest.read_text(), "incorrect table")
     require((work / "instructions.py").read_text() == request, "changed the instructions")
     return dict(pairs=4, teacher_bytes=sum(len(t.encode()) for pair in lessons.values() for t in pair),
                 instructions=len(INSTRUCTIONS), instruction_bytes=len((request + sources["instructions.py"]).encode()),
-                target_positions=len(questions), choices=questions, exact=True, after=study.sha(actual.encode()))
+                target_positions=len(questions), choices=questions, exact=True, after=study.sha(actual.encode()),
+                joint=dict(target_positions=0, matched=len(together["links"]), after=study.sha(dest.read_bytes())))
 
 
 def run(repo, output, check):

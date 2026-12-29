@@ -1306,3 +1306,58 @@ def test_a_supplied_label_cannot_close_a_quoted_target_field(world):
     for label in ("can't", "a' + 'b"):
         with pytest.raises(ValueError, match="proposal"):
             preview(label)
+
+
+def test_changed_keys_find_two_rows_in_another_file_after_restart(world, tmp_path):
+    import ast
+
+    lesson = show_join(world)
+    checkpoint = tmp_path / "labels"
+    world.save(checkpoint)
+    root = tmp_path / "repo"
+    root.mkdir()
+    before = "('Wed',)\n('Sat',)\n"
+    table = "[('Sat', 'green'),\n ('Thu', 'blue'),\n ('Wed', 'pink')]\n"
+    (root / "list.py").write_text(before)
+    (root / "days.py").write_text(table)
+    for args in [["init", "-q"], ["add", "."], ["commit", "-qm", "sample"]]:
+        subprocess.run(["git", "-c", "user.name=Teacher", "-c", "user.email=teacher@example.org",
+                        "-c", "commit.gpgSign=false", *args], cwd=root, check=True)
+    opts = ["--learn-edits", "--file", "list.py", "--file", "days.py", "--unit", "tuple/*",
+            "--follow-keys", "--load-session", checkpoint]
+
+    (root / "list.py").write_text("('Wed', 'plum')\n('Fri', 'mint')\n")
+    miss = cli(root, *opts, code=2)
+    assert not miss["patch"] and miss["pattern"] == "unresolved_changes"
+    assert miss["links"][1]["reason"] == "no_matching_lesson"
+
+    wanted = "('Wed', 'plum')\n('Sat', 'mint')\n"
+    (root / "list.py").write_text(wanted)
+    saved = tmp_path / "result"
+    result = cli(root, *opts, "--save-session", saved)
+    assert result["changed"] == ["days.py:3", "days.py:1"]
+    assert result["method"] == "keyed" and result["lesson_ids"] == lesson["lesson_ids"]
+    assert [(entry["source"]["line"], entry["sites"][0]["line"]) for entry in result["links"]] == [(1, 3), (2, 1)]
+    assert (root / "days.py").read_text() == table
+    actual = apply_files(root, result, {"list.py": wanted, "days.py": table})
+    assert ast.literal_eval(actual["days.py"]) == [("Sat", "green mint"), ("Thu", "blue"), ("Wed", "pink plum")]
+    assert actual["list.py"] == wanted
+    with closing(WorldAdapter.load(saved)) as restored:
+        batch, = restored.s.nodes("BindingBatch")
+        assert restored.s.node(batch)["attrs"]["outcome"] == "preview"
+        assert len(restored.s.neighbours(batch, "checks_binding")) == 2
+
+
+def test_key_search_refuses_implicit_teaching_and_an_ambiguous_row(world):
+    lesson, = show_join(world)["lesson_ids"]
+    source = "('Wed',)\n('Sat',)\n('Wed', 'pink')\n('Thu', 'brown')\n('Sat', 'green')\n('Wed', 'red')\n"
+    work = source.replace("('Wed',)", "('Wed', 'sun')").replace("('Sat',)", "('Sat', 'snow')")
+    args = dict(parent=source, unit="tuple/*", follow_keys=True)
+    result = world.preview_working_edits("new.py", work, **args)
+    assert not result["patch"] and result["links"][0]["reason"] == "multiple_destinations"
+    assert result["links"][1]["reason"] == "ready"
+    for extra in [dict(lesson_id=lesson), dict(lesson_ids=[lesson]), dict(keep_lines=[3]), dict(target_sites=["3"]),
+                  dict(follow_site="1"), dict(teach_pairs=[("1", "2")]), dict(teach_sites=["1"])]:
+        with pytest.raises(ValueError):
+            world.preview_working_edits("new.py", work, **args, **extra)
+    assert len(world.s.nodes("BindingExample")) == 2
