@@ -176,7 +176,7 @@ def respect_exclusions(proposal):
         {"type": "Intersect", "a": V("guard"), "b": V("facts")}), L(0)))
     check = choose(
         (match, record(status=L("preserved"))),
-        (And(In(get(V("answer"), "status"), SetT(L("prediction"), L("uncertain_constant"))), partial),
+        (And(In(get(V("answer"), "status"), SetT(L("prediction"), L("uncertain_constant"), L("select_site"))), partial),
          record(status=L("uncertain_exception"), reasons=L("partial_match"))),
         default=V("answer"))
     current = facts(V("case"), at(A("request", "contexts"), V("case_index")))
@@ -242,7 +242,16 @@ def structure():
     return IfThenElse(whole, Vec(), shared_structure())
 
 
-def induce():
+def induce(*, leading=False):
+    def observations(side, index):
+        fields = A("ex", side)
+        if leading:
+            fields = Slice(fields, L(0), at(V("boundary"), index))
+        return PAntiUnifyWitness(MapList(EXAMPLES, "ex", fields))
+
+    details = (dict(method=L("lead"), context=at(V("boundary"), 2), added=at(V("boundary"), 3),
+                    scope=shared_containers()) if leading else dict(method=L("record"), structure=structure()))
+
     # A map entry is a set of possible sources, never a tie broken by order.
     # Preserve equality constraints on inputs even when a value disappears.
     groups = MapSet(V("ids"), "pos", sources(V("ids"), V("pos"), "before"))
@@ -253,11 +262,9 @@ def induce():
                      IfThenElse(constant(V("dest")), Vec(),
                                 sources(V("ids"), V("pos"), "after"))))
     return bind(
-        ("left", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "before")))),
-        ("right", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "after")))),
-        ("routes", routes),
-        record(method=L("record"), before=at(V("left"), 0), after=at(V("right"), 0),
-               aliases=aliases, routes=V("routes"), structure=structure()))
+        ("left", observations("before", 0)), ("right", observations("after", 1)), ("routes", routes),
+        record(before=at(V("left"), 0), after=at(V("right"), 0),
+               aliases=aliases, routes=V("routes"), **details))
 
 
 def learned(key):
@@ -351,6 +358,96 @@ def unique_group(groups, start, end):
     parts = FilterList(groups, "part", And(Eq(at(V("part"), 0), start), Eq(at(V("part"), 1), end)))
     roles = MapSet(parts, "part", at(V("part"), 2))
     return Let("kinds", roles, IfThenElse(Eq(Count(V("kinds")), L(1)), Pick(V("kinds")), L(None)))
+
+
+def leading_contexts(fields, groups, width):
+    # The group may begin with an opening marker just before the
+    # separator or with the first item just after it.
+    stop = Count(fields)
+    start = Minus(width, L(2))
+    options = FilterList(groups, "part", And(Eq(at(V("part"), 1), stop),
+                         In(at(V("part"), 0), SetT(start, width))))
+    part = V("part")
+    value = Vec(V("root"), Minus(at(part, 0), width), at(part, 2))
+    return Let("root", unique_group(groups, L(0), stop),
+               IfThenElse(Eq(V("root"), L(None)), SetT(), MapSet(options, "part", value)))
+
+
+def leading_evidence():
+    # From the first difference counting backwards, cross one common
+    # separator. The inserted region must form a complete new group.
+    old, new = A("ex", "before"), A("ex", "after")
+    tail = prefix_size(reverse(old), reverse(new))
+    width, stop = V("width"), V("stop")
+    initial = Slice(old, L(0), width)
+    result = Slice(new, L(0), Plus(stop, L(1)))
+    fits = And(Gt(V("tail"), L(1)), Gt(width, L(2)), Lte(width, L(64)),
+               Gt(stop, width), Lte(stop, L(192)), Eq(initial, Slice(new, L(0), width)))
+    # A single original item can occupy exactly the same span as
+    # its container. Require a unique role retained in both versions.
+    roles = {"type": "Intersect", "a": leading_contexts(old, A("ex", "groups"), width),
+             "b": leading_contexts(new, A("ex", "result_groups"), width)}
+    valid = And(Not(Eq(V("added"), L(None))), Eq(Count(V("roles")), L(1)))
+    evidence = Vec(width, Plus(stop, L(1)), Pick(V("roles")), V("added"), layout(initial), layout(result))
+    return bind(
+        ("tail", tail), ("width", Plus(Minus(Count(old), V("tail")), L(1))),
+        ("stop", Minus(Count(new), V("tail"))),
+        IfThenElse(fits, bind(
+            ("added", unique_group(A("ex", "result_groups"), width, stop)),
+            ("roles", roles), IfThenElse(valid, evidence, L(None))), L(None)))
+
+
+def leading_relation():
+    # Bind the observed head using the ordinary record learner. The
+    # opaque remainder can be arbitrarily different across examples.
+    width = at(V("boundary"), 0)
+    before = A("ex", "before")
+    heads = MapSet(EXAMPLES, "ex", Slice(before, L(0), width))
+    tails = MapSet(EXAMPLES, "ex", Slice(before, width, L(None)))
+    return bind(
+        ("options", MapSet(EXAMPLES, "ex", leading_evidence())),
+        ("boundary", Pick(V("options"))),
+        IfThenElse(And(Eq(Count(V("options")), L(1)), Not(Eq(V("boundary"), L(None))),
+                       Gt(Count(heads), L(1)), Gt(Count(tails), L(1))),
+                   induce(leading=True), L(None)))
+
+
+def leading_present(fields, groups):
+    # Conservatively withhold a second insertion if a group with the
+    # same layout is already present, including a locally modified one.
+    start, stop = at(V("part"), 0), at(V("part"), 1)
+    added = Slice(learned("after"), Count(learned("before")), Minus(Count(learned("after")), L(1)))
+    same = And(Eq(at(V("part"), 2), learned("added")), Eq(Minus(stop, start), Count(V("shape"))),
+               Eq(layout(Slice(fields, start, stop)), V("shape")))
+    return Let("shape", layout(added), Exists(groups, "part", same))
+
+
+def leading_output(fields):
+    return concat(render(fields), Slice(fields, Count(learned("before")), L(None)))
+
+
+def leading_replay():
+    fields = A("ex", "before")
+    fits = And(Not(leading_present(fields, A("ex", "groups"))),
+               Eq(leading_output(fields), A("ex", "after")))
+    return IfThenElse(Or(unbound(A("pattern", "relation")), Exists(EXAMPLES, "ex", Not(fits))),
+                      L("replay_failed"), L("supported"))
+
+
+def leading_prediction():
+    fields = V("case")
+    groups = at(A("request", "groups"), V("case_index"))
+    width = Count(learned("before"))
+    initial = Slice(fields, L(0), width)
+    match = And(Gt(Count(fields), width), recognized(initial), Covers(values(learned("before")), values(initial)),
+                In(learned("context"), leading_contexts(fields, groups, width)))
+    conflicts = disagreements(initial)
+    return choose(
+        (Not(match), record(status=L("outside_pattern"))),
+        (Gt(Count(conflicts), L(0)), record(status=L("need_contrast"), positions=conflicts)),
+        (leading_present(fields, groups), record(status=L("target_present"))),
+        (Eq(get(A("request", "document"), "targets"), L(None)), record(status=L("select_site"))),
+        default=within_scope(leading_output(fields)))
 
 
 def extension_role(fields, groups, width):
@@ -1001,10 +1098,13 @@ def relation():
     grouped = And(Not(Eq(A("practice", "unit"), L(None))),
                   Not(Exists(EXAMPLES, "ex", Or(Eq(Count(A("ex", "groups")), L(0)),
                                                 Eq(Count(A("ex", "result_groups")), L(0))))))
+    attempt = Let("insertion", IfThenElse(grouped, insertion_relation(), L(None)),
+                  IfThenElse(Eq(V("insertion"), L(None)), ordinary, V("insertion")))
     return IfThenElse(
         same, Let("sample", Pick(EXAMPLES), exemplar()),
-        Let("insertion", IfThenElse(grouped, insertion_relation(), L(None)),
-            IfThenElse(Eq(V("insertion"), L(None)), ordinary, V("insertion"))))
+        Let("attempt", attempt, IfThenElse(
+            And(Eq(V("attempt"), L(None)), grouped, Lte(Count(EXAMPLES), L(64))),
+            leading_relation(), V("attempt"))))
 
 
 def replay():
@@ -1020,6 +1120,7 @@ def replay():
          IfThenElse(Gt(learned("locations"), L(1)), L("supported"), L("need_distinct_examples"))),
         (Eq(Count(EXAMPLES), L(0)), L("need_distinct_examples")),
         (Eq(A("pattern", "method"), L("insert")), insertion_replay()),
+        (Eq(A("pattern", "method"), L("lead")), leading_replay()),
         (Eq(A("pattern", "method"), L("span")), local_replay()),
         (Eq(A("pattern", "method"), L("repeat")),
          IfThenElse(repeat_fits(learned("before"), learned("after")), L("supported"), L("replay_failed"))),
@@ -1156,7 +1257,7 @@ def questions(status="uncertain_scope"):
                  "var_name": "part", "body": Union(V("used"), V("part"))}
     number = get(at(equal, 0), "index")
     covered = MapList(related, "item", get(V("item"), "index"))
-    prompt = IfThenElse(In(A("pattern", "method"), SetT(L("recall"), L("span"), L("repeat"), L("insert"))),
+    prompt = IfThenElse(In(A("pattern", "method"), SetT(L("recall"), L("span"), L("repeat"), L("insert"), L("lead"))),
                         record(index=number, roles=Sort(MapList(at(V("need"), 0), "r", V("r"))), covers=covered),
                         record(index=number, positions=Sort(MapList(positions, "pos", V("pos"))),
                                covers=covered))
@@ -1365,6 +1466,7 @@ def rules():
     prediction = choose((Eq(A("pattern", "method"), L("span")), local_prediction()),
                         (Eq(A("pattern", "method"), L("repeat")), repeat_prediction()),
                         (Eq(A("pattern", "method"), L("insert")), insertion_prediction()),
+                        (Eq(A("pattern", "method"), L("lead")), leading_prediction()),
                         (Eq(A("pattern", "method"), L("choice")), choice_prediction()),
                         (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     yield {
@@ -1417,6 +1519,7 @@ def rules():
             ["set_attr", "request", "predictions", T(messages("prediction", "output"))],
             ["set_attr", "request", "contrasts", T(messages("need_contrast", "positions"))],
             ["set_attr", "request", "ambiguous", T(messages("multiple_sites", "positions"))],
+            ["set_attr", "request", "locations", T(messages("select_site", "status"))],
             ["set_attr", "request", "exceptions", T(messages("uncertain_exception", "reasons"))],
             ["set_attr", "request", "uncertain", T(concat(questions(), questions("new_context")))],
             ["set_attr", "request", "question", T(constant_question())],
@@ -1429,6 +1532,7 @@ def rules():
                 (Gt(Count(A("request", "uncertain")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "ambiguous")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "exceptions")), L(0)), L("needs_clarification")),
+                (Gt(Count(A("request", "locations")), L(0)), L("needs_clarification")),
                 (Not(Eq(A("request", "question"), L(None))), L("needs_clarification")),
                 (Not(Eq(A("request", "demonstration"), L(None))), L("needs_clarification")),
                 (Eq(A("request", "status"), L("supported")), L("no_change")),
@@ -1467,7 +1571,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.23.0", "depends_on": [],
+        "id": SEED, "version": "1.24.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

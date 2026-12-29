@@ -1171,3 +1171,63 @@ def test_a_shared_start_alone_does_not_authorise_extension(world, missing):
     query = learn.request(world, lesson, [case], groups=[[(0, 2, "class"), (0, 4, "item"), (4, 5, "zones")]])
     result = world.s.node(query)["attrs"]
     assert result["status"] == "need_insertion_context" and not result["predictions"]
+
+
+def delivery(world, mode=None):
+    lesson = learn.practice(world, unit="delivery")
+    for i, (color, items) in enumerate([("red", [1, 2]), ("blue", [4, 5, 7])]):
+        before = row("box", color, "begin", 0, *items)
+        after = row("box", color, "begin", 0, "label", color, 0, *items)
+        groups = [(0, len(before), "box"), (2, len(before), "contents")]
+        result = [(0, len(after), "box"), (2, len(after), "contents"), (4, 6, "label")]
+        if i and mode is not None:
+            if mode == "unbound":
+                after[5] = ("value", "green")
+            elif mode == "ambiguous":
+                result.append((4, 6, "tag"))
+            elif mode == "header":
+                after[1] = ("value", "other")
+            else:
+                result.pop(mode)
+        learn.observe(world, lesson, before, after, groups=groups, result_groups=result)
+    return lesson
+
+
+def test_introduce_a_bound_group_only_at_the_locations_requested(world, tmp_path):
+    lesson = delivery(world)
+    cases = [row("box", color, "begin", 0, 7, 9, 4, 2) for color in ("white", "grey")]
+    shapes = [[(0, 8, "box"), (2, 8, "contents")]] * 2
+    first = learn.request(world, lesson, cases, groups=shapes)
+    ask_for_site = world.s.node(first)["attrs"]
+    assert ask_for_site["method"] == "lead" and ask_for_site["outcome"] == "needs_clarification"
+    assert [site["index"] for site in ask_for_site["locations"]] == [0, 1]
+    assert not ask_for_site["predictions"]
+    path = tmp_path / "request"
+    world.save(path)
+    with closing(WorldAdapter.load(path)) as restored:
+        def selected(groups=shapes):
+            q = learn.request(restored, lesson, cases, groups=groups, document={"targets": [1]})
+            return restored.s.node(q)["attrs"]
+
+        expected = row("box", "grey", "begin", 0, "label", "grey", 0, 7, 9, 4, 2)
+        assert selected()["predictions"] == [{"index": 1, "output": expected}]
+        assert not selected([shapes[0], [(0, 8, "box"), (2, 8, "other")]])["predictions"]
+        keep = learn.keep(restored, lesson, cases[1])
+        assert not selected()["predictions"]
+        learn.unkeep(restored, lesson, keep)
+        assert selected()["predictions"]
+        first = restored.s.neighbours(lesson, "binding_example")[0]
+        restored.s.set_attr(first, "result_groups", ())
+        assert not selected()["predictions"]
+
+
+@pytest.mark.parametrize("mode", [0, 1, 2, "header", "ambiguous", "unbound"])
+def test_a_requested_position_is_not_enough_for_a_new_statement(world, mode):
+    lesson = delivery(world, mode)
+    case = row("box", "grey", "begin", 0, 5, 1)
+    query = learn.request(world, lesson, [case], groups=[[(0, 6, "box"), (2, 6, "contents")]],
+                          document={"targets": [0]})
+    result = world.s.node(query)["attrs"]
+    assert not result["predictions"] and not result["locations"]
+    if mode == "unbound":
+        assert result["status"] == "replay_failed"

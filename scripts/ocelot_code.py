@@ -838,6 +838,11 @@ def main(argv=None):
             if result.get("other_sites"):
                 print(f"Other working edits excluded from the lesson {result['other_sites']}", file=sys.stderr)
             for question in result["questions"]:
+                if "candidates" in question:
+                    choices = " ".join(f"{p['line']}:{p['column']}" for p in question["candidates"])
+                    print("Which sites need the new statement? Repeat --target-site LINE:BYTE for "
+                          f"the intended positions among {choices}.", file=sys.stderr)
+                    continue
                 if "options" in question:
                     point = f"{question['line']}:{question['column']}"
                     print(f"Which result at {point}? This could resolve {len(question['covers'])} sites.",

@@ -369,6 +369,8 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         emitted[i] = current[i].render(item["output"])
         changed.append(current[i].line)
         predicted[i] = item["output"]
+    if locations := reply.get("locations"):
+        questions.append({"candidates": [position(inputs[m["index"]]) for m in locations]})
     if question := reply.get("question"):
         i = inputs[question["index"]]
         options = {key: current[i].body(question[key]) for key in ("carry", "fixed")}

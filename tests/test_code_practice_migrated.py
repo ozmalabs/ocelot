@@ -791,3 +791,48 @@ def test_target_selection_cannot_override_protection_or_disagreement(world):
     assert not conflict["patch"] and [q["line"] for q in conflict["questions"]] == [2]
     protected = world.preview_working_edits(**place, lesson_id=lessons[0], keep_lines=[2])
     assert not protected["patch"]
+
+
+def test_native_guard_copies_the_new_parameter_and_preserves_the_body_after_reload(world, tmp_path):
+    parent = "def one(price):\n    return price * 2\n\ndef two(count):\n    x = count + 3\n    return x\n"
+    working = parent.replace("    return price", "    if price < 0:\n        return 0\n    return price")
+    working = working.replace("    x =", "    if count < 0:\n        return 0\n    x =")
+    source = "def three(n):\n    v = 100 + n\n    return v\n\ndef skip(age):\n    return age\n"
+    initial = world.preview_working_edits("a.py", working, parent=parent, unit="function_definition/*")
+    lesson, = initial["lesson_ids"]
+    first = world.preview_working_edits("b.py", source, lesson_id=lesson)
+    candidates = [{"line": 1, "column": 1}, {"line": 5, "column": 1}]
+    assert not first["patch"] and first["questions"] == [{"candidates": candidates}]
+    root = tmp_path / "repository"
+    root.mkdir()
+    file = root / "b.py"
+    file.write_text(source)
+    state = tmp_path / "session"
+    world.save(state)
+    result = cli(root, "--file", "b.py", "--recall-edits", str(lesson), "--load-session", str(state),
+                 "--target-site", "1:1")
+    assert result["target_sites"] == result["changed_sites"] == candidates[:1]
+    actual = apply(tmp_path, result, source)
+    assert actual == source.replace("    v =", "    if n < 0:\n        return 0\n    v =")
+    assert file.read_text() == source
+    # This controlled fixture is the only source executed here.
+    env = {}
+    exec(actual, env)
+    for n in range(-20, 21):
+        assert env["three"](n) == (0 if n < 0 else n + 100)
+        assert env["skip"](n) == n
+    assert not world.preview_working_edits("again.py", actual, lesson_id=lesson, target_sites=["1"])["patch"]
+
+
+def test_event_guard_respects_distinct_roles_and_existing_checks(world, tmp_path):
+    parent = "a=event=>{\n  return run(event);\n};\nb=pt=>{\n  if(ok) next(pt);\n};\n"
+    working = parent
+    for name in ("event", "pt"):
+        working = working.replace(name + "=>{\n", name + "=>{\n  if(last!=="+name+".id)return;\n")
+    lesson, = world.preview_working_edits("input.js", working, parent=parent, unit="arrow_function/*")["lesson_ids"]
+    current = "a=e=>{\n  draw(e);\n};\nb=q=>{\n  if(other!==q.id)return;\n  send(q);\n};\nc=()=>{\n  reset();\n};\n"
+    reply = world.preview_working_edits("target.js", current, lesson_id=lesson, target_sites=["1", "4", "8"])
+    assert reply["changed"] == [1]
+    result = apply(tmp_path, reply, current)
+    assert result == current.replace("  draw(e)", "  if(last!==e.id)return;\n  draw(e)")
+    assert not world.preview_working_edits("target.js", result, lesson_id=lesson, target_sites=["1"])["patch"]
