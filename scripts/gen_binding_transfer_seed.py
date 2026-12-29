@@ -3690,8 +3690,10 @@ def projection_rating():
     added = FilterList(V("words"), "word", And(In(V("word"), V("new")), Not(In(V("word"), V("prior")))))
     support = And(Gt(Count(V("inputs")), L(0)), Gt(Count(V("added")), L(0)))
     before, after = get(view, "before"), get(view, "after")
+    uses = FilterList(values(after), "value", In(V("value"), V("added")))
     rating = record(unit=get(view, "unit"), width=get(V("range"), "width"), size=get(V("range"), "size"),
                     seen=Count(Union(containers(V("inputs")), containers(V("added")))),
+                    uses=Count(uses),
                     fields=Plus(Count(before), Count(after)), terminals=get(view, "terminals"),
                     depth=get(view, "depth"), field=get(view, "field"),
                     evidence=Vec(get(V("range"), "occurrences"), before, after, get(view, "groups")))
@@ -3703,8 +3705,9 @@ def projection_rating():
 
 
 def projection_rule():
-    # First expose the most words, then prefer a narrow observation
-    # with whole subtrees, fewer fields and fewer levels to open.
+    # Among equally narrow observations with the same word coverage,
+    # prefer the one that exposes more uses of the supplied values.
+    # A whole subtree can otherwise hide one end of a binding.
     ratings = MapList(A("view", "observations"), "observation", projection_rating())
     names = Sort(MapList(V("finalists"), "item", get(V("item"), "unit")))
     distinct = MapSet(V("finalists"), "item", get(V("item"), "evidence"))
@@ -3712,7 +3715,8 @@ def projection_rule():
                       words=get(V("top"), "seen"), width=get(V("top"), "width"), size=get(V("top"), "size"))
     ranking = bind(
         ("visible", best(V("rated"), "seen", Argmax)), ("small", best(V("visible"), "width")),
-        ("opaque", best(V("small"), "terminals")), ("compact", best(V("opaque"), "fields")),
+        ("uses", best(V("small"), "uses", Argmax)), ("opaque", best(V("uses"), "terminals")),
+        ("compact", best(V("opaque"), "fields")),
         ("direct", best(V("compact"), "depth")), ("finalists", best(V("direct"), "field")),
         ("names", names), ("top", at(V("finalists"), 0)),
         IfThenElse(Eq(Count(distinct), L(1)), selected,
@@ -4055,7 +4059,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.62.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.63.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

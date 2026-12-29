@@ -311,3 +311,26 @@ console.log(JSON.stringify([readings, join({note:false}, true), west({note:false
                        check=True, timeout=10)
         assert measure() == expected
     assert src.read_text() == STAGES
+
+
+@pytest.mark.parametrize("path,unit,before,after,target,revised", [
+    ("a.js", "arrow_function/*", "x => f(x)", "(x, key) => f(x, key)",
+     "item => read(item)", "(item, value) => read(item, value)"),
+    ("a.py", "lambda/*", "lambda x: f(x)", "lambda x, key: f(x, key)",
+     "lambda item: read(item)", "lambda item, value: read(item, value)"),
+])
+def test_auto_keeps_both_uses_of_a_new_word_visible(world, path, unit, before, after, target, revised):
+    first = world.preview_working_edits(path, f"wrap({after})\n", parent=f"wrap({before})\n", unit="auto",
+                                         instruction="send key to f")
+    assert first["unit"] == unit
+    lesson, = first["lesson_ids"]
+    example = after.replace("key", "rows").replace("f(", "g(").replace("x", "other")
+    old = before.replace("f(", "g(").replace("x", "other")
+    shown = world.preview_working_edits(path, f"each({example})\n", parent=f"each({old})\n", lesson_id=lesson,
+                                         instruction="send rows to g")
+    assert shown["pattern"] == "supported"
+    working = f"first({target})\nsecond({target})\n"
+    report = sources_for({path: working}, run("result", "01", ["2", "1"]))
+    reply = world.preview_working_edits(path, working, instruction="send value to read", observations=report)
+    assert reply["changed"] == [1] and f"+first({revised})" in reply["patch"]
+    assert not world.preview_working_edits(path, working, instruction="send value to read")["patch"]
