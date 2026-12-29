@@ -164,7 +164,9 @@ def exclusions():
 
 def addressed(index):
     selected = get(A("request", "document"), "targets")
-    return Or(Eq(selected, L(None)), In(index, selected))
+    offered = A("request", "answer_scope")
+    return And(Or(Eq(selected, L(None)), In(index, selected)),
+               Or(Eq(offered, L(None)), In(index, offered)))
 
 
 def respect_exclusions(proposal):
@@ -177,7 +179,8 @@ def respect_exclusions(proposal):
     check = choose(
         (match, record(status=L("preserved"))),
         (And(In(get(V("answer"), "status"), SetT(L("prediction"), L("uncertain_constant"), L("select_site"),
-                                                  L("displaced_field"), L("uncertain_scope"), L("new_context"))), partial),
+                                                  L("displaced_field"), L("same_field"), L("uncertain_scope"),
+                                                  L("new_context"))), partial),
          record(status=L("uncertain_exception"), reasons=L("partial_match"))),
         default=V("answer"))
     current = facts(V("case"), at(A("request", "contexts"), V("case_index")))
@@ -1203,12 +1206,14 @@ def displaced_field(fields):
     hits = FilterList(IndexedMap(fields, "f", "i", IfThenElse(Eq(V("f"), old), V("i"), L(None))),
                       "i", Not(Eq(V("i"), L(None))))
     moved = Or(Not(Eq(Count(fields), Count(learned("before")))), Not(Eq(V("offset"), previous)))
-    unique = And(Eq(Count(V("hits")), L(1)), moved, Not(In(new, fields)))
+    unique = And(Eq(Count(V("hits")), L(1)), Not(In(new, fields)))
     changed = IndexedMap(fields, "f", "i", IfThenElse(Eq(V("i"), V("offset")), new, V("f")))
     outside = record(status=L("outside_pattern"))
     return IfThenElse(And(Not(Eq(V("exchange"), L(None))), Lte(Count(fields), L(128)), In(old, fields)),
                       bind(("hits", hits), ("offset", at(V("hits"), 0)),
-                           IfThenElse(unique, record(status=L("displaced_field"), use=changed), outside)),
+                           choose((Not(unique), outside),
+                                  (moved, record(status=L("displaced_field"), use=changed)),
+                                  default=record(status=L("same_field")))),
                       outside)
 
 
@@ -1224,8 +1229,12 @@ def second_observation():
 def field_question():
     first = at(V("moves"), 0)
     position = get(first, "index")
+    # A successful answer can also explain another instance at the
+    # original offset. Show that wider scope before asking the teacher.
+    eligible = concat(V("moves"), messages("same_field", "status"))
+    covered = Sort(MapList(eligible, "move", get(V("move"), "index")))
     prompt = record(index=position, trial=L(True), moved=L(True), use=get(first, "use"),
-                    covers=MapList(V("moves"), "move", get(V("move"), "index")),
+                    covers=covered,
                     before=at(A("request", "cases"), position),
                     context=at(A("request", "contexts"), position),
                     groups=at(A("request", "groups"), position))
@@ -1595,6 +1604,9 @@ def answer_rules():
             "effects": [
                 ["add_node", "label", kind, observation],
                 ["add_edge", "practice", edge, "label", {}],
+                ["set_attr", "request", "answer_scope",
+                 T(IfThenElse(And(Eq(choice, L("use")), Eq(item("trial"), L(True))),
+                              MapSet(item("covers"), "i", V("i")), L(None)))],
                 ["set_attr", "request", "answered", True],
                 ["set_attr", "request", "answered_index", T(item("index"))],
                 ["set_attr", "request", "status", "pending"],
@@ -1719,7 +1731,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.26.0", "depends_on": [],
+        "id": SEED, "version": "1.27.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

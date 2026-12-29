@@ -1385,3 +1385,53 @@ def test_trial_respects_evidence_withdrawal_and_a_negative_example(world, damage
     else:
         assert attrs["status"] == ("answering" if damage == "rule" else "stale_question")
     assert len(world.s.neighbours(lesson, "binding_example")) == int(damage != "withdraw")
+
+
+@pytest.mark.parametrize("choice", ["use", "keep", "withdraw", "changed"])
+def test_confirm_one_displaced_field_and_show_the_original_offset_too(world, tmp_path, choice):
+    lesson, example = one_dispatch(world, ("card", "blue", 5), ("card", "pink", 5))
+    cases = [[("other", "loose"), ("value", "blue"), ("value", 4)],
+             row("item", 0, "blue", 6), row("blue", "blue"), row("blue", "pink"),
+             row(1, "blue", 2, 3), row(*range(128), "blue")]
+    # The last one would match the learned span. It exceeded the
+    # question's budget so the answer must not release that site.
+    doc = {"sites": list("abcdef")}
+    request = learn.request(world, lesson, cases, document=doc)
+    initial = world.s.node(request)["attrs"]
+    prompt = initial["question"]
+    assert not initial["predictions"] and prompt["trial"] and prompt["moved"]
+    assert prompt["index"] == 1 and prompt["covers"] == [0, 1, 4]
+    assert prompt["use"] == row("item", 0, "pink", 6)
+    world.save(tmp_path / "checkpoint")
+    with closing(WorldAdapter.load(tmp_path / "checkpoint")) as other:
+        if choice == "withdraw":
+            learn.withdraw(other, lesson, example)
+        if choice == "changed":
+            cases[1][-1] = ("value", 8)
+        key = "keep" if choice == "keep" else "use"
+        answer = learn.request(other, lesson, cases, document=doc, answer_to=request, choice=key)
+        result = other.s.node(answer)["attrs"]
+        if choice == "keep":
+            assert not result["predictions"] and other.s.neighbours(lesson, "binding_keep")
+        elif choice == "use":
+            assert result["method"] == "span" and result["answer_scope"] == {0, 1, 4}
+            assert result["predictions"] == [
+                dict(index=0, output=[("other", "loose"), ("value", "pink"), ("value", 4)]),
+                dict(index=1, output=prompt["use"]), dict(index=4, output=row(1, "pink", 2, 3))]
+        else:
+            assert result["status"] == "stale_question" and not result.get("answered")
+
+
+@pytest.mark.parametrize(("before", "after", "alternative"), [
+    (row("a", "a"), row("a", "b"), row(2, 3, "a")),
+    (row("a", "b"), row("b", "b"), row(2, 3, "a")),
+    (row("a"), [("other", "b")], row(3, "a")),
+    (row("a"), row("b"), row("a", "a")),
+    (row("a"), row("b"), row("b", "a")),
+    (row("a"), row("b"), [("other", "a"), ("value", 4)]),
+])
+def test_a_local_question_requires_an_isolated_same_kind_exchange(world, before, after, alternative):
+    lesson = learn.practice(world)
+    learn.observe(world, lesson, before, after, site="one")
+    handle = learn.request(world, lesson, [alternative], document={"sites": ["two"]})
+    assert not world.s.node(handle)["attrs"]["question"]

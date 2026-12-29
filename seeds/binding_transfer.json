@@ -1,6 +1,6 @@
 {
  "id": "binding_transfer",
- "version": "1.26.0",
+ "version": "1.27.0",
  "depends_on": [],
  "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
  "productions": [
@@ -1895,106 +1895,160 @@
                    "body": {
                     "type": "IfThenElse",
                     "cond": {
-                     "type": "And",
-                     "items": [
-                      {
-                       "type": "Eq",
-                       "a": {
-                        "type": "Count",
-                        "source": {
-                         "type": "Var",
-                         "name": "hits"
+                     "type": "Not",
+                     "arg": {
+                      "type": "And",
+                      "items": [
+                       {
+                        "type": "Eq",
+                        "a": {
+                         "type": "Count",
+                         "source": {
+                          "type": "Var",
+                          "name": "hits"
+                         }
+                        },
+                        "b": {
+                         "type": "Lit",
+                         "value": 1
                         }
                        },
-                       "b": {
-                        "type": "Lit",
-                        "value": 1
-                       }
-                      },
-                      {
-                       "type": "Or",
-                       "items": [
-                        {
-                         "type": "Not",
-                         "arg": {
-                          "type": "Eq",
-                          "a": {
-                           "type": "Count",
-                           "source": {
-                            "type": "DictGet",
-                            "dict": {
-                             "type": "Attr",
-                             "node": {
-                              "type": "Var",
-                              "name": "previous"
-                             },
-                             "key": "question"
-                            },
-                            "key": {
-                             "type": "Lit",
-                             "value": "before"
-                            }
-                           }
+                       {
+                        "type": "Not",
+                        "arg": {
+                         "type": "In",
+                         "member": {
+                          "type": "IndexAt",
+                          "seq": {
+                           "type": "Var",
+                           "name": "exchange"
                           },
-                          "b": {
-                           "type": "Count",
-                           "source": {
-                            "type": "DictGet",
-                            "dict": {
-                             "type": "Attr",
-                             "node": {
-                              "type": "Var",
-                              "name": "pattern"
-                             },
-                             "key": "relation"
-                            },
-                            "key": {
-                             "type": "Lit",
-                             "value": "before"
-                            }
-                           }
+                          "index": {
+                           "type": "Lit",
+                           "value": 1
+                          }
+                         },
+                         "container": {
+                          "type": "DictGet",
+                          "dict": {
+                           "type": "Attr",
+                           "node": {
+                            "type": "Var",
+                            "name": "previous"
+                           },
+                           "key": "question"
+                          },
+                          "key": {
+                           "type": "Lit",
+                           "value": "before"
                           }
                          }
-                        },
-                        {
-                         "type": "Not",
-                         "arg": {
-                          "type": "Eq",
-                          "a": {
-                           "type": "Var",
-                           "name": "offset"
-                          },
-                          "b": {
-                           "type": "IndexAt",
-                           "seq": {
-                            "type": "Var",
-                            "name": "exchange"
+                        }
+                       }
+                      ]
+                     }
+                    },
+                    "then": {
+                     "type": "MkDict",
+                     "items": [
+                      {
+                       "type": "Lit",
+                       "value": "status"
+                      },
+                      {
+                       "type": "Lit",
+                       "value": "outside_pattern"
+                      }
+                     ]
+                    },
+                    "other": {
+                     "type": "IfThenElse",
+                     "cond": {
+                      "type": "Or",
+                      "items": [
+                       {
+                        "type": "Not",
+                        "arg": {
+                         "type": "Eq",
+                         "a": {
+                          "type": "Count",
+                          "source": {
+                           "type": "DictGet",
+                           "dict": {
+                            "type": "Attr",
+                            "node": {
+                             "type": "Var",
+                             "name": "previous"
+                            },
+                            "key": "question"
                            },
-                           "index": {
+                           "key": {
                             "type": "Lit",
-                            "value": 2
+                            "value": "before"
+                           }
+                          }
+                         },
+                         "b": {
+                          "type": "Count",
+                          "source": {
+                           "type": "DictGet",
+                           "dict": {
+                            "type": "Attr",
+                            "node": {
+                             "type": "Var",
+                             "name": "pattern"
+                            },
+                            "key": "relation"
+                           },
+                           "key": {
+                            "type": "Lit",
+                            "value": "before"
                            }
                           }
                          }
                         }
-                       ]
-                      },
-                      {
-                       "type": "Not",
-                       "arg": {
-                        "type": "In",
-                        "member": {
-                         "type": "IndexAt",
-                         "seq": {
+                       },
+                       {
+                        "type": "Not",
+                        "arg": {
+                         "type": "Eq",
+                         "a": {
                           "type": "Var",
-                          "name": "exchange"
+                          "name": "offset"
                          },
-                         "index": {
-                          "type": "Lit",
-                          "value": 1
+                         "b": {
+                          "type": "IndexAt",
+                          "seq": {
+                           "type": "Var",
+                           "name": "exchange"
+                          },
+                          "index": {
+                           "type": "Lit",
+                           "value": 2
+                          }
                          }
-                        },
-                        "container": {
+                        }
+                       }
+                      ]
+                     },
+                     "then": {
+                      "type": "MkDict",
+                      "items": [
+                       {
+                        "type": "Lit",
+                        "value": "status"
+                       },
+                       {
+                        "type": "Lit",
+                        "value": "displaced_field"
+                       },
+                       {
+                        "type": "Lit",
+                        "value": "use"
+                       },
+                       {
+                        "type": "IndexedMap",
+                        "source": {
                          "type": "DictGet",
                          "dict": {
                           "type": "Attr",
@@ -2008,89 +2062,54 @@
                           "type": "Lit",
                           "value": "before"
                          }
+                        },
+                        "item_name": "f",
+                        "index_name": "i",
+                        "value": {
+                         "type": "IfThenElse",
+                         "cond": {
+                          "type": "Eq",
+                          "a": {
+                           "type": "Var",
+                           "name": "i"
+                          },
+                          "b": {
+                           "type": "Var",
+                           "name": "offset"
+                          }
+                         },
+                         "then": {
+                          "type": "IndexAt",
+                          "seq": {
+                           "type": "Var",
+                           "name": "exchange"
+                          },
+                          "index": {
+                           "type": "Lit",
+                           "value": 1
+                          }
+                         },
+                         "other": {
+                          "type": "Var",
+                          "name": "f"
+                         }
                         }
                        }
-                      }
-                     ]
-                    },
-                    "then": {
-                     "type": "MkDict",
-                     "items": [
-                      {
-                       "type": "Lit",
-                       "value": "status"
-                      },
-                      {
-                       "type": "Lit",
-                       "value": "displaced_field"
-                      },
-                      {
-                       "type": "Lit",
-                       "value": "use"
-                      },
-                      {
-                       "type": "IndexedMap",
-                       "source": {
-                        "type": "DictGet",
-                        "dict": {
-                         "type": "Attr",
-                         "node": {
-                          "type": "Var",
-                          "name": "previous"
-                         },
-                         "key": "question"
-                        },
-                        "key": {
-                         "type": "Lit",
-                         "value": "before"
-                        }
+                      ]
+                     },
+                     "other": {
+                      "type": "MkDict",
+                      "items": [
+                       {
+                        "type": "Lit",
+                        "value": "status"
                        },
-                       "item_name": "f",
-                       "index_name": "i",
-                       "value": {
-                        "type": "IfThenElse",
-                        "cond": {
-                         "type": "Eq",
-                         "a": {
-                          "type": "Var",
-                          "name": "i"
-                         },
-                         "b": {
-                          "type": "Var",
-                          "name": "offset"
-                         }
-                        },
-                        "then": {
-                         "type": "IndexAt",
-                         "seq": {
-                          "type": "Var",
-                          "name": "exchange"
-                         },
-                         "index": {
-                          "type": "Lit",
-                          "value": 1
-                         }
-                        },
-                        "other": {
-                         "type": "Var",
-                         "name": "f"
-                        }
+                       {
+                        "type": "Lit",
+                        "value": "same_field"
                        }
-                      }
-                     ]
-                    },
-                    "other": {
-                     "type": "MkDict",
-                     "items": [
-                      {
-                       "type": "Lit",
-                       "value": "status"
-                      },
-                      {
-                       "type": "Lit",
-                       "value": "outside_pattern"
-                      }
-                     ]
+                      ]
+                     }
                     }
                    }
                   }
@@ -4881,106 +4900,160 @@
                   "body": {
                    "type": "IfThenElse",
                    "cond": {
-                    "type": "And",
-                    "items": [
-                     {
-                      "type": "Eq",
-                      "a": {
-                       "type": "Count",
-                       "source": {
-                        "type": "Var",
-                        "name": "hits"
+                    "type": "Not",
+                    "arg": {
+                     "type": "And",
+                     "items": [
+                      {
+                       "type": "Eq",
+                       "a": {
+                        "type": "Count",
+                        "source": {
+                         "type": "Var",
+                         "name": "hits"
+                        }
+                       },
+                       "b": {
+                        "type": "Lit",
+                        "value": 1
                        }
                       },
-                      "b": {
-                       "type": "Lit",
-                       "value": 1
-                      }
-                     },
-                     {
-                      "type": "Or",
-                      "items": [
-                       {
-                        "type": "Not",
-                        "arg": {
-                         "type": "Eq",
-                         "a": {
-                          "type": "Count",
-                          "source": {
-                           "type": "DictGet",
-                           "dict": {
-                            "type": "Attr",
-                            "node": {
-                             "type": "Var",
-                             "name": "previous"
-                            },
-                            "key": "question"
-                           },
-                           "key": {
-                            "type": "Lit",
-                            "value": "before"
-                           }
-                          }
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "In",
+                        "member": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "exchange"
                          },
-                         "b": {
-                          "type": "Count",
-                          "source": {
-                           "type": "DictGet",
-                           "dict": {
-                            "type": "Attr",
-                            "node": {
-                             "type": "Var",
-                             "name": "pattern"
-                            },
-                            "key": "relation"
-                           },
-                           "key": {
-                            "type": "Lit",
-                            "value": "before"
-                           }
-                          }
+                         "index": {
+                          "type": "Lit",
+                          "value": 1
+                         }
+                        },
+                        "container": {
+                         "type": "DictGet",
+                         "dict": {
+                          "type": "Attr",
+                          "node": {
+                           "type": "Var",
+                           "name": "previous"
+                          },
+                          "key": "question"
+                         },
+                         "key": {
+                          "type": "Lit",
+                          "value": "before"
                          }
                         }
-                       },
-                       {
-                        "type": "Not",
-                        "arg": {
-                         "type": "Eq",
-                         "a": {
-                          "type": "Var",
-                          "name": "offset"
-                         },
-                         "b": {
-                          "type": "IndexAt",
-                          "seq": {
-                           "type": "Var",
-                           "name": "exchange"
+                       }
+                      }
+                     ]
+                    }
+                   },
+                   "then": {
+                    "type": "MkDict",
+                    "items": [
+                     {
+                      "type": "Lit",
+                      "value": "status"
+                     },
+                     {
+                      "type": "Lit",
+                      "value": "outside_pattern"
+                     }
+                    ]
+                   },
+                   "other": {
+                    "type": "IfThenElse",
+                    "cond": {
+                     "type": "Or",
+                     "items": [
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "Eq",
+                        "a": {
+                         "type": "Count",
+                         "source": {
+                          "type": "DictGet",
+                          "dict": {
+                           "type": "Attr",
+                           "node": {
+                            "type": "Var",
+                            "name": "previous"
+                           },
+                           "key": "question"
                           },
-                          "index": {
+                          "key": {
                            "type": "Lit",
-                           "value": 2
+                           "value": "before"
+                          }
+                         }
+                        },
+                        "b": {
+                         "type": "Count",
+                         "source": {
+                          "type": "DictGet",
+                          "dict": {
+                           "type": "Attr",
+                           "node": {
+                            "type": "Var",
+                            "name": "pattern"
+                           },
+                           "key": "relation"
+                          },
+                          "key": {
+                           "type": "Lit",
+                           "value": "before"
                           }
                          }
                         }
                        }
-                      ]
-                     },
-                     {
-                      "type": "Not",
-                      "arg": {
-                       "type": "In",
-                       "member": {
-                        "type": "IndexAt",
-                        "seq": {
+                      },
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "Eq",
+                        "a": {
                          "type": "Var",
-                         "name": "exchange"
+                         "name": "offset"
                         },
-                        "index": {
-                         "type": "Lit",
-                         "value": 1
+                        "b": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "exchange"
+                         },
+                         "index": {
+                          "type": "Lit",
+                          "value": 2
+                         }
                         }
-                       },
-                       "container": {
+                       }
+                      }
+                     ]
+                    },
+                    "then": {
+                     "type": "MkDict",
+                     "items": [
+                      {
+                       "type": "Lit",
+                       "value": "status"
+                      },
+                      {
+                       "type": "Lit",
+                       "value": "displaced_field"
+                      },
+                      {
+                       "type": "Lit",
+                       "value": "use"
+                      },
+                      {
+                       "type": "IndexedMap",
+                       "source": {
                         "type": "DictGet",
                         "dict": {
                          "type": "Attr",
@@ -4994,89 +5067,54 @@
                          "type": "Lit",
                          "value": "before"
                         }
+                       },
+                       "item_name": "f",
+                       "index_name": "i",
+                       "value": {
+                        "type": "IfThenElse",
+                        "cond": {
+                         "type": "Eq",
+                         "a": {
+                          "type": "Var",
+                          "name": "i"
+                         },
+                         "b": {
+                          "type": "Var",
+                          "name": "offset"
+                         }
+                        },
+                        "then": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "exchange"
+                         },
+                         "index": {
+                          "type": "Lit",
+                          "value": 1
+                         }
+                        },
+                        "other": {
+                         "type": "Var",
+                         "name": "f"
+                        }
                        }
                       }
-                     }
-                    ]
-                   },
-                   "then": {
-                    "type": "MkDict",
-                    "items": [
-                     {
-                      "type": "Lit",
-                      "value": "status"
-                     },
-                     {
-                      "type": "Lit",
-                      "value": "displaced_field"
-                     },
-                     {
-                      "type": "Lit",
-                      "value": "use"
-                     },
-                     {
-                      "type": "IndexedMap",
-                      "source": {
-                       "type": "DictGet",
-                       "dict": {
-                        "type": "Attr",
-                        "node": {
-                         "type": "Var",
-                         "name": "previous"
-                        },
-                        "key": "question"
-                       },
-                       "key": {
-                        "type": "Lit",
-                        "value": "before"
-                       }
+                     ]
+                    },
+                    "other": {
+                     "type": "MkDict",
+                     "items": [
+                      {
+                       "type": "Lit",
+                       "value": "status"
                       },
-                      "item_name": "f",
-                      "index_name": "i",
-                      "value": {
-                       "type": "IfThenElse",
-                       "cond": {
-                        "type": "Eq",
-                        "a": {
-                         "type": "Var",
-                         "name": "i"
-                        },
-                        "b": {
-                         "type": "Var",
-                         "name": "offset"
-                        }
-                       },
-                       "then": {
-                        "type": "IndexAt",
-                        "seq": {
-                         "type": "Var",
-                         "name": "exchange"
-                        },
-                        "index": {
-                         "type": "Lit",
-                         "value": 1
-                        }
-                       },
-                       "other": {
-                        "type": "Var",
-                        "name": "f"
-                       }
+                      {
+                       "type": "Lit",
+                       "value": "same_field"
                       }
-                     }
-                    ]
-                   },
-                   "other": {
-                    "type": "MkDict",
-                    "items": [
-                     {
-                      "type": "Lit",
-                      "value": "status"
-                     },
-                     {
-                      "type": "Lit",
-                      "value": "outside_pattern"
-                     }
-                    ]
+                     ]
+                    }
                    }
                   }
                  }
@@ -6748,6 +6786,117 @@
      "binding_keep",
      "label",
      {}
+    ],
+    [
+     "set_attr",
+     "request",
+     "answer_scope",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "And",
+        "items": [
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "request"
+           },
+           "key": "choice"
+          },
+          "b": {
+           "type": "Lit",
+           "value": "use"
+          }
+         },
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Let",
+           "name": "previous",
+           "value": {
+            "type": "Pick",
+            "source": {
+             "type": "Neighbours",
+             "node": {
+              "type": "Var",
+              "name": "request"
+             },
+             "edge_type": "answers_binding",
+             "any_type": false
+            }
+           },
+           "body": {
+            "type": "DictGet",
+            "dict": {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "previous"
+             },
+             "key": "question"
+            },
+            "key": {
+             "type": "Lit",
+             "value": "trial"
+            }
+           }
+          },
+          "b": {
+           "type": "Lit",
+           "value": true
+          }
+         }
+        ]
+       },
+       "then": {
+        "type": "MapSet",
+        "source": {
+         "type": "Let",
+         "name": "previous",
+         "value": {
+          "type": "Pick",
+          "source": {
+           "type": "Neighbours",
+           "node": {
+            "type": "Var",
+            "name": "request"
+           },
+           "edge_type": "answers_binding",
+           "any_type": false
+          }
+         },
+         "body": {
+          "type": "DictGet",
+          "dict": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "previous"
+           },
+           "key": "question"
+          },
+          "key": {
+           "type": "Lit",
+           "value": "covers"
+          }
+         }
+        },
+        "var_name": "i",
+        "value": {
+         "type": "Var",
+         "name": "i"
+        }
+       },
+       "other": {
+        "type": "Lit",
+        "value": null
+       }
+      }
+     }
     ],
     [
      "set_attr",
@@ -8439,106 +8588,160 @@
                   "body": {
                    "type": "IfThenElse",
                    "cond": {
-                    "type": "And",
-                    "items": [
-                     {
-                      "type": "Eq",
-                      "a": {
-                       "type": "Count",
-                       "source": {
-                        "type": "Var",
-                        "name": "hits"
+                    "type": "Not",
+                    "arg": {
+                     "type": "And",
+                     "items": [
+                      {
+                       "type": "Eq",
+                       "a": {
+                        "type": "Count",
+                        "source": {
+                         "type": "Var",
+                         "name": "hits"
+                        }
+                       },
+                       "b": {
+                        "type": "Lit",
+                        "value": 1
                        }
                       },
-                      "b": {
-                       "type": "Lit",
-                       "value": 1
-                      }
-                     },
-                     {
-                      "type": "Or",
-                      "items": [
-                       {
-                        "type": "Not",
-                        "arg": {
-                         "type": "Eq",
-                         "a": {
-                          "type": "Count",
-                          "source": {
-                           "type": "DictGet",
-                           "dict": {
-                            "type": "Attr",
-                            "node": {
-                             "type": "Var",
-                             "name": "previous"
-                            },
-                            "key": "question"
-                           },
-                           "key": {
-                            "type": "Lit",
-                            "value": "before"
-                           }
-                          }
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "In",
+                        "member": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "exchange"
                          },
-                         "b": {
-                          "type": "Count",
-                          "source": {
-                           "type": "DictGet",
-                           "dict": {
-                            "type": "Attr",
-                            "node": {
-                             "type": "Var",
-                             "name": "pattern"
-                            },
-                            "key": "relation"
-                           },
-                           "key": {
-                            "type": "Lit",
-                            "value": "before"
-                           }
-                          }
+                         "index": {
+                          "type": "Lit",
+                          "value": 1
+                         }
+                        },
+                        "container": {
+                         "type": "DictGet",
+                         "dict": {
+                          "type": "Attr",
+                          "node": {
+                           "type": "Var",
+                           "name": "previous"
+                          },
+                          "key": "question"
+                         },
+                         "key": {
+                          "type": "Lit",
+                          "value": "before"
                          }
                         }
-                       },
-                       {
-                        "type": "Not",
-                        "arg": {
-                         "type": "Eq",
-                         "a": {
-                          "type": "Var",
-                          "name": "offset"
-                         },
-                         "b": {
-                          "type": "IndexAt",
-                          "seq": {
-                           "type": "Var",
-                           "name": "exchange"
+                       }
+                      }
+                     ]
+                    }
+                   },
+                   "then": {
+                    "type": "MkDict",
+                    "items": [
+                     {
+                      "type": "Lit",
+                      "value": "status"
+                     },
+                     {
+                      "type": "Lit",
+                      "value": "outside_pattern"
+                     }
+                    ]
+                   },
+                   "other": {
+                    "type": "IfThenElse",
+                    "cond": {
+                     "type": "Or",
+                     "items": [
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "Eq",
+                        "a": {
+                         "type": "Count",
+                         "source": {
+                          "type": "DictGet",
+                          "dict": {
+                           "type": "Attr",
+                           "node": {
+                            "type": "Var",
+                            "name": "previous"
+                           },
+                           "key": "question"
                           },
-                          "index": {
+                          "key": {
                            "type": "Lit",
-                           "value": 2
+                           "value": "before"
+                          }
+                         }
+                        },
+                        "b": {
+                         "type": "Count",
+                         "source": {
+                          "type": "DictGet",
+                          "dict": {
+                           "type": "Attr",
+                           "node": {
+                            "type": "Var",
+                            "name": "pattern"
+                           },
+                           "key": "relation"
+                          },
+                          "key": {
+                           "type": "Lit",
+                           "value": "before"
                           }
                          }
                         }
                        }
-                      ]
-                     },
-                     {
-                      "type": "Not",
-                      "arg": {
-                       "type": "In",
-                       "member": {
-                        "type": "IndexAt",
-                        "seq": {
+                      },
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "Eq",
+                        "a": {
                          "type": "Var",
-                         "name": "exchange"
+                         "name": "offset"
                         },
-                        "index": {
-                         "type": "Lit",
-                         "value": 1
+                        "b": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "exchange"
+                         },
+                         "index": {
+                          "type": "Lit",
+                          "value": 2
+                         }
                         }
-                       },
-                       "container": {
+                       }
+                      }
+                     ]
+                    },
+                    "then": {
+                     "type": "MkDict",
+                     "items": [
+                      {
+                       "type": "Lit",
+                       "value": "status"
+                      },
+                      {
+                       "type": "Lit",
+                       "value": "displaced_field"
+                      },
+                      {
+                       "type": "Lit",
+                       "value": "use"
+                      },
+                      {
+                       "type": "IndexedMap",
+                       "source": {
                         "type": "DictGet",
                         "dict": {
                          "type": "Attr",
@@ -8552,89 +8755,54 @@
                          "type": "Lit",
                          "value": "before"
                         }
+                       },
+                       "item_name": "f",
+                       "index_name": "i",
+                       "value": {
+                        "type": "IfThenElse",
+                        "cond": {
+                         "type": "Eq",
+                         "a": {
+                          "type": "Var",
+                          "name": "i"
+                         },
+                         "b": {
+                          "type": "Var",
+                          "name": "offset"
+                         }
+                        },
+                        "then": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "exchange"
+                         },
+                         "index": {
+                          "type": "Lit",
+                          "value": 1
+                         }
+                        },
+                        "other": {
+                         "type": "Var",
+                         "name": "f"
+                        }
                        }
                       }
-                     }
-                    ]
-                   },
-                   "then": {
-                    "type": "MkDict",
-                    "items": [
-                     {
-                      "type": "Lit",
-                      "value": "status"
-                     },
-                     {
-                      "type": "Lit",
-                      "value": "displaced_field"
-                     },
-                     {
-                      "type": "Lit",
-                      "value": "use"
-                     },
-                     {
-                      "type": "IndexedMap",
-                      "source": {
-                       "type": "DictGet",
-                       "dict": {
-                        "type": "Attr",
-                        "node": {
-                         "type": "Var",
-                         "name": "previous"
-                        },
-                        "key": "question"
-                       },
-                       "key": {
-                        "type": "Lit",
-                        "value": "before"
-                       }
+                     ]
+                    },
+                    "other": {
+                     "type": "MkDict",
+                     "items": [
+                      {
+                       "type": "Lit",
+                       "value": "status"
                       },
-                      "item_name": "f",
-                      "index_name": "i",
-                      "value": {
-                       "type": "IfThenElse",
-                       "cond": {
-                        "type": "Eq",
-                        "a": {
-                         "type": "Var",
-                         "name": "i"
-                        },
-                        "b": {
-                         "type": "Var",
-                         "name": "offset"
-                        }
-                       },
-                       "then": {
-                        "type": "IndexAt",
-                        "seq": {
-                         "type": "Var",
-                         "name": "exchange"
-                        },
-                        "index": {
-                         "type": "Lit",
-                         "value": 1
-                        }
-                       },
-                       "other": {
-                        "type": "Var",
-                        "name": "f"
-                       }
+                      {
+                       "type": "Lit",
+                       "value": "same_field"
                       }
-                     }
-                    ]
-                   },
-                   "other": {
-                    "type": "MkDict",
-                    "items": [
-                     {
-                      "type": "Lit",
-                      "value": "status"
-                     },
-                     {
-                      "type": "Lit",
-                      "value": "outside_pattern"
-                     }
-                    ]
+                     ]
+                    }
                    }
                   }
                  }
@@ -10854,6 +11022,117 @@
      "binding_example",
      "label",
      {}
+    ],
+    [
+     "set_attr",
+     "request",
+     "answer_scope",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "And",
+        "items": [
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "request"
+           },
+           "key": "choice"
+          },
+          "b": {
+           "type": "Lit",
+           "value": "use"
+          }
+         },
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Let",
+           "name": "previous",
+           "value": {
+            "type": "Pick",
+            "source": {
+             "type": "Neighbours",
+             "node": {
+              "type": "Var",
+              "name": "request"
+             },
+             "edge_type": "answers_binding",
+             "any_type": false
+            }
+           },
+           "body": {
+            "type": "DictGet",
+            "dict": {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "previous"
+             },
+             "key": "question"
+            },
+            "key": {
+             "type": "Lit",
+             "value": "trial"
+            }
+           }
+          },
+          "b": {
+           "type": "Lit",
+           "value": true
+          }
+         }
+        ]
+       },
+       "then": {
+        "type": "MapSet",
+        "source": {
+         "type": "Let",
+         "name": "previous",
+         "value": {
+          "type": "Pick",
+          "source": {
+           "type": "Neighbours",
+           "node": {
+            "type": "Var",
+            "name": "request"
+           },
+           "edge_type": "answers_binding",
+           "any_type": false
+          }
+         },
+         "body": {
+          "type": "DictGet",
+          "dict": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "previous"
+           },
+           "key": "question"
+          },
+          "key": {
+           "type": "Lit",
+           "value": "covers"
+          }
+         }
+        },
+        "var_name": "i",
+        "value": {
+         "type": "Var",
+         "name": "i"
+        }
+       },
+       "other": {
+        "type": "Lit",
+        "value": null
+       }
+      }
+     }
     ],
     [
      "set_attr",
@@ -33252,51 +33531,91 @@
          "value": {
           "type": "IfThenElse",
           "cond": {
-           "type": "Or",
+           "type": "And",
            "items": [
             {
-             "type": "Eq",
-             "a": {
-              "type": "DictGet",
-              "dict": {
-               "type": "Attr",
-               "node": {
-                "type": "Var",
-                "name": "request"
+             "type": "Or",
+             "items": [
+              {
+               "type": "Eq",
+               "a": {
+                "type": "DictGet",
+                "dict": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "request"
+                 },
+                 "key": "document"
+                },
+                "key": {
+                 "type": "Lit",
+                 "value": "targets"
+                }
                },
-               "key": "document"
+               "b": {
+                "type": "Lit",
+                "value": null
+               }
               },
-              "key": {
-               "type": "Lit",
-               "value": "targets"
+              {
+               "type": "In",
+               "member": {
+                "type": "Var",
+                "name": "case_index"
+               },
+               "container": {
+                "type": "DictGet",
+                "dict": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "request"
+                 },
+                 "key": "document"
+                },
+                "key": {
+                 "type": "Lit",
+                 "value": "targets"
+                }
+               }
               }
-             },
-             "b": {
-              "type": "Lit",
-              "value": null
-             }
+             ]
             },
             {
-             "type": "In",
-             "member": {
-              "type": "Var",
-              "name": "case_index"
-             },
-             "container": {
-              "type": "DictGet",
-              "dict": {
-               "type": "Attr",
-               "node": {
-                "type": "Var",
-                "name": "request"
+             "type": "Or",
+             "items": [
+              {
+               "type": "Eq",
+               "a": {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "request"
+                },
+                "key": "answer_scope"
                },
-               "key": "document"
+               "b": {
+                "type": "Lit",
+                "value": null
+               }
               },
-              "key": {
-               "type": "Lit",
-               "value": "targets"
+              {
+               "type": "In",
+               "member": {
+                "type": "Var",
+                "name": "case_index"
+               },
+               "container": {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "request"
+                },
+                "key": "answer_scope"
+               }
               }
-             }
+             ]
             }
            ]
           },
@@ -43825,158 +44144,49 @@
                   "body": {
                    "type": "IfThenElse",
                    "cond": {
-                    "type": "And",
-                    "items": [
-                     {
-                      "type": "Eq",
-                      "a": {
-                       "type": "Count",
-                       "source": {
-                        "type": "Var",
-                        "name": "hits"
+                    "type": "Not",
+                    "arg": {
+                     "type": "And",
+                     "items": [
+                      {
+                       "type": "Eq",
+                       "a": {
+                        "type": "Count",
+                        "source": {
+                         "type": "Var",
+                         "name": "hits"
+                        }
+                       },
+                       "b": {
+                        "type": "Lit",
+                        "value": 1
                        }
                       },
-                      "b": {
-                       "type": "Lit",
-                       "value": 1
-                      }
-                     },
-                     {
-                      "type": "Or",
-                      "items": [
-                       {
-                        "type": "Not",
-                        "arg": {
-                         "type": "Eq",
-                         "a": {
-                          "type": "Count",
-                          "source": {
-                           "type": "Var",
-                           "name": "case"
-                          }
-                         },
-                         "b": {
-                          "type": "Count",
-                          "source": {
-                           "type": "DictGet",
-                           "dict": {
-                            "type": "Attr",
-                            "node": {
-                             "type": "Var",
-                             "name": "pattern"
-                            },
-                            "key": "relation"
-                           },
-                           "key": {
-                            "type": "Lit",
-                            "value": "before"
-                           }
-                          }
-                         }
-                        }
-                       },
-                       {
-                        "type": "Not",
-                        "arg": {
-                         "type": "Eq",
-                         "a": {
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "In",
+                        "member": {
+                         "type": "IndexAt",
+                         "seq": {
                           "type": "Var",
-                          "name": "offset"
+                          "name": "exchange"
                          },
-                         "b": {
-                          "type": "IndexAt",
-                          "seq": {
-                           "type": "Var",
-                           "name": "exchange"
-                          },
-                          "index": {
-                           "type": "Lit",
-                           "value": 2
-                          }
+                         "index": {
+                          "type": "Lit",
+                          "value": 1
                          }
-                        }
-                       }
-                      ]
-                     },
-                     {
-                      "type": "Not",
-                      "arg": {
-                       "type": "In",
-                       "member": {
-                        "type": "IndexAt",
-                        "seq": {
-                         "type": "Var",
-                         "name": "exchange"
                         },
-                        "index": {
-                         "type": "Lit",
-                         "value": 1
+                        "container": {
+                         "type": "Var",
+                         "name": "case"
                         }
-                       },
-                       "container": {
-                        "type": "Var",
-                        "name": "case"
                        }
                       }
-                     }
-                    ]
+                     ]
+                    }
                    },
                    "then": {
-                    "type": "MkDict",
-                    "items": [
-                     {
-                      "type": "Lit",
-                      "value": "status"
-                     },
-                     {
-                      "type": "Lit",
-                      "value": "displaced_field"
-                     },
-                     {
-                      "type": "Lit",
-                      "value": "use"
-                     },
-                     {
-                      "type": "IndexedMap",
-                      "source": {
-                       "type": "Var",
-                       "name": "case"
-                      },
-                      "item_name": "f",
-                      "index_name": "i",
-                      "value": {
-                       "type": "IfThenElse",
-                       "cond": {
-                        "type": "Eq",
-                        "a": {
-                         "type": "Var",
-                         "name": "i"
-                        },
-                        "b": {
-                         "type": "Var",
-                         "name": "offset"
-                        }
-                       },
-                       "then": {
-                        "type": "IndexAt",
-                        "seq": {
-                         "type": "Var",
-                         "name": "exchange"
-                        },
-                        "index": {
-                         "type": "Lit",
-                         "value": 1
-                        }
-                       },
-                       "other": {
-                        "type": "Var",
-                        "name": "f"
-                       }
-                      }
-                     }
-                    ]
-                   },
-                   "other": {
                     "type": "MkDict",
                     "items": [
                      {
@@ -43988,6 +44198,134 @@
                       "value": "outside_pattern"
                      }
                     ]
+                   },
+                   "other": {
+                    "type": "IfThenElse",
+                    "cond": {
+                     "type": "Or",
+                     "items": [
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "Eq",
+                        "a": {
+                         "type": "Count",
+                         "source": {
+                          "type": "Var",
+                          "name": "case"
+                         }
+                        },
+                        "b": {
+                         "type": "Count",
+                         "source": {
+                          "type": "DictGet",
+                          "dict": {
+                           "type": "Attr",
+                           "node": {
+                            "type": "Var",
+                            "name": "pattern"
+                           },
+                           "key": "relation"
+                          },
+                          "key": {
+                           "type": "Lit",
+                           "value": "before"
+                          }
+                         }
+                        }
+                       }
+                      },
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "Eq",
+                        "a": {
+                         "type": "Var",
+                         "name": "offset"
+                        },
+                        "b": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "exchange"
+                         },
+                         "index": {
+                          "type": "Lit",
+                          "value": 2
+                         }
+                        }
+                       }
+                      }
+                     ]
+                    },
+                    "then": {
+                     "type": "MkDict",
+                     "items": [
+                      {
+                       "type": "Lit",
+                       "value": "status"
+                      },
+                      {
+                       "type": "Lit",
+                       "value": "displaced_field"
+                      },
+                      {
+                       "type": "Lit",
+                       "value": "use"
+                      },
+                      {
+                       "type": "IndexedMap",
+                       "source": {
+                        "type": "Var",
+                        "name": "case"
+                       },
+                       "item_name": "f",
+                       "index_name": "i",
+                       "value": {
+                        "type": "IfThenElse",
+                        "cond": {
+                         "type": "Eq",
+                         "a": {
+                          "type": "Var",
+                          "name": "i"
+                         },
+                         "b": {
+                          "type": "Var",
+                          "name": "offset"
+                         }
+                        },
+                        "then": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "exchange"
+                         },
+                         "index": {
+                          "type": "Lit",
+                          "value": 1
+                         }
+                        },
+                        "other": {
+                         "type": "Var",
+                         "name": "f"
+                        }
+                       }
+                      }
+                     ]
+                    },
+                    "other": {
+                     "type": "MkDict",
+                     "items": [
+                      {
+                       "type": "Lit",
+                       "value": "status"
+                      },
+                      {
+                       "type": "Lit",
+                       "value": "same_field"
+                      }
+                     ]
+                    }
                    }
                   }
                  }
@@ -44205,6 +44543,10 @@
                     {
                      "type": "Lit",
                      "value": "displaced_field"
+                    },
+                    {
+                     "type": "Lit",
+                     "value": "same_field"
                     },
                     {
                      "type": "Lit",
@@ -47251,21 +47593,124 @@
                 "value": "covers"
                },
                {
-                "type": "MapList",
-                "source": {
-                 "type": "Var",
-                 "name": "moves"
-                },
-                "var_name": "move",
-                "value": {
-                 "type": "DictGet",
-                 "dict": {
-                  "type": "Var",
-                  "name": "move"
+                "type": "Sort",
+                "seq": {
+                 "type": "MapList",
+                 "source": {
+                  "type": "Fold",
+                  "source": {
+                   "type": "FilterList",
+                   "source": {
+                    "type": "IndexedMap",
+                    "source": {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "request"
+                     },
+                     "key": "answers"
+                    },
+                    "item_name": "answer",
+                    "index_name": "i",
+                    "value": {
+                     "type": "IfThenElse",
+                     "cond": {
+                      "type": "Eq",
+                      "a": {
+                       "type": "DictGet",
+                       "dict": {
+                        "type": "Var",
+                        "name": "answer"
+                       },
+                       "key": {
+                        "type": "Lit",
+                        "value": "status"
+                       }
+                      },
+                      "b": {
+                       "type": "Lit",
+                       "value": "same_field"
+                      }
+                     },
+                     "then": {
+                      "type": "MkDict",
+                      "items": [
+                       {
+                        "type": "Lit",
+                        "value": "index"
+                       },
+                       {
+                        "type": "Var",
+                        "name": "i"
+                       },
+                       {
+                        "type": "Lit",
+                        "value": "status"
+                       },
+                       {
+                        "type": "DictGet",
+                        "dict": {
+                         "type": "Var",
+                         "name": "answer"
+                        },
+                        "key": {
+                         "type": "Lit",
+                         "value": "status"
+                        }
+                       }
+                      ]
+                     },
+                     "other": {
+                      "type": "Lit",
+                      "value": null
+                     }
+                    }
+                   },
+                   "var_name": "message",
+                   "predicate": {
+                    "type": "Not",
+                    "arg": {
+                     "type": "Eq",
+                     "a": {
+                      "type": "Var",
+                      "name": "message"
+                     },
+                     "b": {
+                      "type": "Lit",
+                      "value": null
+                     }
+                    }
+                   }
+                  },
+                  "var_name": "cell",
+                  "acc_name": "joined",
+                  "init": {
+                   "type": "Var",
+                   "name": "moves"
+                  },
+                  "body": {
+                   "type": "Append",
+                   "seq": {
+                    "type": "Var",
+                    "name": "joined"
+                   },
+                   "item": {
+                    "type": "Var",
+                    "name": "cell"
+                   }
+                  }
                  },
-                 "key": {
-                  "type": "Lit",
-                  "value": "index"
+                 "var_name": "move",
+                 "value": {
+                  "type": "DictGet",
+                  "dict": {
+                   "type": "Var",
+                   "name": "move"
+                  },
+                  "key": {
+                   "type": "Lit",
+                   "value": "index"
+                  }
                  }
                 }
                },
@@ -47989,51 +48434,91 @@
                      "type": "And",
                      "items": [
                       {
-                       "type": "Or",
+                       "type": "And",
                        "items": [
                         {
-                         "type": "Eq",
-                         "a": {
-                          "type": "DictGet",
-                          "dict": {
-                           "type": "Attr",
-                           "node": {
-                            "type": "Var",
-                            "name": "request"
+                         "type": "Or",
+                         "items": [
+                          {
+                           "type": "Eq",
+                           "a": {
+                            "type": "DictGet",
+                            "dict": {
+                             "type": "Attr",
+                             "node": {
+                              "type": "Var",
+                              "name": "request"
+                             },
+                             "key": "document"
+                            },
+                            "key": {
+                             "type": "Lit",
+                             "value": "targets"
+                            }
                            },
-                           "key": "document"
+                           "b": {
+                            "type": "Lit",
+                            "value": null
+                           }
                           },
-                          "key": {
-                           "type": "Lit",
-                           "value": "targets"
+                          {
+                           "type": "In",
+                           "member": {
+                            "type": "Var",
+                            "name": "i"
+                           },
+                           "container": {
+                            "type": "DictGet",
+                            "dict": {
+                             "type": "Attr",
+                             "node": {
+                              "type": "Var",
+                              "name": "request"
+                             },
+                             "key": "document"
+                            },
+                            "key": {
+                             "type": "Lit",
+                             "value": "targets"
+                            }
+                           }
                           }
-                         },
-                         "b": {
-                          "type": "Lit",
-                          "value": null
-                         }
+                         ]
                         },
                         {
-                         "type": "In",
-                         "member": {
-                          "type": "Var",
-                          "name": "i"
-                         },
-                         "container": {
-                          "type": "DictGet",
-                          "dict": {
-                           "type": "Attr",
-                           "node": {
-                            "type": "Var",
-                            "name": "request"
+                         "type": "Or",
+                         "items": [
+                          {
+                           "type": "Eq",
+                           "a": {
+                            "type": "Attr",
+                            "node": {
+                             "type": "Var",
+                             "name": "request"
+                            },
+                            "key": "answer_scope"
                            },
-                           "key": "document"
+                           "b": {
+                            "type": "Lit",
+                            "value": null
+                           }
                           },
-                          "key": {
-                           "type": "Lit",
-                           "value": "targets"
+                          {
+                           "type": "In",
+                           "member": {
+                            "type": "Var",
+                            "name": "i"
+                           },
+                           "container": {
+                            "type": "Attr",
+                            "node": {
+                             "type": "Var",
+                             "name": "request"
+                            },
+                            "key": "answer_scope"
+                           }
                           }
-                         }
+                         ]
                         }
                        ]
                       },

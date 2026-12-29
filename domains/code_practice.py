@@ -427,6 +427,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                   "covers": [position(inputs[j]) for j in question["covers"]]}
         if question.get("trial"):
             prompt["trial"] = True
+            if question.get("moved"):
+                prompt["moved"] = True
         questions.append(prompt)
     if hint := reply.get("demonstration"):
         questions.append({**position(inputs[hint["index"]]), "like": position(examples[hint["example"]]),
