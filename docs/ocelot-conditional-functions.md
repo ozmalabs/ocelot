@@ -71,3 +71,21 @@ To reproduce one condition, run
 `python -m evaluation.repository_coding.conditional_functions MODE OUTPUT.json`
 with `arithmetic`, `direct` or `select`. This harness executes only
 programs produced for these fixed local examples.
+
+## Further test after inspecting the errors
+
+The one-comparison graph released 16 wrong choices on the
+two-comparison group after questions. Add possible second conditions
+even when one alone fits. In the resulting replay eight previews were
+correct immediately. With up to four labels 28 were correct, with 20
+still held and no incorrect releases. That cost 134 answers.
+
+For comparison take the **number** of answers each exercise received,
+then start again with the same six labels and supply the same number of
+other inputs, sorted by digest of the exercise and point. Draw from
+the same default probe grid, omitting the original six. Never take the
+question itself as a label. Restart for each answer in both conditions.
+Count draft correctness and releases separately. If agreement is reached
+early in the comparison, still charge and supply the remaining answers.
+Then measure the cost of following the questions further on the
+unsettled exercises. Treat both as replays.

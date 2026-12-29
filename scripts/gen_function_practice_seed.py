@@ -7,7 +7,7 @@ from pathlib import Path
 from scripts.gen_binding_transfer_seed import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmin, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, MapList, MapSet,
-    IndexedMap, Lt, Max, Min, Minus, Mod, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, T, Times,
+    IndexedMap, Gte, Lt, Lte, Max, Min, Minus, Mod, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, T, Times,
     Sum, ToJsonString, Union, V, Vec, ZipWith, productions,
 )
 
@@ -368,15 +368,17 @@ def selection_values():
 
 def selection_guards():
     a, b = V("a"), V("b")
-    ops = ((Eq, " == "), (Gt, " > "), (Lt, " < "))
+    ops = ((Eq, " == "), (Gt, " > "), (Lt, " < "), (Gte, " >= "), (Lte, " <= "))
     tests = Vec(*(record(
         expression=StringConcat(get(a, "name"), L(symbol), get(b, "name")),
         term=record(type=L(op.__name__), a=get(a, "term"), b=get(b, "term")),
         mask=positions(get(a, "vector"), "left", op(V("left"), at(get(b, "vector"), V("i")))))
         for op, symbol in ops))
-    # Reverse choices cover the complementary comparisons.
-    return collect_all(Slice(V("values"), L(0), Count(A("trial", "parameters"))), "a",
-                       collect_all(Slice(V("values"), Plus(get(a, "index"), L(1)), L(None)), "b", tests))
+    left = Slice(V("values"), L(0), Count(A("trial", "parameters")))
+    right = Slice(V("values"), Plus(get(a, "index"), L(1)), L(None))
+    comparisons = collect_all(left, "a", collect_all(right, "b", tests))
+    return IndexedMap(comparisons, "predicate", "number", record(
+        number=V("number"), size=L(6), **{k: get(V("predicate"), k) for k in ("term", "expression", "mask")}))
 
 
 def selection_pairs():
@@ -392,17 +394,38 @@ def selection_pairs():
 
 
 def selection_matches():
-    mask = get(V("guard"), "mask")
-    fits = And(Covers(get(V("pair"), "need"), mask),
-               Eq(Count({"type": "Intersect", "a": mask, "b": get(V("pair"), "avoid")}), L(0)))
-    return collect_all(V("pairs"), "pair", MapList(FilterList(V("guards"), "guard", fits), "guard",
+    # Every conjunct must cover every required point. A conjunction is
+    # valid when its second test excludes all false positives of its first.
+    # A test that already works alone may still need a second condition on
+    # unseen data. Include those alternatives in the next question.
+    required, avoid = get(V("pair"), "need"), get(V("pair"), "avoid")
+    eligible = FilterList(V("guards"), "guard", Covers(required, get(V("guard"), "mask")))
+
+    def intersection(a, b):
+        return {"type": "Intersect", "a": a, "b": b}
+
+    def mask(name):
+        return get(V(name), "mask")
+
+    single = FilterList(V("eligible"), "one", Eq(Count(intersection(avoid, mask("one"))), L(0)))
+    partners = FilterList(V("eligible"), "two", And(
+        Lt(get(V("one"), "number"), get(V("two"), "number")),
+        Eq(Count(intersection(V("outstanding"), mask("two"))), L(0))))
+    both = record(
+        size=L(10),
+        expression=StringConcat(get(V("one"), "expression"), L(" and "), get(V("two"), "expression")),
+        term=record(type=L("And"), items=Vec(get(V("one"), "term"), get(V("two"), "term"))),
+        mask=intersection(mask("one"), mask("two")))
+    compound = collect_all(V("eligible"), "one",
+                           Let("outstanding", intersection(avoid, mask("one")), MapList(partners, "two", both)))
+    candidates = Let("eligible", eligible, concat(single, compound))
+    return collect_all(V("pairs"), "pair", MapList(candidates, "guard",
                        record(pair=V("pair"), guard=V("guard"))))
 
 
 def selection():
-    # The comparison budget covers at most 6*6 arm pairs and 30*36
-    # tests of a comparison against a pair. Predict on unlabelled rows
-    # only after choosing among the programs that fit the labels.
+    # At most six operands and sixty comparisons. Count the full space
+    # for admitted pairs before pruning on observations.
     allowed = IfThenElse(present(A("trial", "probes")), A("trial", "probes"), probe_grid())
     probes = FilterList(allowed, "point", Not(In(V("point"), V("labelled"))))
     mask = get(get(V("fit"), "guard"), "mask")
@@ -418,18 +441,19 @@ def selection():
                         L(" else "), get(branch("no"), "name"), L(")"))
     receipt = record(found=V("ok"), halt_reason=IfThenElse(V("ok"), L("selected"), L("no_selection")),
                      tested=Plus(Times(Count(V("values")), Count(V("values"))),
-                                 Times(Count(V("pairs")), Count(V("guards")))),
+                                 Times(Count(V("pairs")), Sum(V("guards"), "g", Plus(get(V("g"), "number"), L(1))))),
                      pairs=Count(V("pairs")), guards=Count(V("guards")), matches=Count(V("matches")),
                      term=IfThenElse(V("ok"), ToJsonString(program), L(None)),
                      term_str=IfThenElse(V("ok"), expr, L(None)),
-                     size=IfThenElse(V("ok"), L(6), L(0)), columns=Vec())
+                     size=IfThenElse(V("ok"), get(V("guard"), "size"), L(0)), columns=Vec())
     return bind(
         ("labelled", MapList(A("trial", "examples"), "row", get(V("row"), "inputs"))),
         ("labels", MapList(A("trial", "examples"), "row", get(V("row"), "output"))),
         ("points", concat(V("labelled"), probes)),
         ("values", selection_values()), ("pairs", selection_pairs()), ("guards", selection_guards()),
         ("matches", selection_matches()), ("ok", Gt(Count(V("matches")), L(0))),
-        ("fit", at(V("matches"), 0)), ("guard", get(V("fit"), "guard")),
+        ("fit", Argmin(V("matches"), "m", get(get(V("m"), "guard"), "size"))),
+        ("guard", get(V("fit"), "guard")),
         record(search=receipt, behaviours=MapList(forecasts, "forecast", V("forecast"))))
 
 
@@ -687,7 +711,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.11.0", "depends_on": [],
+    return {"id": SEED, "version": "1.12.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 
