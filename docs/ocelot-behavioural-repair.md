@@ -455,3 +455,29 @@ No route string or target module enters the repair request.
   The graph binds the final public entries to the observed rejections.
   This cannot detect an untested caller or prove dynamic dispatch resolves
   to the same class.
+
+## An extreme value after early refusal
+
+A [later SDK request](ocelot-coding-ability.md#report-an-extreme-value-and-its-position)
+asks for the lowest ceiling that permits a whole history, and the
+first edit to reach that height. A row can record a refusal before the
+peak. The [runner](../evaluation/repository_coding/behaviour/peak.py)
+uses only the commit subject, the parent source and one trusted test
+file to generate the change. This task was open for development.
+
+The [results](../evaluation/reports/ocelot_behaviour_20261228/peak.json)
+show ten parent passes and one failure in the repair suite. The
+proposal passed all eleven twice. A fresh verification process used
+the test file from `f2a1d561`, which added one more failure on the
+parent. Both the proposal and the published change passed all twelve.
+The public tests caught five injected errors, including a lost initial
+value, a later tie replacing the first peak and stopping at refusal.
+Structural replay independently withheld each damaged calculation.
+
+The two solutions differ. The author uses increasing catalog ends to
+compare just the endpoints. Ocelot reuses each measurement during the
+existing traversal and copies the chosen record once at the end. This
+works on nonmonotone sequences as well. The [other examples](../tests/test_repository_extremum.py)
+exercise an interior peak, negative changes, both tie policies, no
+samples after the seed, a calculation with side effects and a second
+module with the same function name.

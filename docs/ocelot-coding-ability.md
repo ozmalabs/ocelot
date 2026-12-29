@@ -961,6 +961,39 @@ dynamic dispatch. A missing leg of a generated route, a changed use or a
 cycle withholds the whole patch. Keep tests, prose and docstrings under
 separate review. See [the sequence and its controls](ocelot-behavioural-repair.md#guided-sdk-results).
 
+### Report an extreme value and its position
+
+Use `--repair-records` when a failing unittest compares a pair of new
+fields on a frozen record. The subject must specify first or last and
+maximum or minimum. The comparison must identify a position, either by
+the field name or by the expected variable name. Ocelot looks for a
+numbered loop that compares both the initial and updated measurements
+to the same bound, then carries the update into the next iteration.
+
+```bash
+python -m scripts.ocelot_code --root ../ozma-sdk --revision c9a28bf2 \
+  --ticket 'Report the minimum aligned file ceiling and first peak across confirmed histories' \
+  --repair --repair-records --trial-budget 2 --python-root python --explain \
+  --tests-at 1b5ae95b \
+  --repair-suite conformance/suites/python/test_ozmapack_aligned_output.py
+```
+
+Here the requested ceiling is the highest file length. Ocelot recovers
+the following instruction, which you can also pass to `--instruction`.
+
+```text
+Track first maximum end from length as minimum_file_bytes and peak_edit on JointRow in _join
+```
+
+The initial value occupies position zero. An ordinary `enumerate` loop
+starts at one and computes a single value per iteration. The record
+must retain the running value in an integer field. Ocelot appends two
+optional fields and calls `dataclasses.replace` on the selected result
+after the last iteration. This preserves the earlier refusal and the
+first occurrence of a tie. Review changes to equality, representation,
+serialization and any external callers that depend on the field layout.
+See [the later SDK test](ocelot-behavioural-repair.md#an-extreme-value-after-early-refusal).
+
 ### Summarize a loop on a frozen record
 
 If a caller needs a count and sum, look for a factory that selects a
