@@ -574,6 +574,12 @@ def explain(graph):
         print(f"  {facts['count']} integer examples for {facts['function']} in {facts['path']}", file=sys.stderr)
     for goal in edges[current, "diagnoses"]:
         _explain_repair(nodes, edges, goal)
+    for question in edges[current, "asks_constructor_policy"]:
+        facts = nodes[question]["attrs"]
+        print(f"  {facts['owner']} in {facts['path']} accepts a dictionary. "
+              "Check which value should win when a positional and keyword entry share a key.", file=sys.stderr)
+        for order in ("first", "last"):
+            print(f"    --detail {facts[order]!r}", file=sys.stderr)
     for target in edges[current, "requests_declaration"]:
         fact = nodes[target]["attrs"]
         print(f"  Requested change to {fact['name']} in {fact['path']} on line {fact['line']}.",

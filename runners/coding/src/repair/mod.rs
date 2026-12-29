@@ -596,7 +596,8 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         }
         let mut screen = screening::Screen::from_parent(self.checks, &parent, graph, goal)?;
         let mut watches = vec![];
-        let mut changes = trace::derive(self.ctx, &parent, leads, self.checks, &mut watches)?;
+        let mut changes =
+            trace::derive(self.ctx, &parent, leads, self.checks, &mut watches, graph)?;
         if !watches.is_empty() {
             self.investigate(graph, goal, &parent, watches, &mut changes)?;
             trace::rank(&mut changes, true);
@@ -676,7 +677,8 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                         "partial record repair withheld after four different comparisons".into()
                     });
                 }
-                let mut next = trace::derive(self.ctx, &reading, leads, self.checks, &mut vec![])?;
+                let mut next =
+                    trace::derive(self.ctx, &reading, leads, self.checks, &mut vec![], graph)?;
                 ticket::constrain(self.ctx, &mut next, graph)?;
                 records::confirm(self.ctx.ticket, &next, graph)?;
                 let [step] = next.as_mut_slice() else {

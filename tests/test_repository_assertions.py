@@ -315,3 +315,100 @@ def test_copy_evidence_must_relate_the_same_change_to_the_original(tmp_path, cha
 def test_copy_requires_plain_mapping_layout_and_unshadowed_builtins(tmp_path, extra):
     answer = repair(tmp_path, COPIES, files={**FILES, PATH: STORE + "\n" + extra}, ticket="Fix deepcopy")
     assert answer["status"] == "needs_clarification" and answer["trials"] == 0
+
+
+CONSTRUCTOR = """class Bin(dict):
+    def __init__(self, *values, **options):
+        if values and isinstance(values[0], dict):
+            for label, item in values[0].items():
+                self[label] = item
+
+    def __setitem__(self, label, item):
+        super().__setitem__(label, int(item))
+"""
+INPUTS = """import unittest
+from rack import Bin
+
+
+class Options(unittest.TestCase):
+    def test_input(self):
+        sample = Bin({"one": "1"})
+        self.assertEqual(sample, {"one": 1})
+
+    def test_refused(self):
+        with self.assertRaises(TypeError):
+            Bin(14)
+        with self.assertRaises(IndexError):
+            Bin((3,))
+"""
+FILL = "Support positional and keyword arguments in __init__"
+ORDER = "Skip falsy inputs. Merge dictionaries or indexed pairs in order. Apply keywords {}."
+
+
+def test_reopen_policy_and_verify_both_orders_on_an_unseen_conflict(tmp_path):
+    from contextlib import closing
+    from substrate.world_adapter import WorldAdapter
+
+    files = {**FILES, PATH: CONSTRUCTOR}
+    trusted = tmp_path / TEST
+    saved = tmp_path / "saved"
+    trusted.write_text(INPUTS)
+    with closing(WorldAdapter(seeds=())) as world:
+        with suite_checks(files, [trusted], python_root="src", assertions=True) as observer:
+            initial = world.repair_code_change(FILL, files, checks=observer)
+        assert initial["status"] == "needs_clarification" and initial["trials"] == 0 and not initial["patch"]
+        question, = [n["attrs"] for n in initial["native_graph"]["nodes"] if n["type"] == "CodeConstructorQuestion"]
+        world.save(saved)
+
+    with closing(WorldAdapter.load(saved)) as world:
+        request = initial["request_id"]
+        for content, root, enabled, observer in [
+            (INPUTS + "\n", "src", True, suite_checks),
+            (INPUTS, "src", False, suite_checks),
+            (INPUTS, ".", True, suite_checks),
+            (INPUTS, "src", True, pytest_checks),
+        ]:
+            trusted.write_text(content)
+            with observer(files, [trusted], python_root=root, assertions=enabled) as checks:
+                with pytest.raises(ValueError, match="assertion files"):
+                    world.clarify_code_repair(request, files, checks=checks, detail=ORDER.format("last"))
+                assert checks.names is None
+        for choice in ("first", "last"):
+            detail = ORDER.format(choice)
+            assert question[choice] == detail and detail in initial["reason"]
+            with suite_checks(files, [trusted], python_root="src", assertions=True) as observer:
+                final = world.clarify_code_repair(request, files, checks=observer, detail=detail)
+            after = proposal(final)
+            assert final["clarifies"] == request
+            extra = tmp_path / "test_different.py"
+            expected = 4 if choice == "last" else 3
+            extra.write_text(INPUTS + f"""
+    def test_precedence(self):
+        item = Bin([], ('tag', '1'), {{'tag': '2'}}, ('tag', '3'), tag='4')
+        self.assertEqual(item, {{'tag': {expected}}})
+""")
+            with suite_checks({**files, PATH: after}, [extra], python_root="src") as checks:
+                assert len(checks.measure()["passed"]) == 3
+
+
+@pytest.mark.parametrize("detail", ["yes", "do not " + ORDER.format("first"), ORDER.format("usually"),
+                                    ORDER.format("last") + "\n" + ORDER.format("first")])
+def test_do_not_guess_precedence(tmp_path, detail):
+    result = repair(tmp_path, INPUTS, ticket=FILL + "\n" + detail, files={**FILES, PATH: CONSTRUCTOR})
+    assert result["status"] == "needs_clarification" and not result["patch"] and result["trials"] == 0
+
+
+@pytest.mark.parametrize("tests, source", [
+    (INPUTS.replace("Bin(14)", "Bin(0)"), CONSTRUCTOR),
+    (INPUTS.replace("Bin((3,))", "Bin((3,4))"), CONSTRUCTOR),
+    (INPUTS.replace("Bin((3,))", "other((3,))"), CONSTRUCTOR),
+    (INPUTS.replace("IndexError", "ValueError"), CONSTRUCTOR),
+    (INPUTS.replace("            Bin(14)", "            print(14)\n            Bin(14)"), CONSTRUCTOR),
+    (INPUTS, CONSTRUCTOR.replace("if values and", "if False and")),
+    (INPUTS, CONSTRUCTOR.replace("values[0].items()", "values[-1].items()")),
+    (INPUTS, CONSTRUCTOR.replace(" = item\n", " = int(item)\n")),
+    (INPUTS, CONSTRUCTOR.replace("label", "_entry")),
+])
+def test_indexed_pairs_need_both_errors_and_existing_mapping_write(tmp_path, tests, source):
+    result = repair(tmp_path, tests, ticket=FILL + "\n" + ORDER.format("last"), files={**FILES, PATH: source})
+    assert result["status"] == "needs_clarification" and result["trials"] == 0 and not result["patch"]

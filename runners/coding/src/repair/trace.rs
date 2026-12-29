@@ -229,12 +229,13 @@ pub(super) fn derive(
     leads: &[Lead],
     checks: &super::Checks,
     watches: &mut Vec<super::conditions::Watch>,
+    graph: &mut crate::evidence::Evidence,
 ) -> Result<Vec<Change>> {
     let hits = coverage(ctx, reading)?;
     if let Some(change) = super::records::summary::diagnosed(ctx, reading, checks)? {
         return Ok(vec![change]);
     }
-    if let Some(change) = super::assertions::diagnosed(ctx, reading)? {
+    if let Some(change) = super::assertions::diagnosed(ctx, reading, graph)? {
         return Ok(vec![change]);
     }
     let words = Vocabulary::new(ctx, reading);

@@ -1,0 +1,55 @@
+{
+  "additional_sha256": "749396bc7255c3ebf6378247ca58de089707640294f8e097287e0a6bcae170eb",
+  "answers": {
+    "first": {
+      "detail": "Skip falsy inputs. Merge dictionaries or indexed pairs in order. Apply keywords first.",
+      "instruction_bytes": 86,
+      "patch_sha256": "0d1a48802479ef8a01ba714b1c91d2c917771abf8683990559650f1f07a299b5",
+      "trials": 2
+    },
+    "last": {
+      "detail": "Skip falsy inputs. Merge dictionaries or indexed pairs in order. Apply keywords last.",
+      "instruction_bytes": 85,
+      "patch_sha256": "b0933ddc2148545997da052e4b94b7d06d7662898b97dc27e62f4558f09c2d12",
+      "trials": 2
+    }
+  },
+  "batch": 8,
+  "corpus_sha256": "8b62a95feb2ac89c7a9740df40304884a80a64c64d26610520e381d2c6655868",
+  "count": 35,
+  "editor_sha256": "509b100b3e5bea378380dd60a2e02434a23fa9c1be87fea030e45dc289bf7b64",
+  "id": "ec52a653e112347a21881d02f0012d08d204f468",
+  "initial_status": "needs_clarification",
+  "passed": {
+    "first": 35,
+    "last": 35,
+    "parent": 31,
+    "published": 35
+  },
+  "probes": {
+    "first": {
+      "test_additional.py::test_pairs_and_precedence": false,
+      "test_additional.py::test_values_of_later_arguments_converted": true
+    },
+    "last": {
+      "test_additional.py::test_pairs_and_precedence": true,
+      "test_additional.py::test_values_of_later_arguments_converted": true
+    },
+    "parent": {
+      "test_additional.py::test_pairs_and_precedence": false,
+      "test_additional.py::test_values_of_later_arguments_converted": false
+    },
+    "published": {
+      "test_additional.py::test_pairs_and_precedence": true,
+      "test_additional.py::test_values_of_later_arguments_converted": true
+    }
+  },
+  "public_sha256": "72f3a9f34af32cefa8cdde11d2999102ab5577358ac6ab958b28363ed26e0df1",
+  "python_root": ".",
+  "schema": "ocelot.behaviour.entry-order.v1",
+  "selection_sha256": "46062f8b8c6b2bdfa302ee205e89666575599853a298d30caefc42a31606ab97",
+  "suite_sha256": "439f473ab74e1ea1d3ed5027b0c7a67e9f6f6028f69e79f5ada3df4f27f2f640",
+  "support_sha256": "39d26a2d6362d136969eae61763486141ae47fab0034ccf1d4cf0bf55975cf76",
+  "tests_sha256": "cce31c3bd80bad81f608baadab842982992837ad07ee03e17f25246307762e8d",
+  "ticket_sha256": "1f6838296aee992bce97dfae37249c4aee747be57803b0e6290e1e5d5cec55f0"
+}

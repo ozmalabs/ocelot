@@ -15,6 +15,7 @@ use crate::{
 use std::collections::BTreeSet;
 use tree_sitter::Node;
 
+mod constructor;
 mod detached;
 mod examples;
 mod identity;
@@ -167,10 +168,14 @@ fn insert_method(s: &Source<'_>, owner: Node<'_>, text: &str) -> Option<Edit> {
 enum Goal {
     Identity(identity::Operator),
     Detached,
+    Constructor(constructor::Order),
 }
 
 impl Goal {
     fn request(ticket: &str) -> Option<Self> {
+        if let Some(order) = constructor::requested(ticket) {
+            return Some(Self::Constructor(order));
+        }
         let summary = one(ticket.lines().map(str::trim).filter(|l| {
             !l.is_empty()
                 && !l.starts_with("Merge pull request #")
@@ -186,12 +191,14 @@ impl Goal {
         match self {
             Self::Identity(op) => identity::derive(*op, ctx, suite, tests),
             Self::Detached => detached::derive(ctx, suite, tests),
+            Self::Constructor(order) => constructor::derive(*order, ctx, suite, tests),
         }
     }
 
     fn diagnostic(&self, reading: &Reading, proof: &Proof) -> bool {
         match self {
             Self::Identity(op) => op.diagnostic(reading, proof),
+            Self::Constructor(_) => constructor::diagnostic(reading, proof),
             Self::Detached => {
                 let expected = format!("TypeError: '{}' object is not callable", proof.owner);
                 reading
@@ -206,11 +213,18 @@ impl Goal {
         match self {
             Self::Identity(_) => "show an empty path, a populated mapping and an existing number",
             Self::Detached => "compare a mutable child after copying and deep copying a mapping",
+            Self::Constructor(_) => {
+                "show a working mapping and rejected scalar and short inputs to the constructor"
+            }
         }
     }
 }
 
-pub(super) fn diagnosed(ctx: &Context<'_>, reading: &Reading) -> Result<Option<Change>> {
+pub(super) fn diagnosed(
+    ctx: &Context<'_>,
+    reading: &Reading,
+    graph: &mut crate::evidence::Evidence,
+) -> Result<Option<Change>> {
     let (Some(suite), Some(goal)) = (&ctx.assertions, Goal::request(ctx.ticket)) else {
         return Ok(None);
     };
@@ -229,6 +243,9 @@ pub(super) fn diagnosed(ctx: &Context<'_>, reading: &Reading) -> Result<Option<C
             "the examples must agree with the failing diagnosis and exercise the same declaration"
                 .into(),
         );
+    }
+    if matches!(goal, Goal::Constructor(constructor::Order::Unknown)) {
+        return constructor::ask(graph, &plan);
     }
     plan.change()
         .map(Some)
