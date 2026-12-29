@@ -264,6 +264,19 @@ def _repeat_edit(args, scope):
     return result
 
 
+def _practice(args, agent):
+    from domains.code_practice import preview
+
+    path, = args.files
+    working = _read_sources(args.root, args.files)[path]
+    if args.learn_edits:
+        commit, originals, _ = read_commit(args.root, args.revision or "HEAD", args.files)
+        lesson = args.lesson[0] if args.lesson else None
+        return dict(preview(agent, path, working, parent=originals[path], lesson_id=lesson),
+                    commit=commit)
+    return preview(agent, path, working, lesson_id=args.recall_edits)
+
+
 def _session_preview(args, instructions, *, working=None):
     from substrate.world_adapter import WorldAdapter
 
@@ -277,7 +290,9 @@ def _session_preview(args, instructions, *, working=None):
     else:
         agent = WorldAdapter(seeds=())
     with closing(agent):
-        if args.proposal_json is not None:
+        if args.learn_edits or args.recall_edits is not None:
+            result = _practice(args, agent)
+        elif args.proposal_json is not None:
             result = _verify(args, agent)
         elif args.record_checks is not None:
             with args.observations.open("rb") as stream:
@@ -560,6 +575,10 @@ def main(argv=None):
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--repeat-edit", action="store_true",
                         help="preview further edits from one working line changed since --revision (default HEAD)")
+    action.add_argument("--learn-edits", action="store_true",
+                        help="teach the graph from working replacements in one file, optionally extending --lesson")
+    action.add_argument("--recall-edits", type=int, metavar="ID",
+                        help="use an edit pattern from --load-session on one working file")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
     action.add_argument("--clarify", type=int, metavar="ID", help="answer a previous search on the same corpus")
     action.add_argument("--replay", type=int, metavar="ID", help="rebind a saved plan to named files")
@@ -582,7 +601,7 @@ def main(argv=None):
     parser.add_argument("--save-session", type=Path, help="create a new private checkpoint outside --root")
     parser.add_argument("--prepend", action="store_true", help="place the answer before previous explicit guidance")
     parser.add_argument("--lesson", type=int, action="append", default=[], help="reuse a saved lesson by ID")
-    parser.add_argument("--revision", help="HEAD or a commit ID for searches or --repeat-edit (default HEAD)")
+    parser.add_argument("--revision", help="HEAD or a commit ID for searches and working edits (default HEAD)")
     parser.add_argument("--repair", action="store_true",
                         help="preview one Python repair from the requested ticket")
     parser.add_argument("--repair-from", type=int, metavar="ID",
@@ -622,6 +641,7 @@ def main(argv=None):
     parser.add_argument("--review")
     args = parser.parse_args(argv)
     search = args.ticket is not None or args.clarify is not None
+    practice = args.learn_edits or args.recall_edits is not None
     session = args.load_session or args.save_session
     guided = args.instruction or args.instructions_file or args.plan
     checks = args.repair_test or args.repair_examples or args.repair_suite or args.repair_pytest
@@ -659,8 +679,13 @@ def main(argv=None):
     if args.repeat_edit and (len(args.files or []) != 1 or args.plan or args.instructions_file or args.lesson
                              or len(args.instruction or []) > 1 or args.prepare or args.apply):
         parser.error("--repeat-edit previews one --file with an optional --instruction for scope")
-    if args.revision is not None and not (search or args.repeat_edit):
-        parser.error("--revision needs --ticket, --clarify or --repeat-edit")
+    if practice and (len(args.files or []) != 1 or guided or args.prepare or args.apply
+                     or len(args.lesson) > 1):
+        parser.error("preview working examples with one --file, no instructions or writes and at most one lesson")
+    if args.recall_edits is not None and (not args.load_session or args.lesson):
+        parser.error("--recall-edits ID needs --load-session without --lesson")
+    if args.revision is not None and not (search or args.repeat_edit or args.learn_edits):
+        parser.error("--revision needs --ticket, --clarify, --repeat-edit or --learn-edits")
     if args.verify_test_file and not args.verify_test:
         parser.error("--verify-test-file needs at least one --verify-test")
     if args.python_root is not None and (not args.python_root or not (args.proposal_json or checks)):
@@ -678,7 +703,7 @@ def main(argv=None):
     elif args.replay is not None:
         if not args.files or guided or args.lesson:
             parser.error("supply --file for replay, without new instructions or lessons")
-    elif not args.repeat_edit and args.ticket is None and not args.repair and (not guided or (not args.files and not search)):
+    elif not practice and not args.repeat_edit and args.ticket is None and not args.repair and (not guided or (not args.files and not search)):
         parser.error("supply instructions with --file or --clarify, or use --ticket")
     if (args.prepare or args.apply) and len(args.files) != 1:
         parser.error("prepare or apply exactly one file per reviewed transaction")
@@ -698,7 +723,7 @@ def main(argv=None):
             instructions = plan_text(json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object))
         if args.repeat_edit:
             result = _repeat_edit(args, instructions)
-        elif session:
+        elif session or practice:
             result = _session_preview(args, instructions)
         elif args.ticket is not None:
             commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files, include_html=True)
@@ -711,6 +736,8 @@ def main(argv=None):
         else:
             result = preview(args.root, args.files, instructions)
     except ImportError as exc:
+        if practice:
+            parser.error(f"install the native substrate and parsers from requirements-dev.txt ({exc})")
         if session:
             parser.error(f"the agent session needs the native substrate ({exc})")
         parser.error(f"install Ozagia for --prepare and --apply ({exc})")
@@ -721,6 +748,18 @@ def main(argv=None):
         return 0 if result["status"] in ("improved", "preservation_only") else 2
     if args.save_session and not args.json:
         print(f"Request {result['request_id']} · lessons {result['lesson_ids']}", file=sys.stderr)
+    if practice:
+        if args.explain or not args.json:
+            print(f"Pattern {result['pattern']} · given lines {result['given']} · "
+                  f"suggested lines {result['changed']}", file=sys.stderr)
+            for question in result["questions"]:
+                values = json.dumps(question["alternatives"], ensure_ascii=False)
+                print(f"Line {question['line']} needs an example that distinguishes {values}.", file=sys.stderr)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False))
+        else:
+            print(result["patch"] or "No additional changes proposed.", end="\n")
+        return 0 if result["status"] in ("preview", "no_change") else 2
     if args.repeat_edit and not args.json:
         example = result["example"]
         print(f"Working edit at {example['path']}:{example['line']} since {example['commit']}. "

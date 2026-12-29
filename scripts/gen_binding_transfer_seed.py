@@ -149,6 +149,15 @@ def predict():
         record(status=L("outside_pattern")))
 
 
+def messages(status, field):
+    answer = V("answer")
+    indexed = IndexedMap(A("request", "answers"), "answer", "i",
+        IfThenElse(Eq({"type": "DictGet", "dict": answer, "key": L("status")}, L(status)),
+                   record(index=V("i"), **{field: {"type": "DictGet", "dict": answer,
+                                                   "key": L(field)}}), L(None)))
+    return FilterList(indexed, "message", Not(Eq(V("message"), L(None))))
+
+
 def rules():
     observed = signature(A("ex", "before"))
     example = IfThenElse(uniform("before"), Let("ex", Pick(EXAMPLES), observed), Vec())
@@ -180,6 +189,19 @@ def rules():
                           MapList(A("request", "cases"), "case", predict()), Vec()))],
             ["set_attr", "request", "status", T(A("pattern", "status"))],
             ["add_edge", "request", "used_binding_pattern", "pattern", {}],
+        ],
+    }
+    yield {
+        "name": "binding_report", "match": [["request", "used_binding_pattern", "pattern"]],
+        "where": Eq(A("request", "outcome"), L(None)),
+        "effects": [
+            ["set_attr", "request", "predictions", T(messages("prediction", "output"))],
+            ["set_attr", "request", "contrasts", T(messages("need_contrast", "positions"))],
+            ["set_attr", "request", "outcome", T(choose(
+                (Gt(Count(A("request", "predictions")), L(0)), L("preview")),
+                (Gt(Count(A("request", "contrasts")), L(0)), L("needs_clarification")),
+                (Eq(A("request", "status"), L("supported")), L("no_change")),
+                default=L("needs_clarification")))],
         ],
     }
 

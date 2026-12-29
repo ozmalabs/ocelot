@@ -1,0 +1,142 @@
+"""Translate complete source lines to typed fields and render graph previews.
+
+A line and its original indentation are supplied by the editor. The only
+observed pairs are the literal line replacements in the requested file.
+No file is executed or written. No graph inference happens here.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import difflib
+import hashlib
+from pathlib import Path
+import re
+
+from domains import binding_transfer, ts_ingest
+
+LANGUAGE = {".py": "python", ".js": "javascript", ".mjs": "javascript",
+            ".cjs": "javascript", ".rs": "rust"}
+
+
+@dataclass(frozen=True)
+class Line:
+    prefix: str
+    fields: list[tuple[str, str]]
+    ending: str
+
+    def render(self, fields):
+        return self.prefix + "".join(text for _, text in fields) + self.ending
+
+
+def _tree(source, language):
+    from tree_sitter import Parser
+
+    raw = source.encode("utf-8")
+    if b"\0" in raw or len(raw) > 256 * 1024:
+        raise ValueError("supply at most 256 KiB of UTF-8 source")
+    tree = Parser(ts_ingest._language(language)).parse(raw)
+    if tree.root_node.has_error:
+        raise ValueError(f"cannot parse the complete {language} source")
+    return raw, tree.root_node
+
+
+def _spans(root):
+    todo = [root]
+    while todo:
+        node = todo.pop()
+        if node.child_count:
+            todo.extend(reversed(node.children))
+        elif node.end_byte > node.start_byte:
+            yield node.start_byte, node.end_byte, node.type
+
+
+def lines(source, language):
+    """Lossless projection of the parser's leaves and byte gaps onto physical lines."""
+    raw, root = _tree(source, language)
+    spans = iter(_spans(root))
+    finish = (len(raw), len(raw), "")
+    start, end, kind = next(spans, finish)
+    result, offset = [], 0
+    for line in raw.splitlines(keepends=True):
+        size = len(line) - len(line.lstrip(b" \t"))
+        limit = offset + len(line.rstrip(b"\r\n"))
+        pos = offset + size
+        cells = []
+        while pos < limit:
+            while end <= pos:
+                start, end, kind = next(spans, finish)
+            token, stop = ("gap", start) if pos < start else (kind, end)
+            stop = min(stop, limit)
+            cells.append((f"{language}/{token}", raw[pos:stop].decode("utf-8")))
+            pos = stop
+        result.append(Line(line[:size].decode(), cells, raw[limit:offset + len(line)].decode()))
+        offset += len(line)
+    return result
+
+
+def _patch(path, working, updated):
+    diff = difflib.unified_diff(working.splitlines(keepends=True), updated.splitlines(keepends=True),
+                                fromfile=f"a/{path}", tofile=f"b/{path}")
+    return "".join(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n"
+                   for line in diff)
+
+
+def _lesson(world, lesson_id):
+    from substrate_rs import NodeID
+
+    if type(lesson_id) is not int or not 0 <= lesson_id < 2**32:
+        raise ValueError("expected a world-local practice ID")
+    lesson = NodeID(lesson_id)
+    if not world.inner.has_edge(world.agent, "practises_binding", lesson):
+        raise ValueError("unknown binding practice in this agent")
+    return lesson
+
+
+def preview(world, path, working, *, parent=None, lesson_id=None):
+    """Ingest a named working file and optional original. Return a preview only."""
+    language = LANGUAGE.get(Path(path).suffix)
+    if not language or not re.fullmatch(r"[a-zA-Z0-9_./+-]+", path):
+        raise ValueError("expected a supported source path")
+    current = lines(working, language)
+    original = lines(parent, language) if parent is not None else current
+    if len(original) != len(current):
+        raise ValueError("supply line replacements without adding or removing lines")
+    edits, inputs = [], []
+    for index, (old, new) in enumerate(zip(original, current, strict=True)):
+        if (old.prefix, old.ending) != (new.prefix, new.ending):
+            raise ValueError("keep indentation and line endings unchanged in demonstrations")
+        if old.render(old.fields) != new.render(new.fields):
+            if not old.fields or not new.fields:
+                raise ValueError("supply nonempty replacements")
+            edits.append(index)
+        elif new.fields:
+            inputs.append(index)
+    if len(edits) > 64 or (parent is not None and not edits):
+        raise ValueError("supply between 1 and 64 working replacements")
+    if parent is None and lesson_id is None:
+        raise ValueError("supply working edits or a saved practice")
+    lesson = (_lesson(world, lesson_id) if lesson_id is not None
+              else binding_transfer.practice(world, path))
+    for i in edits:
+        binding_transfer.observe(world, lesson, original[i].fields, current[i].fields)
+    request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs))
+    reply = world.s.node(request)["attrs"]
+    emitted = [row.render(row.fields) for row in current]
+    changed, questions = [], []
+    for item in reply.get("predictions", ()):
+        i = inputs[item["index"]]
+        emitted[i] = current[i].render(item["output"])
+        changed.append(i + 1)
+    for item in reply.get("contrasts", ()):
+        i = inputs[item["index"]]
+        questions.append({"line": i + 1,
+                          "alternatives": [[current[i].fields[j][1] for j in group]
+                                           for group in item["positions"]]})
+    updated = "".join(emitted)
+    _tree(updated, language)
+    return {"status": reply.get("outcome", "pending"), "pattern": reply["status"],
+            "request_id": request.value, "lesson_ids": [lesson.value],
+            "path": path, "given": [i + 1 for i in edits], "changed": changed,
+            "questions": questions, "patch": _patch(path, working, updated),
+            "before": hashlib.sha256(working.encode()).hexdigest(),
+            "after": hashlib.sha256(updated.encode()).hexdigest()}

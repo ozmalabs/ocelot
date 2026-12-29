@@ -1,0 +1,140 @@
+"""A working edit is evidence. Only the graph proposes further changes."""
+from __future__ import annotations
+
+from contextlib import closing
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from domains import code_practice
+from scripts import ocelot_code
+from substrate.world_adapter import WorldAdapter
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def world():
+    with closing(WorldAdapter(seeds=())) as agent:
+        yield agent
+
+
+def apply(tmp_path, reply, parent):
+    """Independent Git application to the working version, including final newline handling."""
+    file = tmp_path / reply["path"]
+    file.write_bytes(parent.encode())
+    assert hashlib.sha256(file.read_bytes()).hexdigest() == reply["before"]
+    subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", "-"],
+                   cwd=tmp_path, input=reply["patch"].encode(), check=True)
+    assert hashlib.sha256(file.read_bytes()).hexdigest() == reply["after"]
+    return file.read_bytes().decode()
+
+
+def test_transfer_moves_and_duplicates_values_in_working_code(world, tmp_path, monkeypatch):
+    # The old editor must not be called, even to identify a matching site.
+    from domains import repository_coding
+    monkeypatch.setattr(repository_coding, "_run", lambda *a, **k: pytest.fail("external editor"))
+    parent = """def collect(a, b, c):
+    queue(a, b)
+    queue(b, c)
+    queue(c, a)
+"""
+    working = parent.replace("queue(a, b)", "emit(b, a, b)").replace("queue(b, c)", "emit(c, b, c)")
+    response = code_practice.preview(world, "work.py", working, parent=parent)
+    assert response["status"] == "preview"
+    assert response["given"] == [2, 3] and response["changed"] == [4]
+    new = apply(tmp_path, response, working)
+    assert new == working.replace("queue(c, a)", "emit(a, c, a)")
+    # This fixture is authored here. No repository source runs.
+    calls = []
+    env = {"emit": lambda *args: calls.append(args)}
+    exec(new, env)
+    for a, b, c in [(8, 0, -2), (None, "x", "y"), ("same", "same", "same")]:
+        calls.clear()
+        env["collect"](a, b, c)
+        assert calls == [(b, a, b), (c, b, c), (a, c, a)]
+
+
+@pytest.mark.parametrize("suffix,end", [(".py", ""), (".js", ";"), (".mjs", ";"), (".cjs", ";")])
+@pytest.mark.parametrize("eol", ["\n", "\r\n"])
+def test_lossless_rows_and_contrast(world, tmp_path, suffix, end, eol):
+    statements = ["send(a, a)", "send(b, b)", "send(left, right)", 's = "send(x, x)"',
+                  "", "send(π, π)"]
+    parent = eol.join(x + end if x else "" for x in statements)
+    working = parent.replace("send(a, a)", "use(a)").replace("send(b, b)", "use(b)")
+    result = code_practice.preview(world, "work" + suffix, working, parent=parent)
+    assert result["questions"] == [{"line": 3, "alternatives": [["left", "right"]]}]
+    assert result["changed"] == [6]
+    assert apply(tmp_path, result, working) == working.replace("send(π, π)", "use(π)")
+
+
+def test_empty_one_duplicate_and_conflicting_examples_never_preview(world):
+    parent = "f(x)\nf(x)\nf(y)\nf(z)\n"
+    for given, why in [
+        ("g(x)\nf(x)", "need_distinct_examples"),
+        ("g(x)\ng(x)", "need_distinct_examples"),
+        ("g(x)\nh(x)", "contradictory_examples"),
+    ]:
+        result = code_practice.preview(world, "input.py", given + "\nf(y)\nf(z)\n", parent=parent)
+        assert result["pattern"] == why and not result["patch"]
+        assert result["status"] == "needs_clarification"
+    with pytest.raises(ValueError, match="working replacements"):
+        code_practice.preview(world, "input.py", parent, parent=parent)
+
+
+@pytest.mark.parametrize("working", ["f(x)\n", "f(x)\nf(y)\nf(z)\n", "f(:\nf(y)\n",
+                                     "f(x)\r\nf(y)\n", "f(x)\n\n"])
+def test_reject_unaligned_or_invalid_inputs_before_practice(world, working):
+    with pytest.raises(ValueError):
+        code_practice.preview(world, "input.py", working, parent="f(x)\nf(y)\n")
+    assert not world.s.nodes("BindingExample")
+
+
+def cli(root, *args, code=0):
+    invocation = [sys.executable, "-m", "scripts.ocelot_code", "--root", str(root), "--json", *args]
+    result = subprocess.run(invocation, cwd=ROOT, capture_output=True, text=True, timeout=30)
+    assert result.returncode == code, result.stderr
+    return json.loads(result.stdout)
+
+
+def test_teach_clarify_and_recall_cross_process(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    file = root / "first.py"
+    file.write_text("f(x, x)\nf(y, y)\nf(u, v)\n")
+    subprocess.run(["git", "add", "first.py"], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=Demo", "-c", "user.email=demo@example.test",
+                    "commit", "-qm", "initial"], cwd=root, check=True)
+    working = "g(x)\ng(y)\nf(u, v)\n"
+    file.write_text(working)
+    first_path, second_path = tmp_path / "one", tmp_path / "two"
+    first = cli(root, "--file", "first.py", "--learn-edits", "--save-session", str(first_path), code=2)
+    lesson = str(first["lesson_ids"][0])
+    assert file.read_text() == working and first["questions"][0]["line"] == 3
+    assert first_path.stat().st_mode & 0o777 == 0o600
+    file.write_text(working.replace("f(u, v)", "g(v)"))
+    learned = cli(root, "--file", "first.py", "--learn-edits", "--lesson", lesson,
+                  "--load-session", str(first_path), "--save-session", str(second_path))
+    assert learned["status"] == "no_change"
+    fresh = root / "new.py"
+    fresh.write_text("f(one, two)\n")
+    answer = cli(root, "--file", "new.py", "--recall-edits", lesson, "--load-session", str(second_path))
+    assert "+g(two)" in answer["patch"] and fresh.read_text() == "f(one, two)\n"
+    withheld = cli(root, "--file", "new.py", "--recall-edits", lesson,
+                   "--load-session", str(first_path), code=2)
+    assert not withheld["patch"] and withheld["questions"][0]["line"] == 1
+
+
+@pytest.mark.parametrize("flags", [
+    ["--apply"], ["--prepare"], ["--instruction", "something"], ["--ticket", "anything"],
+    ["--lesson", "10"], ["--file", "two.py"], ["--repair"], ["--recall-edits", "10"],
+])
+def test_working_examples_cannot_apply_or_mix_commands(flags):
+    with pytest.raises(SystemExit) as error:
+        ocelot_code.main(["--learn-edits", "--file", "one.py", *flags])
+    assert error.value.code == 2

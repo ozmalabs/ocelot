@@ -2,11 +2,10 @@
 #
 #   .venv/bin/pip install -r requirements-dev.txt
 #
-# Tree-sitter powers the lossless Rust/Lua CST and the repo-map tag extraction.
-# Python uses the stdlib AST for tags; the Python grammar is optional but kept
-# for symmetry and future CST work.
+# Tree-sitter powers the lossless CST, paired source observations and tag extraction.
 tree-sitter>=0.26,<0.27
 tree-sitter-python>=0.25,<0.26
+tree-sitter-javascript>=0.25,<0.26
 tree-sitter-rust>=0.24,<0.25
 tree-sitter-lua>=0.5,<0.6
 tree-sitter-typescript>=0.23,<0.24

@@ -2121,6 +2121,298 @@
      {}
     ]
    ]
+  },
+  {
+   "name": "binding_report",
+   "match": [
+    [
+     "request",
+     "used_binding_pattern",
+     "pattern"
+    ]
+   ],
+   "where": {
+    "type": "Eq",
+    "a": {
+     "type": "Attr",
+     "node": {
+      "type": "Var",
+      "name": "request"
+     },
+     "key": "outcome"
+    },
+    "b": {
+     "type": "Lit",
+     "value": null
+    }
+   },
+   "effects": [
+    [
+     "set_attr",
+     "request",
+     "predictions",
+     {
+      "__term__": {
+       "type": "FilterList",
+       "source": {
+        "type": "IndexedMap",
+        "source": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "request"
+         },
+         "key": "answers"
+        },
+        "item_name": "answer",
+        "index_name": "i",
+        "value": {
+         "type": "IfThenElse",
+         "cond": {
+          "type": "Eq",
+          "a": {
+           "type": "DictGet",
+           "dict": {
+            "type": "Var",
+            "name": "answer"
+           },
+           "key": {
+            "type": "Lit",
+            "value": "status"
+           }
+          },
+          "b": {
+           "type": "Lit",
+           "value": "prediction"
+          }
+         },
+         "then": {
+          "type": "MkDict",
+          "items": [
+           {
+            "type": "Lit",
+            "value": "index"
+           },
+           {
+            "type": "Var",
+            "name": "i"
+           },
+           {
+            "type": "Lit",
+            "value": "output"
+           },
+           {
+            "type": "DictGet",
+            "dict": {
+             "type": "Var",
+             "name": "answer"
+            },
+            "key": {
+             "type": "Lit",
+             "value": "output"
+            }
+           }
+          ]
+         },
+         "other": {
+          "type": "Lit",
+          "value": null
+         }
+        }
+       },
+       "var_name": "message",
+       "predicate": {
+        "type": "Not",
+        "arg": {
+         "type": "Eq",
+         "a": {
+          "type": "Var",
+          "name": "message"
+         },
+         "b": {
+          "type": "Lit",
+          "value": null
+         }
+        }
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "request",
+     "contrasts",
+     {
+      "__term__": {
+       "type": "FilterList",
+       "source": {
+        "type": "IndexedMap",
+        "source": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "request"
+         },
+         "key": "answers"
+        },
+        "item_name": "answer",
+        "index_name": "i",
+        "value": {
+         "type": "IfThenElse",
+         "cond": {
+          "type": "Eq",
+          "a": {
+           "type": "DictGet",
+           "dict": {
+            "type": "Var",
+            "name": "answer"
+           },
+           "key": {
+            "type": "Lit",
+            "value": "status"
+           }
+          },
+          "b": {
+           "type": "Lit",
+           "value": "need_contrast"
+          }
+         },
+         "then": {
+          "type": "MkDict",
+          "items": [
+           {
+            "type": "Lit",
+            "value": "index"
+           },
+           {
+            "type": "Var",
+            "name": "i"
+           },
+           {
+            "type": "Lit",
+            "value": "positions"
+           },
+           {
+            "type": "DictGet",
+            "dict": {
+             "type": "Var",
+             "name": "answer"
+            },
+            "key": {
+             "type": "Lit",
+             "value": "positions"
+            }
+           }
+          ]
+         },
+         "other": {
+          "type": "Lit",
+          "value": null
+         }
+        }
+       },
+       "var_name": "message",
+       "predicate": {
+        "type": "Not",
+        "arg": {
+         "type": "Eq",
+         "a": {
+          "type": "Var",
+          "name": "message"
+         },
+         "b": {
+          "type": "Lit",
+          "value": null
+         }
+        }
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "request",
+     "outcome",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "Gt",
+        "a": {
+         "type": "Count",
+         "source": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "request"
+          },
+          "key": "predictions"
+         }
+        },
+        "b": {
+         "type": "Lit",
+         "value": 0
+        }
+       },
+       "then": {
+        "type": "Lit",
+        "value": "preview"
+       },
+       "other": {
+        "type": "IfThenElse",
+        "cond": {
+         "type": "Gt",
+         "a": {
+          "type": "Count",
+          "source": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "request"
+           },
+           "key": "contrasts"
+          }
+         },
+         "b": {
+          "type": "Lit",
+          "value": 0
+         }
+        },
+        "then": {
+         "type": "Lit",
+         "value": "needs_clarification"
+        },
+        "other": {
+         "type": "IfThenElse",
+         "cond": {
+          "type": "Eq",
+          "a": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "request"
+           },
+           "key": "status"
+          },
+          "b": {
+           "type": "Lit",
+           "value": "supported"
+          }
+         },
+         "then": {
+          "type": "Lit",
+          "value": "no_change"
+         },
+         "other": {
+          "type": "Lit",
+          "value": "needs_clarification"
+         }
+        }
+       }
+      }
+     }
+    ]
+   ]
   }
  ]
 }

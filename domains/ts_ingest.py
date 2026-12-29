@@ -51,6 +51,8 @@ _SEED_DIR = os.path.join(_ROOT, "seeds")
 # language name -> tree-sitter grammar module. One entry per language;
 # adding a language = one row here + one correspondence seed.
 _GRAMMARS = {
+    "python": "tree_sitter_python",
+    "javascript": "tree_sitter_javascript",
     "rust": "tree_sitter_rust",
     "lua": "tree_sitter_lua",
 }
