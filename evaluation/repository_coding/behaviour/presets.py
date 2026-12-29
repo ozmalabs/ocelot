@@ -43,11 +43,14 @@ class Capture(unittest.TextTestResult):
         super().startTest(test)
         assert test.id() not in checks
         checks[test.id()] = "passed"
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        checks[test.id()] = err[0].__name__
+    def addError(self, test, err):
+        super().addError(test, err)
+        checks[test.id()] = ("unexpected presets keyword" if "got an unexpected keyword argument 'presets'" in str(err[1])
+                             else err[0].__name__)
 result = unittest.TextTestRunner(resultclass=Capture).run(suite)
-for case, reason in result.errors + result.failures:
-    message = reason.splitlines()[-1]
-    checks[case.id()] = ("unexpected presets keyword" if "got an unexpected keyword argument 'presets'" in message
-                         else message.partition(":")[0])
 assert not (result.skipped or result.expectedFailures or result.unexpectedSuccesses)
 print("OCELOT_CHECK", json.dumps([subprocess.check_output(["node", "-v"], text=True).strip(), checks]))
 raise SystemExit(int(not result.wasSuccessful()))
@@ -80,7 +83,7 @@ def fixture(repo):
     return files, tests
 
 
-def check(files, pattern="test_mesh_manipulation.py"):
+def guest(files, code, *params, data=None):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         materialize(root, files)
@@ -90,14 +93,18 @@ def check(files, pattern="test_mesh_manipulation.py"):
             src = Path(site.getusersitepackages()) / pkg
             if src.exists():
                 args.extend(["--ro-bind", src, "/packages/" + pkg])
-        run = subprocess.run([*args, sys.executable, "-ISB", "-c", GUEST, pattern],
-                             capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
-        rows = [line for line in run.stdout.splitlines() if line.startswith("OCELOT_CHECK ")]
-        require(len(rows) == 1, (run.stderr + run.stdout)[-1800:])
-        node, results = json.loads(rows[0].split(" ", 1)[1])
-        require(results and run.returncode == int(set(results.values()) != {"passed"})
-                and not any("_FailedTest" in k for k in results), run.stderr[-1500:])
-        return dict(node=node, results=results)
+        return subprocess.run([*args, sys.executable, "-ISB", "-c", code, *params],
+                              capture_output=True, text=True, timeout=60, input=data or "")
+
+
+def check(files, pattern="test_mesh_manipulation.py"):
+    run = guest(files, GUEST, pattern)
+    rows = [line for line in run.stdout.splitlines() if line.startswith("OCELOT_CHECK ")]
+    require(len(rows) == 1, (run.stderr + run.stdout)[-1800:])
+    node, results = json.loads(rows[0].split(" ", 1)[1])
+    require(results and run.returncode == int(set(results.values()) != {"passed"})
+            and not any("_FailedTest" in k for k in results), run.stderr[-1500:])
+    return dict(node=node, results=results)
 
 
 def baseline(repo):

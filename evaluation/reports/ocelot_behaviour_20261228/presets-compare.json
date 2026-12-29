@@ -1,0 +1,359 @@
+{
+  "additional_sha256": "a47248258d9b063bcca71c13987b9ae1ccb407438a8bab01cf23099ec086de2b",
+  "controls": {
+    "action_number": {
+      "failed": [
+        "test_duplicate_label",
+        "test_duplicate_number",
+        "test_failure_does_not_remove_adjustment",
+        "test_label_and_row_maxima",
+        "test_label_policy",
+        "test_malformed_container",
+        "test_malformed_rows",
+        "test_plain_integer",
+        "test_refresh_and_snapshot",
+        "test_timer_range",
+        "test_unavailable"
+      ],
+      "replay": "needs_clarification"
+    },
+    "boolean": {
+      "failed": [
+        "test_plain_integer"
+      ],
+      "replay": "needs_clarification"
+    },
+    "duplicate_label": {
+      "failed": [
+        "test_duplicate_label"
+      ],
+      "replay": "needs_clarification"
+    },
+    "duplicate_value": {
+      "failed": [
+        "test_duplicate_number"
+      ],
+      "replay": "needs_clarification"
+    },
+    "excess_rows": {
+      "failed": [
+        "test_label_and_row_maxima"
+      ],
+      "replay": "needs_clarification"
+    },
+    "missing_claim": {
+      "failed": [
+        "test_claim_replaced_during_read"
+      ],
+      "replay": "needs_clarification"
+    },
+    "missing_control": {
+      "failed": [
+        "test_missing_control",
+        "test_read_only_during_read"
+      ],
+      "replay": "needs_clarification"
+    },
+    "missing_destination": {
+      "failed": [
+        "test_changed_destination"
+      ],
+      "replay": "needs_clarification"
+    },
+    "missing_endpoint": {
+      "failed": [
+        "test_endpoint_replaced_during_read"
+      ],
+      "replay": "needs_clarification"
+    },
+    "missing_recheck": {
+      "failed": [
+        "test_claim_replaced_during_read",
+        "test_detach_in_callback",
+        "test_endpoint_replaced_during_read",
+        "test_read_only_during_read",
+        "test_revoke_in_callback"
+      ],
+      "replay": "needs_clarification"
+    },
+    "missing_term": {
+      "failed": [
+        "test_different_binding",
+        "test_ownership_term"
+      ],
+      "replay": "needs_clarification"
+    },
+    "no_direct_grant": {
+      "failed": [
+        "test_direct_grant"
+      ],
+      "replay": "needs_clarification"
+    },
+    "no_provider": {
+      "failed": [
+        "test_claim_replaced_during_read",
+        "test_detach_in_callback",
+        "test_direct_grant",
+        "test_duplicate_label",
+        "test_duplicate_number",
+        "test_endpoint_replaced_during_read",
+        "test_failure_does_not_remove_adjustment",
+        "test_label_and_row_maxima",
+        "test_label_policy",
+        "test_malformed_container",
+        "test_malformed_rows",
+        "test_plain_integer",
+        "test_programming_error",
+        "test_read_only_during_read",
+        "test_refresh_and_snapshot",
+        "test_revoke_in_callback",
+        "test_timer_range",
+        "test_unavailable"
+      ],
+      "replay": "needs_clarification"
+    },
+    "shared_mutable_row": {
+      "failed": [
+        "test_refresh_and_snapshot"
+      ],
+      "replay": "needs_clarification"
+    },
+    "swallow_errors": {
+      "failed": [
+        "test_programming_error"
+      ],
+      "replay": "needs_clarification"
+    },
+    "wide_label": {
+      "failed": [
+        "test_label_and_row_maxima"
+      ],
+      "replay": "needs_clarification"
+    },
+    "wrong_audience": {
+      "failed": [
+        "test_claim_replaced_during_read",
+        "test_detach_in_callback",
+        "test_duplicate_label",
+        "test_duplicate_number",
+        "test_endpoint_replaced_during_read",
+        "test_failure_does_not_remove_adjustment",
+        "test_label_and_row_maxima",
+        "test_label_policy",
+        "test_malformed_container",
+        "test_malformed_rows",
+        "test_plain_integer",
+        "test_programming_error",
+        "test_read_only_during_read",
+        "test_refresh_and_snapshot",
+        "test_revoke_in_callback",
+        "test_timer_range",
+        "test_unavailable"
+      ],
+      "replay": "needs_clarification"
+    },
+    "wrong_seat": {
+      "failed": [
+        "test_claim_replaced_during_read",
+        "test_endpoint_replaced_during_read",
+        "test_read_only_during_read",
+        "test_refresh_and_snapshot",
+        "test_timer_range"
+      ],
+      "replay": "needs_clarification"
+    }
+  },
+  "engine_sha256": "83ac00886fa354a322fbc15c4ebf32842e9b14239f0e53f5ed2e9cd9fd6e974a",
+  "guest_inputs_sha256": "10c1f7081229444d28519edc3f6be5a66855a8e987d618662884baba4f5de977",
+  "guided": {
+    "command": "Offer presets of label and value from ManipulationAction.adjustment via MeshActivities.surface to build_surface for solo audience under ActivityOwner.current matching term and seat.endpoint\nUse limits from ownerPresets and shortcuts with allowed",
+    "git_inputs_sha256": "329aaab9f0e74ec0a5efbeca20c911303602a859dee98d351671bf0d502a926c",
+    "instruction_bytes": 245,
+    "patch_sha256": "db199d8b5a38162a138ee04def4102972f6af32241f22204f68731b34677e66b",
+    "replay": "already_satisfied",
+    "selected": [
+      "controller/mesh_activity.py",
+      "controller/mesh_activity_owner.py",
+      "controller/mesh_hci.py",
+      "controller/mesh_intent.py",
+      "controller/mesh_manipulation.py",
+      "ozma-appliance-native/src/adjustment.rs",
+      "web/display/tv-home/manipulation.js"
+    ],
+    "ticket_only": "needs_clarification",
+    "ticket_patch": false,
+    "wide_count": 420,
+    "wide_patch_sha256": "db199d8b5a38162a138ee04def4102972f6af32241f22204f68731b34677e66b",
+    "wide_sha256": "1b5b8bdf7949aeee4e1aea0450de3044d49cbab4716d379f2d39ad9d6434da3c"
+  },
+  "id": "1541fc90a300ec7580b7fbb58146055aa8d39ce6",
+  "initial": {
+    "command": "Offer 8 presets of label up to 32 characters and value from ManipulationAction.adjustment via MeshActivities.surface to build_surface for solo audience under ActivityOwner.current matching term and seat.endpoint",
+    "git_inputs_sha256": "34836b38e6319fa6756fd2f7d31bc653ea9330ae0ff0740e664c84d4586fb2d5",
+    "instruction_bytes": 211,
+    "patch_sha256": "010912de841e1568eb39cc830474bc2fdeab561978fe982a897b75001e4a86ad",
+    "replay": "already_satisfied",
+    "selected": [
+      "controller/mesh_activity.py",
+      "controller/mesh_activity_owner.py",
+      "controller/mesh_hci.py",
+      "controller/mesh_intent.py",
+      "controller/mesh_manipulation.py"
+    ],
+    "ticket_only": "needs_clarification",
+    "ticket_patch": false,
+    "wide_count": 418,
+    "wide_patch_sha256": "010912de841e1568eb39cc830474bc2fdeab561978fe982a897b75001e4a86ad",
+    "wide_sha256": "ad5e3a92c9ffc1e427a9463fca28bc64b0aef0e0534ca34ee4f3e8a91eb9f5ae"
+  },
+  "outcomes": {
+    "guided": {
+      "checks": {
+        "additional": {
+          "count": 17,
+          "failed": {
+            "test_limits": "AssertionError"
+          }
+        },
+        "compatibility": {
+          "count": 58,
+          "failed": {}
+        },
+        "policy": {
+          "count": 14,
+          "failed": {}
+        },
+        "public": {
+          "count": 23,
+          "failed": {}
+        },
+        "repeat": {
+          "count": 23,
+          "failed": {}
+        }
+      },
+      "outputs": {
+        "controller/mesh_activity.py": "a1e86a637b0f36c5786150a6908a6fa0ff3e456ca7ffa4b934365acb35521266",
+        "controller/mesh_hci.py": "44a3cfb511b353a9fe37f6085fbb95c0b2c41b9bb1da298ac863a0cdaba2888f",
+        "controller/mesh_manipulation.py": "8520c9b08d0a475246036b46a194a1af326a82701f96d6840b77793bb5a46aa8"
+      }
+    },
+    "initial": {
+      "checks": {
+        "additional": {
+          "count": 17,
+          "failed": {}
+        },
+        "compatibility": {
+          "count": 58,
+          "failed": {}
+        },
+        "policy": {
+          "count": 14,
+          "failed": {
+            "test_direct_grant": "AttributeError",
+            "test_duplicate_label": "AssertionError",
+            "test_label_and_row_maxima": "AssertionError",
+            "test_programming_error": "AssertionError",
+            "test_require_callable": "AssertionError",
+            "test_unreadable_slot": "AttributeError"
+          }
+        },
+        "public": {
+          "count": 23,
+          "failed": {}
+        },
+        "repeat": {
+          "count": 23,
+          "failed": {}
+        }
+      },
+      "outputs": {
+        "controller/mesh_activity.py": "f0ff48af58ff52aa33c6639f25a034b6c146ca0b6f6e748a7621847b509f9589",
+        "controller/mesh_hci.py": "44a3cfb511b353a9fe37f6085fbb95c0b2c41b9bb1da298ac863a0cdaba2888f",
+        "controller/mesh_manipulation.py": "406bc4fb37d8318b7d6c8de6fe42d70c2b845d401586fb0cca6a4b4b2656ba33"
+      }
+    },
+    "published": {
+      "checks": {
+        "additional": {
+          "count": 17,
+          "failed": {
+            "test_detach_in_callback": "AssertionError",
+            "test_invisible": "AssertionError",
+            "test_limits": "AssertionError",
+            "test_missing_control": "AssertionError",
+            "test_revoke_in_callback": "AssertionError"
+          }
+        },
+        "compatibility": {
+          "count": 58,
+          "failed": {}
+        },
+        "policy": {
+          "count": 14,
+          "failed": {
+            "test_claim_replaced_during_read": "AssertionError",
+            "test_endpoint_replaced_during_read": "AssertionError",
+            "test_read_only_during_read": "AssertionError"
+          }
+        },
+        "public": {
+          "count": 23,
+          "failed": {}
+        },
+        "repeat": {
+          "count": 23,
+          "failed": {}
+        }
+      },
+      "outputs": {
+        "controller/mesh_activity.py": "f21bd341711b4b4d0776fca45d8d8a0a08737f7c4f3c1d5cf8a7fa6da5a9582a",
+        "controller/mesh_hci.py": "d9cc78511c7d86376349fd0cde02e22aa597fc48957a755a2e22ae043c0c44d2",
+        "controller/mesh_manipulation.py": "ca90ba449ec7adecde8b5af59b96ed6c024eae1167fc4fd1b22f410392b96f0d"
+      }
+    }
+  },
+  "parent": "ba143ad4ecb0599da6b5df680cce0e338a0b4a6e",
+  "policy_sha256": "100f8df5b4c7948666b62791581e5bbce3b31ec2d02d8aab783559bfaa6c279d",
+  "readers": {
+    "ozma-appliance-native/src/adjustment.rs": "ed0c0689581a87ab7cdb316bcea9c85303964fdf4223bb647e494ba6be5143b4",
+    "web/display/tv-home/manipulation.js": "915256c3dba4fbefd244720b4773314e00ebf06abe22e5491ac7a2907f0db84f"
+  },
+  "round_trip": {
+    "cases": 338,
+    "input_sha256": "425fed8ce2826508714a52de5d0820b233fd4f316bc758819a53e76cdcda99b1",
+    "outputs": {
+      "guided": {
+        "browser_changed": 0,
+        "browser_sha256": "136df0852a3753ec9933c83711ee022b783ba56a5ca7f0d34cef37ac1db895c5",
+        "different_from_published": 0,
+        "native_changed": 0,
+        "native_sha256": "136df0852a3753ec9933c83711ee022b783ba56a5ca7f0d34cef37ac1db895c5",
+        "nonempty": 80,
+        "projections_sha256": "136df0852a3753ec9933c83711ee022b783ba56a5ca7f0d34cef37ac1db895c5"
+      },
+      "initial": {
+        "browser_changed": 186,
+        "browser_sha256": "136df0852a3753ec9933c83711ee022b783ba56a5ca7f0d34cef37ac1db895c5",
+        "different_from_published": 186,
+        "native_changed": 186,
+        "native_sha256": "136df0852a3753ec9933c83711ee022b783ba56a5ca7f0d34cef37ac1db895c5",
+        "nonempty": 266,
+        "projections_sha256": "e8e5950fea66a1d6f74274ff380a80a10b0da8d82f5e9a503d59b375110b5c98"
+      },
+      "published": {
+        "browser_changed": 0,
+        "browser_sha256": "136df0852a3753ec9933c83711ee022b783ba56a5ca7f0d34cef37ac1db895c5",
+        "different_from_published": 0,
+        "native_changed": 0,
+        "native_sha256": "136df0852a3753ec9933c83711ee022b783ba56a5ca7f0d34cef37ac1db895c5",
+        "nonempty": 80,
+        "projections_sha256": "136df0852a3753ec9933c83711ee022b783ba56a5ca7f0d34cef37ac1db895c5"
+      }
+    }
+  },
+  "schema": "ocelot.behaviour.presets.consumers.v1",
+  "tests_sha256": "5ce81720c8889fc59ac41044543240d2d148bfe90c5125a96af4902e0594fa82",
+  "ticket": "Project seat-specific owner presets into browser and native Intent UI adjustments"
+}

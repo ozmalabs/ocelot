@@ -17,8 +17,8 @@ PROBES = Path(__file__).with_name("preset_checks.py")
 EXTRA = "controller/tests/test_options.py"
 
 
-def apply(files, response):
-    selected = {k: files[k] for k in (*FILES, *READERS)}
+def apply(files, response, *, consumers=None):
+    selected = {**{k: files[k] for k in (*FILES, *READERS)}, **(consumers or {})}
     revisions = response["revisions"]
     require(len(revisions) == len(selected) and {r["path"] for r in revisions} == set(selected), "unexpected scope")
     changes = {r["path"]: r["updated"] for r in revisions if "updated" in r}

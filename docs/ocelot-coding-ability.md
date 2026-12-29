@@ -10,6 +10,12 @@ declarations across files, adapt examples, plan prerequisites, infer
 integer conditions and try a bounded set of repairs. A person chooses
 trusted tests, checks the proposed behavior and reviews the diff.
 
+For a three-file feature, see [Ozma owner presets](ocelot-owner-presets.md#read-the-two-clients).
+The first generated controller passed all the supplied tests, yet both
+clients discarded 186 of its 338 outputs. Giving Ocelot the two existing
+readers and naming their functions brought all 338 into agreement. This
+was a guided exercise after we had read the requirements.
+
 Ocelot can now [follow a rejected keyword across modules](#follow-rejected-calls).
 On a known SDK task the commit subject and four trusted test files
 were enough to recover a three-file change. On two independent samples
@@ -769,6 +775,8 @@ during proposal.
 | Add an ordered group of workflow paths | `Watch patterns "tools/check_*.py" and "checks/extra.py" after "checks/base.py" on push and pull_request.` |
 | Sample an instance counter | `Track maximum of level after += as highest in Meter.` |
 | Read a value through an optional owner | `Report highest of optional current as peak after reading in Gauge.` |
+| [Remember completed changes](ocelot-focus-transfer.md) | `Remember 32 completed changes to AppState.active_node_id per user_id up to 128 characters in controller/focus_history.py using tests/test_focus_history.py` |
+| [Project optional choices to a view](ocelot-owner-presets.md) | `Offer 4 recipes of caption up to 16 characters and level from Dial.scale via Workplace.show to paint for personal sharing under Grant.live matching turn and guest.address` |
 | Extract a tagged validation call | ``Extract check _require tagged `inconsistent measured traffic` as _check_traffic in compare_batches.`` |
 | Use an extracted sibling function | `Import extracted _check_traffic from .ozmapack_batch_comparison after _layouts.` |
 | Share a worker between public functions | `Split compare_cache_contexts as compare_cache_contexts_once via _evaluate switching reuse.` |
@@ -1098,6 +1106,24 @@ carry a calendar date in `YYYY-MM-DD` format. The other fields come
 from the demonstrated schema. Review the field order, limits, pin
 format, handling of invalid data and ownership of returned records.
 The graph records missing import sites separately from executed lines.
+
+### Follow a completed operation or a live binding
+
+For a history of selections, name the edited attribute, the owner key,
+the desired bounds, a new helper path and a trusted test file. Decide
+how to handle cancellation, owner changes and overlapping writes before
+reviewing the result. The [Ozma history trial](ocelot-focus-transfer.md)
+shows how a requirement about ownership changed the expected behavior
+on repeated selections.
+
+For a view, name the producer, the caller, the renderer, the audience
+and the authority that can supply a current binding. Either specify the
+list and label bounds or name the JavaScript and Rust consumers on a
+second line. The [worked example](ocelot-owner-presets.md#read-the-two-clients)
+previews three edits. It checks the current binding on both sides
+of the provider call. Review exception handling, destination and
+permission decisions before using the diff. The operation assumes a
+synchronous callback and static per-slot integer bounds.
 
 ### Collect changed rectangles in a Rust buffer
 
