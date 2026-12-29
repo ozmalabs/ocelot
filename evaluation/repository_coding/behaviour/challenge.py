@@ -13,7 +13,7 @@ from ..transfer import grade as patches
 from ..transfer.sibling_history import observe, results
 from . import cases, grade, large, submit
 from .cross_probes import EXTRA
-from .library_probes import PROBES as LIBRARY
+from .library_probes import DEVELOPMENT as LIBRARY_EXTRA, PROBES as LIBRARY
 
 PROBES = {
     "b3c9b00aaab32ed74e5be79bf5960772d3e63467": """
@@ -230,8 +230,12 @@ def check(case, files, probe):
 
 def compare(libraries, selection, revised, calibration, *, development=False):
     rows, key = submit.selection(selection, calibration)
-    require(not development or key == submit.CROSS, "additional controls require the cross-package selection")
-    probes = LIBRARY if key == submit.GENERAL else {**PROBES, **EXTRA} if development else PROBES
+    require(not development or key in (submit.CROSS, submit.GENERAL),
+            "additional controls require the cross-package or later library selection")
+    if key == submit.GENERAL:
+        probes = {**LIBRARY, **LIBRARY_EXTRA} if development else LIBRARY
+    else:
+        probes = {**PROBES, **EXTRA} if development else PROBES
     entries, metadata = grade.verify(revised, rows["cases"], "revised", key)
     items = []
     for row, entry in zip(rows["cases"], entries, strict=True):
@@ -255,7 +259,8 @@ def compare(libraries, selection, revised, calibration, *, development=False):
         if development:
             items[-1]["status"] = record["answer"]["status"]
     counts = {submit.CROSS: 4, submit.LARGE: 2, submit.SELECTION: 3, submit.CALIBRATION: 2, submit.GENERAL: 4}
-    require(len(items) == (10 if development else counts[key]), "wrong challenge set")
+    expected = {submit.CROSS: 10, submit.GENERAL: 11} if development else counts
+    require(len(items) == expected[key], "wrong challenge set")
     schema = "ocelot.behaviour.challenge.development.v1" if development else "ocelot.behaviour.challenge.v1"
     return dict(schema=schema, calibration=calibration,
                 submissions_sha256=metadata["submissions_sha256"], probes=items)
@@ -267,7 +272,7 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--calibration", action="store_true")
     parser.add_argument("--development", action="store_true",
-                        help="Include six later cross-package examples and report refusals separately.")
+                        help="Include the additional development examples and report refusals separately.")
     args = parser.parse_args()
     print(write(args.output, compare(args.libraries, args.selection, args.revised, args.calibration,
                                      development=args.development)))
