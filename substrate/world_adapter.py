@@ -9330,8 +9330,14 @@ class WorldAdapter:
         A comparison is evidence supplied by the caller. It grants no edit
         permissions and cannot authorize adoption of a learned program.
         """
+        from substrate_rs import NodeID
         from domains import repository_coding
 
+        if type(request_id) is int and 0 <= request_id < 2**32:
+            node = NodeID(request_id)
+            if self.s.has_node(node) and self.s.node(node)["type"] == "BindingRequest":
+                from domains import binding_transfer
+                return binding_transfer.record_checks(self, node, parent, candidate)
         return repository_coding.record_checks(self, request_id, parent, candidate)
 
     def _write_function_reply(self, mid, *, request_text=None):

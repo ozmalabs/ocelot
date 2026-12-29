@@ -1,0 +1,125 @@
+"""Offline rules for comparing observed outcomes and remembering disproved changes."""
+from scripts.practice_seed_lib import bind, choose, get, record
+from scripts.track_i_seed_lib import (
+    A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, MapList, MapSet, N,
+    Not, Or, Pick, SetT, Sort, T, Union, V, Vec,
+)
+
+
+def present(value):
+    return Not(Eq(value, L(None)))
+
+
+def files():
+    doc = A("request", "document")
+    many = get(doc, "files")
+    rows = IfThenElse(present(many), many, Vec(doc))
+    return MapSet(rows, "f", record(path=get(V("f"), "path"), sha256=get(V("f"), "sha256")))
+
+
+RENDER = A("request", "rendered")
+OFFER = A("request", "reported")
+PARENT, CANDIDATE = (get(OFFER, k) for k in ("parent", "candidate"))
+RECEIPT = Vec(V("request"), V("practice"), V("pattern"), V("agent"), RENDER,
+              A("request", "instruction"), A("request", "runs"), A("request", "finding"))
+BEFORE = get(RENDER, "before")
+AFTER = get(RENDER, "after")
+
+
+def names(report):
+    return Union(MapSet(get(report, "passed"), "n", V("n")), MapSet(get(report, "failed"), "n", V("n")))
+
+
+def compatible():
+    # The original observations must account for every run used in
+    # choosing the edit, even if all the remaining checks now pass.
+    run = get(V("run"), "name")
+    failed = get(A("request", "finding"), "failed")
+    expected = IfThenElse(In(run, failed), get(PARENT, "failed"), get(PARENT, "passed"))
+    return And(Eq(get(PARENT, "sources"), BEFORE), Eq(get(CANDIDATE, "sources"), AFTER),
+               Eq(get(PARENT, "suite_sha256"), get(CANDIDATE, "suite_sha256")),
+               Eq(names(PARENT), names(CANDIDATE)),
+               Not(Exists(A("request", "runs"), "run", Not(In(run, expected)))))
+
+
+def compare():
+    def retain(original, observed):
+        return FilterList(get(PARENT, original), "n", In(V("n"), get(CANDIDATE, observed)))
+
+    return bind(
+        ("fixed", retain("failed", "passed")), ("lost", retain("passed", "failed")),
+        ("remaining", retain("failed", "failed")),
+        record(status=choose((Gt(Count(V("lost")), L(0)), L("regressed")),
+                             (Gt(Count(V("remaining")), L(0)), L("incomplete")),
+                             (Gt(Count(V("fixed")), L(0)), L("improved")), default=L("preservation_only")),
+               fixed=V("fixed"), regressed=V("lost"), still_failing=V("remaining"),
+               preserved=Count(retain("passed", "passed"))))
+
+
+def refutations():
+    # An earlier failure can withhold only the same change on the
+    # same files with the same lesson and intent. It cannot teach a
+    # replacement or make another proposal valid by elimination.
+    result = A("prior", "result")
+    bad = Or(Eq(get(result, "status"), L("regressed")), Eq(get(result, "status"), L("incomplete")))
+    relevant = And(Eq(A("prior", "owner"), V("agent")), Eq(A("prior", "lesson"), V("practice")),
+                   Eq(A("prior", "instruction"), A("request", "instruction")),
+                   Eq(get(A("prior", "rendered"), "before"), BEFORE),
+                   Eq(get(A("prior", "rendered"), "after"), AFTER), bad)
+    known = FilterList(N("practice", "remembers_check"), "prior", relevant)
+    return MapList(Sort(known), "prior", record(comparison=V("prior"), result=result))
+
+
+def rules(ready):
+    match = [["agent", "practises_binding", "practice"], ["practice", "binding_request", "request"],
+             ["request", "used_binding_pattern", "pattern"]]
+    owner = And(Eq(A("practice", "owner"), V("agent")), Eq(A("request", "owner"), V("agent")),
+                Eq(A("request", "lesson"), V("practice")), Eq(A("pattern", "owner"), V("agent")),
+                In(V("pattern"), N("practice", "has_binding_pattern")),
+                Eq(N("request", "used_binding_pattern"), SetT(V("pattern"))))
+    issued = And(owner, Eq(A("request", "status"), L("supported")), Eq(A("request", "outcome"), L("preview")),
+                 Gt(Count(A("request", "predictions")), L(0)), Eq(files(), MapSet(BEFORE, "f", V("f"))))
+    yield {
+        "name": "binding_readback", "match": match,
+        "where": And(present(RENDER), Not(present(A("request", "receipt"))), issued, ready,
+                     Not(Eq(BEFORE, AFTER)), present(get(RENDER, "patch_sha256"))),
+        "effects": [
+            ["set_attr", "request", "receipt", T(RECEIPT)],
+            ["set_attr", "request", "refutations", T(refutations())],
+            *[["set_attr", "request", k, T(L(None))] for k in ("reported", "assessment", "comparison")],
+            ["set_attr", "request", "outcome", T(IfThenElse(Gt(Count(A("request", "refutations")), L(0)),
+                                                          L("needs_clarification"), L("preview")))],
+        ],
+    }
+    existing = FilterList(N("request", "assessed_by"), "old", And(
+        Eq(A("old", "owner"), V("agent")), Eq(A("old", "reported"), OFFER),
+        Eq(A("old", "rendered"), RENDER)))
+    # Compare against the historical receipt. No current teaching or
+    # decision about the validity of a future lesson is involved.
+    eligible = And(present(OFFER), issued, Eq(A("request", "receipt"), RECEIPT), compatible())
+    yield {
+        "name": "binding_assess", "match": match,
+        "where": And(present(OFFER), Not(present(A("request", "assessment"))), eligible),
+        "effects": [
+            ["set_attr", "request", "comparison", T(Pick(existing))],
+            ["set_attr", "request", "assessment", T(IfThenElse(present(A("request", "comparison")),
+                                                              L(None), compare()))],
+            ["set_attr", "request", "reported", T(IfThenElse(present(A("request", "comparison")), L(None), OFFER))],
+        ],
+    }
+    yield {
+        "name": "binding_remember", "match": match,
+        "where": And(present(A("request", "assessment")), eligible,
+                     Eq(A("request", "assessment"), compare()), Eq(Count(existing), L(0))),
+        "effects": [
+            ["add_node", "check", "BindingCheck", {
+                "owner": T(V("agent")), "lesson": T(V("practice")), "instruction": T(A("request", "instruction")),
+                "rendered": T(RENDER), "reported": T(OFFER), "result": T(A("request", "assessment")),
+                "source": "reported_observations"}],
+            ["add_edge", "request", "assessed_by", "check", {}],
+            ["add_edge", "practice", "remembers_check", "check", {}],
+            ["set_attr", "request", "comparison", T(V("check"))],
+            ["set_attr", "request", "assessment", T(L(None))],
+            ["set_attr", "request", "reported", T(L(None))],
+        ],
+    }

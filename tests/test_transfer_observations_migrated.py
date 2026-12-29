@@ -257,6 +257,15 @@ def test_observation_cannot_authorise_a_declaration_or_an_unsupported_site(world
             observations=sources_for({"app.js": src}, run("miss", "1", ["1"])))
         assert not reply["patch"] and reply["finding"]["status"] == "located"
 
+    from evaluation.repository_coding.declaration_review import teach as teach_rename
+
+    teach_rename(world)
+    src = "class Box:\n    def test_open(self):\n        return 1\n"
+    observation = sources_for({"box.py": src}, run("name", "1", ["2:9"]))
+    result = world.preview_working_edits("box.py", src, instruction="rename test_open as test_lid",
+                                         observations=observation)
+    assert result["finding"]["status"] == "located" and not result["patch"]
+
 
 def test_cli_asks_for_a_reading_instead_of_a_target_then_restores_and_tests_the_proposal(world, tmp_path):
     node = shutil.which("node")

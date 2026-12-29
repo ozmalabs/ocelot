@@ -936,6 +936,10 @@ def main(argv=None):
                   f"suggested lines {result['changed']}", file=sys.stderr)
             if result.get("calculations"):
                 print("Confirmed functions that explain the edits", *result["calculations"], file=sys.stderr)
+            for report in result.get("refutations", ()):
+                failed = report["regressed"] + report["still_failing"]
+                print(f"Check report {report['comparison_id']} rules out this change. "
+                      "Review the evidence for", *failed, file=sys.stderr)
             if finding := result.get("finding"):
                 reasons = {
                     "repeated_site": "A run visits the same site more than once.",

@@ -1077,6 +1077,16 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         versions.append(dict(path=path, before=info["sha256"],
                              after=hashlib.sha256(updated.encode()).hexdigest()))
 
+    patch = "".join(patches)
+    if patch and _staged is None and world.s.node(request)["type"] == "BindingRequest":
+        reply = binding_transfer.rendered(world, request, versions, hashlib.sha256(patch.encode()).hexdigest())
+        if rejected := reply.get("refutations"):
+            unchanged = [dict(v, after=v["before"]) for v in versions]
+            return dict(**({"files": unchanged} if multi else unchanged[0]),
+                        status=reply["outcome"], pattern="refuted", method=reply.get("method"),
+                        request_id=request.value, lesson_ids=[item.value for item in lessons],
+                        given=document["given"], kept=keep, changed=[], questions=[], patch="",
+                        refutations=[dict(comparison_id=r["comparison"].value, **r["result"]) for r in rejected])
     metadata = {"files": versions} if multi else versions[0]
     if utterance is not None:
         metadata["utterance_id"] = utterance.value
@@ -1146,4 +1156,4 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             "method": reply.get("method"),
             "request_id": request.value, "lesson_ids": [item.value for item in lessons],
             "given": document["given"], "kept": keep, "changed": list(dict.fromkeys(changed)),
-            "questions": questions, "patch": "".join(patches)}
+            "questions": questions, "patch": patch}

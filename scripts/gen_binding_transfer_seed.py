@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
+from scripts import practice_checks
 from scripts import practice_observations as observations
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
@@ -3838,6 +3839,7 @@ def rules():
     yield unit_rule()
     yield projection_rule()
     yield observations.rule()
+    yield from practice_checks.rules(And(VERIFIED, APPLICABLE))
     yield frame_rule()
     yield from answer_rules()
     training = IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)
@@ -4053,13 +4055,15 @@ def build_seed():
         ("BindingPractice", "has_binding_pattern", "BindingPattern"),
         ("BindingPractice", "binding_request", "BindingRequest"),
         ("BindingRequest", "used_binding_pattern", "BindingPattern"),
+        ("BindingRequest", "assessed_by", "BindingCheck"),
+        ("BindingPractice", "remembers_check", "BindingCheck"),
         ("BindingRequest", "answers_binding", "BindingRequest"),
     ])
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.63.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.64.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

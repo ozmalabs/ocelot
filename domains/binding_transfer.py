@@ -341,3 +341,63 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
         node = submit(lesson)
     world.s.tick(max_steps=steps)
     return node
+
+
+def _sources(items):
+    return [dict(path=path, sha256=value) for path, value in sorted(items)]
+
+
+def rendered(world, request, versions, patch_sha256):
+    """Supply the renderer's file observations and return the graph's decision."""
+    world.s.set_attr(request, "rendered", {
+        "before": _sources((r["path"], r["before"]) for r in versions),
+        "after": _sources((r["path"], r["after"]) for r in versions),
+        "patch_sha256": patch_sha256,
+    })
+    world.s.tick(max_steps=1024)
+    attrs = world.s.node(request)["attrs"]
+    if not attrs.get("receipt"):
+        raise ValueError("the graph did not confirm the rendered edit")
+    return attrs
+
+
+def _checks(report):
+    """Decode one bounded set of named observations in stable order."""
+    def digest(value):
+        return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+    if not isinstance(report, dict) or set(report) != {"suite_sha256", "sources", "passed", "failed"}:
+        raise ValueError("supply the suite digest, sources, passed and failed checks")
+    files = report["sources"]
+    if (not digest(report["suite_sha256"]) or not isinstance(files, dict) or not 1 <= len(files) <= 16
+            or any(not isinstance(k, str) or not 1 <= len(k) <= 512 or not digest(v) for k, v in files.items())):
+        raise ValueError("supply digests for the suite and each source file")
+    passed, failed = report["passed"], report["failed"]
+    if not isinstance(passed, list) or not isinstance(failed, list) or not 1 <= len(passed) + len(failed) <= 4096:
+        raise ValueError("supply one to 4096 named checks")
+    names = passed + failed
+    if (any(not isinstance(n, str) or not n.strip() or not n.isprintable() or len(n.encode()) > 1024 for n in names)
+            or len(set(names)) != len(names)):
+        raise ValueError("supply distinct printable check names")
+    return dict(suite_sha256=report["suite_sha256"], sources=_sources(files.items()),
+                passed=sorted(passed), failed=sorted(failed))
+
+
+def record_checks(world, request, parent, candidate):
+    """Submit two reported runs. Only the seed can create a comparison."""
+    offered = dict(parent=_checks(parent), candidate=_checks(candidate))
+    attrs = world.s.node(request)["attrs"]
+    if attrs.get("owner") != world.agent or not attrs.get("receipt"):
+        raise ValueError("this request has no recorded preview for this agent")
+    world.s.set_attr(request, "reported", offered)
+    try:
+        world.s.tick(max_steps=1024)
+        outcome = world.s.node(request)["attrs"].get("comparison")
+        if outcome is None:
+            raise ValueError("checks must match the preview, suite, check names and original runs")
+        result = world.s.node(outcome)["attrs"]
+        return dict(comparison_id=outcome.value, source=result["source"],
+                    patch_sha256=result["rendered"]["patch_sha256"], **result["result"])
+    finally:
+        for key in ("reported", "assessment", "comparison"):
+            world.s.set_attr(request, key, None)
