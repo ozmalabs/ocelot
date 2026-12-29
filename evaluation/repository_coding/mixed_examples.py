@@ -19,12 +19,26 @@ METHODS = ("before", "after", "marked")
 TASKS = ("rename", "swap")
 
 
-def construct(raw, nodes):
+def named(nodes):
     groups = defaultdict(list)
     for i, node in enumerate(nodes):
         head = node.child_by_field_name("function")
         if head and re.fullmatch(rb"\w+(?:(?:\.|::)\w+)*", head.text):
             groups[head.text].append(i)
+    return groups
+
+
+def positional(node, count):
+    args = node.child_by_field_name("arguments")
+    children = args.named_children if args else []
+    if len(children) != count or any(c.is_extra or c.type in {
+            "keyword_argument", "list_splat", "dictionary_splat", "spread_element"} for c in children):
+        return []
+    return children
+
+
+def construct(raw, nodes):
+    groups = named(nodes)
     for name in sorted(groups, key=lambda text: digest(text.decode())):
         group = groups[name]
         if not 2 <= len(group) <= 64:
@@ -32,10 +46,8 @@ def construct(raw, nodes):
         edits = {task: {} for task in TASKS}
         for i in group:
             node = nodes[i]
-            args = node.child_by_field_name("arguments")
-            children = args.named_children if args else []
-            if len(children) != 2 or any(c.is_extra or c.type in {
-                    "keyword_argument", "list_splat", "dictionary_splat", "spread_element"} for c in children):
+            children = positional(node, 2)
+            if not children:
                 break
             a, b = children
             head = node.child_by_field_name("function")
@@ -59,15 +71,57 @@ def construct(raw, nodes):
     return None
 
 
-def select(siblings, folder):
+def rotations(raw, nodes):
+    groups = named(nodes)
+    triples = {i: positional(node, 3) for i, node in enumerate(nodes)}
+
+    def edit(i, prefix, order):
+        node = nodes[i]
+        head = node.child_by_field_name("function")
+        name = re.sub(rb"\w+$", lambda m: prefix + m[0], head.text)
+        args = triples[i]
+        pieces = [raw[node.start_byte:head.start_byte], name]
+        last = head.end_byte
+        for slot, source in zip(args, order, strict=True):
+            pieces.extend([raw[last:slot.start_byte], args[source].text])
+            last = slot.end_byte
+        pieces.append(raw[last:node.end_byte])
+        return node.start_byte, node.end_byte, b"".join(pieces).decode()
+
+    for name in sorted(groups, key=lambda text: digest(text.decode())):
+        group = groups[name]
+        if not 3 <= len(group) <= 64 or any(not triples[i] for i in group):
+            continue
+        sites = [i for i in group if len({c.text for c in triples[i]}) == 3]
+        if not sites:
+            continue
+        one = sites[0]
+        two = next((i for i in sites if nodes[i].text != nodes[one].text), None)
+        extras = [i for head, items in groups.items() if head != name for i in items if triples[i]]
+        if two is None or not extras:
+            continue
+        other = min(extras, key=lambda i: digest([i, nodes[i].text.decode()]))
+        pair = [one, two]
+        forward = [edit(other, b"observed_", (0, 1, 2))]
+        forward.extend(edit(i, b"revised_", (1, 2, 0)) for i in pair + [j for j in group if j not in pair])
+        conflict = forward[:2] + [edit(two, b"revised_", (2, 0, 1))]
+        return pair, other, dict(rotate=forward, conflict=conflict)
+    return None
+
+
+def select(siblings, folder, exclude=None):
     previous = json.loads((study.REPORT / "units-constructed-selection.json").read_bytes())["files"]
+    if exclude:
+        first = json.loads((study.REPORT / "grouping-first.json").read_bytes())
+        previous.update(units.checked(exclude / "selection.json", first["selection"])["files"])
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     files, seen, counts = {}, set(), {}
     for project, tip in sorted(study.TIPS.items()):
         tally = counts[project] = Counter()
         repo = siblings / project
         for row in units.inventory(repo, tip, "constructed"):
-            if tally["inspected"] >= 1000 or min(tally["changed"], tally["control"]) >= 12:
+            full = tally["changed"] if exclude else min(tally["changed"], tally["control"])
+            if tally["inspected"] >= 1000 or full >= 12:
                 break
             pin = digest([project, row])
             if pin in previous:
@@ -80,11 +134,11 @@ def select(siblings, folder):
                 raw, nodes = units.read(repo, tip, path, language, unit.split("/")[0])
                 if study.sha(raw) in seen:
                     continue
-                example = construct(raw, nodes)
+                example = rotations(raw, nodes) if exclude else construct(raw, nodes)
                 if not example:
                     continue
                 pair, other, changes = example
-                group = "control" if len(changes["rename"]) == 3 else "changed"
+                group = "control" if len(next(iter(changes.values()))) == 3 else "changed"
                 if tally[group] >= 12:
                     continue
                 inputs = {}
@@ -117,7 +171,7 @@ def submit(folder, method):
     selection = (folder / "selection.json").read_bytes()
     pins = {}
     for key, record in json.loads(selection)["files"].items():
-        for task in TASKS:
+        for task in record["inputs"]:
             name = f"{key}.{task}"
             item = units.checked(folder / name, record["inputs"][task])
             viewed = record["unit"]
@@ -151,7 +205,8 @@ def grade(folder):
             item = units.checked(folder / name, record["inputs"][task])
             raw = item["parent"].encode()
             require(units.replace(raw, edits[:3]) == item["working"].encode(), "changed demonstrations")
-            scores = counts.setdefault(task, {}).setdefault(record["group"], {})
+            group = "control" if len(edits) == 3 else "changed"
+            scores = counts.setdefault(task, {}).setdefault(group, {})
             results[name] = {}
             for method, seal in seals.items():
                 reply = units.checked(folder / method / name, seal["responses"][name])
@@ -172,9 +227,12 @@ if __name__ == "__main__":
     parser.add_argument("operation", choices=("select", "grade", *METHODS))
     parser.add_argument("folder", type=Path)
     parser.add_argument("--siblings", type=Path, default=Path(".."))
+    parser.add_argument("--triples", type=Path, help="select rotations and exclude the earlier two-argument folder")
     args = parser.parse_args()
+    if args.triples and args.operation != "select":
+        parser.error("--triples applies only to selection")
     if args.operation == "select":
-        select(args.siblings, args.folder)
+        select(args.siblings, args.folder, args.triples)
     elif args.operation == "grade":
         grade(args.folder)
     else:
