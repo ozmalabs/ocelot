@@ -1099,3 +1099,23 @@ def test_an_answer_in_a_mixed_lesson_cannot_be_left_out_of_the_group(world, tmp_
         learn.withdraw(agent, lesson, answer)
         again = ask(agent, lesson, fresh)
         assert again["question"]["before"] == fresh and not again["predictions"]
+
+
+def test_a_fixed_output_explains_only_the_discard_the_teacher_reviewed(world):
+    lesson = learn.practice(world, unit="parcel")
+    for x in ("id-1", "id-2"):
+        learn.observe(world, lesson, row("from", "abc", x, "zone-A"), row("to", "abc", x))
+    cases = [row("from", "def", "id-3", "zone-A")]
+    query = learn.request(world, lesson, cases)
+    answer = learn.request(world, lesson, cases, answer_to=query, choice="fixed")
+    assert world.s.node(answer)["attrs"]["answered"]
+    example, = [n for n in world.s.neighbours(lesson, "binding_example") if world.s.node(n)["attrs"].get("alongside")]
+    assert world.s.node(example)["attrs"]["fixed_positions"] == [1]
+    new = row("from", "fresh", "other", "zone-A")
+    assert ask(world, lesson, new)["answers"] == [prediction("to", "abc", "other")]
+    world.s.set_attr(example, "fixed_positions", [])
+    assert ask(world, lesson, new)["answers"][0]["status"] == "uncertain_scope"
+    world.s.set_attr(example, "fixed_positions", [1])
+    learn.observe(world, lesson, row("from", "abc", "id-4", "zone-B"), row("to", "abc", "id-4"))
+    outside = row("from", "fresh", "id-5", "another")
+    assert ask(world, lesson, outside)["answers"][0]["status"] == "uncertain_scope"

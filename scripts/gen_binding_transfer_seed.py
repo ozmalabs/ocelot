@@ -27,9 +27,10 @@ def proof():
     # An edge may be removed or an observation amended while the lesson
     # stays live. A count cannot identify the evidence for a prediction.
     return MapSet(Union(OBSERVED, KEPT), "ex",
-                  Vec(V("ex"), A("ex", "alongside"), ToJsonString(Vec(A("ex", "before"), A("ex", "after"),
-                                                A("ex", "site"), A("ex", "context"), A("ex", "source"),
-                                                A("ex", "groups"), A("ex", "result_groups")))))
+                  Vec(V("ex"), A("ex", "alongside"), ToJsonString(Vec(
+                      A("ex", "before"), A("ex", "after"), A("ex", "fixed_positions"),
+                      A("ex", "site"), A("ex", "context"), A("ex", "source"),
+                      A("ex", "groups"), A("ex", "result_groups")))))
 
 
 CURRENT = And(Eq(proof(), A("pattern", "evidence")),
@@ -227,9 +228,11 @@ def exemplar():
 def structure():
     # When the instructor identifies the unit, a binding that passes
     # every variable field through intact can treat them as symbols.
-    # Retain spelling constraints if any variable field is discarded.
-    lost = Exists(columns("left"), "source",
-                  Not(Exists(V("routes"), "route", In(V("source"), V("route")))))
+    # Retain spelling constraints for unaccounted discards. An explicit
+    # fixed response explains only the fields the question varied.
+    fixed = Exists(EXAMPLES, "ex", In(V("source"), A("ex", "fixed_positions")))
+    copied = Exists(V("routes"), "route", In(V("source"), V("route")))
+    lost = Exists(columns("left"), "source", Not(Or(copied, fixed)))
     whole = And(Not(Eq(A("practice", "unit"), L(None))), Not(lost))
     return IfThenElse(whole, Vec(), shared_structure())
 
@@ -1278,6 +1281,7 @@ def answer_rules():
                               IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)))
             observation.update(
                 alongside=T(related),
+                fixed_positions=T(IfThenElse(Eq(choice, L("fixed")), item("positions"), Vec())),
                 after=T(IfThenElse(Eq(choice, L("carry")), item("carry"), item("fixed"))),
                 source=T(IfThenElse(Eq(get(doc, "path"), L(None)), L(""), get(doc, "path"))),
                 groups=T(item("groups")), result_groups=T(Vec()))
@@ -1402,7 +1406,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.20.0", "depends_on": [],
+        "id": SEED, "version": "1.21.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

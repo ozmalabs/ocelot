@@ -1,6 +1,6 @@
 {
  "id": "binding_transfer",
- "version": "1.20.0",
+ "version": "1.21.0",
  "depends_on": [],
  "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
  "productions": [
@@ -443,6 +443,14 @@
                      "name": "ex"
                     },
                     "key": "after"
+                   },
+                   {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "ex"
+                    },
+                    "key": "fixed_positions"
                    },
                    {
                     "type": "Attr",
@@ -1561,6 +1569,14 @@
                     "name": "ex"
                    },
                    "key": "after"
+                  },
+                  {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "ex"
+                   },
+                   "key": "fixed_positions"
                   },
                   {
                    "type": "Attr",
@@ -2889,6 +2905,14 @@
                     "type": "Var",
                     "name": "ex"
                    },
+                   "key": "fixed_positions"
+                  },
+                  {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "ex"
+                   },
                    "key": "site"
                   },
                   {
@@ -4035,6 +4059,61 @@
         }
        }
       },
+      "fixed_positions": {
+       "__term__": {
+        "type": "IfThenElse",
+        "cond": {
+         "type": "Eq",
+         "a": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "request"
+          },
+          "key": "choice"
+         },
+         "b": {
+          "type": "Lit",
+          "value": "fixed"
+         }
+        },
+        "then": {
+         "type": "Let",
+         "name": "previous",
+         "value": {
+          "type": "Pick",
+          "source": {
+           "type": "Neighbours",
+           "node": {
+            "type": "Var",
+            "name": "request"
+           },
+           "edge_type": "answers_binding",
+           "any_type": false
+          }
+         },
+         "body": {
+          "type": "DictGet",
+          "dict": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "previous"
+           },
+           "key": "question"
+          },
+          "key": {
+           "type": "Lit",
+           "value": "positions"
+          }
+         }
+        },
+        "other": {
+         "type": "Vec",
+         "items": []
+        }
+       }
+      },
       "after": {
        "__term__": {
         "type": "IfThenElse",
@@ -4375,6 +4454,14 @@
                   "type": "Var",
                   "name": "ex"
                  },
+                 "key": "fixed_positions"
+                },
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "ex"
+                 },
                  "key": "site"
                 },
                 {
@@ -4516,6 +4603,14 @@
                "name": "ex"
               },
               "key": "after"
+             },
+             {
+              "type": "Attr",
+              "node": {
+               "type": "Var",
+               "name": "ex"
+              },
+              "key": "fixed_positions"
              },
              {
               "type": "Attr",
@@ -4974,6 +5069,14 @@
                 "name": "ex"
                },
                "key": "after"
+              },
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "ex"
+               },
+               "key": "fixed_positions"
               },
               {
                "type": "Attr",
@@ -7841,23 +7944,51 @@
                       "predicate": {
                        "type": "Not",
                        "arg": {
-                        "type": "Exists",
-                        "source": {
-                         "type": "Var",
-                         "name": "routes"
-                        },
-                        "var_name": "route",
-                        "predicate": {
-                         "type": "In",
-                         "member": {
-                          "type": "Var",
-                          "name": "source"
+                        "type": "Or",
+                        "items": [
+                         {
+                          "type": "Exists",
+                          "source": {
+                           "type": "Var",
+                           "name": "routes"
+                          },
+                          "var_name": "route",
+                          "predicate": {
+                           "type": "In",
+                           "member": {
+                            "type": "Var",
+                            "name": "source"
+                           },
+                           "container": {
+                            "type": "Var",
+                            "name": "route"
+                           }
+                          }
                          },
-                         "container": {
-                          "type": "Var",
-                          "name": "route"
+                         {
+                          "type": "Exists",
+                          "source": {
+                           "type": "Var",
+                           "name": "training"
+                          },
+                          "var_name": "ex",
+                          "predicate": {
+                           "type": "In",
+                           "member": {
+                            "type": "Var",
+                            "name": "source"
+                           },
+                           "container": {
+                            "type": "Attr",
+                            "node": {
+                             "type": "Var",
+                             "name": "ex"
+                            },
+                            "key": "fixed_positions"
+                           }
+                          }
                          }
-                        }
+                        ]
                        }
                       }
                      }
@@ -21336,6 +21467,14 @@
                 "type": "Var",
                 "name": "ex"
                },
+               "key": "fixed_positions"
+              },
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "ex"
+               },
                "key": "site"
               },
               {
@@ -32643,6 +32782,14 @@
                           "name": "ex"
                          },
                          "key": "after"
+                        },
+                        {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "ex"
+                         },
+                         "key": "fixed_positions"
                         },
                         {
                          "type": "Attr",
