@@ -1119,3 +1119,55 @@ def test_a_fixed_output_explains_only_the_discard_the_teacher_reviewed(world):
     learn.observe(world, lesson, row("from", "abc", "id-4", "zone-B"), row("to", "abc", "id-4"))
     outside = row("from", "fresh", "id-5", "another")
     assert ask(world, lesson, outside)["answers"][0]["status"] == "uncertain_scope"
+
+
+def extension_example(world, missing=None):
+    lesson = learn.practice(world, unit="catalogue")
+    for i, name in enumerate(("apple", "pear")):
+        tail = ["north"] if not i else ["west", "east"]
+        before = row("goods", "fruit", 0, name, *tail)
+        after = row("goods", "fruit", 0, "ripe", 0, name, *tail)
+        groups = [(0, 2, "class"), (0, 4, "item"), (4, len(before), "zones")]
+        result = [(0, 2, "class"), (0, 4, "subclass"), (0, 6, "item"), (6, len(after), "zones")]
+        if i and missing is not None:
+            if missing == "multiple":
+                result.append((0, 4, "alternative"))
+            elif missing == "different":
+                result[1] = (0, 4, "other")
+            else:
+                result.pop(missing)
+        learn.observe(world, lesson, before, after, groups=groups, result_groups=result)
+    return lesson
+
+
+def test_learn_an_extension_with_a_variable_continuation_and_three_group_boundaries(world, tmp_path):
+    lesson = extension_example(world)
+    case = row("goods", "fruit", 0, "peach", "west", "south", "east")
+    shape = [(0, 2, "class"), (0, 4, "item"), (4, 7, "zones")]
+    samples = [shape, shape[1:], shape[:-1], shape[:2] + [(4, 6, "zones")], shape + [(0, 2, "wrong")]]
+    cases = [case] * len(samples)
+    query = learn.request(world, lesson, cases, groups=samples)
+    result = world.s.node(query)["attrs"]
+    expected = prediction("goods", "fruit", 0, "ripe", 0, "peach", "west", "south", "east")
+    assert result["answers"] == [expected] + [{"status": "outside_pattern"}] * 4
+    learn.keep(world, lesson, case)
+    query = learn.request(world, lesson, [case], groups=[shape])
+    assert world.s.node(query)["attrs"]["answers"] == [{"status": "preserved"}]
+    world.save(tmp_path / "catalogue")
+    with closing(WorldAdapter.load(tmp_path / "catalogue")) as agent:
+        other = row("goods", "fruit", 0, "plum", "west", "south", "east")
+        fresh = learn.request(agent, lesson, [other], groups=[shape])
+        assert agent.s.node(fresh)["attrs"]["answers"][0]["status"] == "uncertain_exception"
+        example = agent.s.neighbours(lesson, "binding_example")[0]
+        agent.s.set_attr(example, "groups", ())
+        missing = learn.request(agent, lesson, [other], groups=[shape])
+        assert agent.s.node(missing)["attrs"]["status"] == "need_insertion_context"
+
+
+@pytest.mark.parametrize("missing", [0, 1, 2, 3, "multiple", "different"])
+def test_a_shared_start_alone_does_not_authorise_extension(world, missing):
+    lesson = extension_example(world, missing)
+    case = row("goods", "fruit", 0, "peach", "west")
+    query = learn.request(world, lesson, [case], groups=[[(0, 2, "class"), (0, 4, "item"), (4, 5, "zones")]])
+    result = world.s.node(query)["attrs"]
+    assert result["status"] == "need_insertion_context" and not result["predictions"]

@@ -341,6 +341,50 @@ def shared_containers():
                       AntiUnify(MapList(EXAMPLES, "ex", containers(A("ex", "context")))))
 
 
+def unique_group(groups, start, end):
+    # A boundary with multiple interpretations cannot identify a role.
+    parts = FilterList(groups, "part", And(Eq(at(V("part"), 0), start), Eq(at(V("part"), 1), end)))
+    roles = MapSet(parts, "part", at(V("part"), 2))
+    return Let("kinds", roles, IfThenElse(Eq(Count(V("kinds")), L(1)), Pick(V("kinds")), L(None)))
+
+
+def extension_role(fields, groups, width):
+    # A complete prefix, one linking field, and a varying field which
+    # completes the enclosing group. Require the entire remainder
+    # to form one corresponding group, ruling out longer chains.
+    stop = Plus(width, L(1))
+    return Vec(unique_group(groups, L(0), Minus(width, L(1))),
+               unique_group(groups, L(0), stop), at(at(fields, width), 0),
+               unique_group(groups, stop, Count(fields)))
+
+
+def group_extension():
+    old, new = A("ex", "before"), A("ex", "after")
+    before, after = A("ex", "groups"), A("ex", "result_groups")
+    end, extended = V("end"), V("extended")
+    roles = extension_role(old, before, end)
+    connector = at(V("left"), Minus(end, L(1)))
+    retained = Eq(unique_group(after, L(0), Minus(end, L(1))), at(V("role"), 0))
+    # The extension forms a new group. The original group stays inside
+    # it and the variable field keeps its role immediately afterwards.
+    witness = bind(
+        ("role", roles), ("result", extension_role(new, after, extended)),
+        IfThenElse(And(Not(In(L(None), V("role"))), Not(In(L(None), V("result"))),
+                       retained, Eq(Slice(V("role"), L(1), L(None)), Slice(V("result"), L(1), L(None))),
+                       Eq(at(old, end), at(new, extended)), Not(In(at(old, end), V("added")))),
+                   Vec(V("role"), at(V("result"), 0)), L(None)))
+    return bind(
+        ("end", Count(V("left"))), ("added", at(V("change"), 1)),
+        ("extended", Plus(end, Count(V("added")))),
+        IfThenElse(And(Gt(end, L(1)), Gt(Count(V("added")), L(1)),
+                       Not(Eq(at(connector, 1), L(""))),
+                       Eq(connector, at(V("added"), Minus(Count(V("added")), L(1)))),
+                       Gt(Count(MapSet(EXAMPLES, "ex", at(old, end))), L(1))),
+                   Let("roles", MapSet(EXAMPLES, "ex", witness),
+                       IfThenElse(Eq(Count(V("roles")), L(1)), Pick(V("roles")), L(None))),
+                   L(None)))
+
+
 def local_relation():
     changes = MapSet(V("deltas"), "d", Vec(get(V("d"), "old"), get(V("d"), "new")))
     same_left = Eq(Count(MapSet(V("deltas"), "d", get(V("d"), "left"))), L(1))
@@ -350,6 +394,8 @@ def local_relation():
     # unmatched material should receive the addition.
     open_end = And(Eq(Count(at(V("change"), 0)), L(0)),
                    Not(And(Gt(Count(V("left")), L(0)), Gt(Count(V("right")), L(0)))))
+    extension = IfThenElse(And(open_end, same_left, Not(Eq(A("practice", "unit"), L(None)))),
+                           group_extension(), L(None))
     return bind(
         ("deltas", MapList(EXAMPLES, "ex", residual())),
         ("changes", changes),
@@ -357,7 +403,8 @@ def local_relation():
         ("right", shared_boundary("right")),
         IfThenElse(Eq(Count(V("changes")), L(1)),
             Let("change", Pick(V("changes")),
-                record(at_start=same_left, at_end=same_right, open_end=open_end, scope=shared_containers(),
+                record(at_start=same_left, at_end=same_right, open_end=open_end, extension=extension,
+                       scope=shared_containers(),
                        before=concat(concat(V("left"), at(V("change"), 0)), V("right")),
                        after=concat(concat(V("left"), at(V("change"), 1)), V("right")))),
             repeat_relation()))
@@ -623,7 +670,8 @@ def local_replay():
         And(Gt(Count(learned("before")), L(0)),
             Not(Eq(learned("before"), learned("after"))),
             Not(Exists(EXAMPLES, "ex", Not(fits)))),
-        IfThenElse(learned("open_end"), L("need_insertion_context"), L("supported")),
+        IfThenElse(And(learned("open_end"), Eq(learned("extension"), L(None))),
+                   L("need_insertion_context"), L("supported")),
         L("inconsistent_layout"))
 
 
@@ -637,12 +685,19 @@ def within_scope(output):
 
 def local_prediction():
     fields = V("case")
+    boundary = Count(learned("before"))
+    groups = at(A("request", "groups"), V("case_index"))
+    role = extension_role(fields, groups, boundary)
+    overlaps = In(at(fields, boundary), Slice(learned("after"), boundary, L(None)))
+    blocked = IfThenElse(Eq(learned("extension"), L(None)), L(False),
+                         Or(Not(Eq(role, at(learned("extension"), 0))), overlaps))
     return Let("hits", located(fields, learned("before"), decode=True),
                choose((Eq(Count(V("hits")), L(0)), record(status=L("outside_pattern"))),
                       (Gt(Count(V("hits")), L(1)),
                        record(status=L("multiple_sites"), positions=V("hits"))),
                       (Gt(Count(located(fields, learned("after"))), L(0)),
                        record(status=L("target_present"))),
+                      (blocked, record(status=L("outside_pattern"))),
                       default=within_scope(substitute(fields))))
 
 
@@ -1406,7 +1461,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.21.0", "depends_on": [],
+        "id": SEED, "version": "1.22.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

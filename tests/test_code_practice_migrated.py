@@ -732,3 +732,25 @@ def test_edit_answer_needs_one_unmodified_saved_context(args, capsys):
     with pytest.raises(SystemExit):
         ocelot_code.main(["--file", "x.py", "--answer-edit", "1", "fixed", *args])
     assert "--answer-edit REQUEST CHOICE needs --load-session" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("file", "unit", "ending"), [
+    ("items.py", "call/*", ""), ("items.js", "call_expression/*", ";")])
+def test_extend_a_group_only_before_one_demonstrated_continuation(world, tmp_path, file, unit, ending):
+    sep = ending + "\n"
+    old = sep.join(["queue.box.first(a)", "queue.box.second(b, other)", ""])
+    edited = old.replace("queue.box.", "queue.box.wrap().read().")
+    first = world.preview_working_edits(file, edited, parent=old, unit=unit)
+    assert first["pattern"] == "supported" and first["method"] == "span"
+    world.save(tmp_path / "practice")
+    with closing(WorldAdapter.load(tmp_path / "practice")) as agent:
+        lesson, = first["lesson_ids"]
+        other = sep.join(["queue.box.send()", "queue.box.part.offer(1)", "queue.box.test().last()",
+                          "queue.box.wrap()", "queue.box.read(3)", "other.box.send(a, b)",
+                          "queue.box.close(a, b, c)", "queue.box.wrap().read().send()", ""])
+        reply = agent.preview_working_edits(file, other, lesson_id=lesson)
+        assert reply["changed"] == [1, 7]
+        actual = apply(tmp_path, reply, other)
+        assert actual == other.replace("queue.box.send()", "queue.box.wrap().read().send()").replace(
+            "queue.box.close(", "queue.box.wrap().read().close(")
+        assert not agent.preview_working_edits(file, actual, lesson_id=lesson)["patch"]
