@@ -23,8 +23,9 @@ If the order is flexible, [let Ocelot retry a blocked edit](ocelot-edit-order.md
 and [reuse an earlier observation](ocelot-learning-order.md#reuse).
 It can learn [which second
 edit follows a first one](ocelot-linked-edits.md) from paired examples.
-Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch)
-or [a sequence inside a larger function](ocelot-contained-edits.md#ask-about-a-sequence).
+Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch),
+[a sequence inside a larger function](ocelot-contained-edits.md#ask-about-a-sequence)
+or [adding checks around a call with new arguments](ocelot-surrounding-edits.md#try-a-different-argument-list).
 Ocelot can also draft small Python functions from integer examples,
 [learn which items to keep from complete outputs](ocelot-collection-examples.md#try-a-question),
 [fill a missing expression in a larger edit](ocelot-in-context.md#try-a-marked-expression),
