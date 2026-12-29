@@ -539,3 +539,58 @@ def test_a_change_inside_a_field_preserves_evidence_of_aliasing(world):
                  row("in", "item-c", "item-d", "end"))
     assert result["answers"][0] == prediction("in", "new-item-z", "item-z", "end")
     assert result["answers"][1]["status"] == "need_contrast"
+
+def test_choice_can_move_a_value_to_different_positions_and_reject_a_new_signal(world, tmp_path):
+    lesson = learn.practice(world)
+
+    def arrival(signal, token):
+        return [("port", 6), (signal, "flag"), ("parcel", token)]
+
+    def shipment(token):
+        return [("parcel", token), ("dock", 7)]
+
+    def storage(token):
+        return [("hold", 0), ("parcel", token), ("dock", 6)]
+
+    learn.observe(world, lesson, arrival("immediate", "a"), shipment("a"))
+    learn.observe(world, lesson, arrival("delayed", "b"), storage("b"))
+    queries = [arrival("immediate", "c"), arrival("delayed", "d"), arrival("unknown", "e"),
+               [("port", 7), ("delayed", "flag"), ("parcel", "q")]]
+    expected = [{"index": 0, "output": shipment("c")}, {"index": 1, "output": storage("d")}]
+    first = ask(world, lesson, *queries)
+    assert first["method"] == "choice" and first["predictions"] == expected
+    world.save(tmp_path / "checkpoint")
+    with closing(WorldAdapter.load(tmp_path / "checkpoint")) as agent:
+        assert ask(agent, lesson, *queries) == first
+        bad = learn.observe(agent, lesson, arrival("delayed", "g"), shipment("g"))
+        assert not ask(agent, lesson, *queries)["predictions"]
+        assert learn.withdraw(agent, lesson, bad)
+        assert ask(agent, lesson, *queries) == first
+        keep = learn.keep(agent, lesson, queries[1])
+        assert ask(agent, lesson, *queries)["predictions"] == expected[:1]
+        assert learn.unkeep(agent, lesson, keep)
+        for pattern in agent.s.neighbours(lesson, "has_binding_pattern"):
+            agent.s.set_attr(pattern, "signature", (("field_order", ["unavailable"]),))
+        assert not ask(agent, lesson, *queries)["predictions"]
+
+
+def test_equal_kinds_require_independent_support_for_each_choice(world):
+    lesson = learn.practice(world)
+
+    def show(tag, value, code):
+        return learn.observe(world, lesson, row("send", tag, value), row(value, code))
+
+    show(1, "red", 10)
+    show(2, "blue", 20)
+    cases = (row("send", 1, "amber"), row("send", 2, "green"), row("send", 3, "yellow"))
+    assert not ask(world, lesson, *cases)["predictions"]
+    show(2, "blue", 20)
+    show(1, "blue", 10)
+    assert not ask(world, lesson, *cases)["predictions"]
+    evidence = show(2, "pink", 20)
+    result = ask(world, lesson, *cases)
+    assert result["method"] == "choice"
+    assert result["answers"] == [prediction("amber", 10), prediction("green", 20),
+                                 {"status": "outside_pattern"}]
+    assert learn.withdraw(world, lesson, evidence)
+    assert not ask(world, lesson, *cases)["predictions"]

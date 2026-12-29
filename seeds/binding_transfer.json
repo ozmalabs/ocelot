@@ -1,6 +1,6 @@
 {
  "id": "binding_transfer",
- "version": "1.10.0",
+ "version": "1.11.0",
  "depends_on": [],
  "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
  "productions": [
@@ -3587,38 +3587,100 @@
              "value": {
               "type": "IfThenElse",
               "cond": {
-               "type": "Eq",
-               "a": {
-                "type": "Count",
-                "source": {
-                 "type": "MapSet",
-                 "source": {
-                  "type": "Neighbours",
-                  "node": {
-                   "type": "Var",
-                   "name": "practice"
-                  },
-                  "edge_type": "binding_example",
-                  "any_type": false
-                 },
-                 "var_name": "ex",
-                 "value": {
+               "type": "And",
+               "items": [
+                {
+                 "type": "Eq",
+                 "a": {
                   "type": "Count",
                   "source": {
-                   "type": "Attr",
+                   "type": "MapSet",
+                   "source": {
+                    "type": "Neighbours",
+                    "node": {
+                     "type": "Var",
+                     "name": "practice"
+                    },
+                    "edge_type": "binding_example",
+                    "any_type": false
+                   },
+                   "var_name": "ex",
+                   "value": {
+                    "type": "Count",
+                    "source": {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "ex"
+                     },
+                     "key": "before"
+                    }
+                   }
+                  }
+                 },
+                 "b": {
+                  "type": "Lit",
+                  "value": 1
+                 }
+                },
+                {
+                 "type": "Not",
+                 "arg": {
+                  "type": "Exists",
+                  "source": {
+                   "type": "Neighbours",
                    "node": {
                     "type": "Var",
-                    "name": "ex"
+                    "name": "practice"
                    },
-                   "key": "before"
+                   "edge_type": "binding_example",
+                   "any_type": false
+                  },
+                  "var_name": "ex",
+                  "predicate": {
+                   "type": "Or",
+                   "items": [
+                    {
+                     "type": "Gt",
+                     "a": {
+                      "type": "Count",
+                      "source": {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "ex"
+                       },
+                       "key": "before"
+                      }
+                     },
+                     "b": {
+                      "type": "Lit",
+                      "value": 128
+                     }
+                    },
+                    {
+                     "type": "Gt",
+                     "a": {
+                      "type": "Count",
+                      "source": {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "ex"
+                       },
+                       "key": "after"
+                      }
+                     },
+                     "b": {
+                      "type": "Lit",
+                      "value": 128
+                     }
+                    }
+                   ]
                   }
                  }
                 }
-               },
-               "b": {
-                "type": "Lit",
-                "value": 1
-               }
+               ]
               },
               "then": {
                "type": "Let",
@@ -4311,36 +4373,181 @@
                       "body": {
                        "type": "IfThenElse",
                        "cond": {
-                        "type": "Eq",
-                        "a": {
-                         "type": "Count",
-                         "source": {
-                          "type": "Var",
-                          "name": "cases"
-                         }
-                        },
-                        "b": {
-                         "type": "Count",
-                         "source": {
-                          "type": "MapSet",
-                          "source": {
-                           "type": "Var",
-                           "name": "cases"
-                          },
-                          "var_name": "choice",
-                          "value": {
-                           "type": "IndexAt",
-                           "seq": {
+                        "type": "And",
+                        "items": [
+                         {
+                          "type": "Eq",
+                          "a": {
+                           "type": "Count",
+                           "source": {
                             "type": "Var",
-                            "name": "choice"
+                            "name": "cases"
+                           }
+                          },
+                          "b": {
+                           "type": "Count",
+                           "source": {
+                            "type": "MapSet",
+                            "source": {
+                             "type": "Var",
+                             "name": "cases"
+                            },
+                            "var_name": "choice",
+                            "value": {
+                             "type": "IndexAt",
+                             "seq": {
+                              "type": "Var",
+                              "name": "choice"
+                             },
+                             "index": {
+                              "type": "Lit",
+                              "value": 0
+                             }
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "type": "Not",
+                          "arg": {
+                           "type": "Exists",
+                           "source": {
+                            "type": "Var",
+                            "name": "cases"
                            },
-                           "index": {
-                            "type": "Lit",
-                            "value": 0
+                           "var_name": "choice",
+                           "predicate": {
+                            "type": "Not",
+                            "arg": {
+                             "type": "Or",
+                             "items": [
+                              {
+                               "type": "Eq",
+                               "a": {
+                                "type": "Count",
+                                "source": {
+                                 "type": "FilterList",
+                                 "source": {
+                                  "type": "Var",
+                                  "name": "cases"
+                                 },
+                                 "var_name": "other",
+                                 "predicate": {
+                                  "type": "Eq",
+                                  "a": {
+                                   "type": "IndexAt",
+                                   "seq": {
+                                    "type": "IndexAt",
+                                    "seq": {
+                                     "type": "Var",
+                                     "name": "other"
+                                    },
+                                    "index": {
+                                     "type": "Lit",
+                                     "value": 0
+                                    }
+                                   },
+                                   "index": {
+                                    "type": "Lit",
+                                    "value": 0
+                                   }
+                                  },
+                                  "b": {
+                                   "type": "IndexAt",
+                                   "seq": {
+                                    "type": "IndexAt",
+                                    "seq": {
+                                     "type": "Var",
+                                     "name": "choice"
+                                    },
+                                    "index": {
+                                     "type": "Lit",
+                                     "value": 0
+                                    }
+                                   },
+                                   "index": {
+                                    "type": "Lit",
+                                    "value": 0
+                                   }
+                                  }
+                                 }
+                                }
+                               },
+                               "b": {
+                                "type": "Lit",
+                                "value": 1
+                               }
+                              },
+                              {
+                               "type": "Gt",
+                               "a": {
+                                "type": "Count",
+                                "source": {
+                                 "type": "MapSet",
+                                 "source": {
+                                  "type": "FilterList",
+                                  "source": {
+                                   "type": "Neighbours",
+                                   "node": {
+                                    "type": "Var",
+                                    "name": "practice"
+                                   },
+                                   "edge_type": "binding_example",
+                                   "any_type": false
+                                  },
+                                  "var_name": "ex",
+                                  "predicate": {
+                                   "type": "Eq",
+                                   "a": {
+                                    "type": "IndexAt",
+                                    "seq": {
+                                     "type": "Attr",
+                                     "node": {
+                                      "type": "Var",
+                                      "name": "ex"
+                                     },
+                                     "key": "before"
+                                    },
+                                    "index": {
+                                     "type": "Var",
+                                     "name": "selector"
+                                    }
+                                   },
+                                   "b": {
+                                    "type": "IndexAt",
+                                    "seq": {
+                                     "type": "Var",
+                                     "name": "choice"
+                                    },
+                                    "index": {
+                                     "type": "Lit",
+                                     "value": 0
+                                    }
+                                   }
+                                  }
+                                 },
+                                 "var_name": "ex",
+                                 "value": {
+                                  "type": "Attr",
+                                  "node": {
+                                   "type": "Var",
+                                   "name": "ex"
+                                  },
+                                  "key": "before"
+                                 }
+                                }
+                               },
+                               "b": {
+                                "type": "Lit",
+                                "value": 1
+                               }
+                              }
+                             ]
+                            }
                            }
                           }
                          }
-                        }
+                        ]
                        },
                        "then": {
                         "type": "MkDict",

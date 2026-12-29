@@ -536,7 +536,15 @@ def alternatives():
                    Vec(L(False), V("out")))))
     cases = MapSet(EXAMPLES, "ex", Vec(at(before, V("selector")), recipe))
     single = Eq(Count(V("cases")), Count(MapSet(V("cases"), "choice", at(V("choice"), 0))))
-    decision = Let("cases", cases, IfThenElse(single,
+    # A value that changes along with another value may just be data.
+    # Require distinct structural kinds, or independently varying inputs
+    # for every branch sharing a kind. Duplicate examples add no support.
+    key = at(V("choice"), 0)
+    siblings = FilterList(V("cases"), "other", Eq(at(at(V("other"), 0), 0), at(key, 0)))
+    supporting = FilterList(EXAMPLES, "ex", Eq(at(before, V("selector")), key))
+    evidence = Or(Eq(Count(siblings), L(1)), Gt(Count(MapSet(supporting, "ex", before)), L(1)))
+    supported = And(single, Not(Exists(V("cases"), "choice", Not(evidence))))
+    decision = Let("cases", cases, IfThenElse(supported,
         record(method=L("choice"), before=mask, selector=V("selector"),
                cases=Sort(MapList(V("cases"), "pair", V("pair")))), L(None)))
     model = bind(
@@ -548,7 +556,8 @@ def alternatives():
         IfThenElse(And(Gt(Count(V("slots")), L(0)), Eq(Count(V("rest")), L(1)), fixed,
                        Let("pos", V("selector"), removed)), decision, L(None)))
     same_width = Eq(Count(MapSet(EXAMPLES, "ex", Count(before))), L(1))
-    return IfThenElse(same_width, model, L(None))
+    bounded = Not(Exists(EXAMPLES, "ex", Or(Gt(Count(before), L(128)), Gt(Count(after), L(128)))))
+    return IfThenElse(And(same_width, bounded), model, L(None))
 
 
 def select_output(fields):
@@ -783,7 +792,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.10.0", "depends_on": [],
+        "id": SEED, "version": "1.11.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

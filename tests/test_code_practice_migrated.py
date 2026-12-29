@@ -445,3 +445,19 @@ def test_neighbouring_fields_anchor_an_edit_within_a_name(world, tmp_path):
     result = world.preview_working_edits("lab.py", teaching + rest, parent=original + rest)
     assert result["changed"] == [3]
     assert apply(tmp_path, result, teaching + rest) == (teaching + rest).replace("(job_east", "(cold_job_east")
+
+def test_two_operator_choices_survive_reload_and_leave_unrelated_comparisons_alone(world, tmp_path):
+    before = "if mark(a) == North: pass\nif mark(b) != South: pass\n"
+    after = before.replace("==", "is").replace("!=", "is not")
+    response = world.preview_working_edits("one.py", after, parent=before,
+                                           unit="comparison_operator/call/argument_list")
+    assert response["method"] == "choice" and response["pattern"] == "supported"
+    world.save(tmp_path / "state")
+    with closing(WorldAdapter.load(tmp_path / "state")) as agent:
+        text = ("match = mark(x) == West and mark(call(3)) != East\n"
+                "keep = other(z) == South or mark(y) >= West\n")
+        reply = agent.preview_working_edits("two.py", text, lesson_id=response["lesson_ids"][0])
+        assert len(reply["changed_sites"]) == 2
+        actual = apply(tmp_path, reply, text)
+        assert actual == text.replace("== West", "is West").replace("!= East", "is not East")
+        assert not agent.preview_working_edits("two.py", actual, lesson_id=response["lesson_ids"][0])["patch"]
