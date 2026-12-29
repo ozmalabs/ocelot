@@ -179,7 +179,7 @@ pub(crate) enum Binding {
         comparison: String,
     },
     Invariant {
-        dependency: Option<invariants::Dependency>,
+        dependencies: Vec<invariants::Dependency>,
         supports: Vec<(&'static str, usize)>,
         anchor: usize,
         syntax: &'static str,
@@ -654,14 +654,10 @@ fn release(
     graph.release(ctx.ticket, &patch, std::slice::from_ref(&revision))?;
     if !matches!(
         change.binding.as_deref(),
-        Some(
-            Binding::Combined(_)
-                | Binding::Api(_)
-                | Binding::Invariant {
-                    dependency: Some(_),
-                    ..
-                }
-        )
+        Some(Binding::Combined(_) | Binding::Api(_))
+    ) && !matches!(
+        change.binding.as_deref(),
+        Some(Binding::Invariant { dependencies, .. }) if !dependencies.is_empty()
     ) {
         memory::record(ctx, change, &revision, &patch, graph)?;
     }

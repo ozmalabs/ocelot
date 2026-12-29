@@ -60,14 +60,10 @@ fn bind_import_and_reconstruct_the_edit() {
     forged.replacement = forged.replacement.replace("scan(", "enumerate(");
     assert!(update(&ctx, &forged).is_err());
     let mut forged = step.clone();
-    let Some(Binding::Invariant {
-        dependency: Some(proof),
-        ..
-    }) = forged.binding.as_deref_mut()
-    else {
+    let Some(Binding::Invariant { dependencies, .. }) = forged.binding.as_deref_mut() else {
         panic!()
     };
-    proof.supports[1].1 += 1;
+    dependencies[0].supports[1].1 += 1;
     assert!(update(&ctx, &forged).is_err());
     let changed = format!("{HELPER}\n# new snapshot\n");
     ctx.files.insert(LIB, &changed);

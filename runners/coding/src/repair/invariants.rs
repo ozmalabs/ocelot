@@ -2,6 +2,7 @@
 //! statement list. Every edit is generated from a typed role in this AST.
 //! Diagnostics enable a rule. They cannot supply source text or operands.
 //! A requested affix must be independently read again from the ticket.
+mod exceptions;
 mod flow;
 mod keys;
 mod snapshot;
@@ -19,6 +20,7 @@ use tree_sitter::Node;
 /// dependency remains read-only, even when called by several modules.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Dependency {
+    pub kind: &'static str,
     pub path: String,
     pub sha256: String,
     pub symbol: String,
@@ -72,7 +74,7 @@ fn offer(
         operation: rule.rule,
         priority,
         binding: Some(Box::new(Binding::Invariant {
-            dependency: None,
+            dependencies: vec![],
             anchor: anchor.start_byte(),
             syntax: anchor.kind(),
             supports: rule.supports,
@@ -469,6 +471,7 @@ pub(super) fn enumerate(
 ) {
     flow::enumerate(path, src, sites, words, reading, ctx.ticket, out);
     flow::iteration::enumerate(ctx, path, src, sites, reading, out);
+    exceptions::enumerate(ctx, path, src, sites, reading, out);
     snapshot::enumerate(path, src, sites, words, reading, out);
     keys::enumerate(path, src, sites, reading, out);
     let numeric = [
@@ -534,7 +537,7 @@ pub(super) fn validate(
 ) -> Result<()> {
     let ticket = ctx.map_or("", |c| c.ticket);
     let Some(Binding::Invariant {
-        dependency,
+        dependencies,
         syntax,
         anchor,
         supports,
@@ -546,7 +549,13 @@ pub(super) fn validate(
     let expected = nodes(before.root(), syntax)
         .find(|n| n.start_byte() == *anchor)
         .and_then(|n| {
-            if dependency.is_some() {
+            if matches!(
+                edit.operation,
+                "raise_named_exception" | "reuse_rejection_decorator"
+            ) {
+                return exceptions::derive(ctx?, &edit.path, before, n, edit.priority);
+            }
+            if !dependencies.is_empty() {
                 return flow::iteration::derive(ctx?, &edit.path, before, n, edit.priority);
             }
             let rule = if supports.is_empty() {

@@ -136,7 +136,10 @@ fn declared<'a>(s: &'a Source<'_>, name: &str) -> Option<Node<'a>> {
     Some(f)
 }
 
-fn module_alias<'s>(s: &Source<'s>, local: &str) -> Option<&'s str> {
+pub(in crate::repair::invariants) fn module_alias<'s>(
+    s: &Source<'s>,
+    local: &str,
+) -> Option<&'s str> {
     let id = unique(
         nodes(s.root(), "identifier").filter(|&id| s.get(id) == local && python_declaration(id)),
     )?;
@@ -196,6 +199,7 @@ impl<'a> Library<'a> {
 
     fn support(&self, def: Node<'_>, supports: Facts) -> Dependency {
         Dependency {
+            kind: "iterator",
             path: self.path.into(),
             sha256: crate::sha(self.source.text),
             symbol: self.symbol.clone(),
@@ -254,20 +258,23 @@ pub(in crate::repair::invariants) fn derive(
     };
     rule.supports.extend(forwarded(s, stmt)?);
     let mut change = offer(s, stmt, rule, path, priority)?;
-    let Binding::Invariant { dependency, .. } = change.binding.as_deref_mut()? else {
+    let Binding::Invariant { dependencies, .. } = change.binding.as_deref_mut()? else {
         return None;
     };
-    *dependency = Some(library);
+    dependencies.push(library);
     Some(change)
 }
 
 fn corroborated(change: &Change, reading: &Reading) -> bool {
     let Some(Binding::Invariant {
         supports,
-        dependency: Some(helper),
+        dependencies,
         ..
     }) = change.binding.as_deref()
     else {
+        return false;
+    };
+    let [helper] = dependencies.as_slice() else {
         return false;
     };
     reading

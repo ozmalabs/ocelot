@@ -443,7 +443,8 @@ def _explain_repair(nodes, edges, goal):
                 for point in support:
                     source = nodes[point]["attrs"]
                     print(f"      Line {source['line']}  {source['role']}", file=sys.stderr)
-            for helper in edges[proof, "uses_iterator"]:
+            for helper in (edges[proof, "uses_iterator"] + edges[proof, "raises_exception"]
+                           + edges[proof, "uses_decorator"] + edges[proof, "exported_by"]):
                 data = nodes[helper]["attrs"]
                 print(f"      Reuse {data['symbol']} from {data['path']}:{data['line']}", file=sys.stderr)
                 for point in edges[helper, "supported_by"]:

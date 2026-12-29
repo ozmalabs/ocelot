@@ -362,7 +362,7 @@ impl Evidence {
                     self.link(alternative, "adapts_repair", proof)?;
                 }
                 Some(Binding::Invariant {
-                    dependency,
+                    dependencies,
                     supports,
                     anchor,
                     syntax,
@@ -380,9 +380,16 @@ impl Evidence {
                         ],
                     );
                     self.link(alternative, "preserves_invariant", proof)?;
-                    if let Some(helper) = dependency {
+                    for helper in dependencies {
+                        let (kind, link) = match helper.kind {
+                            "iterator" => ("CodeImportedIteration", "uses_iterator"),
+                            "exception" => ("CodeImportedException", "raises_exception"),
+                            "export" => ("CodePublicExport", "exported_by"),
+                            "decorator" => ("CodeImportedDecorator", "uses_decorator"),
+                            _ => return Err("unknown declaration role".into()),
+                        };
                         let imported = self.node(
-                            "CodeImportedIteration",
+                            kind,
                             &[
                                 ("path", &helper.path),
                                 ("sha256", &helper.sha256),
@@ -390,7 +397,7 @@ impl Evidence {
                                 ("symbol", &helper.symbol),
                             ],
                         );
-                        self.link(proof, "uses_iterator", imported)?;
+                        self.link(proof, link, imported)?;
                         for (role, line) in &helper.supports {
                             let fact = self.node(
                                 "CodeFlowEvidence",
