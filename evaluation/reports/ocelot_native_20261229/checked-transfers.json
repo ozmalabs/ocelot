@@ -1,0 +1,194 @@
+{
+  "lesson": {
+    "status": "supported",
+    "unit": "arrow_function/*"
+  },
+  "original": [
+    "",
+    "",
+    "",
+    ""
+  ],
+  "required": [
+    "Try again.",
+    "",
+    "",
+    ""
+  ],
+  "trials": [
+    {
+      "lines": [
+        18
+      ],
+      "messages": [
+        "",
+        "Try again.",
+        "",
+        "Try again."
+      ],
+      "mode": "misattributed",
+      "observations": {
+        "candidate": {
+          "failed": [
+            "poll 429",
+            "legacy 429",
+            "legacy 404"
+          ],
+          "passed": [
+            "poll 404"
+          ],
+          "sources": {
+            "page.js": "621f670a1ea441142de7b9494826a56e414f797c1ca287ebbffcaa80de63af95"
+          },
+          "suite_sha256": "5eea1f064decc4d4f5fb299a62f8a56ad438ffae681fe148491e7af23b289fd6"
+        },
+        "parent": {
+          "failed": [
+            "poll 429"
+          ],
+          "passed": [
+            "legacy 429",
+            "poll 404",
+            "legacy 404"
+          ],
+          "sources": {
+            "page.js": "0d5086973ea8c714738fac7cd0b8665977a2a980c5efa87c97c4c128105e1007"
+          },
+          "suite_sha256": "5eea1f064decc4d4f5fb299a62f8a56ad438ffae681fe148491e7af23b289fd6"
+        }
+      },
+      "restored": true,
+      "result": {
+        "comparison_id": 21,
+        "fixed": [],
+        "patch_sha256": "c47c18561c3733dce9fc41e83b548f7855cba080e1b7a1b8af29e0087f770336",
+        "preserved": 1,
+        "regressed": [
+          "legacy 404",
+          "legacy 429"
+        ],
+        "source": "reported_observations",
+        "status": "regressed",
+        "still_failing": [
+          "poll 429"
+        ]
+      },
+      "retry": "refuted"
+    },
+    {
+      "lines": [
+        17,
+        18
+      ],
+      "messages": [
+        "Try again.",
+        "Try again.",
+        "",
+        "Try again."
+      ],
+      "mode": "both",
+      "observations": {
+        "candidate": {
+          "failed": [
+            "legacy 429",
+            "legacy 404"
+          ],
+          "passed": [
+            "poll 429",
+            "poll 404"
+          ],
+          "sources": {
+            "page.js": "f2fa3e451946efd441a8ff6b9e4c30685b3aca163c7055e9f04dc6cea8c60529"
+          },
+          "suite_sha256": "5eea1f064decc4d4f5fb299a62f8a56ad438ffae681fe148491e7af23b289fd6"
+        },
+        "parent": {
+          "failed": [
+            "poll 429"
+          ],
+          "passed": [
+            "legacy 429",
+            "poll 404",
+            "legacy 404"
+          ],
+          "sources": {
+            "page.js": "0d5086973ea8c714738fac7cd0b8665977a2a980c5efa87c97c4c128105e1007"
+          },
+          "suite_sha256": "5eea1f064decc4d4f5fb299a62f8a56ad438ffae681fe148491e7af23b289fd6"
+        }
+      },
+      "restored": true,
+      "result": {
+        "comparison_id": 24,
+        "fixed": [
+          "poll 429"
+        ],
+        "patch_sha256": "d6874dc6b4c634de3a8b35c8b2e8be101d13e4acee9fcc9e6b2734ab4c65cf4a",
+        "preserved": 1,
+        "regressed": [
+          "legacy 404",
+          "legacy 429"
+        ],
+        "source": "reported_observations",
+        "status": "regressed",
+        "still_failing": []
+      },
+      "retry": "refuted"
+    },
+    {
+      "lines": [
+        17
+      ],
+      "messages": [
+        "Try again.",
+        "",
+        "",
+        ""
+      ],
+      "mode": "notice",
+      "observations": {
+        "candidate": {
+          "failed": [],
+          "passed": [
+            "poll 429",
+            "legacy 429",
+            "poll 404",
+            "legacy 404"
+          ],
+          "sources": {
+            "page.js": "9d9f5cda6c6b1e5f12d97279cb59ffb10bc59e306f3ed2e0404877ff504dfeec"
+          },
+          "suite_sha256": "5eea1f064decc4d4f5fb299a62f8a56ad438ffae681fe148491e7af23b289fd6"
+        },
+        "parent": {
+          "failed": [
+            "poll 429"
+          ],
+          "passed": [
+            "legacy 429",
+            "poll 404",
+            "legacy 404"
+          ],
+          "sources": {
+            "page.js": "0d5086973ea8c714738fac7cd0b8665977a2a980c5efa87c97c4c128105e1007"
+          },
+          "suite_sha256": "5eea1f064decc4d4f5fb299a62f8a56ad438ffae681fe148491e7af23b289fd6"
+        }
+      },
+      "restored": true,
+      "result": {
+        "comparison_id": 27,
+        "fixed": [
+          "poll 429"
+        ],
+        "patch_sha256": "9e64f0bb7d11fdf9dff21948bd4bd83d4e7f82ebaf91321a40426bc7886e3eba",
+        "preserved": 3,
+        "regressed": [],
+        "source": "reported_observations",
+        "status": "improved",
+        "still_failing": []
+      },
+      "retry": "supported"
+    }
+  ]
+}

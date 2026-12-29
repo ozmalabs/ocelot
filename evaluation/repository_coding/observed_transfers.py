@@ -182,24 +182,40 @@ console.log(JSON.stringify(messages));
 """
 
 
-def notice(agent, misleading):
+CALLERS = ["poll 429", "legacy 429", "poll 404", "legacy 404"]
+WANTED = ["Try again.", "", "", ""]
+
+
+def notice_edit(agent, mode, before):
     path = "page.js"
-    before = execute("js", NOTICE, BROWSER)
-    require(before == [""] * 4, "unexpected notice")
     steps = ["poll(", "legacy("]
     marks = [next(str(i) for i, text in enumerate(NOTICE.splitlines(), 1) if text.strip().startswith(k))
              for k in steps]
-    if misleading:
+    if mode == "both":
+        return agent.preview_working_edits(path, NOTICE, instruction="carry busy into render", target_sites=marks)
+    if mode == "misattributed":
         marks.reverse()
     runs = [dict(name=k, steps=[dict(site=site, actual=actual, expected=expected)])
-            for k, site, actual, expected in zip(steps, marks, before[:2], ["Try again.", ""], strict=True)]
-    reply = agent.preview_working_edits(path, NOTICE, instruction="carry busy into render",
-                                        observations=evidence(path, NOTICE, runs))
-    altered = "rows" if misleading else "items"
-    expected = NOTICE.replace(wrapper("js", altered, "render"), wrapper("js", altered, "render", "busy"))
-    actual = checked(path, NOTICE, BROWSER, reply, expected, before) if reply["patch"] else None
+            for k, site, actual, expected in zip(CALLERS[:2], marks, before[:2], WANTED[:2], strict=True)]
+    return agent.preview_working_edits(path, NOTICE, instruction="carry busy into render",
+                                       observations=evidence(path, NOTICE, runs))
+
+
+def expected_notice(mode):
+    expected = NOTICE
+    for arg in {"misattributed": ["rows"], "both": ["rows", "items"], "notice": ["items"]}[mode]:
+        expected = expected.replace(wrapper("js", arg, "render"), wrapper("js", arg, "render", "busy"))
+    return expected
+
+
+def notice(agent, misleading):
+    before = execute("js", NOTICE, BROWSER)
+    require(before == [""] * 4, "unexpected notice")
+    mode = "misattributed" if misleading else "notice"
+    reply = notice_edit(agent, mode, before)
+    actual = checked("page.js", NOTICE, BROWSER, reply, expected_notice(mode), before) if reply["patch"] else None
     return dict(finding=(reply.get("finding") or {}).get("status"), changed=reply["changed"], readings=actual,
-                correct=actual == ["Try again.", "", "", ""])
+                correct=actual == WANTED)
 
 
 def exercise(language, unit):
