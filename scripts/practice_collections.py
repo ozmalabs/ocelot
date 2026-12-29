@@ -1,7 +1,7 @@
 """Graph terms for inducing an ordered projection from examples of the entire result."""
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
-    A, Argmin, Count, Eq, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
+    A, And, Append, Argmin, Count, Eq, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
     MapList, MapSet, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, Sum, Union, V, Vec, ZipWith,
 )
 
@@ -55,6 +55,35 @@ def table(point):
                choose((ZIPPED, zipped), (Eq(Count(FIELDS), L(1)), single), default=V("source")))
 
 
+def witness_inputs():
+    # One guard compares two integers. A single row using two ordered
+    # values can distinguish different guards. Field names distinguish
+    # projected text. These are questions only, never demonstrations.
+    schema = concat(FIELDS, MapList(PARAMS, "p", Vec(V("p"), L("integer"))))
+    choices = IfThenElse(Eq(at(V("column"), 1), L("integer")), Vec(L(0), L(1)), Vec(at(V("column"), 0)))
+    extensions = MapList(choices, "value", Append(V("prefix"), V("value")))
+    step = {"type": "Fold", "source": V("grid"), "init": Vec(), "acc_name": "next",
+            "var_name": "prefix", "body": concat(V("next"), extensions)}
+    grid = {"type": "Fold", "source": schema, "init": Vec(Vec()), "acc_name": "grid",
+            "var_name": "column", "body": step}
+
+    def singleton(value):
+        return MapList(Vec(value), "member", V("member"))
+
+    items = MapList(Slice(V("point"), L(0), Count(FIELDS)), "element", V("element"))
+    single = IfThenElse(Eq(Count(FIELDS), L(1)), items, singleton(items))
+    rows = {"type": "MkDict", "items": [at(ARGS, 0), single]}
+    zipped = {"type": "MkDict", "items": [at(ARGS, i) if j == 0 else singleton(at(V("point"), i))
+                                          for i in (0, 1) for j in (0, 1)]}
+    index = Plus(Count(FIELDS), V("n"))
+    scalar = IndexedMap(PARAMS, "param", "n",
+                        {"type": "MkDict", "items": [V("param"), at(V("point"), index)]})
+    entry = {"type": "Fold", "source": scalar, "var_name": "next", "acc_name": "record",
+             "init": IfThenElse(ZIPPED, zipped, rows),
+             "body": {"type": "DictMerge", "a": V("record"), "b": V("next")}}
+    return MapList(grid, "point", entry)
+
+
 def probes(collect_all):
     # When one scalar accompanies a table, try using observed integer
     # values as that limit. Do not invent an expected result.
@@ -67,7 +96,8 @@ def probes(collect_all):
                                       at(ARGS, 2), V("limit")]}
     generated = MapList(Slice(limits, L(0), L(16)), "limit", IfThenElse(ZIPPED, two, one))
     provided = A("trial", "probes")
-    allowed = choose((Not(Eq(provided, L(None))), provided), (Eq(Count(PARAMS), L(1)), generated), default=Vec())
+    natural = IfThenElse(Eq(Count(PARAMS), L(1)), generated, Vec())
+    allowed = IfThenElse(Eq(provided, L(None)), concat(natural, witness_inputs()), provided)
     return FilterList(allowed, "point", Not(In(V("point"), V("labelled"))))
 
 
@@ -100,7 +130,12 @@ def candidates(collect_all):
     field = get(V("field"), "index")
     selected = MapList(retained, "row", at(get(V("row"), "cells"), field))
     results = MapList(V("groups"), "rows", selected)
-    candidate = record(field=get(V("field"), "name"), guard=get(V("guard"), "expression"), outputs=results)
+    # Returning the right column of an equality is identical to
+    # returning its left column. The left is always an item field.
+    term = get(V("guard"), "term")
+    alias = And(Eq(get(term, "type"), L("Eq")), Eq(get(get(term, "b"), "name"), get(V("field"), "name")))
+    candidate = record(field=get(V("field"), "name"), guard=get(V("guard"), "expression"),
+                       outputs=results, equivalent=alias)
     return Let("groups", groups, collect_all(V("fields"), "field", MapList(V("guards"), "guard", candidate)))
 
 
@@ -128,7 +163,8 @@ def search(guards, menu, collect_all, join):
     # A scalar-only comparison cannot select a row by its contents.
     arity = Count(FilterList(V("fields"), "field", Eq(get(V("field"), "kind"), L("integer"))))
     options = concat(Vec(record(mask=L(None), expression=L(None))), guards(arity=arity, predicate=L(True)))
-    correct = Eq(Slice(get(V("option"), "outputs"), L(0), SAMPLES), V("expected"))
+    correct = And(Not(get(V("option"), "equivalent")),
+                  Eq(Slice(get(V("option"), "outputs"), L(0), SAMPLES), V("expected")))
     count = Count(V("fits"))
     unique = Eq(count, L(1))
     reason = choose((unique, L("unique")), (Gt(count, L(1)), L("ambiguous")), default=L("unresolved"))

@@ -204,3 +204,46 @@ def test_cli_accepts_a_json_array_answer_and_keeps_working_bytes_intact(tmp_path
     result = json.loads(run.stdout)
     assert result["source"] == SOURCE and f"+    return {EXPR}" in result["patch"]
     assert result["validation"]["count"] == 3 and path.read_text() == body
+
+
+def test_an_empty_first_table_does_not_silence_the_tie_question(world):
+    lesson = learn(world, [case("", [], 0, ""), *OBSERVED])
+    q = lesson["question"]
+    data = q["inputs"]
+    assert len(data["labels"]) == len(data["ends"]) == 1 and data["ends"][0] == data["limit"]
+    result = world.answer_function(lesson["request_id"], [])
+    assert result["source"] == SOURCE.replace(" <= ", " < ")
+
+
+def test_a_collection_can_ask_for_an_unseen_tie_between_columns_in_the_same_row(world):
+    spec = dict(fields=[["item", "text"], ["have", "integer"], ["need", "integer"]])
+    examples = [dict(inputs=dict(rows=[["a", 1, 5], ["b", 3, 2]]), output=["b"]),
+                dict(inputs=dict(rows=[["a", 5, 2], ["b", 1, 2]]), output=["a"])]
+    task = world.learn_function("pick", ["rows"], examples, collection=spec)
+    assert task["status"] == "ambiguous" and task["question"]["behaviours"] == 2
+    (name, have, need), = task["question"]["inputs"]["rows"]
+    assert have == need
+    result = world.answer_function(task["request_id"], [name])
+    assert result["source"].endswith("[item for item, have, need in rows if have >= need]\n")
+    constrained = world.learn_function("again", ["rows"], examples, collection=spec, probes=[])
+    assert constrained["question"] is None and not constrained["source"]
+
+
+def test_equality_of_two_values_leaves_only_one_observable_projection(world):
+    spec = dict(fields=[["first", "integer"], ["second", "integer"]])
+    rows = [dict(inputs=dict(rows=[[1, 2], [3, 3], [4, -1]]), output=[3]),
+            dict(inputs=dict(rows=[[-4, -4], [0, -4]]), output=[-4])]
+    task = world.learn_function("pick", ["rows"], rows, collection=spec)
+    assert task["search"]["tested"] == 14 and task["search"]["matches"] == 1
+    assert "first == second" in task["source"] and not task["question"]
+
+
+def test_distinguish_same_names_in_two_text_fields_without_making_up_a_decision(world):
+    spec = dict(fields=[["author", "text"], ["owner", "text"]])
+    rows = [dict(inputs=dict(rows=[[name, name]]), output=[name]) for name in ("Ada", "Jo")]
+    task = world.learn_function("send", ["rows"], rows, collection=spec)
+    assert task["question"] and not task["source"]
+    (left, right), = task["question"]["inputs"]["rows"]
+    assert left != right
+    done = world.answer_function(task["request_id"], [right])
+    assert "return [owner for author, owner in rows]" in done["source"]
