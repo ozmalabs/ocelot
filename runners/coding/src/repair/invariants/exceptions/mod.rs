@@ -8,6 +8,7 @@ mod raise;
 use super::*;
 use crate::operations::python_declaration;
 use crate::repair::Reading;
+pub(super) use origin::declaration;
 use origin::Origin;
 
 fn unique<T>(mut items: impl Iterator<Item = T>) -> Option<T> {

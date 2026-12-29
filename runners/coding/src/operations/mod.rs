@@ -5,6 +5,7 @@ mod bounded;
 mod call_text;
 mod choice;
 pub(crate) use blocks::binds as binds_name;
+pub(crate) use blocks::python_label;
 pub(crate) mod coordinated;
 mod counters;
 mod decision;

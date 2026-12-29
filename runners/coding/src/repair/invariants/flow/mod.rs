@@ -14,6 +14,7 @@ mod distinct;
 mod generator;
 pub(super) mod identity;
 mod index;
+mod instance;
 pub(super) mod iteration;
 mod keyed;
 mod mapping;
@@ -185,6 +186,9 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
         "yield" => generator::remainder(s, stmt).or_else(|| projection::unwrapped(s, stmt)),
         "assignment" => {
             let (_, value) = plain_assignment(stmt)?;
+            if value.kind() == "attribute" {
+                return instance::display(s, stmt);
+            }
             if value.kind() == "binary_operator" {
                 return mapping::average(s, stmt).or_else(|| padding::excess(s, stmt));
             }
@@ -200,6 +204,7 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
                 .or_else(|| generator::advance(s, stmt))
                 .or_else(|| generator::consume(s, stmt))
                 .or_else(|| state::position(s, stmt))
+                .or_else(|| instance::builder(s, stmt))
                 .or_else(|| projection::flatten(s, stmt))
         }
         _ => None,
@@ -298,6 +303,7 @@ pub(super) fn authorized(rule: &str, ticket: &str) -> bool {
 
 pub(super) fn requested(rule: &Rewrite, ticket: &str) -> bool {
     match rule.rule {
+        "snapshot_for_display" | "preserve_receiver_class" => instance::requested(rule, ticket),
         "require_previous_predicate" => branch::requested(&rule.value, ticket),
         "defer_duplicate_traversal" => branch::remove_duplicate(ticket),
         "exclude_counted_padding" => padding::requested(ticket),
@@ -329,6 +335,9 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
                 "include_operation_options" => assertion && seen("factory return"),
+                "snapshot_for_display" => assertion && seen("local mutation") && seen("format local list") && seen("read instance list"),
+                "preserve_receiver_class" => (assertion || msg.starts_with("TypeError:") || msg.starts_with("AttributeError:"))
+                    && seen("instance field") && seen("derive new field") && seen("return new instance"),
                 "read_nullable_entry" => msg.starts_with("KeyError:") && seen("missing key")
                     && seen("mapping lookup") && seen("value check") && seen("fallback") && seen("delegated read"),
                 "test_stored_key" => assertion && seen("ordered mapping") && seen("write on insertion"),

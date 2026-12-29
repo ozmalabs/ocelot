@@ -52,7 +52,11 @@ fn names(s: &Source<'_>, symbol: &str) -> Option<usize> {
     unique(hits.into_iter())
 }
 
-pub(super) fn declaration<'a>(s: &Source<'_>, root: Node<'a>, symbol: &str) -> Option<Node<'a>> {
+pub(in crate::repair::invariants) fn declaration<'a>(
+    s: &Source<'_>,
+    root: Node<'a>,
+    symbol: &str,
+) -> Option<Node<'a>> {
     let name = unique(nodes(root, "identifier").filter(|&n| {
         s.get(n) == symbol && (python_declaration(n) || enclosing(n, "delete_statement").is_some())
     }))?;

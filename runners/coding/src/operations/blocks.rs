@@ -482,7 +482,7 @@ pub(crate) fn binds(n: Node<'_>) -> bool {
     })
 }
 
-pub(super) fn python_label(n: Node<'_>) -> bool {
+pub(crate) fn python_label(n: Node<'_>) -> bool {
     n.parent().is_some_and(|p| {
         (p.kind() == "keyword_argument" && p.child_by_field_name("name") == Some(n))
             || (p.kind() == "attribute" && p.child_by_field_name("attribute") == Some(n))

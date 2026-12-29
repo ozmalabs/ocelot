@@ -287,3 +287,94 @@ def test_include_shared_option_in_requested_methods_only(tmp_path, newline, both
 def test_refuse_when_option_and_key_do_not_agree(tmp_path, old, new, ticket):
     result = repair(tmp_path, TRANSFORMS.replace(old, new), OBSERVE_OPTIONS, ticket, budget=3)
     assert "include_operation_options" not in candidates(result)
+
+
+DISPLAY = """class Trail:
+    def __init__(self):
+        self.steps = ['home']
+
+    def __iter__(self):
+        for step in self.steps:
+            yield step
+
+    def __str__(self):
+        labels = self.steps
+        labels.append('!')
+        return '/'.join(labels)
+"""
+VIEW = "Printing should not mutate state."
+OBSERVE_VIEW = """from support import Trail
+
+def test_view():
+    path = Trail()
+    assert str(path) == 'home/!'
+    assert list(path) == ['home']
+
+def test_not_printed():
+    assert list(Trail()) == ['home']
+"""
+
+
+@pytest.mark.parametrize("write", ["labels.append('!')", "labels.extend(['!'])", "labels += ['!']"])
+def test_display_uses_a_temporary_list(tmp_path, write):
+    source = DISPLAY.replace("labels.append('!')", write)
+    result = repair(tmp_path, source, OBSERVE_VIEW, VIEW)
+    assert checked(result) == source.replace("labels = self.steps", "labels = self.steps[:]")
+
+
+@pytest.mark.parametrize("other,ticket", [
+    ("    def reset(self):\n        self.steps = []\n", VIEW),
+    ("", "Allow printing to mutate state"),
+    ("", "Correct the joined labels"),
+])
+def test_do_not_guess_a_list_snapshot(tmp_path, other, ticket):
+    result = repair(tmp_path, DISPLAY + other, OBSERVE_VIEW, ticket, budget=3)
+    assert "snapshot_for_display" not in candidates(result)
+
+
+BUILDER = """class Route:
+    def __init__(self):
+        self.segments = ()
+
+    def label(self):
+        return type(self).__name__
+
+    def via(self, next_stop):
+        result = Route()
+        result.segments = self.segments + (next_stop,)
+        return result
+"""
+SUBTYPE = "Preserve the Route subclass on return."
+OBSERVE_TYPE = """from support import Route
+
+
+class Rail(Route):
+    pass
+
+
+def test_subclass():
+    assert isinstance(Rail().via('A'), Rail)
+
+
+def test_base():
+    route = Route()
+    assert type(route.via('A')) is Route and route.segments == ()
+"""
+
+
+def test_derive_builder_class_from_a_sibling(tmp_path):
+    result = repair(tmp_path, BUILDER, OBSERVE_TYPE, SUBTYPE)
+    assert checked(result) == BUILDER.replace("result = Route()", "result = type(self)()")
+
+
+@pytest.mark.parametrize("source,ticket", [
+    ("type = lambda x: object\n" + BUILDER, SUBTYPE),
+    (BUILDER.replace("type(self).__name__", "'Route'"), SUBTYPE),
+    (BUILDER.replace("self.segments + (next_stop,)", "(next_stop,)"), SUBTYPE),
+    (BUILDER.replace("def __init__(self)", "def __init__(self, mode=None)"), SUBTYPE),
+    (BUILDER, "Never preserve the Route subclass on return"),
+    (BUILDER, "Fix via to add a segment"),
+])
+def test_builder_requires_requested_subclass_and_compatible_constructor(tmp_path, source, ticket):
+    result = repair(tmp_path, source, OBSERVE_TYPE, ticket, budget=3)
+    assert "preserve_receiver_class" not in candidates(result)
