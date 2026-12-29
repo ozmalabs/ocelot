@@ -12,6 +12,7 @@ from ..run import require
 from ..transfer import grade as patches
 from ..transfer.sibling_history import observe, results
 from . import cases, grade, large, submit
+from .collection_probes import DEVELOPMENT as COLLECTION_EXTRA, PROBES as COLLECTIONS
 from .cross_probes import EXTRA
 from .library_probes import DEVELOPMENT as LIBRARY_EXTRA, PROBES as LIBRARY
 
@@ -230,9 +231,11 @@ def check(case, files, probe):
 
 def compare(libraries, selection, revised, calibration, *, development=False):
     rows, key = submit.selection(selection, calibration)
-    require(not development or key in (submit.CROSS, submit.GENERAL),
+    require(not development or key in (submit.CROSS, submit.GENERAL, submit.COLLECTIONS),
             "additional controls require the cross-package or later library selection")
-    if key == submit.GENERAL:
+    if key == submit.COLLECTIONS:
+        probes = {**COLLECTIONS, **COLLECTION_EXTRA} if development else COLLECTIONS
+    elif key == submit.GENERAL:
         probes = {**LIBRARY, **LIBRARY_EXTRA} if development else LIBRARY
     else:
         probes = {**PROBES, **EXTRA} if development else PROBES
@@ -258,8 +261,9 @@ def compare(libraries, selection, revised, calibration, *, development=False):
                           patch_sha256=sha(record["answer"]["patch"].encode()) if edit else None))
         if development:
             items[-1]["status"] = record["answer"]["status"]
-    counts = {submit.CROSS: 4, submit.LARGE: 2, submit.SELECTION: 3, submit.CALIBRATION: 2, submit.GENERAL: 4}
-    expected = {submit.CROSS: 10, submit.GENERAL: 11} if development else counts
+    counts = {submit.CROSS: 4, submit.LARGE: 2, submit.SELECTION: 3, submit.CALIBRATION: 2, submit.GENERAL: 4,
+              submit.COLLECTIONS: 1}
+    expected = {submit.CROSS: 10, submit.GENERAL: 11, submit.COLLECTIONS: 12} if development else counts
     require(len(items) == expected[key], "wrong challenge set")
     schema = "ocelot.behaviour.challenge.development.v1" if development else "ocelot.behaviour.challenge.v1"
     return dict(schema=schema, calibration=calibration,
