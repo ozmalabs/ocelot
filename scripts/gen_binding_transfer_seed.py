@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
-from scripts import practice_observations as observations
+from scripts import practice_observations as observations, practice_routines
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
@@ -340,8 +340,8 @@ def structure():
     return IfThenElse(whole, Vec(), shared_structure())
 
 
-def induce(*, leading=False, linked=False, joined=False, instructed=False):
-    paired = linked or instructed
+def induce(*, leading=False, linked=False, joined=False, instructed=False, routine=False):
+    paired = linked or instructed or routine
 
     def observations(side, index):
         fields = training_fields(side, paired)
@@ -352,7 +352,9 @@ def induce(*, leading=False, linked=False, joined=False, instructed=False):
     details = (dict(method=L("lead"), context=at(V("boundary"), 2), added=at(V("boundary"), 3),
                     scope=shared_containers()) if leading else dict(method=L("record"), structure=structure()))
 
-    if instructed:
+    if routine:
+        details = dict(method=L("routine"))
+    elif instructed:
         details = dict(method=L("instruction"), length=V("length"), scope=V("scope"),
                        local_words=V("local_words"), span=V("span"), effect=V("effect"), enclosing=V("enclosing"),
                        groups=V("groups"), result_groups=V("result_groups"), rename=V("rename"))
@@ -3845,6 +3847,8 @@ def rules():
     yield observations.rule()
     experiment = effects.requirements(And(VERIFIED, APPLICABLE))
     yield from practice_placements.rules(*experiment, practice_sequences.authorised())
+    yield from practice_routines.rules(experiment[1], lessons_ready(), induce(routine=True),
+                                       constant, unbound, render, disagreements, same_fields)
     yield from practice_sequences.rules(experiment[1], understood_practices, lessons_ready())
     yield from effects.rules(*experiment)
     yield from practice_checks.rules(And(VERIFIED, APPLICABLE))
@@ -4059,6 +4063,7 @@ def build_seed():
         ("Agent", "issues_instruction", "BindingUtterance"),
         ("Agent", "plans_binding", "BindingPlan"),
         ("Agent", "checks_sequence", "BindingSequence"),
+        ("Agent", "practises_sequence", "BindingRoutine"),
         ("Agent", "inspects_calls", "BindingCallReview"),
         ("Agent", "remembers_sequence", "BindingCheck"),
         ("BindingSequence", "assessed_by", "BindingCheck"),
@@ -4079,7 +4084,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.72.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.73.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

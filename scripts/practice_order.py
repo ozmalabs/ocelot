@@ -31,13 +31,10 @@ def observations():
     return FilterList(triples, "triple", present(V("triple")))
 
 
-def recall(confirmed, prior_command, rejected):
+def recall(supported):
     # A valid historical receipt alone cannot show that the examples
     # still support the same actions. Recheck the previous trajectory.
-    valid = And(Eq(A("series", "owner"), V("agent")), Eq(A("series", "outcome"), L("preview")),
-                Eq(A("series", "confirmed"), confirmed), Eq(OBSERVED, observations()),
-                Eq(A("series", "receipt"), Vec(confirmed, A("series", "rendered"))),
-                Eq(Count(rejected), L(0)), Eq(get(prior_command, "op"), L("confirm")))
+    valid = And(Eq(OBSERVED, observations()), supported)
     usable = And(Gt(Count(A("request", "observed_order")), L(0)), Let("series", V("request"), valid))
     candidates = FilterList(Sort(N("agent", "checks_sequence")), "request", usable)
     all_cues = {"type": "Fold", "source": candidates, "var_name": "past", "acc_name": "observations",
@@ -65,7 +62,7 @@ def prefer(ready):
                 IfThenElse(present(V("first")), V("first"), at(V("options"), 0)))
 
 
-def rules(match, pending, ready, resolved, confirmed, prior_command, rejected):
+def rules(match, pending, ready, resolved, confirmed, supported):
     yield {
         "name": "binding_observe_order", "match": match,
         "where": And(Not(present(OBSERVED)), Eq(A("series", "owner"), V("agent")),
@@ -80,6 +77,6 @@ def rules(match, pending, ready, resolved, confirmed, prior_command, rejected):
                      Or(Not(present(A("series", "command"))), present(A("series", "confirmation")))),
         "effects": [
             ["set_attr", "series", "steps", T(resolved)],
-            ["set_attr", "series", "recalled_order", T(recall(confirmed, prior_command, rejected))],
+            ["set_attr", "series", "recalled_order", T(recall(supported))],
         ],
     }

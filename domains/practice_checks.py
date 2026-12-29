@@ -33,17 +33,21 @@ def callers(world, request, checker, path, updated):
     return dict(call_review=review)
 
 
-def preview(agent, sources, tests, *, steps=None, reorder=False, together=False, **options):
+def preview(agent, sources, tests, *, steps=None, reorder=False, together=False, ask_sequence=None, **options):
     """Run only test files explicitly supplied for this Python preview."""
     from domains.repository_checks import suite_checks
 
     path, = sources
     if not path.endswith(".py"):
         raise ValueError("use --test-edits with a Python source file")
+    if steps is not None and ask_sequence is not None:
+        raise ValueError("choose explicit steps or a learned instruction")
     if steps is None and (together or reorder):
         raise ValueError("supply a sequence before requesting joint checks or reordering")
     with suite_checks(sources, tests) as suite:
         observe = SuiteObserver(suite, sources[path])
+        if ask_sequence is not None:
+            return agent.preview_taught_edits(path, sources[path], ask_sequence, checker=observe, **options)
         if steps is not None:
             return agent.preview_edit_sequence(path, sources[path], steps, checker=observe,
                                                reorder=reorder, together=together)

@@ -57,6 +57,7 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
         "binding_plan_effect", "binding_test_effect",
         "binding_plan_placements", "binding_check_placements",
         "binding_advance_sequence", "binding_confirm_sequence",
+        "binding_teach_routine", "binding_recall_routine", "binding_expand_routine",
         "binding_observe_order", "binding_recall_order",
         "binding_check_callers",
         "binding_test_joint",

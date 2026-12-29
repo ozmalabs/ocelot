@@ -20,7 +20,11 @@ COMMAND = A("series", "command")
 REPLY = A("series", "reply")
 FINAL = A("series", "confirmation")
 REORDER = Eq(A("series", "reorder"), L(True))
-SPEC = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS, REORDER, PREFERENCES, joint.TOGETHER)
+QUERY = A("series", "query")
+EXPANSION = A("series", "expansion")
+RECALLED_ROUTINE = A("series", "recalled_routine")
+ORDERED = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS, REORDER, PREFERENCES, joint.TOGETHER)
+SPEC = IfThenElse(present(QUERY), Vec(ORDERED, QUERY, EXPANSION), ORDERED)
 CONFIRMED = Vec(SPEC, HISTORY, FINAL, COMMAND, joint.READINGS)
 MATCH = [["agent", "checks_sequence", "series"]]
 PENDING = And(Eq(A("series", "owner"), V("agent")), Eq(A("series", "pending"), L(True)))
@@ -147,11 +151,23 @@ def next_command(live):
                        default=op("confirm", after=current)))
 
 
+def applied_order():
+    return MapList(IfThenElse(joint.TOGETHER, HISTORY, completed(HISTORY)), "entry", get(V("entry"), "index"))
+
+
+def supported(live, rejected):
+    # Share the evidence check between learning an order and naming a routine.
+    return And(Eq(A("series", "owner"), V("agent")), Eq(A("series", "outcome"), L("preview")),
+               Eq(A("series", "confirmed"), CONFIRMED), Eq(get(COMMAND, "order"), applied_order()),
+               Eq(A("series", "receipt"), Vec(CONFIRMED, A("series", "rendered"))),
+               Eq(Count(rejected), L(0)), Eq(get(next_command(live), "op"), L("confirm")))
+
+
 def rules(live, understood, ready):
     # Commands are graph data. The adapter sends back only version
     # observations and request references, never scores or choices.
     meanings, rejected = reviews_of_sequence()
-    yield from practice_order.rules(MATCH, PENDING, ready, resolve(understood), CONFIRMED, next_command(live), rejected)
+    yield from practice_order.rules(MATCH, PENDING, ready, resolve(understood), CONFIRMED, supported(live, rejected))
     yield joint.rule(MATCH, PENDING, next_command(live))
     observation = Let("attempt", get(REPLY, "request"),
                       record(request=V("attempt"), index=get(get(COMMAND, "step"), "index"),
@@ -159,7 +175,8 @@ def rules(live, understood, ready):
                              status=get(A("attempt", "effect"), "status"), after=get(REPLY, "after")))
     yield {
         "name": "binding_advance_sequence", "match": MATCH,
-        "where": And(PENDING, ready, Not(present(FINAL)), Or(Not(REORDER), present(COMMAND), present(RECALLED)),
+        "where": And(PENDING, ready, Not(present(FINAL)), Or(Not(present(QUERY)), present(EXPANSION)),
+                     Or(Not(REORDER), present(COMMAND), present(RECALLED)),
                      Or(Not(joint.TOGETHER), And(Not(REORDER), Eq(Count(INPUTS), L(2)), Not(present(joint.READINGS)))),
                      IfThenElse(present(COMMAND),
                      And(Eq(get(COMMAND, "op"), L("measure")), present(REPLY)),
@@ -175,12 +192,12 @@ def rules(live, understood, ready):
             ["set_attr", "series", "pending", False],
         ],
     }
-    valid = And(Eq(COMMAND, next_command(live)), Eq(STEPS, resolve(understood)), Eq(PREFERENCES, RECALLED),
+    valid = And(Eq(RECALLED_ROUTINE, EXPANSION),
+                Eq(COMMAND, next_command(live)), Eq(STEPS, resolve(understood)), Eq(PREFERENCES, RECALLED),
                 Eq(FINAL, IfThenElse(joint.TOGETHER, get(COMMAND, "candidate"), get(A("last", "effect"), "candidate"))),
                 Eq(joint.READINGS, A("series", "checked_together")),
                 Eq(Count(get(FINAL, "failed")), L(0)))
-    order = MapList(IfThenElse(joint.TOGETHER, HISTORY, completed(HISTORY)), "entry", get(V("entry"), "index"))
-    confirmed = op("preview", after=get(COMMAND, "after"), order=order, comparison=feedback.compare(PARENT, FINAL),
+    confirmed = op("preview", after=get(COMMAND, "after"), order=applied_order(), comparison=feedback.compare(PARENT, FINAL),
                    pair=get(COMMAND, "pair"))
     verdict = bind(("first", get(at(HISTORY, 0), "request")), ("trial", Pick(N("first", "checks_effect"))),
                    ("last", get(at(HISTORY, Minus(TOTAL, L(1))), "request")),
@@ -188,7 +205,7 @@ def rules(live, understood, ready):
     yield {
         "name": "binding_confirm_sequence", "match": MATCH,
         "where": And(PENDING, present(FINAL), Eq(get(COMMAND, "op"), L("confirm")), Not(present(REPLY)),
-                     Or(Not(REORDER), present(RECALLED))),
+                     Or(Not(REORDER), present(RECALLED)), Or(Not(present(QUERY)), present(RECALLED_ROUTINE))),
         "effects": [
             ["set_attr", "series", "command", T(verdict)],
             ["set_attr", "series", "confirmed", T(IfThenElse(Eq(get(COMMAND, "op"), L("preview")),

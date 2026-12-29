@@ -9181,6 +9181,19 @@ class WorldAdapter:
 
         return preview(self, path, working, steps, checker, reorder=reorder, together=together)
 
+    def teach_edit_sequence(self, request_id, instruction, *, routine_id=None):
+        """Give a checked sequence a name. Use its routine ID for further examples."""
+        from domains.practice_routines import teach
+
+        return teach(self, request_id, instruction, routine_id=routine_id)
+
+    def preview_taught_edits(self, path, working, instruction, *, checker, routine_id=None):
+        """Ask for a learned sequence and test its edits on this version."""
+        from domains.practice_routines import query
+        from domains.practice_sequence import preview
+
+        return preview(self, path, working, None, checker, query=query(self, instruction, routine_id))
+
     def preview_dependent_edit(self, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
         """Try an explicit prerequisite and the blocked instruction as one preview.
 

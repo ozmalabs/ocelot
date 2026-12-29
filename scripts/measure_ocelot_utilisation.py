@@ -659,6 +659,18 @@ def probe_checked_edit(world):
                 or joined["after"] != hashlib.sha256(program_text.format(6, 8).encode()).hexdigest()):
             return False
 
+        # Give two combined previews a phrase, then vary both original
+        # amounts. The graph has to recover the step arguments and mode.
+        named = world.teach_edit_sequence(joined["request_id"], f"{cue} pair 3 5")
+        again = world.preview_edit_sequence("more.py", program_text.format(1, 4), [f"{cue} 1 for 6", f"{cue} 4 for 8"],
+                                            checker=combined, together=True)
+        taught = world.teach_edit_sequence(again["request_id"], f"{cue} pair 1 4", routine_id=named["routine_id"])
+        learned = world.preview_taught_edits("new.py", program_text.format(7, 9), f"{cue} pair 7 9", checker=combined)
+        if (named["pattern"] != "need_examples" or taught["pattern"] != "supported"
+                or learned["routine"]["instructions"] != [f"{cue} 7 for 6", f"{cue} 9 for 8"]
+                or learned["after"] != joined["after"] or not learned["joint"]["selected"]):
+            return False
+
         # The second value must exist before the first instruction
         # can use it. Check two predicates of the running program.
         def threshold(path, text):

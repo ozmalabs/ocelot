@@ -4,7 +4,7 @@ import hashlib
 
 from substrate_rs import NodeID
 
-from domains import binding_transfer, code_practice, practice_checks, practice_joint
+from domains import binding_transfer, code_practice, practice_checks, practice_joint, practice_routines
 from substrate.boot_core import ensure_native_seeds
 
 
@@ -34,19 +34,20 @@ def _lines(original, revised):
             for i in range(start, max(end, start + 1))]
 
 
-def preview(world, path, working, steps, checker, *, reorder=False, together=False):
+def preview(world, path, working, steps, checker, *, reorder=False, together=False, query=None):
     if type(reorder) is not bool:
         raise ValueError("reorder must be a boolean")
     if not isinstance(path, str) or not isinstance(working, str) or not callable(checker):
         raise ValueError("use one file and a trusted checker")
-    script = list(_steps(world, steps))
+    if query is not None and (steps is not None or reorder or together):
+        raise ValueError("a learned sequence supplies its own steps and mode")
+    script = list(_steps(world, steps)) if query is None else []
     if type(together) is not bool or (together and (reorder or len(script) != 2)):
         raise ValueError("joint checks need exactly two lessons without reordering")
-    versions = practice_joint.Versions(working, checker) if together else None
     ensure_native_seeds(world.s, world.agent, (binding_transfer.SEED,))
     series = binding_transfer._add(world, world.agent, "checks_sequence", "BindingSequence",
                                    path=path, before=_digest(working), inputs=script, history=[], pending=True,
-                                   reorder=reorder, together=together)
+                                   reorder=reorder, together=together, query=query)
 
     def receive():
         world.s.tick(max_steps=1024)
@@ -56,9 +57,13 @@ def preview(world, path, working, steps, checker, *, reorder=False, together=Fal
         return attrs["command"]
 
     current, observed = working, []
-    # At most one attempt per unused step per version and one confirmation.
-    limit = len(script) * (len(script) + 1) // 2 if reorder else len(script)
     command = receive()
+    state = world.s.node(series)["attrs"]
+    together = state["together"]
+    versions = practice_joint.Versions(working, checker) if together else None
+    # At most one attempt per unused step per version and one confirmation.
+    size = len(state["inputs"])
+    limit = size * (size + 1) // 2 if reorder else size
     for _ in range(limit + 1 + int(together)):
         if command["op"] == "measure":
             spec = command["step"]
@@ -105,6 +110,8 @@ def preview(world, path, working, steps, checker, *, reorder=False, together=Fal
     attrs = world.s.node(series)["attrs"]
     if together:
         details["joint"] = practice_joint.describe(attrs, command if patch else {})
+    if query is not None:
+        details["routine"] = practice_routines.describe(attrs)
     assigned = attrs["steps"]
     evidence = [dict(sequence_id=cue["sequence"].value, first=cue["first"].value, second=cue["second"].value,
                      outcome=cue["outcome"], attempt=cue["attempt"])

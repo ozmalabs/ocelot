@@ -271,6 +271,9 @@ def _practice(args, agent):
     if args.test_edits:
         from domains.practice_checks import preview as tested_preview
 
+        if args.ask_sequence is not None:
+            return tested_preview(agent, working, args.test_edits, ask_sequence=args.ask_sequence,
+                                  routine_id=args.routine)
         if args.sequence_edits is not None:
             if not args.sequence_edits.is_file() or args.sequence_edits.is_symlink():
                 raise ValueError("use a regular file for the ordered lessons")
@@ -363,8 +366,11 @@ def _session_preview(args, instructions, *, working=None):
     with closing(agent):
         if args.learn_function or args.answer_function:
             result = _function(args, agent)
+        elif args.teach_sequence is not None:
+            request, phrase = args.teach_sequence
+            result = agent.teach_edit_sequence(int(request), phrase, routine_id=args.routine)
         elif (args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
-              or args.ask_edit is not None or args.sequence_edits is not None):
+              or args.ask_edit is not None or args.sequence_edits is not None or args.ask_sequence is not None):
             result = _practice(args, agent)
         elif args.proposal_json is not None:
             result = _verify(args, agent)
@@ -696,6 +702,12 @@ def main(argv=None):
                         help="run this trusted unittest file on one Python file and up to 55 versions per step")
     action.add_argument("--sequence-edits", type=Path, metavar="FILE",
                         help="preview ordered lessons in a JSON array against one --test-edits suite")
+    action.add_argument("--teach-sequence", nargs=2, metavar=("REQUEST", "PHRASE"),
+                        help="name a checked preview in the loaded session, then save the resulting routine")
+    action.add_argument("--ask-sequence", metavar="PHRASE",
+                        help="test a taught sequence on one --file with --test-edits")
+    parser.add_argument("--routine", type=int, metavar="ID",
+                        help="add to an existing routine or ask for one by ID")
     parser.add_argument("--allow-reordering", action="store_true",
                         help="use observed order and retry blocked steps in --sequence-edits, up to 36 attempts")
     parser.add_argument("--check-together", action="store_true",
@@ -757,8 +769,11 @@ def main(argv=None):
     parser.add_argument("--review")
     args = parser.parse_args(argv)
     search = args.ticket is not None or args.clarify is not None
+    sequence = args.sequence_edits is not None or args.ask_sequence is not None
     practice = (args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
-                or args.ask_edit is not None or args.sequence_edits is not None)
+                or args.ask_edit is not None or sequence)
+    if args.routine is not None and args.ask_sequence is None and args.teach_sequence is None:
+        parser.error("--routine needs --ask-sequence or --teach-sequence")
     if args.describe_edit is not None and not args.learn_edits:
         parser.error("--describe-edit needs --learn-edits")
     if args.supply_edit is not None and (args.ask_edit is None or len(args.files or ()) != 1
@@ -770,13 +785,13 @@ def main(argv=None):
         parser.error("--allow-reordering needs --sequence-edits")
     if args.check_together and (args.sequence_edits is None or args.allow_reordering):
         parser.error("--check-together needs --sequence-edits without --allow-reordering")
-    if args.sequence_edits is not None and (not args.load_session or not args.test_edits
-                                            or args.lesson or args.keep_line or args.unit):
-        parser.error("--sequence-edits needs --load-session and --test-edits without --lesson, --keep-line or --unit")
+    if sequence and (not args.load_session or not args.test_edits or args.lesson or args.keep_line or args.unit):
+        option = "--ask-sequence" if args.ask_sequence is not None else "--sequence-edits"
+        parser.error(f"{option} needs --load-session and --test-edits without --lesson, --keep-line or --unit")
     if args.test_edits and (len(args.files or ()) != 1 or args.observations or args.supply_edit is not None
-                            or args.target_site or args.within or (args.ask_edit is None and args.sequence_edits is None
+                            or args.target_site or args.within or (args.ask_edit is None and not sequence
                             and len(args.recall_edits or ()) != 1)):
-        parser.error("--test-edits needs one --file and --ask-edit, --recall-edits ID or --sequence-edits")
+        parser.error("--test-edits needs one --file and --ask-edit, --recall-edits ID, --sequence-edits or --ask-sequence")
     function = args.learn_function or args.answer_function
     if args.answer_edit and (not args.load_session or args.lesson or args.keep_line or args.unit is not None):
         parser.error("--answer-edit REQUEST CHOICE needs --load-session without --lesson, --keep-line or --unit")
@@ -865,7 +880,10 @@ def main(argv=None):
             parser.error("use --observations with --ask-edit without --target-site or --supply-edit")
     elif (args.observations is not None) != (args.record_checks is not None):
         parser.error("use --record-checks with --observations or a reviewed --proposal-json")
-    if args.record_checks is not None:
+    if args.teach_sequence is not None:
+        if not args.load_session or not args.save_session or guided or args.files or args.lesson or args.explain:
+            parser.error("--teach-sequence needs --load-session and --save-session without edit options")
+    elif args.record_checks is not None:
         if (args.files and args.proposal_json is None) or guided or args.lesson or args.explain or not args.save_session:
             parser.error("record observations with --save-session and no edit options")
     elif args.replay is not None:
@@ -912,6 +930,9 @@ def main(argv=None):
         parser.error(f"install Ozagia for --prepare and --apply ({exc})")
     except (OSError, ValueError, TimeoutError) as exc:
         parser.error(str(exc))
+    if args.teach_sequence is not None:
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["status"] == "accepted" and result["pattern"] in ("need_examples", "supported") else 2
     if args.record_checks is not None:
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result["status"] in ("improved", "preservation_only") else 2
@@ -985,6 +1006,15 @@ def main(argv=None):
                 print(f"{len(checks['tested'])} versions tested · {len(checks['matches'])} matched · "
                       f"{checks['status']}", file=sys.stderr)
             if result.get("method") == "sequence":
+                if routine := result.get("routine"):
+                    if "routine_id" in routine:
+                        print(f"Routine {routine['routine_id']} learned from requests {routine['examples']}.",
+                              file=sys.stderr)
+                        for i, phrase in enumerate(routine["instructions"], 1):
+                            if phrase:
+                                print(f"Step {i} · {phrase}", file=sys.stderr)
+                    else:
+                        print(f"Routine · {routine['status']} · matching IDs {routine['choices']}", file=sys.stderr)
                 for cue in result["order_evidence"]:
                     print(f"Sequence {cue['sequence_id']} suggests trying lesson {cue['first']} "
                           f"before {cue['second']} after {cue['outcome']}.", file=sys.stderr)
