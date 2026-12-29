@@ -753,6 +753,11 @@ def main(argv=None):
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
             for question in result["questions"]:
+                if "scope" in question:
+                    fields = json.dumps(question["scope"], ensure_ascii=False)
+                    print(f"An example for {fields} at line {question['line']} "
+                          f"could resolve lines {question['covers']}.", file=sys.stderr)
+                    continue
                 values = json.dumps(question["alternatives"], ensure_ascii=False)
                 print(f"Line {question['line']} needs an example that distinguishes {values}.", file=sys.stderr)
         if args.json:

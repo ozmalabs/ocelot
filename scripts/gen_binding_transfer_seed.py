@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 
 from scripts.track_i_seed_lib import (
-    A, And, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, IndexAt,
+    A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, IndexAt,
     IndexedMap, L, Let, MapList, MapSet, N, Not, PAntiUnifyWitness, Pick, Sort,
-    SetT, T, ToJsonString, V, Vec, productions,
+    SetT, Slice, T, ToJsonString, Union, V, Vec, ZipWith, productions,
 )
 
 SEED = "binding_transfer"
@@ -36,6 +36,10 @@ def at(seq, index):
 def record(**fields):
     return {"type": "MkDict", "items": [part for key, value in fields.items()
                                          for part in (L(key), value)]}
+
+
+def get(item, key):
+    return {"type": "DictGet", "dict": item, "key": L(key)}
 
 
 def choose(*branches, default):
@@ -79,6 +83,34 @@ def sources(inputs, index, side):
         Not(Eq(at(A("ex", "before"), V("src")), at(A("ex", side), index))))))
 
 
+def adjacency(text):
+    # Inserting a separator at every character boundary also adds an empty
+    # item at either end. Ignore both. Non-text values have no letter pairs.
+    chars = {"type": "Split", "sep": L("\0"),
+             "text": {"type": "Replace", "text": text, "old": L(""), "new": L("\0")}}
+    pairs = ZipWith(Slice(V("chars"), L(1), L(-1)), Slice(V("chars"), L(2), L(-1)),
+                    "a", "b", Vec(V("a"), V("b")))
+    return Let("chars", chars, MapSet(pairs, "pair", V("pair")))
+
+
+def across(positions, fields):
+    return {"type": "Fold", "source": positions, "init": SetT(),
+            "acc_name": "seen", "var_name": "position",
+            "body": Union(V("seen"), adjacency(at(at(fields, V("position")), 1)))}
+
+
+def shared_structure():
+    # A relation can stay in one field or move between them. Observe each
+    # varying field separately and the varying part of the record as a whole.
+    singles = MapList(V("ids"), "pos", Vec(V("pos")))
+    groups = IfThenElse(Gt(Count(V("ids")), L(1)), Append(singles, V("ids")), singles)
+    # AntiUnify on sets keeps the exact intersection. One distinguishing
+    # example can remove an accidental shared relation.
+    shared = AntiUnify(MapList(EXAMPLES, "ex", across(V("scope"), A("ex", "before"))))
+    constraints = Let("ids", columns("left"), MapList(groups, "scope", Vec(V("scope"), shared)))
+    return FilterList(constraints, "test", Gt(Count(at(V("test"), 1)), L(0)))
+
+
 def induce():
     # A map entry is a set of possible sources, never a tie broken by order.
     # Preserve equality constraints on inputs even when a value disappears.
@@ -92,11 +124,11 @@ def induce():
     return Let("left", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "before"))),
                Let("right", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "after"))),
                    record(before=at(V("left"), 0), after=at(V("right"), 0),
-                          aliases=aliases, routes=routes)))
+                          aliases=aliases, routes=routes, structure=shared_structure())))
 
 
 def learned(key):
-    return {"type": "DictGet", "dict": A("pattern", "relation"), "key": L(key)}
+    return get(A("pattern", "relation"), key)
 
 
 def render(fields):
@@ -140,22 +172,47 @@ def predict():
     candidate = Let("output", render(V("case")),
                     IfThenElse(Eq(V("case"), V("output")), record(status=L("unchanged")),
                                record(status=L("prediction"), output=V("output"))))
+    missing = MapList(learned("structure"), "test",
+                      {"type": "Difference", "a": at(V("test"), 1),
+                       "b": across(at(V("test"), 0), V("case"))})
+    scoped = Let("missing", missing,
+                 IfThenElse(Exists(V("missing"), "loss", Gt(Count(V("loss")), L(0))),
+                            record(status=L("uncertain_scope"), missing=V("missing")), candidate))
     return IfThenElse(
         And(recognized, Covers(values(learned("before")), values(V("case")))),
         Let("divergent", disagreements(V("case")),
             IfThenElse(Gt(Count(V("divergent")), L(0)),
                        record(status=L("need_contrast"), positions=V("divergent")),
-                       candidate)),
+                       scoped)),
         record(status=L("outside_pattern")))
 
 
 def messages(status, field):
-    answer = V("answer")
     indexed = IndexedMap(A("request", "answers"), "answer", "i",
-        IfThenElse(Eq({"type": "DictGet", "dict": answer, "key": L("status")}, L(status)),
-                   record(index=V("i"), **{field: {"type": "DictGet", "dict": answer,
-                                                   "key": L(field)}}), L(None)))
+        IfThenElse(Eq(get(V("answer"), "status"), L(status)),
+                   record(index=V("i"), **{field: get(V("answer"), field)}), L(None)))
     return FilterList(indexed, "message", Not(Eq(V("message"), L(None))))
+
+
+def questions():
+    # A confirming observation removes precisely its missing relations from
+    # the intersection. Ask about maximal losses. One such observation would
+    # also settle every subset. Ties share the first location for display.
+    loss = get(V("item"), "missing")
+    maximal = FilterList(V("unique"), "need", Not(Exists(V("unique"), "other",
+        And(Not(Eq(V("need"), V("other"))), Covers(V("need"), V("other"))))))
+    equal = FilterList(V("items"), "item", Eq(loss, V("need")))
+    related = FilterList(V("items"), "item", Covers(loss, V("need")))
+    fields = ZipWith(learned("structure"), V("need"), "test", "lack",
+                     IfThenElse(Gt(Count(V("lack")), L(0)), at(V("test"), 0), Vec()))
+    positions = {"type": "Fold", "source": fields, "init": SetT(), "acc_name": "used",
+                 "var_name": "part", "body": Union(V("used"), V("part"))}
+    prompt = record(index=get(at(equal, 0), "index"),
+                    positions=Sort(MapList(positions, "pos", V("pos"))),
+                    covers=MapList(related, "item", get(V("item"), "index")))
+    return Let("items", messages("uncertain_scope", "missing"),
+               Let("unique", MapSet(V("items"), "item", loss),
+                   MapList(maximal, "need", prompt)))
 
 
 def rules():
@@ -197,9 +254,11 @@ def rules():
         "effects": [
             ["set_attr", "request", "predictions", T(messages("prediction", "output"))],
             ["set_attr", "request", "contrasts", T(messages("need_contrast", "positions"))],
+            ["set_attr", "request", "uncertain", T(questions())],
             ["set_attr", "request", "outcome", T(choose(
                 (Gt(Count(A("request", "predictions")), L(0)), L("preview")),
                 (Gt(Count(A("request", "contrasts")), L(0)), L("needs_clarification")),
+                (Gt(Count(A("request", "uncertain")), L(0)), L("needs_clarification")),
                 (Eq(A("request", "status"), L("supported")), L("no_change")),
                 default=L("needs_clarification")))],
         ],
@@ -218,7 +277,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.0.0", "depends_on": [], "self_load_only": True,
+        "id": SEED, "version": "1.1.0", "depends_on": [], "self_load_only": True,
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

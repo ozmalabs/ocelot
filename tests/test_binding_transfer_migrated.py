@@ -191,3 +191,49 @@ def test_wildcard_is_data_and_empty_or_structured_values_are_refused(world):
     for malformed in ([], [("field", ("·?·",))], [("", "value")]):
         with pytest.raises(ValueError):
             learn.observe(world, lesson, malformed, row(1))
+
+def test_one_extra_observation_can_release_a_whole_scope_group(world):
+    lesson = learn.practice(world)
+    for term in ("rail_cost", "fuel_cost"):
+        learn.observe(world, lesson, row("copy", term), row("book", term))
+    # The common suffix includes the incidental 'l' as well as '_cost'.
+    # A single distinguishing observation can weaken it.
+    terms = ("cost", "fee", "tax_cost", "permit", "sort")
+    queries = [row("copy", field) for field in terms]
+    result = ask(world, lesson, *queries)
+    assert result["uncertain"] == [{"index": 1, "positions": [1], "covers": list(range(5))}]
+    assert not result["predictions"]
+    learn.observe(world, lesson, row("copy", "fee"), row("book", "fee"))
+    assert ask(world, lesson, *queries)["answers"] == [prediction("book", x) for x in terms]
+
+
+def test_unrelated_scope_losses_remain_separate(world):
+    lesson = learn.practice(world)
+    for term in ("abcXef", "abcZef"):
+        learn.observe(world, lesson, row(term), row("keep", term))
+    inputs = [row("abc"), row("ef"), row("abcef"), row("abc")]
+    result = ask(world, lesson, *inputs)
+    assert sorted((q["index"], q["covers"]) for q in result["uncertain"]) == [(0, [0, 3]), (1, [1])]
+    assert result["predictions"] == [{"index": 2, "output": row("keep", "abcef")}]
+    learn.observe(world, lesson, row("abc"), row("keep", "abc"))
+    again = ask(world, lesson, *inputs)
+    assert [msg["index"] for msg in again["predictions"]] == [0, 2, 3]
+    assert again["uncertain"] == [{"index": 1, "positions": [0], "covers": [1]}]
+
+
+def test_evidence_can_move_between_fields(world):
+    lesson = learn.practice(world)
+    for a, b in (("box", "tea"), ("tea", "cup")):
+        learn.observe(world, lesson, row(a, b), row(b, a))
+    query = ask(world, lesson, row("tea_leaf", "tea_pot"), row("tin", "jar"))
+    assert query["answers"][0] == prediction("tea_pot", "tea_leaf")
+    assert query["uncertain"] == [{"positions": [0, 1], "index": 1, "covers": [1]}]
+
+
+def test_without_held_signature_the_output_map_alone_is_not_enough(world):
+    lesson = paired(world)
+    question = row("from", "c", "c")
+    assert ask(world, lesson, question)["outcome"] == "preview"
+    pattern, = world.s.nodes("BindingPattern")
+    world.s.set_attr(pattern, "signature", (("field_order", ["a_different_kind"]),))
+    assert ask(world, lesson, question)["answers"] == [{"status": "outside_pattern"}]

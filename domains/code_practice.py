@@ -132,6 +132,11 @@ def preview(world, path, working, *, parent=None, lesson_id=None):
         questions.append({"line": i + 1,
                           "alternatives": [[current[i].fields[j][1] for j in group]
                                            for group in item["positions"]]})
+    for item in reply.get("uncertain", ()):
+        i = inputs[item["index"]]
+        questions.append({"line": i + 1,
+                          "covers": [inputs[j] + 1 for j in item["covers"]],
+                          "scope": [current[i].fields[j][1] for j in item["positions"]]})
     updated = "".join(emitted)
     _tree(updated, language)
     return {"status": reply.get("outcome", "pending"), "pattern": reply["status"],
