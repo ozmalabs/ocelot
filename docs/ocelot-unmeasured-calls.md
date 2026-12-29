@@ -112,3 +112,30 @@ reload, stale evidence, removal of the rule and CLI output.
 work="$(mktemp -d)"
 python -m evaluation.repository_coding.unmeasured_calls "$work/callers.json"
 ```
+
+## Was the line seen only by passing tests?
+
+The [SDK example](ocelot-in-context.md#sdk-results) passed
+even with its new assertions removed. The price example passed
+when `partner()` was called and the result discarded.
+[Checked coverage](https://www.st.cs.uni-saarland.de/publications/details/schuler-stvr-2013/)
+examines whether code contributes to test oracles.
+[Veritas](https://arxiv.org/abs/2610.33708) changes branch
+outcomes and measures detection. We can first ask something
+narrower using evidence already held by Ocelot.
+
+At `333a9803` freeze the same six layouts. Keep the original four
+suites. Add three cases. In one, both prices are positive and
+the test checks only that sign. In another, one method ignores
+the result and then fails on a different call. Finally, use two
+tests, one that ignores the result and one that asserts the new
+price. Check all 42 cases before and after. Preserve patches,
+test counts and independent grading. No new code execution is
+needed on the preview path.
+
+For each relevant line keep the original missing-call question.
+If the line ran, collect the method names. Ask a separate
+question if all those methods passed both before and after.
+The graph must check the source, suite and outcome identities.
+Keep both kinds of advice outside selection. Test that a changed
+receipt or missing confirmation cannot license the review.

@@ -16,7 +16,10 @@ from .guided_studio import digest, require, study, write
 # A hit with no useful assertion is a deliberate control.
 WANTS_NEW = (*prices.DEFAULT, "partner() == 6")
 CASES = dict(omitted=prices.DEFAULT, preserve=prices.OMITTED, update=WANTS_NEW,
-             ignored=(*prices.DEFAULT, "(partner(), True)[1]"))
+             ignored=(*prices.DEFAULT, "(partner(), True)[1]"),
+             positive=(*prices.DEFAULT, "partner() > 0"),
+             unrelated_failure=(*prices.DEFAULT, "(partner(), rush() == 6)[1]"),
+             combined=(*WANTS_NEW, "(partner(), True)[1]"))
 
 
 def measure(folder, session, layout, supplied):
@@ -27,6 +30,7 @@ def measure(folder, session, layout, supplied):
     after = study.apply(dict(path=prices.FILE, working=source), edit)
     runs = sum(1 + len(s["checks"]["tested"]) for s in edit["steps"]) + int(bool(edit["comparison"]))
     questions = edit.get("call_review", {}).get("sites", [])
+    passing = edit.get("call_review", {}).get("passing_only", [])
     grade = {}
     if edit["patch"]:
         for intent in ("preserve", "update"):
@@ -36,9 +40,9 @@ def measure(folder, session, layout, supplied):
             require("invalid" not in record, "incomplete extra tests")
             grade[intent] = record["failed"]
     else:
-        require(source == after and not questions, "partial proposal or unsupported question")
+        require(source == after and not questions and not passing, "partial proposal or unsupported question")
     return dict(layout=layout, before=edit["before"], after=edit["after"], runs=runs, pattern=edit["pattern"],
-                questions=questions, review=grade)
+                questions=questions, passing_only=passing, review=grade)
 
 
 def main():
@@ -59,8 +63,9 @@ def main():
         status = Counter(r["pattern"] for r in rows)
         counted = Counter(k for row in rows for k, failed in row["review"].items() if not failed)
         report[name] = dict(status=status, questions=sum(len(r["questions"]) for r in rows),
+                            passing_only=sum(len(r["passing_only"]) for r in rows),
                             runs=sum(r["runs"] for r in rows), accepted=counted, first=rows[0], evidence=digest(rows))
-        print(name, dict(status), report[name]["questions"], dict(counted), flush=True)
+        print(name, dict(status), report[name]["questions"], report[name]["passing_only"], dict(counted), flush=True)
     print(write(args.report, dict(matches=matches, trials=report)))
 
 
