@@ -259,6 +259,29 @@ def probe_transfer(world):
             and len(before) == 1 and before == after)
 
 
+def probe_edit_answer(world):
+    """A mixed lesson and one answer must transfer to a separate call."""
+    try:
+        given = world.preview_working_edits(
+            "a.py", "note(a, b)\npost(0, a)\npost(0, b)\n",
+            parent="log(a)\nsend(a, 0)\nsend(b, 0)\n", unit="call/argument_list")
+        if len(given.get("grouping", {}).get("used", ())) != 2:
+            return False
+        source = "send(customer, 1)\nsend(batch, 2)\nlog(c)\n"
+        first = world.preview_working_edits("b.py", source, lesson_id=given["lesson_ids"][0])
+        options = [q for q in first["questions"] if "options" in q]
+        if first["patch"] or len(options) != 1 or len(options[0]["covers"]) != 2:
+            return False
+        answer = world.answer_working_edit("b.py", source, first["request_id"], "fixed")
+        fresh = world.preview_working_edits("c.py", "send(group, 3)\n", lesson_id=given["lesson_ids"][0])
+    except ValueError:
+        return False
+    expected = b"post(0, customer)\npost(0, batch)\nlog(c)\n"
+    return (answer["changed"] == [1, 2] and answer["after"] == hashlib.sha256(expected).hexdigest()
+            and len(answer.get("grouping", {}).get("used", ())) == 3
+            and fresh["after"] == hashlib.sha256(b"post(0, group)\n").hexdigest())
+
+
 def checked_values(world, request, points):
     from substrate_rs import NodeID
 
@@ -306,8 +329,7 @@ def probe_question(world):
         query = first.get("question")
         if not query or query["inputs"]["n"] >= 0 or first["patch"] or first["reusable"]:
             return False
-        answer = {"inputs": query["inputs"], "output": abs(query["inputs"]["n"])}
-        revised = world.challenge_function(first["lesson_ids"][0], [answer], **site)
+        revised = world.answer_function(first["request_id"], abs(query["inputs"]["n"]), **site)
     except PracticeError:
         return False
     if not (revised["status"] == "revised" and revised["patch"] and not revised["question"]):
@@ -344,14 +366,15 @@ def probe_coding(world):
             if out["halted"] and out["trap"] is None and out["result"] == a + b:
                 verified += 1
     transfer = probe_transfer(world)
+    answered = probe_edit_answer(world)
     function = probe_function(world)
     clarification = probe_question(world)
     return {"function_transfer": function, "probe": "coding", "area_round_trip": round_trip,
-            "edit_transfer": transfer, "clarification": clarification,
+            "edit_transfer": transfer, "edit_answer": answered, "clarification": clarification,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
-            "passed": round_trip and transfer and function and clarification and attempt.get("status") == "accepted"
-            and verified == len(held_out)}
+            "passed": round_trip and transfer and answered and function and clarification
+            and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 
 def probe(world, profile, details):
