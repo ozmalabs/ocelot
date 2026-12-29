@@ -1,0 +1,97 @@
+{
+  "guided": {
+    "attempts": [
+      {
+        "changed": [],
+        "exceptions": [],
+        "pattern": "unknown_instruction",
+        "request": "forward precondition to store.record_decision",
+        "result": "90764c306554e24b12df567c8e6be929b2dfbee905964c1f0e6b3943b9c70e35",
+        "status": "needs_clarification"
+      },
+      {
+        "changed": [],
+        "exceptions": [],
+        "pattern": "unknown_instruction",
+        "request": "allow decide_gate option precondition as Any",
+        "result": "90764c306554e24b12df567c8e6be929b2dfbee905964c1f0e6b3943b9c70e35",
+        "status": "needs_clarification"
+      },
+      {
+        "changed": [],
+        "exceptions": [],
+        "pattern": "unknown_instruction",
+        "request": "forward precondition to store.record_decision",
+        "result": "90764c306554e24b12df567c8e6be929b2dfbee905964c1f0e6b3943b9c70e35",
+        "status": "needs_clarification"
+      }
+    ],
+    "both_edits": false,
+    "complete": false,
+    "lessons": [
+      {
+        "descriptions": [
+          "allow schedule option priority as int",
+          "allow suggest option source as str"
+        ],
+        "last_status": "inconsistent_layout",
+        "supplied_bytes": 245,
+        "unit": "function_definition/parameters/typed_default_parameter",
+        "word_roles": []
+      },
+      {
+        "descriptions": [
+          "forward limit to storage.get",
+          "forward encoding to codec.read"
+        ],
+        "last_status": "inconsistent_layout",
+        "supplied_bytes": 232,
+        "unit": "call/argument_list/keyword_argument",
+        "word_roles": []
+      }
+    ],
+    "parent": "e557ceb024a301f23c3cfecd159fa156c4f50a3c",
+    "path": "src/ozagia/core/outcomes/gates.py",
+    "repeats": [
+      {
+        "changed": [],
+        "exceptions": [],
+        "pattern": "unknown_instruction",
+        "request": "forward precondition to store.record_decision",
+        "result": "90764c306554e24b12df567c8e6be929b2dfbee905964c1f0e6b3943b9c70e35",
+        "status": "needs_clarification"
+      },
+      {
+        "changed": [],
+        "exceptions": [],
+        "pattern": "unknown_instruction",
+        "request": "allow decide_gate option precondition as Any",
+        "result": "90764c306554e24b12df567c8e6be929b2dfbee905964c1f0e6b3943b9c70e35",
+        "status": "needs_clarification"
+      }
+    ],
+    "revision": "16c7f952ea892df631f37429edced16e91bd7d33"
+  },
+  "same_width": {
+    "counts": {
+      "different": 48,
+      "missing": 48,
+      "other": 48,
+      "positive": 48,
+      "repeat": 48
+    },
+    "executed": 0,
+    "training": "supported"
+  },
+  "varying_width": {
+    "counts": {
+      "different": 48,
+      "missing": 48,
+      "other": 48,
+      "positive": 48,
+      "repeat": 48
+    },
+    "executed": 0,
+    "training": "inconsistent_layout"
+  }
+}
