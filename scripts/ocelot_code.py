@@ -896,6 +896,8 @@ def main(argv=None):
                 print("No current lesson covers those words.", file=sys.stderr)
             if result["pattern"] == "ambiguous_instruction":
                 print("Choose a matching --lesson", *result["candidate_lessons"], file=sys.stderr)
+            if result.get("output_basis") == "addition":
+                print("Output fields are numbered within the insertion.", file=sys.stderr)
             for role in result.get("word_roles", []):
                 details = []
                 for key, description in (("inputs", "matches input"), ("outputs", "supplies output")):

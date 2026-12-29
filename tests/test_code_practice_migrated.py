@@ -2175,3 +2175,75 @@ def test_instruction_preserves_opaque_argument_lists_and_the_taught_kind_of_a_wo
     changed_kind = world.preview_working_edits("app.py", "table.add(n)\n",
                                                instruction="route table.add through emit")
     assert not changed_kind["patch"]
+
+
+def teach_forward(agent):
+    lesson = None
+    for network, args, key in [("market.get", "user", "zone"),
+                               ("ledger.read", "\n        page, lang, options=cfg", "fmt")]:
+        source = f"def app({key}):\n    val = {network}({args})\n    return val\n"
+        changed = source.replace(f"{args})", f"{args}, {key}={key})")
+        taught = agent.preview_working_edits("sample.py", changed, parent=source, lesson_id=lesson,
+                                             unit="call/argument_list/keyword_argument",
+                                             instruction=f"forward {key} to {network}")
+        lesson, = taught["lesson_ids"]
+    assert taught["pattern"] == "supported" and taught["output_basis"] == "addition"
+    assert taught["word_roles"] == [dict(index=1, inputs=[], outputs=[2, 6]),
+                                     dict(index=3, inputs=[0], outputs=[])]
+    return lesson
+
+
+def test_instruction_keeps_the_entire_argument_list_and_requires_a_local_after_restart(world, tmp_path):
+    lesson = teach_forward(world)
+    current = ("def transfer(recipient):\n"
+               "    result = queue.add(n, [s, t], other=values[key], age=next(items))\n"
+               "    return result\n")
+    expected = current.replace("next(items))", "next(items), recipient=recipient)")
+    words = "forward recipient to queue.add"
+    world.save(tmp_path / "saved")
+    with closing(WorldAdapter.load(tmp_path / "saved")) as agent:
+        result = agent.preview_working_edits("new.py", current, instruction=words)
+        assert result["lesson_ids"] == [lesson] and result["changed"] == [2]
+        assert apply(tmp_path, result, current) == expected
+        window, = result["insertions"]
+        assert window["line"] == 2 and window["end"] - window["start"] == 8
+        missing = agent.preview_working_edits("new.py", current.replace("transfer(recipient)", "transfer()"),
+                                              instruction=words)
+        assert not missing["patch"] and missing["questions"][0]["exception"] == "reserved"
+        other = expected.replace("recipient=recipient", "recipient=preset")
+        for protected in (expected, other, current.replace("queue.add", "another.add"), current.replace(
+                "n, [s, t], other=values[key], age=next(items)", "")):
+            assert not agent.preview_working_edits("new.py", protected, instruction=words)["patch"]
+        assert not agent.preview_working_edits("new.py", current, instruction=words, keep_lines=[2])["patch"]
+
+
+def test_instruction_has_separate_output_boundaries_at_different_offsets(world, tmp_path):
+    teach_forward(world)
+    words = "forward quantity to trade.send"
+    files = {"x.py": "def f(quantity):\n    total = trade.send(v)\n",
+             "y.py": "def g(quantity):\n    seen = trade.send(1, 2, 3, price=2)\n"}
+    query = world.preview_working_files(files, instruction=words)
+    assert not query["patch"]
+    actual = world.preview_working_files(files, instruction=words, target_sites=["x.py:2", "y.py:2"])
+    assert [p["path"] for p in actual["insertions"]] == list(files)
+    assert actual["insertions"][0]["start"] < actual["insertions"][1]["start"]
+    for name, source in files.items():
+        (tmp_path / name).write_text(source)
+    apply_files(tmp_path, actual, files)
+    for name, source in files.items():
+        assert (tmp_path / name).read_text() == source[:-2] + ", quantity=quantity)\n"
+
+
+def test_instruction_rechecks_the_syntax_kind_inside_an_insertion(world):
+    lesson = None
+    for name, args, arg in [("send", "x", "letter"), ("get", "y, z", "parcel")]:
+        output = world.preview_working_edits("app.py", f"{name}({args}, {arg})\n",
+                                              parent=f"{name}({args})\n", lesson_id=lesson,
+                                              unit="call/argument_list", instruction=f"extend {name} by {arg}")
+        lesson, = output["lesson_ids"]
+    source = "put(one, two, three)\n"
+    ok = world.preview_working_edits("app.py", source, instruction="extend put by name")
+    assert "+put(one, two, three, name)" in ok["patch"]
+    for value in ("other()", "store.item", "n+1"):
+        with pytest.raises(ValueError, match="named group"):
+            world.preview_working_edits("app.py", source, instruction=f"extend put by {value}")

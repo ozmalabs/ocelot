@@ -2469,3 +2469,59 @@ def test_a_constant_word_never_authorises_a_new_local_reference(world):
         learn.observe(world, lesson, row(key), row(key, "here"), instruction=f"put {key} here", reserved=["here"])
     request = learn.request(world, lesson, [row("c")], instruction="put c here", reserved=[["here"]])
     assert not world.s.node(request)["attrs"]["predictions"]
+
+
+def instruction_lists(world):
+    lesson = learn.practice(world, unit="shipment", instructed=True)
+    for name, contents, label in [("tray", ["apple"], "fruit"),
+                                  ("basket", ["loaf", "bun", "roll"], "bread")]:
+        head = [name, "holds", *contents]
+        learn.observe(world, lesson, row(*head, "end"), row(*head, "label", label, "end"),
+                      instruction=f"mark {name} as {label}")
+    return lesson
+
+
+def test_instruction_retains_a_sequence_of_unseen_length_and_an_aligned_end(world, tmp_path):
+    lesson = instruction_lists(world)
+    world.s.tick(40)
+    world.save(tmp_path / "ship")
+    with closing(WorldAdapter.load(tmp_path / "ship")) as restored:
+        words = "mark plate as cereal"
+        head = ["plate", "holds", "oats", "wheat", "rice", "barley", "corn"]
+        output = row(*head, "label", "cereal", "end")
+        cases = [row(*head, "end"), row("tray", "holds", "tea", "end"), output, row(*head, "other"),
+                 row("plate", "has", "tea", "end"), row("plate", "holds", "end"), row(*head, "cereal", "end")]
+        request = learn.request(restored, lesson, cases, instruction=words)
+        result = restored.s.node(request)["attrs"]
+        assert result["predictions"] == [dict(index=0, output=output)]
+        assert result["word_roles"] == [dict(index=1, inputs=[0], outputs=[]),
+                                         dict(index=3, inputs=[], outputs=[1])]
+        assert result["output_basis"] == "addition"
+        assert result["insertions"] == [dict(index=0, insertion=dict(start=7, end=9))]
+        latest = restored.s.neighbours(lesson, "binding_example")[1]
+        learn.withdraw(restored, lesson, latest)
+        assert restored.s.node(learn.interpret(restored, words))["attrs"]["status"] == "unknown_instruction"
+
+
+@pytest.mark.parametrize("fault", ["replacement", "tail", "size", "unexplained", "free", "fixed", "unanchored"])
+def test_instruction_requires_a_supported_insertion_in_every_record(world, fault):
+    lesson = learn.practice(world, instructed=True)
+    for i, (name, labels, value) in enumerate([("box", ["tin"], "food"), ("pack", ["x", "y"], "gear")]):
+        start = [name, "holds", *labels]
+        end = [] if fault == "unanchored" else ["end"]
+        words = f"mark {name} as {value}"
+        extra = ["label", value]
+        if fault == "tail" and i:
+            end = ["stop"]
+        if fault == "size" and i:
+            extra += ["new"]
+        if fault == "unexplained":
+            words += f" absent{i}"
+        if fault == "free":
+            extra += [labels[0]]
+        if fault == "fixed":
+            words = f"mark {name}"
+            extra = ["tag"]
+        edit = start[:-1] if fault == "replacement" and i else start
+        learn.observe(world, lesson, row(*start, *end), row(*edit, *extra, *end), instruction=words)
+    assert ask(world, lesson, row("plate", "holds", "rice", "end"))["status"] != "supported"

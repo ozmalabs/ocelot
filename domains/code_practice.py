@@ -632,6 +632,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if answer_to is not None and not reply.get("answered"):
         raise ValueError("this edit question is no longer current")
 
+    required = {inputs[item["index"]]: item["result_groups"] for item in reply.get("result_groups", ())}
+
     def render_checked(path, replacements, boundaries):
         span = ranges[path]
         updated = "".join(current[i].render(replacements.get(i, current[i].fields))
@@ -649,7 +651,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             if instructed and replacements:
                 for i in replacements:
                     if span.start <= i < span.stop and not all(
-                            group in checked[i - span.start].groups for group in reply["result_groups"]):
+                            group in checked[i - span.start].groups for group in required[i]):
                         raise ValueError("the rendered instruction lost a demonstrated named group")
             if within:
                 for i, row in enumerate(checked, span.start):
@@ -752,6 +754,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         metadata["utterance_id"] = utterance.value
     if instructed:
         metadata.update(instruction=instruction, word_roles=reply.get("word_roles") or [])
+        if basis := reply.get("output_basis"):
+            metadata.update(output_basis=basis, insertions=[
+                {**position(inputs[item["index"]]), **item["insertion"]} for item in reply.get("insertions", ())
+            ])
     if selection:
         metadata.update(selection=selection)
     if unit:
