@@ -88,7 +88,8 @@ def unkeep(world, lesson, observation):
 
 
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
-            reserved=None, trigger=None, changes=None, unit=None, answer_to=None, choice=None, steps=1024):
+            reserved=None, trigger=None, changes=None, unit=None, within=False, answer_to=None, choice=None,
+            steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -111,13 +112,16 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
         if answer_to not in world.s.nodes("BindingRequest"):
             raise ValueError("unknown binding request for this agent")
 
+    if within and (lesson is None or isinstance(lesson, (list, tuple)) or trigger is not None
+                   or introductions or answer_to is not None):
+        raise ValueError("match inside a record using one saved lesson")
     shared = dict(cases=rows, contexts=roles, groups=spans, document=document, reservations=list(catalog),
                   environments=indexes, trigger=_change(trigger))
 
     def submit(owner):
         status = "pending" if answer_to is None else "answering"
         node = _add(world, owner, "binding_request", "BindingRequest", status=status, choice=choice,
-                    lesson=owner, introduced=introductions, **shared)
+                    lesson=owner, introduced=introductions, within=within, **shared)
         if answer_to is not None:
             world.s.add_edge(node, "answers_binding", answer_to)
         return node

@@ -1653,6 +1653,112 @@ def predict():
     return IfThenElse(recognized(V("case")), classify, record(status=L("outside_pattern")))
 
 
+def root_span(groups, size):
+    root = at(groups, 0)
+    return And(Gt(Count(groups), L(1)), Eq(at(root, 0), L(0)), Eq(at(root, 1), size))
+
+
+def inside_template():
+    # We need two complete records with a common arrangement on each
+    # side. Keep every child group, including the nested ones.
+    before, after = A("sample", "groups"), A("sample", "result_groups")
+    same = And(Eq(A("ex", "groups"), before), Eq(A("ex", "result_groups"), after))
+    useful = And(Not(FOCUSED), Not(Eq(A("practice", "unit"), L(None))),
+                 Eq(A("pattern", "method"), L("record")),
+                 Exists(learned("routes"), "r", Gt(Count(V("r")), L(0))),
+                 Exists(learned("before"), "field", constant(V("field"))),
+                 root_span(before, Count(learned("before"))), root_span(after, Count(learned("after"))),
+                 Eq(at(at(before, 0), 2), at(at(after, 0), 2)), Not(Exists(OBSERVED, "ex", Not(same))))
+    return Let("sample", Pick(OBSERVED),
+               IfThenElse(useful, record(before=before, after=after,
+                                         scope=Let("training", OBSERVED, shared_containers())), L(None)))
+
+
+def shifted_groups(groups, offset):
+    return MapList(groups, "child", Vec(Plus(at(V("child"), 0), offset),
+                                        Plus(at(V("child"), 1), offset), at(V("child"), 2)))
+
+
+def contained_sites(fields, groups):
+    # A group crossing either edge stays in the comparison. Its offset
+    # or length cannot match a complete child of the example.
+    start = V("start")
+    end = Plus(start, Count(learned("before")))
+    overlaps = And(Gt(at(V("child"), 1), start), Gt(end, at(V("child"), 0)))
+    touching = FilterList(Slice(groups, L(1), L(None)), "child", overlaps)
+    given = get(A("request", "template"), "before")
+    relative = shifted_groups(touching, Minus(L(0), start))
+    expected = shifted_groups(Slice(given, L(1), L(None)), L(0))
+    compatible = And(root_span(groups, Count(fields)), Eq(at(at(groups, 0), 2), at(at(given, 0), 2)),
+                     Gt(Count(fields), Count(learned("before"))))
+    part = V("part")
+    fits = Let("part", Slice(fields, start, end),
+               And(Covers(learned("before"), part), Eq(Count(disagreements(part)), L(0)),
+                   Eq(relative, V("expected")), recognized(part)))
+    starts = MapSet(groups, "child", at(V("child"), 0))
+    matches = FilterList(starts, "start", And(Lte(end, Count(fields)), fits))
+    return IfThenElse(compatible, Let("expected", expected, Sort(matches)), Vec())
+
+
+def changes_bindings(fields, replacement):
+    # A new reference may pick up a local name. Require the same
+    # environment for that name in each example. Also keep a local
+    # that occurs later in the surrounding record.
+    def terms(seq):
+        return MapSet(seq, "pair", at(V("pair"), 1))
+
+    def local(names, environment):
+        return {"type": "Intersect", "a": names, "b": environment}
+
+    visible = reserved_at(V("case_index"))
+    added = {"type": "Difference", "a": V("new"), "b": V("old")}
+    removed = {"type": "Difference", "a": V("old"), "b": V("new")}
+    different = Not(Eq(local(V("added"), A("ex", "reserved")), V("bound")))
+    later = terms(Slice(fields, V("end"), L(None)))
+    return bind(
+        ("old", terms(Slice(fields, V("start"), V("end")))), ("new", terms(replacement)),
+        ("added", added), ("bound", local(V("added"), visible)),
+        Or(Exists(OBSERVED, "ex", different), Gt(Count(local(local(removed, visible), later)), L(0))))
+
+
+def replace_part(fields, groups):
+    start, end, inner = V("start"), V("end"), V("inner")
+    replacement = get(inner, "output")
+    result = concat(concat(Slice(fields, L(0), start), replacement), Slice(fields, end, L(None)))
+    move = Minus(Count(replacement), Minus(end, start))
+    root = Vec(L(0), Plus(Count(fields), move), at(at(groups, 0), 2))
+    left = FilterList(groups, "g", Lte(at(V("g"), 1), start))
+    right = FilterList(groups, "g", Lte(end, at(V("g"), 0)))
+    children = Slice(get(A("request", "template"), "after"), L(1), L(None))
+    arrangement = concat(concat(concat(Vec(root), left), shifted_groups(children, start)),
+                         shifted_groups(right, move))
+    output = record(status=L("prediction"), output=result,
+                    window=record(start=start, end=end, groups=arrangement))
+    prompt = record(status=L("select_site"), window=record(start=start, end=end))
+    return choose(
+        (Not(Eq(get(inner, "status"), L("prediction"))), inner),
+        (Gt(Count(located(fields, replacement, free=True)), L(0)), record(status=L("target_present"))),
+        (changes_bindings(fields, replacement), record(status=L("uncertain_exception"), reasons=L("reserved"))),
+        (Eq(get(A("request", "document"), "targets"), L(None)), prompt),
+        default=output)
+
+
+def inside_prediction():
+    fields, groups = V("case"), at(A("request", "groups"), V("case_index"))
+    context = containers(at(A("request", "contexts"), V("case_index")))
+    lost = {"type": "Difference", "a": get(A("request", "template"), "scope"), "b": context}
+    apply = bind(
+        ("start", at(V("hits"), 0)), ("end", Plus(V("start"), Count(learned("before")))),
+        ("inner", Let("case", Slice(fields, V("start"), V("end")),
+                      respect_exclusions(predict()))),
+        replace_part(fields, groups))
+    return Let("hits", contained_sites(fields, groups), choose(
+        (Eq(Count(V("hits")), L(0)), record(status=L("outside_pattern"))),
+        (Gt(Count(V("hits")), L(1)), record(status=L("multiple_sites"), positions=V("hits"))),
+        (Gt(Count(lost), L(0)), record(status=L("uncertain_scope"), missing=Vec(lost))),
+        default=apply))
+
+
 def recall():
     context = at(A("request", "contexts"), V("case_index"))
     missing = {"type": "Difference", "a": learned("roles"), "b": roles(context)}
@@ -2114,6 +2220,8 @@ def rules():
     possible = And(Eq(A("request", "status"), L("need_distinct_examples")), single_example())
     proposal = IfThenElse(supported, focused(prediction), second_observation())
     guarded = within_answer(respect_exclusions(respect_reservations(proposal)))
+    within = Eq(A("request", "within"), L(True))
+    guarded = IfThenElse(within, inside_prediction(), guarded)
     cases = IndexedMap(A("request", "cases"), "case", "case_index",
                        IfThenElse(addressed(V("case_index")), guarded, record(status=L("outside_pattern"))))
     yield {
@@ -2122,6 +2230,9 @@ def rules():
         "where": And(OWNER, Eq(A("request", "status"), L("pending")), CURRENT, Not(UNTESTED)),
         "effects": [
             ["set_attr", "request", "status", T(IfThenElse(VERIFIED, A("pattern", "status"), L("stale_pattern")))],
+            ["set_attr", "request", "template", T(IfThenElse(And(supported, within), inside_template(), L(None)))],
+            ["set_attr", "request", "status", T(IfThenElse(And(supported, within, Eq(A("request", "template"), L(None))),
+                L("need_grouped_record"), A("request", "status")))],
             ["set_attr", "request", "addition", T(IfThenElse(And(supported, linked), linked_input(), L(None)))],
             ["set_attr", "request", "status",
              T(IfThenElse(And(supported, Not(Eq(A("request", "trigger"), L(None))),
@@ -2131,7 +2242,8 @@ def rules():
                           bind(("exchange", IfThenElse(supported, L(None), replaced_field())),
                                ("addition", A("request", "addition")), cases), Vec()))],
             ["set_attr", "request", "grouping", T(group_report())],
-            ["set_attr", "request", "method", T(A("pattern", "method"))],
+            ["set_attr", "request", "method", T(IfThenElse(within, L("within"), A("pattern", "method")))],
+            ["set_attr", "request", "template", T(L(None))],
             ["add_edge", "request", "used_binding_pattern", "pattern", {}],
         ],
     }
@@ -2143,6 +2255,8 @@ def rules():
             ["set_attr", "request", "contrasts", T(messages("need_contrast", "positions"))],
             ["set_attr", "request", "ambiguous", T(messages("multiple_sites", "positions"))],
             ["set_attr", "request", "locations", T(messages("select_site", "status"))],
+            ["set_attr", "request", "windows", T(IfThenElse(within,
+                concat(messages("select_site", "window"), messages("prediction", "window")), Vec()))],
             ["set_attr", "request", "exceptions", T(messages("uncertain_exception", "reasons"))],
             ["set_attr", "request", "uncertain", T(context_prompts())],
             ["set_attr", "request", "question", T(edit_question())],
@@ -2203,7 +2317,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.33.0", "depends_on": [],
+        "id": SEED, "version": "1.34.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

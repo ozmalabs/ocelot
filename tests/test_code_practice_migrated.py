@@ -1361,3 +1361,106 @@ def test_key_search_refuses_implicit_teaching_and_an_ambiguous_row(world):
         with pytest.raises(ValueError):
             world.preview_working_edits("new.py", work, **args, **extra)
     assert len(world.s.nodes("BindingExample")) == 2
+
+
+def taught_sequence(world):
+    old = "def one():\n    request(a)\n    flush(b)\ndef two():\n    request(c)\n    flush(d)\n"
+    new = "def one():\n    send(b, a)\ndef two():\n    send(d, c)\n"
+    return world.preview_working_edits("example.py", new, parent=old, unit="block/*")["lesson_ids"][0]
+
+
+def test_a_short_lesson_replaces_exactly_two_sibling_statements_in_a_larger_body(world, tmp_path):
+    lesson = taught_sequence(world)
+    state = tmp_path / "sequence"
+    world.save(state)
+    work = tmp_path / "app"
+    work.mkdir()
+    target = ("def run(p, q):\n    begin()\n    request(p)\n    flush(q)\n    end()\n"
+              "def skip(p):\n    begin()\n    request(p)\n    end()\n")
+    (work / "app.py").write_text(target)
+    opts = ["--file", "app.py", "--load-session", state, "--recall-edits", str(lesson)]
+    assert not cli(work, *opts)["patch"]
+    prompt = cli(work, *opts, "--within", code=2)
+    assert prompt["windows"] == [dict(line=2, column=5, first=3, last=4)]
+    assert prompt["questions"] == [{"candidates": [{"line": 2, "column": 5}]}] and not prompt["patch"]
+    assert not cli(work, *opts, "--within", "--target-site", "7")["patch"]
+    preview = cli(work, *opts, "--within", "--target-site", "2:5")
+    assert preview["changed"] == [2] and preview["windows"] == prompt["windows"]
+    assert (work / "app.py").read_text() == target
+    generated = apply(tmp_path, preview, target)
+    assert generated == target.replace("request(p)\n    flush(q)", "send(q, p)")
+    (work / "app.py").write_text(generated)
+    assert not cli(work, *opts, "--within")["windows"]
+    checks = """
+trace = []
+def request(x): trace.append(('request', x))
+def flush(y): trace.append(('flush', y))
+def send(y, x): trace.append(('send', y, x))
+def begin(): trace.append('open')
+def end(): trace.append('close')
+run(11, 3)
+skip(8)
+assert trace == ['open', ('send', 3, 11), 'close', 'open', ('request', 8), 'close']
+"""
+    for script, expected in [(target, 1), (generated, 0)]:
+        result = subprocess.run([sys.executable, "-I", "-c", script + checks], capture_output=True, timeout=10)
+        assert result.returncode == expected
+        if expected:
+            assert b"AssertionError" in result.stderr
+
+
+def test_confirming_a_block_cannot_cross_a_statement_or_resolve_two_matches(world):
+    lesson = taught_sequence(world)
+    args = dict(within=True, lesson_id=lesson, target_sites=["2"])
+
+    def preview(body):
+        return world.preview_working_edits("batch.py", "def f():\n" + body, **args)
+
+    nested = preview("    if active:\n        request(k)\n        flush(l)\n    end()\n")
+    crossing = preview("    if active:\n        request(k)\n    flush(l)\n    end()\n")
+    overlapping = preview("    request(k)\n    flush(l)\n    request(x)\n    flush(y)\n")
+    exists = preview("    request(k)\n    flush(l)\n    send(l, k)\n")
+    for result in (nested, crossing, overlapping, exists):
+        assert not result["patch"]
+    assert len(overlapping["questions"][0]["sites"]) == 2
+    assert preview("    request(k)\n    flush(l)\n    end()\n")["patch"]
+    assert preview("    start()\n    request(k)\n    flush(l)\n")["patch"]
+
+
+def test_a_block_replacement_preserves_local_roles_and_future_uses(world):
+    lesson = taught_sequence(world)
+    args = dict(within=True, lesson_id=lesson, target_sites=["2"])
+    local = world.preview_working_edits("app.py", "def f(send):\n    start()\n    request(k)\n    flush(l)\n", **args)
+    assert not local["patch"] and local["questions"][0]["exception"] == "reserved"
+
+    original = "def a():\n    tmp = read(x)\n    store(tmp)\ndef b():\n    tmp = read(y)\n    store(tmp)\n"
+    changed = "def a():\n    write(x)\ndef b():\n    write(y)\n"
+    given = world.preview_working_edits("store.py", changed, parent=original, unit="block/*")
+    args["lesson_id"], = given["lesson_ids"]
+    start = "def record():\n    tmp = read(z)\n    store(tmp)\n"
+    used = world.preview_working_edits("next.py", start + "    return tmp\n", **args)
+    assert not used["patch"] and used["questions"][0]["exception"] == "reserved"
+    free = world.preview_working_edits("next.py", start + "    return 2\n", **args)
+    assert free["patch"]
+
+
+def test_inner_search_requires_one_recalled_terminal_lesson_and_verifies_the_result_groups(world, monkeypatch):
+    from domains import binding_transfer
+    lesson = taught_sequence(world)
+    src = "def work():\n    request(x)\n    flush(y)\n    finish()\n"
+    for opts in [dict(parent=src.replace("work", "done")), dict(lesson_id=lesson, keep_lines=[2]),
+                 dict(lesson_ids=[lesson, taught_sequence(world)])]:
+        with pytest.raises(ValueError, match="terminal"):
+            world.preview_working_edits("work.py", src, within=True, **opts)
+    original = binding_transfer.request
+
+    def distorted(*args, **kwargs):
+        req = original(*args, **kwargs)
+        windows = world.s.node(req)["attrs"]["windows"]
+        windows[0]["window"]["groups"] = []
+        world.s.set_attr(req, "windows", windows)
+        return req
+
+    monkeypatch.setattr(binding_transfer, "request", distorted)
+    with pytest.raises(ValueError, match="surrounding groups"):
+        world.preview_working_edits("work.py", src, within=True, lesson_id=lesson, target_sites=["2"])

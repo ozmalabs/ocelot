@@ -314,16 +314,18 @@ def _question(world, snapshot, request_id):
 
 
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
-            unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None, follow_keys=False, answer=None):
+            unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
+            follow_keys=False, within=False, answer=None):
     """Ingest a named working file and optional original. Return a preview only."""
     return preview_files(world, {path: working}, parents=None if parent is None else {path: parent},
                          lesson_id=lesson_id, lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit,
                          teach_sites=teach_sites, target_sites=target_sites, teach_pairs=teach_pairs,
-                         follow_site=follow_site, follow_keys=follow_keys, answer=answer)
+                         follow_site=follow_site, follow_keys=follow_keys, within=within, answer=answer)
 
 
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
-                  unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None, follow_keys=False, answer=None):
+                  unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
+                  follow_keys=False, within=False, answer=None):
     """Ingest independent source snapshots as one ordered observation set."""
     if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
         raise ValueError("supply one to sixteen named files")
@@ -371,6 +373,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if len(saved_units) != 1 or (unit is not None and unit not in saved_units):
             raise ValueError("use the syntax unit recorded with every practice")
         unit, = saved_units
+
+    if within and (parents is not None or teach_sites or keep_lines or answer is not None
+                   or len(lessons) != 1 or not (unit or "").endswith("/*")):
+        raise ValueError("look inside a unit with one saved terminal lesson and no new observations")
 
     def split(path, text, stage):
         language = LANGUAGE[Path(path).suffix]
@@ -483,7 +489,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         document.update(pairs=[(site(i), site(j)) for i, j in pairs],
                         trigger=site(trigger) if trigger is not None else None)
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
-                                       changes=[change(i) for i in examples] if follow_keys else None,
+                                       changes=[change(i) for i in examples] if follow_keys else None, within=within,
                                        trigger=change(trigger) if linked and trigger is not None else None, unit=unit,
                                        groups=(current[i].groups for i in inputs),
                                        reserved=(current[i].reserved for i in inputs),
@@ -504,6 +510,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             point["column"] = current[i].column
         return point
 
+    windows = {inputs[item["index"]]: item["window"] for item in reply.get("windows", ())}
     changed, questions, predicted = [], [], {}
     for item in reply.get("predictions", ()):
         if targets is not None and item["index"] not in targets:
@@ -570,6 +577,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                     (current[i].prefix, current[i].ending, list(map(tuple, predicted.get(i, current[i].fields)))) !=
                     (row.prefix, row.ending, row.fields) for i, row in enumerate(checked, span.start)):
                 raise ValueError("the rendered proposal changed a syntax boundary")
+            if within:
+                for i, row in enumerate(checked, span.start):
+                    groups = windows[i]["groups"] if i in predicted else current[i].groups
+                    if row.groups != tuple(map(tuple, groups)):
+                        raise ValueError("the rendered proposal changed the surrounding groups")
         else:
             _tree(updated, LANGUAGE[Path(path).suffix], "proposal")
         patches.append(_patch(path, sources[path], updated))
@@ -585,6 +597,15 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         metadata.update(target_sites=[position(inputs[i]) for i in targets])
     if others:
         metadata.update(other_sites=[position(i) for i in others])
+    if within:
+        def region(i, bounds):
+            row = current[i]
+            start, end = bounds["start"], bounds["end"]
+            first = row.line + row.body(row.fields[:start]).count("\n")
+            last = first + row.body(row.fields[start:end]).count("\n")
+            return {**position(i), "first": first, "last": last}
+
+        metadata["windows"] = [region(i, bounds) for i, bounds in windows.items()]
     if follow_keys:
         metadata["links"] = [{
             "source": position(examples[link["source"]]), "reason": link["reason"],

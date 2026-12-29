@@ -1818,3 +1818,68 @@ def test_batch_revalidates_finished_reviews_before_releasing_an_edit(world, chan
     else:
         assert result["outcome"] == "needs_clarification" and not result["predictions"]
         assert result["links"][0]["reason"] == "stale_review"
+
+
+def inner_lesson(agent):
+    lesson = learn.practice(agent, unit="page")
+    for a, b in [(1, 2), (3, 4)]:
+        learn.observe(agent, lesson, row("port", a, "in", b), row("ship", b, a),
+                      groups=[(0, 4, "page"), (0, 2, "left"), (2, 4, "right")],
+                      result_groups=[(0, 3, "page"), (0, 3, "result")], context=["counter"])
+    return lesson
+
+
+def test_a_complete_sequence_inside_an_unfamiliar_record_has_an_exact_new_layout(world, tmp_path):
+    lesson = inner_lesson(world)
+    state = tmp_path / "training"
+    world.save(state)
+    material = row("top", "port", 5, "in", 8, "end")
+    layout = [(0, 6, "page"), (0, 1, "top"), (1, 3, "left"), (3, 5, "right"), (5, 6, "bottom")]
+    with closing(WorldAdapter.load(state)) as agent:
+        def run(inside=True, choose=True, context="counter"):
+            request = learn.request(agent, lesson, [material], within=inside, groups=[layout],
+                                    contexts=[(context,)], document={"targets": [0]} if choose else None)
+            return agent.s.node(request)["attrs"]
+
+        assert not run(inside=False)["predictions"]
+        unconfirmed = run(choose=False)
+        assert unconfirmed["outcome"] == "needs_clarification" and not unconfirmed["predictions"]
+        assert unconfirmed["windows"] == [{"index": 0, "window": {"start": 1, "end": 5}}]
+        wrong = run(context="table")
+        assert not wrong["predictions"] and wrong["uncertain"]
+        result = run()
+        assert result["predictions"] == [{"index": 0, "output": row("top", "ship", 8, 5, "end")}]
+        assert result["windows"][0]["window"]["groups"] == (
+            (0, 5, "page"), (0, 1, "top"), (1, 4, "result"), (4, 5, "bottom"))
+        learn.keep(agent, lesson, row("port", 5, "in", 8), context=["counter"])
+        assert not run()["predictions"]
+        assert agent.s.tick(8) == 0
+
+
+def test_partial_nested_and_competing_groups_cannot_be_confirmed_by_address(world):
+    lesson = inner_lesson(world)
+    piece = row("port", 7, "in", 8)
+    item = row("outer") + piece
+    root = (0, 5, "page")
+    children = [(1, 3, "left"), (3, 5, "right")]
+
+    def request(body, shape):
+        query = learn.request(world, lesson, [body], within=True, groups=[shape],
+                              contexts=[["counter"]], document={"targets": [0]})
+        return world.s.node(query)["attrs"]
+
+    assert request(item, [root, *children])["predictions"]
+    for invalid in [[], children, [(0, 5, "other"), *children], [root, *children, (0, 3, "overlap")],
+                    [root, (1, 5, "nested"), *children], [root, children[0]], [root, *children[::-1]],
+                    [root, (1, 3, "wrong"), children[1]]]:
+        assert not request(item, invalid)["predictions"]
+    wrong = list(item)
+    wrong[2] = ("different", 7)
+    assert not request(wrong, [root, *children])["predictions"]
+    repeat = [root, *children]
+    repeat[0] = (0, 9, "page")
+    result = request(item + piece, repeat + [(5, 7, "left"), (7, 9, "right")])
+    assert not result["predictions"] and result["ambiguous"] == [{"index": 0, "positions": [1, 5]}]
+    assert not request(item + row("ship", 8, 7), [(0, 8, "page"), *children])["predictions"]
+    with pytest.raises(ValueError):
+        learn.request(world, None, [item], changes=[(item, piece)], within=True)

@@ -280,7 +280,8 @@ def _practice(args, agent):
                                                 target_sites=args.target_site, teach_pairs=args.teach_pair,
                                                 follow_site=args.follow_site, follow_keys=args.follow_keys), commit=commit)
     return agent.preview_working_files(working, lesson_ids=args.recall_edits,
-                                       keep_lines=args.keep_line, unit=args.unit, target_sites=args.target_site)
+                                       keep_lines=args.keep_line, unit=args.unit, target_sites=args.target_site,
+                                      within=args.within)
 
 
 def _edit_site(point):
@@ -623,6 +624,8 @@ def main(argv=None):
                         help="use only these working replacements as examples (repeatable)")
     parser.add_argument("--teach-pair", action="append", nargs=2, default=[], metavar=("FIRST", "NEXT"),
                         help="mark two connected working edits in order (repeat for each demonstration)")
+    parser.add_argument("--within", action="store_true",
+                        help="recall one terminal lesson inside a larger group, using --target-site to confirm")
     parser.add_argument("--follow-keys", action="store_true",
                         help="follow up to 16 changes using learned keys with exactly one distinct destination each")
     parser.add_argument("--follow-site", metavar="[PATH:]LINE[:BYTE]",
@@ -701,6 +704,8 @@ def main(argv=None):
         parser.error("--answer-function REQUEST VALUE needs --load-session and no --lesson")
     if args.unit is not None and not practice:
         parser.error("--unit needs --learn-edits or --recall-edits")
+    if args.within and (len(args.recall_edits or ()) != 1 or args.keep_line):
+        parser.error("--within needs a single --recall-edits ID and no --keep-line")
     if args.follow_keys and (not args.learn_edits or not args.load_session or args.teach_pair or args.follow_site
                              or args.lesson or args.target_site or args.teach_site or args.keep_line):
         parser.error("--follow-keys needs --learn-edits and --load-session without a lesson or positions")
@@ -857,6 +862,8 @@ def main(argv=None):
         if args.explain or not args.json:
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
+            for span in result.get("windows", []):
+                print(f"Unit {_edit_site(span)} · matched lines {span['first']} to {span['last']}", file=sys.stderr)
             for link in result.get("links", []):
                 sites = " ".join(map(_edit_site, link["sites"]))
                 print(f"Source {_edit_site(link['source'])} · {link['reason']} · {sites or 'no match'}",
@@ -873,7 +880,8 @@ def main(argv=None):
             for question in result["questions"]:
                 if "candidates" in question:
                     choices = " ".join(map(_edit_site, question["candidates"]))
-                    insertion = "the follow-up edit" if result["method"] == "linked" else "the new statement"
+                    insertion = {"linked": "the follow-up edit", "within": "the inner change"}.get(
+                        result["method"], "the new statement")
                     print(f"Which sites need {insertion}? Repeat --target-site for "
                           f"the intended positions among {choices}.", file=sys.stderr)
                     continue
