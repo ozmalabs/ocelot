@@ -115,3 +115,41 @@ Try the filled file again. Record cases the adapter could not
 read with a placeholder. Run the same lessons in isolation to
 measure this cost. The evaluator may interpret comparisons over
 integers. It must not execute any project file.
+
+## First file results and next check
+
+At `914ccded` the [first run](../evaluation/reports/ocelot_native_20261229/guard-holes-first.json)
+found 23 conjunctions and 24 disjunctions in 23 Ozma files, 21
+Ozagia files and three SDK files. No Studio or OzmaOS file
+entered this selection. In isolation the graph recovered the
+tested behaviour in all 47 cases with 200 extra answers. In the
+files it could place only 14 conditions, three with the original
+spelling. It used 62 extra answers. Asking again in those files
+used 62 more and made no further change.
+
+When the expression disappears, so does evidence that it used
+particular names. The reader still sees arguments and surrounding
+loop bindings. All 33 refusals involved a requested name missing
+from those observations. A preliminary inspection of these same
+cases found a compiler observation for every missing name in 28
+of the 33 files.
+
+[CPython's instruction reference](https://docs.python.org/3.14/library/dis.html#opcode-LOAD_FAST)
+distinguishes a read of an initialised local from a read that may
+raise `UnboundLocalError` starting in Python 3.12. Probe a single
+name at the addressed position in memory, without executing the
+module. Give the graph the instructions associated with that
+name and its precise source range. Check that the graph requires
+positive evidence for each new local, refuses a possible unbound
+read and binds a teacher's answer to the same observations.
+Keep unknown, global and closure reads insufficient to introduce
+a new name. Repeat the same 47 cases and mark this as a replay.
+Separately test assignment on one path, deletion, exception
+cleanup, a loop back edge, shadowing, stale observations and
+unavailable instruction positions.
+
+```bash
+out="$(mktemp -d)"
+python -m evaluation.repository_coding.condition_holes "$out/inputs" --prepare ..
+python -m evaluation.repository_coding.condition_holes "$out/inputs" --run "$out/run.json"
+```
