@@ -170,3 +170,58 @@ with three arguments in the same file.
 * Compare `8a639f3c` with `013ec2e3` and the explicit pair on the same
   reader. Keep the held outputs in the grader. Count partial results,
   wrong changes and controls as above.
+
+### First three-argument transfer
+
+[The transfer check](../evaluation/reports/ocelot_native_20261229/grouping-rotation.json)
+at `1d887052` found 51 eligible files, 12 per project except for
+three in Studio. Studio ran out of paths after 86 further inspections.
+None of the 51 paths occurred in either previous constructed set.
+
+| Case | Graph or instruction | Complete | Partial | Withheld | Correct sites |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Rotation | Literal grouping | 0 | 0 | 51 | 0/206 |
+| Rotation | Grouping by missing and new fields | 28 | 9 | 14 | 138/206 |
+| Rotation | Explicit pair | 28 | 9 | 14 | 138/206 |
+
+**There were no wrong edits.** All 51 opposite-direction controls
+were unchanged under all three conditions. The new graph recovered
+the same patch bytes as the explicit pair in every case in both
+variants. For the rotation it identified a group in 51 files, yet
+could only continue 37 of them. The ability to recognise the pair and
+the ability to carry out the remaining edits are different.
+
+These are constructed changes on real files. They demonstrate transfer
+to a new arity and new files. There is still no evidence that this
+success rate carries over to the changes a maintainer would request.
+
+### Reproduce the comparisons
+
+Use the [environment for the history exercises](ocelot-native-learning.md).
+In a **fresh disposable checkout** at `1d887052` put the five histories
+in its parent directory or supply their location with `--siblings`
+during selection. Keep `work` private. Only the seed file changes
+between runs. Run each command in a new process.
+
+```bash
+work="$(mktemp -d)"
+trial=evaluation.repository_coding.mixed_examples
+python -m "$trial" select "$work/pairs"
+python -m "$trial" select "$work/triples" --triples "$work/pairs"
+git show e3916f86:seeds/binding_transfer.json > seeds/binding_transfer.json
+python -m "$trial" before "$work/pairs"
+git show 8a639f3c:seeds/binding_transfer.json > seeds/binding_transfer.json
+python -m "$trial" after "$work/pairs"
+python -m "$trial" marked "$work/pairs"
+python -m "$trial" grade "$work/pairs"
+python -m "$trial" before "$work/triples"
+git restore --source=HEAD -- seeds/binding_transfer.json
+python -m "$trial" after "$work/triples"
+python -m "$trial" marked "$work/triples"
+python -m "$trial" grade "$work/triples"
+```
+
+For the two-argument replay use a fresh copy of the selection and
+its inputs, repeat `before` with the initial seed, and use the
+`013ec2e3` seed for `after` and `marked`. The selection and grade
+digests bind the evidence to the actual files.
