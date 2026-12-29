@@ -1119,3 +1119,92 @@ def test_many_local_names_do_not_invalidate_a_saved_question_or_justify_losing_a
         held = world.preview_working_edits("other.py", revised, parent=original, unit=unit)
         assert not held["patch"] and held["questions"]
         assert all(q.get("exception") == "reserved" for q in held["questions"])
+
+
+def test_a_new_option_needs_a_different_change_at_its_destination(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    old = ("def send(parcel):\n    return post(parcel)\n"
+           "def wrap(box):\n    return deliver(box)\n")
+    app = ("def display(view, fast=False):\n    return view, fast\n"
+           "def run(view):\n    return display(view)\n"
+           "def other(view):\n    return display(view)\n")
+    (root / "examples.py").write_text(old)
+    (root / "app.py").write_text(app)
+    subprocess.run(["git", "add", "."], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=Teacher", "-c", "user.email=test@example.org",
+                    "-c", "commit.gpgSign=false", "commit", "-qm", "before"], cwd=root, check=True)
+    training = ("def send(parcel, silent=False):\n    return post(parcel, silent=silent)\n"
+                "def wrap(box, fragile=False):\n    return deliver(box, fragile=fragile)\n")
+    (root / "examples.py").write_text(training)
+    state = tmp_path / "taught"
+    first = cli(root, "--file", "examples.py", "--learn-edits", "--teach-pair", "1", "2",
+                "--teach-pair", "3", "4", "--save-session", state)
+    assert first["method"] == "linked" and not first["patch"]
+    assert first["teach_pairs"] == [["examples.py:1", "examples.py:2"], ["examples.py:3", "examples.py:4"]]
+    lesson, = first["lesson_ids"]
+    with closing(WorldAdapter.load(state)) as agent:
+        assert len(agent.s.nodes("BindingExample")) == 2
+    current = app.replace("def run(view)", "def run(view, fast=False)")
+    (root / "app.py").write_text(current)
+    opts = ["--file", "app.py", "--load-session", state, "--learn-edits",
+            "--lesson", str(lesson), "--follow-site", "3"]
+    ask_first = cli(root, *opts, code=2)
+    assert ask_first["questions"] == [{"candidates": [{"line": 4}, {"line": 6}]}]
+    assert not ask_first["patch"] and ask_first["given"] == [3]
+    reply = cli(root, *opts, "--target-site", "4")
+    assert reply["changed"] == [4] and reply["follow_site"] == "app.py:3"
+    assert (root / "app.py").read_text() == current
+    patched = apply(tmp_path, reply, current)
+    assert patched == current.replace("display(view)", "display(view, fast=fast)", 1)
+    checks = ('assert run(7) == other(7) == (7, False)\n'
+              'assert run(7, fast=True) == (7, True)\n')
+    for source, code in [(current, 1), (patched, 0)]:
+        result = subprocess.run([sys.executable, "-I", "-c", source + checks], timeout=10, capture_output=True)
+        assert result.returncode == code, result.stderr
+        if code:
+            assert b"AssertionError" in result.stderr
+    (root / "app.py").write_text(patched)
+    repeated = cli(root, *opts, code=2)
+    assert not repeated["patch"] and repeated["other_sites"] == [{"line": 4}]
+    assert repeated["questions"] == [{"candidates": [{"line": 6}]}]
+
+
+def test_linked_changes_preserve_direction_across_paths_and_protect_a_second_target(world, tmp_path):
+    old = {"output.js": "out(a)\nout(b)\nout(c)\nout(d)\n",
+           "input.js": "route(a)\nroute(b)\nroute(c)\n"}
+    working = {"output.js": "out(a, x)\nout(b, y)\nout(c)\nout(d)\n",
+               "input.js": "route(a, x)\nroute(b, y)\nroute(c, z)\n"}
+    opts = dict(parents=old, teach_pairs=[("input.js:1", "output.js:1"), ("input.js:2", "output.js:2")],
+                follow_site="input.js:3", target_sites=["output.js:3"])
+    reply = world.preview_working_files(working, **opts)
+    assert reply["changed"] == ["output.js:3"] and not reply["questions"]
+    for path, text in working.items():
+        (tmp_path / path).write_text(text)
+    assert apply_files(tmp_path, reply, working) == {**working, "output.js": working["output.js"].replace(
+        "out(c)", "out(c, z)")}
+    wrong_direction = world.preview_working_files(working, **{**opts, "teach_pairs": [
+        ("output.js:1", "input.js:1"), ("output.js:2", "input.js:2")]})
+    assert not wrong_direction["patch"] and wrong_direction["pattern"] == "unmatched_change"
+    other = world.preview_working_files(working, **{**opts, "target_sites": ["output.js:4"]})
+    assert not other["patch"]
+
+
+def test_pair_and_trigger_coordinates_are_disjoint_and_lesson_modes_cannot_mix(world):
+    old = "f(a)\nf(b)\ng(c)\ng(d)\n"
+    working = "f(a, p)\nf(b, q)\ng(c, p)\ng(d)\n"
+    for opts in (dict(teach_pairs=[("1", "1")]), dict(teach_pairs=[("1", "3")], follow_site="1"),
+                 dict(teach_pairs=[("3", "4")]), dict(teach_pairs=[("2", "3")], follow_site="4"),
+                 dict(follow_site="1"), dict(teach_pairs=[("1", "3")], teach_sites=["1"]),
+                 dict(teach_pairs=[("1", "3")], target_sites=["4"])):
+        with pytest.raises(ValueError):
+            world.preview_working_edits("one.py", working, parent=old, **opts)
+    assert not world.s.nodes("BindingPractice")
+    regular = world.preview_working_edits("one.py", working, parent=old)
+    paired = world.preview_working_edits("one.py", working, parent=old, teach_pairs=[("1", "3")])
+    assert paired["pattern"] == "need_distinct_examples"
+    with pytest.raises(ValueError, match="paired lesson"):
+        world.preview_working_edits("one.py", working, lesson_id=paired["lesson_ids"][0])
+    with pytest.raises(ValueError, match="paired lesson"):
+        world.preview_working_edits("one.py", working, parent=old, follow_site="2", lesson_id=regular["lesson_ids"][0])

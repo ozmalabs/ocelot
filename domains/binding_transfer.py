@@ -16,17 +16,20 @@ def _fields(row):
 
 
 def _add(world, parent, edge, kind, **attrs):
+    if edge in {"binding_example", "binding_keep", "binding_request"} and not world.inner.has_edge(
+            world.agent, "practises_binding", parent):
+        raise ValueError("unknown practice for this agent")
     node = world.s.add_node(kind, {"owner": world.agent, **attrs})
     world.s.add_edge(parent, edge, node)
     return node
 
 
-def practice(world, label="", *, unit=None):
+def practice(world, label="", *, unit=None, linked=False):
     """Name a record unit when copied fields represent whole values."""
     if unit is not None and (not isinstance(unit, str) or not unit):
         raise ValueError("expected a nonempty unit name")
     ensure_native_seeds(world.s, world.agent, (SEED,))
-    return _add(world, world.agent, "practises_binding", "BindingPractice", label=label, unit=unit)
+    return _add(world, world.agent, "practises_binding", "BindingPractice", label=label, unit=unit, linked=linked)
 
 
 def _context(names):
@@ -48,16 +51,23 @@ def _groups(groups, fields):
     return tuple(spans)
 
 
+def _change(pair):
+    if pair is None:
+        return None
+    before, after = pair
+    return _fields(before), _fields(after)
+
+
 def observe(world, lesson, before, after, *, site="", context=(), source="", groups=(), result_groups=(),
-            reserved=()):
+            reserved=(), follow=None, follow_site=""):
     """Supply one pair. A named source can provide several distinct sites."""
-    if not isinstance(site, str) or not isinstance(source, str):
+    if not all(isinstance(s, str) for s in (site, source, follow_site)):
         raise ValueError("expected a site and source name")
     before, after = _fields(before), _fields(after)
     return _add(world, lesson, "binding_example", "BindingExample",
                 before=before, after=after, site=site, source=source, context=_context(context),
                 groups=_groups(groups, before), result_groups=_groups(result_groups, after),
-                reserved=frozenset(_context(reserved)))
+                reserved=frozenset(_context(reserved)), follow=_change(follow), follow_site=follow_site)
 
 
 def withdraw(world, lesson, example):
@@ -78,7 +88,7 @@ def unkeep(world, lesson, observation):
 
 
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
-            reserved=None, answer_to=None, choice=None, steps=1024):
+            reserved=None, trigger=None, answer_to=None, choice=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -98,12 +108,14 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
         if (answer_to is None or choice not in ("carry", "fixed", "use", "keep") or introductions
                 or isinstance(lesson, (list, tuple))):
             raise ValueError("answer one question with carry, fixed, use or keep")
+        if answer_to not in world.s.nodes("BindingRequest"):
+            raise ValueError("unknown binding request for this agent")
 
     def submit(owner):
         status = "pending" if answer_to is None else "answering"
         node = _add(world, owner, "binding_request", "BindingRequest", status=status, choice=choice,
                     cases=rows, contexts=roles, groups=spans, document=document, lesson=owner, introduced=introductions,
-                    reservations=list(catalog), environments=indexes)
+                    reservations=list(catalog), environments=indexes, trigger=_change(trigger))
         if answer_to is not None:
             world.s.add_edge(node, "answers_binding", answer_to)
         return node

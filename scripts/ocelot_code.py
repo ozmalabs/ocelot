@@ -277,7 +277,8 @@ def _practice(args, agent):
         return dict(agent.preview_working_files(working, parents=originals,
                                                 lesson_id=lesson, keep_lines=args.keep_line,
                                                 unit=args.unit, teach_sites=args.teach_site,
-                                                target_sites=args.target_site), commit=commit)
+                                                target_sites=args.target_site, teach_pairs=args.teach_pair,
+                                                follow_site=args.follow_site), commit=commit)
     return agent.preview_working_files(working, lesson_ids=args.recall_edits,
                                        keep_lines=args.keep_line, unit=args.unit, target_sites=args.target_site)
 
@@ -620,6 +621,10 @@ def main(argv=None):
     parser.add_argument("--unit", help="observe syntax nodes, e.g. call/argument_list or call/* for all tokens")
     parser.add_argument("--teach-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="use only these working replacements as examples (repeatable)")
+    parser.add_argument("--teach-pair", action="append", nargs=2, default=[], metavar=("FIRST", "NEXT"),
+                        help="mark two connected working edits in order (repeat for each demonstration)")
+    parser.add_argument("--follow-site", metavar="[PATH:]LINE[:BYTE]",
+                        help="supply a new working change whose follow-up should be inferred from paired examples")
     parser.add_argument("--target-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="limit predictions to these unchanged working positions (repeatable)")
     parser.add_argument("--keep-line", type=lambda v: v if ":" in v else int(v), action="append",
@@ -694,6 +699,13 @@ def main(argv=None):
         parser.error("--answer-function REQUEST VALUE needs --load-session and no --lesson")
     if args.unit is not None and not practice:
         parser.error("--unit needs --learn-edits or --recall-edits")
+    if args.teach_pair or args.follow_site is not None:
+        if not args.learn_edits or args.teach_site:
+            parser.error("--teach-pair and --follow-site need --learn-edits without --teach-site")
+        if args.follow_site is not None and not (args.teach_pair or args.lesson):
+            parser.error("--follow-site needs --teach-pair or --lesson")
+        if args.target_site and args.follow_site is None:
+            parser.error("use --follow-site to apply paired examples")
     if args.teach_site and not args.learn_edits:
         parser.error("--teach-site needs --learn-edits")
     if args.target_site and not (args.learn_edits or args.recall_edits is not None):
@@ -845,7 +857,8 @@ def main(argv=None):
             for question in result["questions"]:
                 if "candidates" in question:
                     choices = " ".join(map(_edit_site, question["candidates"]))
-                    print("Which sites need the new statement? Repeat --target-site for "
+                    insertion = "the follow-up edit" if result["method"] == "linked" else "the new statement"
+                    print(f"Which sites need {insertion}? Repeat --target-site for "
                           f"the intended positions among {choices}.", file=sys.stderr)
                     continue
                 point = _edit_site(question)

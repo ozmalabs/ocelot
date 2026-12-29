@@ -1475,3 +1475,102 @@ def test_a_reserved_source_cannot_teach_a_free_exchange(world):
     assert world.s.node(query)["attrs"]["question"]["use"] == row("grey", "box", 2)
     with pytest.raises(ValueError):
         learn.request(world, lesson, [row(1)], reserved=[])
+
+
+def add_pair(agent, lesson, number, material, *, label="add", alternative=None):
+    return learn.observe(agent, lesson, row(number, "package"), row(number, "label", material, "package"),
+                         site=f"pack{number}", follow_site=f"box{number}",
+                         follow=(row(2 * number, "box"), row(2 * number, material, label,
+                                                            alternative or material, "box")))
+
+
+def linked_request(agent, lesson, *, trigger=None, select=(0, 1, 2), cases=None):
+    cases = [row(5, "box"), row(10, "jar"), row(7, "paper", "box")] if cases is None else cases
+    return learn.request(agent, lesson, cases, document=None if select is None else {"targets": select},
+                         trigger=trigger or (row(3, "package"), row(3, "label", "paper", "package")))
+
+
+@pytest.mark.parametrize("profile", [(), CORE_SEEDS, CODING_SEEDS])
+def test_an_edit_can_be_the_input_of_a_different_edit(tmp_path, profile):
+    with closing(WorldAdapter(seeds=profile)) as agent:
+        lesson = learn.practice(agent, linked=True)
+        add_pair(agent, lesson, 10, "tin")
+        assert agent.s.node(linked_request(agent, lesson))["attrs"]["status"] == "need_distinct_examples"
+        second = add_pair(agent, lesson, 20, "wool")
+        request = linked_request(agent, lesson, select=None)
+        result = agent.s.node(request)["attrs"]
+        assert not result["predictions"] and result["method"] == "linked"
+        assert [a["status"] for a in result["answers"]] == ["select_site", "outside_pattern", "target_present"]
+        pattern, = agent.s.neighbours(request, "used_binding_pattern")
+        agent.save(tmp_path / "taught")
+
+    with closing(WorldAdapter.load(tmp_path / "taught")) as agent:
+        preview = linked_request(agent, lesson)
+        assert agent.s.neighbours(preview, "used_binding_pattern") == [pattern]
+        prediction, = agent.s.node(preview)["attrs"]["predictions"]
+        assert prediction == {"index": 0, "output": row(5, "paper", "add", "paper", "box")}
+        assert agent.s.tick(5) == 0
+        assert not agent.s.node(linked_request(agent, lesson, select=(1,)))["attrs"]["predictions"]
+        bad = add_pair(agent, lesson, 30, "wool", label="remove")
+        blocked = agent.s.node(linked_request(agent, lesson))["attrs"]
+        assert blocked["status"] == "contradictory_examples" and not blocked["predictions"]
+        assert learn.withdraw(agent, lesson, bad)
+        assert agent.s.node(linked_request(agent, lesson))["attrs"]["predictions"] == [prediction]
+        assert learn.withdraw(agent, lesson, second)
+        assert not agent.s.node(linked_request(agent, lesson))["attrs"]["predictions"]
+        assert agent.s.node(preview)["attrs"]["predictions"] == [prediction]
+
+
+def test_the_second_operation_depends_on_its_teacher_and_both_observations(world):
+    lessons = []
+    for label in ("remove", "record"):
+        lesson = learn.practice(world, linked=True)
+        lessons.append(lesson)
+        add_pair(world, lesson, 1, "tin", label=label)
+        example = add_pair(world, lesson, 2, "wool", label=label)
+        result = world.s.node(linked_request(world, lesson))["attrs"]
+        assert result["predictions"] == [dict(index=0, output=row(5, "paper", label, "paper", "box"))]
+    with closing(WorldAdapter(seeds=())) as other:
+        with pytest.raises(ValueError, match="unknown practice"):
+            linked_request(other, lessons[-1])
+        with pytest.raises(ValueError, match="unknown practice"):
+            add_pair(other, lessons[-1], 3, "paper")
+        assert not other.s.nodes("BindingRequest") and not other.s.nodes("BindingExample")
+    world.s.set_attr(example, "follow", (row(4, "box"), row(4, "unexpected", "box")))
+    assert not world.s.node(linked_request(world, lessons[-1]))["attrs"]["predictions"]
+    assert world.s.node(linked_request(world, lessons[0]))["attrs"]["predictions"]
+
+
+@pytest.mark.parametrize("problem", ["repeat", "unbound", "roles", "loss", "not_linked", "constant"])
+def test_incomplete_or_unrelated_correspondences_do_not_license_a_followup(world, problem):
+    lesson = learn.practice(world, linked=problem != "not_linked")
+    for x, material in [(1, "tin"), (2, "wool")]:
+        if problem == "repeat":
+            material = "tin"
+        start, end = row(x, "package"), row(x, "label", material, "package")
+        follow = (row(x, "box"), row(x, material, "box"))
+        if problem == "roles" and x == 2:
+            follow = (row(x, "box"), row("wool", x, "box"))
+        elif problem == "unbound":
+            follow = (row(x, "box"), row(x, x + 9, "box"))
+        elif problem == "constant":
+            follow = (row(x, "box"), row(x, "fixed", "box"))
+        elif problem == "loss":
+            end = row(x, material)
+        learn.observe(world, lesson, start, end, follow=follow)
+    attrs = world.s.node(linked_request(world, lesson))["attrs"]
+    assert not attrs.get("predictions") and attrs["status"] not in {"pending", "supported"}
+
+
+def test_a_selected_destination_still_requires_a_fresh_input_and_matching_boundaries(world):
+    lesson = learn.practice(world, linked=True)
+    for x, material in [(1, "tin"), (2, "wool")]:
+        add_pair(world, lesson, x, material)
+    for start, end in [(row(9, "jar"), row(9, "label", "ink", "jar")),
+                       (row(9, "package"), row(9, "mark", "ink", "package")),
+                       (row(9, "package"), row(9, "label", 9, "package")),
+                       (row(9, "package"), row(9, "label", "ink"))]:
+        attrs = world.s.node(linked_request(world, lesson, trigger=(start, end)))["attrs"]
+        assert not attrs["predictions"] and attrs["status"] == "unmatched_change"
+    learn.keep(world, lesson, row(5, "box"))
+    assert not world.s.node(linked_request(world, lesson))["attrs"]["predictions"]

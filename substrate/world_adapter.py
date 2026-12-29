@@ -9135,20 +9135,23 @@ class WorldAdapter:
         return answer_question(self, request_id, output, path=path, working=working)
 
     def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
-                              keep_lines=(), unit=None, teach_sites=(), target_sites=()):
+                              keep_lines=(), unit=None, teach_sites=(), target_sites=(),
+                              teach_pairs=(), follow_site=None):
         """Show the graph a working edit or ask it to use a saved practice.
 
         Supply the original text as parent for new observations. Omit it to
         try a lesson on another file. A unit selects grammar nodes such as
         call/argument_list in place of lines. Use lesson_ids to compare saved
         practices on the same input. Target sites limit this preview to
-        explicit line and byte positions. It only returns a proposed patch.
+        explicit line and byte positions. Use teach_pairs for ordered
+        demonstrations and follow_site for the new edit to follow.
+        This method only returns a proposed patch.
         """
         from domains.code_practice import preview
 
         return preview(self, path, working, parent=parent, lesson_id=lesson_id,
                        lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit, teach_sites=teach_sites,
-                       target_sites=target_sites)
+                       target_sites=target_sites, teach_pairs=teach_pairs, follow_site=follow_site)
 
     def answer_working_edit(self, path, working, request_id, choice):
         """Choose a displayed edit or keep the original and preview again."""
@@ -9157,12 +9160,14 @@ class WorldAdapter:
         return preview(self, path, working, answer=(request_id, choice))
 
     def preview_working_files(self, sources, *, parents=None, lesson_id=None, lesson_ids=(),
-                              keep_lines=(), unit=None, teach_sites=(), target_sites=()):
+                              keep_lines=(), unit=None, teach_sites=(), target_sites=(),
+                              teach_pairs=(), follow_site=None):
         """Present one ordered set of named files. Prefix sites with PATH: for multiple files."""
         from domains.code_practice import preview_files
 
         return preview_files(self, sources, parents=parents, lesson_id=lesson_id, lesson_ids=lesson_ids,
-                             keep_lines=keep_lines, unit=unit, teach_sites=teach_sites, target_sites=target_sites)
+                             keep_lines=keep_lines, unit=unit, teach_sites=teach_sites, target_sites=target_sites,
+                             teach_pairs=teach_pairs, follow_site=follow_site)
 
     def answer_working_files(self, sources, request_id, choice):
         """Answer against the same ordered files and return a joint preview."""

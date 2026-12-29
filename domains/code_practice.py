@@ -270,6 +270,29 @@ def _positions(current, candidates, sites, role, paths=None):
     return sorted(selected)
 
 
+def _pair_positions(current, edits, pairs, trigger, addresses):
+    """Resolve the teacher's ordered coordinates without sorting a pair."""
+    if len(pairs) > 32:
+        raise ValueError("supply up to 32 pairs")
+
+    def one(point):
+        index, = _positions(current, edits, [point], "paired", addresses)
+        return index
+
+    linked = []
+    for pair in pairs:
+        if not isinstance(pair, (tuple, list)) or len(pair) != 2:
+            raise ValueError("supply two changed sites in each pair")
+        linked.append(tuple(map(one, pair)))
+    source = None if trigger is None else one(trigger)
+    points = [i for pair in linked for i in pair]
+    if source is not None:
+        points.append(source)
+    if len(set(points)) != len(points):
+        raise ValueError("use distinct changed sites for each pair and the new edit")
+    return linked, source, points
+
+
 def _question(world, snapshot, request_id):
     """Find a saved question on this exact source snapshot."""
     from substrate_rs import NodeID
@@ -291,15 +314,16 @@ def _question(world, snapshot, request_id):
 
 
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
-            unit=None, teach_sites=(), target_sites=(), answer=None):
+            unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None, answer=None):
     """Ingest a named working file and optional original. Return a preview only."""
     return preview_files(world, {path: working}, parents=None if parent is None else {path: parent},
                          lesson_id=lesson_id, lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit,
-                         teach_sites=teach_sites, target_sites=target_sites, answer=answer)
+                         teach_sites=teach_sites, target_sites=target_sites, teach_pairs=teach_pairs,
+                         follow_site=follow_site, answer=answer)
 
 
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
-                  unit=None, teach_sites=(), target_sites=(), answer=None):
+                  unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None, answer=None):
     """Ingest independent source snapshots as one ordered observation set."""
     if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
         raise ValueError("supply one to sixteen named files")
@@ -314,6 +338,14 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if not isinstance(working, str) or (parents is not None and not isinstance(parents[path], str)):
             raise ValueError("expected source text")
         files.append({"path": path, "sha256": hashlib.sha256(working.encode()).hexdigest()})
+    linked = bool(teach_pairs) or follow_site is not None
+    if linked:
+        if parents is None or answer is not None or teach_sites or lesson_ids:
+            raise ValueError("use paired changes with parents and without single teaching sites")
+        if not teach_pairs and lesson_id is None:
+            raise ValueError("supply a saved paired lesson or examples")
+        if target_sites and follow_site is None:
+            raise ValueError("supply a new edit to follow at the selected sites")
     multi = len(files) > 1
     snapshot = {"files": files} if multi else files[0]
     answer_to = choice = None
@@ -330,6 +362,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if len(lessons) > 16 or len(set(lessons)) != len(lessons):
         raise ValueError("choose at most sixteen distinct practices")
     if lessons:
+        if any(bool(world.s.node(item)["attrs"].get("linked")) != linked for item in lessons):
+            raise ValueError("use a paired lesson with paired examples or a new edit to follow")
         saved_units = {world.s.node(item)["attrs"].get("unit") for item in lessons}
         if len(saved_units) != 1 or (unit is not None and unit not in saved_units):
             raise ValueError("use the syntax unit recorded with every practice")
@@ -370,7 +404,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if parents is None and not lessons:
         raise ValueError("supply working edits or a saved practice")
     addresses = paths if multi else None
-    examples = _positions(current, edits, teach_sites, "teaching", addresses) if teach_sites else edits
+    if linked:
+        pairs, trigger, examples = _pair_positions(current, edits, teach_pairs, follow_site, addresses)
+    else:
+        examples = _positions(current, edits, teach_sites, "teaching", addresses) if teach_sites else edits
     targets = None
     if target_sites:
         selected = set(_positions(current, inputs, target_sites, "target", addresses))
@@ -386,7 +423,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if len(keep) > 64 or any(type(i) is not line_type or i not in eligible for i in keep):
         raise ValueError("supply at most 64 nonempty unchanged lines to preserve")
     if not lessons:
-        lessons.append(binding_transfer.practice(world, ", ".join(sources), unit=unit))
+        lessons.append(binding_transfer.practice(world, ", ".join(sources), unit=unit, linked=linked))
     lesson = lessons[0] if len(lessons) == 1 else lessons
 
     def site(index):
@@ -394,10 +431,18 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         ordinal = index - ranges[path].start + 1
         return f"{path}:{unit}:{ordinal}" if unit else f"{path}:{ordinal}"
 
-    shown = [binding_transfer.observe(world, lesson, original[i].fields, current[i].fields,
-                                      groups=original[i].groups, result_groups=current[i].groups,
-                                      reserved=original[i].reserved,
-                                      site=site(i), source=paths[i], context=original[i].context) for i in examples]
+    def change(i):
+        return original[i].fields, current[i].fields
+
+    if linked:
+        shown = [binding_transfer.observe(world, lesson, *change(i), follow=change(j),
+                                          site=site(i), source=paths[i], context=original[j].context,
+                                          follow_site=site(j)) for i, j in pairs]
+    else:
+        shown = [binding_transfer.observe(world, lesson, *change(i),
+                                          groups=original[i].groups, result_groups=current[i].groups,
+                                          reserved=original[i].reserved, site=site(i),
+                                          source=paths[i], context=original[i].context) for i in examples]
     for i in inputs:
         if address(i) in keep:
             binding_transfer.keep(world, lesson, current[i].fields, site=site(i), context=current[i].context)
@@ -427,11 +472,15 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if unit:
         document.update(unit=unit, columns=[current[i].column for i in inputs],
                         examples=[site(i) for i in examples], sites=[site(i) for i in inputs])
+    if linked:
+        document.update(pairs=[(site(i), site(j)) for i, j in pairs],
+                        trigger=site(trigger) if trigger is not None else None)
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
+                                       trigger=change(trigger) if linked and trigger is not None else None,
                                        groups=(current[i].groups for i in inputs),
                                        reserved=(current[i].reserved for i in inputs),
                                        contexts=(current[i].context for i in inputs), document=document,
-                                       introduced=shown if unit else (), answer_to=answer_to, choice=choice)
+                                       introduced=shown if unit and not linked else (), answer_to=answer_to, choice=choice)
     reply = world.s.node(request)["attrs"]
     if answer_to is not None and not reply.get("answered"):
         raise ValueError("this edit question is no longer current")
@@ -526,6 +575,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         metadata.update(target_sites=[position(inputs[i]) for i in targets])
     if others:
         metadata.update(other_sites=[position(i) for i in others])
+    if linked:
+        metadata.update(teach_pairs=document["pairs"], follow_site=document["trigger"])
     if reply.get("answered"):
         metadata.update(answered_site=position(inputs[reply["answered_index"]]), choice=choice)
     if reply.get("grouping"):
