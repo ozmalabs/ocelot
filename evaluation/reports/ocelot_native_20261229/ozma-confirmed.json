@@ -1,0 +1,55 @@
+{
+  "commit": "9480e11d16a1748e59db6af16ef6aa10b1f3a28c",
+  "parent": "9251ac6cbc2cf97b23429f05ced2683292006d7a",
+  "score": {
+    "checks": {
+      "parent": {
+        "failed": 1,
+        "passed": 3
+      },
+      "preview": {
+        "failed": 0,
+        "passed": 4
+      },
+      "test_sha256": "667f186971605943c91c51ecc19b5226bffff377e8f9e400255923be04720852"
+    },
+    "exact": true,
+    "example_bytes": 282,
+    "examples": 2,
+    "target_positions": 0,
+    "views": {
+      "arrow_function/*": {
+        "after": "2f865d5fd2652280393bcc459a265724cd09bdb6b17617ed5b8ba96552dc5be3",
+        "changed": [],
+        "learned": "supported"
+      },
+      "ternary_expression": {
+        "after": "2f865d5fd2652280393bcc459a265724cd09bdb6b17617ed5b8ba96552dc5be3",
+        "changed": [],
+        "learned": "unbound_output"
+      },
+      "ternary_expression/*": {
+        "after": "163e0177424e5c159d5ef1c6dfc59fb433e02c886ee61300be45f2316fbe41f4",
+        "changed": [
+          11
+        ],
+        "learned": "supported"
+      }
+    }
+  },
+  "table": {
+    "after": "b10a66967d58d960963f20030803ef43052bf2b005c2603950129ef20b80fb2b",
+    "choices": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "exact": true,
+    "instruction_bytes": 197,
+    "instructions": 4,
+    "pairs": 4,
+    "target_positions": 4,
+    "teacher_bytes": 522
+  }
+}

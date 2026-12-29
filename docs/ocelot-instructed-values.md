@@ -52,3 +52,23 @@ The adapter can check syntax and exact round trips. It must never
 choose a join, a key or an edit. Keep the examples, values, selected
 sites and response from the agent separately countable. Test the
 result on the scenario list in Ozma, including unrequested rows.
+
+## Separate confirmations
+
+The [first table replay](../evaluation/reports/ocelot_native_20261229/ozma-confirmed.json)
+used the graph at `cb674517`. It found the single correct destination
+four times. After four confirmations the whole Python file matched.
+The teacher supplied two pairs for each order (522 bytes across
+both versions), then four instructions (197 bytes across both
+versions) with the row names, order and new labels. The examples
+must match the layout. Putting the tuples on one line lost the
+matches on multiline tuples. The graph can decline the edit even
+when the key is shared.
+
+Can it handle all four in one request? Give every first change,
+no lesson IDs and no destination positions. Require at least
+one varying shared key for every edit. If any change has no match,
+several matches or a disagreement, withhold the whole batch.
+Two requests for one row must also stop it. Recheck the evidence
+after an interrupted run. Compare with manual confirmations and
+test the generated table separately with a different set of rows.

@@ -91,6 +91,69 @@ def check_score(repo, scratch, before, actual):
     return dict(test_sha256=study.sha(tests), **results)
 
 
+CHECK = BASE + "check_experiences.py"
+INSTRUCTIONS = [
+    ("Listening", "back", "connections", 10),
+    ("Gaming", "back", "accessible", 14),
+    ("Working", "back", "professional", 16),
+    ("Handoff", "front", "participation", 22),
+]
+
+
+def examples(prepend):
+    before, after = "", ""
+    order = "front" if prepend else "back"
+    for key, text, question, label, last in [
+        ("Cat", "walnut oak", "Choose a tree", "elm", "native"),
+        ("Dog", "iron lead", "Choose a metal", "zinc", "iron"),
+    ]:
+        end = "" if prepend else last
+        result = label + " " + text if prepend else text + " " + label
+        before += f"('{key}',)\n('{key}', '{question}',\n '{text}', '{end}')\n"
+        after += f"('{key}', '{order}', '{label}')\n('{key}', '{question}',\n '{result}', '{end}')\n"
+    return before, after
+
+
+def table(repo, scratch):
+    old = study.version(repo, PARENT, CHECK)
+    work = scratch / "table"
+    sources = {CHECK: old, "instructions.py": "".join(f"('{name}',)\n" for name, *_ in INSTRUCTIONS)}
+    lessons = {"first.py": examples(True), "last.py": examples(False)}
+    original(work, {**sources, **{name: ex[0] for name, ex in lessons.items()}})
+    flags = ["--learn-edits", "--unit", "tuple/*"]
+    session = []
+    for name, (_, text) in lessons.items():
+        (work / name).write_text(text)
+        saved = scratch / name
+        reply = cli(work, *flags, "--file", name, "--teach-pair", 1, 2, "--teach-pair", 4, 5,
+                    *session, "--save-session", saved)
+        require(reply["pattern"] == "supported" and not reply["patch"], "failed to learn the table change")
+        session = ["--load-session", saved]
+    args = [*flags, *session, "--file", "instructions.py", "--file", CHECK]
+    request = "".join(f"('{name}', '{mode}', '{value}')\n" for name, mode, value, _ in INSTRUCTIONS)
+    (work / "instructions.py").write_text(request)
+    questions = []
+    for index, (_, _, _, line) in enumerate(INSTRUCTIONS, 1):
+        single = [*args, "--follow-site", f"instructions.py:{index}"]
+        prompt = cli(work, *single)
+        require(not prompt["patch"], "premature change")
+        choices = [c for q in prompt["questions"] for c in q.get("candidates", [])]
+        require(any(p["line"] == line and p["path"] == CHECK for p in choices), "missed the target")
+        questions.append(len(choices))
+        previous = (work / CHECK).read_bytes()
+        result = cli(work, *single, "--target-site", f"{CHECK}:{line}")
+        require(result["changed"] == [f"{CHECK}:{line}"] and previous == (work / CHECK).read_bytes(),
+                "edit outside the instruction")
+        subprocess.run(["git", "apply", "-"], cwd=work, check=True, input=result["patch"].encode(), timeout=20)
+        require(not cli(work, *single)["questions"], "duplicate target")
+    actual = (work / CHECK).read_text()
+    require(actual == study.version(repo, COMMIT, CHECK), "incorrect table")
+    require((work / "instructions.py").read_text() == request, "changed the instructions")
+    return dict(pairs=4, teacher_bytes=sum(len(t.encode()) for pair in lessons.values() for t in pair),
+                instructions=len(INSTRUCTIONS), instruction_bytes=len((request + sources["instructions.py"]).encode()),
+                target_positions=len(questions), choices=questions, exact=True, after=study.sha(actual.encode()))
+
+
 def run(repo, output, check):
     require(git(repo, "rev-parse", COMMIT + "^").decode().strip() == PARENT, "wrong parent")
     with tempfile.TemporaryDirectory() as folder:
@@ -98,7 +161,7 @@ def run(repo, output, check):
         score, before, actual = discovery(repo, scratch)
         if check:
             score["checks"] = check_score(repo, scratch, before, actual)
-        print(write(output, dict(commit=COMMIT, parent=PARENT, score=score)))
+        print(write(output, dict(commit=COMMIT, parent=PARENT, score=score, table=table(repo, scratch))))
 
 
 if __name__ == "__main__":
