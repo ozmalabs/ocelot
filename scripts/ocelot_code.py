@@ -372,6 +372,12 @@ def _explain_repair(nodes, edges, goal):
             facts = nodes[proof]["attrs"]
             print(f"    {facts['example']} line {facts['line']} calls {facts['owner']}.{facts['method']} "
                   f"with {facts['input']}. Use {facts['reader']} and recheck {facts['watch']}.", file=sys.stderr)
+        for proof in edges[owner, "dispatches_through"]:
+            facts = nodes[proof]["attrs"]
+            lock = f" Reentrant lock {facts['lock']}." if facts["lock"] else ""
+            print(f"    Route {facts['owner']}.{facts['batch']} through {facts['member']}. "
+                  f"{facts['child']} calls {facts['hook']} in {facts['path']} on line {facts['effect']}.{lock}",
+                  file=sys.stderr)
         for proof in edges[owner, "extends_api"] + edges[owner, "renames_method"] + edges[owner, "uses_callback_default"]:
             facts = nodes[proof]["attrs"]
             if "default" in facts:

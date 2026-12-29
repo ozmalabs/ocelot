@@ -100,6 +100,15 @@ pub(super) fn check_shape(
     ) {
         return super::invariants::validate(before, after, edit, ctx);
     }
+    if let Some(super::Binding::Hook(proof)) = edit.binding.as_deref() {
+        super::hook::validate(
+            before,
+            after,
+            edit,
+            ctx.ok_or("missing batch sources")?,
+            proof,
+        )?;
+    }
     let filter = (edit.operation == "omit_missing_entries"
         && edit.replacement == super::mapping::filter(&before.text[edit.start..edit.end]))
     .then_some((edit.start, edit.start + edit.replacement.len()));

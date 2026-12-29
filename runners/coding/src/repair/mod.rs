@@ -9,6 +9,7 @@ mod edits;
 mod forward;
 mod guards;
 mod hierarchy;
+mod hook;
 mod intent;
 mod invariants;
 mod loop_guard;
@@ -161,6 +162,7 @@ pub(crate) enum Binding {
     },
     Access(access::Access),
     Api(api::Proof),
+    Hook(hook::Proof),
     Combined(Vec<(NodeID, Change)>),
     Condition(conditions::Proof),
     RecordSteps(Vec<records::Step>),
@@ -344,6 +346,15 @@ impl Context<'_> {
 }
 
 impl Reading {
+    fn all_failures_reach(&self, path: &str, lines: &[usize]) -> bool {
+        !self.failed.is_empty()
+            && self.failed.iter().all(|check| {
+                self.traces.iter().any(|t| {
+                    t.check == *check && t.path == path && lines.iter().all(|n| t.lines.contains(n))
+                })
+            })
+    }
+
     pub(crate) fn named(&self, file: &str, digest: &str) -> Observation {
         Observation {
             sources: BTreeMap::from([(file.to_owned(), digest.to_owned())]),
@@ -686,7 +697,7 @@ fn release(
     graph.release(ctx.ticket, &patch, std::slice::from_ref(&revision))?;
     if !matches!(
         change.binding.as_deref(),
-        Some(Binding::Combined(_) | Binding::Api(_))
+        Some(Binding::Combined(_) | Binding::Api(_) | Binding::Hook(_))
     ) && !matches!(
         change.binding.as_deref(),
         Some(Binding::Invariant { dependencies, related_methods, import_edit, .. })

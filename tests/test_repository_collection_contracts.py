@@ -265,3 +265,99 @@ def test_bare_filter_supplies_truth_behavior_only_when_builtin(tmp_path):
     shadow = "def filter(f, items): return []\n\n" + source
     result = attempt(tmp_path, {"toolbox.py": shadow}, OPTIONAL, PREDICATE_TESTS)
     assert not result["patch"]
+
+
+SPOOL = """from threading import RLock
+
+class Spool:
+    def __init__(self):
+        self.seen = []
+        self.saved = []
+        self._guard = RLock()
+
+    def submit(self, item):
+        with self._guard:
+            self._submit(item)
+
+    def _submit(self, item):
+        self.saved.append(item)
+
+    def extend(self, items):
+        with self._guard:
+            self._extend(items)
+
+    def _extend(self, items):
+        for item in items:
+            self._submit(item)
+"""
+METER = """from .shelf import Spool
+
+class Meter(Spool):
+    def submit(self, item):
+        with self._guard:
+            super().submit(item)
+            self.count(item)
+
+    def count(self, item):
+        self.seen.append(item)
+"""
+BULK = """import unittest
+from library.corner import Meter
+
+class Submission(unittest.TestCase):
+    def test_saved(self):
+        spool = Meter()
+        spool.extend([1, 2, 3])
+        self.assertEqual(spool.saved, [1, 2, 3])
+
+    def test_count(self):
+        spool = Meter()
+        spool.submit(8)
+        spool.extend([3, 5, 5])
+        self.assertEqual(spool.seen, [8, 3, 5, 5])
+"""
+HOOK = "Honor subclass overrides during batch operations."
+
+
+def unlocked(text):
+    return text.replace("        with self._guard:\n            ", "        ").replace(
+        "            self.count(", "        self.count(")
+
+
+@pytest.mark.parametrize("reentrant", [True, False])
+@pytest.mark.parametrize("local", [True, False])
+def test_single_and_batch_delegates(tmp_path, capsys, reentrant, local):
+    parent, child = (SPOOL, METER) if reentrant else (unlocked(SPOOL), unlocked(METER))
+    files = {**FILES, SOURCE: parent, CHILD: child}
+    if local:
+        files[SOURCE] += child[child.index("\n"):]
+        files[CHILD] = "from .shelf import Meter\n"
+    result = attempt(tmp_path, files, HOOK, BULK)
+    assert edit(result, SOURCE) == files[SOURCE].replace("for item in items:\n            self._submit",
+                                                       "for item in items:\n            self.submit")
+    proof, = [n["attrs"] for n in result["native_graph"]["nodes"] if n["type"] == "CodeBatchHook"]
+    assert (proof["child"], proof["hook"], proof["lock"]) == ("Meter", "count", "self._guard" if reentrant else "")
+    explain(result["native_graph"])
+    assert "Meter calls count" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("parent, child, suite, extra", [
+    (SPOOL.replace("RLock", "Lock"), unlocked(METER), BULK, {}),
+    (SPOOL.replace("class Spool", "def new(): return RLock()\nclass Spool").replace(
+        " = RLock()", " = new()"), METER, BULK, {}),
+    (SPOOL.replace("class Spool", "from threading import RLock as factory\nRLock = factory\nclass Spool"),
+     METER, BULK, {}),
+    (SPOOL, METER + "\n    def reset(self): self._guard = None\n", BULK, {}),
+    (SPOOL, METER.replace("submit(self, item)", "submit(self, item, *, extra=None)"), BULK, {}),
+    (SPOOL.replace("self._submit(item)\n\n    def", "self._submit(int(item))\n\n    def"), METER, BULK, {}),
+    (SPOOL, METER.replace("count(item)", "count(str(item))"), BULK, {}),
+    (SPOOL, METER.replace("self.seen.append(item)", "self.seen.append(item)\n        if item == 42: self.submit(0)"),
+     BULK, {}),
+    (SPOOL, METER, BULK.replace("spool.submit(8)", "spool.seen.append(8)"), {}),
+    (SPOOL, METER, BULK, {"library/extra.py": METER.replace("Meter", "MeterTwo")}),
+    (SPOOL, METER, BULK + "\n    def test_other(self): self.fail('unrelated')\n", {}),
+])
+def test_no_dispatch_without_evidence(tmp_path, parent, child, suite, extra):
+    result = attempt(tmp_path, {**FILES, SOURCE: parent, CHILD: child, **extra}, HOOK, suite)
+    assert result["status"] == "needs_clarification" and not result["patch"]
+    assert not result["trials"]

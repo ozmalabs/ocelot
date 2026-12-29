@@ -207,6 +207,25 @@ impl Evidence {
                     );
                     self.link(alternative, "conflicts_with", fact)?;
                 }
+                Some(Binding::Hook(proof)) => {
+                    let fact = self.node(
+                        "CodeBatchHook",
+                        &[
+                            ("owner", &proof.owner),
+                            ("batch", &proof.batch),
+                            ("member", &proof.method),
+                            ("child", &proof.child),
+                            ("path", &proof.path),
+                            ("delegate", &proof.delegate.to_string()),
+                            ("effect", &proof.effect.to_string()),
+                            ("wrapper", &proof.wrapper.to_string()),
+                            ("outer", &proof.outer.to_string()),
+                            ("lock", &proof.mutex),
+                            ("hook", &proof.callback),
+                        ],
+                    );
+                    self.link(alternative, "dispatches_through", fact)?;
+                }
                 Some(Binding::Api(proof)) => {
                     let mut attrs = vec![
                         ("owner", proof.owner.as_str()),

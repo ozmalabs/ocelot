@@ -132,3 +132,68 @@ pub(super) fn sibling_base(
                 && src.get(name) == parent
         })
 }
+
+/// Ignore comments and inert string statements, preserving interpolation.
+pub(super) fn code(n: Node<'_>) -> Vec<Node<'_>> {
+    children(n)
+        .into_iter()
+        .filter(|v| {
+            !v.is_extra()
+                && !(v.kind() == "expression_statement"
+                    && v.named_child(0).is_some_and(|n| {
+                        n.kind() == "string" && nodes(n, "interpolation").next().is_none()
+                    }))
+        })
+        .collect()
+}
+
+pub(super) fn method<'a>(s: &'a Source<'_>, cls: Node<'a>, name: &str) -> Option<Node<'a>> {
+    let f = member(s, cls, name)?;
+    (f.kind() == "function_definition"
+        && f.parent() == cls.child_by_field_name("body")
+        && s.get(f).starts_with("def ")
+        && f.child_by_field_name("parameters")?
+            .named_child(0)
+            .is_some_and(|p| s.get(p) == "self"))
+    .then_some(f)
+}
+
+/// Bind an instance attribute to one import and one initialization.
+/// Other visible uses must be context manager acquisitions.
+pub(super) fn reentrant(s: &Source<'_>, cls: Node<'_>, mutex: &str) -> Option<usize> {
+    mutex.strip_prefix("self.")?;
+    let mut names = nodes(s.root(), "identifier")
+        .filter(|&id| s.get(id) == "RLock" && crate::operations::python_declaration(id));
+    if !names
+        .next()
+        .and_then(|n| n.parent())
+        .filter(|n| n.kind() == "dotted_name" && s.get(*n) == "RLock")
+        .and_then(|n| n.parent())
+        .is_some_and(|p| {
+            p.kind() == "import_from_statement"
+                && s.is(p, "module_name", "threading")
+                && p.parent() == Some(s.root())
+        })
+        || names.next().is_some()
+        || nodes(s.root(), "wildcard_import").next().is_some()
+    {
+        return None;
+    }
+    let mut initialized = None;
+    for target in nodes(cls, "attribute").filter(|&n| s.get(n) == mutex) {
+        let parent = target.parent()?;
+        match parent.kind() {
+            "with_item" => {}
+            "assignment"
+                if parent.child_by_field_name("left") == Some(target)
+                    && s.is(parent, "right", "RLock()")
+                    && initialized.is_none() =>
+            {
+                s.check_reachable(parent).ok()?;
+                initialized = Some(parent.start_position().row + 1)
+            }
+            _ => return None,
+        }
+    }
+    initialized
+}

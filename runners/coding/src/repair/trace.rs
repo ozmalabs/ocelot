@@ -296,6 +296,9 @@ pub(super) fn derive(
         if let Some(change) = super::api::diagnosed(ctx, &paths, reading)? {
             return Ok(vec![change]);
         }
+        if let Some(change) = super::hook::diagnosed(ctx, &paths, reading)? {
+            return Ok(vec![change]);
+        }
         if let Some(change) = super::patterns::requested(ctx, Some(reading))? {
             return Ok(vec![change]);
         }
