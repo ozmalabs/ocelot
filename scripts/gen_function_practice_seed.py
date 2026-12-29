@@ -48,7 +48,7 @@ def seal(var):
     return Vec(body_identity(A(var, "read_root")), *(A(var, key) for key in (
         "name", "parameters", "examples", "status", "search", "used", "definition", "source",
         "dependencies", "read_root", "expanded", "verification", "validation", "reusable",
-        "site", "baseline", "file_status", "replacement", "question")))
+        "site", "baseline", "file_status", "replacement", "question", "probes")))
 
 
 def bound(study, trial):
@@ -57,6 +57,7 @@ def bound(study, trial):
                Eq(A(trial, "owner"), V("agent")),
                Eq(A(study, "name"), A(trial, "name")),
                Eq(A(study, "parameters"), A(trial, "parameters")),
+               Eq(A(study, "probes"), A(trial, "probes")),
                Eq(A(trial, "seal"), seal(trial)))
 
 
@@ -215,7 +216,7 @@ def probe_grid():
     # from the signature, in a stable order independent of the target.
     cell = {"type": "MkDict", "items": [V("parameter"), V("value")]}
     extended = {"type": "DictMerge", "a": V("point"), "b": cell}
-    choices = MapList(Vec(*(L(i) for i in (0, -1, 1, -2, 2))), "value", extended)
+    choices = MapList(Vec(*(L(i) for i in (0, -1, 1, -2, 2, -4, 4))), "value", extended)
     step = {"type": "Fold", "source": V("grid"), "init": Vec(), "acc_name": "next",
             "var_name": "point", "body": concat(V("next"), choices)}
     return {"type": "Fold", "source": A("trial", "parameters"), "init": Vec(record()),
@@ -239,7 +240,8 @@ def trial_probes():
         *((f"__arg{i}", argument(i)) for i in range(3)),
         IfThenElse(bad, L(None), Let("value", {"type": "EvalSubgraph", "node": A("trial", "read_root")},
             IfThenElse(valid_integer(V("value")), record(inputs=V("point"), draft=V("value")), L(None)))))
-    fresh = FilterList(probe_grid(), "point", Not(In(V("point"), V("labelled"))))
+    allowed = IfThenElse(present(A("trial", "probes")), A("trial", "probes"), probe_grid())
+    fresh = FilterList(allowed, "point", Not(In(V("point"), V("labelled"))))
     return Let("parts", descendants(A("trial", "read_root")),
                FilterList(MapList(fresh, "point", outcome), "item", present(V("item"))))
 
@@ -520,6 +522,7 @@ def rules():
         ("trial", "study", V("study")),
         ("trial", "name", A("study", "name")),
         ("trial", "parameters", A("study", "parameters")),
+        ("trial", "probes", A("study", "probes")),
         ("trial", "previous", ACTIVE),
         ("trial", "specification", collect()),
         ("trial", "input_status", get(A("trial", "specification"), "status")),
@@ -575,7 +578,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.8.0", "depends_on": [],
+    return {"id": SEED, "version": "1.9.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 

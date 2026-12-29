@@ -394,7 +394,7 @@ def test_distinguishing_input_becomes_evidence_only_when_answered(world, tmp_pat
     assert first["file_status"] == "needs_clarification" and not first["patch"]
     assert question["inputs"] == {"n": -2} and question["draft"] == -2
     assert dict(question["answers"]) == {-2: 1, -1: 1, 0: 1, 1: 1, 2: 1}
-    assert question["behaviours"] == 5 and question["agreeing_pairs"] == 5 and question["probes"] == 3
+    assert question["behaviours"] == 5 and question["agreeing_pairs"] == 5 and question["probes"] == 4
     attrs = world.s.node(NodeID(first["request_id"]))["attrs"]
     assert attrs["examples"] == initial and attrs["question"] == question
     world.save(tmp_path / "s")
@@ -426,7 +426,8 @@ def test_agreeing_on_a_new_input_does_not_resolve_a_known_disagreement(world):
 
 
 def test_no_probe_on_a_conflict_or_an_exhausted_grid(world):
-    initial = world.learn_function("f", ["x"], rows(lambda x: x, range(-2, 3)))
+    inputs = [{"x": i} for i in range(-2, 3)]
+    initial = world.learn_function("f", ["x"], rows(lambda x: x, range(-2, 3)), probes=inputs)
     assert initial["question"] is None
     conflict = world.challenge_function(initial["lesson_ids"][0], rows(lambda x: 9, [1]))
     assert conflict["status"] == "contradictory_examples"
@@ -465,3 +466,38 @@ def test_a_two_operation_alternative_can_block_a_wrong_preview(world, params, ex
     assert target(**question["inputs"]) in choices and question["draft"] in choices
     assert len(choices) > 1 and sum(choices.values()) == question["behaviours"]
     assert sum(size**2 for size in choices.values()) == question["agreeing_pairs"]
+
+def test_outside_the_small_grid_two_behaviours_diverge(world):
+    observed = [-2, -1, 0, 1, 2]
+    result = world.learn_function("size", ["x"], rows(abs, observed))
+    question = result["question"]
+    assert abs(question["inputs"]["x"]) == 4
+    assert {2, 4} <= set(dict(question["answers"]))
+    lesson, = result["lesson_ids"]
+    changed = world.challenge_function(lesson, rows(abs, [question["inputs"]["x"]]))
+    exercise(changed, abs, [(n,) for n in range(-7, 8)])
+
+
+def test_allowed_inputs_are_unlabelled_and_retained_across_turns(world, tmp_path):
+    probes = [{"x": n} for n in (1, -17, 0)]
+    trial = world.learn_function("score", ["x"], rows(abs, [1, 4]), probes=probes)
+    assert trial["question"]["inputs"] == {"x": -17}
+    assert trial["question"]["probes"] == 2
+    assert trial["validation"]["count"] == 2
+    world.save(tmp_path / "s")
+    lesson, = trial["lesson_ids"]
+    with closing(WorldAdapter.load(tmp_path / "s")) as agent:
+        same = agent.challenge_function(lesson, rows(abs, [6]))
+        assert same["question"]["inputs"] == {"x": -17}
+        assert not same["reusable"]
+        agent.s.set_attr(NodeID(lesson), "probes", [{"x": 1}])
+        assert agent.challenge_function(lesson, rows(abs, [-17]))["status"] == "stale_trial"
+
+
+@pytest.mark.parametrize("probes", [[], {}, [1], [{"n": -1}], [{"x": True}], [{"x": 2**31}],
+                                    [{"x": 1, "output": 1}], [{"x": 1}, {"x": 1}],
+                                    [{"x": i} for i in range(129)]])
+def test_invalid_probe_sets_cannot_become_labels(world, probes):
+    with pytest.raises(ValueError, match="probe"):
+        world.learn_function("size", ["x"], rows(abs, [1, 3]), probes=probes)
+    assert not world.s.nodes("FunctionPractice")

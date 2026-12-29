@@ -38,6 +38,21 @@ def _observations(parameters, examples):
     return rows
 
 
+def _probes(parameters, probes):
+    """Translate permitted question inputs. Never attach an expected value."""
+    if probes is None:
+        return None
+    if not isinstance(probes, (tuple, list)) or not 1 <= len(probes) <= 128:
+        raise ValueError("supply 1 to 128 unlabelled probes")
+    for candidate in probes:
+        if (not isinstance(candidate, dict) or set(candidate) != set(parameters)
+                or any(type(v) is not int or abs(v) >= 2**31 for v in candidate.values())):
+            raise ValueError("supply named integer inputs for each probe")
+    if len({tuple(row[k] for k in parameters) for row in probes}) != len(probes):
+        raise ValueError("supply distinct probe inputs")
+    return list(probes)
+
+
 def _readback(world, source, name, parameters):
     """Translate a Python expression to its named and positional native Terms."""
     from domains import ast_to_term
@@ -109,7 +124,7 @@ def _send(world, study, rows, site):
     return result
 
 
-def learn(world, name, parameters, examples, *, path=None, working=None):
+def learn(world, name, parameters, examples, *, path=None, working=None, probes=None):
     """Start a named function from typed observations on this agent."""
     _identifier(name)
     if not isinstance(parameters, (list, tuple)) or not 1 <= len(parameters) <= 3:
@@ -119,10 +134,11 @@ def learn(world, name, parameters, examples, *, path=None, working=None):
     if len(set(parameters)) != len(parameters):
         raise ValueError("use distinct parameter names")
     rows = _observations(parameters, examples)
+    probes = _probes(parameters, probes)
     site = function_site.locate(path, working, name, parameters)
     load_seeds_into(world.s, world.agent, (SEED,))
     study = world.s.add_node("FunctionPractice", {"owner": world.agent, "name": name,
-                                                 "parameters": list(parameters)})
+                                                 "parameters": list(parameters), "probes": probes})
     world.s.add_edge(world.agent, "practises_function", study)
     return _send(world, study, rows, site)
 

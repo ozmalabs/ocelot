@@ -73,7 +73,9 @@ def compare(root, name, examples, target):
     destination = dict(path="example.py", working=working)
     state = root / "world"
     with closing(WorldAdapter(seeds=())) as agent:
-        first = agent.learn_function("total", params, rows(params, target, examples), **destination)
+        allowed = [dict(zip(params, p, strict=True)) for p in grid]
+        first = agent.learn_function("total", params, rows(params, target, examples),
+                                     probes=allowed, **destination)
         agent.save(state)
     question = first.get("question")
     selected = tuple(question["inputs"][k] for k in params) if question else None

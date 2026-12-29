@@ -9115,11 +9115,11 @@ class WorldAdapter:
         state = _rf.reflect("interlocutor_model", None, self.s)
         return self._surface_self_state(state)
 
-    def learn_function(self, name, parameters, examples, *, path=None, working=None):
+    def learn_function(self, name, parameters, examples, *, path=None, working=None, probes=None):
         """Draft an integer expression from examples and the agent's own library."""
         from domains.function_practice import learn
 
-        return learn(self, name, parameters, examples, path=path, working=working)
+        return learn(self, name, parameters, examples, path=path, working=working, probes=probes)
 
     def challenge_function(self, lesson_id, examples, *, path=None, working=None):
         """Present fresh labels to a saved function practice."""

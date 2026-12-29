@@ -1,6 +1,6 @@
 {
  "id": "function_practice",
- "version": "1.8.0",
+ "version": "1.9.0",
  "depends_on": [],
  "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
  "productions": [
@@ -167,6 +167,21 @@
         "name": "study"
        },
        "key": "parameters"
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "probes",
+     {
+      "__term__": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "study"
+       },
+       "key": "probes"
       }
      }
     ],
@@ -490,6 +505,25 @@
                     "type": "Attr",
                     "node": {
                      "type": "Var",
+                     "name": "study"
+                    },
+                    "key": "probes"
+                   },
+                   "b": {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "previous"
+                    },
+                    "key": "probes"
+                   }
+                  },
+                  {
+                   "type": "Eq",
+                   "a": {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
                      "name": "previous"
                     },
                     "key": "seal"
@@ -765,6 +799,14 @@
                        "name": "previous"
                       },
                       "key": "question"
+                     },
+                     {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "previous"
+                      },
+                      "key": "probes"
                      }
                     ]
                    }
@@ -2423,6 +2465,25 @@
                       "type": "Attr",
                       "node": {
                        "type": "Var",
+                       "name": "origin"
+                      },
+                      "key": "probes"
+                     },
+                     "b": {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "prior"
+                      },
+                      "key": "probes"
+                     }
+                    },
+                    {
+                     "type": "Eq",
+                     "a": {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
                        "name": "prior"
                       },
                       "key": "seal"
@@ -2698,6 +2759,14 @@
                          "name": "prior"
                         },
                         "key": "question"
+                       },
+                       {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "prior"
+                        },
+                        "key": "probes"
                        }
                       ]
                      }
@@ -2904,6 +2973,25 @@
                           "name": "dep"
                          },
                          "key": "parameters"
+                        }
+                       },
+                       {
+                        "type": "Eq",
+                        "a": {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "origin"
+                         },
+                         "key": "probes"
+                        },
+                        "b": {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "dep"
+                         },
+                         "key": "probes"
                         }
                        },
                        {
@@ -3187,6 +3275,14 @@
                             "name": "dep"
                            },
                            "key": "question"
+                          },
+                          {
+                           "type": "Attr",
+                           "node": {
+                            "type": "Var",
+                            "name": "dep"
+                           },
+                           "key": "probes"
                           }
                          ]
                         }
@@ -8411,104 +8507,141 @@
             "source": {
              "type": "FilterList",
              "source": {
-              "type": "Fold",
-              "source": {
+              "type": "IfThenElse",
+              "cond": {
+               "type": "Not",
+               "arg": {
+                "type": "Eq",
+                "a": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "trial"
+                 },
+                 "key": "probes"
+                },
+                "b": {
+                 "type": "Lit",
+                 "value": null
+                }
+               }
+              },
+              "then": {
                "type": "Attr",
                "node": {
                 "type": "Var",
                 "name": "trial"
                },
-               "key": "parameters"
+               "key": "probes"
               },
-              "init": {
-               "type": "Vec",
-               "items": [
-                {
-                 "type": "MkDict",
-                 "items": []
-                }
-               ]
-              },
-              "acc_name": "grid",
-              "var_name": "parameter",
-              "body": {
+              "other": {
                "type": "Fold",
                "source": {
-                "type": "Var",
-                "name": "grid"
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "trial"
+                },
+                "key": "parameters"
                },
                "init": {
                 "type": "Vec",
-                "items": []
+                "items": [
+                 {
+                  "type": "MkDict",
+                  "items": []
+                 }
+                ]
                },
-               "acc_name": "next",
-               "var_name": "point",
+               "acc_name": "grid",
+               "var_name": "parameter",
                "body": {
                 "type": "Fold",
                 "source": {
-                 "type": "MapList",
+                 "type": "Var",
+                 "name": "grid"
+                },
+                "init": {
+                 "type": "Vec",
+                 "items": []
+                },
+                "acc_name": "next",
+                "var_name": "point",
+                "body": {
+                 "type": "Fold",
                  "source": {
-                  "type": "Vec",
-                  "items": [
-                   {
-                    "type": "Lit",
-                    "value": 0
-                   },
-                   {
-                    "type": "Lit",
-                    "value": -1
-                   },
-                   {
-                    "type": "Lit",
-                    "value": 1
-                   },
-                   {
-                    "type": "Lit",
-                    "value": -2
-                   },
-                   {
-                    "type": "Lit",
-                    "value": 2
-                   }
-                  ]
-                 },
-                 "var_name": "value",
-                 "value": {
-                  "type": "DictMerge",
-                  "a": {
-                   "type": "Var",
-                   "name": "point"
-                  },
-                  "b": {
-                   "type": "MkDict",
+                  "type": "MapList",
+                  "source": {
+                   "type": "Vec",
                    "items": [
                     {
-                     "type": "Var",
-                     "name": "parameter"
+                     "type": "Lit",
+                     "value": 0
                     },
                     {
-                     "type": "Var",
-                     "name": "value"
+                     "type": "Lit",
+                     "value": -1
+                    },
+                    {
+                     "type": "Lit",
+                     "value": 1
+                    },
+                    {
+                     "type": "Lit",
+                     "value": -2
+                    },
+                    {
+                     "type": "Lit",
+                     "value": 2
+                    },
+                    {
+                     "type": "Lit",
+                     "value": -4
+                    },
+                    {
+                     "type": "Lit",
+                     "value": 4
                     }
                    ]
+                  },
+                  "var_name": "value",
+                  "value": {
+                   "type": "DictMerge",
+                   "a": {
+                    "type": "Var",
+                    "name": "point"
+                   },
+                   "b": {
+                    "type": "MkDict",
+                    "items": [
+                     {
+                      "type": "Var",
+                      "name": "parameter"
+                     },
+                     {
+                      "type": "Var",
+                      "name": "value"
+                     }
+                    ]
+                   }
                   }
-                 }
-                },
-                "var_name": "cell",
-                "acc_name": "joined",
-                "init": {
-                 "type": "Var",
-                 "name": "next"
-                },
-                "body": {
-                 "type": "Append",
-                 "seq": {
-                  "type": "Var",
-                  "name": "joined"
                  },
-                 "item": {
+                 "var_name": "cell",
+                 "acc_name": "joined",
+                 "init": {
                   "type": "Var",
-                  "name": "cell"
+                  "name": "next"
+                 },
+                 "body": {
+                  "type": "Append",
+                  "seq": {
+                   "type": "Var",
+                   "name": "joined"
+                  },
+                  "item": {
+                   "type": "Var",
+                   "name": "cell"
+                  }
                  }
                 }
                }
@@ -11397,6 +11530,14 @@
           "name": "trial"
          },
          "key": "question"
+        },
+        {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "trial"
+         },
+         "key": "probes"
         }
        ]
       }
