@@ -285,7 +285,7 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         assert result["area_round_trip"] and result["passed"]
         assert result["edit_transfer"] and result["edit_answer"] and result["linked_edit"] and result["keyed_edits"]
         assert result["contained_edit"] and result["function_transfer"] and result["clarification"]
-        assert result["computed_edit"]
+        assert result["computed_edit"] and result["checked_edit"]
         assert result["working_sequence"] and result["inferred_label"] and result["condition"]
         assert result["learned_instruction"] and result["prerequisite"] and result["declaration"]
         assert result["verified"] == result["held_out"] == 3
@@ -298,8 +298,20 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         assert invalid["area_round_trip"]
         assert not invalid["passed"] and invalid["verified"] == 0
         assert invalid["edit_transfer"] and invalid["function_transfer"]
-        assert invalid["computed_edit"]
+        assert invalid["computed_edit"] and invalid["checked_edit"]
         assert invalid["learned_instruction"] and invalid["prerequisite"] and invalid["declaration"]
+
+
+def test_checked_edit_needs_readings_and_observed_outcomes():
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    for rule in ("binding_locate_loss", "binding_readback", "binding_assess", "binding_remember"):
+        with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+            assert measure.probe_checked_edit(world)
+            assert world.inner.remove_rule(world.inner.rule_names().index(rule))
+            assert not measure.probe_checked_edit(world)
 
 
 def test_coding_probe_needs_a_live_transfer_rule():

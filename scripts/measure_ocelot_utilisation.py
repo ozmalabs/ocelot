@@ -560,6 +560,53 @@ def probe_calculation(world):
             and reply["after"] == hashlib.sha256(expected.encode()).hexdigest())
 
 
+def probe_checked_edit(world):
+    """A wrong observation must lose to the computed behaviour of two callers."""
+    from domains import code_reading
+
+    cue = f"var{len(world.s.nodes('BindingPractice'))}"
+    path = "receipt.py"
+    program_text = "def charge(n):\n    return n + {}\n\ndef bonus(n):\n    return n + {}\n"
+    source = program_text.format(3, 3)
+    wanted = {"charge": 13, "bonus": 10}
+
+    def checks(text):
+        report = dict(suite_sha256=hashlib.sha256(b"charge(7)==13, bonus(7)==10").hexdigest(),
+                      sources={path: hashlib.sha256(text.encode()).hexdigest()}, passed=[], failed=[])
+        for name, expected in wanted.items():
+            term = code_reading.read_function(world, text, name).get("term")
+            if not term:
+                raise ValueError("missing executable observation")
+            actual = world.inner.evaluate(term, {"n": 7})
+            report["passed" if actual == expected else "failed"].append(name)
+        return report
+
+    def ask(site):
+        runs = [dict(name="charge", steps=[dict(site=site, actual=10, expected=13)])]
+        return world.preview_working_edits(path, source, instruction=f"{cue} 3 for 6",
+                                           observations=dict(sources=before["sources"], runs=runs))
+
+    try:
+        first = world.preview_working_edits("a.py", "x = 4\n", parent="x = 1\n", unit="integer",
+                                             instruction=f"{cue} 1 for 4")
+        world.preview_working_edits("b.py", "def f(): return 5\n", parent="def f(): return 2\n",
+                                    lesson_id=first["lesson_ids"][0], instruction=f"{cue} 2 for 5")
+        before = checks(source)
+        for site, program, verdict in [("5", program_text.format(3, 6), "regressed"),
+                                       ("2", program_text.format(6, 3), "improved")]:
+            proposal = ask(site)
+            if not proposal["patch"] or proposal["after"] != hashlib.sha256(program.encode()).hexdigest():
+                return False
+            result = world.record_code_checks(proposal["request_id"], parent=before, candidate=checks(program))
+            if result["status"] != verdict:
+                return False
+        repeated = ask("5")
+        failures = repeated.get("refutations", ())
+        return not repeated["patch"] and len(failures) == 1 and failures[0]["regressed"] == ["bonus"]
+    except ValueError:
+        return False
+
+
 def probe_question(world):
     """Give a new label only if the graph asks about a distinguishing input."""
     from domains.function_practice import PracticeError
@@ -621,9 +668,10 @@ def probe_coding(world):
     condition = probe_condition(world)
     function = probe_function(world)
     calculation = probe_calculation(world)
+    checked_edit = probe_checked_edit(world)
     clarification = probe_question(world)
     return {"function_transfer": function, "computed_edit": calculation, "probe": "coding", "area_round_trip": round_trip,
-            "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked,
+            "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "checked_edit": checked_edit,
             "keyed_edits": keyed, "contained_edit": contained, "clarification": clarification,
             "working_sequence": sequence, "inferred_label": label, "condition": condition,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
@@ -631,7 +679,7 @@ def probe_coding(world):
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained
             and sequence and label and instruction and declaration and prerequisite and condition and function
-            and calculation and clarification
+            and calculation and clarification and checked_edit
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 
