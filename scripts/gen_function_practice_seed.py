@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.gen_binding_transfer_seed import at, bind, choose, concat, get, record, seed_text
+from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmin, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, MapList, MapSet,
     IndexedMap, Gte, Lt, Lte, Max, Min, Minus, Mod, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, T, Times,

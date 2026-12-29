@@ -1,11 +1,11 @@
 """Author the binding_transfer seed. All learning and prediction run in the graph."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
+from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
-    A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, IndexAt,
+    A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
     Argmax, Argmin, In, InN, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
     Lte, Or, Pick, Plus, Sort, StringConcat, Times,
     SetT, Slice, T, ToJsonString, Union, V, Vec, ZipWith, productions,
@@ -52,26 +52,6 @@ VERIFIED = And(Eq(A("pattern", "owner"), V("agent")),
                Eq(A("pattern", "seal"), DECISION))
 UNTESTED = And(Eq(A("pattern", "status"), L("pending")), Eq(A("pattern", "seal"), L(None)),
                Eq(A("pattern", "focus"), A("pattern", "pending_focus")))
-
-
-def at(seq, index):
-    return IndexAt(seq, L(index) if isinstance(index, int) else index)
-
-
-def record(**fields):
-    return {"type": "MkDict", "items": [part for key, value in fields.items()
-                                         for part in (L(key), value)]}
-
-
-def get(item, key):
-    return {"type": "DictGet", "dict": item, "key": L(key)}
-
-
-def choose(*branches, default):
-    term = default
-    for condition, value in reversed(branches):
-        term = IfThenElse(condition, value, term)
-    return term
 
 
 def layout(fields):
@@ -391,21 +371,8 @@ def disagreements(fields):
         Gt(Count(MapSet(V("group"), "pos", at(fields, V("pos")))), L(1)))
 
 
-def bind(*terms):
-    """Nested Let expressions. Each inner binding can see the preceding ones."""
-    *bindings, result = terms
-    for name, value in reversed(bindings):
-        result = Let(name, value, result)
-    return result
-
-
 def reverse(seq):
     return {"type": "Reverse", "seq": seq}
-
-
-def concat(a, b):
-    return {"type": "Fold", "source": b, "var_name": "cell", "acc_name": "joined",
-            "init": a, "body": Append(V("joined"), V("cell"))}
 
 
 def first_difference(comparisons):
@@ -3898,32 +3865,6 @@ def build_seed():
         "productions": grammar,
         "rules": list(rules()),
     }
-
-
-def seed_text(seed):
-    """Keep short terms together. Break large expressions at their argument boundaries."""
-    def render(value, depth):
-        prefix = " " * depth
-        if isinstance(value, dict):
-            left, right = "{", "}"
-            parts = [json.dumps(k) + ": " + render(v, depth + 1) for k, v in value.items()]
-        elif isinstance(value, (list, tuple)):
-            left, right = "[", "]"
-            parts = [render(item, depth + 1) for item in value]
-        else:
-            return json.dumps(value, ensure_ascii=False)
-        text = left
-        for i, part in enumerate(parts):
-            if i:
-                text += ","
-                if "\n" in part or len(text.rsplit("\n", 1)[-1]) + len(part) + 2 > 125:
-                    text += "\n" + prefix + " "
-                else:
-                    text += " "
-            text += part
-        return text + right
-
-    return render(seed, 0) + "\n"
 
 
 if __name__ == "__main__":
