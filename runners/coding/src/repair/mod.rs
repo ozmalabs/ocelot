@@ -41,7 +41,7 @@ use crate::{
 };
 pub(crate) use questions::PairSource;
 pub use questions::{Contract, Prediction, Question};
-pub(crate) use records::{Decision, Extremum};
+pub(crate) use records::{Batch, Decision, Extremum};
 use serde::{Deserialize, Serialize};
 use similar::TextDiff;
 use std::collections::{BTreeMap, BTreeSet};
@@ -504,6 +504,13 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         }
         if self.ctx.records.is_some() {
             trace::validate(self.ctx, &parent)?;
+            if let Some(proof) = records::batch(self.ctx, self.checks, &parent)? {
+                graph.batch_candidate(goal, &parent, &proof)?;
+                let Some(request) = proof.request else {
+                    return Err(proof.question());
+                };
+                return self.run_program(graph, goal, &parent, request);
+            }
             if let Some(proof) = records::decision(self.ctx, self.checks, &parent)? {
                 graph.decision_candidate(goal, &parent, &proof)?;
                 let Some(request) = proof.request else {
@@ -817,7 +824,8 @@ where
 }
 
 fn decision_answer(ticket: &str) -> bool {
-    ticket
-        .lines()
-        .any(|line| line.trim_start().starts_with("Decision `"))
+    ticket.lines().any(|line| {
+        line.trim_start().starts_with("Decision `")
+            || line.trim_start().starts_with("Batch requires ")
+    })
 }

@@ -88,7 +88,8 @@ pub(crate) fn declares(s: &Source<'_>, args: &[&str]) -> Result<bool> {
         named(kind, owner)
     };
     Ok(match args {
-        ["decide", _, "in", class, "from", reader, "using", _] => has_method(class,reader),
+        ["prepare", _, "in", class, "from", _, "through", reader, ..]
+        | ["decide", _, "in", class, "from", reader, "using", _] => has_method(class, reader),
         ["bound", original, "as", _, "in", class, "using", _] => has_method(class, original),
         ["set", _, "on", callee, "in", owner, "to", _]
         | ["revise", "comment", "above", callee, "in", owner, ..] => super::call_text::contains(s, owner, callee),

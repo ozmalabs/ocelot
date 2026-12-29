@@ -1,3 +1,5 @@
+mod batch;
+pub(crate) use batch::{find_batch, BatchPlan};
 mod blocks;
 mod bounded;
 mod call_text;
@@ -71,6 +73,7 @@ pub(crate) fn language(args: &[&str]) -> Option<Language> {
         _ => {}
     }
     Some(match args.first().copied() {
+        Some("prepare") => Language::Python,
         Some("on" | "include" | "announce" | "forward") => Language::JavaScript,
         Some(
             "defer" | "expand" | "fit" | "expose" | "require" | "let" | "extend" | "share" | "show"
@@ -115,6 +118,7 @@ pub(crate) fn resolve(
         return parameters::add(src, graph, function, name, default);
     }
     match args {
+        ["prepare", ..] => batch::add(src, graph, args),
         ["track", "first" | "last", "maximum" | "minimum", ..] => extreme::add(src, graph, args),
         ["decide", name, "in", class, "from", reader, "using", policy] => {
             decision::add(src, graph, class, name, reader, policy)

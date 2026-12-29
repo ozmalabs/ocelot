@@ -57,19 +57,7 @@ pub(crate) fn decision_reader(
     if nodes(class, "identifier").any(|n| s.get(n) == name) {
         return Err("the requested method already occurs on this class".into());
     }
-    let init = tail::method(s, &mut g, class, "__init__")?;
-    let constructed = statements(field(init, "body")?)
-        .into_iter()
-        .find(|stmt| {
-            stmt.kind() == "expression_statement"
-                && stmt
-                    .named_child(0)
-                    .is_some_and(|n| n.kind() == "assignment")
-        })
-        .ok_or("expected an observed instance assignment")?
-        .start_position()
-        .row
-        + 1;
+    let constructed = constructed(s, &mut g, class)?;
     let mut watches = BTreeSet::new();
     for cmp in nodes(class, "comparison_operator") {
         let [left, right] = children(cmp)[..] else {
@@ -137,4 +125,25 @@ pub(crate) fn decision_reader(
         return Err("select a unique status reader and stability key for this decision".into());
     }
     Ok(candidates.pop().unwrap())
+}
+
+pub(in crate::operations) fn constructed(
+    s: &Source<'_>,
+    g: &mut Evidence,
+    class: Node<'_>,
+) -> Result<usize> {
+    let init = tail::method(s, g, class, "__init__")?;
+    let constructed = statements(field(init, "body")?)
+        .into_iter()
+        .find(|stmt| {
+            stmt.kind() == "expression_statement"
+                && stmt
+                    .named_child(0)
+                    .is_some_and(|n| n.kind() == "assignment")
+        })
+        .ok_or("expected an observed instance assignment")?
+        .start_position()
+        .row
+        + 1;
+    Ok(constructed)
 }

@@ -343,6 +343,10 @@ def _explain_repair(nodes, edges, goal):
             print(f"    Diagnostic only. Always {direction} the branch in {facts['path']}:{facts['line']}. "
                   f"Fixed {facts['fixed']}, lost {facts['regressed']}, result {facts['status']}.", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "derives_preparation"]:
+            facts = nodes[proof]["attrs"]
+            print(f"    {facts['example']} line {facts['line']} calls {facts['owner']}.{facts['method']}. "
+                  f"Check {facts['gate']} and plan from {facts['collection']}.", file=sys.stderr)
         for proof in edges[owner, "derives_decision"]:
             facts = nodes[proof]["attrs"]
             print(f"    {facts['example']} line {facts['line']} calls {facts['owner']}.{facts['method']} "
@@ -517,6 +521,13 @@ def explain(graph):
                 if nodes[observation]["type"] == "CodeFileUse":
                     rule = nodes[observation]["attrs"]
                     print(f"     {rule['method']} line {rule['line']}  {rule['effect']}  {rule['bound']}",
+                          file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeReviewedSelection":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Require {rule['gate']}.{rule['field']} = {rule['state']}. "
+                          f"Select from {rule['collection']} using {rule['selector']} before "
+                          f"restricting {rule['pins']}.", file=sys.stderr)
+                    print(f"     Compare {rule['planner']} and {rule['preview']} via {rule['validator']}.",
                           file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeDecisionTable":
                     rule = nodes[observation]["attrs"]

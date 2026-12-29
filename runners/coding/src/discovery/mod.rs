@@ -103,7 +103,8 @@ fn effect(line: &str) -> Result<String> {
 // whether the desired rewrite would succeed in this particular file.
 fn anchor<'a>(args: &[&'a str]) -> Option<&'a str> {
     match args {
-        ["decide", _, "in", _, "from", reader, "using", _] => Some(reader),
+        ["prepare", _, "in", _, "from", _, "through", reader, ..]
+        | ["decide", _, "in", _, "from", reader, "using", _] => Some(reader),
         ["extract", "tail", .., "in", owner] => owner.split_once('.').map(|(_, method)| method),
         ["bound", function, "as", _, "in", _, "using", _]
         | ["end", _, "outside", _, "on", "entry", "to", function, ..]
@@ -149,7 +150,8 @@ fn locate<'a>(sources: &'a [Snapshot], args: &[&str], budget: &mut usize) -> Res
     let mut found = None;
     let required = anchor(args);
     let class = match args {
-        ["decide", _, "in", name, "from", _, "using", _] => Some(*name),
+        ["prepare", _, "in", name, "from", _, "through", _, ..]
+        | ["decide", _, "in", name, "from", _, "using", _] => Some(*name),
         ["add", "regression" | "transition", _, "in", name, "using", _]
         | ["bound", _, "as", _, "in", name, "using", _] => Some(*name),
         ["extract", "tail", .., "in", owner] => owner.split_once('.').map(|(class, _)| class),

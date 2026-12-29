@@ -1,6 +1,6 @@
 //! Bridge measured repairs and reconstructed structural programs.
 use super::*;
-use crate::repair::{Decision, Extremum};
+use crate::repair::{Batch, Decision, Extremum};
 
 impl Evidence {
     fn measured_site(
@@ -52,6 +52,56 @@ impl Evidence {
         );
         self.link(baseline, "reaches", site)?;
         Ok(site)
+    }
+
+    pub(crate) fn batch_candidate(
+        &mut self,
+        goal: NodeID,
+        parent: &Reading,
+        p: &Batch,
+    ) -> Result<()> {
+        let r = &p.plan;
+        let site = self.measured_site(goal, parent, &p.path, r.constructed, None)?;
+        let contract = self.node(
+            if p.request.is_some() {
+                "CodeBatchExample"
+            } else {
+                "CodeBatchQuestion"
+            },
+            &[
+                ("example", &p.example),
+                ("line", &p.line.to_string()),
+                ("owner", &p.owner),
+                ("method", &p.method),
+                ("planner", &r.planner),
+                ("preview", &r.preview),
+                ("selector", &r.selector),
+                ("collection", &r.collection),
+                ("pins", &r.pins),
+                ("gate", &r.gate),
+                ("field", &r.field),
+                ("states", &r.states.join(", ")),
+                ("output", &r.output),
+            ],
+        );
+        self.link(contract, "constructed_at", site)?;
+        let Some(request) = p.request.as_ref() else {
+            return self.link(self.request, "asks_batch_rule", contract);
+        };
+        let candidate = self.node(
+            "CodeRepairCandidate",
+            &[
+                ("index", "0"),
+                ("priority", "1"),
+                ("operation", "prepare_method"),
+                ("path", &p.path),
+                ("line", &r.constructed.to_string()),
+                ("replacement", &request.instructions),
+            ],
+        );
+        self.link(goal, "considers", candidate)?;
+        self.link(candidate, "at_site", site)?;
+        self.link(candidate, "derives_preparation", contract)
     }
 
     pub(crate) fn decision_candidate(
@@ -155,13 +205,29 @@ impl Evidence {
         let (contract, relation, keys): (_, _, &[&str]) = match (
             self.related(chosen, "reports_extremum").as_slice(),
             self.related(chosen, "derives_decision").as_slice(),
+            self.related(chosen, "derives_preparation").as_slice(),
         ) {
-            ([e], []) => (
+            ([e], [], []) => (
                 *e,
                 "observed",
                 &["record", "factory", "measure", "seed", "value", "position"],
             ),
-            ([], [d]) => (*d, "decides_by", &["reader", "field"]),
+            ([], [d], []) => (*d, "decides_by", &["reader", "field"]),
+            ([], [], [b]) => (
+                *b,
+                "assembles",
+                &[
+                    "planner",
+                    "method",
+                    "output",
+                    "preview",
+                    "selector",
+                    "collection",
+                    "pins",
+                    "gate",
+                    "field",
+                ],
+            ),
             _ => return Err("missing program contract".into()),
         };
         let [step] = self.related(self.request, "requires")[..] else {

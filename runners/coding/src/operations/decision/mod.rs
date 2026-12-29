@@ -2,6 +2,7 @@
 //! Source witnesses supply the actual reader signatures, fields, bounded
 //! query, identity checks, key relationships and pause/revision veto.
 mod infer;
+pub(super) use infer::constructed;
 pub(crate) use infer::{decision_reader, DecisionReader};
 mod read;
 mod sets;
@@ -26,7 +27,7 @@ struct Policy {
     cases: Cases,
 }
 
-fn literal<'s>(s: &Source<'s>, n: Node<'_>) -> Result<&'s str> {
+pub(super) fn literal<'s>(s: &Source<'s>, n: Node<'_>) -> Result<&'s str> {
     let raw = s.get(n);
     let body = raw
         .strip_prefix('\'')

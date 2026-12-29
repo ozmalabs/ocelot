@@ -348,6 +348,7 @@ def check_repair_inputs(world, request, checks):
     questions = list(graph.neighbours(request, "asks_about"))
     links = list(graph.neighbours(request, "asks_record_rule"))
     decisions = list(graph.neighbours(request, "asks_decision_rule"))
+    batches = list(graph.neighbours(request, "asks_batch_rule"))
     goals = list(graph.neighbours(request, "diagnoses"))
 
     def bound(ids, kind, relation):
@@ -356,18 +357,20 @@ def check_repair_inputs(world, request, checks):
             raise ValueError("invalid saved repair evidence")
         return world.s.node(ids[0])["attrs"]
 
-    if goals or contracts or questions or links or decisions:
+    if goals or contracts or questions or links or decisions or batches:
         goal = bound(goals, "CodeRepairGoal", "diagnoses")
         if "routes" in goal and (not getattr(checks, "routes", False)
                                  or goal.get("suite_sha256") != checks.suite_sha256
                                  or goal.get("python_root", ".") != checks.python_root):
             raise ValueError("keep the same route suite and Python import root for this repair")
-        if ("python_root" in goal or contracts or questions or links) and (
+        if ("python_root" in goal or contracts or questions or links or decisions or batches) and (
                 goal.get("python_root", ".") != getattr(checks, "python_root", ".")):
             raise ValueError("keep the original Python import root for this repair")
-        if links or decisions:
+        if links or decisions or batches:
             from .repository_checks import corpus_id
 
+            if batches:
+                bound(batches, "CodeBatchQuestion", "asks_batch_rule")
             if decisions:
                 bound(decisions, "CodeDecisionQuestion", "asks_decision_rule")
             if links:

@@ -9,6 +9,8 @@ use substrate_rs::{
 };
 use tree_sitter::Node;
 
+mod batch;
+pub(crate) use batch::{Assembly, Stage};
 mod decision;
 pub(crate) use decision::{Branch, Rule};
 mod exports;

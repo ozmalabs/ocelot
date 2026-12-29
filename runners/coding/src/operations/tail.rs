@@ -83,6 +83,21 @@ pub(super) fn method<'n>(
     )?;
     if f.parent() != Some(field(c, "body")?)
         || !s.get(f).starts_with("def ")
+        || nodes(c, "attribute").any(|n| {
+            s.is(n, "object", "self")
+                && s.is(n, "attribute", name)
+                && n.parent().is_some_and(|p| {
+                    p.kind() == "delete_statement"
+                        || p.child_by_field_name("left") == Some(n)
+                            && matches!(
+                                p.kind(),
+                                "assignment"
+                                    | "augmented_assignment"
+                                    | "for_statement"
+                                    | "for_in_clause"
+                            )
+                })
+        })
         || field(f, "parameters")?
             .named_child(0)
             .is_none_or(|v| s.get(v) != "self")
