@@ -5,6 +5,8 @@ use super::Binding;
 use crate::source::{children, enclosing, nodes, ungroup, Source};
 use tree_sitter::Node;
 
+pub(super) mod roles;
+
 fn conflict_at(s: &Source<'_>, reason: &'static str, subject: Node<'_>, site: Node<'_>) -> Binding {
     Binding::GuardConflict {
         reason,
@@ -261,6 +263,9 @@ pub(super) fn conflict(
     operation: &str,
     replacement: &str,
 ) -> Option<Binding> {
+    if let Some(binding) = roles::conflict(s, node, operation, replacement) {
+        return Some(binding);
+    }
     if let Some(binding) = distinct_control(s, node, operation) {
         return Some(binding);
     }

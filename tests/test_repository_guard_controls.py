@@ -169,3 +169,43 @@ def test_distinct_count_evidence_needs_the_builtin_on_the_same_input(tmp_path, s
     answer = run(tmp_path, source, "not available({}, [])", "not available(dict(a=True), ['missing'])")
     assert not any(n["type"] == "CodeGuardConflict" and n["attrs"].get("reason") == "changes_distinct_count_check"
                    for n in answer["native_graph"]["nodes"])
+
+
+ASSIGNMENTS = """class Entry:
+    def __init__(self, callback, token):
+        self.callback = callback
+        self.identity = token
+"""
+TOUCH = """from collections import OrderedDict
+
+
+def set_item(name, payload, original):
+    entries = OrderedDict([('a', original), ('b', 3)])
+    if entries.get(name):
+        entries.move_to_end(name)
+    else:
+        entries[name] = payload
+    return list(entries), entries['a']
+"""
+
+
+@pytest.mark.parametrize("program,control,failure,hint", [
+    (ASSIGNMENTS, "Entry(1, 1).identity == 1", "Entry(2, 1).identity == 2", "independent inputs"),
+    (TOUCH, "set_item('a', 3, 3)[1] == 3", "set_item('a', 5, 2)[1] == 5", "bypass the refresh"),
+    (TOUCH,
+     "set_item('c', 5, 'a')[1] == 'a' and set_item('a', 2, 2)[1] == 2",
+     "set_item('a', 5, 2)[1] == 5", "another key"),
+    (TOUCH, "set_item('a', 3, 3)[0] == ['b', 'a']",
+     "set_item('a', 0, 0)[0] == ['b', 'a']", "stored value is None"),
+])
+def test_existing_argument_roles_expose_missing_controls(tmp_path, program, control, failure, hint):
+    result = run(tmp_path, program, control, failure)
+    assert not result["patch"] and hint in result["reason"], result.get("patch") or result.get("reason")
+    edges = result["native_graph"]["edges"]
+    assert any(edge["type"] == "needs_control_for" for edge in edges)
+
+
+def test_an_explicit_shared_input_can_be_requested(tmp_path):
+    result = run(tmp_path, ASSIGNMENTS, "Entry(1, 1).identity == 1", "Entry(2, 1).identity == 2",
+                 "Replace `self.identity = token` with `self.identity = callback`.")
+    assert result["status"] == "proposed" and "self.identity = callback" in result["patch"], result.get("reason")
