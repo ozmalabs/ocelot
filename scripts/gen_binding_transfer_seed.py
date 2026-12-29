@@ -1327,6 +1327,22 @@ def calculated_prediction():
     return IfThenElse(And(recognized(case), Covers(learned("before"), case)), application, outside)
 
 
+def calculation_sites():
+    # Agreement on an operator is independent of where to use it.
+    # A number alone cannot identify a site. Neither can a context
+    # shared by several live predictions. Keep typed batch queries
+    # separate from proposals to change a document.
+    doc = A("request", "document")
+    eligible = And(Eq(A("pattern", "method"), L("computed")), functions.present(doc),
+                   Eq(get(doc, "targets"), L(None)))
+    answers = V("candidates")
+    proposal = Eq(get(V("a"), "status"), L("prediction"))
+    repeated = Gt(Count(FilterList(answers, "a", proposal)), L(1))
+    narrow = Or(Eq(Count(learned("before")), L(1)), repeated)
+    ask = MapList(answers, "a", IfThenElse(proposal, record(status=L("select_site")), V("a")))
+    return IfThenElse(eligible, IfThenElse(narrow, ask, answers), answers)
+
+
 def fits(opening, closing):
     size = Count(V("chars"))
     return And(Gt(size, Plus(Count(opening), Count(closing))),
@@ -3835,7 +3851,7 @@ def rules():
     cases = IndexedMap(A("request", "cases"), "case", "case_index",
                        IfThenElse(addressed(V("case_index")), guarded, record(status=L("outside_pattern"))))
     decisions = Let("candidates", Let("completed", prior_results(), cases),
-                    IfThenElse(instructed, instruction_sites(), V("candidates")))
+                    IfThenElse(instructed, instruction_sites(), calculation_sites()))
     reviewing = Eq(A("request", "review_sites"), L(True))
     accepted = Gt(Count(A("request", "answered_indices")), L(0))
     subset = IndexedMap(A("request", "answers"), "a", "i", IfThenElse(
@@ -3982,7 +3998,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.59.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.60.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

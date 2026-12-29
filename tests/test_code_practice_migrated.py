@@ -2889,8 +2889,10 @@ def test_computed_edit_remembers_results_per_file_even_if_positions_shift(world)
     lesson, = first["lesson_ids"]
     inputs = {"b.py": "read(8)\nread(22)\n", "a.py": "read(4)\nread(8)\nread(12)\n"}
     multi = world.preview_working_files(inputs, lesson_id=lesson, keep_lines=["b.py:2"])
-    assert multi["changed"] == ["b.py:1", "a.py:3"]
-    assert [q["path"] for q in multi["questions"][0]["candidates"]] == ["a.py"] * 2
+    assert not multi["patch"]
+    assert [q["path"] for q in multi["questions"][0]["candidates"]] == ["b.py"] + ["a.py"] * 3
+    selected = world.preview_working_files(inputs, lesson_id=lesson, target_sites=["b.py:1", "a.py:3"])
+    assert selected["changed"] == ["b.py:1", "a.py:3"]
     shifted = "other()\nread(9)\nread(22)\n"
     again = world.preview_working_edits("b.py", shifted, lesson_id=lesson)
     assert not again["changed"] and again["questions"][0]["candidates"] == [{"line": 2, "column": 1}]
@@ -2947,3 +2949,13 @@ def test_computed_edit_cli_learns_function_then_uses_it_on_another_file_after_re
     assert fresh.read_text() == "read(13)\nother(12)\n"
     repeat = cli(root, *args, "--load-session", proposed, code=2)
     assert not repeat["patch"] and repeat["questions"] == [{"candidates": [{"line": 1, "column": 1}]}]
+
+
+def test_computed_edit_needs_a_target_when_only_the_number_is_observed(world):
+    teach_arithmetic(world, "twice", lambda n: n * 2)
+    parent, working = "a(3)\nb(4)\nc(7)\n", "a(6)\nb(8)\nc(7)\n"
+    reply = world.preview_working_edits("a.py", working, parent=parent, unit="integer/*")
+    assert not reply["patch"]
+    assert reply["questions"] == [{"candidates": [{"line": 3, "column": 3}]}]
+    selected = world.preview_working_edits("a.py", working, lesson_id=reply["lesson_ids"][0], target_sites=["3:3"])
+    assert selected["changed"] == [3] and "+c(14)" in selected["patch"]

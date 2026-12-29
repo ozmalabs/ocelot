@@ -1019,8 +1019,8 @@ def main(argv=None):
                     if possible := question.get("possible_results"):
                         print("A possible result already appears at", *map(_edit_site, possible), file=sys.stderr)
                     if result["method"] == "computed":
-                        print(f"These sites match earlier results in this file. To calculate again, "
-                              f"select each intended --target-site among {choices}.", file=sys.stderr)
+                        print("The calculation needs a location. Check for earlier results and repeat "
+                              f"--target-site for the intended positions among {choices}.", file=sys.stderr)
                         continue
                     if (result["method"] == "within" and
                             (result["pattern"] == "need_distinct_examples" or result.get("target_sites"))):
