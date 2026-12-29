@@ -61,3 +61,30 @@ flowchart LR
   Count lost solutions as well as gains. Keep these constructed tests
   separate from repository results. No measured programmer time or
   autonomous ticket completion follows from this trial.
+
+### Before the comparison
+
+At `ec25783d` we found a way around the restriction on nested operator
+templates without changing the engine. Ocelot re-reads its earlier
+output with the existing syntax adapter. It expands calls to bounded
+local helpers, checks that expression against all the labels in the
+graph and requires a stable search result. A successful read supplies
+a primitive body for the next registry. Each emitted file retains
+the source of the helpers it needs. Withdrawing access to a prerequisite
+also makes dependent operators unavailable.
+
+We reduced the initial constants from four to `−1, 0, 1` after
+a three-argument product hit the limit. In development this changed
+the pilot search from 1,797 to 1,551 candidates. Keep these settings
+for all parts of the [comparison](../evaluation/repository_coding/function_practice.py).
+
+Teach six unary functions from six examples and three later labels
+each. Measure five compositions of each function, giving six unary
+or eight binary examples. For every target restore an empty world,
+a world with the related function, one with the next function in the
+list and a world shown all six. Repeat the empty and combined conditions
+for six simple controls. Keep unsuccessful acquisition in the results.
+Compare every emitted candidate with the reference on every remaining
+input in the integer interval `[−10, 10]` or its Cartesian square.
+These are **deliberately constructed** tasks. Success would show
+whether reuse can pay off when a useful building block is available.
