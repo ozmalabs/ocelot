@@ -21,10 +21,12 @@ def _add(world, parent, edge, kind, **attrs):
     return node
 
 
-def practice(world, label=""):
-    """Open a named group of examples on this WorldAdapter."""
+def practice(world, label="", *, unit=None):
+    """Name a record unit when copied fields represent whole values."""
+    if unit is not None and (not isinstance(unit, str) or not unit):
+        raise ValueError("expected a nonempty unit name")
     ensure_native_seeds(world.s, world.agent, (SEED,))
-    return _add(world, world.agent, "practises_binding", "BindingPractice", label=label)
+    return _add(world, world.agent, "practises_binding", "BindingPractice", label=label, unit=unit)
 
 
 def _context(names):

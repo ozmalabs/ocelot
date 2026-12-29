@@ -369,3 +369,29 @@ def test_corrections_have_owners_and_are_bound_to_contents(world):
     assert ask(world, lesson, query)["answers"] == [prediction("to", "q")]
     with pytest.raises(ValueError):
         learn.keep(world, lesson, query, site=False)
+
+def test_whole_values_travel_by_role_and_unit_is_part_of_evidence(world):
+    lesson = learn.practice(world, unit="parcel")
+    for x, y in [("A123", "dock-a"), ("A124", "dock-b")]:
+        learn.observe(world, lesson, row("to", x, y), row("from", y, x))
+    query = row("to", "翠", "Ω")
+    first = ask(world, lesson, query, row("for", "翠", "Ω"))
+    assert first["answers"] == [prediction("from", "Ω", "翠"), {"status": "outside_pattern"}]
+    world.s.set_attr(lesson, "unit", None)
+    assert ask(world, lesson, query)["answers"][0]["status"] == "uncertain_scope"
+    world.s.set_attr(lesson, "unit", "parcel")
+    protect = learn.keep(world, lesson, query)
+    assert ask(world, lesson, query)["answers"] == [{"status": "preserved"}]
+    assert learn.unkeep(world, lesson, protect)
+    assert ask(world, lesson, query)["answers"] == first["answers"][:1]
+    with pytest.raises(ValueError):
+        learn.practice(world, unit="")
+
+
+def test_a_named_unit_does_not_erase_discarded_fields_or_alias_constraints(world):
+    lesson = learn.practice(world, unit="parcel")
+    for x, y in [("A123", "a"), ("A124", "b")]:
+        learn.observe(world, lesson, row(x, y, y), row("ship", y))
+    result = ask(world, lesson, row("A125", "c", "c"), row("B", "c", "c"), row("A126", "c", "d"))
+    assert result["answers"][0] == prediction("ship", "c")
+    assert [r["status"] for r in result["answers"][1:]] == ["uncertain_scope", "need_contrast"]

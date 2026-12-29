@@ -6,7 +6,7 @@ from pathlib import Path
 
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, IndexAt,
-    Argmin, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
+    Argmin, In, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
     Pick, Plus, Sort,
     SetT, Slice, T, ToJsonString, Union, V, Vec, ZipWith, productions,
 )
@@ -29,7 +29,8 @@ def proof():
                                                 A("ex", "site"), A("ex", "context")))))
 
 
-CURRENT = Eq(proof(), A("pattern", "evidence"))
+CURRENT = And(Eq(proof(), A("pattern", "evidence")),
+              Eq(A("practice", "unit"), A("pattern", "unit")))
 
 
 def at(seq, index):
@@ -166,6 +167,16 @@ def exemplar():
                   roles=AntiUnify(MapList(EXAMPLES, "ex", roles(A("ex", "context")))))
 
 
+def structure():
+    # When the instructor identifies the unit, a binding that passes
+    # every variable field through intact can treat them as symbols.
+    # Retain spelling constraints if any variable field is discarded.
+    lost = Exists(columns("left"), "source",
+                  Not(Exists(V("routes"), "route", In(V("source"), V("route")))))
+    whole = And(Not(Eq(A("practice", "unit"), L(None))), Not(lost))
+    return IfThenElse(whole, Vec(), shared_structure())
+
+
 def induce():
     # A map entry is a set of possible sources, never a tie broken by order.
     # Preserve equality constraints on inputs even when a value disappears.
@@ -176,10 +187,12 @@ def induce():
                  IndexedMap(at(V("right"), 0), "dest", "pos",
                      IfThenElse(constant(V("dest")), Vec(),
                                 sources(V("ids"), V("pos"), "after"))))
-    return Let("left", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "before"))),
-               Let("right", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "after"))),
-                   record(method=L("record"), before=at(V("left"), 0), after=at(V("right"), 0),
-                          aliases=aliases, routes=routes, structure=shared_structure())))
+    return bind(
+        ("left", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "before")))),
+        ("right", PAntiUnifyWitness(MapList(EXAMPLES, "ex", A("ex", "after")))),
+        ("routes", routes),
+        record(method=L("record"), before=at(V("left"), 0), after=at(V("right"), 0),
+               aliases=aliases, routes=V("routes"), structure=structure()))
 
 
 def learned(key):
@@ -442,7 +455,7 @@ def rules():
         "effects": [
             ["add_node", "new", "BindingPattern", {
                 "status": "pending", "evidence": T(proof()), "owner": T(V("agent")),
-                "exclusions": T(exclusions()),
+                "unit": T(A("practice", "unit")), "exclusions": T(exclusions()),
                 "relation": T(relation())}],
             ["add_edge", "practice", "has_binding_pattern", "new", {}],
         ],
@@ -519,7 +532,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.5.0", "depends_on": [],
+        "id": SEED, "version": "1.6.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

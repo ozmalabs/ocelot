@@ -206,9 +206,7 @@ def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=(),
     if len(keep) > 64 or any(type(i) is not int or i not in eligible for i in keep):
         raise ValueError("supply at most 64 nonempty unchanged lines to preserve")
     if lesson is None:
-        lesson = binding_transfer.practice(world, path)
-        if unit:
-            world.s.set_attr(lesson, "unit", unit)
+        lesson = binding_transfer.practice(world, path, unit=unit)
 
     def site(index):
         return f"{path}:{unit}:{index + 1}" if unit else f"{path}:{index + 1}"

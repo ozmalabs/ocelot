@@ -1,6 +1,6 @@
 {
  "id": "binding_transfer",
- "version": "1.5.0",
+ "version": "1.6.0",
  "depends_on": [],
  "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
  "productions": [
@@ -230,89 +230,113 @@
        },
        "var_name": "pattern",
        "predicate": {
-        "type": "Eq",
-        "a": {
-         "type": "MapSet",
-         "source": {
-          "type": "Union",
+        "type": "And",
+        "items": [
+         {
+          "type": "Eq",
           "a": {
-           "type": "Neighbours",
-           "node": {
-            "type": "Var",
-            "name": "practice"
+           "type": "MapSet",
+           "source": {
+            "type": "Union",
+            "a": {
+             "type": "Neighbours",
+             "node": {
+              "type": "Var",
+              "name": "practice"
+             },
+             "edge_type": "binding_example",
+             "any_type": false
+            },
+            "b": {
+             "type": "Neighbours",
+             "node": {
+              "type": "Var",
+              "name": "practice"
+             },
+             "edge_type": "binding_keep",
+             "any_type": false
+            }
            },
-           "edge_type": "binding_example",
-           "any_type": false
+           "var_name": "ex",
+           "value": {
+            "type": "Vec",
+            "items": [
+             {
+              "type": "Var",
+              "name": "ex"
+             },
+             {
+              "type": "ToJsonString",
+              "value": {
+               "type": "Vec",
+               "items": [
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "ex"
+                 },
+                 "key": "before"
+                },
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "ex"
+                 },
+                 "key": "after"
+                },
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "ex"
+                 },
+                 "key": "site"
+                },
+                {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "ex"
+                 },
+                 "key": "context"
+                }
+               ]
+              }
+             }
+            ]
+           }
           },
           "b": {
-           "type": "Neighbours",
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "pattern"
+           },
+           "key": "evidence"
+          }
+         },
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Attr",
            "node": {
             "type": "Var",
             "name": "practice"
            },
-           "edge_type": "binding_keep",
-           "any_type": false
-          }
-         },
-         "var_name": "ex",
-         "value": {
-          "type": "Vec",
-          "items": [
-           {
+           "key": "unit"
+          },
+          "b": {
+           "type": "Attr",
+           "node": {
             "type": "Var",
-            "name": "ex"
+            "name": "pattern"
            },
-           {
-            "type": "ToJsonString",
-            "value": {
-             "type": "Vec",
-             "items": [
-              {
-               "type": "Attr",
-               "node": {
-                "type": "Var",
-                "name": "ex"
-               },
-               "key": "before"
-              },
-              {
-               "type": "Attr",
-               "node": {
-                "type": "Var",
-                "name": "ex"
-               },
-               "key": "after"
-              },
-              {
-               "type": "Attr",
-               "node": {
-                "type": "Var",
-                "name": "ex"
-               },
-               "key": "site"
-              },
-              {
-               "type": "Attr",
-               "node": {
-                "type": "Var",
-                "name": "ex"
-               },
-               "key": "context"
-              }
-             ]
-            }
-           }
-          ]
+           "key": "unit"
+          }
          }
-        },
-        "b": {
-         "type": "Attr",
-         "node": {
-          "type": "Var",
-          "name": "pattern"
-         },
-         "key": "evidence"
-        }
+        ]
        }
       }
      }
@@ -405,6 +429,16 @@
        "__term__": {
         "type": "Var",
         "name": "agent"
+       }
+      },
+      "unit": {
+       "__term__": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "practice"
+        },
+        "key": "unit"
        }
       },
       "exclusions": {
@@ -986,229 +1020,27 @@
              "wild": "·?·"
             },
             "body": {
-             "type": "MkDict",
-             "items": [
-              {
-               "type": "Lit",
-               "value": "method"
-              },
-              {
-               "type": "Lit",
-               "value": "record"
-              },
-              {
-               "type": "Lit",
-               "value": "before"
-              },
-              {
-               "type": "IndexAt",
-               "seq": {
-                "type": "Var",
-                "name": "left"
-               },
-               "index": {
-                "type": "Lit",
-                "value": 0
-               }
-              },
-              {
-               "type": "Lit",
-               "value": "after"
-              },
-              {
-               "type": "IndexAt",
-               "seq": {
-                "type": "Var",
-                "name": "right"
-               },
-               "index": {
-                "type": "Lit",
-                "value": 0
-               }
-              },
-              {
-               "type": "Lit",
-               "value": "aliases"
-              },
-              {
-               "type": "Let",
-               "name": "ids",
-               "value": {
-                "type": "MapList",
-                "source": {
-                 "type": "DictItems",
-                 "seq": {
-                  "type": "IndexAt",
-                  "seq": {
-                   "type": "IndexAt",
-                   "seq": {
-                    "type": "Var",
-                    "name": "left"
-                   },
-                   "index": {
-                    "type": "Lit",
-                    "value": 1
-                   }
-                  },
-                  "index": {
-                   "type": "Lit",
-                   "value": 0
-                  }
-                 }
-                },
-                "var_name": "kv",
-                "value": {
+             "type": "Let",
+             "name": "routes",
+             "value": {
+              "type": "Let",
+              "name": "ids",
+              "value": {
+               "type": "MapList",
+               "source": {
+                "type": "DictItems",
+                "seq": {
                  "type": "IndexAt",
                  "seq": {
                   "type": "IndexAt",
                   "seq": {
                    "type": "Var",
-                   "name": "kv"
+                   "name": "left"
                   },
                   "index": {
-                   "type": "Lit",
-                   "value": 0
-                  }
-                 },
-                 "index": {
-                  "type": "Lit",
-                  "value": 0
-                 }
-                }
-               },
-               "body": {
-                "type": "Sort",
-                "seq": {
-                 "type": "FilterList",
-                 "source": {
-                  "type": "MapSet",
-                  "source": {
-                   "type": "Var",
-                   "name": "ids"
-                  },
-                  "var_name": "pos",
-                  "value": {
-                   "type": "FilterList",
-                   "source": {
-                    "type": "Var",
-                    "name": "ids"
-                   },
-                   "var_name": "src",
-                   "predicate": {
-                    "type": "Not",
-                    "arg": {
-                     "type": "Exists",
-                     "source": {
-                      "type": "Neighbours",
-                      "node": {
-                       "type": "Var",
-                       "name": "practice"
-                      },
-                      "edge_type": "binding_example",
-                      "any_type": false
-                     },
-                     "var_name": "ex",
-                     "predicate": {
-                      "type": "Not",
-                      "arg": {
-                       "type": "Eq",
-                       "a": {
-                        "type": "IndexAt",
-                        "seq": {
-                         "type": "Attr",
-                         "node": {
-                          "type": "Var",
-                          "name": "ex"
-                         },
-                         "key": "before"
-                        },
-                        "index": {
-                         "type": "Var",
-                         "name": "src"
-                        }
-                       },
-                       "b": {
-                        "type": "IndexAt",
-                        "seq": {
-                         "type": "Attr",
-                         "node": {
-                          "type": "Var",
-                          "name": "ex"
-                         },
-                         "key": "before"
-                        },
-                        "index": {
-                         "type": "Var",
-                         "name": "pos"
-                        }
-                       }
-                      }
-                     }
-                    }
-                   }
-                  }
-                 },
-                 "var_name": "related",
-                 "predicate": {
-                  "type": "Gt",
-                  "a": {
-                   "type": "Count",
-                   "source": {
-                    "type": "Var",
-                    "name": "related"
-                   }
-                  },
-                  "b": {
                    "type": "Lit",
                    "value": 1
                   }
-                 }
-                }
-               }
-              },
-              {
-               "type": "Lit",
-               "value": "routes"
-              },
-              {
-               "type": "Let",
-               "name": "ids",
-               "value": {
-                "type": "MapList",
-                "source": {
-                 "type": "DictItems",
-                 "seq": {
-                  "type": "IndexAt",
-                  "seq": {
-                   "type": "IndexAt",
-                   "seq": {
-                    "type": "Var",
-                    "name": "left"
-                   },
-                   "index": {
-                    "type": "Lit",
-                    "value": 1
-                   }
-                  },
-                  "index": {
-                   "type": "Lit",
-                   "value": 0
-                  }
-                 }
-                },
-                "var_name": "kv",
-                "value": {
-                 "type": "IndexAt",
-                 "seq": {
-                  "type": "IndexAt",
-                  "seq": {
-                   "type": "Var",
-                   "name": "kv"
-                  },
-                  "index": {
-                   "type": "Lit",
-                   "value": 0
-                  }
                  },
                  "index": {
                   "type": "Lit",
@@ -1216,107 +1048,126 @@
                  }
                 }
                },
-               "body": {
-                "type": "IndexedMap",
-                "source": {
+               "var_name": "kv",
+               "value": {
+                "type": "IndexAt",
+                "seq": {
                  "type": "IndexAt",
                  "seq": {
                   "type": "Var",
-                  "name": "right"
+                  "name": "kv"
                  },
                  "index": {
                   "type": "Lit",
                   "value": 0
                  }
                 },
-                "item_name": "dest",
-                "index_name": "pos",
-                "value": {
-                 "type": "IfThenElse",
-                 "cond": {
+                "index": {
+                 "type": "Lit",
+                 "value": 0
+                }
+               }
+              },
+              "body": {
+               "type": "IndexedMap",
+               "source": {
+                "type": "IndexAt",
+                "seq": {
+                 "type": "Var",
+                 "name": "right"
+                },
+                "index": {
+                 "type": "Lit",
+                 "value": 0
+                }
+               },
+               "item_name": "dest",
+               "index_name": "pos",
+               "value": {
+                "type": "IfThenElse",
+                "cond": {
+                 "type": "Not",
+                 "arg": {
+                  "type": "Eq",
+                  "a": {
+                   "type": "IndexAt",
+                   "seq": {
+                    "type": "Var",
+                    "name": "dest"
+                   },
+                   "index": {
+                    "type": "Lit",
+                    "value": 1
+                   }
+                  },
+                  "b": {
+                   "type": "Vec",
+                   "items": [
+                    {
+                     "type": "Lit",
+                     "value": "·?·"
+                    }
+                   ]
+                  }
+                 }
+                },
+                "then": {
+                 "type": "Vec",
+                 "items": []
+                },
+                "other": {
+                 "type": "FilterList",
+                 "source": {
+                  "type": "Var",
+                  "name": "ids"
+                 },
+                 "var_name": "src",
+                 "predicate": {
                   "type": "Not",
                   "arg": {
-                   "type": "Eq",
-                   "a": {
-                    "type": "IndexAt",
-                    "seq": {
+                   "type": "Exists",
+                   "source": {
+                    "type": "Neighbours",
+                    "node": {
                      "type": "Var",
-                     "name": "dest"
+                     "name": "practice"
                     },
-                    "index": {
-                     "type": "Lit",
-                     "value": 1
-                    }
+                    "edge_type": "binding_example",
+                    "any_type": false
                    },
-                   "b": {
-                    "type": "Vec",
-                    "items": [
-                     {
-                      "type": "Lit",
-                      "value": "·?·"
-                     }
-                    ]
-                   }
-                  }
-                 },
-                 "then": {
-                  "type": "Vec",
-                  "items": []
-                 },
-                 "other": {
-                  "type": "FilterList",
-                  "source": {
-                   "type": "Var",
-                   "name": "ids"
-                  },
-                  "var_name": "src",
-                  "predicate": {
-                   "type": "Not",
-                   "arg": {
-                    "type": "Exists",
-                    "source": {
-                     "type": "Neighbours",
-                     "node": {
-                      "type": "Var",
-                      "name": "practice"
-                     },
-                     "edge_type": "binding_example",
-                     "any_type": false
-                    },
-                    "var_name": "ex",
-                    "predicate": {
-                     "type": "Not",
-                     "arg": {
-                      "type": "Eq",
-                      "a": {
-                       "type": "IndexAt",
-                       "seq": {
-                        "type": "Attr",
-                        "node": {
-                         "type": "Var",
-                         "name": "ex"
-                        },
-                        "key": "before"
-                       },
-                       "index": {
+                   "var_name": "ex",
+                   "predicate": {
+                    "type": "Not",
+                    "arg": {
+                     "type": "Eq",
+                     "a": {
+                      "type": "IndexAt",
+                      "seq": {
+                       "type": "Attr",
+                       "node": {
                         "type": "Var",
-                        "name": "src"
-                       }
+                        "name": "ex"
+                       },
+                       "key": "before"
                       },
-                      "b": {
-                       "type": "IndexAt",
-                       "seq": {
-                        "type": "Attr",
-                        "node": {
-                         "type": "Var",
-                         "name": "ex"
-                        },
-                        "key": "after"
-                       },
-                       "index": {
+                      "index": {
+                       "type": "Var",
+                       "name": "src"
+                      }
+                     },
+                     "b": {
+                      "type": "IndexAt",
+                      "seq": {
+                       "type": "Attr",
+                       "node": {
                         "type": "Var",
-                        "name": "pos"
-                       }
+                        "name": "ex"
+                       },
+                       "key": "after"
+                      },
+                      "index": {
+                       "type": "Var",
+                       "name": "pos"
                       }
                      }
                     }
@@ -1325,14 +1176,54 @@
                  }
                 }
                }
-              },
-              {
-               "type": "Lit",
-               "value": "structure"
-              },
-              {
-               "type": "FilterList",
-               "source": {
+              }
+             },
+             "body": {
+              "type": "MkDict",
+              "items": [
+               {
+                "type": "Lit",
+                "value": "method"
+               },
+               {
+                "type": "Lit",
+                "value": "record"
+               },
+               {
+                "type": "Lit",
+                "value": "before"
+               },
+               {
+                "type": "IndexAt",
+                "seq": {
+                 "type": "Var",
+                 "name": "left"
+                },
+                "index": {
+                 "type": "Lit",
+                 "value": 0
+                }
+               },
+               {
+                "type": "Lit",
+                "value": "after"
+               },
+               {
+                "type": "IndexAt",
+                "seq": {
+                 "type": "Var",
+                 "name": "right"
+                },
+                "index": {
+                 "type": "Lit",
+                 "value": 0
+                }
+               },
+               {
+                "type": "Lit",
+                "value": "aliases"
+               },
+               {
                 "type": "Let",
                 "name": "ids",
                 "value": {
@@ -1379,202 +1270,69 @@
                  }
                 },
                 "body": {
-                 "type": "MapList",
-                 "source": {
-                  "type": "IfThenElse",
-                  "cond": {
-                   "type": "Gt",
-                   "a": {
-                    "type": "Count",
-                    "source": {
-                     "type": "Var",
-                     "name": "ids"
-                    }
-                   },
-                   "b": {
-                    "type": "Lit",
-                    "value": 1
-                   }
-                  },
-                  "then": {
-                   "type": "Append",
-                   "seq": {
-                    "type": "MapList",
-                    "source": {
-                     "type": "Var",
-                     "name": "ids"
-                    },
-                    "var_name": "pos",
-                    "value": {
-                     "type": "Vec",
-                     "items": [
-                      {
-                       "type": "Var",
-                       "name": "pos"
-                      }
-                     ]
-                    }
-                   },
-                   "item": {
-                    "type": "Var",
-                    "name": "ids"
-                   }
-                  },
-                  "other": {
-                   "type": "MapList",
+                 "type": "Sort",
+                 "seq": {
+                  "type": "FilterList",
+                  "source": {
+                   "type": "MapSet",
                    "source": {
                     "type": "Var",
                     "name": "ids"
                    },
                    "var_name": "pos",
                    "value": {
-                    "type": "Vec",
-                    "items": [
-                     {
-                      "type": "Var",
-                      "name": "pos"
-                     }
-                    ]
-                   }
-                  }
-                 },
-                 "var_name": "scope",
-                 "value": {
-                  "type": "Vec",
-                  "items": [
-                   {
-                    "type": "Var",
-                    "name": "scope"
-                   },
-                   {
-                    "type": "AntiUnify",
-                    "values": {
-                     "type": "MapList",
-                     "source": {
-                      "type": "Neighbours",
-                      "node": {
-                       "type": "Var",
-                       "name": "practice"
-                      },
-                      "edge_type": "binding_example",
-                      "any_type": false
-                     },
-                     "var_name": "ex",
-                     "value": {
-                      "type": "Fold",
+                    "type": "FilterList",
+                    "source": {
+                     "type": "Var",
+                     "name": "ids"
+                    },
+                    "var_name": "src",
+                    "predicate": {
+                     "type": "Not",
+                     "arg": {
+                      "type": "Exists",
                       "source": {
-                       "type": "Var",
-                       "name": "scope"
-                      },
-                      "init": {
-                       "type": "SetT",
-                       "items": []
-                      },
-                      "acc_name": "seen",
-                      "var_name": "position",
-                      "body": {
-                       "type": "Union",
-                       "a": {
+                       "type": "Neighbours",
+                       "node": {
                         "type": "Var",
-                        "name": "seen"
+                        "name": "practice"
                        },
-                       "b": {
-                        "type": "Let",
-                        "name": "chars",
-                        "value": {
-                         "type": "Split",
-                         "sep": {
-                          "type": "Lit",
-                          "value": "\u0000"
+                       "edge_type": "binding_example",
+                       "any_type": false
+                      },
+                      "var_name": "ex",
+                      "predicate": {
+                       "type": "Not",
+                       "arg": {
+                        "type": "Eq",
+                        "a": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Attr",
+                          "node": {
+                           "type": "Var",
+                           "name": "ex"
+                          },
+                          "key": "before"
                          },
-                         "text": {
-                          "type": "Replace",
-                          "text": {
-                           "type": "IndexAt",
-                           "seq": {
-                            "type": "IndexAt",
-                            "seq": {
-                             "type": "Attr",
-                             "node": {
-                              "type": "Var",
-                              "name": "ex"
-                             },
-                             "key": "before"
-                            },
-                            "index": {
-                             "type": "Var",
-                             "name": "position"
-                            }
-                           },
-                           "index": {
-                            "type": "Lit",
-                            "value": 1
-                           }
-                          },
-                          "old": {
-                           "type": "Lit",
-                           "value": ""
-                          },
-                          "new": {
-                           "type": "Lit",
-                           "value": "\u0000"
-                          }
+                         "index": {
+                          "type": "Var",
+                          "name": "src"
                          }
                         },
-                        "body": {
-                         "type": "MapSet",
-                         "source": {
-                          "type": "ZipWith",
-                          "a": {
-                           "type": "Slice",
-                           "seq": {
-                            "type": "Var",
-                            "name": "chars"
-                           },
-                           "start": {
-                            "type": "Lit",
-                            "value": 1
-                           },
-                           "stop": {
-                            "type": "Lit",
-                            "value": -1
-                           }
+                        "b": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Attr",
+                          "node": {
+                           "type": "Var",
+                           "name": "ex"
                           },
-                          "b": {
-                           "type": "Slice",
-                           "seq": {
-                            "type": "Var",
-                            "name": "chars"
-                           },
-                           "start": {
-                            "type": "Lit",
-                            "value": 2
-                           },
-                           "stop": {
-                            "type": "Lit",
-                            "value": -1
-                           }
-                          },
-                          "a_name": "a",
-                          "b_name": "b",
-                          "value": {
-                           "type": "Vec",
-                           "items": [
-                            {
-                             "type": "Var",
-                             "name": "a"
-                            },
-                            {
-                             "type": "Var",
-                             "name": "b"
-                            }
-                           ]
-                          }
+                          "key": "before"
                          },
-                         "var_name": "pair",
-                         "value": {
+                         "index": {
                           "type": "Var",
-                          "name": "pair"
+                          "name": "pos"
                          }
                         }
                        }
@@ -1582,34 +1340,420 @@
                      }
                     }
                    }
-                  ]
+                  },
+                  "var_name": "related",
+                  "predicate": {
+                   "type": "Gt",
+                   "a": {
+                    "type": "Count",
+                    "source": {
+                     "type": "Var",
+                     "name": "related"
+                    }
+                   },
+                   "b": {
+                    "type": "Lit",
+                    "value": 1
+                   }
+                  }
                  }
                 }
                },
-               "var_name": "test",
-               "predicate": {
-                "type": "Gt",
-                "a": {
-                 "type": "Count",
-                 "source": {
-                  "type": "IndexAt",
-                  "seq": {
-                   "type": "Var",
-                   "name": "test"
+               {
+                "type": "Lit",
+                "value": "routes"
+               },
+               {
+                "type": "Var",
+                "name": "routes"
+               },
+               {
+                "type": "Lit",
+                "value": "structure"
+               },
+               {
+                "type": "IfThenElse",
+                "cond": {
+                 "type": "And",
+                 "items": [
+                  {
+                   "type": "Not",
+                   "arg": {
+                    "type": "Eq",
+                    "a": {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "practice"
+                     },
+                     "key": "unit"
+                    },
+                    "b": {
+                     "type": "Lit",
+                     "value": null
+                    }
+                   }
                   },
-                  "index": {
+                  {
+                   "type": "Not",
+                   "arg": {
+                    "type": "Exists",
+                    "source": {
+                     "type": "MapList",
+                     "source": {
+                      "type": "DictItems",
+                      "seq": {
+                       "type": "IndexAt",
+                       "seq": {
+                        "type": "IndexAt",
+                        "seq": {
+                         "type": "Var",
+                         "name": "left"
+                        },
+                        "index": {
+                         "type": "Lit",
+                         "value": 1
+                        }
+                       },
+                       "index": {
+                        "type": "Lit",
+                        "value": 0
+                       }
+                      }
+                     },
+                     "var_name": "kv",
+                     "value": {
+                      "type": "IndexAt",
+                      "seq": {
+                       "type": "IndexAt",
+                       "seq": {
+                        "type": "Var",
+                        "name": "kv"
+                       },
+                       "index": {
+                        "type": "Lit",
+                        "value": 0
+                       }
+                      },
+                      "index": {
+                       "type": "Lit",
+                       "value": 0
+                      }
+                     }
+                    },
+                    "var_name": "source",
+                    "predicate": {
+                     "type": "Not",
+                     "arg": {
+                      "type": "Exists",
+                      "source": {
+                       "type": "Var",
+                       "name": "routes"
+                      },
+                      "var_name": "route",
+                      "predicate": {
+                       "type": "In",
+                       "member": {
+                        "type": "Var",
+                        "name": "source"
+                       },
+                       "container": {
+                        "type": "Var",
+                        "name": "route"
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 ]
+                },
+                "then": {
+                 "type": "Vec",
+                 "items": []
+                },
+                "other": {
+                 "type": "FilterList",
+                 "source": {
+                  "type": "Let",
+                  "name": "ids",
+                  "value": {
+                   "type": "MapList",
+                   "source": {
+                    "type": "DictItems",
+                    "seq": {
+                     "type": "IndexAt",
+                     "seq": {
+                      "type": "IndexAt",
+                      "seq": {
+                       "type": "Var",
+                       "name": "left"
+                      },
+                      "index": {
+                       "type": "Lit",
+                       "value": 1
+                      }
+                     },
+                     "index": {
+                      "type": "Lit",
+                      "value": 0
+                     }
+                    }
+                   },
+                   "var_name": "kv",
+                   "value": {
+                    "type": "IndexAt",
+                    "seq": {
+                     "type": "IndexAt",
+                     "seq": {
+                      "type": "Var",
+                      "name": "kv"
+                     },
+                     "index": {
+                      "type": "Lit",
+                      "value": 0
+                     }
+                    },
+                    "index": {
+                     "type": "Lit",
+                     "value": 0
+                    }
+                   }
+                  },
+                  "body": {
+                   "type": "MapList",
+                   "source": {
+                    "type": "IfThenElse",
+                    "cond": {
+                     "type": "Gt",
+                     "a": {
+                      "type": "Count",
+                      "source": {
+                       "type": "Var",
+                       "name": "ids"
+                      }
+                     },
+                     "b": {
+                      "type": "Lit",
+                      "value": 1
+                     }
+                    },
+                    "then": {
+                     "type": "Append",
+                     "seq": {
+                      "type": "MapList",
+                      "source": {
+                       "type": "Var",
+                       "name": "ids"
+                      },
+                      "var_name": "pos",
+                      "value": {
+                       "type": "Vec",
+                       "items": [
+                        {
+                         "type": "Var",
+                         "name": "pos"
+                        }
+                       ]
+                      }
+                     },
+                     "item": {
+                      "type": "Var",
+                      "name": "ids"
+                     }
+                    },
+                    "other": {
+                     "type": "MapList",
+                     "source": {
+                      "type": "Var",
+                      "name": "ids"
+                     },
+                     "var_name": "pos",
+                     "value": {
+                      "type": "Vec",
+                      "items": [
+                       {
+                        "type": "Var",
+                        "name": "pos"
+                       }
+                      ]
+                     }
+                    }
+                   },
+                   "var_name": "scope",
+                   "value": {
+                    "type": "Vec",
+                    "items": [
+                     {
+                      "type": "Var",
+                      "name": "scope"
+                     },
+                     {
+                      "type": "AntiUnify",
+                      "values": {
+                       "type": "MapList",
+                       "source": {
+                        "type": "Neighbours",
+                        "node": {
+                         "type": "Var",
+                         "name": "practice"
+                        },
+                        "edge_type": "binding_example",
+                        "any_type": false
+                       },
+                       "var_name": "ex",
+                       "value": {
+                        "type": "Fold",
+                        "source": {
+                         "type": "Var",
+                         "name": "scope"
+                        },
+                        "init": {
+                         "type": "SetT",
+                         "items": []
+                        },
+                        "acc_name": "seen",
+                        "var_name": "position",
+                        "body": {
+                         "type": "Union",
+                         "a": {
+                          "type": "Var",
+                          "name": "seen"
+                         },
+                         "b": {
+                          "type": "Let",
+                          "name": "chars",
+                          "value": {
+                           "type": "Split",
+                           "sep": {
+                            "type": "Lit",
+                            "value": "\u0000"
+                           },
+                           "text": {
+                            "type": "Replace",
+                            "text": {
+                             "type": "IndexAt",
+                             "seq": {
+                              "type": "IndexAt",
+                              "seq": {
+                               "type": "Attr",
+                               "node": {
+                                "type": "Var",
+                                "name": "ex"
+                               },
+                               "key": "before"
+                              },
+                              "index": {
+                               "type": "Var",
+                               "name": "position"
+                              }
+                             },
+                             "index": {
+                              "type": "Lit",
+                              "value": 1
+                             }
+                            },
+                            "old": {
+                             "type": "Lit",
+                             "value": ""
+                            },
+                            "new": {
+                             "type": "Lit",
+                             "value": "\u0000"
+                            }
+                           }
+                          },
+                          "body": {
+                           "type": "MapSet",
+                           "source": {
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Slice",
+                             "seq": {
+                              "type": "Var",
+                              "name": "chars"
+                             },
+                             "start": {
+                              "type": "Lit",
+                              "value": 1
+                             },
+                             "stop": {
+                              "type": "Lit",
+                              "value": -1
+                             }
+                            },
+                            "b": {
+                             "type": "Slice",
+                             "seq": {
+                              "type": "Var",
+                              "name": "chars"
+                             },
+                             "start": {
+                              "type": "Lit",
+                              "value": 2
+                             },
+                             "stop": {
+                              "type": "Lit",
+                              "value": -1
+                             }
+                            },
+                            "a_name": "a",
+                            "b_name": "b",
+                            "value": {
+                             "type": "Vec",
+                             "items": [
+                              {
+                               "type": "Var",
+                               "name": "a"
+                              },
+                              {
+                               "type": "Var",
+                               "name": "b"
+                              }
+                             ]
+                            }
+                           },
+                           "var_name": "pair",
+                           "value": {
+                            "type": "Var",
+                            "name": "pair"
+                           }
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  }
+                 },
+                 "var_name": "test",
+                 "predicate": {
+                  "type": "Gt",
+                  "a": {
+                   "type": "Count",
+                   "source": {
+                    "type": "IndexAt",
+                    "seq": {
+                     "type": "Var",
+                     "name": "test"
+                    },
+                    "index": {
+                     "type": "Lit",
+                     "value": 1
+                    }
+                   }
+                  },
+                  "b": {
                    "type": "Lit",
-                   "value": 1
+                   "value": 0
                   }
                  }
-                },
-                "b": {
-                 "type": "Lit",
-                 "value": 0
                 }
                }
-              }
-             ]
+              ]
+             }
             }
            }
           },
@@ -2962,89 +3106,113 @@
       }
      },
      {
-      "type": "Eq",
-      "a": {
-       "type": "MapSet",
-       "source": {
-        "type": "Union",
+      "type": "And",
+      "items": [
+       {
+        "type": "Eq",
         "a": {
-         "type": "Neighbours",
-         "node": {
-          "type": "Var",
-          "name": "practice"
+         "type": "MapSet",
+         "source": {
+          "type": "Union",
+          "a": {
+           "type": "Neighbours",
+           "node": {
+            "type": "Var",
+            "name": "practice"
+           },
+           "edge_type": "binding_example",
+           "any_type": false
+          },
+          "b": {
+           "type": "Neighbours",
+           "node": {
+            "type": "Var",
+            "name": "practice"
+           },
+           "edge_type": "binding_keep",
+           "any_type": false
+          }
          },
-         "edge_type": "binding_example",
-         "any_type": false
+         "var_name": "ex",
+         "value": {
+          "type": "Vec",
+          "items": [
+           {
+            "type": "Var",
+            "name": "ex"
+           },
+           {
+            "type": "ToJsonString",
+            "value": {
+             "type": "Vec",
+             "items": [
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "ex"
+               },
+               "key": "before"
+              },
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "ex"
+               },
+               "key": "after"
+              },
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "ex"
+               },
+               "key": "site"
+              },
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "ex"
+               },
+               "key": "context"
+              }
+             ]
+            }
+           }
+          ]
+         }
         },
         "b": {
-         "type": "Neighbours",
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "evidence"
+        }
+       },
+       {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
          "node": {
           "type": "Var",
           "name": "practice"
          },
-         "edge_type": "binding_keep",
-         "any_type": false
-        }
-       },
-       "var_name": "ex",
-       "value": {
-        "type": "Vec",
-        "items": [
-         {
+         "key": "unit"
+        },
+        "b": {
+         "type": "Attr",
+         "node": {
           "type": "Var",
-          "name": "ex"
+          "name": "pattern"
          },
-         {
-          "type": "ToJsonString",
-          "value": {
-           "type": "Vec",
-           "items": [
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "ex"
-             },
-             "key": "before"
-            },
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "ex"
-             },
-             "key": "after"
-            },
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "ex"
-             },
-             "key": "site"
-            },
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "ex"
-             },
-             "key": "context"
-            }
-           ]
-          }
-         }
-        ]
+         "key": "unit"
+        }
        }
-      },
-      "b": {
-       "type": "Attr",
-       "node": {
-        "type": "Var",
-        "name": "pattern"
-       },
-       "key": "evidence"
-      }
+      ]
      }
     ]
    },
@@ -4405,89 +4573,113 @@
       }
      },
      {
-      "type": "Eq",
-      "a": {
-       "type": "MapSet",
-       "source": {
-        "type": "Union",
+      "type": "And",
+      "items": [
+       {
+        "type": "Eq",
         "a": {
-         "type": "Neighbours",
-         "node": {
-          "type": "Var",
-          "name": "practice"
+         "type": "MapSet",
+         "source": {
+          "type": "Union",
+          "a": {
+           "type": "Neighbours",
+           "node": {
+            "type": "Var",
+            "name": "practice"
+           },
+           "edge_type": "binding_example",
+           "any_type": false
+          },
+          "b": {
+           "type": "Neighbours",
+           "node": {
+            "type": "Var",
+            "name": "practice"
+           },
+           "edge_type": "binding_keep",
+           "any_type": false
+          }
          },
-         "edge_type": "binding_example",
-         "any_type": false
+         "var_name": "ex",
+         "value": {
+          "type": "Vec",
+          "items": [
+           {
+            "type": "Var",
+            "name": "ex"
+           },
+           {
+            "type": "ToJsonString",
+            "value": {
+             "type": "Vec",
+             "items": [
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "ex"
+               },
+               "key": "before"
+              },
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "ex"
+               },
+               "key": "after"
+              },
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "ex"
+               },
+               "key": "site"
+              },
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "ex"
+               },
+               "key": "context"
+              }
+             ]
+            }
+           }
+          ]
+         }
         },
         "b": {
-         "type": "Neighbours",
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "pattern"
+         },
+         "key": "evidence"
+        }
+       },
+       {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
          "node": {
           "type": "Var",
           "name": "practice"
          },
-         "edge_type": "binding_keep",
-         "any_type": false
-        }
-       },
-       "var_name": "ex",
-       "value": {
-        "type": "Vec",
-        "items": [
-         {
+         "key": "unit"
+        },
+        "b": {
+         "type": "Attr",
+         "node": {
           "type": "Var",
-          "name": "ex"
+          "name": "pattern"
          },
-         {
-          "type": "ToJsonString",
-          "value": {
-           "type": "Vec",
-           "items": [
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "ex"
-             },
-             "key": "before"
-            },
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "ex"
-             },
-             "key": "after"
-            },
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "ex"
-             },
-             "key": "site"
-            },
-            {
-             "type": "Attr",
-             "node": {
-              "type": "Var",
-              "name": "ex"
-             },
-             "key": "context"
-            }
-           ]
-          }
-         }
-        ]
+         "key": "unit"
+        }
        }
-      },
-      "b": {
-       "type": "Attr",
-       "node": {
-        "type": "Var",
-        "name": "pattern"
-       },
-       "key": "evidence"
-      }
+      ]
      },
      {
       "type": "Not",

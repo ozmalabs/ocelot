@@ -387,3 +387,12 @@ def test_cli_retains_the_named_unit_without_a_new_instruction(tmp_path):
     new = run("--file", target.name, "--load-session", state, "--recall-edits", answer["lesson_ids"][0])
     assert "+value = push(opts(2), user[0])" in new["patch"]
     assert target.read_text() == "value = send(user[0], opts(2))\n"
+
+def test_a_named_unit_moves_whole_arguments_without_shared_spelling(world, tmp_path):
+    source = 'visit(info.name, box(1))\nvisit(info.age, box(2))\n'
+    working = 'show(box(1), info.name)\nshow(box(2), info.age)\n'
+    rest = 'visit(π, 42)\nvisit(π, 42, 0)\ndisplay(π, 42)\n'
+    reply = world.preview_working_edits("demo.py", working + rest, parent=source + rest,
+                                        unit="call/argument_list")
+    assert reply["changed"] == [3]
+    assert apply(tmp_path, reply, working + rest) == working + rest.replace("visit(π, 42)", "show(42, π)")
