@@ -50,8 +50,8 @@ class PytestChecks(SuiteChecks):
     framework = "pytest"
 
     def __init__(self, sources, added, folder, *, runtime, python_root=".", records=False, conditions=False, routes=False,
-                 failures_first=False):
-        if type(failures_first) is not bool or (failures_first and (records or conditions or routes)):
+                 failures_first=False, assertions=False):
+        if type(failures_first) is not bool or (failures_first and (records or conditions or routes or assertions)):
             raise ValueError("failures first requires a separate explicit boolean")
         self.failures_first = failures_first
         local = python_view(sources, python_root)
@@ -60,7 +60,8 @@ class PytestChecks(SuiteChecks):
         roots = {path.split("/", 1)[0].removesuffix(".py") for path in (*local, *added)}
         if roots.intersection(path.split("/", 1)[0].removesuffix(".py") for path in runtime):
             raise ValueError("a supplied file would shadow the pytest runtime")
-        super().__init__(sources, added, folder, python_root=python_root, records=records, conditions=conditions, routes=routes)
+        super().__init__(sources, added, folder, python_root=python_root, records=records, conditions=conditions,
+                         routes=routes, assertions=assertions)
         self.entry = folder / "observe.py"
         self.entry.write_bytes(ENTRY.read_bytes())
         self.framework_dir = folder / "framework"
@@ -96,8 +97,10 @@ class PytestChecks(SuiteChecks):
         return file
 
 
-def pytest_checks(sources, files, *, python_root=".", records=False, conditions=False, routes=False, failures_first=False):
+def pytest_checks(sources, files, *, python_root=".", records=False, conditions=False, routes=False,
+                  failures_first=False, assertions=False):
     """Explicit trusted pytest files. Collect and execute only on a native probe."""
     added = _test_files(python_view(sources, python_root), None, files)
     return _pinned_suite(sources, added, python_root=python_root, runtime=framework(),
-                         records=records, conditions=conditions, routes=routes, failures_first=failures_first)
+                         records=records, conditions=conditions, routes=routes, failures_first=failures_first,
+                         assertions=assertions)

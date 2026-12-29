@@ -103,6 +103,8 @@ def _repair(engine, ticket, sources, *, checks, budget, timeout, transfer=None):
             request["checks"]["examples"] = checks.examples
         if getattr(checks, "records", None) is not None:
             request["checks"]["records"] = _snapshots(checks.records)
+        if getattr(checks, "assertions", None) is not None:
+            request["checks"]["assertions"] = _snapshots(checks.assertions)
         if getattr(checks, "conditions", False):
             request["checks"]["conditions"] = checks.conditions
         if getattr(checks, "failures_first", False):
@@ -361,6 +363,14 @@ def check_repair_inputs(world, request, checks):
 
     if goals or contracts or questions or links or decisions or batches:
         goal = bound(goals, "CodeRepairGoal", "diagnoses")
+        if "assertions_sha256" in goal:
+            from .repository_checks import corpus_id
+
+            if (getattr(checks, "assertions", None) is None
+                    or goal["assertions_sha256"] != corpus_id(checks.assertions)
+                    or goal.get("suite_sha256") != checks.suite_sha256
+                    or goal.get("python_root", ".") != checks.python_root):
+                raise ValueError("keep the same assertion files, suite and import root for this repair")
         if "routes" in goal and (not getattr(checks, "routes", False)
                                  or goal.get("suite_sha256") != checks.suite_sha256
                                  or goal.get("python_root", ".") != checks.python_root):

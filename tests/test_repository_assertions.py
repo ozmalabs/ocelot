@@ -1,0 +1,233 @@
+"""Assertion-guided repair must link staged examples to the measured implementation."""
+import json
+import shutil
+import subprocess
+
+import pytest
+
+from domains import repository_coding as coding
+from domains.repository_checks import corpus_id, suite_checks
+from domains.repository_pytest import pytest_checks
+from scripts.ocelot_code import explain, main
+
+
+pytestmark = pytest.mark.skipif(not coding._ENGINE.is_file() or not shutil.which("bwrap"),
+                                reason="requires the native editor and bubblewrap")
+PATH = "src/rack/items.py"
+EXPORT = "src/rack/__init__.py"
+TEST = "test_rack.py"
+SOURCE = """class Bin(dict):
+    def __getitem__(self, field):
+        if field not in self:
+            self[field] = Bin()
+        return super().__getitem__(field)
+
+    def __getattr__(self, key):
+        return self[key]
+
+    def __setattr__(self, key, item):
+        self[key] = item
+"""
+TESTS = """import unittest
+from rack import Bin
+
+
+class Examples(unittest.TestCase):
+    def test_missing(self):
+        box = Bin()
+        box.a.b += 31
+        self.assertEqual(box.a.b, 31)
+
+    def test_nonempty(self):
+        box = Bin()
+        box.k.count = 0
+        with self.assertRaises(TypeError):
+            box.k += 4
+
+    def test_ordinary(self):
+        box = Bin()
+        box.x = 7
+        box.x += 6
+        self.assertEqual(box.x, 13)
+"""
+FILES = {PATH: SOURCE, EXPORT: "from .items import Bin\n"}
+ADD = "Define __add__"
+
+
+def repair(tmp_path, suite=TESTS, *, files=FILES, ticket=ADD, pytest=False, **options):
+    check = tmp_path / TEST
+    check.write_text(suite)
+    observe = pytest_checks if pytest else suite_checks
+    with observe(files, [check], python_root="src", **{"assertions": True, **options}) as checks:
+        return coding.repair(ticket, files, checks=checks, budget=3)
+
+
+def proposal(result):
+    assert result["status"] == "proposed", result["reason"]
+    assert result["public_checks"] == "improved_twice" and result["trials"] == 2
+    revision, = result["revisions"]
+    assert revision["path"] == PATH
+    return revision["updated"]
+
+
+@pytest.mark.parametrize("operator, symbol, expected, newline", [
+    ("add", "+", 13, "\n"),
+    ("mul", "*", 42, "\r\n"),
+    ("xor", "^", 1, "\n"),
+])
+def test_empty_path_identity_needs_three_kinds_of_observations(tmp_path, capsys, operator, symbol, expected, newline):
+    files = {**FILES, PATH: SOURCE.replace("\n", newline)}
+    tests = TESTS.replace("+=", symbol + "=").replace("x, 13", f"x, {expected}")
+    result = repair(tmp_path, tests, files=files, ticket=f"Implement __{operator}__.")
+    text = proposal(result)
+    addition = text.removeprefix(files[PATH])
+    assert f"def __{operator}__(self, other):" in addition
+    assert "return other" in addition and "return NotImplemented" in addition
+    assert addition.count("\n") == addition.count(newline)
+    assert all(word not in addition for word in ("31", "13", "box", "assert", "Examples"))
+    graph = result["native_graph"]
+    evidence = [n["attrs"] for n in graph["nodes"] if n["type"] == "CodeProtocolExample"]
+    assert sorted(d["passed"] for d in evidence) == ["false", "true", "true"]
+    assert len([e for e in graph["edges"] if e["type"] == "in_check"]) == 3
+    assert not any(n["type"] == "CodeRepairPattern" for n in graph["nodes"])
+    contract, = (n["attrs"] for n in graph["nodes"] if n["type"] == "CodeProtocolContract")
+    assert contract["assertions_sha256"] == corpus_id({TEST: tests})
+    explain(graph)
+    assert "a type error for an occupied subtree" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("old, new", [
+    ("box.a.b, 31", "box.a.b, 32"),
+    ("box.a.b, 31", "box.a.c, 31"),
+    ("box.a.b, 31", "box.a.b, 30 + 1"),
+    ("box.a.b += 31", "box.a.b += external()"),
+    ("box.x += 6", "box.x += 5"),
+    ("box.k.count = 0", "box.t.count = 0"),
+    ("assertRaises(TypeError)", "assertRaises(Exception)"),
+    ("test_nonempty", "ignored_nonempty"),
+    ("test_ordinary", "ignored_ordinary"),
+    ("        self.assertEqual(box.a.b, 31)", ""),
+    ("class Examples(unittest.TestCase):", "class Examples(unittest.TestCase):\n    def assertEqual(self,*x): pass"),
+    ("from rack import Bin", "from rack import Bin as Shelf\nBin = Shelf"),
+])
+def test_unsupported_or_contradictory_assertions_do_not_propose(tmp_path, old, new):
+    assert TESTS.count(old) == 1
+    result = repair(tmp_path, TESTS.replace(old, new))
+    assert result["status"] == "needs_clarification" and not result["patch"] and result["trials"] == 0
+
+
+@pytest.mark.parametrize("change", [
+    "    def __add__(self, other): return NotImplemented\n",
+    "    def __iadd__(self, other): return NotImplemented\n",
+    "    def __bool__(self): return True\n",
+    "    def __len__(self): return 1\n",
+    "    def __missing__(self, item): return None\n",
+    "\nNotImplemented = 3\n",
+    "    __add__ = None\n",
+])
+def test_ambiguous_or_existing_protocol(tmp_path, change):
+    result = repair(tmp_path, files={**FILES, PATH: SOURCE + "\n" + change})
+    assert result["status"] == "needs_clarification" and result["trials"] == 0
+
+
+def test_bare_pytest_and_direct_import(tmp_path):
+    tests = """import pytest
+from rack.items import Bin
+
+
+def test_absent():
+    bag = Bin()
+    bag.here += 14
+    assert bag.here == 14
+
+
+def test_branch():
+    bag = Bin()
+    bag.here.before = 0
+    with pytest.raises(TypeError):
+        bag.here += 2
+
+
+def test_given():
+    bag = Bin()
+    bag.here = 3
+    bag.here += 5
+    assert bag.here == 8
+"""
+    assert "def __add__(" in proposal(repair(tmp_path, tests, pytest=True))
+
+
+def test_reading_sources_is_an_explicit_input_and_pins_the_original_bytes(tmp_path):
+    test = tmp_path / TEST
+    test.write_text(TESTS)
+    with suite_checks(FILES, [test], python_root="src") as previous, \
+            suite_checks(FILES, [test], python_root="src", assertions=True) as asserted:
+        assert previous.suite_sha256 == asserted.suite_sha256
+        assert previous.assertions is None and previous.records is None
+        assert asserted.records is None
+        test.write_text("")
+        assert asserted.assertions == {TEST: TESTS}
+        assert "def __add__(" in proposal(coding.repair(ADD, FILES, checks=asserted, budget=2))
+        assert "assertions_sha256" not in json.dumps(coding.repair(ADD, FILES, checks=previous, budget=2))
+    test.write_text(TESTS)
+    for kwargs in [dict(assertions="yes"), dict(records=True, assertions=True), dict(assertions=True, routes=True),
+                   dict(assertions=True, conditions=True)]:
+        with pytest.raises(ValueError), suite_checks(FILES, [test], python_root="src", **kwargs):
+            pytest.fail("invalid observation combination")
+    with pytest.raises(ValueError), pytest_checks(FILES, [test], python_root="src", assertions=True, failures_first=True):
+        pytest.fail("reordering is a different trial")
+
+
+def test_assertion_mode_does_not_displace_ordinary_repair(tmp_path):
+    sample = """import unittest
+from rack.items import valid
+
+
+class Values(unittest.TestCase):
+    def test_edge(self):
+        self.assertTrue(valid(2))
+
+    def test_kept(self):
+        self.assertFalse(valid(3))
+"""
+    options = dict(files={PATH: "def valid(n):\n    return n < 2\n", EXPORT: ""}, ticket="Include the upper bound.")
+    left = repair(tmp_path, sample, **options, assertions=False)
+    right = repair(tmp_path, sample, **options)
+    assert left["status"] == "proposed" and right["patch"] == left["patch"]
+    assert "CodeProtocolContract" not in json.dumps(right)
+
+
+def test_verify_after_restart_uses_separate_checks_and_keeps_working_files(tmp_path, capsys):
+    root = tmp_path / "sample"
+    for name, text in FILES.items():
+        path = root / name
+        path.parent.mkdir(exist_ok=True, parents=True)
+        path.write_text(text)
+    for cmd in (["init", "-q"], ["add", "src"], ["-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                                                "-c", "commit.gpgsign=false", "commit", "-qm", "parent"]):
+        subprocess.run(["git", "-C", root, *cmd], check=True)
+    extra = tmp_path / "test_extra.py"
+    extra.write_text(TESTS + """
+    def test_later(self):
+        item = Bin()
+        item.changes += -9
+        item.changes += 33
+        self.assertEqual(item.changes, 24)
+""")
+    trusted = tmp_path / TEST
+    trusted.write_text(TESTS)
+    request, checked, result = [tmp_path / x for x in ["request", "verified", "result.json"]]
+    args = ["--root", str(root), "--python-root", "src", "--file", PATH, "--file", EXPORT]
+    (root / PATH).write_text("changed locally")
+    assert main([*args, "--ticket", ADD, "--repair", "--repair-suite", str(trusted), "--repair-assertions",
+                 "--json", "--explain", "--save-session", str(request)]) == 0
+    captured = capsys.readouterr()
+    assert "empty mapping as a left identity" in captured.err
+    result.write_text(captured.out)
+    answer = json.loads(captured.out)
+    proposal(answer)
+    assert main([*args, "--load-session", str(request), "--record-checks", str(answer["request_id"]),
+                 "--proposal-json", str(result), "--verify-suite", str(extra), "--save-session", str(checked)]) == 0
+    verified = json.loads(capsys.readouterr().out)
+    assert len(verified["fixed"]) == 2 and verified["preserved"] == 2
+    assert (root / PATH).read_text() == "changed locally"

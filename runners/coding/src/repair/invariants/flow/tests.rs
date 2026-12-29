@@ -761,6 +761,7 @@ fn translate_both_lookup_arguments_together() {
         protected: Default::default(),
         referenced_tests: Default::default(),
         records: None,
+        assertions: None,
     };
     let edited = ctx
         .update(Source::snapshot("charges.py", text).unwrap(), &change)
@@ -795,6 +796,7 @@ fn the_last_import_use_must_be_derived_before_removal() {
         protected: Default::default(),
         referenced_tests: Default::default(),
         records: None,
+        assertions: None,
     };
     let mut candidate = scoped_offer(
         &s,
@@ -854,6 +856,7 @@ class Store:
         protected: Default::default(),
         referenced_tests: Default::default(),
         records: None,
+        assertions: None,
     };
     let edit = scoped_offer(
         &src,
@@ -904,6 +907,7 @@ fn an_interface_request_cannot_introduce_a_different_import() {
         protected: Default::default(),
         referenced_tests: Default::default(),
         records: None,
+        assertions: None,
     };
     let s = Source::snapshot("gate.py", text).unwrap();
     let ret = nodes(s.root(), "return_statement").next().unwrap();

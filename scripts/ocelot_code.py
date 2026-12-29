@@ -216,7 +216,8 @@ def _repair(args, sources, agent=None):
         with _suite_inputs(args, sources, args.repair_suite or args.repair_pytest) as (inventory, files, pins):
             order = {"failures_first": True} if args.repair_failures_first else {}
             with observe(inventory, files, python_root=args.python_root or ".", records=args.repair_records,
-                         conditions=args.repair_conditions, routes=args.repair_routes, **order) as checks:
+                         conditions=args.repair_conditions, routes=args.repair_routes,
+                         assertions=args.repair_assertions, **order) as checks:
                 return {**run(inventory, checks=checks, budget=args.trial_budget or 32), **pins}
     if not args.repair_test:
         return run()
@@ -372,6 +373,14 @@ def _explain_repair(nodes, edges, goal):
             facts = nodes[proof]["attrs"]
             print(f"    {facts['example']} line {facts['line']} calls {facts['owner']}.{facts['method']} "
                   f"with {facts['input']}. Use {facts['reader']} and recheck {facts['watch']}.", file=sys.stderr)
+        for proof in edges[owner, "follows_assertions"]:
+            facts = nodes[proof]["attrs"]
+            print(f"    For {facts['owner']}.{facts['member']}, {facts['rule']}.", file=sys.stderr)
+            for example in edges[proof, "supported_by_assertion"]:
+                event = nodes[example]["attrs"]
+                original = "passing" if event["passed"] == "true" else "failing"
+                print(f"      {event['path']} line {event['line']} expects {event['relation']}. "
+                      f"The {original} test reached production line {event['production_line']}.", file=sys.stderr)
         for proof in edges[owner, "uses_decorator_contract"]:
             facts = nodes[proof]["attrs"]
             print(f"    Pass self to {facts['callback']} in @{facts['factory']}. "
@@ -844,6 +853,8 @@ def main(argv=None):
                         help="follow rejected Python keyword arguments to an existing checked option across modules")
     parser.add_argument("--repair-records", action="store_true",
                         help="let the editor read supplied tests to match rejected fields or derive record properties")
+    parser.add_argument("--repair-assertions", action="store_true",
+                        help="allow ordinary repair to also read the supplied tests for protocol assertions")
     parser.add_argument("--tests-at", metavar="REV",
                         help="read explicitly named trusted suite or pytest files from this Git commit")
     evidence.add_argument("--repair-examples", type=Path, metavar="PATH",
@@ -881,6 +892,10 @@ def main(argv=None):
         parser.error("--detail needs --repair --clarify and nonempty evidence")
     if checks and not args.repair:
         parser.error("repair checks need --repair")
+    if args.repair_assertions and (not (args.repair_suite or args.repair_pytest) or args.repair_records
+                                  or args.repair_conditions or args.repair_routes or args.repair_failures_first
+                                  or args.repair_from is not None):
+        parser.error("--repair-assertions needs a separate --repair-suite or --repair-pytest run")
     if args.repair_failures_first and (not args.repair_pytest or args.repair_routes or args.repair_conditions
                                       or args.repair_records or args.repair_from is not None
                                       or (args.trial_budget is not None and args.trial_budget < 3)):

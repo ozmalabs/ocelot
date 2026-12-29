@@ -234,6 +234,9 @@ pub(super) fn derive(
     if let Some(change) = super::records::summary::diagnosed(ctx, reading, checks)? {
         return Ok(vec![change]);
     }
+    if let Some(change) = super::assertions::diagnosed(ctx, reading)? {
+        return Ok(vec![change]);
+    }
     let words = Vocabulary::new(ctx, reading);
     let mut sites = Vec::new();
     for (path, lines) in hits {

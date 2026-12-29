@@ -15,6 +15,7 @@ fn context<'a>() -> Context<'a> {
         protected: Default::default(),
         referenced_tests: Default::default(),
         records: None,
+        assertions: None,
     }
 }
 

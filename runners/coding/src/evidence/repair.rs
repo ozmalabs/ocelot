@@ -28,6 +28,7 @@ impl Evidence {
         &mut self,
         checks: Option<&Checks>,
         records: Option<&str>,
+        assertions: Option<&str>,
     ) -> Result<NodeID> {
         let budget = checks.map_or(0, |s| s.budget).to_string();
         let mut attrs = vec![
@@ -42,6 +43,9 @@ impl Evidence {
         }
         if let Some(digest) = records {
             attrs.push(("records_sha256", digest));
+        }
+        if let Some(digest) = assertions {
+            attrs.push(("assertions_sha256", digest));
         }
         if checks.is_some_and(|c| c.conditions) {
             attrs.push(("conditions", "observed"));
@@ -206,6 +210,47 @@ impl Evidence {
                         ],
                     );
                     self.link(alternative, "conflicts_with", fact)?;
+                }
+                Some(Binding::Assertion(proof)) => {
+                    if previous.is_some()
+                        || self.repair_attr(goal, "assertions_sha256")? != proof.digest
+                        || !parent.is_some_and(|reading| proof.supported(reading, &change.path))
+                    {
+                        return Err("missing the observed protocol examples".into());
+                    }
+                    let [baseline] = self.related(goal, "measured_by")[..] else {
+                        return Err("missing protocol baseline".into());
+                    };
+                    let rule = self.node(
+                        "CodeProtocolContract",
+                        &[
+                            ("owner", &proof.owner),
+                            ("member", proof.member),
+                            ("rule", proof.rule),
+                            ("assertions_sha256", &proof.digest),
+                        ],
+                    );
+                    self.link(alternative, "follows_assertions", rule)?;
+                    for f in &proof.facts {
+                        let prior = if f.passed { "passes" } else { "reproduces" };
+                        let check = self
+                            .related(baseline, prior)
+                            .into_iter()
+                            .find(|&id| self.repair_attr(id, "name").is_ok_and(|s| s == f.test))
+                            .ok_or("assertion is missing from measured results")?;
+                        let example = self.node(
+                            "CodeProtocolExample",
+                            &[
+                                ("path", &f.file),
+                                ("line", &f.line.to_string()),
+                                ("relation", f.relation),
+                                ("passed", &f.passed.to_string()),
+                                ("production_line", &f.reached.to_string()),
+                            ],
+                        );
+                        self.link(rule, "supported_by_assertion", example)?;
+                        self.link(example, "in_check", check)?;
+                    }
                 }
                 Some(Binding::Relation(proof)) => {
                     if !parent.is_some_and(|reading| proof.supported(reading, &change.path)) {

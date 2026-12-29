@@ -36,6 +36,7 @@ fn context<'a>(src: &'a str, helper: &'a str) -> Context<'a> {
         protected: Default::default(),
         referenced_tests: Default::default(),
         records: None,
+        assertions: None,
     }
 }
 fn candidate(ctx: &Context<'_>) -> Option<Change> {

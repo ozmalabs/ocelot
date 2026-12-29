@@ -3,6 +3,7 @@
 mod access;
 mod analogy;
 mod api;
+mod assertions;
 pub(crate) mod conditions;
 mod contracts;
 mod edits;
@@ -74,6 +75,8 @@ pub struct Checks {
     pub examples: Option<Contract>,
     /// Explicit, non-editable examples for validating or deriving record fields.
     pub records: Option<Vec<Snapshot>>,
+    /// Separately staged test bodies, made available only by direct opt-in.
+    pub assertions: Option<Vec<Snapshot>>,
     #[serde(default)]
     pub conditions: bool,
     /// Repeat the complete pytest inventory starting with the observed failures.
@@ -165,6 +168,7 @@ pub(crate) enum Binding {
     Api(api::Proof),
     Hook(hook::Proof),
     Relation(relations::Proof),
+    Assertion(assertions::Proof),
     Combined(Vec<(NodeID, Change)>),
     Condition(conditions::Proof),
     RecordSteps(Vec<records::Step>),
@@ -280,6 +284,7 @@ struct Context<'a> {
     protected: BTreeSet<&'a str>,
     referenced_tests: BTreeMap<String, String>,
     records: Option<records::Catalog>,
+    assertions: Option<assertions::Suite>,
 }
 
 impl Context<'_> {
@@ -301,6 +306,9 @@ impl Context<'_> {
             Some(Binding::Api(proof)) => return api::materialize(&source, change, proof, self),
             Some(Binding::Relation(proof)) => {
                 return relations::materialize(&source, change, proof, self)
+            }
+            Some(Binding::Assertion(proof)) => {
+                return assertions::materialize(&source, change, proof, self)
             }
             Some(Binding::Combined(parts)) => edits::combined(&source, change, parts)?,
             Some(Binding::Invariant { .. }) => invariants::edits(change),
@@ -702,7 +710,13 @@ fn release(
     graph.release(ctx.ticket, &patch, std::slice::from_ref(&revision))?;
     if !matches!(
         change.binding.as_deref(),
-        Some(Binding::Combined(_) | Binding::Api(_) | Binding::Hook(_) | Binding::Relation(_))
+        Some(
+            Binding::Combined(_)
+                | Binding::Api(_)
+                | Binding::Hook(_)
+                | Binding::Relation(_)
+                | Binding::Assertion(_)
+        )
     ) && !matches!(
         change.binding.as_deref(),
         Some(Binding::Invariant { dependencies, related_methods, import_edit, .. })
@@ -757,8 +771,23 @@ where
         protected: BTreeSet::new(),
         referenced_tests: BTreeMap::new(),
         records: None,
+        assertions: None,
     };
     if let Some(checks) = &mut request.checks {
+        if let Some(files) = checks.assertions.take() {
+            if checks.records.is_some()
+                || checks.conditions
+                || checks.routes
+                || checks.failures_first
+                || checks.transfer.is_some()
+                || checks.examples.is_some()
+                || !checks.screen.is_empty()
+                || !checks.protected.is_empty()
+            {
+                return Err("assertion matching requires a separate, complete test suite".into());
+            }
+            ctx.assertions = Some(assertions::Suite::read(files, &prefix, &ctx)?);
+        }
         if let Some(files) = &mut checks.records {
             if checks.transfer.is_some()
                 || checks.examples.is_some()
@@ -836,6 +865,7 @@ where
     let goal = graph.repair_goal(
         request.checks.as_ref(),
         ctx.records.as_ref().map(|r| r.digest.as_str()),
+        ctx.assertions.as_ref().map(|r| r.digest.as_str()),
     )?;
     let mut trials = 0;
     let mut question = None;

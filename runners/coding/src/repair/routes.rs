@@ -124,6 +124,7 @@ fn overlay<'a>(ctx: &'a Context<'a>, candidate: Option<&'a Candidate>) -> Contex
         protected: ctx.protected.clone(),
         referenced_tests: BTreeMap::new(),
         records: None,
+        assertions: None,
     }
 }
 

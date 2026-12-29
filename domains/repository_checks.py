@@ -296,7 +296,8 @@ class SuiteChecks(SnapshotChecks):
     """Observe all local unittest methods in explicit, separately staged files."""
     framework = "unittest"
 
-    def __init__(self, sources, added, folder, *, python_root=".", records=False, conditions=False, routes=False):
+    def __init__(self, sources, added, folder, *, python_root=".", records=False, conditions=False, routes=False,
+                 assertions=False):
         if not added:
             raise ValueError(f"supply at least one trusted {self.framework} file")
         if type(records) is not bool:
@@ -305,6 +306,9 @@ class SuiteChecks(SnapshotChecks):
             raise ValueError("condition observations require a separate explicit boolean")
         if type(routes) is not bool or (routes and (records or conditions)):
             raise ValueError("route trials require a separate explicit boolean")
+        if type(assertions) is not bool or (assertions and (records or conditions or routes)):
+            raise ValueError("reading assertions requires a separate explicit boolean")
+        self.assertions = MappingProxyType(dict(added)) if assertions else None
         self.routes = routes
         self.conditions = conditions
         self.records = MappingProxyType(dict(added)) if records else None
@@ -404,24 +408,26 @@ class SuiteChecks(SnapshotChecks):
 
 @contextmanager
 def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False, conditions=False, routes=False,
-                  failures_first=False):
+                  failures_first=False, assertions=False):
     with tempfile.TemporaryDirectory(prefix="ocelot-suite-") as folder:
         if runtime is None:
             if failures_first:
                 raise ValueError("failures first requires pytest")
             yield SuiteChecks(sources, added, Path(folder), python_root=python_root,
-                              records=records, conditions=conditions, routes=routes)
+                              records=records, conditions=conditions, routes=routes, assertions=assertions)
         else:
             from .repository_pytest import PytestChecks
 
             yield PytestChecks(sources, added, Path(folder), runtime=runtime, python_root=python_root,
-                               records=records, conditions=conditions, routes=routes, failures_first=failures_first)
+                               records=records, conditions=conditions, routes=routes, failures_first=failures_first,
+                               assertions=assertions)
 
 
-def suite_checks(sources, files, *, python_root=".", records=False, conditions=False, routes=False):
+def suite_checks(sources, files, *, python_root=".", records=False, conditions=False, routes=False, assertions=False):
     """Stage only explicitly supplied trusted test files. Collect inside the guest."""
     added = _test_files(python_view(sources, python_root), None, files)
-    return _pinned_suite(sources, added, python_root=python_root, records=records, conditions=conditions, routes=routes)
+    return _pinned_suite(sources, added, python_root=python_root, records=records, conditions=conditions, routes=routes,
+                         assertions=assertions)
 
 
 def verify_proposal(world, request_id, answer, sources, methods=(), *, test_files=(), python_root=".",
