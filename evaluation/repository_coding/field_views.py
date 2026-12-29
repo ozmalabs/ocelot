@@ -1,4 +1,4 @@
-"""Revisit the method inputs with one smaller syntactic unit per language.
+"""Revisit edited files using a specified or inferred syntax unit.
 
 Submit sees the parent and the first edited method only. No historical
 code is imported or executed. Grade compares complete files and, where
@@ -25,29 +25,50 @@ VALUES = {"python": "assignment.right/*", "javascript": "variable_declarator.val
           "rust": "let_declaration.value/*"}
 
 
-def try_view(public, saved):
+def try_view(public, saved, *, auto=False):
     path, working, parent = (public[k] for k in ("path", "working", "parent"))
     unit = VALUES[code.LANGUAGE[Path(path).suffix]]
+    details = {}
+    if auto:
+        # Only original bytes and a single working copy. Deliberately
+        # ignore the selector employed when assembling the question.
+        with closing(WorldAdapter(seeds=())) as world:
+            inferred = world.preview_working_edits(path, working, parent=parent, unit="auto")
+            require(not inferred["patch"], "patch without review")
+            details["selection"] = inferred["selection"]
+            unit = inferred.get("unit")
+            if not unit:
+                require(not inferred["lesson_ids"], "learned an unselected unit")
+                return dict(status=inferred["pattern"], **details)
+            world.save(saved)
     view = dict(public, unit=unit)
     # A single edited body can contain multiple demonstrations. Keep
     # the same one-example budget when changing the selected unit.
     try:
         taught = methods.compare(dict(view, working=parent), working)
     except (ValueError, RuntimeError):
+        require(not auto, "inferred unit did not align")
         return dict(unit=unit, status="unaligned")
     if len(taught) != 1:
+        require(not auto, "wrong example count")
         return dict(unit=unit, status="other_count", count=len(taught))
     with closing(WorldAdapter(seeds=())) as agent:
-        start = agent.preview_working_edits(path, working, parent=parent, unit=unit)
-        require(not start["patch"], "unexpected change after just one observation")
-        result = dict(unit=unit, status="aligned", given=list(taught), options={})
+        explicit = agent.preview_working_edits(path, working, parent=parent, unit=unit)
+        require(not explicit["patch"], "unexpected change after just one observation")
+        if auto:
+            for field in ("pattern", "questions", "given_sites", "changed_sites"):
+                require(explicit[field] == inferred[field], "different response for the same named unit")
+            start = inferred
+        else:
+            agent.save(saved)
+            start = explicit
+        result = dict(unit=unit, status="aligned", given=list(taught), options={}, **details)
         prompts = [p for p in start["questions"] if "options" in p]
         if not prompts:
             return result
         question, = prompts
         result.update(site=methods.address(question), word=bool(question.get("word")),
                       matched=[methods.address(a) for a in question["covers"]])
-        agent.save(saved)
     # Never choose between alternatives using the later edit. Save the
     # consequence of each independently, including the negative answer.
     for choice in question["options"]:
@@ -60,13 +81,13 @@ def try_view(public, saved):
     return result
 
 
-def submit(folder, output):
+def submit(folder, output, *, auto=False):
     index = (folder / "public.json").read_bytes()
     answers = {}
     for key, pin in json.loads(index).items():
         public = syntax_units.checked(folder / (key + ".json"), pin)
         with tempfile.TemporaryDirectory() as tmp:
-            answers[key] = try_view(public, Path(tmp) / "session")
+            answers[key] = try_view(public, Path(tmp) / "session", auto=auto)
     print(write(output, dict(public=study.sha(index), answers=answers)))
 
 
@@ -112,10 +133,11 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--submit", type=Path, required=True)
     parser.add_argument("--grade", type=Path)
+    parser.add_argument("--auto", action="store_true", help="let the graph choose the unit for submission")
     args = parser.parse_args()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", SyntaxWarning)
         if args.grade:
             grade(args.folder, args.submit, args.grade)
         else:
-            submit(args.folder, args.submit)
+            submit(args.folder, args.submit, auto=args.auto)
