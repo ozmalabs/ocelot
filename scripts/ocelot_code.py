@@ -544,6 +544,8 @@ def explain(graph):
                     print(f"     Validate {rule['width']}-digit revisions and the full dependency graph. "
                           f"Rank by {rule['ordering']} before limiting to {rule['capacity']}.", file=sys.stderr)
                     print(f"     Eligible rows require {rule['eligibility']}.", file=sys.stderr)
+                    if rule.get("handling"):
+                        print(f"     {rule['handling']}.", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeReviewedSelection":
                     rule = nodes[observation]["attrs"]
                     print(f"     Require {rule['gate']}.{rule['field']} = {rule['state']}. "

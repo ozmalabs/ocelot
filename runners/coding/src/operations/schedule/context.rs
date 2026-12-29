@@ -41,6 +41,9 @@ pub(super) fn reserved(name: &str) -> bool {
                 | "value"
                 | "index"
                 | "score"
+                | "identity"
+                | "seen"
+                | "deadline"
         )
 }
 

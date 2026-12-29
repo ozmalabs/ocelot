@@ -144,13 +144,13 @@ def test_all_small_dags():
 '''
 
 
-def generate(repo, folder):
+def generate(repo, folder, *, detail=DETAIL):
     require(git(repo, "rev-parse", REVISION + "^").strip() == PARENT, "wrong parent")
     files = updates.snapshot(repo, dict(parent=PARENT))
     require(corpus_id(files) == CORPUS, "the scheduling parent changed")
     ticket = updates.subject(repo, REVISION)
     run = decision.diagnose(repo, folder, files, ticket, parent_id=PARENT, revision_id=REVISION,
-                            corpus=CORPUS, detail=DETAIL, method="plan_project_wave",
+                            corpus=CORPUS, detail=detail, method="plan_project_wave",
                             relation="orders_selection", operation="schedule_rows")
     return files, ticket, run
 
@@ -299,6 +299,39 @@ def controls(files, change, tests, parent, command):
     return results
 
 
+FULL_POLICY = ("Rank by priority urgent high normal low default normal then earliest due_date missing last "
+               "then project_id intent_id work_id for kind task state queued when dependencies_ready unless "
+               "blocked reject invalid and duplicate rows return originals as list")
+
+
+def instructed(repo, tests, parent, actual, extra, intended):
+    with tempfile.TemporaryDirectory() as tmp:
+        files, _, (change, command, before, after, _, patch) = generate(repo, Path(tmp), detail=FULL_POLICY)
+    proposed = {**files, **change}
+    require((before, after) == (parent, actual) and probe(proposed, UPSTREAM_POLICY) == intended
+            and probe(proposed, EXTRA) == extra, "the second policy must match both sets of outcomes")
+    omissions = {}
+    for name, detail in [
+        ("ignore_dates", FULL_POLICY.replace("earliest due_date missing last then ", "")),
+        ("swap_tie_keys", FULL_POLICY.replace("intent_id work_id", "work_id intent_id")),
+        ("skip_malformed", FULL_POLICY.replace(" reject invalid and duplicate rows", "")),
+        ("return_copies", FULL_POLICY.replace(" return originals as list", "")),
+    ]:
+        # Vary only instructions. Each order is independently reconstructed from
+        # the same local source through the normal direct planner.
+        alternative = command.replace(FULL_POLICY, detail)
+        answer = coding.propose(alternative, {SOURCE: files[SOURCE]})
+        revision, = answer["revisions"]
+        edited = {**files, SOURCE: revision["updated"]}
+        observed = probe(edited, UPSTREAM_POLICY)
+        require(observed.keys() == intended.keys() and not all(observed.values())
+                and measure(edited, tests) == actual, "a counterfactual must distinguish the missing clause")
+        omissions[name] = [key for key, ok in observed.items() if not ok]
+    return dict(reply=FULL_POLICY, recovered=command, patch_sha256=patch,
+                updated_sha256=sha(change[SOURCE].encode()), matches_both_probe_suites=True,
+                verified_after_restart=grade.outcome(parent, actual, parent), missing_clauses=omissions)
+
+
 def run(siblings, output):
     require(not output.exists(), "choose a fresh output")
     engine = sha(coding._ENGINE.read_bytes())
@@ -319,17 +352,20 @@ def run(siblings, output):
     require(len(independent) == 14 and all(independent.values()), "wrong independent checks")
     require(len(intended) == 10 and all(intended.values()), f"wrong upstream policy probes {intended}")
     mutations = controls(files, change, tests, parent, command)
+    extra = probe(upstream, EXTRA)
+    alternate = instructed(repo, tests, parent, actual, extra, intended)
+    comparison = probe(proposed, UPSTREAM_POLICY)
     meta = history.identity(files, tests, "pytest", "src", ticket)
     require(sha(coding._ENGINE.read_bytes()) == engine, "editor changed during the run")
-    return write(output, dict(schema="ocelot.behaviour.schedule.v1", engine_sha256=engine, **meta,
+    return write(output, dict(schema="ocelot.behaviour.schedule.v2", engine_sha256=engine, **meta,
                               ticket=ticket, question=question, reply=DETAIL, parent=PARENT, id=REVISION,
                               recovered=command, patch_sha256=patch, updated_sha256=sha(change[SOURCE].encode()),
                               reference_sha256={path: sha(src.encode()) for path, src in reference.items()},
                               controls=mutations, consecutive=series,
                               agreement=grade.agreement(change, {SOURCE: reference[SOURCE]}),
                               extra_sha256=sha(EXTRA.encode()), proposed_with_extra=independent,
-                              published_with_extra=probe(upstream, EXTRA), published_policy=intended,
-                              proposed_with_published_policy=probe(proposed, UPSTREAM_POLICY),
+                              published_with_extra=extra, published_policy=intended,
+                              proposed_with_published_policy=comparison, instructed=alternate,
                               published_policy_sha256=sha(UPSTREAM_POLICY.encode()),
                               verified_after_restart=grade.outcome(parent, actual, parent)))
 

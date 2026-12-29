@@ -1,0 +1,251 @@
+{
+  "agreement": "different",
+  "consecutive": {
+    "extra_passed": 29,
+    "parent": "25ac82933f1041ba9ef046189440765de58d8409",
+    "steps": [
+      {
+        "commands_replayed": 1,
+        "corpus_sha256": "5e95f61ea4197db0d05fe1778819ec3ad91860fd1d40f305f5bac9330fdefeb9",
+        "patch_sha256": "f3a02ca89b79a950ec8d46370f2b7fa439ac7eb59d51f201c16506599e28115e",
+        "reply": "Decision `{\"otherwise\":\"stop\",\"cases\":[[\"reconcile\",[[\"same\",\"outstanding\",\"with_evidence\",\"review_evidence\"]],\"reconcile\"],[\"clear\",[[\"ready\",\"plan_pack_jobs\",\"task\",\"plan\"],[\"covers\",\"work\",\"completed\",\"milestone\",\"complete\"]],\"blocked\"]]}`",
+        "target": "d30c2bb00da125e89b1db0147d4636601dd827f5",
+        "verified_after_restart": {
+          "all_passed": true,
+          "fixed": 5,
+          "outcomes_sha256": "129a081eac050d2e52c0cf7add9a3e25891ea7707868896bc5bf009de0767eda",
+          "preserved": 33,
+          "public_failures": 0,
+          "regressed": 0,
+          "unresolved": 0,
+          "unseen": 0
+        }
+      },
+      {
+        "commands_replayed": 2,
+        "corpus_sha256": "0e926984959045326875e18cdf96b066df6119b297106c2c27d263944925131c",
+        "patch_sha256": "bb4eb651727712b12c6c8eeea15687133422c097da90c8bde4af212f3e4d6cd3",
+        "reply": "Batch requires action plan",
+        "target": "8947400bbab864d2093c8860a2a92645d8262083",
+        "verified_after_restart": {
+          "all_passed": true,
+          "fixed": 3,
+          "outcomes_sha256": "7b15ea9b58f3593157b9a0fcf0e91be3440b2628824d68afb045cd2ecb443d0b",
+          "preserved": 38,
+          "public_failures": 0,
+          "regressed": 0,
+          "unresolved": 0,
+          "unseen": 0
+        }
+      },
+      {
+        "commands_replayed": 3,
+        "corpus_sha256": "69d7f4c12d796eebd87afc960bba486e804ce986f9433232395ea0e9d2da79b9",
+        "patch_sha256": "1e7ca3519de45cc467b1fa251a86f79a5757d45550d3efd28574ccc4d7523357",
+        "reply": "Rank by priority urgent high normal low default normal then project_id work_id intent_id for kind task state queued when dependencies_ready unless blocked",
+        "target": "b05aea0b6a85400ff82058cecf01533f294f9d7a",
+        "verified_after_restart": {
+          "all_passed": true,
+          "fixed": 24,
+          "outcomes_sha256": "a318dd40fd730439e6d2baf65980870cca9d618cb6722a9e3ccb6ccbe840c4e1",
+          "preserved": 41,
+          "public_failures": 0,
+          "regressed": 0,
+          "unresolved": 0,
+          "unseen": 0
+        }
+      }
+    ]
+  },
+  "controls": {
+    "boolean_limit": {
+      "extra_failures": 0,
+      "published_failures": 1,
+      "withheld_on_replay": true
+    },
+    "cycle": {
+      "extra_failures": 1,
+      "published_failures": 4,
+      "withheld_on_replay": true
+    },
+    "default_priority": {
+      "extra_failures": 1,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "duplicate_edge": {
+      "extra_failures": 1,
+      "published_failures": 1,
+      "withheld_on_replay": true
+    },
+    "last_tie": {
+      "extra_failures": 1,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "missing_closure": {
+      "extra_failures": 1,
+      "published_failures": 1,
+      "withheld_on_replay": true
+    },
+    "premature_limit": {
+      "extra_failures": 3,
+      "published_failures": 1,
+      "withheld_on_replay": true
+    },
+    "repeat_group": {
+      "extra_failures": 1,
+      "published_failures": 1,
+      "withheld_on_replay": true
+    },
+    "return_input_row": {
+      "extra_failures": 1,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "skip_ranking": {
+      "extra_failures": 4,
+      "published_failures": 1,
+      "withheld_on_replay": true
+    },
+    "stale_verification": {
+      "extra_failures": 0,
+      "published_failures": 3,
+      "withheld_on_replay": true
+    },
+    "tie_order": {
+      "extra_failures": 1,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "truthy_flags": {
+      "extra_failures": 1,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    }
+  },
+  "corpus_sha256": "28f78da40e97e5afeb97ce0080aa3aa3cefd084a6b2c4aa294be437bb9cc9735",
+  "engine_sha256": "094734f490e12a7988a26dcbcc0be24d70a4527c66649148f8ccf90f69331ea6",
+  "extra_sha256": "9bc2b1201065eccd3974275ee83fccb39901464b2fed22599883714841e6cf93",
+  "files": 1992,
+  "framework": "pytest",
+  "id": "b05aea0b6a85400ff82058cecf01533f294f9d7a",
+  "instructed": {
+    "matches_both_probe_suites": true,
+    "missing_clauses": {
+      "ignore_dates": [
+        "test_policy.py::test_due_date_precedes_group",
+        "test_policy.py::test_invalid_due_date"
+      ],
+      "return_copies": [
+        "test_policy.py::test_keep_rows_and_type"
+      ],
+      "skip_malformed": [
+        "test_policy.py::test_bad_identity",
+        "test_policy.py::test_invalid_due_date",
+        "test_policy.py::test_reject_bad_priority_even_if_blocked",
+        "test_policy.py::test_reject_duplicate_even_if_blocked",
+        "test_policy.py::test_reject_unpinned_even_if_blocked"
+      ],
+      "swap_tie_keys": [
+        "test_policy.py::test_tie_uses_intent_then_work"
+      ]
+    },
+    "patch_sha256": "ca94426b351dbb4c3494e4277430833e894972a0ca922d9b48a11534692a5095",
+    "recovered": "Schedule ready_pack_projects and plan_project_wave before ProjectRunner on heads dependencies verified slots rows using `Rank by priority urgent high normal low default normal then earliest due_date missing last then project_id intent_id work_id for kind task state queued when dependencies_ready unless blocked reject invalid and duplicate rows return originals as list`",
+    "reply": "Rank by priority urgent high normal low default normal then earliest due_date missing last then project_id intent_id work_id for kind task state queued when dependencies_ready unless blocked reject invalid and duplicate rows return originals as list",
+    "updated_sha256": "16b98466d8cd9671218cd7543380da491519ac3fb6488eb7dfcc5d5e32c37c73",
+    "verified_after_restart": {
+      "all_passed": true,
+      "fixed": 24,
+      "outcomes_sha256": "a318dd40fd730439e6d2baf65980870cca9d618cb6722a9e3ccb6ccbe840c4e1",
+      "preserved": 41,
+      "public_failures": 0,
+      "regressed": 0,
+      "unresolved": 0,
+      "unseen": 0
+    }
+  },
+  "parent": "8947400bbab864d2093c8860a2a92645d8262083",
+  "patch_sha256": "1e7ca3519de45cc467b1fa251a86f79a5757d45550d3efd28574ccc4d7523357",
+  "proposed_with_extra": {
+    "test_policy.py::test_all_small_dags": true,
+    "test_policy.py::test_completed_and_waiting_are_ineligible": true,
+    "test_policy.py::test_duplicate_after_valid_prefix": true,
+    "test_policy.py::test_exact_ties_are_stable": true,
+    "test_policy.py::test_first_per_project_after_ranking": true,
+    "test_policy.py::test_flags_and_eligibility": true,
+    "test_policy.py::test_invalid_before_empty_result": true,
+    "test_policy.py::test_long_chain_with_every_head_verified": true,
+    "test_policy.py::test_missing_flags": true,
+    "test_policy.py::test_priority_precedes_lexical_cutoff": true,
+    "test_policy.py::test_rows_are_copies": true,
+    "test_policy.py::test_tie_uses_work_then_intent": true,
+    "test_policy.py::test_unhashable_dependencies": true,
+    "test_policy.py::test_unknowns_do_not_take_slots": true
+  },
+  "proposed_with_published_policy": {
+    "test_policy.py::test_bad_identity": false,
+    "test_policy.py::test_due_date_precedes_group": false,
+    "test_policy.py::test_invalid_due_date": false,
+    "test_policy.py::test_keep_rows_and_type": false,
+    "test_policy.py::test_not_ready": true,
+    "test_policy.py::test_rank_before_limit": true,
+    "test_policy.py::test_reject_bad_priority_even_if_blocked": false,
+    "test_policy.py::test_reject_duplicate_even_if_blocked": false,
+    "test_policy.py::test_reject_unpinned_even_if_blocked": false,
+    "test_policy.py::test_tie_uses_intent_then_work": false
+  },
+  "published_policy": {
+    "test_policy.py::test_bad_identity": true,
+    "test_policy.py::test_due_date_precedes_group": true,
+    "test_policy.py::test_invalid_due_date": true,
+    "test_policy.py::test_keep_rows_and_type": true,
+    "test_policy.py::test_not_ready": true,
+    "test_policy.py::test_rank_before_limit": true,
+    "test_policy.py::test_reject_bad_priority_even_if_blocked": true,
+    "test_policy.py::test_reject_duplicate_even_if_blocked": true,
+    "test_policy.py::test_reject_unpinned_even_if_blocked": true,
+    "test_policy.py::test_tie_uses_intent_then_work": true
+  },
+  "published_policy_sha256": "0817059fa65ae512a9d40a294d04571b6ea29c850567eceadee7fff863ee8a71",
+  "published_with_extra": {
+    "test_policy.py::test_all_small_dags": true,
+    "test_policy.py::test_completed_and_waiting_are_ineligible": true,
+    "test_policy.py::test_duplicate_after_valid_prefix": true,
+    "test_policy.py::test_exact_ties_are_stable": false,
+    "test_policy.py::test_first_per_project_after_ranking": false,
+    "test_policy.py::test_flags_and_eligibility": true,
+    "test_policy.py::test_invalid_before_empty_result": true,
+    "test_policy.py::test_long_chain_with_every_head_verified": true,
+    "test_policy.py::test_missing_flags": true,
+    "test_policy.py::test_priority_precedes_lexical_cutoff": true,
+    "test_policy.py::test_rows_are_copies": false,
+    "test_policy.py::test_tie_uses_work_then_intent": false,
+    "test_policy.py::test_unhashable_dependencies": true,
+    "test_policy.py::test_unknowns_do_not_take_slots": false
+  },
+  "python_root": "src",
+  "question": "ready_pack_projects and plan_project_wave are missing in src/ozagia/harness/project_runner.py. Use 40 lowercase hex digits per revision and 1 to 6 places. Validate dependencies and exact verifications before choosing sorted ready names or one eligible row per group after global ranking. Which fields and order should plan_project_wave use? Examples show blocked, dependencies_ready, intent_id, kind, priority, project_id, state, work_id. Answer Rank by FIELD LABELS default LABEL then GROUP KEY KEY for KIND VALUE STATE VALUE when READY unless BLOCKED. To break ties by a calendar date, insert earliest DATE missing last then before GROUP. Default to skipping invalid rows, allowing duplicates and returning a tuple of copies. To change these choices append reject invalid and duplicate rows or return originals as list or both in that order.",
+  "recovered": "Schedule ready_pack_projects and plan_project_wave before ProjectRunner on heads dependencies verified slots rows using `Rank by priority urgent high normal low default normal then project_id work_id intent_id for kind task state queued when dependencies_ready unless blocked`",
+  "reference_sha256": {
+    "src/ozagia/core/project_backlog.py": "187a6aaa066966513dad2ec8f7eb82f807363be80fff4eadd50a4c529213125c",
+    "src/ozagia/harness/project_runner.py": "84137d3d7d545b402e0c4a619d7cb6a3033d3dc6e3ca90bfd2e1e99ac3055a05"
+  },
+  "reply": "Rank by priority urgent high normal low default normal then project_id work_id intent_id for kind task state queued when dependencies_ready unless blocked",
+  "schema": "ocelot.behaviour.schedule.v2",
+  "test_sha256": "0c15312bbe0ff9c8da33dd5139ef2f2467ca0eb6bfefbc763b612cb9bd833359",
+  "ticket": "Rank dependency-ready work across projects and check independent publication decisions",
+  "ticket_sha256": "b594f01df11cfcc9fa54006ba2b0c023ee759b8324813fc50f4109c799a23682",
+  "updated_sha256": "41b77383941cba01560bc2c91336fec7ba07119968b4ef957299f9dc9943d8d5",
+  "verified_after_restart": {
+    "all_passed": true,
+    "fixed": 24,
+    "outcomes_sha256": "a318dd40fd730439e6d2baf65980870cca9d618cb6722a9e3ccb6ccbe840c4e1",
+    "preserved": 41,
+    "public_failures": 0,
+    "regressed": 0,
+    "unresolved": 0,
+    "unseen": 0
+  }
+}

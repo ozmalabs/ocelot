@@ -119,6 +119,10 @@ impl Evidence {
                 ("rank", &p.inputs.rank),
                 ("inputs", &p.inputs.inputs()),
                 ("fields", &p.fields.join(" ")),
+                (
+                    "handling",
+                    &p.policy.as_ref().map(|x| x.handling()).unwrap_or_default(),
+                ),
                 ("capacity", &p.rules.capacity.to_string()),
                 ("width", &p.rules.width.to_string()),
                 (

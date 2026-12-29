@@ -273,3 +273,95 @@ def test_preserve_crlf_and_refuse_partial_replay():
         withheld(coding.propose(COMMAND, {FILE: updated.replace(old, new)}))
     withheld(coding.propose(COMMAND.replace("then station edition code", "then station code edition"),
                             {FILE: updated}))
+
+
+DATE = "earliest print_by missing last then "
+REJECT = " reject invalid and duplicate rows"
+ORIGINAL = " return originals as list"
+PREFER = DETAIL.replace("then ", "then " + DATE)
+
+
+@pytest.mark.parametrize("bad", [
+    "earliest stocked missing last then ",
+    "earliest station missing last then ",
+    "earliest _hidden missing last then ",
+    "earliest print_by() missing last then ",
+    "latest print_by missing last then ",
+    "earliest print_by missing first then ",
+])
+def test_unsupported_date_field(bad):
+    withheld(coding.propose(COMMAND.replace(DETAIL, PREFER.replace(DATE, bad)), SOURCES))
+
+
+@pytest.mark.parametrize("date", [True, False])
+@pytest.mark.parametrize("strict", [True, False])
+@pytest.mark.parametrize("original", [True, False])
+def test_policy_choices_are_independent(tmp_path, date, strict, original):
+    detail = (PREFER if date else DETAIL) + (REJECT if strict else "") + (ORIGINAL if original else "")
+    plan = COMMAND.replace(DETAIL, detail)
+    answer = coding.propose(plan, SOURCES)
+    revision, = answer["revisions"]
+    files = {FILE: revision["updated"]}
+    assert coding.propose(plan, files)["status"] == "already_satisfied"
+    for use_date, reject, refs in ((not date, strict, original), (date, not strict, original), (date, strict, not original)):
+        revised = (PREFER if use_date else DETAIL) + (REJECT if reject else "") + (ORIGINAL if refs else "")
+        withheld(coding.propose(COMMAND.replace(DETAIL, revised), files))
+    source = f"DATE={date}\nSTRICT={strict}\nORIGINAL={original}\n" + """import pytest
+from press.orders import dispatch
+
+
+def row(name, **changes):
+    return dict(dict(station=name, edition='first', code='a', medium='print',
+                     phase='waiting', stocked=True, cancelled=False, urgency='routine'), **changes)
+
+
+def run(*tickets):
+    stations = {key: key * 8 for key in 'abc'}
+    return dispatch(tickets, stations=stations, needs=dict.fromkeys(stations, ()), signed={})
+
+
+def test_ordering():
+    a = row('a')
+    b = row('b', print_by='2024-02-29')
+    c = row('c', urgency='rush')
+    chosen = run(a, b, c)
+    assert (type(chosen) is list) == ORIGINAL
+    assert chosen[0] == c and (chosen[0] is c) == ORIGINAL
+    assert chosen[1] == (b if DATE else a)
+    if DATE:
+        early = row('c', print_by='2024-02-28')
+        assert list(run(a, b, early)) == [early, b]
+
+
+def test_validation():
+    a = row('a')
+    for v in [{}, None, dict(a, cancelled=True), row('other'), row('b', edition=' '),
+              row('c', urgency='unknown', cancelled=True)]:
+        if STRICT:
+            with pytest.raises(ValueError):
+                run(a, v)
+        else:
+            assert list(run(a, v)) == [a]
+    for value in ['2023-02-29', '2024-W13-1', '20240229', '2099-12-32', {}, False]:
+        invalid = row('b', print_by=value)
+        if DATE and STRICT:
+            with pytest.raises(ValueError):
+                run(a, invalid)
+        else:
+            assert list(run(a, invalid)) == ([a] if DATE else [a, invalid])
+"""
+    test = tmp_path / "test_print.py"
+    test.write_text(source)
+    with pytest_checks(files, [test]) as checks:
+        result = checks.measure()
+    assert len(result["passed"]) == 2 and not result["failed"], result
+
+
+def test_policy_options_survive_import_recovery(tmp_path):
+    detail = PREFER + REJECT + ORIGINAL
+    answer = repair(tmp_path, detail)
+    assert answer["status"] == "proposed", answer.get("reason")
+    assert answer["patch"] == coding.propose(COMMAND.replace(DETAIL, detail), SOURCES)["patch"]
+    for proof in attrs(answer, "CodeSchedulingPolicy"):
+        assert proof["date_field"] == "print_by"
+        assert "Reject invalid" in proof["handling"] and "original rows" in proof["handling"]

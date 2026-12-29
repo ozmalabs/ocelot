@@ -16,11 +16,30 @@ pub(crate) struct Policy {
     pub pending: String,
     pub allowed: String,
     pub blocked: String,
+    pub date: Option<String>,
+    pub reject: bool,
+    pub originals: bool,
 }
 
 impl Policy {
     pub fn parse(raw: &str) -> Result<Self> {
-        let args = raw.split_ascii_whitespace().collect::<Vec<_>>();
+        let mut args = raw.split_ascii_whitespace().collect::<Vec<_>>();
+        let originals = args.ends_with(&["return", "originals", "as", "list"]);
+        if originals {
+            args.truncate(args.len() - 4);
+        }
+        let reject = args.ends_with(&["reject", "invalid", "and", "duplicate", "rows"]);
+        if reject {
+            args.truncate(args.len() - 5);
+        }
+        let mut date = None;
+        if let Some(index) = args.iter().position(|item| *item == "default") {
+            if let [_, _, "then", "earliest", field, "missing", "last", "then", ..] = &args[index..]
+            {
+                date = Some(public(field)?.to_owned());
+                args.drain(index + 3..index + 8);
+            }
+        }
         let ["Rank", "by", priority, labels @ .., "default", default, "then", group, first, second, "for", kind, category, status, pending, "when", allowed, "unless", blocked] =
             args.as_slice()
         else {
@@ -39,7 +58,9 @@ impl Policy {
         let fields = [
             *priority, *group, *first, *second, *kind, *status, *allowed, *blocked,
         ];
-        if fields.iter().copied().collect::<BTreeSet<_>>().len() != fields.len() {
+        if fields.iter().copied().collect::<BTreeSet<_>>().len() != fields.len()
+            || date.as_deref().is_some_and(|d| fields.contains(&d))
+        {
             return Err("use distinct scheduling fields".into());
         }
         for field in fields {
@@ -58,6 +79,9 @@ impl Policy {
             pending: (*pending).into(),
             allowed: (*allowed).into(),
             blocked: (*blocked).into(),
+            date,
+            reject,
+            originals,
         })
     }
 
@@ -75,8 +99,11 @@ impl Policy {
     }
 
     pub fn order(&self) -> String {
+        let date = self.date.as_ref().map_or_else(String::new, |field| {
+            format!("earliest {field} missing last then ")
+        });
         format!(
-            "{} {} default {} then {} {} {}",
+            "{} {} default {} then {date}{} {} {}",
             self.priority,
             self.labels.join(" "),
             self.default,
@@ -93,7 +120,35 @@ impl Policy {
         )
     }
 
+    pub fn handling(&self) -> String {
+        let invalid = if self.reject {
+            "Reject invalid rows and duplicate identities"
+        } else {
+            "Skip invalid rows and allow duplicates"
+        };
+        let result = if self.originals {
+            "return a list of original rows"
+        } else {
+            "return a tuple of shallow copies"
+        };
+        format!("{invalid}, then {result}")
+    }
+
     pub fn text(&self) -> String {
-        format!("Rank by {} for {}", self.order(), self.eligibility())
+        let reject = if self.reject {
+            " reject invalid and duplicate rows"
+        } else {
+            ""
+        };
+        let originals = if self.originals {
+            " return originals as list"
+        } else {
+            ""
+        };
+        format!(
+            "Rank by {} for {}{reject}{originals}",
+            self.order(),
+            self.eligibility()
+        )
     }
 }

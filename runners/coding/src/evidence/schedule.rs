@@ -21,6 +21,8 @@ impl Evidence {
                 ("width", &rules.width.to_string()),
                 ("ordering", &policy.order()),
                 ("eligibility", &policy.eligibility()),
+                ("handling", &policy.handling()),
+                ("date_field", policy.date.as_deref().unwrap_or("")),
                 ("capacity_line", &rules.capacity_line.to_string()),
                 ("width_line", &rules.width_line.to_string()),
             ],

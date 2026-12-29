@@ -18,24 +18,30 @@ pub(super) fn steps(inputs: &Interface, rules: &Rules, policy: &Policy) -> Vec<S
     } = rules;
     let helper = inputs.helper();
     let Policy {
-        priority,
         labels,
-        default,
         group,
         first,
         second,
-        kind,
-        category,
-        status,
-        pending,
-        allowed,
-        blocked,
+        date,
+        ..
     } = policy;
     let levels = labels
         .iter()
         .map(|s| format!("'{s}'"))
         .collect::<Vec<_>>()
         .join(", ");
+    let checks = row_checks(inputs, policy);
+    let tie = if date.is_some() {
+        "deadline is None, deadline, "
+    } else {
+        ""
+    };
+    let append = if policy.originals { "row" } else { "dict(row)" };
+    let result = if policy.originals {
+        "result"
+    } else {
+        "tuple(result)"
+    };
     vec![
         Stage(
             "validate inputs",
@@ -131,29 +137,14 @@ def {rank}({rows}, *, {heads}, {requirements}, {verified}, {slots}={capacity}):
     if type({rows}) not in (list, tuple):
         raise ValueError('Expected a list or tuple of rows.')
     order = {{name: index for index, name in enumerate(({levels}))}}
-    ranked = []
-    for row in {rows}:
-        if (type(row) is not dict
-                or row.get('{kind}') != '{category}' or row.get('{status}') != '{pending}'
-                or row.get('{allowed}') is not True or row.get('{blocked}') is not False):
-            continue
-        if any(type(row.get(key)) is not str or not row[key].strip()
-               for key in ('{group}', '{first}', '{second}')):
-            continue
-        if row['{group}'] not in allowed:
-            continue
-        priority = row.get('{priority}')
-        if priority is None:
-            priority = '{default}'
-        if type(priority) is not str or priority not in order:
-            continue"#
+{checks}"#
             ),
         ),
         Stage(
             "order rows",
             &["all eligible rows"],
             format!(
-                r#"        score = (order[priority], row['{group}'], row['{first}'], row['{second}'])
+                r#"        score = (order[priority], {tie}row['{group}'], row['{first}'], row['{second}'])
         ranked.append((score, row))
     ranked.sort(key=lambda entry: entry[0])"#
             ),
@@ -169,7 +160,7 @@ def {rank}({rows}, *, {heads}, {requirements}, {verified}, {slots}={capacity}):
         if key in chosen:
             continue
         chosen.add(key)
-        result.append(dict(row))"#
+        result.append({append})"#
             ),
         ),
         Stage(
@@ -178,8 +169,96 @@ def {rank}({rows}, *, {heads}, {requirements}, {verified}, {slots}={capacity}):
             format!(
                 r#"        if len(result) == {slots}:
             break
-    return tuple(result)"#
+    return {result}"#
             ),
         ),
     ]
+}
+
+/// Rejecting invalid input across an entire snapshot requires looking
+/// at identities before filtering, including blocked or completed work.
+fn row_checks(input: &Interface, p: &Policy) -> String {
+    let Interface { rows, heads, .. } = input;
+    let Policy {
+        group,
+        first,
+        second,
+        kind,
+        category,
+        status,
+        pending,
+        allowed,
+        blocked,
+        priority,
+        default,
+        ..
+    } = p;
+    let eligible = format!(
+        r#"row.get('{kind}') != '{category}' or row.get('{status}') != '{pending}'
+                or row.get('{allowed}') is not True or row.get('{blocked}') is not False"#
+    );
+    let valid = format!(
+        r#"any(type(row.get(key)) is not str or not row[key].strip()
+               for key in ('{group}', '{first}', '{second}'))"#
+    );
+    let label = format!(
+        r#"        priority = row.get('{priority}')
+        if priority is None:
+            priority = '{default}'
+        if type(priority) is not str or priority not in order:"#
+    );
+    let mut checks = if p.reject {
+        format!(
+            r#"    seen = set()
+    ranked = []
+    for row in {rows}:
+        if type(row) is not dict or {valid}:
+            raise ValueError('Expected a dictionary with a complete row identity.')
+        identity = (row['{group}'], row['{first}'], row['{second}'])
+        if row['{group}'] not in {heads} or identity in seen:
+            raise ValueError('Unknown group or duplicate row identity.')
+        seen.add(identity)
+{label}
+            raise ValueError('Unknown priority.')
+        if ({eligible}):
+            continue"#
+        )
+    } else {
+        format!(
+            r#"    ranked = []
+    for row in {rows}:
+        if (type(row) is not dict
+                or {eligible}):
+            continue
+        if {valid}:
+            continue
+        if row['{group}'] not in allowed:
+            continue
+{label}
+            continue"#
+        )
+    };
+    if let Some(date) = &p.date {
+        checks.insert_str(0, "    from datetime import date as _date\n");
+        let validate = format!(
+            r#"
+        deadline = row.get('{date}')
+        if deadline is not None and (type(deadline) is not str or len(deadline) != 10
+                                     or _date.fromisoformat(deadline).isoformat() != deadline):
+            raise ValueError('Expected a YYYY-MM-DD calendar date.')"#
+        );
+        if p.reject {
+            checks.push_str(&validate);
+        } else {
+            checks.push_str("\n        try:");
+            checks.push_str(&validate.replace('\n', "\n    "));
+            checks.push_str("\n        except ValueError:\n            continue");
+        }
+    }
+    if p.reject {
+        checks.push_str(&format!(
+            "\n        if row['{group}'] not in allowed:\n            continue"
+        ));
+    }
+    checks
 }

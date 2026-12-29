@@ -36,7 +36,7 @@ pub(crate) struct Schedule {
 
 impl Schedule {
     pub fn question(&self) -> String {
-        format!("{} and {} are missing in {}. Use {} lowercase hex digits per revision and 1 to {} places. Validate all dependencies and exact verifications, then return sorted ready names or the first eligible row per group after global ranking. Skip ineligible rows. Which fields and order should {} use? Available fields are {}. Answer Rank by FIELD LABELS default LABEL then GROUP KEY KEY for KIND VALUE STATE VALUE when READY unless BLOCKED.",
+        format!("{} and {} are missing in {}. Use {} lowercase hex digits per revision and 1 to {} places. Validate dependencies and exact verifications before choosing sorted ready names or one eligible row per group after global ranking. Which fields and order should {} use? Examples show {}. Answer Rank by FIELD LABELS default LABEL then GROUP KEY KEY for KIND VALUE STATE VALUE when READY unless BLOCKED. To break ties by a calendar date, insert earliest DATE missing last then before GROUP. Default to skipping invalid rows, allowing duplicates and returning a tuple of copies. To change these choices append reject invalid and duplicate rows or return originals as list or both in that order.",
             self.inputs.ready,self.inputs.rank,self.path,self.rules.width,self.rules.capacity,self.inputs.rank,self.fields.join(", "))
     }
 }
