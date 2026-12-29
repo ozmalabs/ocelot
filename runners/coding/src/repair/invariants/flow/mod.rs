@@ -19,6 +19,7 @@ mod padding;
 mod paired;
 pub(super) mod parallel;
 mod positions;
+mod prefix;
 mod projection;
 mod roles;
 mod state;
@@ -125,6 +126,7 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
         return paired::lengths(s, stmt)
             .or_else(|| index::branch(s, stmt))
             .or_else(|| mapping::optional_group(s, stmt))
+            .or_else(|| prefix::derive(s, stmt))
             .or_else(|| roles::callback(s, stmt));
     }
     if stmt.kind() != "expression_statement" || stmt.named_child_count() != 1 {
@@ -254,6 +256,7 @@ pub(super) fn requested(rule: &Rewrite, ticket: &str) -> bool {
         "check_indexed_inputs" => membership::requested(ticket),
         "translate_index_arguments" => coordinates::requested(&rule.value, ticket),
         "bound_parallel_items" => parallel::requested(&rule.value, ticket),
+        "expand_normalized_prefix" => prefix::requested(&rule.value, ticket),
         _ => authorized(rule.rule, ticket),
     }
 }
@@ -274,6 +277,9 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "expand_normalized_prefix" => seen("canonical token") && seen("original input")
+                    && !seen("first replacement")
+                    && (assertion || msg.starts_with("ValueError:") || msg.starts_with("ValidationError:")),
                 "bound_parallel_items" => assertion && seen("paired output") && (
                     msg.contains("more item") || msg.contains("extra element") || msg.contains("longer")),
                 "translate_index_arguments" => t.frames.last()==Some(&rule.line)

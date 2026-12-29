@@ -566,3 +566,55 @@ def test_retain_a_name_used_by_an_importing_module(tmp_path):
     answer = repair(tmp_path, PAIR_ROWS, PAIRED, LIMIT, extra=extra)
     changed(answer, LIMITED)
     assert not attrs(answer, "CodeRemovedImport")
+
+
+PREFIX = """def route(text, lookup):
+    tag = text.split(':')[0].lower()
+    if tag == 'pack' and text.startswith('pack:/'):
+        result = lookup(text.replace('pack:/', 'pack:local/', 1))
+    else:
+        result = lookup(text)
+    return result
+"""
+PREFIX_CHECKS = """from demo.menu import route
+
+
+def test_mixed():
+    assert route('pAcK:/Big/pack:/Other', str) == 'pack:local/Big/pack:/Other'
+
+
+def test_other():
+    assert route('pack:/P', str) == 'pack:local/P'
+    assert route('tool:/pack:/P', str) == 'tool:/pack:/P'
+    assert route('PACK:Host/', str) == 'PACK:Host/'
+"""
+NORMALIZED = PREFIX.replace("text.startswith", "text.lower().startswith").replace(
+    "text.replace('pack:/', 'pack:local/', 1)", "'pack:local/' + text[6:]",
+)
+ALLOW_PACK = "Allow mixed-case pack prefixes."
+
+
+@pytest.mark.parametrize("before,after", [
+    ("tag = text.split", "tag = text.split"),
+    ("tag = text.split", "tag = None\n    if ':' in text:\n        tag = text.split"),
+])
+def test_normalize_a_checked_prefix_without_changing_the_suffix(tmp_path, before, after):
+    answer = repair(tmp_path, PREFIX.replace(before, after), PREFIX_CHECKS, ALLOW_PACK)
+    changed(answer, NORMALIZED.replace(before, after))
+    proof, = [r for r in attrs(answer, "CodeRepairInvariant") if r["rule"] == "expand_normalized_prefix"]
+    assert proof["value"] == "pack"
+
+
+@pytest.mark.parametrize("old,new,ticket", [
+    ("[0].lower()", "[0]", ALLOW_PACK),
+    ("text.split(':')", "text.split('/')", ALLOW_PACK),
+    ("    if tag", "    text = str(text)\n    if tag", ALLOW_PACK),
+    ("'pack:/', 'pack:local/'", "'pack:', 'pack:local'", ALLOW_PACK),
+    ("'pack:local/', 1", "'pack:local/', 2", ALLOW_PACK),
+    ("lookup(text)\n", "lookup(text.strip())\n", ALLOW_PACK),
+    ("pack", "pack", "Allow uppercase tool prefixes."),
+    ("pack", "pack", "Do not allow mixed-case pack prefixes."),
+])
+def test_require_prefix_and_consumer_agreement(tmp_path, old, new, ticket):
+    answer = repair(tmp_path, PREFIX.replace(old, new), PREFIX_CHECKS, ticket)
+    assert not any(n["operation"] == "expand_normalized_prefix" for n in attrs(answer, "CodeRepairCandidate"))
