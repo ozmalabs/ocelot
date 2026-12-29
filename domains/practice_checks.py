@@ -4,7 +4,7 @@ import hashlib
 from domains import binding_transfer
 
 
-def preview(agent, sources, tests, **options):
+def preview(agent, sources, tests, *, steps=None, **options):
     """Run only test files explicitly supplied for this Python preview."""
     from domains.repository_checks import suite_checks
 
@@ -21,6 +21,8 @@ def preview(agent, sources, tests, **options):
             return dict(sources={name: pin}, suite_sha256=suite.suite_sha256,
                         passed=result["passed"], failed=result["failed"])
 
+        if steps is not None:
+            return agent.preview_edit_sequence(path, sources[path], steps, checker=observe)
         return agent.preview_working_edits(path, sources[path], checker=observe, **options)
 
 

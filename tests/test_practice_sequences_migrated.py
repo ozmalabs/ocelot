@@ -1,0 +1,255 @@
+"""A complete test-driven preview, with no supplied target sites or per-step goals."""
+from contextlib import closing
+from hashlib import sha256
+import json
+import shutil
+import subprocess
+import sys
+
+import pytest
+from substrate_rs import NodeID
+
+from domains import binding_transfer
+from substrate.world_adapter import WorldAdapter
+
+
+ORIGINAL = "a = 3\nb = 3\nc = 7\n"
+FIRST = "a = 6\nb = 3\nc = 7\n"
+FINAL = "a = 6\nb = 3\nc = 8\n"
+
+
+def digest(text):
+    return sha256(text.encode()).hexdigest()
+
+
+@pytest.fixture
+def agent():
+    with closing(WorldAdapter(seeds=())) as world:
+        first = world.preview_working_edits("a.py", "x = 4\n", parent="x = 1\n",
+                                            unit="integer", instruction="swap 1 for 4")
+        second = world.preview_working_edits("b.py", "def f(): return 5\n", parent="def f(): return 2\n",
+                                             lesson_id=first["lesson_ids"][0], instruction="swap 2 for 5")
+        assert second["pattern"] == "supported"
+        yield world
+
+
+def instructions(world, *words):
+    return [dict(lesson_id=world.s.nodes("BindingPractice")[0].value, instruction=x)
+            for x in (words or ["swap 3 for 6", "swap 7 for 8"])]
+
+
+def report(path, text, **results):
+    return dict(suite_sha256=digest("one suite"), sources={path: digest(text)},
+                passed=[k for k, v in results.items() if v], failed=[k for k, v in results.items() if not v])
+
+
+def check(path, text):
+    return report(path, text, a="a = 6" in text, b="b = 3" in text, c="c = 8" in text)
+
+
+def preview(world, checker=check, source=ORIGINAL, steps=None):
+    return world.preview_edit_sequence("p.py", source, instructions(world) if steps is None else steps,
+                                       checker=checker)
+
+
+def test_fresh_suite_and_one_patch_are_required_after_restart(agent, tmp_path):
+    runs = []
+
+    def observe(path, text):
+        runs.append(text)
+        return check(path, text)
+
+    agent.save(tmp_path / "taught")
+    with closing(WorldAdapter.load(tmp_path / "taught")) as world:
+        edit = preview(world, observe)
+        assert edit["changed"] == [1, 3] and edit["after"] == digest(FINAL)
+        assert edit["patch"].count("+++ b/p.py") == 1 and "+a = 6\n" in edit["patch"]
+        assert runs == [ORIGINAL, FIRST, ORIGINAL.replace("b = 3", "b = 6"), ORIGINAL.replace("3", "6"),
+                        FIRST, FINAL, FINAL]
+        assert edit["comparison"] == dict(status="improved", fixed=["a", "c"], preserved=1,
+                                          still_failing=[], regressed=[])
+        assert [s["checks"]["failed"] for s in edit["steps"]] == [["a", "c"], ["c"]]
+        assert not world.s.nodes("BindingCheck")
+        world.save(tmp_path / "verified")
+    with closing(WorldAdapter.load(tmp_path / "verified")) as restored:
+        stored = restored.s.node(NodeID(edit["request_id"]))["attrs"]
+        assert stored["command"]["after"] == digest(FINAL) and stored["confirmation"]["failed"] == []
+        assert preview(restored)["patch"] == edit["patch"]
+
+
+def test_a_pair_must_cover_both_incomparable_single_gains(agent):
+    def required(path, text):
+        return report(path, text, a="a = 6" in text, b="b = 6" in text, c="c = 8" in text)
+
+    answer = preview(agent, required)
+    assert [s["changed"] for s in answer["steps"]] == [[1, 2], [3]]
+    assert answer["comparison"]["fixed"] == ["a", "b", "c"]
+
+
+@pytest.mark.parametrize("case,status", [
+    ("different", "incompatible"),
+    ("same", "ambiguous"),
+    ("partial", "incomplete"),
+    ("neutral", "no_progress"),
+    ("all_pass", "already_satisfied"),
+    ("finished", "unused_lessons"),
+    ("regression", "no_progress"),
+])
+def test_no_partial_preview_or_permanent_rejection(agent, case, status):
+    def observe(path, text):
+        a, b, c = "a = 6" in text, "b = 6" in text, "c = 8" in text
+        results = {
+            # The pair fails a passing control. Two fixes on one side
+            # cannot outweigh another fix that only the other side makes.
+            "different": dict(left=a, extra=a, right=b, keep=not (a and b)),
+            "same": dict(either=a or b, later=c),
+            "partial": dict(a=a, c=c, extra=False),
+            "neutral": dict(c=c),
+            "all_pass": dict(good=True),
+            "finished": dict(a=a),
+            "regression": dict(a=a, c=c, keep=not c),
+        }
+        return report(path, text, **results[case])
+
+    held = preview(agent, observe)
+    assert held["pattern"] == status
+    assert held["before"] == held["after"] == digest(ORIGINAL)
+    assert not held["patch"] and not held["changed"] and not held["comparison"]
+    assert all("patch" not in s for s in held["steps"])
+    assert not agent.s.nodes("BindingCheck") and preview(agent)["after"] == digest(FINAL)
+
+
+@pytest.mark.parametrize("change", ["before", "outcome", "suite", "version", "withdraw", "receipt", "spec"])
+def test_old_steps_and_independent_confirmation_stay_bound_to_the_bytes(agent, change):
+    runs = []
+
+    def observe(path, text):
+        result = check(path, text)
+        runs.append(text)
+        if change == "before" and len(runs) == 5:
+            return report(path, text, a=True, b=False, c=False)
+        if runs.count(FINAL) == 2:
+            series, = agent.s.nodes("BindingSequence")
+            if change == "outcome":
+                return report(path, text, a=False, b=True, c=True)
+            if change == "suite":
+                result["suite_sha256"] = digest("other")
+            if change == "version":
+                result["sources"][path] = digest(FIRST)
+            if change == "withdraw":
+                lesson, = agent.s.nodes("BindingPractice")
+                assert binding_transfer.withdraw(agent, lesson, agent.s.nodes("BindingExample")[0])
+            if change == "receipt":
+                first = agent.s.node(series)["attrs"]["history"][0]
+                agent.s.set_attr(first["request"], "receipt", None)
+            if change == "spec":
+                agent.s.set_attr(series, "path", "other.py")
+        return result
+
+    held = preview(agent, observe)
+    assert held["pattern"] == ("changed_observations" if change == "before" else "unconfirmed")
+    assert not held["patch"] and held["before"] == held["after"]
+
+
+def test_a_per_step_counterexample_overrides_the_suite(agent):
+    regular = agent.preview_working_edits("p.py", ORIGINAL, instruction="swap 3 for 6", target_sites=["1:5"])
+    assert regular["after"] == digest(FIRST)
+    agent.record_code_checks(regular["request_id"], parent=report("p.py", ORIGINAL, keep=True),
+                             candidate=report("p.py", FIRST, keep=False))
+    result = preview(agent)
+    assert not result["patch"] and result["pattern"] == "refuted" and len(result["steps"]) == 1
+
+
+@pytest.mark.parametrize("name", ["binding_advance_sequence", "binding_confirm_sequence",
+                                  "binding_check_placements", "binding_readback"])
+def test_no_fallback_when_a_rule_is_absent(agent, name):
+    assert agent.inner.remove_rule(agent.inner.rule_names().index(name))
+    with pytest.raises(ValueError):
+        preview(agent)
+
+
+def test_validate_all_steps_before_testing(agent):
+    steps = instructions(agent)
+    for invalid in [None, [], steps[:1], steps * 5, [steps[0], {}], [steps[0], dict(steps[1], sites=[2])],
+                    [steps[0], dict(lesson_id=True)], [steps[0], dict(lesson_id=steps[0]["lesson_id"])]]:
+        with pytest.raises(ValueError):
+            agent.preview_edit_sequence("p.py", ORIGINAL, invalid, checker=lambda *_: pytest.fail("checked early"))
+    assert not agent.s.nodes("BindingSequence")
+
+
+@pytest.mark.skipif(not shutil.which("bwrap"), reason="local Python checks need bubblewrap")
+@pytest.mark.parametrize("complete", [True, False])
+def test_trusted_cli_suite_on_a_disposable_copy(agent, tmp_path, complete):
+    source = tmp_path / "files"
+    source.mkdir()
+    (source / "p.py").write_text(ORIGINAL)
+    suite = tmp_path / "test_prices.py"
+    suite.write_text("import p, unittest\nclass Prices(unittest.TestCase):\n"
+                     "    def test_first(self): self.assertEqual(p.a, 6)\n"
+                     "    def test_control(self): self.assertEqual(p.b, 3)\n"
+                     "    def test_last(self): self.assertEqual(p.c, 8)\n" +
+                     ("" if complete else "    def test_total(self): self.assertEqual(p.a + p.b + p.c, 0)\n"))
+    script = tmp_path / "steps.json"
+    script.write_text(json.dumps(["swap 3 for 6", "swap 7 for 8"] if complete else instructions(agent)))
+    agent.save(tmp_path / "lesson")
+    result = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--root", source, "--file", "p.py",
+                             "--load-session", tmp_path / "lesson", "--save-session", tmp_path / "response",
+                             "--sequence-edits", script, "--test-edits", suite, "--json", "--explain"],
+                            capture_output=True, text=True, timeout=90)
+    assert result.returncode == (0 if complete else 2), result.stderr
+    assert "Step 2" in result.stderr
+    data = json.loads(result.stdout)
+    assert data["after"] == digest(FINAL if complete else ORIGINAL)
+    assert bool(data["patch"]) is complete and len(data["steps"]) == 2
+    assert list(source.iterdir()) == [source / "p.py"] and (source / "p.py").read_text() == ORIGINAL
+    with closing(WorldAdapter.load(tmp_path / "response")) as restored:
+        plan = restored.s.node(NodeID(data["request_id"]))["attrs"]
+        assert plan["command"]["op"] == ("preview" if complete else "incomplete")
+
+
+def test_nonverbal_and_described_lessons_can_share_a_suite(agent):
+    before = "left = 7\nright = 7\n"
+    shown = agent.preview_working_edits("new.py", before.replace("7", "8"), parent=before, unit="integer")
+    steps = [instructions(agent)[0], dict(lesson_id=shown["lesson_ids"][0])]
+    assert preview(agent, steps=steps)["after"] == digest(FINAL)
+
+
+def test_an_earlier_failure_cannot_be_reintroduced_then_repaired_again(agent):
+    text = ORIGINAL + "d = 9\n"
+    steps = instructions(agent, "swap 3 for 6", "swap 7 for 8", "swap 9 for 10")
+
+    def observe(path, text):
+        a, c, d = "a = 6" in text, "c = 8" in text, "d = 10" in text
+        return report(path, text, a=a and (not c or d), b="b = 3" in text, c=c, d=d)
+
+    denied = preview(agent, observe, text, steps)
+    assert denied["pattern"] == "no_progress" and len(denied["steps"]) == 2 and not denied["patch"]
+
+
+def test_match_the_entire_instruction_list_before_any_observations(agent):
+    def forbidden(*_):
+        pytest.fail("the series contains an unresolved instruction")
+
+    words = ["swap 3 for 6", "swap 7 for 8"]
+    result = preview(agent, steps=words)
+    assert result["after"] == digest(FINAL) and result["lesson_ids"] == [agent.s.nodes("BindingPractice")[0].value] * 2
+    refused = preview(agent, forbidden, steps=[words[0], "unknown request"])
+    assert refused["unresolved"] == [dict(index=1, status="unknown_instruction", choices=[])]
+    assert not refused["patch"] and not refused["steps"]
+    second = agent.preview_working_edits("a.py", "x = 4\n", parent="x = 1\n",
+                                         unit="integer", instruction="swap 1 for 4")
+    agent.preview_working_edits("b.py", "def f(): return 5\n", parent="def f(): return 2\n",
+                                lesson_id=second["lesson_ids"][0], instruction="swap 2 for 5")
+    ambiguous = preview(agent, forbidden, steps=words)
+    assert ambiguous["pattern"] == "ambiguous_instruction" and not ambiguous["patch"]
+    assert [r["choices"] for r in ambiguous["unresolved"]] == [
+        sorted([result["lesson_ids"][0], second["lesson_ids"][0]])] * 2
+    assert preview(agent)["patch"] == result["patch"]
+
+
+def test_empty_session_does_not_create_or_assume_an_instruction():
+    with closing(WorldAdapter(seeds=())) as world:
+        held = preview(world, lambda *_: pytest.fail("checked with no lesson"),
+                       steps=["swap 3 for 6", "swap 7 for 8"])
+        assert held["pattern"] == "unknown_instruction" and len(held["unresolved"]) == 2
+        assert not world.s.nodes("BindingPractice")

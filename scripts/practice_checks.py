@@ -43,9 +43,9 @@ def compatible():
                Not(Exists(A("request", "runs"), "run", Not(In(run, expected)))))
 
 
-def compare():
+def compare(parent=PARENT, candidate=CANDIDATE):
     def retain(original, observed):
-        return FilterList(get(PARENT, original), "n", In(V("n"), get(CANDIDATE, observed)))
+        return FilterList(get(parent, original), "n", In(V("n"), get(candidate, observed)))
 
     return bind(
         ("fixed", retain("failed", "passed")), ("lost", retain("passed", "failed")),

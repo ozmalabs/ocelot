@@ -639,7 +639,7 @@ def preview_dependent(world, path, working, *, instruction, supply, lesson_id=No
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
                   follow_keys=False, within=False, instruction=None, answer=None, observations=None,
-                  checker=None, _staged=None, _targets=None):
+                  checker=None, _staged=None, _targets=None, _sequence=None):
     """Ingest independent source snapshots as one ordered observation set."""
     if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
         raise ValueError("supply one to sixteen named files")
@@ -671,7 +671,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     instructed = instruction is not None
     runs = experiment = None
     if checker is not None and (not callable(checker) or multi or observations is not None or parents is not None
-                                or answer is not None or linked or target_sites or within or _staged is not None
+                                or answer is not None or linked or target_sites or within
+                                or (_staged is not None and _sequence is None)
                                 or _targets is not None or teach_sites or len(lesson_ids) > 1
                                 or not (instructed or lesson_id is not None or lesson_ids)):
         raise ValueError("test one saved edit lesson on one file without supplied locations or observations")
@@ -949,6 +950,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
         path = files[0]["path"]
         experiment = dict(original=practice_checks.read(checker, path, sources[path]))
+        if _sequence is not None:
+            experiment["sequence"] = _sequence
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
                                        changes=[change(i) for i in examples] if follow_keys else None, within=within,
                                        trigger=change(trigger) if linked and trigger is not None else None, unit=unit,
@@ -1126,7 +1129,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                              after=hashlib.sha256(updated.encode()).hexdigest()))
 
     patch = "".join(patches)
-    if patch and _staged is None and world.s.node(request)["type"] == "BindingRequest":
+    if patch and (_staged is None or _sequence is not None) and world.s.node(request)["type"] == "BindingRequest":
         reply = binding_transfer.rendered(world, request, versions, hashlib.sha256(patch.encode()).hexdigest())
         if rejected := reply.get("refutations"):
             unchanged = [dict(v, after=v["before"]) for v in versions]
@@ -1187,7 +1190,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if checker is not None:
         metadata["checks"] = practice_checks.describe(
             reply["effect"], experiment["original"], lambda j: position(inputs[j]))
-        if patch:
+        if patch and _sequence is None:
             metadata["comparison"] = binding_transfer._record_outcomes(
                 world, request, experiment["original"], reply["effect"]["candidate"])
     elif effect := reply.get("effect"):

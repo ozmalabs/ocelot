@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
-from scripts import practice_checks, practice_effects as effects, practice_placements
+from scripts import practice_checks, practice_effects as effects, practice_placements, practice_sequences
 from scripts import practice_observations as observations
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
@@ -3583,12 +3583,16 @@ def plan_rule():
     }
 
 
+def understood_practices(words):
+    suitable = And(verified_instruction(), understands(words))
+    return FilterList(instruction_lessons(), "practice",
+                      Exists(N("practice", "has_binding_pattern"), "pattern", suitable))
+
+
 def instruction_rule():
     # Wait for the latest evidence to be replayed. A stale, unsealed
     # or foreign decision cannot be used to route a new request.
-    suitable = And(verified_instruction(), understands(A("utterance", "instruction")))
-    found = FilterList(instruction_lessons(), "practice",
-                       Exists(N("practice", "has_binding_pattern"), "pattern", suitable))
+    found = understood_practices(A("utterance", "instruction"))
     matches = A("utterance", "matches")
     return {
         "name": "binding_interpret", "match": [["agent", "issues_instruction", "utterance"]],
@@ -3841,7 +3845,8 @@ def rules():
     yield projection_rule()
     yield observations.rule()
     experiment = effects.requirements(And(VERIFIED, APPLICABLE))
-    yield from practice_placements.rules(*experiment)
+    yield from practice_placements.rules(*experiment, practice_sequences.authorised())
+    yield from practice_sequences.rules(experiment[1], understood_practices, lessons_ready())
     yield from effects.rules(*experiment)
     yield from practice_checks.rules(And(VERIFIED, APPLICABLE))
     yield frame_rule()
@@ -4053,6 +4058,7 @@ def build_seed():
         ("BindingReview", "considers_binding", "BindingRequest"),
         ("Agent", "issues_instruction", "BindingUtterance"),
         ("Agent", "plans_binding", "BindingPlan"),
+        ("Agent", "checks_sequence", "BindingSequence"),
         ("Agent", "compares_ranges", "BindingView"),
         ("BindingPractice", "uses_ranges", "BindingView"),
         ("Agent", "practises_binding", "BindingPractice"),
@@ -4070,7 +4076,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.66.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.67.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

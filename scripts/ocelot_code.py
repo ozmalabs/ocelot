@@ -271,6 +271,17 @@ def _practice(args, agent):
     if args.test_edits:
         from domains.practice_checks import preview as tested_preview
 
+        if args.sequence_edits is not None:
+            if not args.sequence_edits.is_file() or args.sequence_edits.is_symlink():
+                raise ValueError("use a regular file for the ordered lessons")
+            with args.sequence_edits.open("rb") as stream:
+                raw = stream.read(65537)
+            if len(raw) > 65536:
+                raise ValueError("supply up to 64 KiB of ordered lessons")
+            steps = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
+            if not isinstance(steps, list):
+                raise ValueError("supply an array of ordered lessons")
+            return tested_preview(agent, working, args.test_edits, steps=steps)
         lessons = args.recall_edits or args.lesson
         return tested_preview(agent, working, args.test_edits, instruction=args.ask_edit,
                               lesson_id=lessons[0] if lessons else None,
@@ -352,7 +363,7 @@ def _session_preview(args, instructions, *, working=None):
         if args.learn_function or args.answer_function:
             result = _function(args, agent)
         elif (args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
-              or args.ask_edit is not None):
+              or args.ask_edit is not None or args.sequence_edits is not None):
             result = _practice(args, agent)
         elif args.proposal_json is not None:
             result = _verify(args, agent)
@@ -681,7 +692,9 @@ def main(argv=None):
     parser.add_argument("--observations", type=Path,
                         help="JSON sources and runs or a function for --ask-edit, or both runs for --record-checks")
     parser.add_argument("--test-edits", action="append", type=Path, metavar="TEST_FILE",
-                        help="run this trusted unittest file on one Python file and up to 55 candidate versions")
+                        help="run this trusted unittest file on one Python file and up to 55 versions per step")
+    action.add_argument("--sequence-edits", type=Path, metavar="FILE",
+                        help="preview ordered lessons in a JSON array against one --test-edits suite")
     parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
@@ -740,7 +753,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     search = args.ticket is not None or args.clarify is not None
     practice = (args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
-                or args.ask_edit is not None)
+                or args.ask_edit is not None or args.sequence_edits is not None)
     if args.describe_edit is not None and not args.learn_edits:
         parser.error("--describe-edit needs --learn-edits")
     if args.supply_edit is not None and (args.ask_edit is None or len(args.files or ()) != 1
@@ -748,10 +761,13 @@ def main(argv=None):
         parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
     if args.ask_edit is not None and not args.load_session:
         parser.error("--ask-edit needs --load-session")
-    if args.test_edits and (len(args.files or ()) != 1 or args.observations or args.supply_edit
-                            or args.target_site or args.within
-                            or (args.ask_edit is None and len(args.recall_edits or ()) != 1)):
-        parser.error("--test-edits needs one --file and one --ask-edit or --recall-edits without location hints")
+    if args.sequence_edits is not None and (not args.load_session or not args.test_edits
+                                            or args.lesson or args.keep_line or args.unit):
+        parser.error("--sequence-edits needs --load-session and --test-edits without --lesson, --keep-line or --unit")
+    if args.test_edits and (len(args.files or ()) != 1 or args.observations or args.supply_edit is not None
+                            or args.target_site or args.within or (args.ask_edit is None and args.sequence_edits is None
+                            and len(args.recall_edits or ()) != 1)):
+        parser.error("--test-edits needs one --file and --ask-edit, --recall-edits ID or --sequence-edits")
     function = args.learn_function or args.answer_function
     if args.answer_edit and (not args.load_session or args.lesson or args.keep_line or args.unit is not None):
         parser.error("--answer-edit REQUEST CHOICE needs --load-session without --lesson, --keep-line or --unit")
@@ -959,6 +975,17 @@ def main(argv=None):
             if checks := result.get("checks"):
                 print(f"{len(checks['tested'])} versions tested · {len(checks['matches'])} matched · "
                       f"{checks['status']}", file=sys.stderr)
+            if result.get("method") == "sequence":
+                for issue in result["unresolved"]:
+                    print(f"Step {issue['index'] + 1} · {issue['status']} · matching lessons {issue['choices']}",
+                          file=sys.stderr)
+                for i, step in enumerate(result["steps"], 1):
+                    checks = step.get("checks", {})
+                    print(f"Step {i} · lesson {step['lesson_ids'][0]} · {len(checks.get('tested', []))} "
+                          f"versions tested · {checks.get('status', 'refuted')}", file=sys.stderr)
+                if summary := result.get("comparison"):
+                    print(f"Confirmed {len(summary['fixed'])} repaired checks and {summary['preserved']} "
+                          "preserved checks.", file=sys.stderr)
             if finding := result.get("finding"):
                 reasons = {
                     "repeated_site": "A run visits the same site more than once.",

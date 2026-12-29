@@ -1,0 +1,90 @@
+"""I/O for an ordered graph experiment. Only graph requests can advance the file."""
+import difflib
+import hashlib
+
+from substrate_rs import NodeID
+
+from domains import binding_transfer, code_practice, practice_checks
+from substrate.boot_core import ensure_native_seeds
+
+
+def _digest(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _steps(world, steps):
+    if not isinstance(steps, list) or not 2 <= len(steps) <= 8:
+        raise ValueError("supply a list of two to eight ordered lessons")
+    for step in steps:
+        if isinstance(step, str):
+            yield dict(lesson=None, instruction=binding_transfer.instruction_words(step))
+            continue
+        if not isinstance(step, dict) or set(step) not in ({"lesson_id"}, {"lesson_id", "instruction"}):
+            raise ValueError("supply a taught phrase or a lesson_id and optional instruction per step")
+        lesson = code_practice._lesson(world, step["lesson_id"])
+        instruction = binding_transfer.instruction_words(step["instruction"]) if "instruction" in step else None
+        if binding_transfer._instructed(world, lesson) != bool(instruction):
+            raise ValueError("give an instruction for each described lesson only")
+        yield dict(lesson=lesson, instruction=instruction)
+
+
+def _lines(original, revised):
+    rows = difflib.SequenceMatcher(None, original.splitlines(True), revised.splitlines(True))
+    return [i + 1 for kind, start, end, _, _ in rows.get_opcodes() if kind != "equal"
+            for i in range(start, max(end, start + 1))]
+
+
+def preview(world, path, working, steps, checker):
+    if not isinstance(path, str) or not isinstance(working, str) or not callable(checker):
+        raise ValueError("use one file and a trusted checker")
+    script = list(_steps(world, steps))
+    ensure_native_seeds(world.s, world.agent, (binding_transfer.SEED,))
+    series = binding_transfer._add(world, world.agent, "checks_sequence", "BindingSequence",
+                                   path=path, before=_digest(working), inputs=script, history=[], pending=True)
+
+    def receive():
+        world.s.tick(max_steps=1024)
+        attrs = world.s.node(series)["attrs"]
+        if attrs["pending"] or not attrs.get("command"):
+            raise ValueError("the graph did not finish checking the edit sequence")
+        return attrs["command"]
+
+    current, observed = working, []
+    # At most one file observation per supplied step and one confirmation.
+    command = receive()
+    for _ in range(len(script) + 1):
+        if command["op"] == "measure":
+            spec = command["step"]
+            words = spec.get("instruction")
+            staged = {}
+            result = code_practice.preview_files(
+                world, {path: current}, lesson_id=spec["lesson"].value,
+                instruction=" ".join(w for _, w in words) if words else None,
+                checker=checker, _sequence=series, _staged=staged)
+            current = staged[path]
+            observed.append({k: v for k, v in result.items() if k in {
+                "request_id", "lesson_ids", "instruction", "before", "after", "changed", "changed_sites",
+                "checks", "refutations", "questions"}})
+            world.s.set_attr(series, "reply", dict(request=NodeID(result["request_id"]), after=_digest(current)))
+        elif command["op"] == "confirm":
+            world.s.set_attr(series, "confirmation", practice_checks.read(checker, path, current))
+        else:
+            break
+        world.s.set_attr(series, "pending", True)
+        command = receive()
+
+    state = command["op"]
+    if state in ("measure", "confirm"):
+        raise ValueError("too many file requests for the supplied steps")
+    if state == "preview" and command["after"] != _digest(current):
+        raise ValueError("the final file differs from the confirmed preview")
+    final = current if state == "preview" else working
+    status = {"preview": "preview", "already_satisfied": "no_change"}.get(state, "needs_clarification")
+    assigned = world.s.node(series)["attrs"]["steps"]
+    missing = [dict(index=s["index"], status=s["status"], choices=sorted(n.value for n in s["choices"]))
+               for s in assigned if s["lesson"] is None]
+    return dict(request_id=series.value, lesson_ids=[s["lesson"].value for s in assigned if s["lesson"] is not None],
+                path=path, before=_digest(working), after=_digest(final),
+                status=status, pattern=state, method="sequence", steps=observed, unresolved=missing,
+                given=[], changed=_lines(working, final), questions=[], comparison=command.get("comparison"),
+                patch=code_practice._patch(path, working, final))

@@ -3,7 +3,8 @@ from scripts.practice_checks import names
 from scripts.practice_effects import DOC, EFFECT, READINGS, alternatives, present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
-    A, And, Count, Eq, FilterList, Gt, IfThenElse, In, IndexedMap, L, MapList, Not, Or, T, V, Vec, ZipWith,
+    A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Lt,
+    MapList, MapSet, Not, Or, SetT, T, Union, V, Vec, ZipWith,
 )
 
 
@@ -12,8 +13,9 @@ OPTIONS = A("trial", "options")
 GROUPS = A("trial", "groups")
 PREVIOUS = A("trial", "singles")
 PHASE = A("trial", "phase")
+SEQUENCE = A("trial", "sequence")
 PROOF = Vec(V("trial"), V("practice"), V("request"), V("pattern"), PARENT, DOC,
-            A("request", "instruction"), OPTIONS, GROUPS, PREVIOUS, PHASE)
+            A("request", "instruction"), SEQUENCE, OPTIONS, GROUPS, PREVIOUS, PHASE)
 
 
 def pairs():
@@ -39,28 +41,51 @@ def complete():
                Not(In(L(False), ZipWith(GROUPS, READINGS, "group", "read", same))))
 
 
+def progress():
+    # Only an explicitly staged preview can use partial results. A
+    # larger count of fixed checks never outweighs a different gain.
+    passed = get(get(V("read"), "report"), "passed")
+    failed = get(get(V("read"), "report"), "failed")
+    reduced = Lt(Count(failed), Count(get(PARENT, "failed")))
+    kept = Not(Exists(get(PARENT, "passed"), "name", Not(In(V("name"), passed))))
+    gains = FilterList(V("all_trials"), "read", And(reduced, kept))
+    coverage = MapSet(passed, "p", V("p"))
+    possible = {"type": "Fold", "source": V("gains"), "var_name": "read", "acc_name": "observed",
+                "init": SetT(), "body": Union(V("observed"), coverage)}
+    best = FilterList(V("gains"), "read", Eq(coverage, V("possible")))
+    singles = FilterList(V("best"), "read", Eq(Count(get(V("read"), "group")), L(1)))
+    return bind(("gains", gains), ("possible", possible), ("best", best), ("one", singles),
+                record(winners=IfThenElse(Gt(Count(V("one")), L(0)), V("one"), V("best")),
+                       missing=IfThenElse(Gt(Count(V("gains")), L(0)), L("incompatible"), L("no_progress"))))
+
+
 def conclude():
-    winners = FilterList(READINGS, "read", Eq(Count(get(get(V("read"), "report"), "failed")), L(0)))
+    passing = FilterList(READINGS, "read", Eq(Count(get(get(V("read"), "report"), "failed")), L(0)))
     n = Count(V("winners"))
     first = at(V("winners"), 0)
-    more = And(Eq(PHASE, L("single")), Gt(Count(OPTIONS), L(1)))
+    more = And(Eq(PHASE, L("single")), Gt(Count(OPTIONS), L(1)), Eq(Count(V("passing")), L(0)))
+    partial = And(present(SEQUENCE), Not(more), Eq(Count(V("passing")), L(0)))
     outcome = choose((Not(In(PHASE, Vec(L("single"), L("pair")))), PHASE),
+                     (more, L("expand")),
                      (Eq(n, L(1)), L("selected")), (Gt(n, L(1)), L("ambiguous")),
-                     (more, L("expand")), default=L("no_match"))
+                     default=get(V("choice"), "missing"))
     summary = record(group=get(V("r"), "group"), sha256=get(V("r"), "sha256"),
                      failed=get(get(V("r"), "report"), "failed"))
-    return bind(("winners", winners),
+    return bind(("all_trials", concat(PREVIOUS, READINGS)), ("passing", passing),
+                ("choice", IfThenElse(partial, progress(), record(winners=V("passing"), missing=L("no_match")))),
+                ("winners", get(V("choice"), "winners")),
                 record(status=outcome, count=Count(OPTIONS),
-                       tested=MapList(concat(PREVIOUS, READINGS), "r", summary),
+                       tested=MapList(V("all_trials"), "r", summary),
                        matches=MapList(V("winners"), "win", get(V("win"), "group")),
                        selected=IfThenElse(Eq(n, L(1)), get(first, "group"), Vec()),
                        candidate=IfThenElse(Eq(n, L(1)), get(first, "report"), L(None)),
                        sha256=IfThenElse(Eq(n, L(1)), get(first, "sha256"), L(None))))
 
 
-def rules(match, ready):
+def rules(match, ready, authorised):
     sources = get(PARENT, "sources")
     eligible = And(present(PARENT), Not(present(A("trial", "site_root"))), ready,
+                   IfThenElse(present(SEQUENCE), authorised, L(True)),
                    Eq(Count(sources), L(1)), Eq(get(at(sources, 0), "path"), get(DOC, "path")),
                    Eq(get(at(sources, 0), "sha256"), get(DOC, "sha256")))
     phase = choose(

@@ -616,6 +616,17 @@ def probe_checked_edit(world):
                 or pair["comparison"]["fixed"] != ["bonus", "charge"] or pair["comparison"]["preserved"] != 1):
             return False
 
+        # One suite now needs two different instructions. Confirm
+        # the composed bytes, including an unchanged third caller.
+        wanted.update(bonus=15)
+        steps = [f"{cue} 3 for 6", f"{cue} 5 for 8"]
+        sequence = world.preview_edit_sequence(path, program_text.format(3, 5) + extra, steps,
+                                               checker=lambda _, text: checks(text))
+        expected = hashlib.sha256((program_text.format(6, 8) + extra).encode()).hexdigest()
+        if (sequence["after"] != expected or sequence["comparison"]["fixed"] != ["bonus", "charge"]
+                or sequence["comparison"]["preserved"] != 1):
+            return False
+
         # Reuse the lesson with no location at all. At n=1 the two
         # changes are indistinguishable. Ask for a useful new label.
         formula = "def fee(n): return n * 3 + 3\n"
