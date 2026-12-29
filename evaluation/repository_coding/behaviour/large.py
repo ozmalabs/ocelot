@@ -83,14 +83,14 @@ def methods(name, code):
 class Batched(cases.Case):
     support: dict
 
-    def observer(self, tests, *, conditions=False, failures_first=False, records=False):
-        return self._stage(self.files, tests, conditions, failures_first, records)
+    def observer(self, tests, *, conditions=False, failures_first=False, records=False, assertions=False):
+        return self._stage(self.files, tests, conditions, failures_first, records, assertions)
 
-    def _stage(self, files, tests, conditions=False, failures_first=False, records=False):
+    def _stage(self, files, tests, conditions=False, failures_first=False, records=False, assertions=False):
         runtime = framework()
         require(not (runtime.keys() & self.support.keys()), "support shadows pytest")
         return _pinned_suite(files, tests, python_root=self.root, runtime={**runtime, **self.support},
-                             conditions=conditions, failures_first=failures_first, records=records)
+                             conditions=conditions, failures_first=failures_first, records=records, assertions=assertions)
 
     def check(self, files=None):
         (name, code), = self.tests.items()

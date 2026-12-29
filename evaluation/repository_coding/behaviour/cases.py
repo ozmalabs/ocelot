@@ -143,8 +143,9 @@ class Case:
         with observe(self.files if files is None else files, self.tests, "pytest", self.root) as checks:
             return results(checks.measure())
 
-    def observer(self, tests, *, conditions=False, records=False):
-        return observe(self.files, tests, "pytest", self.root, conditions=conditions, records=records)
+    def observer(self, tests, *, conditions=False, records=False, assertions=False):
+        return observe(self.files, tests, "pytest", self.root, conditions=conditions, records=records,
+                       assertions=assertions)
 
     def public(self, exposed):
         (name, text), = self.tests.items()

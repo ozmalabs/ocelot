@@ -229,10 +229,11 @@ def check(case, files, probe):
         return results(checks.measure())
 
 
-def compare(libraries, selection, revised, calibration, *, development=False, records=False):
+def compare(libraries, selection, revised, calibration, *, development=False, examples=None):
     rows, key = submit.selection(selection, calibration)
-    require(not records or development, "reading example assertions is a separate development condition")
-    role, mode = ("records", "records") if records else ("revised", "public")
+    require(examples is None or (development and examples in ("records", "assertions")),
+            "reading test source is a separate development condition")
+    role, mode = (examples, examples) if examples else ("revised", "public")
     require(not development or key in (submit.CROSS, submit.GENERAL, submit.COLLECTIONS),
             "additional controls require the cross-package or later library selection")
     if key == submit.COLLECTIONS:
@@ -268,8 +269,8 @@ def compare(libraries, selection, revised, calibration, *, development=False, re
     expected = {submit.CROSS: 10, submit.GENERAL: 11, submit.COLLECTIONS: 12} if development else counts
     require(len(items) == expected[key], "wrong challenge set")
     schema = "ocelot.behaviour.challenge.development.v1" if development else "ocelot.behaviour.challenge.v1"
-    if records:
-        schema = "ocelot.behaviour.challenge.records.v1"
+    if examples:
+        schema = f"ocelot.behaviour.challenge.{examples}.v1"
     return dict(schema=schema, calibration=calibration,
                 submissions_sha256=metadata["submissions_sha256"], probes=items)
 
@@ -279,12 +280,13 @@ def main():
     for name in ("libraries", "selection", "revised", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--calibration", action="store_true")
-    parser.add_argument("--records", action="store_true", help="Challenge the example-reading arm of a paired study.")
+    parser.add_argument("--examples", choices=("records", "assertions"),
+                        help="Challenge the example-reading arm of a paired study.")
     parser.add_argument("--development", action="store_true",
                         help="Include the additional development examples and report refusals separately.")
     args = parser.parse_args()
     print(write(args.output, compare(args.libraries, args.selection, args.revised, args.calibration,
-                                     development=args.development, records=args.records)))
+                                     development=args.development, examples=args.examples)))
 
 
 if __name__ == "__main__":

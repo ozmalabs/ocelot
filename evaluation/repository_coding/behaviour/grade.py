@@ -86,8 +86,8 @@ def suites(case, public, *, channels=submit.MODES):
         options = {} if mode == "public" else {mode: True}
         with case.observer(public, **options) as checks:
             ids[mode] = checks.suite_sha256
-    if "records" in requested:
-        require(ids["records"] == ids["public"], "the two modes must run exactly the same checks")
+    for mode in requested & {"records", "assertions"}:
+        require(ids[mode] == ids["public"], "the two modes must run exactly the same checks")
     return ids
 
 

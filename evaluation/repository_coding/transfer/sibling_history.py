@@ -162,7 +162,7 @@ def load(repo, row):
 
 
 @contextmanager
-def observe(files, tests, mode, root, *, records=False, conditions=False):
+def observe(files, tests, mode, root, *, records=False, conditions=False, assertions=False):
     factory = {"unittest": suite_checks, "pytest": pytest_checks}[mode]
     with tempfile.TemporaryDirectory() as tmp:
         paths = []
@@ -172,7 +172,7 @@ def observe(files, tests, mode, root, *, records=False, conditions=False):
             file = Path(tmp) / name
             file.write_bytes(text.encode())
             paths.append(file)
-        with factory(files, paths, python_root=root, records=records, conditions=conditions) as checks:
+        with factory(files, paths, python_root=root, records=records, conditions=conditions, assertions=assertions) as checks:
             yield checks
 
 

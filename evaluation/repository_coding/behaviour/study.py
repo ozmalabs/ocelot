@@ -9,7 +9,7 @@ from . import grade, select, submit
 
 def compare(libraries, selection, path, role, *, dated=False):
     chosen, key = submit.selection(selection, False)
-    require(role in ("order", "records"), "choose a paired comparison")
+    require(role in ("order", "records", "assertions"), "choose a paired comparison")
     if role == "order":
         require(key in (submit.GENERAL, submit.CROSS, submit.LARGE), "expected batched pytest cases")
     require(not dated or key == submit.LARGE, "date check only applies to PyDash")
@@ -27,7 +27,7 @@ def main(role=None):
     for name in ("libraries", "selection", "submissions", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     if role is None:
-        parser.add_argument("--role", choices=("records", "order"), required=True)
+        parser.add_argument("--role", choices=("records", "assertions", "order"), required=True)
     parser.add_argument("--pydash-date-ids", action="store_true")
     args = parser.parse_args()
     report = compare(args.libraries, args.selection, args.submissions, role or args.role, dated=args.pydash_date_ids)
