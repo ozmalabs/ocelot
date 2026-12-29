@@ -50,3 +50,34 @@ Do not execute sibling code.
   completion. Count exact subsets as partial edits. Any change outside
   the recorded sites is wrong. Count refusals as withheld. A control
   should receive no changes.
+
+## First result
+
+The [recorded sample](../evaluation/reports/ocelot_native_20261229/units-recorded-selection.json)
+yielded just six unfinished files and nine controls in 2,093 inspected
+files. One unfinished revision and five controls had appeared in
+previous evaluations. The [constructed sample](../evaluation/reports/ocelot_native_20261229/units-constructed-selection.json)
+filled the quotas in all five projects. The protocol and grader were
+fixed at `98965762`. The comparison counts files, with exact edits
+also counted separately by site.
+
+| First attempt | View | Complete | Partial | Withheld | Wrong | Exact sites | Controls changed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Recorded](../evaluation/reports/ocelot_native_20261229/units-recorded-first.json) | Lines | 0 | 0 | 6 | 0 | 0/10 | 0/9 |
+| Recorded | Syntax | 0 | 0 | 6 | 0 | 0/10 | 0/9 |
+| [Constructed](../evaluation/reports/ocelot_native_20261229/units-constructed-first.json) | Lines | 5 | 6 | 49 | 0 | 29/331 | 0/60 |
+| Constructed | Syntax | 19 | 17 | 24 | 0 | 159/331 | 0/60 |
+
+The syntax reader admitted all six recorded examples. The graph
+could not account for a varying output in four, found incompatible
+layouts in one and found contradictory examples in one. The line
+reader refused five of the six inputs. On the constructed task,
+repeated characters inside the moved arguments still led the graph
+to question scope even when the instructor specified a syntax unit.
+
+To reproduce either selection, use a new directory with the same
+sibling repositories. Run `python -m evaluation.repository_coding.syntax_units
+select DIR --mode recorded` (or `constructed`), then use the same
+module with `submit DIR` and finally `grade DIR`. The directory contains
+private source and proposed patches. Only the digests, counts and
+outcomes belong in this repository.
