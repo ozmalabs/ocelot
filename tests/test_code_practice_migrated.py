@@ -607,3 +607,27 @@ def test_fragment_needs_evidence_for_transfer_outside_its_only_named_container(w
     result = world.preview_working_edits("a.py", more, parent=working, lesson_id=first["lesson_ids"][0])
     assert result["changed"] == [4, 7]
     assert apply(tmp_path, result, more) == more.replace('"old"', "tag")
+
+
+@pytest.mark.parametrize(("file", "unit", "prefix", "suffix", "comment"), [
+    ("module.py", "call/*", "", "", "#"),
+    ("module.js", "call_expression/*", "function fn() {\n", "}\n", "//"),
+    ("module.rs", "call_expression/*", "fn test() {\n", "}\n", "//"),
+])
+def test_terminal_repeat_survives_reload_without_rewriting_quoted_text(
+        world, tmp_path, file, unit, prefix, suffix, comment):
+    source = prefix + 'one(legacy(a));\ntwo(legacy(a), legacy(a));\n' + suffix
+    working = source.replace("legacy(a)", "fresh(a)")
+    first = world.preview_working_edits(file, working, parent=source, unit=unit)
+    assert first["method"] == "repeat" and not first["patch"]
+    world.save(tmp_path / "saved")
+    untouched = (' "legacy(a)", legacy(b)); ' + comment + ' legacy(a)\n'
+                 'other(fresh(a), legacy(a));\n')
+    next_calls = 'outer(legacy(a), legacy(a), nested(legacy(a)),'
+    second = prefix + next_calls + untouched + suffix
+    with closing(WorldAdapter.load(tmp_path / "saved")) as agent:
+        result = agent.preview_working_edits("next_" + file, second, lesson_ids=first["lesson_ids"])
+        assert len(result["changed_sites"]) == 1
+        actual = apply(tmp_path, result, second)
+        assert actual == prefix + next_calls.replace("legacy(a)", "fresh(a)") + untouched + suffix
+        assert not agent.preview_working_edits("again_" + file, actual, lesson_ids=first["lesson_ids"])["patch"]

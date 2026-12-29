@@ -26,7 +26,8 @@ def proof():
     # stays live. A count cannot identify the evidence for a prediction.
     return MapSet(Union(EXAMPLES, KEPT), "ex",
                   Vec(V("ex"), ToJsonString(Vec(A("ex", "before"), A("ex", "after"),
-                                                A("ex", "site"), A("ex", "context"), A("ex", "source")))))
+                                                A("ex", "site"), A("ex", "context"), A("ex", "source"),
+                                                A("ex", "groups"), A("ex", "result_groups")))))
 
 
 CURRENT = And(Eq(proof(), A("pattern", "evidence")),
@@ -345,10 +346,10 @@ def local_relation():
                 record(at_start=same_left, at_end=same_right, open_end=open_end, scope=shared_containers(),
                        before=concat(concat(V("left"), at(V("change"), 0)), V("right")),
                        after=concat(concat(V("left"), at(V("change"), 1)), V("right")))),
-            L(None)))
+            repeat_relation()))
 
 
-def located(fields, needle, *, decode=False):
+def located(fields, needle, *, decode=False, free=False):
     # Compare every possible start, including overlapping occurrences.
     stop = Plus(V("i"), Count(V("term")))
     part = Slice(fields, V("i"), stop)
@@ -360,8 +361,135 @@ def located(fields, needle, *, decode=False):
     anchored = And(IfThenElse(learned("at_start"), Eq(V("i"), L(0)), L(True)),
                    IfThenElse(learned("at_end"), Eq(stop, Count(fields)), L(True)), match)
     return Let("term", needle, FilterList(
-        IndexedMap(fields, "cell", "i", IfThenElse(anchored, V("i"), L(None))),
+        IndexedMap(fields, "cell", "i", IfThenElse(match if free else anchored, V("i"), L(None))),
         "pos", Not(Eq(V("pos"), L(None)))))
+
+
+def repeat_relation():
+    # One example must isolate a single replacement. A second must
+    # demonstrate that it applies throughout one observation. Equal
+    # minimum lengths with different replacements leave no such cue.
+    size = Count(at(V("delta"), 0))
+    shortest = FilterList(V("changes"), "delta", Eq(size, V("minimum")))
+    candidate = bind(
+        ("minimum", MinOver(V("changes"), "delta", size, L(0))),
+        ("singles", shortest),
+        ("old", at(at(V("singles"), 0), 0)),
+        ("new", at(at(V("singles"), 0), 1)),
+        IfThenElse(And(Eq(Count(V("singles")), L(1)), Gt(V("minimum"), L(0)),
+                       Gt(Count(V("new")), L(0)), repeat_fits(V("old"), V("new"))),
+                   repeat_context(), L(None)))
+    return IfThenElse(And(Not(Eq(A("practice", "unit"), L(None))), Gt(Count(V("changes")), L(1))),
+                      candidate, L(None))
+
+
+def enclosures(groups, offset, width):
+    # Express a boundary relative to this occurrence so it survives
+    # earlier insertions or deletions in the same observation.
+    left, right = at(V("g"), 0), at(V("g"), 1)
+    stop = Plus(offset, width)
+    enclosing = FilterList(groups, "g", And(Lte(left, offset), Lte(stop, right)))
+    return MapSet(enclosing, "g", Vec(Minus(offset, left), Minus(right, stop), at(V("g"), 2)))
+
+
+def common_enclosure():
+    # A boundary is evidence only if every input AND output has that
+    # whole group inside the neighbours which always accompany the edit.
+    common = AntiUnify(MapList(V("pairs"), "pair", at(V("pair"), 2)))
+    fits = And(Lte(at(V("g"), 0), Count(V("front"))), Lte(at(V("g"), 1), Count(V("back"))))
+    size = Plus(at(V("g"), 0), at(V("g"), 1))
+    return bind(
+        ("valid", FilterList(common, "g", fits)),
+        ("width", MinOver(V("valid"), "g", size, L(-1))),
+        ("best", FilterList(V("valid"), "g", Eq(size, V("width")))),
+        IfThenElse(Eq(Count(V("best")), L(1)), at(V("best"), 0), L(None)))
+
+
+def repeat_context():
+    # Look only as far as the next replacement in either direction.
+    # Constant neighbours can be part of the signal even if they
+    # survive the rewrite unchanged. Replay checks the expanded cue.
+    fields = A("ex", "before")
+    previous = at(V("hits"), Minus(V("i"), L(1)))
+    start = IfThenElse(Eq(V("i"), L(0)), L(0), Plus(previous, Count(V("old"))))
+    end = at(V("hits"), Plus(V("i"), L(1)))
+    shifted = Plus(V("hit"), Times(V("i"), Minus(Count(V("new")), Count(V("old")))))
+    groups = {"type": "Intersect", "a": enclosures(A("ex", "groups"), V("hit"), Count(V("old"))),
+              "b": enclosures(A("ex", "result_groups"), shifted, Count(V("new")))}
+    margins = Vec(reverse(Slice(fields, start, V("hit"))),
+                  Slice(fields, Plus(V("hit"), Count(V("old"))), end), groups)
+    each = Let("hits", located(fields, V("old"), free=True),
+               IndexedMap(V("hits"), "hit", "i", margins))
+    all_pairs = {"type": "Fold", "source": EXAMPLES, "init": Vec(),
+                 "acc_name": "pairs", "var_name": "ex", "body": concat(V("pairs"), each)}
+    return bind(
+        ("pairs", all_pairs),
+        ("front", common_prefix(MapList(V("pairs"), "pair", at(V("pair"), 0)))),
+        ("back", common_prefix(MapList(V("pairs"), "pair", at(V("pair"), 1)))),
+        ("boundary", common_enclosure()),
+        ("prefix", reverse(Slice(V("front"), L(0), at(V("boundary"), 0)))),
+        ("suffix", Slice(V("back"), L(0), at(V("boundary"), 1))),
+        record(method=L("repeat"), scope=shared_containers(), group=at(V("boundary"), 2),
+               before=concat(concat(V("prefix"), V("old")), V("suffix")),
+               after=concat(concat(V("prefix"), V("new")), V("suffix"))))
+
+
+def separated(width):
+    ok = ZipWith(V("hits"), Slice(V("hits"), L(1), L(None)), "x", "y",
+                 Lte(Plus(V("x"), width), V("y")))
+    return Not(Exists(ok, "pair", Not(V("pair"))))
+
+
+def replace_all(fields, old, new):
+    # Copy the untouched pieces exactly once, then check boundaries
+    # again. A replacement may create a new occurrence across a join.
+    gap = Slice(fields, at(V("state"), 0), V("hit"))
+    step = Vec(Plus(V("hit"), Count(old)), concat(concat(at(V("state"), 1), gap), new))
+    fold = {"type": "Fold", "source": V("hits"), "init": Vec(L(0), Slice(fields, L(0), L(0))),
+            "var_name": "hit", "acc_name": "state", "body": step}
+    return bind(
+        ("end", fold),
+        ("written", concat(at(V("end"), 1), Slice(fields, at(V("end"), 0), L(None)))),
+        IfThenElse(And(Eq(Count(located(V("written"), old, free=True)), L(0)),
+                       Eq(Count(located(V("written"), new, free=True)), Count(V("hits")))),
+                   V("written"), L(None)))
+
+
+def repeat_budget(fields, old, new):
+    increase = Times(Count(V("hits")), Minus(Count(new), Count(old)))
+    return And(Lte(Count(V("hits")), L(64)), Lte(Plus(Count(fields), increase), L(4096)))
+
+
+def repeat_fits(old, new):
+    fields = A("ex", "before")
+    exact = And(Gt(Count(V("hits")), L(0)), repeat_budget(fields, old, new),
+                separated(Count(old)), Eq(Count(located(fields, new, free=True)), L(0)),
+                Eq(replace_all(fields, old, new), A("ex", "after")))
+    count = Let("hits", located(fields, old, free=True),
+                IfThenElse(exact, Count(V("hits")), L(0)))
+    return Let("counts", MapSet(EXAMPLES, "ex", IfThenElse(Lte(Count(fields), L(4096)), count, L(0))),
+               And(In(L(1), V("counts")), Not(In(L(0), V("counts"))), Gt(Count(V("counts")), L(1))))
+
+
+def repeat_prediction():
+    fields, old, new = V("case"), learned("before"), learned("after")
+    check = Let("output", replace_all(fields, old, new),
+                IfThenElse(Eq(V("output"), L(None)), record(status=L("target_present")),
+                           within_scope(V("output"))))
+    outside = record(status=L("outside_pattern"))
+    groups = at(A("request", "groups"), V("case_index"))
+    group = Vec(V("hit"), Plus(V("hit"), Count(old)), learned("group"))
+    ungrouped = And(Not(Eq(learned("group"), L(None))), Exists(V("hits"), "hit", Not(In(group, groups))))
+    decide = choose(
+        (Eq(Count(V("hits")), L(0)), outside),
+        (Not(repeat_budget(fields, old, new)), record(status=L("over_budget"))),
+        (Not(separated(Count(old))), record(status=L("multiple_sites"), positions=V("hits"))),
+        (ungrouped, outside),
+        (Gt(Count(located(fields, new, free=True)), L(0)), record(status=L("target_present"))),
+        default=check)
+    return IfThenElse(Lte(Count(fields), L(4096)),
+                      Let("hits", located(fields, old, free=True, decode=True), decide),
+                      record(status=L("over_budget")))
 
 
 def substitute(fields):
@@ -633,6 +761,8 @@ def replay():
          IfThenElse(Gt(learned("locations"), L(1)), L("supported"), L("need_distinct_examples"))),
         (Eq(Count(EXAMPLES), L(0)), L("need_distinct_examples")),
         (Eq(A("pattern", "method"), L("span")), local_replay()),
+        (Eq(A("pattern", "method"), L("repeat")),
+         IfThenElse(repeat_fits(learned("before"), learned("after")), L("supported"), L("replay_failed"))),
         (Eq(A("pattern", "method"), L("frame")), frame_replay()),
         (Eq(A("pattern", "method"), L("choice")),
          IfThenElse(Exists(EXAMPLES, "ex", Not(Eq(select_output(A("ex", "before")), A("ex", "after")))),
@@ -711,7 +841,7 @@ def questions(status="uncertain_scope"):
                  "var_name": "part", "body": Union(V("used"), V("part"))}
     number = get(at(equal, 0), "index")
     covered = MapList(related, "item", get(V("item"), "index"))
-    prompt = IfThenElse(In(A("pattern", "method"), SetT(L("recall"), L("span"))),
+    prompt = IfThenElse(In(A("pattern", "method"), SetT(L("recall"), L("span"), L("repeat"))),
                         record(index=number, roles=Sort(MapList(at(V("need"), 0), "r", V("r"))), covers=covered),
                         record(index=number, positions=Sort(MapList(positions, "pos", V("pos"))),
                                covers=covered))
@@ -797,7 +927,7 @@ def review_rule():
     # reviews. Recheck evidence in case a tick stopped between predictions.
     used = N("member", "used_binding_pattern")
     parents = InN("member", "binding_request")
-    same = And(*(Eq(A("member", key), A("first", key)) for key in ("cases", "contexts", "document")))
+    same = And(*(Eq(A("member", key), A("first", key)) for key in ("cases", "contexts", "groups", "document")))
     live = bind(
         ("practice", A("member", "lesson")),
         ("pattern", Pick(used)),
@@ -833,6 +963,7 @@ def review_rule():
 
 def rules():
     prediction = choose((Eq(A("pattern", "method"), L("span")), local_prediction()),
+                        (Eq(A("pattern", "method"), L("repeat")), repeat_prediction()),
                         (Eq(A("pattern", "method"), L("choice")), choice_prediction()),
                         (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     yield {
@@ -904,7 +1035,7 @@ def rules():
                      Not(Exists(InN("request", "considers_binding"), "review", Eq(A("review", "outcome"), L(None)))),
                      Not(Eq(A("request", "archived"), L(True)))),
         "effects": [
-            ["set_attr", "request", field, T(Vec())] for field in ("cases", "contexts", "answers")
+            ["set_attr", "request", field, T(Vec())] for field in ("cases", "contexts", "groups", "answers")
         ] + [["set_attr", "request", "archived", True]],
     }
 
@@ -924,7 +1055,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.14.0", "depends_on": [],
+        "id": SEED, "version": "1.15.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

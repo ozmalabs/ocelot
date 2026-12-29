@@ -720,3 +720,87 @@ def test_fraction_of_a_record_obeys_every_shared_container_until_a_counterexampl
     assert response["uncertain"] == [{"index": 1, "roles": ["bay"], "covers": [1, 2]}]
     learn.observe(world, lesson, row(3, "old"), row(3, "new"), context=["dock"])
     assert [item["index"] for item in check()["predictions"]] == [0, 1, 2]
+
+
+def repetitions(world, unit="signal"):
+    lesson = learn.practice(world, unit=unit)
+    learn.observe(world, lesson, row("r", 0, 0, 3), row("r", 1, 3))
+    learn.observe(world, lesson, row(0, 0, "w", 0, 0), row(1, "w", 1))
+    return lesson
+
+
+def test_repetition_needs_distinct_counts_and_replays_typed_disjoint_matches(world, tmp_path):
+    lesson = repetitions(world)
+    cases = [row("g", 0, 0, 3, 0, 0, "blue", 0, 0), row(0, 0, 0), row(1, 0, 0),
+             row(0), [("label", 0), ("label", 0)], row(*([0, 0, "gap"] * 65))]
+    first = ask(world, lesson, *cases)
+    assert first["method"] == "repeat"
+    assert first["answers"] == [
+        prediction("g", 1, 3, 1, "blue", 1), {"status": "multiple_sites", "positions": [0, 1]},
+        {"status": "target_present"}, {"status": "outside_pattern"}, {"status": "outside_pattern"},
+        {"status": "over_budget"}]
+    world.save(tmp_path / "state")
+    with closing(WorldAdapter.load(tmp_path / "state")) as agent:
+        assert ask(agent, lesson, *cases) == first
+        pattern, = agent.s.nodes("BindingPattern")
+        agent.s.set_attr(pattern, "signature", (("field_order", ["unrelated"]),))
+        assert ask(agent, lesson, cases[0])["answers"] == [{"status": "outside_pattern"}]
+
+
+def test_repeat_refuses_partial_teaching_competing_outputs_and_missing_unit(world):
+    assert not ask(world, repetitions(world, None), row(0, 0))["predictions"]
+    lesson = repetitions(world)
+    for answer in [row(1, 2, 0, 0), row(1, 2, 3), row(1, 8, 1)]:
+        conflict = learn.observe(world, lesson, row(0, 0, 2, 0, 0), answer)
+        assert not ask(world, lesson, row(0, 0))["predictions"]
+        learn.withdraw(world, lesson, conflict)
+    assert ask(world, lesson, row(0, 0))["answers"] == [prediction(1)]
+    protected = learn.keep(world, lesson, row(0, 0, 9))
+    assert ask(world, lesson, row(0, 0, 9))["answers"] == [{"status": "preserved"}]
+    learn.unkeep(world, lesson, protected)
+
+
+def test_repeat_rechecks_both_new_boundaries(world):
+    lesson = learn.practice(world, unit="wave")
+    learn.observe(world, lesson, row("a", "b"), row("b", "a"))
+    learn.observe(world, lesson, row("a", "b", 7, "a", "b"), row("b", "a", 7, "b", "a"))
+    result = ask(world, lesson, row("a", "b", "a", "b"), row("a", "b", 9, "a", "b"))
+    assert result["method"] == "repeat"
+    assert result["predictions"] == [{"index": 1, "output": row("b", "a", 9, "b", "a")}]
+
+
+def test_complete_group_limits_the_extent_of_a_repeated_change(world):
+    lesson = learn.practice(world, unit="parcel")
+    for n in (1, 2):
+        before = ["load", "u", "v", 7, "ship"]
+        after = ["load", "pair", 7, "ship"]
+        learn.observe(world, lesson, row(*(before * n)), row(*(after * n)),
+                      groups=[(i * 5 + 1, i * 5 + 4, "pack") for i in range(n)],
+                      result_groups=[(i * 4 + 1, i * 4 + 3, "pack") for i in range(n)])
+
+    def probe():
+        item = row("other", "u", "v", 7, "transfer")
+        groups = [(1, 4, "pack")]
+        req = learn.request(world, lesson, [item, item, item, row("u", "v", 8)],
+                            groups=[groups, [], [(1, 4, "label")], [(0, 3, "pack")]])
+        return world.s.node(req)["attrs"]
+
+    result = probe()
+    assert result["method"] == "repeat"
+    assert result["predictions"] == [{"index": 0, "output": row("other", "pair", 7, "transfer")}]
+    # Lose the observed boundary on the result of a single event.
+    # All the neighbours become constraints again.
+    world.s.set_attr(world.s.nodes("BindingExample")[0], "result_groups", ())
+    assert not probe()["predictions"]
+
+
+def test_groups_must_describe_the_observed_fields(world):
+    lesson = learn.practice(world, unit="parcel")
+    for group in [(-1, 1, "a"), (0, 2, "a"), (0, 0, "a"), (0, 1, ""), (False, 1, "a")]:
+        with pytest.raises(ValueError, match="half-open"):
+            learn.observe(world, lesson, row("old"), row("new"), result_groups=[group])
+        with pytest.raises(ValueError, match="half-open"):
+            learn.request(world, lesson, [row("old")], groups=[[group]])
+    with pytest.raises(ValueError):
+        learn.request(world, lesson, [row("old")], groups=[])
+    assert not world.s.nodes("BindingExample") and not world.s.nodes("BindingRequest")

@@ -27,6 +27,7 @@ class Line:
     line: int
     column: int
     indent: str = ""
+    groups: tuple[tuple[int, int, str], ...] = ()
 
     def render(self, fields):
         middle = "".join(text.replace("\n", "\n" + self.indent) if kind.endswith("/relative_gap") else text
@@ -125,19 +126,30 @@ def _children(raw, node, chain):
 def _terminals(raw, node, indent):
     # Indent only gaps that round-trip relative to the opening line.
     # Never normalise the contents of a token, even on a continuation.
+    fields, starts, ends = [], {}, {}
     offset = node.start_byte
     for start, end, kind in _spans(node):
         if offset < start:
             gap = raw[offset:start].decode()
             parts = gap.split("\n")
             if len(parts) > 1 and all(item.startswith(indent) for item in parts[1:]):
-                yield "relative_gap", "\n".join([parts[0], *(p[len(indent):] for p in parts[1:])])
+                fields.append(("relative_gap", "\n".join([parts[0], *(p[len(indent):] for p in parts[1:])])))
             else:
-                yield "gap", gap
-        yield kind, raw[start:end].decode()
+                fields.append(("gap", gap))
+        starts[start] = len(fields)
+        fields.append((kind, raw[start:end].decode()))
+        ends[end] = len(fields)
         offset = end
     if offset < node.end_byte:
-        yield "gap", raw[offset:node.end_byte].decode()
+        fields.append(("gap", raw[offset:node.end_byte].decode()))
+    groups, todo = [], [node]
+    while todo:
+        part = todo.pop()
+        if part.child_count:
+            if part.is_named and part.start_byte in starts and part.end_byte in ends:
+                groups.append((starts[part.start_byte], ends[part.end_byte], part.type))
+            todo.extend(reversed(part.children))
+    return fields, tuple(groups)
 
 
 def units(source, language, unit, stage="source"):
@@ -152,12 +164,12 @@ def units(source, language, unit, stage="source"):
     raw, root = _tree(source, language, stage)
     rows, last = [], 0
     for node in _selected(root, kind):
-        indent = ""
+        indent, groups = "", ()
         if terminals:
             start = node.start_byte - node.start_point.column
             leading = raw[start:node.start_byte]
             indent = leading[:len(leading) - len(leading.lstrip(b" \t"))].decode()
-            fields = _terminals(raw, node, indent)
+            fields, groups = _terminals(raw, node, indent)
         else:
             fields = _children(raw, node, chain)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
@@ -170,7 +182,8 @@ def units(source, language, unit, stage="source"):
                     contexts.append(ancestor.type + " " + raw[name.start_byte:name.end_byte].decode())
             ancestor = ancestor.parent
         line, col = node.start_point
-        rows.append(Line(raw[last:node.start_byte].decode(), cells, "", tuple(contexts), line + 1, col + 1, indent))
+        rows.append(Line(raw[last:node.start_byte].decode(), cells, "", tuple(contexts), line + 1, col + 1,
+                         indent, groups))
         last = node.end_byte
     if rows:
         rows[-1] = replace(rows[-1], ending=raw[last:].decode())
@@ -274,6 +287,7 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         return f"{path}:{unit}:{index + 1}" if unit else f"{path}:{index + 1}"
 
     shown = [binding_transfer.observe(world, lesson, original[i].fields, current[i].fields,
+                                      groups=original[i].groups, result_groups=current[i].groups,
                                       site=site(i), source=path, context=original[i].context) for i in examples]
     for i in inputs:
         if current[i].line in keep:
@@ -286,6 +300,7 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
     if unit:
         document.update(unit=unit, columns=[current[i].column for i in inputs])
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
+                                       groups=(current[i].groups for i in inputs),
                                        contexts=(current[i].context for i in inputs), document=document,
                                        introduced=shown if unit else ())
     reply = world.s.node(request)["attrs"]

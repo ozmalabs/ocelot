@@ -38,12 +38,24 @@ def _context(names):
     return roles
 
 
-def observe(world, lesson, before, after, *, site="", context=(), source=""):
+def _groups(groups, fields):
+    spans = []
+    for start, end, label in groups:
+        if (type(start) is not int or type(end) is not int or not 0 <= start < end <= len(fields)
+                or not isinstance(label, str) or not label):
+            raise ValueError("supply named half-open field ranges inside the observation")
+        spans.append((start, end, label))
+    return tuple(spans)
+
+
+def observe(world, lesson, before, after, *, site="", context=(), source="", groups=(), result_groups=()):
     """Supply one pair. A named source can provide several distinct sites."""
     if not isinstance(site, str) or not isinstance(source, str):
         raise ValueError("expected a site and source name")
+    before, after = _fields(before), _fields(after)
     return _add(world, lesson, "binding_example", "BindingExample",
-                before=_fields(before), after=_fields(after), site=site, source=source, context=_context(context))
+                before=before, after=after, site=site, source=source, context=_context(context),
+                groups=_groups(groups, before), result_groups=_groups(result_groups, after))
 
 
 def withdraw(world, lesson, example):
@@ -63,18 +75,20 @@ def unkeep(world, lesson, observation):
     return world.s.remove_edge(lesson, "binding_keep", observation)
 
 
-def request(world, lesson, cases, *, contexts=None, document=None, introduced=(), steps=1024):
+def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(), steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
     if len(rows) != len(roles):
         raise ValueError("supply one context per case")
+    spans = [()] * len(rows) if groups is None else [
+        _groups(parts, row) for parts, row in zip(groups, rows, strict=True)]
 
     introductions = list(introduced)
 
     def submit(owner):
         return _add(world, owner, "binding_request", "BindingRequest", status="pending",
-                    cases=rows, contexts=roles, document=document, lesson=owner, introduced=introductions)
+                    cases=rows, contexts=roles, groups=spans, document=document, lesson=owner, introduced=introductions)
 
     if isinstance(lesson, (list, tuple)):
         if not 2 <= len(lesson) <= 16 or len(set(lesson)) != len(lesson):
