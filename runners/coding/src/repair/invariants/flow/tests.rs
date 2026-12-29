@@ -546,3 +546,42 @@ fn distinguish_default_marker_from_boolean_aggregation() {
     assert!(!authorized("check_optional_group", "Do not reject zero"));
     assert!(!authorized("check_optional_group", "Reject large sizes"));
 }
+
+#[test]
+fn callback_is_bound_by_a_reached_helper_using_matching_roles() {
+    let source = "def walk(db, record, f):
+    for attr, entry in db[record].items():
+        f(record, attr, entry)
+
+def read(rows, row, col, accept):
+    walk(rows, row, accept)
+    if col in rows[row] and accept(rows, row, col):
+        return True
+    return False
+";
+    assert_eq!(
+        proposals(source),
+        [source.replace("accept(rows, row, col)", "accept(row, col, rows[row][col])")]
+    );
+    for other in [
+        source.replace("attr, entry in", "entry, attr in"),
+        source.replace("db[record]", "other[record]"),
+        source.replace("db[record]", "db[another]"),
+        source.replace("f(record, attr, entry)", "f(attr, record, entry)"),
+        source.replace("        f(", "        attr = 1\n        f("),
+        source.replace("if col", "accept = resolve()\n    if col"),
+        source.replace("if col", "if row"),
+        source.replace("walk(rows, row, accept)", "walk(rows, row, alternate)"),
+        source.replace("if col", "walk(rows, row, accept)\n    if col"),
+        source.replace("def read", "walk = other\ndef read"),
+        source.replace("items()", "values()"),
+        source.replace("and accept", "or accept"),
+        source.replace("row, accept)", "row, *others, accept)"),
+        source.replace(
+            "def read(rows, row, col, accept)",
+            "def read(rows, row, col, accept, walk)",
+        ),
+    ] {
+        assert!(proposals(&other).is_empty(), "{other}");
+    }
+}

@@ -154,3 +154,42 @@ def test_use_the_keyword_of_both_writers_for_an_internal_read(tmp_path):
     changed(answer, UPDATE.replace("ledger[sku][price]", 'ledger[sku]["price"]'))
     assert attrs(answer, "CodeRepairInvariant")[0]["rule"] == "read_stored_keyword"
     assert {n["role"] for n in attrs(answer, "CodeFlowEvidence")} >= {"tested keys", "initial writer", "update writer"}
+
+
+PAIRS = """def visit(cells, row, apply):
+    for column, value in cells[row].items():
+        apply(row, column, value)
+
+def blocked(grid, i, j, reject):
+    visit(grid, i, reject)
+    if j in grid[i] and reject(grid, i, j):
+        return True
+    return False
+"""
+PAIRS_TEST = """from demo.menu import blocked
+
+def reject(i, j, value):
+    return value.get("blocked", False)
+
+def test_blocked():
+    assert blocked({2: {1: {"blocked": True}}}, 2, 1, reject)
+
+def test_missing():
+    assert not blocked({2: {}}, 2, 1, reject)
+
+def test_available():
+    assert not blocked({2: {1: {}}}, 2, 1, reject)
+"""
+
+
+def test_follow_an_operation_to_an_executed_callee(tmp_path):
+    answer = repair(tmp_path, PAIRS, PAIRS_TEST, "Fix the lookup after traversal")
+    changed(answer, PAIRS.replace("reject(grid, i, j)", "reject(i, j, grid[i][j])"))
+    assert attrs(answer, "CodeRepairInvariant")[0]["rule"] == "restore_callback_arguments"
+    assert {n["role"] for n in attrs(answer, "CodeFlowEvidence")} >= {"shared callback", "callback example"}
+
+
+def test_an_unexecuted_forwarder_cannot_supply_an_example(tmp_path):
+    program = PAIRS.replace("    visit(grid, i, reject)", "    if i < 0:\n        visit(grid, i, reject)")
+    answer = repair(tmp_path, program, PAIRS_TEST, "Fix the lookup after traversal")
+    assert all(n["rule"] != "restore_callback_arguments" for n in attrs(answer, "CodeRepairInvariant"))

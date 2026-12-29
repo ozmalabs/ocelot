@@ -15,6 +15,7 @@ mod mapping;
 mod paired;
 mod positions;
 mod projection;
+mod roles;
 mod state;
 
 fn line(n: Node<'_>) -> usize {
@@ -109,7 +110,8 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
     if stmt.kind() == "if_statement" {
         return paired::lengths(s, stmt)
             .or_else(|| index::branch(s, stmt))
-            .or_else(|| mapping::optional_group(s, stmt));
+            .or_else(|| mapping::optional_group(s, stmt))
+            .or_else(|| roles::callback(s, stmt));
     }
     if stmt.kind() != "expression_statement" || stmt.named_child_count() != 1 {
         return None;
@@ -245,6 +247,13 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "restore_callback_arguments" => {
+                    t.frames.contains(&rule.line)
+                        && (msg.starts_with("TypeError:") || msg.starts_with("AttributeError:"))
+                        && seen("callback example")
+                        && seen("key and stored value")
+                        && seen("shared callback")
+                }
                 "check_optional_group" => {
                     msg == "Failed: DID NOT RAISE <class 'ValueError'>"
                         || msg == "AssertionError: ValueError not raised"
