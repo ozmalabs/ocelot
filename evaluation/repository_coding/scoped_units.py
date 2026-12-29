@@ -159,10 +159,39 @@ def follow(folder, output):
     print(write(output, dict(submissions=study.sha(seal), outcomes=results)))
 
 
+def check_choice(agent, item, unit, edits, reply, question):
+    """Score an answered question separately from the three-example exercise."""
+    from tempfile import TemporaryDirectory
+    from substrate.world_adapter import WorldAdapter
+    from .edit_questions import select
+
+    choice, target = select(item, unit, question, edits)
+    if choice is None:
+        return {"status": "no_answer"}
+    with TemporaryDirectory() as tmp:
+        saved = Path(tmp) / "session"
+        agent.save(saved)
+        with closing(WorldAdapter.load(saved)) as restored:
+            try:
+                result = restored.answer_working_edit(item["path"], item["working"], reply["request_id"], choice)
+            except ValueError:
+                return {"choice": choice, "status": "refusal"}
+    after = study.apply(item, result)
+    decision, correct = units.score(item["parent"].encode(), after, edits, given=3)
+    before = {(p["line"], p["column"]) for p in reply["changed_sites"]}
+    visible = {(p["line"], p["column"]) for p in result["changed_sites"]}
+    taught = {(question["line"], question["column"])} if target is not None else set()
+    if decision == "wrong":
+        return {"choice": choice, "status": decision}
+    require(len(visible) == correct and not before & taught, "ambiguous site count")
+    return dict(choice=choice, status=decision, displayed=len(taught & visible), new=len(visible - before - taught),
+                lost=len(before - visible), result=study.sha(after.encode()))
+
+
 def third_example(folder, output):
     """Compare all vs last two lessons in the identical three-edit file."""
     from substrate.world_adapter import WorldAdapter
-    pins, counts, results = {}, {}, {}
+    pins, counts, results, choices = {}, {}, {}, {}
     for part in ("development", "review"):
         root = folder / part
         manifest = (root / "selection.json").read_bytes()
@@ -197,13 +226,17 @@ def third_example(folder, output):
                                 teach_sites=sites if policy == "last" else ())
                         except ValueError:
                             reply = dict(status="refusal", patch="")
+                        for question in reply.get("questions", []):
+                            if "options" in question:
+                                choices.setdefault(key, {})[label] = check_choice(
+                                    agent, item, unit, edits, reply, question)
                     actual = study.apply(item, reply)
                     decision, correct = units.score(raw, actual, edits, given=3)
                     scores.setdefault(label, Counter()).update({
                         decision: 1, "files": 1, "correct": correct, "remaining": len(edits) - 3,
                         "refusal": int(reply["status"] == "refusal"), "questions": len(reply.get("questions", ()))})
                     results[key][label] = [decision, correct, study.sha(actual.encode())]
-    print(write(output, dict(selections=pins, counts=counts, outcomes=digest(results))))
+    print(write(output, dict(selections=pins, counts=counts, outcomes=digest(results), choices=choices)))
 
 
 if __name__ == "__main__":

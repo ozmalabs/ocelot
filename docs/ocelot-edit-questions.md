@@ -171,3 +171,27 @@ do
     python -m "$trial" grade "$d" --teacher "$teacher"
 done
 ```
+
+
+## Recorded revisions
+
+Replaying the [37 exercises with three examples](ocelot-record-transfers.md#results-of-grouping-the-last-two-examples)
+also produced one such question in a conventional syntax view.
+The [saved responses](../evaluation/reports/ocelot_native_20261229/edit-recorded.json)
+give both ways of selecting the same examples. In Ozma `ce4db163`
+the two initial suggestions out of four inserted `flags: 0`. The
+teacher chose to preserve the observed offset in the Disconnect
+header. This allowed Ocelot to add the field in the Flush header
+too. Count one teacher edit and one new transfer. All four header
+edits matched. A token view already completed the same four edits
+without that answer.
+
+This was a replay after inspection. The exercise covers the chosen
+structure literals in `ozma-usb/src/nbd.rs`. The other changes in
+the file and commit remain outside it. There were no such questions
+in the two-example syntax and terminal views of the 120 mixed
+exercises. On the earlier 15 recorded full files a terminal question
+in one file concerned its last edit, leaving nothing else to transfer.
+Use `scoped_units --third` as in the record comparison to reproduce
+the 37 exercises. The `choices` field scores additional answers
+separately from their unassisted scores.
