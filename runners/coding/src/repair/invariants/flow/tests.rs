@@ -353,3 +353,73 @@ fn normalize_only_opposite_comparisons_on_the_same_arguments() {
         assert!(proposals(&bad).is_empty(), "{bad}");
     }
 }
+
+const CALLBACK: &str = "def visit(tree, apply, deep):\n    for name, kid in children(tree):\n        copy = apply(kid, name, kid if deep else tree)\n        emit(copy)\n";
+
+#[test]
+fn parent_at_the_callback_boundary() {
+    let original = "kid if deep else tree";
+    assert_eq!(proposals(CALLBACK), [CALLBACK.replace(original, "tree")]);
+    for bad in [
+        CALLBACK.replace(original, "kid if deep else name"),
+        CALLBACK.replace(original, "kid if deep() else tree"),
+        CALLBACK.replace("children(tree)", "children(other)"),
+        CALLBACK.replace("name, kid in", "kid, name in"),
+        CALLBACK.replace("copy =", "name = 5\n        copy ="),
+        CALLBACK.replace("copy =", "apply = other\n        copy ="),
+        CALLBACK.replace("apply(kid", "obj.apply(kid"),
+    ] {
+        assert!(proposals(&bad).is_empty(), "{bad}");
+    }
+    for wrong in [
+        "Do not pass the parent to callbacks",
+        "Fix the visitor",
+        "Pass the child to callbacks",
+    ] {
+        assert!(!authorized("pass_callback_parent", wrong));
+    }
+}
+
+const PREDICATE: &str = r#"import re
+
+def group(name, rules):
+    def matches(row, parts):
+        if row in [p for p in parts]:
+            return True
+        return re.search("|".join(parts), row, re.I)
+    if rules and matches(name, rules):
+        return 'ready'
+"#;
+
+#[test]
+fn only_split_patterns_in_a_local_predicate() {
+    let expected = PREDICATE.replace(
+        "re.search(\"|\".join(parts), row, re.I)",
+        "any(re.search(p, row, re.I) for p in parts)",
+    );
+    assert_eq!(proposals(PREDICATE), [expected]);
+    for bad in [
+        PREDICATE.replace(
+            "if rules and matches(name, rules):",
+            "if matches(name, rules).group(0):",
+        ),
+        PREDICATE
+            .replace("rules and matches", "external or nested(matches")
+            .replace(
+                "rules):\n        return 'ready'",
+                "rules)):\n        return 'ready'",
+            ),
+        PREDICATE.replace("import re", "import expressions as re"),
+        PREDICATE.replace("re.I", "flags()"),
+        PREDICATE.replace("join(parts)", "join(modify(parts))"),
+        PREDICATE.replace("for p in parts", "for p in rules"),
+        PREDICATE.replace("row, parts", "row, parts, any"),
+        format!("{PREDICATE}    return matches(name, rules)\n"),
+    ] {
+        assert!(proposals(&bad).is_empty(), "{bad}");
+    }
+    assert!(!authorized(
+        "independent_pattern_checks",
+        "Never match patterns independently"
+    ));
+}

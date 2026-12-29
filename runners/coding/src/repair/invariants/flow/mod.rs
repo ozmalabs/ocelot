@@ -6,6 +6,7 @@ use crate::operations::python_declaration;
 use crate::repair::Reading;
 
 pub(super) mod affix;
+mod consumer;
 mod generator;
 mod index;
 mod paired;
@@ -94,6 +95,7 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
     }
     if stmt.kind() == "return_statement" {
         return projection::comparison(s, stmt)
+            .or_else(|| consumer::independent(s, stmt))
             .or_else(|| projection::alphanumeric(s, stmt))
             .or_else(|| projection::empty_mean(s, stmt));
     }
@@ -117,7 +119,8 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
             if value.kind() != "call" {
                 return None;
             }
-            generator::advance(s, stmt)
+            consumer::parent(s, stmt)
+                .or_else(|| generator::advance(s, stmt))
                 .or_else(|| generator::consume(s, stmt))
                 .or_else(|| state::position(s, stmt))
                 .or_else(|| projection::flatten(s, stmt))
@@ -129,7 +132,13 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
 /// A test name or a diagnostic might mention a result while rejecting it.
 /// Bind a new return convention to an affirmative request instead.
 pub(super) fn authorized(rule: &str, ticket: &str) -> bool {
-    if !matches!(rule, "keep_alphanumeric" | "empty_mean_is_nan") {
+    if !matches!(
+        rule,
+        "keep_alphanumeric"
+            | "empty_mean_is_nan"
+            | "pass_callback_parent"
+            | "independent_pattern_checks"
+    ) {
         return true;
     }
     let heading = ticket
@@ -144,12 +153,40 @@ pub(super) fn authorized(rule: &str, ticket: &str) -> bool {
     if words.iter().any(|w| {
         matches!(
             *w,
-            "not" | "never" | "avoid" | "without" | "instead" | "except" | "stop" | "drop"
+            "not" | "never" | "avoid" | "without" | "instead" | "except" | "stop" | "drop" | "don"
         )
     }) {
         return false;
     }
-    if rule == "keep_alphanumeric" {
+    if rule == "independent_pattern_checks" {
+        words.iter().any(|w| {
+            matches!(
+                *w,
+                "separately" | "independently" | "independent" | "individual"
+            )
+        }) && words
+            .iter()
+            .any(|w| matches!(*w, "match" | "check" | "compare" | "test"))
+            && words
+                .iter()
+                .any(|w| matches!(*w, "regex" | "regexes" | "patterns" | "expressions"))
+    } else if rule == "pass_callback_parent" {
+        words.contains(&"parent")
+            && words
+                .iter()
+                .any(|w| matches!(*w, "send" | "pass" | "supply" | "preserve" | "forward"))
+            && words.iter().any(|w| {
+                matches!(
+                    *w,
+                    "callback"
+                        | "callbacks"
+                        | "customizer"
+                        | "customizers"
+                        | "visitor"
+                        | "visitors"
+                )
+            })
+    } else if rule == "keep_alphanumeric" {
         words.contains(&"alphanumeric")
             && words
                 .iter()
@@ -179,6 +216,13 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "pass_callback_parent" => assertion && seen("parent traversal"),
+                "independent_pattern_checks" => {
+                    seen("individual rules")
+                        && (assertion
+                            || msg.starts_with("PatternError:")
+                            || msg.starts_with("error:"))
+                }
                 "bounded_backward_search" => {
                     assertion
                         && seen("step toward zero")
