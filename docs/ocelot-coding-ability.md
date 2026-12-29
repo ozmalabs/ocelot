@@ -16,6 +16,8 @@ For several changes, [give an ordered list of taught phrases and
 one trusted test suite](ocelot-checked-sequences.md#try-two-instructions).
 Each step must repair at least one failure and preserve every pass.
 If neither change helps alone, [test two taught edits together](ocelot-joint-edits.md#try-a-joint-change).
+After two approved demonstrations, [give one instruction for the
+whole change](ocelot-learned-sequences.md#try-a-single-instruction).
 Check [which callers the suite missed](ocelot-unmeasured-calls.md#use-the-question).
 If the order is flexible, [let Ocelot retry a blocked edit](ocelot-edit-order.md#try-changing-the-order)
 and [reuse an earlier observation](ocelot-learning-order.md#reuse).

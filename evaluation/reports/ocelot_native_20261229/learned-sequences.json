@@ -1,0 +1,784 @@
+{
+  "prices": {
+    "taught": [
+      {
+        "label": {
+          "examples": [
+            25
+          ],
+          "pattern": "need_examples",
+          "request_id": 25,
+          "routine_id": 31,
+          "status": "accepted"
+        },
+        "observation": {
+          "after": "91dc612daa926c703b97ef709790527908295d51dddc2462d09b329afcd779d3",
+          "before": "029a94a72f6c082c5cc64f72c8471cba76ba9c8ffcc64a614affbcea04463411",
+          "changed": [
+            2,
+            5
+          ],
+          "combinations": 2,
+          "exact": true,
+          "expanded": null,
+          "expansion_matches": false,
+          "failed": [],
+          "phrase": "raise rush from 3 to 6 keeping basic",
+          "questions": [],
+          "runs": 8,
+          "selected": [
+            {
+              "index": 1,
+              "start": 2,
+              "stop": 3
+            },
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            }
+          ],
+          "singles_or_pairs": [
+            2,
+            1
+          ],
+          "status": "preview"
+        }
+      },
+      {
+        "label": {
+          "examples": [
+            25,
+            32
+          ],
+          "pattern": "supported",
+          "request_id": 32,
+          "routine_id": 31,
+          "status": "accepted"
+        },
+        "observation": {
+          "after": "462ededa08690b4b2b7aaa6bfc331e6c6e7669c689ad7c5e3031054f5d9be5f8",
+          "before": "c26a5bae994fee489554393b4b2c3510d900864cdca299208a366b55af1d2d04",
+          "changed": [
+            1,
+            5
+          ],
+          "combinations": 2,
+          "exact": true,
+          "expanded": null,
+          "expansion_matches": false,
+          "failed": [],
+          "phrase": "raise priority from 5 to 8 keeping standard",
+          "questions": [],
+          "runs": 8,
+          "selected": [
+            {
+              "index": 0,
+              "start": 1,
+              "stop": 2
+            },
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            }
+          ],
+          "singles_or_pairs": [
+            2,
+            1
+          ],
+          "status": "preview"
+        }
+      }
+    ],
+    "trials": {
+      "omitted_cold": {
+        "asked": 0,
+        "cases": 6,
+        "evidence": "e571da9ea80e1adbae989ec9fd8a7d55caab6136ae658e575be812b5f18d0781",
+        "expansions": 0,
+        "passed": 0,
+        "runs": 0,
+        "sample": {
+          "after": "5e5c2708e6757ba6083c424337d68b1b17520681194099f85a9cf635fcf9c68d",
+          "before": "5e5c2708e6757ba6083c424337d68b1b17520681194099f85a9cf635fcf9c68d",
+          "changed": [],
+          "combinations": 0,
+          "expanded": null,
+          "phrase": "raise express0 from 11 to 28 keeping regular0",
+          "questions": [],
+          "runs": 0,
+          "selected": null,
+          "singles_or_pairs": [],
+          "status": "unknown_instruction"
+        },
+        "status": {
+          "unknown_instruction": 6
+        }
+      },
+      "omitted_explicit": {
+        "asked": 6,
+        "cases": 6,
+        "evidence": "7539b219e5e8b7d1e5dd70436613485d816d8610693ff179cbc247ffbc68a43a",
+        "expansions": 0,
+        "passed": 0,
+        "runs": 66,
+        "sample": {
+          "after": "d7d953175be4829761c8eb4256b612fdf14f29fa2b85a120a49fe1224ecae735",
+          "before": "5e5c2708e6757ba6083c424337d68b1b17520681194099f85a9cf635fcf9c68d",
+          "changed": [
+            2,
+            5
+          ],
+          "combinations": 4,
+          "exact": true,
+          "expanded": null,
+          "expansion_matches": false,
+          "failed": [
+            "test_review.Prices.test_5"
+          ],
+          "phrase": "raise express0 from 11 to 28 keeping regular0",
+          "questions": [
+            {
+              "caller": "reseller",
+              "column": 24,
+              "line": 7,
+              "target": "express0"
+            }
+          ],
+          "runs": 11,
+          "selected": [
+            {
+              "index": 1,
+              "start": 2,
+              "stop": 3
+            },
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            }
+          ],
+          "singles_or_pairs": [
+            2,
+            2
+          ],
+          "status": "preview"
+        },
+        "status": {
+          "preview": 6
+        }
+      },
+      "omitted_learned": {
+        "asked": 6,
+        "cases": 6,
+        "evidence": "849c90fcc883e232440b32f67094a9ed55fa0e852e0f95c3004bd3d9dd0c147a",
+        "expansions": 6,
+        "passed": 0,
+        "runs": 66,
+        "same_output": 6,
+        "sample": {
+          "after": "d7d953175be4829761c8eb4256b612fdf14f29fa2b85a120a49fe1224ecae735",
+          "before": "5e5c2708e6757ba6083c424337d68b1b17520681194099f85a9cf635fcf9c68d",
+          "changed": [
+            2,
+            5
+          ],
+          "combinations": 4,
+          "exact": true,
+          "expanded": [
+            "swap 11 for 28",
+            "call regular0 for express0"
+          ],
+          "expansion_matches": true,
+          "failed": [
+            "test_review.Prices.test_5"
+          ],
+          "phrase": "raise express0 from 11 to 28 keeping regular0",
+          "questions": [
+            {
+              "caller": "reseller",
+              "column": 24,
+              "line": 7,
+              "target": "express0"
+            }
+          ],
+          "runs": 11,
+          "selected": [
+            {
+              "index": 1,
+              "start": 2,
+              "stop": 3
+            },
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            }
+          ],
+          "singles_or_pairs": [
+            2,
+            2
+          ],
+          "status": "preview"
+        },
+        "status": {
+          "preview": 6
+        }
+      },
+      "original_cold": {
+        "asked": 0,
+        "cases": 6,
+        "evidence": "52bd6a9c7701e8558e0a2abc45bbfba1613cf92e64a3e8ec1c1c12eb13b3d8d7",
+        "expansions": 0,
+        "passed": 0,
+        "runs": 0,
+        "sample": {
+          "after": "ec41ce101334ed0a66db36a85498901e9f1d9f5eb96aa1aa22a1d43879cda8fe",
+          "before": "ec41ce101334ed0a66db36a85498901e9f1d9f5eb96aa1aa22a1d43879cda8fe",
+          "changed": [],
+          "combinations": 0,
+          "expanded": null,
+          "phrase": "raise express0 from 11 to 28 keeping regular0",
+          "questions": [],
+          "runs": 0,
+          "selected": null,
+          "singles_or_pairs": [],
+          "status": "unknown_instruction"
+        },
+        "status": {
+          "unknown_instruction": 6
+        }
+      },
+      "original_explicit": {
+        "asked": 0,
+        "cases": 6,
+        "evidence": "7270a410297b444f7f3ba59fbaa79002570277add35fdb88e8c5460a2a8e2c75",
+        "expansions": 0,
+        "passed": 6,
+        "runs": 48,
+        "sample": {
+          "after": "ab5c7658846704c6d1f9645bcf5c60448320d1f47f5f873a328e7a9002c42e0e",
+          "before": "ec41ce101334ed0a66db36a85498901e9f1d9f5eb96aa1aa22a1d43879cda8fe",
+          "changed": [
+            2,
+            5
+          ],
+          "combinations": 2,
+          "exact": true,
+          "expanded": null,
+          "expansion_matches": false,
+          "failed": [],
+          "phrase": "raise express0 from 11 to 28 keeping regular0",
+          "questions": [],
+          "runs": 8,
+          "selected": [
+            {
+              "index": 1,
+              "start": 2,
+              "stop": 3
+            },
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            }
+          ],
+          "singles_or_pairs": [
+            2,
+            1
+          ],
+          "status": "preview"
+        },
+        "status": {
+          "preview": 6
+        }
+      },
+      "original_learned": {
+        "asked": 0,
+        "cases": 6,
+        "evidence": "18ea711ef311e98655eca393f8ea38f6416bd7aba815bfcf43f30491c106e81c",
+        "expansions": 6,
+        "passed": 6,
+        "runs": 48,
+        "same_output": 6,
+        "sample": {
+          "after": "ab5c7658846704c6d1f9645bcf5c60448320d1f47f5f873a328e7a9002c42e0e",
+          "before": "ec41ce101334ed0a66db36a85498901e9f1d9f5eb96aa1aa22a1d43879cda8fe",
+          "changed": [
+            2,
+            5
+          ],
+          "combinations": 2,
+          "exact": true,
+          "expanded": [
+            "swap 11 for 28",
+            "call regular0 for express0"
+          ],
+          "expansion_matches": true,
+          "failed": [],
+          "phrase": "raise express0 from 11 to 28 keeping regular0",
+          "questions": [],
+          "runs": 8,
+          "selected": [
+            {
+              "index": 1,
+              "start": 2,
+              "stop": 3
+            },
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            }
+          ],
+          "singles_or_pairs": [
+            2,
+            1
+          ],
+          "status": "preview"
+        },
+        "status": {
+          "preview": 6
+        }
+      },
+      "required_cold": {
+        "asked": 0,
+        "cases": 6,
+        "evidence": "e571da9ea80e1adbae989ec9fd8a7d55caab6136ae658e575be812b5f18d0781",
+        "expansions": 0,
+        "passed": 0,
+        "runs": 0,
+        "sample": {
+          "after": "5e5c2708e6757ba6083c424337d68b1b17520681194099f85a9cf635fcf9c68d",
+          "before": "5e5c2708e6757ba6083c424337d68b1b17520681194099f85a9cf635fcf9c68d",
+          "changed": [],
+          "combinations": 0,
+          "expanded": null,
+          "phrase": "raise express0 from 11 to 28 keeping regular0",
+          "questions": [],
+          "runs": 0,
+          "selected": null,
+          "singles_or_pairs": [],
+          "status": "unknown_instruction"
+        },
+        "status": {
+          "unknown_instruction": 6
+        }
+      },
+      "required_explicit": {
+        "asked": 0,
+        "cases": 6,
+        "evidence": "21089448d908cfe3d0b5a1c6da7d987c0d7b0cd9ff18f6ce2080dbb608f1c1fe",
+        "expansions": 0,
+        "passed": 0,
+        "runs": 60,
+        "sample": {
+          "after": "5e5c2708e6757ba6083c424337d68b1b17520681194099f85a9cf635fcf9c68d",
+          "before": "5e5c2708e6757ba6083c424337d68b1b17520681194099f85a9cf635fcf9c68d",
+          "changed": [],
+          "combinations": 4,
+          "expanded": null,
+          "phrase": "raise express0 from 11 to 28 keeping regular0",
+          "questions": [],
+          "runs": 10,
+          "selected": [],
+          "singles_or_pairs": [
+            2,
+            2
+          ],
+          "status": "no_match"
+        },
+        "status": {
+          "no_match": 6
+        }
+      },
+      "required_learned": {
+        "asked": 0,
+        "cases": 6,
+        "evidence": "739a6484fa96057fa303ecaea45bf951c698a1d5e3c93c6f2d8d2adfcbe850ad",
+        "expansions": 0,
+        "passed": 0,
+        "runs": 60,
+        "same_output": 6,
+        "sample": {
+          "after": "5e5c2708e6757ba6083c424337d68b1b17520681194099f85a9cf635fcf9c68d",
+          "before": "5e5c2708e6757ba6083c424337d68b1b17520681194099f85a9cf635fcf9c68d",
+          "changed": [],
+          "combinations": 4,
+          "expanded": [
+            "swap 11 for 28",
+            "call regular0 for express0"
+          ],
+          "phrase": "raise express0 from 11 to 28 keeping regular0",
+          "questions": [],
+          "runs": 10,
+          "selected": [],
+          "singles_or_pairs": [
+            2,
+            2
+          ],
+          "status": "no_match"
+        },
+        "status": {
+          "no_match": 6
+        }
+      }
+    }
+  },
+  "studio": {
+    "examples": [
+      {
+        "lesson": {
+          "examples": [
+            36
+          ],
+          "pattern": "need_examples",
+          "request_id": 36,
+          "routine_id": 47,
+          "status": "accepted"
+        },
+        "source": "pad",
+        "trial": {
+          "after": "ed5d8a7b9543e19a89ee8d0720a2de3dc137a89fd7855d5aec3b7359428aa897",
+          "before": "237be22e7f5a07f4a89073adcbc7f57d5aecfe26900cbdfaea02b47d6b440f8f",
+          "changed": [
+            2,
+            3,
+            6,
+            10,
+            14
+          ],
+          "combinations": 0,
+          "comparison": {
+            "fixed": [
+              "move other",
+              "onlostpointercapture idle",
+              "onlostpointercapture other",
+              "onlostpointercapture owner",
+              "onpointercancel other",
+              "onpointerup other",
+              "remembered",
+              "second down"
+            ],
+            "preserved": 7,
+            "regressed": [],
+            "status": "improved",
+            "still_failing": []
+          },
+          "lessons": [
+            11,
+            16,
+            21,
+            26,
+            31
+          ],
+          "observations": "0eb7c286bb346db35f880ad544c3482bf720de5a6c93ee85dfb07a41acd2eee6",
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "questions": [],
+          "routine": null,
+          "runs": 25,
+          "selected": null,
+          "singles_or_pairs": [
+            1,
+            1,
+            1,
+            10,
+            6
+          ],
+          "status": "preview"
+        }
+      },
+      {
+        "lesson": {
+          "examples": [
+            36,
+            48
+          ],
+          "pattern": "supported",
+          "request_id": 48,
+          "routine_id": 47,
+          "status": "accepted"
+        },
+        "source": "map",
+        "trial": {
+          "after": "6a36de7dc776db0c618db78d1e69d9414bf213ae4354cca9f8dc32995e521317",
+          "before": "c84c7f9498e2ac921622fa2b27ac0424c415afa28e77f82a6688020cfe8568fb",
+          "changed": [
+            2,
+            6,
+            10,
+            14
+          ],
+          "combinations": 0,
+          "comparison": {
+            "fixed": [
+              "move other",
+              "onlostpointercapture idle",
+              "onlostpointercapture other",
+              "onlostpointercapture owner",
+              "onpointercancel other",
+              "onpointerup other",
+              "remembered",
+              "second down"
+            ],
+            "preserved": 7,
+            "regressed": [],
+            "status": "improved",
+            "still_failing": []
+          },
+          "lessons": [
+            11,
+            16,
+            21,
+            26,
+            31
+          ],
+          "observations": "8aabd052029c46d1161fb3957ea3834d828610a95eb37ec88e60ae36093858d9",
+          "order": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "questions": [],
+          "routine": null,
+          "runs": 25,
+          "selected": null,
+          "singles_or_pairs": [
+            1,
+            1,
+            1,
+            10,
+            6
+          ],
+          "status": "preview"
+        }
+      }
+    ],
+    "file": "graph/studio/studio.mjs",
+    "independent": {
+      "additional_test": "3cc0d5c93e569b1c6bfa8d6d26a83751126ae50f3d344cdf57bd932612f4314b",
+      "generated": {
+        "desktop": true,
+        "mobile": true,
+        "multiple_workers": true,
+        "second_down": {
+          "desktop": true,
+          "mobile": true,
+          "multiple_workers": true,
+          "separate_display": true,
+          "subscription": true
+        },
+        "separate_display": true,
+        "subscription": true,
+        "unit_fail": 0,
+        "unit_pass": 141,
+        "unit_skipped": 5,
+        "webgl": {
+          "desktop": true,
+          "mobile": true,
+          "multiple_workers": true,
+          "separate_display": true,
+          "subscription": true
+        }
+      },
+      "parent_failed_at": "graph/tests/browser.mjs:45:46",
+      "test": "949893039c85fc96cdecd42ec4d30d971326575d6a8717ba6daf30edd1d80515",
+      "without_capture_failed_at": "graph/tests/browser.mjs:192:14",
+      "without_down": "second pointer captured"
+    },
+    "lessons": "1ccae02902b843cf8d7043f270bd42d3c33894035c491585bd3ef7e86f51f3ca",
+    "other_ids": [],
+    "parent": "d95aa38a6561f064ea1bacdba1b0de3108298541",
+    "phrase": "respect the active pointer",
+    "removed": {
+      "arg": [
+        "onpointercancel other",
+        "onpointercancel owner",
+        "onpointercancel idle",
+        "onlostpointercapture other",
+        "onlostpointercapture owner",
+        "onlostpointercapture idle"
+      ],
+      "cancel": [
+        "onpointercancel other",
+        "onlostpointercapture other"
+      ],
+      "down": [
+        "second down"
+      ],
+      "loss": [
+        "onlostpointercapture other",
+        "onlostpointercapture owner",
+        "onlostpointercapture idle"
+      ],
+      "move": [
+        "move other"
+      ],
+      "remember": [
+        "remembered",
+        "move same",
+        "onpointercancel owner",
+        "onpointerup owner",
+        "onlostpointercapture owner"
+      ],
+      "up": [
+        "onpointerup other"
+      ]
+    },
+    "same_output": true,
+    "trials": {
+      "cold": {
+        "after": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "changed": [],
+        "combinations": 0,
+        "comparison": null,
+        "lessons": [],
+        "observations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "order": [],
+        "questions": [],
+        "routine": {
+          "choices": [],
+          "status": "unknown_instruction"
+        },
+        "runs": 0,
+        "selected": null,
+        "singles_or_pairs": [],
+        "status": "unknown_instruction"
+      },
+      "explicit": {
+        "after": "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848",
+        "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "changed": [
+          901,
+          908,
+          921,
+          933
+        ],
+        "combinations": 0,
+        "comparison": {
+          "fixed": [
+            "move other",
+            "onlostpointercapture idle",
+            "onlostpointercapture other",
+            "onlostpointercapture owner",
+            "onpointercancel other",
+            "onpointerup other",
+            "remembered",
+            "second down"
+          ],
+          "preserved": 7,
+          "regressed": [],
+          "status": "improved",
+          "still_failing": []
+        },
+        "lessons": [
+          11,
+          16,
+          21,
+          26,
+          31
+        ],
+        "observations": "b7e4a14b18a06587a7b5ea389f69dbef8fd9555a7a910a294cfd786fed323986",
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "questions": [],
+        "routine": null,
+        "runs": 79,
+        "selected": null,
+        "singles_or_pairs": [
+          1,
+          28,
+          1,
+          28,
+          15
+        ],
+        "status": "preview"
+      },
+      "learned": {
+        "after": "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848",
+        "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "changed": [
+          901,
+          908,
+          921,
+          933
+        ],
+        "combinations": 0,
+        "comparison": {
+          "fixed": [
+            "move other",
+            "onlostpointercapture idle",
+            "onlostpointercapture other",
+            "onlostpointercapture owner",
+            "onpointercancel other",
+            "onpointerup other",
+            "remembered",
+            "second down"
+          ],
+          "preserved": 7,
+          "regressed": [],
+          "status": "improved",
+          "still_failing": []
+        },
+        "lessons": [
+          11,
+          16,
+          21,
+          26,
+          31
+        ],
+        "observations": "b7e4a14b18a06587a7b5ea389f69dbef8fd9555a7a910a294cfd786fed323986",
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "questions": [],
+        "routine": {
+          "choices": [],
+          "examples": [
+            36,
+            48
+          ],
+          "instructions": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "routine_id": 47,
+          "status": "selected",
+          "together": false
+        },
+        "runs": 79,
+        "selected": null,
+        "singles_or_pairs": [
+          1,
+          28,
+          1,
+          28,
+          15
+        ],
+        "status": "preview"
+      }
+    }
+  }
+}
