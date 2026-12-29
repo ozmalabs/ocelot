@@ -1,0 +1,2246 @@
+{
+ "id": "function_practice",
+ "version": "1.0.0",
+ "depends_on": [],
+ "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
+ "productions": [
+  {
+   "provenance": "seed:function_practice:practises_function:Agent:FunctionPractice",
+   "src": {
+    "type": "Agent",
+    "var": "src"
+   },
+   "edge_type": "practises_function",
+   "tgt": {
+    "type": "FunctionPractice",
+    "var": "tgt"
+   },
+   "where": {
+    "type": "Eq",
+    "a": {
+     "type": "Var",
+     "name": "src"
+    },
+    "b": {
+     "type": "Attr",
+     "node": {
+      "type": "Var",
+      "name": "tgt"
+     },
+     "key": "owner"
+    }
+   }
+  },
+  {
+   "provenance": "seed:function_practice:function_trial:FunctionPractice:FunctionTrial",
+   "src": {
+    "type": "FunctionPractice",
+    "var": "src"
+   },
+   "edge_type": "function_trial",
+   "tgt": {
+    "type": "FunctionTrial",
+    "var": "tgt"
+   },
+   "where": {
+    "type": "Eq",
+    "a": {
+     "type": "Attr",
+     "node": {
+      "type": "Var",
+      "name": "src"
+     },
+     "key": "owner"
+    },
+    "b": {
+     "type": "Attr",
+     "node": {
+      "type": "Var",
+      "name": "tgt"
+     },
+     "key": "owner"
+    }
+   }
+  }
+ ],
+ "rules": [
+  {
+   "name": "function_collect",
+   "match": [
+    [
+     "agent",
+     "practises_function",
+     "study"
+    ],
+    [
+     "study",
+     "function_trial",
+     "trial"
+    ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "study"
+       },
+       "key": "owner"
+      },
+      "b": {
+       "type": "Var",
+       "name": "agent"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "trial"
+       },
+       "key": "owner"
+      },
+      "b": {
+       "type": "Var",
+       "name": "agent"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "trial"
+       },
+       "key": "phase"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "supplied"
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "set_attr",
+     "trial",
+     "name",
+     {
+      "__term__": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "study"
+       },
+       "key": "name"
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "parameters",
+     {
+      "__term__": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "study"
+       },
+       "key": "parameters"
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "previous",
+     {
+      "__term__": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "study"
+       },
+       "key": "current"
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "specification",
+     {
+      "__term__": {
+       "type": "Let",
+       "name": "previous",
+       "value": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "study"
+        },
+        "key": "current"
+       },
+       "body": {
+        "type": "Let",
+        "name": "all",
+        "value": {
+         "type": "IfThenElse",
+         "cond": {
+          "type": "Not",
+          "arg": {
+           "type": "Eq",
+           "a": {
+            "type": "Var",
+            "name": "previous"
+           },
+           "b": {
+            "type": "Lit",
+            "value": null
+           }
+          }
+         },
+         "then": {
+          "type": "Fold",
+          "source": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "new"
+          },
+          "var_name": "cell",
+          "acc_name": "joined",
+          "init": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "previous"
+           },
+           "key": "examples"
+          },
+          "body": {
+           "type": "Append",
+           "seq": {
+            "type": "Var",
+            "name": "joined"
+           },
+           "item": {
+            "type": "Var",
+            "name": "cell"
+           }
+          }
+         },
+         "other": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "new"
+         }
+        },
+        "body": {
+         "type": "Let",
+         "name": "distinct",
+         "value": {
+          "type": "Count",
+          "source": {
+           "type": "MapSet",
+           "source": {
+            "type": "Var",
+            "name": "all"
+           },
+           "var_name": "row",
+           "value": {
+            "type": "DictGet",
+            "dict": {
+             "type": "Var",
+             "name": "row"
+            },
+            "key": {
+             "type": "Lit",
+             "value": "inputs"
+            }
+           }
+          }
+         },
+         "body": {
+          "type": "MkDict",
+          "items": [
+           {
+            "type": "Lit",
+            "value": "examples"
+           },
+           {
+            "type": "Var",
+            "name": "all"
+           },
+           {
+            "type": "Lit",
+            "value": "status"
+           },
+           {
+            "type": "IfThenElse",
+            "cond": {
+             "type": "Exists",
+             "source": {
+              "type": "Neighbours",
+              "node": {
+               "type": "Var",
+               "name": "agent"
+              },
+              "edge_type": "practises_function",
+              "any_type": false
+             },
+             "var_name": "peer",
+             "predicate": {
+              "type": "And",
+              "items": [
+               {
+                "type": "Not",
+                "arg": {
+                 "type": "Eq",
+                 "a": {
+                  "type": "Var",
+                  "name": "peer"
+                 },
+                 "b": {
+                  "type": "Var",
+                  "name": "study"
+                 }
+                }
+               },
+               {
+                "type": "Not",
+                "arg": {
+                 "type": "Eq",
+                 "a": {
+                  "type": "Attr",
+                  "node": {
+                   "type": "Var",
+                   "name": "peer"
+                  },
+                  "key": "current"
+                 },
+                 "b": {
+                  "type": "Lit",
+                  "value": null
+                 }
+                }
+               },
+               {
+                "type": "Eq",
+                "a": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "peer"
+                 },
+                 "key": "name"
+                },
+                "b": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "study"
+                 },
+                 "key": "name"
+                }
+               }
+              ]
+             }
+            },
+            "then": {
+             "type": "Lit",
+             "value": "name_in_use"
+            },
+            "other": {
+             "type": "IfThenElse",
+             "cond": {
+              "type": "And",
+              "items": [
+               {
+                "type": "Not",
+                "arg": {
+                 "type": "Eq",
+                 "a": {
+                  "type": "Var",
+                  "name": "previous"
+                 },
+                 "b": {
+                  "type": "Lit",
+                  "value": null
+                 }
+                }
+               },
+               {
+                "type": "Not",
+                "arg": {
+                 "type": "And",
+                 "items": [
+                  {
+                   "type": "In",
+                   "member": {
+                    "type": "Var",
+                    "name": "previous"
+                   },
+                   "container": {
+                    "type": "Neighbours",
+                    "node": {
+                     "type": "Var",
+                     "name": "study"
+                    },
+                    "edge_type": "function_trial",
+                    "any_type": false
+                   }
+                  },
+                  {
+                   "type": "Eq",
+                   "a": {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "previous"
+                    },
+                    "key": "owner"
+                   },
+                   "b": {
+                    "type": "Var",
+                    "name": "agent"
+                   }
+                  },
+                  {
+                   "type": "Eq",
+                   "a": {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "study"
+                    },
+                    "key": "name"
+                   },
+                   "b": {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "previous"
+                    },
+                    "key": "name"
+                   }
+                  },
+                  {
+                   "type": "Eq",
+                   "a": {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "study"
+                    },
+                    "key": "parameters"
+                   },
+                   "b": {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "previous"
+                    },
+                    "key": "parameters"
+                   }
+                  },
+                  {
+                   "type": "Eq",
+                   "a": {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "previous"
+                    },
+                    "key": "seal"
+                   },
+                   "b": {
+                    "type": "ToJsonString",
+                    "value": {
+                     "type": "Vec",
+                     "items": [
+                      {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "previous"
+                       },
+                       "key": "name"
+                      },
+                      {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "previous"
+                       },
+                       "key": "parameters"
+                      },
+                      {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "previous"
+                       },
+                       "key": "examples"
+                      },
+                      {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "previous"
+                       },
+                       "key": "status"
+                      },
+                      {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "previous"
+                       },
+                       "key": "search"
+                      },
+                      {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "previous"
+                       },
+                       "key": "used"
+                      },
+                      {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "previous"
+                       },
+                       "key": "definition"
+                      },
+                      {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "previous"
+                       },
+                       "key": "reusable"
+                      }
+                     ]
+                    }
+                   }
+                  }
+                 ]
+                }
+               }
+              ]
+             },
+             "then": {
+              "type": "Lit",
+              "value": "stale_trial"
+             },
+             "other": {
+              "type": "IfThenElse",
+              "cond": {
+               "type": "Gt",
+               "a": {
+                "type": "Count",
+                "source": {
+                 "type": "MapSet",
+                 "source": {
+                  "type": "Var",
+                  "name": "all"
+                 },
+                 "var_name": "row",
+                 "value": {
+                  "type": "Var",
+                  "name": "row"
+                 }
+                }
+               },
+               "b": {
+                "type": "Var",
+                "name": "distinct"
+               }
+              },
+              "then": {
+               "type": "Lit",
+               "value": "contradictory_examples"
+              },
+              "other": {
+               "type": "IfThenElse",
+               "cond": {
+                "type": "Not",
+                "arg": {
+                 "type": "Gt",
+                 "a": {
+                  "type": "Var",
+                  "name": "distinct"
+                 },
+                 "b": {
+                  "type": "Lit",
+                  "value": 1
+                 }
+                }
+               },
+               "then": {
+                "type": "Lit",
+                "value": "need_distinct_examples"
+               },
+               "other": {
+                "type": "IfThenElse",
+                "cond": {
+                 "type": "And",
+                 "items": [
+                  {
+                   "type": "Not",
+                   "arg": {
+                    "type": "Eq",
+                    "a": {
+                     "type": "Var",
+                     "name": "previous"
+                    },
+                    "b": {
+                     "type": "Lit",
+                     "value": null
+                    }
+                   }
+                  },
+                  {
+                   "type": "Not",
+                   "arg": {
+                    "type": "Gt",
+                    "a": {
+                     "type": "Var",
+                     "name": "distinct"
+                    },
+                    "b": {
+                     "type": "Count",
+                     "source": {
+                      "type": "MapSet",
+                      "source": {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "previous"
+                       },
+                       "key": "examples"
+                      },
+                      "var_name": "row",
+                      "value": {
+                       "type": "DictGet",
+                       "dict": {
+                        "type": "Var",
+                        "name": "row"
+                       },
+                       "key": {
+                        "type": "Lit",
+                        "value": "inputs"
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 ]
+                },
+                "then": {
+                 "type": "Lit",
+                 "value": "need_new_input"
+                },
+                "other": {
+                 "type": "Lit",
+                 "value": "ready"
+                }
+               }
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "input_status",
+     {
+      "__term__": {
+       "type": "DictGet",
+       "dict": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "trial"
+        },
+        "key": "specification"
+       },
+       "key": {
+        "type": "Lit",
+        "value": "status"
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "examples",
+     {
+      "__term__": {
+       "type": "DictGet",
+       "dict": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "trial"
+        },
+        "key": "specification"
+       },
+       "key": {
+        "type": "Lit",
+        "value": "examples"
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "specification",
+     {
+      "__term__": {
+       "type": "Lit",
+       "value": null
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "phase",
+     "collected"
+    ]
+   ]
+  },
+  {
+   "name": "function_search",
+   "match": [
+    [
+     "agent",
+     "practises_function",
+     "study"
+    ],
+    [
+     "study",
+     "function_trial",
+     "trial"
+    ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "study"
+       },
+       "key": "owner"
+      },
+      "b": {
+       "type": "Var",
+       "name": "agent"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "trial"
+       },
+       "key": "owner"
+      },
+      "b": {
+       "type": "Var",
+       "name": "agent"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "trial"
+       },
+       "key": "phase"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "collected"
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "set_attr",
+     "trial",
+     "pool",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "trial"
+         },
+         "key": "input_status"
+        },
+        "b": {
+         "type": "Lit",
+         "value": "ready"
+        }
+       },
+       "then": {
+        "type": "MapList",
+        "source": {
+         "type": "Sort",
+         "seq": {
+          "type": "FilterList",
+          "source": {
+           "type": "Neighbours",
+           "node": {
+            "type": "Var",
+            "name": "agent"
+           },
+           "edge_type": "practises_function",
+           "any_type": false
+          },
+          "var_name": "other",
+          "predicate": {
+           "type": "And",
+           "items": [
+            {
+             "type": "Not",
+             "arg": {
+              "type": "Eq",
+              "a": {
+               "type": "Var",
+               "name": "other"
+              },
+              "b": {
+               "type": "Var",
+               "name": "study"
+              }
+             }
+            },
+            {
+             "type": "Eq",
+             "a": {
+              "type": "Attr",
+              "node": {
+               "type": "Var",
+               "name": "other"
+              },
+              "key": "owner"
+             },
+             "b": {
+              "type": "Var",
+              "name": "agent"
+             }
+            },
+            {
+             "type": "Not",
+             "arg": {
+              "type": "In",
+              "member": {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "other"
+               },
+               "key": "name"
+              },
+              "container": {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "study"
+               },
+               "key": "parameters"
+              }
+             }
+            },
+            {
+             "type": "Let",
+             "name": "prior",
+             "value": {
+              "type": "Attr",
+              "node": {
+               "type": "Var",
+               "name": "other"
+              },
+              "key": "current"
+             },
+             "body": {
+              "type": "And",
+              "items": [
+               {
+                "type": "Not",
+                "arg": {
+                 "type": "Eq",
+                 "a": {
+                  "type": "Var",
+                  "name": "prior"
+                 },
+                 "b": {
+                  "type": "Lit",
+                  "value": null
+                 }
+                }
+               },
+               {
+                "type": "Eq",
+                "a": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "prior"
+                 },
+                 "key": "reusable"
+                },
+                "b": {
+                 "type": "Lit",
+                 "value": true
+                }
+               },
+               {
+                "type": "And",
+                "items": [
+                 {
+                  "type": "In",
+                  "member": {
+                   "type": "Var",
+                   "name": "prior"
+                  },
+                  "container": {
+                   "type": "Neighbours",
+                   "node": {
+                    "type": "Var",
+                    "name": "other"
+                   },
+                   "edge_type": "function_trial",
+                   "any_type": false
+                  }
+                 },
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "prior"
+                   },
+                   "key": "owner"
+                  },
+                  "b": {
+                   "type": "Var",
+                   "name": "agent"
+                  }
+                 },
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "other"
+                   },
+                   "key": "name"
+                  },
+                  "b": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "prior"
+                   },
+                   "key": "name"
+                  }
+                 },
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "other"
+                   },
+                   "key": "parameters"
+                  },
+                  "b": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "prior"
+                   },
+                   "key": "parameters"
+                  }
+                 },
+                 {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "prior"
+                   },
+                   "key": "seal"
+                  },
+                  "b": {
+                   "type": "ToJsonString",
+                   "value": {
+                    "type": "Vec",
+                    "items": [
+                     {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "prior"
+                      },
+                      "key": "name"
+                     },
+                     {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "prior"
+                      },
+                      "key": "parameters"
+                     },
+                     {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "prior"
+                      },
+                      "key": "examples"
+                     },
+                     {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "prior"
+                      },
+                      "key": "status"
+                     },
+                     {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "prior"
+                      },
+                      "key": "search"
+                     },
+                     {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "prior"
+                      },
+                      "key": "used"
+                     },
+                     {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "prior"
+                      },
+                      "key": "definition"
+                     },
+                     {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "prior"
+                      },
+                      "key": "reusable"
+                     }
+                    ]
+                   }
+                  }
+                 }
+                ]
+               }
+              ]
+             }
+            }
+           ]
+          }
+         }
+        },
+        "var_name": "other",
+        "value": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "other"
+         },
+         "key": "current"
+        }
+       },
+       "other": {
+        "type": "Vec",
+        "items": []
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "offered",
+     {
+      "__term__": {
+       "type": "MapList",
+       "source": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "trial"
+        },
+        "key": "pool"
+       },
+       "var_name": "prior",
+       "value": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "prior"
+        },
+        "key": "name"
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "search",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "Eq",
+        "a": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "trial"
+         },
+         "key": "input_status"
+        },
+        "b": {
+         "type": "Lit",
+         "value": "ready"
+        }
+       },
+       "then": {
+        "type": "SynthEnumerate",
+        "examples": {
+         "type": "Attr",
+         "node": {
+          "type": "Var",
+          "name": "trial"
+         },
+         "key": "examples"
+        },
+        "ops": {
+         "type": "Fold",
+         "source": {
+          "type": "Vec",
+          "items": [
+           {
+            "type": "Lit",
+            "value": "Plus"
+           },
+           {
+            "type": "Lit",
+            "value": "Minus"
+           },
+           {
+            "type": "Lit",
+            "value": "Times"
+           },
+           {
+            "type": "Lit",
+            "value": "Min"
+           },
+           {
+            "type": "Lit",
+            "value": "Max"
+           }
+          ]
+         },
+         "var_name": "cell",
+         "acc_name": "joined",
+         "init": {
+          "type": "MapList",
+          "source": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "pool"
+          },
+          "var_name": "prior",
+          "value": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "prior"
+           },
+           "key": "name"
+          }
+         },
+         "body": {
+          "type": "Append",
+          "seq": {
+           "type": "Var",
+           "name": "joined"
+          },
+          "item": {
+           "type": "Var",
+           "name": "cell"
+          }
+         }
+        },
+        "derived_ops": {
+         "type": "MapList",
+         "source": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "pool"
+         },
+         "var_name": "prior",
+         "value": {
+          "type": "ToJsonString",
+          "value": {
+           "type": "MkDict",
+           "items": [
+            {
+             "type": "Lit",
+             "value": "name"
+            },
+            {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "prior"
+             },
+             "key": "name"
+            },
+            {
+             "type": "Lit",
+             "value": "params"
+            },
+            {
+             "type": "MapList",
+             "source": {
+              "type": "Attr",
+              "node": {
+               "type": "Var",
+               "name": "prior"
+              },
+              "key": "parameters"
+             },
+             "var_name": "p",
+             "value": {
+              "type": "MkDict",
+              "items": [
+               {
+                "type": "Lit",
+                "value": "name"
+               },
+               {
+                "type": "Var",
+                "name": "p"
+               },
+               {
+                "type": "Lit",
+                "value": "pool"
+               },
+               {
+                "type": "Lit",
+                "value": "general"
+               }
+              ]
+             }
+            },
+            {
+             "type": "Lit",
+             "value": "extra_cost"
+            },
+            {
+             "type": "Lit",
+             "value": 0
+            },
+            {
+             "type": "Lit",
+             "value": "template"
+            },
+            {
+             "type": "FromJsonString",
+             "text": {
+              "type": "DictGet",
+              "dict": {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "prior"
+               },
+               "key": "search"
+              },
+              "key": {
+               "type": "Lit",
+               "value": "term"
+              }
+             }
+            }
+           ]
+          }
+         }
+        },
+        "consts": {
+         "type": "Vec",
+         "items": [
+          {
+           "type": "Lit",
+           "value": -1
+          },
+          {
+           "type": "Lit",
+           "value": 0
+          },
+          {
+           "type": "Lit",
+           "value": 1
+          }
+         ]
+        },
+        "max_size": 5,
+        "max_candidates": 8000,
+        "saturate_k": 3,
+        "field": ""
+       },
+       "other": {
+        "type": "Lit",
+        "value": null
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "used",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "Eq",
+        "a": {
+         "type": "DictGet",
+         "dict": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "search"
+         },
+         "key": {
+          "type": "Lit",
+          "value": "found"
+         }
+        },
+        "b": {
+         "type": "Lit",
+         "value": true
+        }
+       },
+       "then": {
+        "type": "Let",
+        "name": "tree",
+        "value": {
+         "type": "FromJsonString",
+         "text": {
+          "type": "DictGet",
+          "dict": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "search"
+          },
+          "key": {
+           "type": "Lit",
+           "value": "term"
+          }
+         }
+        },
+        "body": {
+         "type": "FilterList",
+         "source": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "pool"
+         },
+         "var_name": "prior",
+         "predicate": {
+          "type": "Not",
+          "arg": {
+           "type": "Eq",
+           "a": {
+            "type": "Var",
+            "name": "tree"
+           },
+           "b": {
+            "type": "RewriteTreeNodes",
+            "tree": {
+             "type": "Var",
+             "name": "tree"
+            },
+            "type_filter": {
+             "type": "Lit",
+             "value": "Call"
+            },
+            "field": {
+             "type": "Lit",
+             "value": "name"
+            },
+            "value_map": {
+             "type": "MkDict",
+             "items": [
+              {
+               "type": "Attr",
+               "node": {
+                "type": "Var",
+                "name": "prior"
+               },
+               "key": "name"
+              },
+              {
+               "type": "Lit",
+               "value": ""
+              }
+             ]
+            }
+           }
+          }
+         }
+        }
+       },
+       "other": {
+        "type": "Vec",
+        "items": []
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "called",
+     {
+      "__term__": {
+       "type": "MapList",
+       "source": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "trial"
+        },
+        "key": "used"
+       },
+       "var_name": "prior",
+       "value": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "prior"
+        },
+        "key": "name"
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "phase",
+     "searched"
+    ]
+   ]
+  },
+  {
+   "name": "function_release",
+   "match": [
+    [
+     "agent",
+     "practises_function",
+     "study"
+    ],
+    [
+     "study",
+     "function_trial",
+     "trial"
+    ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "study"
+       },
+       "key": "owner"
+      },
+      "b": {
+       "type": "Var",
+       "name": "agent"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "trial"
+       },
+       "key": "owner"
+      },
+      "b": {
+       "type": "Var",
+       "name": "agent"
+      }
+     },
+     {
+      "type": "Eq",
+      "a": {
+       "type": "Attr",
+       "node": {
+        "type": "Var",
+        "name": "trial"
+       },
+       "key": "phase"
+      },
+      "b": {
+       "type": "Lit",
+       "value": "searched"
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "set_attr",
+     "trial",
+     "status",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "Not",
+        "arg": {
+         "type": "Eq",
+         "a": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "input_status"
+         },
+         "b": {
+          "type": "Lit",
+          "value": "ready"
+         }
+        }
+       },
+       "then": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "trial"
+        },
+        "key": "input_status"
+       },
+       "other": {
+        "type": "IfThenElse",
+        "cond": {
+         "type": "Not",
+         "arg": {
+          "type": "Eq",
+          "a": {
+           "type": "DictGet",
+           "dict": {
+            "type": "Attr",
+            "node": {
+             "type": "Var",
+             "name": "trial"
+            },
+            "key": "search"
+           },
+           "key": {
+            "type": "Lit",
+            "value": "found"
+           }
+          },
+          "b": {
+           "type": "Lit",
+           "value": true
+          }
+         }
+        },
+        "then": {
+         "type": "Lit",
+         "value": "unresolved"
+        },
+        "other": {
+         "type": "IfThenElse",
+         "cond": {
+          "type": "Not",
+          "arg": {
+           "type": "Not",
+           "arg": {
+            "type": "Eq",
+            "a": {
+             "type": "Attr",
+             "node": {
+              "type": "Var",
+              "name": "trial"
+             },
+             "key": "previous"
+            },
+            "b": {
+             "type": "Lit",
+             "value": null
+            }
+           }
+          }
+         },
+         "then": {
+          "type": "Lit",
+          "value": "draft"
+         },
+         "other": {
+          "type": "Let",
+          "name": "old",
+          "value": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "previous"
+          },
+          "body": {
+           "type": "IfThenElse",
+           "cond": {
+            "type": "Not",
+            "arg": {
+             "type": "Not",
+             "arg": {
+              "type": "Eq",
+              "a": {
+               "type": "DictGet",
+               "dict": {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "old"
+                },
+                "key": "search"
+               },
+               "key": {
+                "type": "Lit",
+                "value": "term"
+               }
+              },
+              "b": {
+               "type": "Lit",
+               "value": null
+              }
+             }
+            }
+           },
+           "then": {
+            "type": "Lit",
+            "value": "draft"
+           },
+           "other": {
+            "type": "IfThenElse",
+            "cond": {
+             "type": "And",
+             "items": [
+              {
+               "type": "Eq",
+               "a": {
+                "type": "DictGet",
+                "dict": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "trial"
+                 },
+                 "key": "search"
+                },
+                "key": {
+                 "type": "Lit",
+                 "value": "term"
+                }
+               },
+               "b": {
+                "type": "DictGet",
+                "dict": {
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "old"
+                 },
+                 "key": "search"
+                },
+                "key": {
+                 "type": "Lit",
+                 "value": "term"
+                }
+               }
+              },
+              {
+               "type": "Eq",
+               "a": {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "trial"
+                },
+                "key": "used"
+               },
+               "b": {
+                "type": "Attr",
+                "node": {
+                 "type": "Var",
+                 "name": "old"
+                },
+                "key": "used"
+               }
+              }
+             ]
+            },
+            "then": {
+             "type": "Lit",
+             "value": "confirmed"
+            },
+            "other": {
+             "type": "Lit",
+             "value": "revised"
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "reusable",
+     {
+      "__term__": {
+       "type": "And",
+       "items": [
+        {
+         "type": "Eq",
+         "a": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "status"
+         },
+         "b": {
+          "type": "Lit",
+          "value": "confirmed"
+         }
+        },
+        {
+         "type": "Gt",
+         "a": {
+          "type": "DictGet",
+          "dict": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "search"
+          },
+          "key": {
+           "type": "Lit",
+           "value": "size"
+          }
+         },
+         "b": {
+          "type": "Lit",
+          "value": 1
+         }
+        },
+        {
+         "type": "Eq",
+         "a": {
+          "type": "Count",
+          "source": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "used"
+          }
+         },
+         "b": {
+          "type": "Lit",
+          "value": 0
+         }
+        }
+       ]
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "definition",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "Eq",
+        "a": {
+         "type": "DictGet",
+         "dict": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "search"
+         },
+         "key": {
+          "type": "Lit",
+          "value": "found"
+         }
+        },
+        "b": {
+         "type": "Lit",
+         "value": true
+        }
+       },
+       "then": {
+        "type": "StringConcat",
+        "parts": [
+         {
+          "type": "Lit",
+          "value": "def "
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "name"
+         },
+         {
+          "type": "Lit",
+          "value": "("
+         },
+         {
+          "type": "Fold",
+          "source": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "parameters"
+          },
+          "init": {
+           "type": "Lit",
+           "value": ""
+          },
+          "var_name": "item",
+          "acc_name": "text",
+          "body": {
+           "type": "IfThenElse",
+           "cond": {
+            "type": "Eq",
+            "a": {
+             "type": "Var",
+             "name": "text"
+            },
+            "b": {
+             "type": "Lit",
+             "value": ""
+            }
+           },
+           "then": {
+            "type": "Var",
+            "name": "item"
+           },
+           "other": {
+            "type": "StringConcat",
+            "parts": [
+             {
+              "type": "Var",
+              "name": "text"
+             },
+             {
+              "type": "Lit",
+              "value": ", "
+             },
+             {
+              "type": "Var",
+              "name": "item"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "type": "Lit",
+          "value": "):\n    return "
+         },
+         {
+          "type": "DictGet",
+          "dict": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "search"
+          },
+          "key": {
+           "type": "Lit",
+           "value": "term_str"
+          }
+         },
+         {
+          "type": "Lit",
+          "value": "\n"
+         }
+        ]
+       },
+       "other": {
+        "type": "Lit",
+        "value": ""
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "source",
+     {
+      "__term__": {
+       "type": "Fold",
+       "source": {
+        "type": "Fold",
+        "source": {
+         "type": "Vec",
+         "items": [
+          {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "definition"
+          }
+         ]
+        },
+        "var_name": "cell",
+        "acc_name": "joined",
+        "init": {
+         "type": "MapList",
+         "source": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "used"
+         },
+         "var_name": "prior",
+         "value": {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "prior"
+          },
+          "key": "definition"
+         }
+        },
+        "body": {
+         "type": "Append",
+         "seq": {
+          "type": "Var",
+          "name": "joined"
+         },
+         "item": {
+          "type": "Var",
+          "name": "cell"
+         }
+        }
+       },
+       "init": {
+        "type": "Lit",
+        "value": ""
+       },
+       "var_name": "item",
+       "acc_name": "text",
+       "body": {
+        "type": "IfThenElse",
+        "cond": {
+         "type": "Eq",
+         "a": {
+          "type": "Var",
+          "name": "text"
+         },
+         "b": {
+          "type": "Lit",
+          "value": ""
+         }
+        },
+        "then": {
+         "type": "Var",
+         "name": "item"
+        },
+        "other": {
+         "type": "StringConcat",
+         "parts": [
+          {
+           "type": "Var",
+           "name": "text"
+          },
+          {
+           "type": "Lit",
+           "value": "\n"
+          },
+          {
+           "type": "Var",
+           "name": "item"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "seal",
+     {
+      "__term__": {
+       "type": "ToJsonString",
+       "value": {
+        "type": "Vec",
+        "items": [
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "name"
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "parameters"
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "examples"
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "status"
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "search"
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "used"
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "definition"
+         },
+         {
+          "type": "Attr",
+          "node": {
+           "type": "Var",
+           "name": "trial"
+          },
+          "key": "reusable"
+         }
+        ]
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "study",
+     "current",
+     {
+      "__term__": {
+       "type": "IfThenElse",
+       "cond": {
+        "type": "Or",
+        "items": [
+         {
+          "type": "Eq",
+          "a": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "input_status"
+          },
+          "b": {
+           "type": "Lit",
+           "value": "ready"
+          }
+         },
+         {
+          "type": "In",
+          "member": {
+           "type": "Attr",
+           "node": {
+            "type": "Var",
+            "name": "trial"
+           },
+           "key": "input_status"
+          },
+          "container": {
+           "type": "Vec",
+           "items": [
+            {
+             "type": "Lit",
+             "value": "need_distinct_examples"
+            },
+            {
+             "type": "Lit",
+             "value": "contradictory_examples"
+            }
+           ]
+          }
+         }
+        ]
+       },
+       "then": {
+        "type": "Var",
+        "name": "trial"
+       },
+       "other": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "study"
+        },
+        "key": "current"
+       }
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "trial",
+     "phase",
+     "complete"
+    ]
+   ]
+  }
+ ]
+}
