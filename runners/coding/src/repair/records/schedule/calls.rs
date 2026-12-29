@@ -76,6 +76,14 @@ fn usage(
     input: Node<'_>,
     opts: &[Node<'_>],
 ) -> Result<Usage> {
+    if nodes(s.root(), "wildcard_import").next().is_some()
+        || nodes(s.root(), "identifier").any(|id| {
+            s.get(id) == "dict"
+                && (python_declaration(id) || enclosing(id, "delete_statement").is_some())
+        })
+    {
+        return Err("use the ordinary dict constructor in the row example".into());
+    }
     let mut keywords = BTreeSet::new();
     for &opt in opts {
         let keys = match opt.kind() {
@@ -86,7 +94,10 @@ fn usage(
             )?,
             _ => return Err("expected explicitly named selection options".into()),
         };
-        for key in keys.into_keys() {
+        for (key, value) in keys {
+            if value.kind() == "identifier" && s.get(value) != key {
+                return Err("bind dependency inputs directly under their own names".into());
+            }
             if !keywords.insert(key) {
                 return Err("duplicate selection option".into());
             }
@@ -151,6 +162,7 @@ impl Observed {
             {
                 continue;
             }
+            s.check_reachable(call)?;
             first.get_or_insert(call.start_position().row + 1);
             // Negative tests may intentionally violate the calling
             // convention. Use them for verification, never inference.

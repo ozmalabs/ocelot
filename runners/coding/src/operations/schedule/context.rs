@@ -61,6 +61,7 @@ fn bound(s: &Source<'_>, function: Node<'_>, limit: &str) -> Option<(usize, usiz
         if stmt.kind() != "if_statement" || !s.is(stmt, "condition", &expected) {
             continue;
         }
+        s.check_reachable(stmt).ok()?;
         let consequence = stmt.child_by_field_name("consequence")?;
         if matches!(children(consequence).as_slice(),[fail]
             if fail.kind()=="raise_statement" && fail.named_child(0).is_some_and(|call|s.is(call,"function","ValueError")))
@@ -75,6 +76,7 @@ fn width(s: &Source<'_>, call: Node<'_>, pins: &str) -> Option<(usize, usize)> {
     if !s.is(call, "function", "re.fullmatch") {
         return None;
     }
+    s.check_reachable(call).ok()?;
     let [pattern, value] = children(call.child_by_field_name("arguments")?)[..] else {
         return None;
     };
@@ -128,6 +130,22 @@ pub(super) fn bind(s: &Source<'_>, input: &Interface) -> Result<Rules> {
         .next()
         .filter(|_| imports.next().is_none())
         .ok_or("expected a plain re import before the class")?;
+    // Treat passing the module around or writing through an attribute
+    // as ambiguous. Only an immediate call through the import is needed.
+    for id in nodes(s.root(), "identifier")
+        .filter(|id| s.get(*id) == "re" && enclosing(*id, "import_statement") != Some(*regex))
+    {
+        let direct = id.parent().is_some_and(|attr| {
+            attr.kind() == "attribute"
+                && attr.child_by_field_name("object") == Some(id)
+                && attr.parent().is_some_and(|call| {
+                    call.kind() == "call" && call.child_by_field_name("function") == Some(attr)
+                })
+        });
+        if !direct {
+            return Err("expected only direct calls through the validation import".into());
+        }
+    }
     if nodes(s.root(), "wildcard_import").next().is_some()
         || nodes(s.root(), "identifier").any(|id| {
             let name = s.get(id);

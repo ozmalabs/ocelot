@@ -1,0 +1,96 @@
+{
+  "after_sha256": "2136d1034adb6d2ee56627bab612fd6fee71e4ca85cee326d07caaa901a1973a",
+  "candidate_checks": 11,
+  "controls": {
+    "early_overflow": {
+      "extra_failures": 1,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "every_update_is_full": {
+      "extra_failures": 3,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    },
+    "no_fallback": {
+      "extra_failures": 1,
+      "published_failures": 1,
+      "withheld_on_replay": true
+    },
+    "no_reset": {
+      "extra_failures": 3,
+      "published_failures": 2,
+      "withheld_on_replay": true
+    },
+    "omit_last_run": {
+      "extra_failures": 2,
+      "published_failures": 1,
+      "withheld_on_replay": true
+    },
+    "skip_seed": {
+      "extra_failures": 1,
+      "published_failures": 1,
+      "withheld_on_replay": true
+    },
+    "skip_vertical_merge": {
+      "extra_failures": 1,
+      "published_failures": 0,
+      "withheld_on_replay": true
+    }
+  },
+  "engine_sha256": "457689ecedc598575fc949b8e9ab04de7737701b2fbb913c62baf96aad4e9509",
+  "evidence": {
+    "accessor": "regions",
+    "bounds": "(left, top, right - left, bottom - top)",
+    "capacity": "16",
+    "changed": "changed",
+    "method": "update",
+    "overflow": "one bounding rectangle",
+    "pieces": "9",
+    "seed": "(0, 0, width, height)",
+    "type": "LocalTiles"
+  },
+  "extra_sha256": "5dd8b35b17ab5f5da14c2673ab7f9f4873690ed02515ce2387c51f54e4821be6",
+  "id": "72851ff0beda7fd6bc20ecc1022adbd3aa0658f9",
+  "initial": "needs_clarification",
+  "instruction": "Collect up to 16 regions from changed tiles in LocalTiles.update",
+  "parent": "50f348a26ae605ca162b1dbe0598ed3c05ae80b9",
+  "parent_checks": 10,
+  "parent_with_new_api": {
+    "errors": [
+      "E0425",
+      "E0599",
+      "E0599",
+      "E0599",
+      "E0599",
+      "E0599"
+    ]
+  },
+  "patch_sha256": "f6e8fd394fbe68f020b548308a7ea6479c8b3dd0ceed355483128d6254bd8df5",
+  "published_sha256": "5733b51aab8b673ba03f938d205b8435653ed0eade40e9afd9ddf2b4c51d3cdc",
+  "published_with_extra": {
+    "live::tests::limits_and_exact_cost_boundary": true,
+    "live::tests::ovo1_sequence_refresh_and_unchanged": true,
+    "live::tests::packed_region_ovd1_tags_multibyte_gap_and_wrap": true,
+    "live::tests::rejected_unit_preserves_last_admitted_reference": true,
+    "tiles::region_checks::capacity_is_inclusive_and_fallback_is_clipped": true,
+    "tiles::region_checks::exact_area_for_every_four_by_three_grid": true,
+    "tiles::region_checks::failed_update_preserves_last_successful_regions": false,
+    "tiles::region_checks::merge_adjacent_rows_even_with_other_spans_between_them": false,
+    "tiles::tests::fragmented_damage_falls_back_then_recovers": true,
+    "tiles::tests::late_rejection_and_omissions_preserve_independent_streams": true,
+    "tiles::tests::local_batch_is_atomic_and_skips_unchanged_tiles": true,
+    "tiles::tests::local_clips_within_tiles_and_retains_only_declared_pixels": true,
+    "tiles::tests::packs_partial_edges_and_forces_every_seed": true,
+    "tiles::tests::randomized_local_damage_matches_packet_batches": true,
+    "tiles::tests::rejects_invalid_dimensions_and_frame_lengths": true
+  },
+  "repeat": "already_satisfied",
+  "request": "Profile VIDAA GPU stages, split retained damage, clip focus shader and schedule artwork and feedback",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "schema": "ocelot.behaviour.regions.v1",
+  "source": "ozma-appliance-native/vendor/ozma-video/src/tiles.rs",
+  "source_sha256": "5e9719fe415d3b162ee677c4ab73dc13a5c4abe50e18142ff0ac2fa615e8366e",
+  "tests_sha256": "126cdacb965c960c56953ca704470d5bf4037cf7ef586ab8e560353bbe953e82",
+  "with_extra": 15
+}
