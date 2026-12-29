@@ -46,13 +46,23 @@ def select(item, unit, question, edits):
     return (choices[0] if len(choices) == 1 else None), target
 
 
-def review(folder):
+def targets(folder, name, item, record, teacher):
+    key, task = name.split(".")
+    edits = units.checked(folder / f"{key}.held", record["held"])[task]
+    if task == "rotate" and teacher != "carry":
+        raw, root = code._tree(item["parent"], code.LANGUAGE[Path(item["path"]).suffix], "parent")
+        nodes = list(code._selected(root, record["unit"].split("/")[0]))
+        require(mixed.rotations(raw, nodes)[2][task] == list(map(tuple, edits)), "different exercise")
+        return mixed.rotations(raw, nodes, teacher)[2][task]
+    return edits
+
+
+def review(folder, teacher):
     labels = {}
     for name, item, record, reply in roster(folder, "ask"):
         for question in reply.get("questions", []):
             if "options" in question:
-                key, task = name.split(".")
-                edits = units.checked(folder / f"{key}.held", record["held"])[task]
+                edits = targets(folder, name, item, record, teacher)
                 choice, _ = select(item, record["unit"], question, edits)
                 require(name not in labels, "more than one question")
                 labels[name] = choice
@@ -85,7 +95,7 @@ def respond(folder):
     print(write(dest / "submissions.json", replies))
 
 
-def grade(folder):
+def grade(folder, teacher):
     def load(path):
         return json.loads((folder / path).read_bytes())
 
@@ -99,8 +109,8 @@ def grade(folder):
     require(initial["selection"] == previous["selection"], "different selection")
     results, counts = {}, {}
     for name, item, record, reply in roster(folder, "ask"):
-        key, task = name.split(".")
-        edits = units.checked(folder / f"{key}.held", record["held"])[task]
+        task = name.split(".")[1]
+        edits = targets(folder, name, item, record, teacher)
         stats = counts.setdefault(task, Counter())
         raw = item["parent"].encode()
         require(units.replace(raw, edits[:3]) == item["working"].encode(), "changed demonstrations")
@@ -110,7 +120,7 @@ def grade(folder):
         old = points(reply)
         require(len(old) == total and before != "wrong", "check baseline")
         answered = reply
-        teacher = set()
+        labelled = set()
         for q in reply.get("questions", []):
             if "options" not in q:
                 continue
@@ -120,22 +130,22 @@ def grade(folder):
             if choice:
                 answered = units.checked(folder / "answered" / name, answers[name])
                 if target is not None:
-                    teacher.add((q["line"], q["column"]))
+                    labelled.add((q["line"], q["column"]))
                 if answered["status"] != "refusal":
                     point = answered["answered_site"]
                     require((q["line"], q["column"], choice) ==
                             (point["line"], point["column"], answered["choice"]), "changed question")
-        require(not old & teacher, "teacher answered an already correct prediction")
+        require(not old & labelled, "teacher answered an already correct prediction")
         actual = study.apply(item, answered)
         after, correct = units.score(raw, actual, edits, given=3)
         new = points(answered) if after != "wrong" else set()
         require(len(new) == correct, "wrong edit count")
-        gains, losses = len(new - old - teacher), len(old - new)
-        if after == "complete" and len(teacher) and not gains:
+        gains, losses = len(new - old - labelled), len(old - new)
+        if after == "complete" and labelled and not gains:
             after = "finished_by_teacher"
         stats.update(dict(files=1, remaining=len(edits) - 3, initial=total,
-                          answered_sites=len(teacher), shown_in_patch=len(teacher & new),
-                          additional=gains, lost=losses, independent=len(new - teacher),
+                          answered_sites=len(labelled), shown_in_patch=len(labelled & new),
+                          additional=gains, lost=losses, independent=len(new - labelled),
                           refused=int(answered["status"] == "refusal")))
         stats["initial_" + before] += 1
         stats[after] += 1
@@ -145,19 +155,22 @@ def grade(folder):
         submissions={m: study.sha((folder / m / "submissions.json").read_bytes())
                      for m in ("ask", "answered", "after")},
         selection=initial["selection"], seed=initial["seed"], previous=previous["seed"],
-        counts=counts, labels=study.sha((folder / "labels.json").read_bytes()), outcomes=digest(results))))
+        teacher=teacher, counts=counts, labels=study.sha((folder / "labels.json").read_bytes()), outcomes=digest(results))))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("ask", "review", "respond", "grade"))
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--teacher", choices=("carry", "fixed", "keep"), default="carry")
     args = parser.parse_args()
+    if args.teacher != "carry" and args.operation not in ("review", "grade"):
+        parser.error("only the reviewer and scorer can see the intended result")
     if args.operation == "ask":
         mixed.submit(args.folder, "ask")
     elif args.operation == "review":
-        review(args.folder)
+        review(args.folder, args.teacher)
     elif args.operation == "respond":
         respond(args.folder)
     else:
-        grade(args.folder)
+        grade(args.folder, args.teacher)

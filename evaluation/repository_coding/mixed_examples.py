@@ -71,11 +71,11 @@ def construct(raw, nodes):
     return None
 
 
-def rotations(raw, nodes):
+def rotations(raw, nodes, teacher="carry"):
     groups = named(nodes)
     triples = {i: positional(node, 3) for i, node in enumerate(nodes)}
 
-    def edit(i, prefix, order):
+    def edit(i, prefix, order, constants=None):
         node = nodes[i]
         head = node.child_by_field_name("function")
         name = re.sub(rb"\w+$", lambda m: prefix + m[0], head.text)
@@ -83,7 +83,7 @@ def rotations(raw, nodes):
         pieces = [raw[node.start_byte:head.start_byte], name]
         last = head.end_byte
         for slot, source in zip(args, order, strict=True):
-            pieces.extend([raw[last:slot.start_byte], args[source].text])
+            pieces.extend([raw[last:slot.start_byte], (constants or {}).get(source, args[source].text)])
             last = slot.end_byte
         pieces.append(raw[last:node.end_byte])
         return node.start_byte, node.end_byte, b"".join(pieces).decode()
@@ -103,7 +103,12 @@ def rotations(raw, nodes):
         other = min(extras, key=lambda i: digest([i, nodes[i].text.decode()]))
         pair = [one, two]
         forward = [edit(other, b"observed_", (0, 1, 2))]
-        forward.extend(edit(i, b"revised_", (1, 2, 0)) for i in pair + [j for j in group if j not in pair])
+        fixed = {i: a.text for i, (a, b) in enumerate(zip(triples[one], triples[two], strict=True))
+                 if a.text == b.text}
+        for i in pair + [j for j in group if j not in pair]:
+            if teacher == "keep" and any(triples[i][j].text != value for j, value in fixed.items()):
+                continue
+            forward.append(edit(i, b"revised_", (1, 2, 0), fixed if teacher == "fixed" else None))
         conflict = forward[:2] + [edit(two, b"revised_", (2, 0, 1))]
         return pair, other, dict(rotate=forward, conflict=conflict)
     return None

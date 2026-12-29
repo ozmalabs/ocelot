@@ -91,3 +91,28 @@ copy of the session. Count lost edits, wrong edits and changed
 controls. Report any inability to protect all the affected calls or
 to generalise from the answer. These checks measure response to
 instruction on the same observations, with no claim of fresh data.
+
+
+## First comparison and diagnosis
+
+[Fixed](../evaluation/reports/ocelot_native_20261229/edit-fixed.json)
+was correct for all 18 questions with the second instruction.
+**None** of those edits appeared. Three earlier correct edits
+disappeared. In ten files the graph still chose a pair but excluded
+the new answer. In eight it could no longer find a supported group.
+Grouping by fields that disappear or arrive can break precisely when
+a teacher confirms a value should stay fixed in the output.
+
+[Keep](../evaluation/reports/ocelot_native_20261229/edit-keep.json)
+was correct for all 18 questions with the third instruction. No
+protected call changed. There were now only 149 edits to make, of
+which 138 were initially suggested. Two suggestions disappeared
+because the new exceptions matched in part. The graph asked for
+more information on these sites. Leave that uncertainty visible.
+
+For a development correction, require a positive answer and the
+examples it answered to stay together in any new group. The initial
+group must still have independent support from the original
+demonstrations. Withdrawing evidence must prevent its silent reuse.
+Repeat all three instructions against the same inputs and check
+ambiguous groups, wrong answers and removal of evidence.
