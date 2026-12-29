@@ -1,4 +1,4 @@
-"""Development replay. One response per lesson, then grade only other paths."""
+"""Development replays. Answer once per lesson and score only undisclosed edits."""
 from __future__ import annotations
 
 import argparse
@@ -108,15 +108,62 @@ def grade(siblings, original, output):
     print(write(output / "result.json", dict(summary=scores, questions=sites, seal=seal)))
 
 
+def same_file(siblings, folder, original, output):
+    """Answer the first question. Count only undisclosed rows after a restart."""
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    raw = (original / "first.json").read_bytes()
+    seal = json.loads(raw)
+    selection = (study.REPORT / "selection.json").read_bytes()
+    require(study.sha(selection) == seal["selection"], "unexpected selection")
+    results = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        state = Path(tmp) / "checkpoint"
+        for entry in json.loads(selection)["files"]:
+            key = entry["id"]
+            saved = (original / (key + ".json")).read_bytes()
+            require(study.sha(saved) == seal["responses"][key], "changed proposal")
+            initial = json.loads(saved)
+            if not initial.get("questions"):
+                continue
+            example = study.case(folder, entry)
+            fresh = other_paths.teach(example, state)
+            require(fresh and digest(fresh["questions"]) == digest(initial["questions"]),
+                    "question not reproduced")
+            repo = siblings / entry["project"]
+            line = initial["questions"][0]["line"]
+            item = {"path": example["path"], "working": example["working"]}
+            response, receipt = answer(repo, entry, (key, item, line), state, fresh["lesson_ids"][0])
+            if response is None:
+                results[key] = dict(answer=receipt, outcome="refused")
+                continue
+            target = version(repo, key, entry["path"])
+            require(study.sha(target.encode()) == entry["target_sha256"], "changed target")
+            rows = item["working"].split("\n")
+            rows[line - 1] = target.split("\n")[line - 1]
+            item["working"] = "\n".join(rows)
+            restored = other_paths.submit(item, state, response)
+            require(restored.get("reused") and restored["patch"] == response["patch"], "restart changed edit")
+            demo = [(i, None, None) for i in [*initial["given"], line]]
+            actual = study.apply(item, restored)
+            outcome, todo, right, wrong = study.score(item["working"], actual, target, demo)
+            results[key] = dict(answer=receipt, outcome=outcome, remaining=todo, correct=right,
+                                wrong=wrong, patch=study.sha(restored["patch"].encode()))
+    print(write(output / "result.json", dict(original=study.sha(raw), answers=results)))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="two-edit demonstration inputs")
-    parser.add_argument("original", type=Path, help="other_paths submissions")
+    parser.add_argument("original", type=Path, help="other_paths submissions, or binding_transfer for --same-file")
     parser.add_argument("--siblings", type=Path, default=Path(".."))
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--grade", action="store_true")
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument("--grade", action="store_true")
+    operation.add_argument("--same-file", action="store_true")
     args = parser.parse_args()
-    if args.grade:
+    if args.same_file:
+        same_file(args.siblings, args.folder, args.original, args.output)
+    elif args.grade:
         grade(args.siblings, args.original, args.output)
     else:
         submit(args.siblings, args.folder, args.original, args.output)

@@ -262,3 +262,41 @@ lesson, and `$other` holds the `other_paths` submissions.
 python -m evaluation.repository_coding.one_answer "$inputs" "$other" --output "$answers"
 python -m evaluation.repository_coding.one_answer "$inputs" "$other" --output "$answers" --grade
 ```
+
+## Asking about identical text in a new context
+
+What if the next occurrence has a different context from both
+examples? At `e5174398` the graph asks a question when a single
+location accounts for all the evidence that a surrounding role can
+vary. Supplying an edit or protecting the line can settle it. A change
+in a second source can disprove a condition repeated at independent
+sites in the first. In an intermediate run without that distinction,
+one answer finished only nine of the 27 other files.
+
+* On the [110-file replay](../evaluation/reports/ocelot_native_20261229/context-lines.json)
+  the new rule delayed a correct result in `a0d3d7be` and withheld
+  the mixed result in `97bb6f4d`. The graph finished seven of 48
+  files, partly matched one and made 49 correct edits out of 145.
+  It made no wrong edit and left all 62 controls unchanged. Of the
+  110 inputs, 109 reproduced after restart. One failed to parse.
+* For each of the six files with questions, [one answer](../evaluation/reports/ocelot_native_20261229/context-same.json)
+  supplied the first requested line from history, including four
+  instructions to keep the original. After another restart, both
+  Ozma files matched exactly. Each had one remaining change beyond
+  the demonstration and answer. Three controls remained unchanged.
+  The last question left three changes unresolved. The two answers
+  are additional instruction and the two completions are guided.
+* On [other files](../evaluation/reports/ocelot_native_20261229/context-other.json)
+  the new rule cost one correct partial edit. Three complete files,
+  one partial, six exact lines out of 1,099 and no wrong edit. In the
+  [one-answer comparison](../evaluation/reports/ocelot_native_20261229/context-answer.json)
+  Ocelot still finished 14 of 27 remaining files, with one partial
+  and 17 of 195 lines correct. No controls changed. Questions can
+  change which path is shown. The samples can differ even at the
+  same count.
+
+To repeat the same-file check, run `python -m evaluation.repository_coding.one_answer
+DEMONSTRATIONS SUBMISSIONS --same-file --output NEW_DIR` against the
+inputs and responses from `binding_transfer`. Confirm that the initial
+questions match. Check that the protected and taught rows receive
+no credit and that a fresh restore reuses the same pattern.
