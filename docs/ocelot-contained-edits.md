@@ -47,3 +47,74 @@ flowchart LR
 4. Try the same mechanism with another file or application. Keep
    the guidance explicit. Do not count a repeated template as
    discovering the right algorithm.
+
+## Ask about a sequence
+
+Teach two short bodies and try the lesson in a third function with
+different names and extra work either side. Use a new directory and
+the [usual setup](ocelot-coding-ability.md#learn-from-a-working-edit).
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+work="$(mktemp -d)"
+repo="$work/repo"
+git init -q "$repo"
+printf 'def one():\n    request(a)\n    flush(b)\ndef two():\n    request(c)\n    flush(d)\n' > "$repo/show.py"
+git -C "$repo" add show.py
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm before
+printf 'def one():\n    send(b, a)\ndef two():\n    send(d, c)\n' > "$repo/show.py"
+python -m scripts.ocelot_code --root "$repo" --learn-edits --unit 'block/*' \
+  --file show.py --save-session "$work/state" --json > "$work/lesson.json"
+lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/lesson.json")
+printf 'def run(p, q):\n    begin()\n    request(p)\n    flush(q)\n    end()\n' > "$repo/app.py"
+recall=(python -m scripts.ocelot_code --file app.py --root "$repo"
+        --load-session "$work/state" --recall-edits "$lesson")
+"${recall[@]}"
+"${recall[@]}" --within --json || test "$?" -eq 2
+"${recall[@]}" --within --target-site 2:5
+```
+
+Ordinary recall has no proposal. With `--within` the graph
+identifies one sequence on lines 3 and 4. Look at `windows` and
+confirm the **enclosing block** at line 2, column 5. The resulting
+patch replaces those two lines with `send(q, p)`. Both other calls
+stay in place. The preview leaves the file untouched.
+
+The [graph rules](../scripts/gen_binding_transfer_seed.py) require
+consistent input and output group structure and a variable copied
+from the input. They check the boundaries of complete siblings and
+shift the surrounding groups after the substitution. The adapter
+checks the resulting groups against a new parse. The
+[record tests](../tests/test_binding_transfer_migrated.py) and
+[code tests](../tests/test_code_practice_migrated.py) cover
+ambiguity, lost structure and local names. This cannot establish
+that the new calls have the same effects as the old ones.
+
+## Guided OzmaOS replay
+
+At `3083f320` the [three previews](../evaluation/reports/ocelot_native_20261229/ozmaos.json)
+together reproduced `scripts/refresh-pinned-digests.py` from
+`79a23f6c`. The two changes to record updates used ordinary recall
+with `if_statement/*`. The third used `block/*` on a longer
+function. Only `--within` found the writer on lines 76–92 after
+the first two edits. One confirmation selected the block at line 35.
+Each step read a saved session in another process. A second application
+of each lesson produced no further patch.
+
+The developer had seen the change and supplied **six examples**
+(3,453 bytes counting both versions), including the old region on
+parent lines 74–90 and the new 306-byte writer, with names varied
+across demonstrations. Ocelot learned which values to carry into
+the larger body. The teacher supplied the algorithm, document
+names and formatting. This measures placement and substitution.
+
+The upstream regression fails on the parent and passes on the
+preview. It fails again if any one of the three edits is omitted.
+The [driver](../evaluation/repository_coding/guided_ozmaos.py)
+uses temporary files and synthetic documents. To repeat, set up
+the [study environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+Omit `--check` to skip running the trusted regression.
+
+```bash
+python -m evaluation.repository_coding.guided_ozmaos "$study/ozmaos.json" --check
+```

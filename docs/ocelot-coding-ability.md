@@ -6,7 +6,9 @@ Start with **a change you can demonstrate**. Ocelot can learn a
 repeated edit, ask about a decision the examples leave open, then
 reuse the answer on a different file. It can learn [which second
 edit follows a first one](ocelot-linked-edits.md) from paired examples.
-It can also draft small Python functions from integer examples.
+Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch)
+or [a sequence inside a larger function](ocelot-contained-edits.md#ask-about-a-sequence).
+Ocelot can also draft small Python functions from integer examples.
 These are supervised previews.
 You choose the examples, check the patch and run appropriate tests.
 It still struggles with independent tickets. On the
@@ -115,6 +117,15 @@ both a patch and unresolved questions.
   [check agreement](ocelot-combining-lessons.md), repeat
   `--recall-edits ID` for up to 16 lessons with the same unit.
   A contrary prediction can withhold an edit.
+* Add `--follow-keys` to `--learn-edits --load-session FILE` to
+  [use an existing paired lesson](ocelot-instructed-values.md#one-joint-preview)
+  on 1 to 16 working changes. Each needs a shared key and its own
+  unique destination. An unresolved change withholds the batch.
+* Use `--within` with one `--recall-edits ID` to find a sequence
+  inside a larger syntax unit. Check `windows` in the JSON, then
+  pass `--target-site` for the enclosing unit. The
+  [OzmaOS example](ocelot-contained-edits.md#guided-ozmaos-replay)
+  combines this with two ordinary lessons.
 * `--answer-edit` applies to questions with `options`. After just
   [one demonstration](ocelot-one-example.md), a question marked
   `trial` offers a possible second example. Choose `use` to teach

@@ -105,3 +105,33 @@ The Node tests ran with Node 26.13.1. The Python table comparison
 checks file identity. It does not exercise the full UI or measure
 a time saving. In particular, directly editing four strings once
 would cost less typing than supplying all the examples.
+
+## Try a batch
+
+Use the [usual setup](ocelot-coding-ability.md#learn-from-a-working-edit).
+Teach two pairs of edits in one file. Then change two keys and
+use the lesson in a new process on a table in a different order.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+work="$(mktemp -d)"
+repo="$work/repo"
+git init -q "$repo"
+printf "('Cat',)\n('Cat', 'walnut oak')\n('Dog',)\n('Dog', 'iron lead')\n" > "$repo/show.py"
+printf "('Wed',)\n('Sat',)\n" > "$repo/list.py"
+printf "[('Sat', 'green'),\n ('Thu', 'blue'),\n ('Wed', 'pink')]\n" > "$repo/days.py"
+git -C "$repo" add show.py list.py days.py
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm before
+printf "('Cat', 'elm')\n('Cat', 'walnut oak elm')\n('Dog', 'zinc')\n('Dog', 'iron lead zinc')\n" > "$repo/show.py"
+python -m scripts.ocelot_code --root "$repo" --learn-edits --file show.py --unit 'tuple/*' \
+  --teach-pair 1 2 --teach-pair 3 4 --save-session "$work/state"
+printf "('Wed', 'plum')\n('Sat', 'mint')\n" > "$repo/list.py"
+python -m scripts.ocelot_code --root "$repo" --learn-edits --file list.py --file days.py \
+  --unit 'tuple/*' --load-session "$work/state" --follow-keys
+```
+
+Expect `green mint` and `pink plum`. Thursday stays blue. Repeat the
+last two commands with `Fri` in place of `Sat`. The agent withholds
+the whole preview because Friday is missing. Add `--json` to see
+the evidence for each change in `links`. The command leaves the
+files unmodified in both cases.
