@@ -1,7 +1,6 @@
 """Integer examples into the graph, function drafts out. No code execution."""
 from __future__ import annotations
 
-import ast
 import json
 import keyword
 import re
@@ -62,11 +61,21 @@ def _send(world, study, rows, **observed):
                                               "phase": "supplied", "status": "pending", **observed})
     world.s.add_edge(study, "function_trial", trial)
     world.s.tick(max_steps=1024)
+    output = world.s.node(trial)["attrs"]
+    if output["phase"] != "written":
+        raise RuntimeError("the function draft did not reach the code reader")
+    observed = _readback(world, output["draft"], output["name"], output["parameters"])
+    for key, value in observed.items():
+        world.s.set_attr(trial, key, value)
+    world.s.set_attr(trial, "phase", "read")
+    world.s.tick(max_steps=1024)
     attrs = world.s.node(trial)["attrs"]
-    ast.parse(attrs.get("source", ""))
+    if attrs["phase"] != "complete":
+        raise RuntimeError("the graph did not finish checking the function")
     return {"lesson_ids": [study.value], "request_id": trial.value,
             **{k: attrs.get(k) for k in ("name", "parameters", "status", "search", "offered",
-                                        "called", "reusable", "source", "verification", "read_error")}}
+                                        "called", "reusable", "source", "verification", "validation",
+                                        "read_error")}}
 
 
 def learn(world, name, parameters, examples):
@@ -96,6 +105,4 @@ def challenge(world, lesson_id, examples):
     data = world.s.node(study)["attrs"]
     rows = _observations(data["parameters"], examples)
     load_seeds_into(world.s, world.agent, (SEED,))
-    current = data.get("current")
-    source = world.s.node(current)["attrs"].get("source") if current is not None else None
-    return _send(world, study, rows, **_readback(world, source, data["name"], data["parameters"]))
+    return _send(world, study, rows)

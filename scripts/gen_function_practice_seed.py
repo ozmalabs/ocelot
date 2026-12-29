@@ -28,13 +28,26 @@ def distinct(rows):
     return Count(MapSet(rows, "row", get(V("row"), "inputs")))
 
 
+def descendants(root):
+    return {"type": "ReachableFrom", "node": root}
+
+
+def body_identity(root):
+    # Changing a child value or reattaching a subexpression changes
+    # the program even if the reference to the root stays the same.
+    terms = Union(SetT(root), descendants(root))
+    return IfThenElse(present(root), MapSet(terms, "part", Vec(
+        V("part"), A("part", "name"), A("part", "value"),
+        *(N("part", "child." + field) for field in ("a", "b", "items", "arg")))), L(None))
+
+
 def seal(var):
     # A restored or amended node has to justify its current expression,
     # labels, spelling and admission status together.
     # Keep native identities. JSON coerces node references to null.
-    return Vec(*(A(var, key) for key in (
+    return Vec(body_identity(A(var, "read_root")), *(A(var, key) for key in (
         "name", "parameters", "examples", "status", "search", "used", "definition", "source",
-        "dependencies", "read_root", "expanded", "verification", "reusable")))
+        "dependencies", "read_root", "expanded", "verification", "validation", "reusable")))
 
 
 def bound(study, trial):
@@ -95,19 +108,34 @@ def input_at(arguments, i):
     return {"type": "DictGet", "dict": get(V("row"), "inputs"), "key": at(arguments, i)}
 
 
-def verify_source():
-    # Verify evaluates the previous Python expression as read back into
-    # the graph, including expanded helper bodies, on every old and new
-    # observation. Reserve the root name outside the input vocabulary.
-    check = {"type": "Verify", "term": {"type": "EvalSubgraph", "node": V("__body")},
-             "env": record(**{f"__arg{i}": input_at(A("trial", "parameters"), i) for i in range(3)}),
-             "expected": get(V("row"), "output")}
-    outcomes = IndexedMap(A("trial", "examples"), "row", "i", IfThenElse(check, L(None), V("i")))
+def verify_source(root):
+    # Check the emitted Python as read back into the graph. Inputs are
+    # signed 31-bit magnitudes. Require each interior operand to fit that
+    # same range before trusting the result of a binary integer operation.
+    # An out-of-range product can otherwise wrap into an apparent match.
+    node = {"type": "EvalSubgraph", "node": V("__part")}
+    limit = L(2**31 - 1)
+    invalid = Let("__value", node, Or(Not(present(V("__value"))),
+                                      Gt(V("__value"), limit), Gt(L(1 - 2**31), V("__value"))))
+    env = record(**{f"__arg{i}": input_at(A("trial", "parameters"), i) for i in range(3)})
+    valid = {"type": "Verify", "env": env, "expected": L(False),
+             "term": Exists(V("__parts"), "__part", invalid)}
+    check = {"type": "Verify", "env": env, "expected": get(V("row"), "output"),
+             "term": {"type": "EvalSubgraph", "node": V("__body")}}
+    outcomes = IndexedMap(A("trial", "examples"), "row", "i", Let("safe", valid,
+        IfThenElse(And(V("safe"), check), L(None), record(index=V("i"), unsafe=Not(V("safe"))))))
     failed = FilterList(outcomes, "failure", present(V("failure")))
-    return Let("old", A("trial", "previous"), IfThenElse(
-        And(present(A("trial", "read_root")), Eq(A("old", "source"), A("trial", "read_source"))),
-        Let("__body", A("trial", "read_root"),
-            record(count=Count(A("trial", "examples")), failed=failed)), L(None)))
+    unsafe = FilterList(V("failed"), "failure", get(V("failure"), "unsafe"))
+    return Let("__body", root, IfThenElse(present(V("__body")), bind(
+        ("__parts", descendants(V("__body"))),
+        ("failed", failed),
+        record(count=Count(A("trial", "examples")),
+               failed=MapList(V("failed"), "case", get(V("case"), "index")),
+               outside_range=MapList(unsafe, "case", get(V("case"), "index")))), L(None)))
+
+
+def passed(checks):
+    return And(present(checks), Eq(Count(get(checks, "failed")), L(0)))
 
 
 def operator():
@@ -275,7 +303,7 @@ def solve():
     # A verified implementation is a better witness than an attempted
     # rediscovery. The reviewed code must still have all its dependencies.
     checks = A("trial", "verification")
-    unchanged = And(present(checks), Eq(Count(get(checks, "failed")), L(0)),
+    unchanged = And(passed(checks),
                     Not(Exists(A("old", "used"), "helper", Not(In(V("helper"), A("trial", "pool"))))))
     retained = record(found=L(True), halt_reason=L("verified"), tested=L(0),
                       projected=L(0), probe=L(0), reserve=L(0), screened=L(0),
@@ -330,10 +358,11 @@ def status():
     return choose(
         (Not(Eq(A("trial", "input_status"), L("ready"))), A("trial", "input_status")),
         (Not(Eq(result("found"), L(True))), L("unresolved")),
+        (Not(passed(A("trial", "validation"))), L("unverified")),
         (Not(present(previous)), L("draft")),
         default=Let("old", previous, choose(
             (Not(present(get(A("old", "search"), "term"))), L("draft")),
-            (Not(present(A("trial", "verification"))), L("unverified")),
+            (Not(present(A("trial", "verification"))), L("draft")),
             (Gt(Count(get(A("trial", "verification"), "failed")), L(0)), L("revised")),
             (same, L("confirmed")), default=L("revised"))))
 
@@ -358,7 +387,9 @@ def rules():
         ("trial", "input_status", get(A("trial", "specification"), "status")),
         ("trial", "examples", get(A("trial", "specification"), "examples")),
         ("trial", "specification", L(None)),
-        ("trial", "verification", verify_source()),
+        ("trial", "verification", Let("prior", ACTIVE, IfThenElse(
+            And(present(V("prior")), Eq(A("prior", "source"), A("prior", "read_source"))),
+            verify_source(A("prior", "read_root")), L(None)))),
     ])
     ready = Eq(A("trial", "input_status"), L("ready"))
     found = Eq(result("found"), L(True))
@@ -376,11 +407,16 @@ def rules():
                    Let("op", get(body, "type"), Or(*(Eq(V("op"), L(op)) for op in OPS))))
     adopt = Or(ready, In(A("trial", "input_status"), Vec(L("need_distinct_examples"),
                                                           L("contradictory_examples"))))
-    yield rule("function_release", "searched", "complete", [
+    yield rule("function_write", "searched", "written", [
+        ("trial", "definition", IfThenElse(found, definition(), L(""))),
+        ("trial", "draft", join(concat(definitions, Vec(A("trial", "definition"))), "\n")),
+    ])
+    yield rule("function_release", "read", "complete", [
+        ("trial", "validation", IfThenElse(Eq(A("trial", "draft"), A("trial", "read_source")),
+            verify_source(A("trial", "read_root")), L(None))),
         ("trial", "status", status()),
         ("trial", "reusable", reusable),
-        ("trial", "definition", IfThenElse(found, definition(), L(""))),
-        ("trial", "source", join(concat(definitions, Vec(A("trial", "definition"))), "\n")),
+        ("trial", "source", IfThenElse(passed(A("trial", "validation")), A("trial", "draft"), L(""))),
         ("trial", "seal", seal("trial")),
         ("study", "current", IfThenElse(adopt, V("trial"), ACTIVE)),
     ])
@@ -394,7 +430,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.4.0", "depends_on": [],
+    return {"id": SEED, "version": "1.5.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 

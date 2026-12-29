@@ -55,7 +55,8 @@ def cost(answer, observations):
     require(search["tested"] + columns + screened * 6 <= 8000, "candidate allowance exceeded")
     return dict(tested=search["tested"], projected=columns, column_cells=columns * observations,
                 screened=screened, retained=search["compatible"],
-                verified=(answer["verification"] or {}).get("count", 0))
+                verified=(answer["verification"] or {}).get("count", 0),
+                validated=(answer["validation"] or {}).get("count", 0))
 
 
 def prepare(path, skills):
@@ -84,7 +85,7 @@ def evaluate(path, arity, fn):
     params = ["part", "count"][:arity]
     with closing(WorldAdapter.load(path)) as agent:
         answer = agent.learn_function("total", params, rows(params, fn, GIVEN[arity]))
-        outcome = "unresolved"
+        outcome = answer["status"]
         if answer["source"]:
             ns = {"__builtins__": {"max": max, "min": min}}
             exec(answer["source"], ns)
@@ -115,7 +116,7 @@ def run():
                 outcome = evaluate(directory / trained, arity, fn)
                 stats = scores.setdefault(label, Counter())
                 stats[outcome["outcome"]] += 1
-                for field in ("tested", "projected", "column_cells", "screened", "retained"):
+                for field in ("tested", "projected", "column_cells", "screened", "retained", "validated"):
                     stats[field] += outcome[field]
                 stats["called"] += bool(outcome["called"])
                 outcomes[label] = outcome

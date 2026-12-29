@@ -58,7 +58,7 @@ def test_seed_only_composes_existing_engine_operations():
     assert seed == json.loads(OUT.read_text())
     assert not seed.get("nodes") and seed["depends_on"] == []
     assert {rule["name"] for rule in seed["rules"]} == {
-        "function_collect", "function_search", "function_release"}
+        "function_collect", "function_search", "function_write", "function_release"}
     for op in ("SynthEnumerate", "RewriteTreeNodes", "FromJsonString", "derived_ops"):
         assert op in str(seed)
 
@@ -91,7 +91,7 @@ def test_restore_and_compose_in_a_new_signature_with_the_same_budget(tmp_path, w
         assert trial["used"] == [NodeID(confirmed["request_id"])]
         held = agent.challenge_function(result["lesson_ids"][0], rows(bundle, [5, 6], "v"))
         assert held["status"] == "confirmed" and held["reusable"]
-        assert held["verification"] == {"count": 8, "failed": []}
+        assert held["verification"] == {"count": 8, "failed": [], "outside_range": []}
         assert held["search"]["halt_reason"] == "verified" and held["search"]["tested"] == 0
         assert held["source"] == result["source"] and held["called"] == ["cost"]
         assert agent.s.tick(12) == 0
@@ -103,7 +103,7 @@ def test_challenge_revises_and_needs_new_evidence_before_reuse(world):
     assert first["search"]["term_str"] == "x"
     revised = world.challenge_function(lesson, rows(abs, [-1, -2]))
     assert revised["status"] == "revised" and not revised["reusable"]
-    assert revised["verification"] == {"count": 5, "failed": [3, 4]}
+    assert revised["verification"] == {"count": 5, "failed": [3, 4], "outside_range": []}
     assert revised["search"]["tested"] > 0
     exercise(revised, abs, [(v,) for v in (-7, 0, 13)])
     assert world.challenge_function(lesson, rows(abs, [-1]))["status"] == "need_new_input"
@@ -274,7 +274,8 @@ def test_no_promotion_if_the_read_back_program_cannot_be_verified(world, monkeyp
 
     monkeypatch.setattr(practice, "_readback", interrupted)
     wrong = world.challenge_function(lesson, rows(cost, [10]))
-    assert wrong["verification"]["failed"]
+    assert wrong["validation"]["failed"]
+    assert wrong["status"] == "unverified" and not wrong["source"]
     assert not wrong["reusable"]
     assert not world.learn_function("bundle", ["v"], rows(bundle, arg="v"))["offered"]
 
@@ -355,4 +356,31 @@ def test_check_more_than_one_lesson_and_trim_impossible_operands(world):
     exercise(draft, due, [(x, y) for x in range(-20, 20) for y in range(-20, 20)])
     checked = world.challenge_function(draft["lesson_ids"][0], samples([(0, 8), (-4, -6)]))
     assert checked["reusable"] and checked["called"] == draft["called"]
-    assert checked["verification"] == {"count": 9, "failed": []}
+    assert checked["verification"] == {"count": 9, "failed": [], "outside_range": []}
+
+
+def test_changed_subexpression_disables_the_saved_program(world):
+    lesson, result = admitted(world)
+    trial = world.s.node(NodeID(result["request_id"]))["attrs"]
+    root = trial["read_root"]
+    children = world.inner.evaluate({"type": "ReachableFrom", "node": {"type": "Var", "name": "root"}},
+                                    {"root": root})
+    literal, = [n for n in children if world.s.node(n)["type"] == "Term.Lit"]
+    world.s.set_attr(literal, "value", 4)
+    assert not world.learn_function("amount", ["x"], rows(bundle))["offered"]
+    assert world.challenge_function(lesson, rows(cost, [8]))["status"] == "stale_trial"
+
+
+def test_range_check_rejects_wrapped_matches(world, monkeypatch):
+    from domains import function_practice as practice
+    read = practice._readback
+
+    def overflowing(agent, source, name, parameters):
+        data = read(agent, "def area(x): return (x*x)*(x*x)", name, parameters)
+        return dict(data, read_source=source)
+
+    monkeypatch.setattr(practice, "_readback", overflowing)
+    # At 2**16 the fourth power wraps to zero in a 64-bit calculation.
+    answer = world.learn_function("area", ["x"], rows(lambda x: 0, [0, 2**16]))
+    assert answer["validation"] == {"count": 2, "failed": [1], "outside_range": [1]}
+    assert answer["status"] == "unverified" and not answer["source"]
