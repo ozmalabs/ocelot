@@ -93,7 +93,9 @@ def test_empty_path_identity_needs_three_kinds_of_observations(tmp_path, capsys,
     contract, = (n["attrs"] for n in graph["nodes"] if n["type"] == "CodeProtocolContract")
     assert contract["assertions_sha256"] == corpus_id({TEST: tests})
     explain(graph)
-    assert "a type error for an occupied subtree" in capsys.readouterr().err
+    details = capsys.readouterr().err
+    assert "a type error for an occupied subtree" in details
+    assert "every listed assertion" in details
 
 
 @pytest.mark.parametrize("old, new", [
@@ -535,3 +537,82 @@ def test_reject_ambiguous_or_unowned_state(tmp_path, source):
 def test_reject_unrelated_serialization_expectations(tmp_path, examples):
     result = parcels(tmp_path, examples=examples)
     assert result["status"] == "needs_clarification" and result["trials"] == 0
+
+
+@pytest.mark.parametrize("which, trials", [("a.copy()", 0), ("copy.deepcopy(a)", 1)])
+def test_observation_does_not_credit_a_skipped_check(tmp_path, which, trials):
+    test = COPIES.replace(f"duplicate = {which}", f"duplicate = {which}\n        if a:\n            return")
+    result = repair(tmp_path, test, files={**FILES, PATH: STORE}, ticket="Fix deep copy")
+    assert result["status"] == "needs_clarification" and not result["patch"]
+    assert result["trials"] == trials
+    if trials:
+        assert "must reach test_rack.py line" in result["reason"]
+
+
+@pytest.mark.parametrize("drop", ["test", "production", "unsorted", "extra", "unknown", "zero", "range", "unasked"])
+def test_line_evidence_belongs_to_the_traced_candidate(tmp_path, drop):
+    check = tmp_path / TEST
+    check.write_text(TESTS)
+    with suite_checks(FILES, [check], python_root="src", assertions=True) as checks:
+        guest = checks.observe
+
+        def invalid(probe, revision):
+            data = guest(probe, revision)
+            if probe["phase"] == "candidate":
+                assert probe["trace_revision"] is True
+                tests = data["assertion_traces"]
+                trace, = [t for t in tests if t["check"].endswith(".test_missing")]
+                if drop == "test":
+                    tests.remove(trace)
+                elif drop == "production":
+                    data["traces"] = [t for t in data["traces"] if t["path"] != PATH]
+                elif drop == "unsorted":
+                    trace["lines"].reverse()
+                elif drop == "extra":
+                    tests.append(dict(trace))
+                elif drop == "unknown":
+                    trace["path"] = PATH
+                elif drop == "zero":
+                    trace["lines"] = [0]
+                elif drop == "range":
+                    trace["lines"] = [len(TESTS.splitlines()) + 1]
+            elif drop == "unasked" and probe["phase"] == "confirmation":
+                assert "trace_revision" not in probe
+                data["assertion_traces"] = [{"check": "a", "path": TEST, "lines": [2]}]
+            return data
+
+        checks.observe = invalid
+        result = coding.repair(ADD, FILES, checks=checks, budget=2)
+    assert result["status"] == "needs_clarification" and not result["patch"]
+    assert result["trials"] == (2 if drop == "unasked" else 1)
+
+
+def test_execution_links_the_measured_overlay_to_each_assertion(tmp_path):
+    from evaluation.repository_coding.behaviour.submit import confirmed_assertions
+
+    result = repair(tmp_path)
+    text = proposal(result)
+    graph = result["native_graph"]
+    nodes = {n["id"]: n for n in graph["nodes"]}
+
+    def targets(node, relation):
+        return [e["tgt"] for e in graph["edges"] if e["src"] == node and e["type"] == relation]
+
+    obs, = [i for i, n in nodes.items() if n["type"] == "CodeRepairObservation" and n["attrs"]["phase"] == "candidate"]
+    assert nodes[obs]["attrs"]["sha256"] == result["revisions"][0]["after"]
+    entry, = targets(obs, "executes_method")
+    assert text.splitlines()[int(nodes[entry]["attrs"]["line"]) - 1].strip() == "if not self:"
+    contract, = targets(entry, "implements_protocol")
+    checks = targets(obs, "reaches_assertion")
+    assert len(checks) == 3 and set(checks) == set(targets(contract, "supported_by_assertion"))
+    suite = nodes[obs]["attrs"]["suite_sha256"]
+    digest = corpus_id({TEST: TESTS})
+    confirmed_assertions(result, suite, digest)
+    for wrong, altered in [(suite, "changed"), ("changed", digest)]:
+        with pytest.raises(RuntimeError):
+            confirmed_assertions(result, wrong, altered)
+    for name in ("reaches_assertion", "implements_protocol", "in_check", "public_observation"):
+        edges = graph["edges"].copy()
+        edges.remove(next(e for e in edges if e["type"] == name))
+        with pytest.raises(RuntimeError):
+            confirmed_assertions(dict(result, native_graph=dict(graph, edges=edges)), suite, digest)

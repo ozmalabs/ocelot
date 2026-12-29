@@ -225,8 +225,9 @@ class SnapshotChecks(Observer):
             data = json.load(out)
             if "invalid" in data or "predictions" in data:
                 return data
-            # Only repository files participate in localization. Separate
-            # test modules are never sent to the editor as source or sites.
+            # Test coordinates are opt-in evidence, never production sites.
+            if getattr(self, "assertions", None) is not None:
+                data["assertion_traces"] = [t for t in data["traces"] if t["path"] in self.extra]
             traces = ({**t, "path": self.prefix + t["path"]} for t in data["traces"]
                       if t["path"] not in self.extra)
             data["traces"] = observed_lines(self._sources, traces)
@@ -338,9 +339,9 @@ class SuiteChecks(SnapshotChecks):
             return self.measure(trace=True, watch=probe["watch"])
         if "trace_revision" not in probe:
             return super().observe(probe, revision)
-        if (probe["trace_revision"] is not True or self.records is None or revision is None
+        if (probe["trace_revision"] is not True or (self.records is None and self.assertions is None) or revision is None
                 or probe.get("phase") != "candidate" or "only" in probe or "questions" in probe):
-            raise ValueError("tracing a revision requires a complete record candidate")
+            raise ValueError("tracing a revision requires a complete record candidate or assertion candidate")
         return self.measure(revision, trace=True)
 
     def run(self, revision):

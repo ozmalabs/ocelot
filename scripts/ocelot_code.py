@@ -381,6 +381,11 @@ def _explain_repair(nodes, edges, goal):
                 original = "passing" if event["passed"] == "true" else "failing"
                 print(f"      {event['path']} line {event['line']} expects {event['relation']}. "
                       f"The {original} test reached production line {event['production_line']}.", file=sys.stderr)
+            for trial in edges[owner, "measured_by"]:
+                for entry in edges[trial, "executes_method"]:
+                    line = nodes[entry]["attrs"]["line"]
+                    print(f"      The repaired tests reached the method on line {line} "
+                          "and every listed assertion.", file=sys.stderr)
         for proof in edges[owner, "uses_decorator_contract"]:
             facts = nodes[proof]["attrs"]
             print(f"    Pass self to {facts['callback']} in @{facts['factory']}. "

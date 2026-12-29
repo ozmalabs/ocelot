@@ -87,6 +87,43 @@ def confirmed_order(answer, suite):
                 for e in graph["edges"]), "missing confirmation in the second order")
 
 
+def confirmed_assertions(answer, suite, digest):
+    """A protocol change must exercise its example lines on the released overlay."""
+    graph = answer["native_graph"]
+    if not any(n["type"] == "CodeProtocolContract" for n in graph["nodes"]):
+        return  # Ordinary repair can also run with this option.
+    nodes = {n["id"]: n for n in graph["nodes"]}
+
+    def targets(source, relation):
+        return {e["tgt"] for e in graph["edges"] if e["src"] == source and e["type"] == relation}
+
+    def unique(kind):
+        ids = [i for i, n in nodes.items() if n["type"] == kind]
+        require(len(ids) == 1, f"expected one {kind}")
+        return ids[0]
+
+    revision, = answer["revisions"]
+    proof = unique("CodeProtocolContract")
+    entry = unique("CodeProtocolExecution")
+    proposal = unique("CodeProposal")
+    require(nodes[proof]["attrs"]["assertions_sha256"] == digest and targets(entry, "implements_protocol") == {proof},
+            "trial used different protocol examples")
+    results = targets(proposal, "public_observation")
+    require(len(results) == 2 and {nodes[i]["attrs"]["phase"] for i in results} == {"candidate", "confirmation"},
+            "expected two protocol observations")
+    for i in results:
+        seen = nodes[i]["attrs"]
+        require(nodes[i]["type"] == "CodeRepairObservation" and seen["status"] == "improved"
+                and seen["suite_sha256"] == suite and seen["sha256"] == revision["after"],
+                "wrong protocol observation")
+    trial, = [i for i in results if nodes[i]["attrs"]["phase"] == "candidate"]
+    examples = {i for i, n in nodes.items() if n["type"] == "CodeProtocolExample"}
+    require(examples and targets(proof, "supported_by_assertion") == examples
+            and targets(trial, "executes_method") == {entry} and targets(trial, "reaches_assertion") == examples
+            and {nodes[i]["attrs"]["passed"] for i in examples} == {"true", "false"}
+            and all(len(targets(i, "in_check")) == 1 for i in examples), "missing assertion coverage")
+
+
 def check(record, row, mode, role):
     require(record["id"] == row["id"] and record["mode"] == mode and record["role"] == role,
             "unexpected submission")
@@ -116,6 +153,8 @@ def check(record, row, mode, role):
                 "missing confirmation")
         if mode == "failures_first":
             confirmed_order(answer, record["suite_sha256"])
+        if mode == "assertions":
+            confirmed_assertions(answer, record["suite_sha256"], row["public_sha256"])
 
 
 def collect(libraries, path, calibration, editor, revision, role, output, jobs):

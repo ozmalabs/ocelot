@@ -109,23 +109,7 @@ impl Rejections {
 }
 
 fn overlay<'a>(ctx: &'a Context<'a>, candidate: Option<&'a Candidate>) -> Context<'a> {
-    let mut files = ctx.files.clone();
-    if let Some(c) = candidate {
-        for r in &c.revisions {
-            if let Some(text) = &r.updated {
-                files.insert(r.path.as_str(), text.as_str());
-            }
-        }
-    }
-    Context {
-        ticket: ctx.ticket,
-        corpus: ctx.corpus,
-        files,
-        protected: ctx.protected.clone(),
-        referenced_tests: BTreeMap::new(),
-        records: None,
-        assertions: None,
-    }
+    ctx.overlay(candidate.map_or(&[], |c| &c.revisions))
 }
 
 fn check_frames(
@@ -193,7 +177,7 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             pair_sources: None,
         };
         let reading = (self.observe)(&probe)?;
-        reading.validate(&probe)?;
+        reading.validate(&probe, self.ctx)?;
         if probe.trace_revision {
             trace::validate(&overlay(self.ctx, Some(plan)), &reading)?;
         }

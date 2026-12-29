@@ -122,6 +122,8 @@ pub struct Reading {
     pub failed: Vec<String>,
     #[serde(default)]
     pub traces: Vec<Trace>,
+    #[serde(default)]
+    pub assertion_traces: Vec<Trace>,
     pub execution_order: Option<Vec<String>>,
     #[serde(default)]
     pub diagnostics: BTreeMap<String, String>,
@@ -288,6 +290,25 @@ struct Context<'a> {
 }
 
 impl Context<'_> {
+    // Validate line numbers against the exact source that was executed.
+    fn overlay<'a>(&'a self, revisions: &'a [Revision]) -> Context<'a> {
+        let mut files = self.files.clone();
+        for r in revisions {
+            if let Some(text) = &r.updated {
+                files.insert(r.path.as_str(), text.as_str());
+            }
+        }
+        Context {
+            ticket: self.ticket,
+            corpus: self.corpus,
+            files,
+            protected: self.protected.clone(),
+            referenced_tests: BTreeMap::new(),
+            records: None,
+            assertions: None,
+        }
+    }
+
     fn editable(&self, path: &str) -> bool {
         let name = path.rsplit('/').next().unwrap_or_default();
         path.ends_with(".py")
@@ -377,8 +398,17 @@ impl Reading {
         }
     }
 
-    fn validate(&self, probe: &Probe<'_>) -> Result<()> {
+    fn validate(&self, probe: &Probe<'_>, ctx: &Context<'_>) -> Result<()> {
         order::validate(self, probe)?;
+        if !self.assertion_traces.is_empty() {
+            if self.invalid.is_some() || !(probe.phase == "parent" || probe.trace_revision) {
+                return Err("test lines require a valid parent or traced candidate".into());
+            }
+            ctx.assertions
+                .as_ref()
+                .ok_or("unexpected test coverage")?
+                .validate(self)?;
+        }
         if probe.watch.is_none() && self.traces.iter().any(|t| !t.visits.is_empty()) {
             return Err("branch observations require an explicit condition probe".into());
         }
@@ -487,9 +517,9 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                 || only.is_some()
                 || comparison.is_some()
                 || revision.is_none()
-                || self.ctx.records.is_none()
+                || (self.ctx.records.is_none() && self.ctx.assertions.is_none())
             {
-                return Err("tracing a revision requires a complete record candidate".into());
+                return Err("tracing a revision requires a complete record candidate or assertion candidate".into());
             }
             serde_json::to_string(&("trace_revision", true))
         } else if let Some(sources) = pair_sources {
@@ -523,11 +553,12 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
             pair_sources,
         };
         let reading = (self.observe)(&probe)?;
-        reading.validate(&probe)?;
+        reading.validate(&probe, self.ctx)?;
         if trace_revision {
-            // Only single-line record edits can request this. Every line
-            // still has the same source coordinate in the pinned parent.
-            trace::validate(self.ctx, &reading)?;
+            let overlay = self.ctx.overlay(std::slice::from_ref(
+                revision.ok_or("missing traced revision")?,
+            ));
+            trace::validate(&overlay, &reading)?;
         }
         Ok(reading)
     }
@@ -641,7 +672,13 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                 && self.checks.budget - self.trial >= 3
                 && matches!(changes[index].binding.as_deref(), Some(Binding::RecordSteps(steps))
                     if steps.len() < records::LIMIT);
-            let reading = self.execute(phase, Some(&revision), None, None, trace_next, None)?;
+            let protocol = matches!(
+                changes[index].binding.as_deref(),
+                Some(Binding::Assertion(_))
+            );
+            let trace_candidate = trace_next || (phase == "candidate" && protocol);
+            let reading =
+                self.execute(phase, Some(&revision), None, None, trace_candidate, None)?;
             let comparison = if reading.invalid.is_some() {
                 None
             } else {
@@ -658,6 +695,12 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
                 })?)
             };
             graph.repair_observation(candidate, phase, &reading, comparison.as_ref())?;
+            if phase == "candidate" && comparison.is_some_and(|a| a.status == "improved") {
+                if let Some(Binding::Assertion(proof)) = changes[index].binding.as_deref() {
+                    let line = proof.executed(&reading, &revision)?;
+                    graph.observed_protocol(candidate, line)?;
+                }
+            }
             if phase == "candidate"
                 && self.ctx.records.is_none()
                 && self.checks.examples.is_none()

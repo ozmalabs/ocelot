@@ -29,6 +29,33 @@ pub(super) struct Suite {
 }
 
 impl Suite {
+    pub(super) fn validate(&self, reading: &Reading) -> Result<()> {
+        let sizes = self
+            .files
+            .iter()
+            .map(|f| (&f.path, f.text.lines().count()))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        let mut seen = BTreeSet::new();
+        let mut count = 0;
+        for t in &reading.assertion_traces {
+            let max = *sizes
+                .get(&t.path)
+                .ok_or("test trace outside the staged assertion modules")?;
+            count += t.lines.len() + t.frames.len();
+            if count > 250_000
+                || !t.visits.is_empty()
+                || !seen.insert((&t.path, &t.check))
+                || !(reading.failed.contains(&t.check)
+                    || reading.passed.contains(&t.check) && t.frames.is_empty())
+                || t.lines.windows(2).any(|a| a[0] >= a[1])
+                || t.lines.iter().chain(&t.frames).any(|&n| n == 0 || n > max)
+            {
+                return Err("invalid test coverage for the staged assertions".into());
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn read(mut files: Vec<Snapshot>, prefix: &str, ctx: &Context<'_>) -> Result<Self> {
         if !(1..=128).contains(&files.len())
             || files.iter().map(|v| v.text.len()).sum::<usize>() > 4 << 20
@@ -82,6 +109,14 @@ pub(crate) struct Fact {
     pub reached: usize,
 }
 
+impl Fact {
+    fn observed(&self, reading: &Reading) -> bool {
+        reading.assertion_traces.iter().any(|t| {
+            t.path == self.file && t.check == self.test && t.lines.binary_search(&self.line).is_ok()
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Proof {
     pub owner: String,
@@ -92,6 +127,43 @@ pub(crate) struct Proof {
 }
 
 impl Proof {
+    // A failure can precede the assertion that states its postcondition.
+    // After repair the test must reach that line and enter the new method.
+    pub(super) fn executed(&self, reading: &Reading, revision: &crate::Revision) -> Result<usize> {
+        let updated = revision
+            .updated
+            .as_deref()
+            .ok_or("missing revised method")?;
+        let s = Source::snapshot(&revision.path, updated)?;
+        let first = hierarchy::class(&s, s.root(), &self.owner)
+            .and_then(|cls| method(&s, cls, self.member))
+            .and_then(|func| func.child_by_field_name("body"))
+            .and_then(|body| code(body).first().copied())
+            .ok_or("missing method body in assertion-guided repair")?
+            .start_position()
+            .row
+            + 1;
+        for f in &self.facts {
+            if !reading.passed.contains(&f.test) || !f.observed(reading) {
+                return Err(format!(
+                    "the revised check must reach {} line {}",
+                    f.file, f.line
+                ));
+            }
+            if !f.passed
+                && !reading.traces.iter().any(|t| {
+                    t.path == revision.path && t.check == f.test && t.lines.contains(&first)
+                })
+            {
+                return Err(format!(
+                    "the revised check must execute {}.{}",
+                    self.owner, self.member
+                ));
+            }
+        }
+        Ok(first)
+    }
+
     pub(crate) fn supported(&self, reading: &Reading, path: &str) -> bool {
         self.facts.iter().any(|f| f.passed)
             && !reading.failed.is_empty()
@@ -106,6 +178,7 @@ impl Proof {
                     &reading.failed
                 };
                 inventory.contains(&f.test)
+                    && (!f.passed || f.observed(reading))
                     && reading.traces.iter().any(|t| {
                         t.path == path && t.check == f.test && t.lines.contains(&f.reached)
                     })

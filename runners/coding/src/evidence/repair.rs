@@ -798,6 +798,27 @@ impl Evidence {
         Ok(())
     }
 
+    pub(crate) fn observed_protocol(&mut self, owner: NodeID, line: usize) -> Result<()> {
+        let [rule] = self.related(owner, "follows_assertions")[..] else {
+            return Err("missing assertion contract for the measured candidate".into());
+        };
+        let [trial] = self.related(owner, "measured_by")[..] else {
+            return Err("expected a single traced candidate".into());
+        };
+        if self.repair_attr(trial, "phase")? != "candidate"
+            || self.repair_attr(trial, "status")? != "improved"
+        {
+            return Err("expected a successful trial of the revised method".into());
+        }
+        let entry = self.node("CodeProtocolExecution", &[("line", &line.to_string())]);
+        self.link(trial, "executes_method", entry)?;
+        self.link(entry, "implements_protocol", rule)?;
+        for example in self.related(rule, "supported_by_assertion") {
+            self.link(trial, "reaches_assertion", example)?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn repair_reject(&mut self, alternative: NodeID, reason: &str) -> Result<()> {
         let refusal = self.node("CodeRepairRejection", &[("reason", reason)]);
         self.link(alternative, "rejected_by", refusal)
