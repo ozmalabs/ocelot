@@ -44,3 +44,39 @@ flowchart LR
   separate the demonstrations from the remaining edits. Compare with
   literal repetition on exactly the same inputs. Keep replays of previously
   inspected files separate from first attempts.
+
+## Sibling comparison before viewing the edits
+
+Use the same [Git inventory and line filters](../evaluation/repository_coding/transfer/worked_inputs.py)
+as the worked examples, permitting adjacent rows. Take the last 2,000
+first-parent commits per project, two to 64 replaced lines. Keep one
+eligible path per commit in the existing digest order. Deduplicate
+identical before and after files as pairs. Mark as previously referenced
+any commit in the published studies at `a58ee2b8` or the separate editor
+experiments at `a6fbc0a0`. Record any overlap in the first two examples
+between files. Earlier unpublished local inspection is possible.
+This measures historical repetition within projects.
+
+| Repository | Starting commit |
+| --- | --- |
+| ozagia | `1b954697` |
+| ozma-sdk | `f2a1d561` |
+| ozma | `25d5a2a2` |
+| ozmaos | `79a23f6c` |
+| ozmastudio | `ad76155c` |
+
+1. Use the parent file with the first two replacements made in line
+   order. Record their cost. The agent sees those observations and the
+   rest of that file. Give no target count, later edits, policy or tests.
+2. For comparison, apply a demonstrated replacement literally everywhere
+   the old line matches, ignoring indentation. Withhold conflicting literal
+   replacements. One pass from the same working file for each method.
+3. Freeze the first pass for every file before reviewing discrepancies.
+   Count complete files, correct but incomplete work, wrong changes and
+   no changes. Report extra suggestions on two-line cases separately.
+   A parser refusal, timeout or unsupported pattern earns no credit.
+   Count every eligible file even if the examples are duplicates.
+4. Keep code and diffs out of the public report. Verify reconstructability
+   from pinned histories, repeat after restart and test changes in a
+   separate small program. Matching a recorded file says nothing about
+   the time saved or general ticket solving.
