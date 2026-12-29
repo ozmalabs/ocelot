@@ -49,3 +49,52 @@ flowchart LR
   alongside results. On a separate small program test the default
   and explicit overrides and show that omitting the proposed edit
   breaks the behaviour.
+
+## Guided result
+
+The [first run](../evaluation/reports/ocelot_native_20261229/linked-first.json)
+at `5cf4b3f5` matched four of six files. The two JavaScript lessons
+failed to bind a value that moved between roles. A change can add
+a name in an argument and use it as a property. The value is the
+same even when the grammar assigns different roles.
+
+At `54fa7816` the graph learns the output role separately. It
+requires every example to agree on where the value came from.
+If two origins are still possible, they must agree on the new
+input too. After a linked edit the adapter parses the whole file
+and compares the typed fields. A string containing `a + b` cannot
+silently turn into three tokens in place of an identifier.
+
+The [replay](../evaluation/reports/ocelot_native_20261229/linked-replay.json)
+matched **six of six files**. All six were inspected in advance.
+The developer supplied twelve pairs in six small teaching files
+(1,977 bytes counting both versions), six actual first edits and
+six destination choices. Each row used a separate session and an
+explicit lesson ID. The graph included each destination in its
+question. No patch was returned without a destination.
+
+| Repository | Revision | First line | Choices | Selected line |
+|---|---|---:|---:|---:|
+| Ozma | `bb566c62` | 31 | 1 | 60 |
+| Ozma | `411119bf` | 32 | 4 | 59 |
+| Ozma | `642a3218` | 169 | 2 | 204 |
+| Ozma | `b9e7c342` | 3 | 1 | 25 |
+| Ozma | `978393b1` | 34 | 7 | 70 |
+| Ozagia | `f6ba5bee` | 39 | 1 | 55 |
+
+The [driver](../evaluation/repository_coding/linked_edits.py)
+uses the [prepared branch files](ocelot-local-questions.md#result).
+Run `python -m evaluation.repository_coding.linked_edits "$study/later" "$study/pairs.json"`
+from the Ocelot root. This compares complete file bytes. It does
+not run historical code. A separate [executable test](../tests/test_code_practice_migrated.py)
+checks a new Python option. The override fails before the patch
+and passes afterwards. The default and another caller stay unchanged.
+
+## Find a lesson from the change
+
+Can all six lessons coexist without the developer choosing an ID?
+Replay them in a shared session in each teaching order. Give the
+graph only the new first change, then the same destination as
+before. Retain the exact-file check. Include a conflicting lesson,
+a repeated lesson, a different syntax unit and a withdrawal on
+smaller examples. Require agreement before exposing a patch.

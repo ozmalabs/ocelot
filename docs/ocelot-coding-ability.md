@@ -1,10 +1,12 @@
 # Coding with Ocelot
 
-29 December 2026
+30 December 2026
 
 Start with **a change you can demonstrate**. Ocelot can learn a
 repeated edit, ask about a decision the examples leave open, then
-reuse the answer on a different file. It can also draft small Python
+reuse the answer on a different file. It can learn [which second
+edit follows a first one](ocelot-linked-edits.md) from paired examples.
+It can also draft small Python
 functions from integer examples. These are supervised previews.
 You choose the examples, check the patch and run appropriate tests.
 It still struggles with independent tickets. On the
