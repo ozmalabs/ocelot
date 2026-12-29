@@ -48,7 +48,7 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed == build_seed()
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
-        "binding_induce", "binding_replay", "binding_predict", "binding_report"}
+        "binding_induce", "binding_replay", "binding_predict", "binding_report", "binding_archive"}
     for term in ("AntiUnifyWitness", "ShapeDecode", "Covers"):
         assert term in str(seed)
 

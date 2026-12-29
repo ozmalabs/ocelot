@@ -61,13 +61,13 @@ def unkeep(world, lesson, observation):
     return world.s.remove_edge(lesson, "binding_keep", observation)
 
 
-def request(world, lesson, cases, *, contexts=None, steps=1024):
+def request(world, lesson, cases, *, contexts=None, document=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
     if len(rows) != len(roles):
         raise ValueError("supply one context per case")
     node = _add(world, lesson, "binding_request", "BindingRequest",
-                status="pending", cases=rows, contexts=roles)
+                status="pending", cases=rows, contexts=roles, document=document)
     world.s.tick(max_steps=steps)
     return node

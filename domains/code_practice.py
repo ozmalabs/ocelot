@@ -64,8 +64,8 @@ def lines(source, language, stage="source"):
         size = len(line) - len(line.lstrip(b" \t"))
         limit = offset + len(line.rstrip(b"\r\n"))
         pos = offset + size
-        context = ["above " + bodies[i-1] if i else "start of file",
-                   "below " + bodies[i+1] if i+1 < len(physical) else "end of file"]
+        context = ["above " + bodies[i - 1] if i else "start of file",
+                   "below " + bodies[i + 1] if i + 1 < len(physical) else "end of file"]
         if pos < limit:
             node = root.named_descendant_for_byte_range(pos, limit)
             while node:
@@ -128,7 +128,7 @@ def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=())
     if parent is None and lesson_id is None:
         raise ValueError("supply working edits or a saved practice")
     keep = list(keep_lines)
-    if len(keep) > 64 or any(type(i) is not int or i-1 not in inputs for i in keep):
+    if len(keep) > 64 or any(type(i) is not int or i - 1 not in inputs for i in keep):
         raise ValueError("supply at most 64 nonempty unchanged lines to preserve")
     lesson = (_lesson(world, lesson_id) if lesson_id is not None
               else binding_transfer.practice(world, path))
@@ -138,8 +138,10 @@ def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=())
     for number in dict.fromkeys(keep):
         row = current[number - 1]
         binding_transfer.keep(world, lesson, row.fields, site=f"{path}:{number}", context=row.context)
+    document = {"path": path, "sha256": hashlib.sha256(working.encode()).hexdigest(),
+                "given": [i + 1 for i in edits], "kept": keep, "lines": [i + 1 for i in inputs]}
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
-                                       contexts=(current[i].context for i in inputs))
+                                       contexts=(current[i].context for i in inputs), document=document)
     reply = world.s.node(request)["attrs"]
     emitted = [row.render(row.fields) for row in current]
     changed, questions = [], []
@@ -171,7 +173,7 @@ def preview(world, path, working, *, parent=None, lesson_id=None, keep_lines=())
     return {"status": reply.get("outcome", "pending"), "pattern": reply["status"],
             "method": reply.get("method"),
             "request_id": request.value, "lesson_ids": [lesson.value],
-            "path": path, "given": [i + 1 for i in edits], "kept": keep, "changed": changed,
+            "path": path, "given": document["given"], "kept": keep, "changed": changed,
             "questions": questions, "patch": _patch(path, working, updated),
-            "before": hashlib.sha256(working.encode()).hexdigest(),
+            "before": document["sha256"],
             "after": hashlib.sha256(updated.encode()).hexdigest()}

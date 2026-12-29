@@ -253,3 +253,47 @@ def test_contextual_exception_survives_cli_reload_on_another_path(tmp_path):
     assert source.read_text() == working
     with pytest.raises(SystemExit):
         ocelot_code.main(["--file", "unit.py", "--keep-line", "6", "--repeat-edit"])
+
+
+def test_archive_keeps_the_evidence_and_source_pin_without_a_copy_of_every_row(world, tmp_path):
+    from substrate_rs import NodeID
+
+    distant = "record_not_needed_to_replay_the_lesson"
+    text = f"f(x)\nf(y)\nf(z)\n\n{distant} = 0\n"
+    working = text.replace("f(", "g(", 2)
+    reply = world.preview_working_edits("sample.py", working, parent=text)
+    request = NodeID(reply["request_id"])
+    attrs = world.s.node(request)["attrs"]
+    assert attrs["archived"] is True and not any(attrs[k] for k in ("cases", "contexts", "answers"))
+    assert attrs["document"] == {"path": "sample.py", "given": [1, 2], "kept": [],
+                                 "lines": [3, 5], "sha256": reply["before"]}
+    assert attrs["predictions"][0]["index"] == 0
+    path = tmp_path / "world"
+    world.save(path)
+    assert distant.encode() not in path.read_bytes()
+    with closing(WorldAdapter.load(path)) as restored:
+        assert restored.s.node(request)["attrs"] == attrs
+        answer = restored.preview_working_edits("fresh.py", "f(q)\n", lesson_id=reply["lesson_ids"][0])
+        assert "+g(q)" in answer["patch"]
+        assert restored.s.neighbours(request, "used_binding_pattern") == restored.s.nodes("BindingPattern")
+
+
+def test_pending_document_can_finish_after_reload(world, tmp_path):
+    from domains import binding_transfer as learn
+
+    def row(*values):
+        return [("field", i) for i in values]
+
+    lesson = learn.practice(world)
+    for x in (1, 2):
+        learn.observe(world, lesson, row(x), row(x, x))
+    request = learn.request(world, lesson, [row(3)], document={"path": "table"}, steps=0)
+    path = tmp_path / "work"
+    world.save(path)
+    with closing(WorldAdapter.load(path)) as agent:
+        assert agent.s.node(request)["attrs"]["cases"] == [row(3)]
+        agent.s.tick(32)
+        result = agent.s.node(request)["attrs"]
+        assert result["archived"] and not result["cases"]
+        assert result["predictions"] == [{"index": 0, "output": row(3, 3)}]
+        assert agent.s.tick(32) == 0

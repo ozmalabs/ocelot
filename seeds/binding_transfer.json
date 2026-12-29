@@ -1,6 +1,6 @@
 {
  "id": "binding_transfer",
- "version": "1.4.0",
+ "version": "1.5.0",
  "depends_on": [],
  "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
  "productions": [
@@ -7509,6 +7509,116 @@
        }
       }
      }
+    ]
+   ]
+  },
+  {
+   "name": "binding_archive",
+   "match": [
+    [
+     "request",
+     "used_binding_pattern",
+     "pattern"
+    ]
+   ],
+   "where": {
+    "type": "And",
+    "items": [
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "request"
+        },
+        "key": "document"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "request"
+        },
+        "key": "outcome"
+       },
+       "b": {
+        "type": "Lit",
+        "value": null
+       }
+      }
+     },
+     {
+      "type": "Not",
+      "arg": {
+       "type": "Eq",
+       "a": {
+        "type": "Attr",
+        "node": {
+         "type": "Var",
+         "name": "request"
+        },
+        "key": "archived"
+       },
+       "b": {
+        "type": "Lit",
+        "value": true
+       }
+      }
+     }
+    ]
+   },
+   "effects": [
+    [
+     "set_attr",
+     "request",
+     "cases",
+     {
+      "__term__": {
+       "type": "Vec",
+       "items": []
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "request",
+     "contexts",
+     {
+      "__term__": {
+       "type": "Vec",
+       "items": []
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "request",
+     "answers",
+     {
+      "__term__": {
+       "type": "Vec",
+       "items": []
+      }
+     }
+    ],
+    [
+     "set_attr",
+     "request",
+     "archived",
+     true
     ]
    ]
   }

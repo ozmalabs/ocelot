@@ -492,6 +492,18 @@ def rules():
                 default=L("needs_clarification")))],
         ],
     }
+    # A document can be presented again by digest. Retain the sparse
+    # result, positions and link to the evidence. Direct observations
+    # without a retrievable source stay available in full.
+    yield {
+        "name": "binding_archive", "match": [["request", "used_binding_pattern", "pattern"]],
+        "where": And(Not(Eq(A("request", "document"), L(None))),
+                     Not(Eq(A("request", "outcome"), L(None))),
+                     Not(Eq(A("request", "archived"), L(True)))),
+        "effects": [
+            ["set_attr", "request", field, T(Vec())] for field in ("cases", "contexts", "answers")
+        ] + [["set_attr", "request", "archived", True]],
+    }
 
 
 def build_seed():
@@ -507,7 +519,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.4.0", "depends_on": [],
+        "id": SEED, "version": "1.5.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

@@ -105,7 +105,14 @@ def attempt(item, checkpoint):
         lesson, = agent.s.nodes("BindingPractice")
         old, = agent.s.nodes("BindingRequest")
         original = agent.s.node(old)["attrs"]
-        trial = binding_transfer.request(agent, lesson, original["cases"], contexts=original["contexts"])
+        receipt = original["document"]
+        require(original["archived"] and receipt["sha256"] == sha(item["working"].encode()),
+                "request lost its working input")
+        lang = code_practice.LANGUAGE[Path(item["path"]).suffix]
+        source = code_practice.lines(item["working"], lang)
+        rows = [row for n, row in enumerate(source, 1) if n not in proposal["given"] and row.fields]
+        trial = binding_transfer.request(agent, lesson, (row.fields for row in rows),
+                                         contexts=(row.context for row in rows), document=receipt)
         response = agent.s.node(trial)["attrs"]
         proposal["stable"] = (
             original == response and len(agent.s.nodes("BindingPattern")) == 1
