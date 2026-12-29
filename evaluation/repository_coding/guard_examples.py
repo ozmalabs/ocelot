@@ -58,14 +58,14 @@ def check(source, points, values):
     return all(env["admit"](*p) is v for p, v in zip(points, values, strict=True))
 
 
-def exercise(folder, n, key, rule, points, values, initial, *, matched=None):
+def exercise(folder, n, key, rule, points, values, initial, *, matched=None, reverse=False, budget=BUDGET):
     names = list("xyz"[:n])
     source = f"def admit({', '.join(names)}):\n    if False:\n        return True\n    return False\n"
     target = dict(path="case.py", working=source, target_site=2)
     saved = folder / "session"
 
     def label(point):
-        return {"inputs": dict(zip(names, point, strict=True)), "output": expected(rule, point)}
+        return {"inputs": dict(zip(names, point, strict=True)), "output": expected(rule, point) != reverse}
 
     with closing(WorldAdapter(seeds=())) as agent:
         response = agent.learn_function("admit", names, [label(p) for p in initial],
@@ -76,20 +76,20 @@ def exercise(folder, n, key, rule, points, values, initial, *, matched=None):
             *(k + i for k in CHOICES for i in range(1, n + 1))]
     control = sorted(set(product(pool, repeat=n)) - set(initial), key=lambda p: digest(["control", key, p]))
     answers, trace = [], []
-    for step in range(BUDGET + 1):
+    for step in range(budget + 1):
         question = response["question"]
         patch = response["patch"]
         require(not (question and patch), "edited under disagreement")
         draft = check(response["source"], points, values) if response["source"] else None
         trace.append([draft, response["file_status"], (response["search"] or {}).get("tested", 0)])
-        if step == (BUDGET if matched is None else matched) or (matched is None and not question):
+        if step == (budget if matched is None else matched) or (matched is None and not question):
             break
         point = control[step] if matched is not None else tuple(question["inputs"][k] for k in names)
         require(point in control and point not in answers, "unexpected or repeated probe")
         answers.append(point)
         with closing(WorldAdapter.load(saved)) as agent:
             if matched is None:
-                response = agent.answer_function(response["request_id"], expected(rule, point), **target)
+                response = agent.answer_function(response["request_id"], label(point)["output"], **target)
             else:
                 response = agent.challenge_function(response["lesson_ids"][0], [label(point)], **target)
             agent.save(saved)
@@ -103,17 +103,22 @@ def exercise(folder, n, key, rule, points, values, initial, *, matched=None):
     return dict(trace=trace, outcome=outcome, replies=len(answers), digest=digest([answers, patch]))
 
 
-def run(output):
+def run(output, *, reverse=False, budget=BUDGET):
     records = {}
     totals = {k: Counter() for k in ("active", "control")}
     with tempfile.TemporaryDirectory() as tmp:
         for n in (1, 2, 3):
             for case in select(n):
                 key, rule, points, values, initial = case
+                if reverse:
+                    if len(rule) != 2:
+                        continue
+                    values = tuple(not v for v in values)
                 record = records[key] = dict(task=digest([rule, initial, values]), inputs=len(points))
                 for mode, stats in totals.items():
                     count = record["active"]["replies"] if mode == "control" else None
-                    row = record[mode] = exercise(Path(tmp), n, *case, matched=count)
+                    row = record[mode] = exercise(Path(tmp), n, key, rule, points, values, initial,
+                                                 matched=count, reverse=reverse, budget=budget)
                     stats.update(dict(replies=row["replies"], **{row["outcome"]: 1},
                                       initial=int(row["trace"][0][0] is True),
                                       immediate=int(row["trace"][0][1] == "preview"),
@@ -127,4 +132,7 @@ def run(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    run(parser.parse_args().output)
+    parser.add_argument("--reverse", action="store_true", help="complement each two-comparison function")
+    parser.add_argument("--budget", type=int, default=BUDGET, choices=range(13))
+    args = parser.parse_args()
+    run(args.output, reverse=args.reverse, budget=args.budget)

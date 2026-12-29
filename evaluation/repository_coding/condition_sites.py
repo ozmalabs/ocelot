@@ -45,6 +45,8 @@ def value(node, key, x):
 def occurrences(text):
     candidates = {}
     for node in sorted(_conditions(ast.parse(text)), key=lambda n: (n.lineno, n.col_offset)):
+        if isinstance(node, ast.BoolOp) and not isinstance(node.op, ast.And):
+            continue  # Keep the vocabulary at the first comparison's revision.
         names = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
         if len(names) != 1:
             continue
