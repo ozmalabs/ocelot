@@ -143,3 +143,61 @@ reference. Report the number that actually use two distinct helpers.
 This is a constructed exercise in composition. The change in teaching
 order tests interference. It gives no evidence about understanding a
 ticket or finding the relevant lines in a repository.
+
+### First comparison after changing the search
+
+[Development replay](../evaluation/reports/ocelot_native_20261229/functions-projected.json),
+agent `a096b03e` with accounting at `da56cbd2`. Read the actual Python
+back as a native Term. Verify it on all labels including the new inputs.
+When every check succeeds and the dependencies still qualify, keep the
+program without searching again. Otherwise search with the new evidence.
+Calls to a learned helper can themselves become part of a subsequent
+lesson because the reader expands their bodies before registration.
+The reader limits nested calls to four.
+
+The graph computes temporary inputs such as `x * x` and `fee(x)`
+for the supplied rows. It can combine two such intermediate results or
+apply another learned function to one. All four conditions can use
+arithmetic intermediates. A search leaf can now represent a call or
+an arithmetic expression. This changes the effective program size
+relative to the first run. The limit on proposals stays at 8,000 per
+request, including up to 64 columns. The first search tries up to
+5,000 expressions of size at most three. A separate arithmetic search
+uses up to 2,936 candidates of size at most five, or up to 5,936 if
+the first search tried at most 2,000. These counts measure candidate
+proposals. They exclude the work of reading programs and the individual
+operator evaluations within each proposal.
+
+| Lessons | Passed out of 30 | Used a helper | Candidates | Columns | Column values |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| None | 7 | 0 | 164,254 | 510 | 4,020 |
+| Related | 30 | 28 | 11,631 | 564 | 4,440 |
+| Different | 7 | 0 | 138,312 | 564 | 4,440 |
+| All six | 30 | 28 | 40,852 | 834 | 6,540 |
+
+All six lessons qualified together using 54 labels, 5,776 candidates,
+45 columns and 54 read-back checks. Both empty and combined conditions
+solved all six controls. These are the tasks used during development.
+
+### Results on the separate set
+
+[First results](../evaluation/reports/ocelot_native_20261229/composition-first.json)
+on `da56cbd2`. Forward and reverse produced the same pass and refusal
+decisions. Every returned program agreed on the finite grid. Both
+orders admitted all six lessons. Teaching cost 96 labels and 5,946
+candidates forward or 6,525 in reverse.
+
+| Task family | Empty | Forward | Reverse |
+| --- | ---: | ---: | ---: |
+| One unary lesson | 7/12 | 10/12 | 10/12 |
+| One binary lesson | 3/6 | 5/6 | 5/6 |
+| Two lessons | 1/6 | 3/6 | 3/6 |
+| Controls | 6/6 | 4/6 | 4/6 |
+| All | 17/30 | 22/30 | 22/30 |
+
+Three programs in each taught condition used two distinct helpers,
+including a nested call. There were seven gains and two losses.
+Both losses were ternary controls. More available operators and input
+columns make it harder to reach simple expressions. In the next replay,
+try pruning intermediate values using constraints imposed by the
+requested outputs. Keep the first results above separate.
