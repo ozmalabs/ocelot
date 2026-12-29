@@ -29,7 +29,7 @@ def proof():
     return MapSet(Union(OBSERVED, KEPT), "ex",
                   Vec(V("ex"), A("ex", "alongside"), A("ex", "reserved"), ToJsonString(Vec(
                       A("ex", "before"), A("ex", "after"), A("ex", "fixed_positions"),
-                      A("ex", "site"), A("ex", "context"), A("ex", "source"),
+                      A("ex", "site"), A("ex", "context"), A("ex", "source"), A("ex", "part"),
                       A("ex", "groups"), A("ex", "result_groups"), A("ex", "follow"), A("ex", "follow_site")))))
 
 
@@ -211,10 +211,18 @@ def respect_reservations(proposal):
     question = And(Eq(A("request", "status"), L("need_distinct_examples")), unconfirmed,
                    Or(conflict(reserved, learned("before"), learned("after")),
                       Exists(OBSERVED, "ex", conflict(A("ex", "reserved"), A("ex", "before"), A("ex", "after")))))
+    part = IfThenElse(Eq(status, L("named_part")), get(V("proposal"), "part"), A("pattern", "relation"))
+    grouped = Or(Eq(status, L("named_part")), And(Eq(status, L("prediction")),
+                 Eq(A("pattern", "method"), L("span")), Not(Eq(learned("group"), L(None)))))
+
+    def changed(names):
+        return Let("names", names, Not(Eq(used(get(V("part"), "before")), used(get(V("part"), "after")))))
+
+    capture = And(grouped, Let("part", part, Or(changed(reserved), Exists(OBSERVED, "ex", changed(A("ex", "reserved"))))))
     prediction = And(Eq(status, L("prediction")), conflict(reserved, V("case"), output))
     return bind(
         ("proposal", proposal), ("reserved", reserved_at(V("case_index"))),
-        IfThenElse(Or(question, prediction), record(status=L("uncertain_exception"), reasons=L("reserved")),
+        IfThenElse(Or(question, prediction, capture), record(status=L("uncertain_exception"), reasons=L("reserved")),
                    V("proposal")))
 
 
@@ -228,7 +236,7 @@ def respect_exclusions(proposal):
     check = choose(
         (match, record(status=L("preserved"))),
         (And(In(get(V("answer"), "status"), SetT(L("prediction"), L("uncertain_constant"), L("select_site"),
-                                                  L("displaced_field"), L("same_field"), L("uncertain_scope"),
+                                                  L("displaced_field"), L("same_field"), L("named_part"), L("uncertain_scope"),
                                                   L("new_context"))), partial),
          record(status=L("uncertain_exception"), reasons=L("partial_match"))),
         default=V("answer"))
@@ -1056,10 +1064,11 @@ def repeat_prediction():
                       record(status=L("over_budget")))
 
 
-def substitute(fields):
+def substitute(fields, part=None):
+    source = A("pattern", "relation") if part is None else part
     start = at(V("hits"), 0)
-    stop = Plus(start, Count(learned("before")))
-    return concat(concat(Slice(fields, L(0), start), learned("after")),
+    stop = Plus(start, Count(get(source, "before")))
+    return concat(concat(Slice(fields, L(0), start), get(source, "after")),
                   Slice(fields, stop, L(None)))
 
 
@@ -1068,6 +1077,10 @@ def local_replay():
     fits = Let("hits", located(fields, learned("before")),
                And(Eq(Count(V("hits")), L(1)),
                    Eq(Count(located(fields, learned("after"))), L(0)),
+                   part_boundary(A("ex", "groups")),
+                   Or(Eq(learned("group"), L(None)), Not(Eq(A("ex", "part"), L(None))),
+                      In(Vec(at(V("hits"), 0), Plus(at(V("hits"), 0), Count(learned("after"))),
+                             learned("group")), A("ex", "result_groups"))),
                    Eq(substitute(fields), A("ex", "after"))))
     return IfThenElse(
         And(Gt(Count(learned("before")), L(0)),
@@ -1100,7 +1113,7 @@ def local_prediction():
                        record(status=L("multiple_sites"), positions=V("hits"))),
                       (Gt(Count(located(fields, learned("after"))), L(0)),
                        record(status=L("target_present"))),
-                      (blocked, record(status=L("outside_pattern"))),
+                      (Or(blocked, Not(part_boundary(groups))), record(status=L("outside_pattern"))),
                       default=within_scope(substitute(fields))))
 
 
@@ -1404,9 +1417,10 @@ def relation():
                   IfThenElse(Eq(V("insertion"), L(None)), ordinary, V("insertion")))
     return IfThenElse(
         same, Let("sample", Pick(EXAMPLES), exemplar()),
+        IfThenElse(Exists(EXAMPLES, "ex", Not(Eq(A("ex", "part"), L(None)))), part_relation(),
         Let("attempt", attempt, IfThenElse(
             And(Eq(V("attempt"), L(None)), grouped, Lte(Count(EXAMPLES), L(64))),
-            leading_relation(), V("attempt"))))
+            leading_relation(), V("attempt")))))
 
 
 def replay():
@@ -1499,6 +1513,78 @@ def replaced_field():
         IfThenElse(valid, Vec(old, new, Count(get(V("delta"), "left"))), L(None)))
 
 
+def named_parts():
+    # A single observation can show the same group before and after
+    # an edit. Align its margins relative to the changed portion, so
+    # insertions and deletions can still have a common boundary.
+    before, after = learned("before"), learned("after")
+    left = Count(get(V("delta"), "left"))
+    old, new = Count(get(V("delta"), "old")), Count(get(V("delta"), "new"))
+    span = V("g")
+    start, end, name = at(span, 0), at(span, 1), at(span, 2)
+    moved = Plus(end, Minus(new, old))
+    aligned = And(Lte(start, left), Lte(Plus(left, old), end), Gt(Minus(end, start), old),
+                  In(Vec(start, moved, name), A("sample", "result_groups")))
+    parts = MapList(FilterList(A("sample", "groups"), "g", aligned), "g",
+                    record(group=name, before=Slice(before, start, end), after=Slice(after, start, moved)))
+    active = And(Eq(A("practice", "unit"), L(None)), Gt(Count(A("sample", "groups")), L(0)),
+                 Lte(Count(A("sample", "groups")), L(128)))
+    return Let("sample", Pick(OBSERVED), IfThenElse(active,
+        bind(("delta", residual(before, after)), ("options", parts),
+             FilterList(V("options"), "part", part_fits(before, A("sample", "groups")))), Vec()))
+
+
+def part_fits(fields, groups):
+    piece = V("part")
+    start = at(V("hits"), 0)
+    before, after = get(piece, "before"), get(piece, "after")
+    label = Vec(start, Plus(start, Count(before)), get(piece, "group"))
+    return Let("hits", located(fields, before, free=True),
+               And(Eq(Count(V("hits")), L(1)), In(label, groups),
+                   Eq(Count(located(fields, after, free=True)), L(0))))
+
+
+def part_match():
+    fields, groups = V("case"), at(A("request", "groups"), V("case_index"))
+    fits = FilterList(V("parts"), "part", part_fits(fields, groups))
+    # Prefer a more specific example when both a container and a
+    # smaller piece match. The teacher still needs to confirm it.
+    active = And(Gt(Count(V("parts")), L(0)), Gt(Count(groups), L(0)), Lte(Count(fields), L(128)))
+    return IfThenElse(active, Argmax(fits, "part", Count(get(V("part"), "before"))), L(None))
+
+
+def part_question():
+    entries = messages("named_part", "part")
+    best = Argmax(V("matches"), "m", Count(get(get(V("m"), "part"), "before")))
+    covered = FilterList(V("matches"), "m", Eq(get(V("m"), "part"), V("part")))
+    fields = at(A("request", "cases"), V("index"))
+    proposed = Let("hits", located(fields, get(V("part"), "before"), free=True),
+                   substitute(fields, V("part")))
+    prompt = bind(
+        ("best", best), ("part", get(V("best"), "part")), ("index", get(V("best"), "index")),
+        record(index=V("index"), part=V("part"), trial=L(True), use=proposed,
+               covers=MapList(covered, "m", get(V("m"), "index")),
+               before=fields, context=at(A("request", "contexts"), V("index")),
+               groups=at(A("request", "groups"), V("index"))))
+    return Let("matches", entries, IfThenElse(Gt(Count(V("matches")), L(0)), prompt, field_question()))
+
+
+def part_relation():
+    # An answer about a group authorises only that named group. The
+    # ordinary local relation still has to replay every observation.
+    confirmed = FilterList(EXAMPLES, "ex", Not(Eq(A("ex", "part"), L(None))))
+    part = A("approved", "part")
+    return Let("approved", Pick(confirmed), record(
+        before=get(part, "before"), after=get(part, "after"), group=get(part, "group"),
+        scope=shared_containers(), at_start=L(False), at_end=L(False), open_end=L(False)))
+
+
+def part_boundary(groups):
+    start = at(V("hits"), 0)
+    return Or(Eq(learned("group"), L(None)),
+              In(Vec(start, Plus(start, Count(learned("before"))), learned("group")), groups))
+
+
 def displaced_field(fields):
     old, new, previous = (at(V("exchange"), i) for i in range(3))
     # A second record can have a different width or contain the field
@@ -1522,7 +1608,10 @@ def second_observation():
     distinct = And(Gt(Count(site), L(0)), Not(Exists(OBSERVED, "prior", Eq(A("prior", "site"), site))))
     question = Let("same_order", uncertain_constant(single=True),
                    IfThenElse(Eq(get(V("same_order"), "status"), L("outside_pattern")),
-                              displaced_field(V("case")), V("same_order")))
+                              Let("piece", part_match(),
+                                  IfThenElse(Eq(V("piece"), L(None)), displaced_field(V("case")),
+                                             record(status=L("named_part"), part=V("piece")))),
+                              V("same_order")))
     return IfThenElse(distinct, question, record(status=L("outside_pattern")))
 
 
@@ -1601,7 +1690,7 @@ def constant_question():
         ("items", messages("uncertain_constant", "positions")), ("options", votes),
         IfThenElse(And(Gt(Count(V("options")), L(0)), Lte(Count(V("options")), L(128)),
                        Eq(Count(InN("request", "considers_binding")), L(0))), result,
-                   IfThenElse(Eq(A("request", "status"), L("need_distinct_examples")), field_question(), L(None))))
+                   IfThenElse(Eq(A("request", "status"), L("need_distinct_examples")), part_question(), L(None))))
 
 
 def context_prompts():
@@ -2113,7 +2202,8 @@ def accepts_answer():
                    And(Eq(get(q, "trial"), L(True)),
                        Let("exchange", replaced_field(),
                            Eq(get(q, "use"), get(displaced_field(get(q, "before")), "use")))),
-                   recognized(get(q, "before"))),
+                   Or(And(Eq(get(q, "part"), L(None)), recognized(get(q, "before"))),
+                      And(Eq(get(q, "trial"), L(True)), Not(Eq(get(q, "part"), L(None)))))),
         IfThenElse(Eq(get(q, "trial"), L(True)), trial, supported),
         Not(Exists(InN("previous", "answers_binding"), "reply", Eq(A("reply", "answered"), L(True)))))
     return bind(("previous", Pick(prior)), ("pattern", Pick(used)), checked)
@@ -2153,7 +2243,7 @@ def answer_rules():
                           Let("pattern", Pick(N("previous", "used_binding_pattern")),
                               IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)))
             observation.update(
-                alongside=T(related), reserved=T(reserved_at(item("index"))),
+                alongside=T(related), reserved=T(reserved_at(item("index"))), part=T(item("part")),
                 fixed_positions=T(IfThenElse(Eq(choice, L("fixed")), item("positions"), Vec())),
                 after=T(choose((Eq(choice, L("use")), item("use")),
                                (Eq(choice, L("carry")), item("carry")), default=item("fixed"))),
@@ -2240,6 +2330,7 @@ def rules():
             ["set_attr", "request", "answers",
              T(IfThenElse(Or(supported, possible),
                           bind(("exchange", IfThenElse(supported, L(None), replaced_field())),
+                               ("parts", IfThenElse(supported, Vec(), named_parts())),
                                ("addition", A("request", "addition")), cases), Vec()))],
             ["set_attr", "request", "grouping", T(group_report())],
             ["set_attr", "request", "method", T(IfThenElse(within, L("within"), A("pattern", "method")))],
@@ -2317,7 +2408,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.34.0", "depends_on": [],
+        "id": SEED, "version": "1.35.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

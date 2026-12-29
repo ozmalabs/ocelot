@@ -1883,3 +1883,66 @@ def test_partial_nested_and_competing_groups_cannot_be_confirmed_by_address(worl
     assert not request(item + row("ship", 8, 7), [(0, 8, "page"), *children])["predictions"]
     with pytest.raises(ValueError):
         learn.request(world, None, [item], changes=[(item, piece)], within=True)
+
+
+def shipping_price(world):
+    lesson = learn.practice(world)
+    pair = [(1, 3, "charge")]
+    example = learn.observe(world, lesson, row("basket", "cost", 2), row("basket", "cost", 3),
+                            site="a", groups=pair, result_groups=pair)
+    cases = [row("units", 2, "cost", 2), row("days", 2, "cost", 2, "end"),
+             row("fee", 2, "cost", 2), row("cost", 2, "cost", 2), row("cost", 2)]
+    info = dict(document={"sites": list("bcdef")},
+                groups=[[(2, 4, "charge")], [(2, 4, "charge")], [(2, 4, "note")],
+                        [(0, 2, "charge"), (2, 4, "charge")], [(0, 2, "charge")]])
+    request = learn.request(world, lesson, cases, **info)
+    return lesson, example, cases, info, request
+
+
+def test_a_repeated_value_needs_the_same_complete_named_part_after_restart(world, tmp_path):
+    lesson, example, cases, info, request = shipping_price(world)
+    details = world.s.node(request)["attrs"]
+    assert not details["predictions"]
+    prompt = details["question"]
+    assert prompt["part"] == dict(group="charge", before=row("cost", 2), after=row("cost", 3))
+    assert prompt["use"] == row("units", 2, "cost", 3) and prompt["covers"] == [0, 1, 4]
+    world.save(tmp_path / "post")
+    with closing(WorldAdapter.load(tmp_path / "post")) as other:
+        answer = learn.request(other, lesson, cases, **info, answer_to=request, choice="use")
+        result = other.s.node(answer)["attrs"]
+        assert result["status"] == "supported" and result["method"] == "span"
+        assert result["predictions"] == [dict(index=0, output=prompt["use"]),
+                                         dict(index=1, output=row("days", 2, "cost", 3, "end")),
+                                         dict(index=4, output=row("cost", 3))]
+        new = row("cost", 2, "units", 2)
+        query = [new, new, new, new, row("cost", 3)]
+        attrs = dict(groups=[[], [(0, 2, "charge")], [(0, 2, "other")],
+                             [(0, 3, "charge")], [(0, 2, "charge")]])
+        handle = learn.request(other, lesson, query, **attrs)
+        assert other.s.node(handle)["attrs"]["predictions"] == [
+            dict(index=1, output=row("cost", 3, "units", 2))]
+        learn.withdraw(other, lesson, example)
+        handle = learn.request(other, lesson, query, **attrs)
+        assert not other.s.node(handle)["attrs"]["predictions"]
+
+
+@pytest.mark.parametrize("change", ["keep", "withdraw", "role", "after", "scope"])
+def test_a_named_trial_needs_live_scope_and_both_examples(world, change):
+    lesson, example, cases, info, request = shipping_price(world)
+    if change == "role":
+        info["groups"][0] = [(2, 4, "note")]
+    elif change == "after":
+        world.s.set_attr(example, "result_groups", [(1, 3, "note")])
+    elif change == "withdraw":
+        learn.withdraw(world, lesson, example)
+    elif change == "scope":
+        prompt = world.s.node(request)["attrs"]["question"]
+        world.s.set_attr(request, "question", {**prompt, "covers": [0, 1, 2, 4]})
+    choice = "keep" if change == "keep" else "use"
+    answer = learn.request(world, lesson, cases, **info, answer_to=request, choice=choice)
+    result = world.s.node(answer)["attrs"]
+    assert not result.get("predictions")
+    if choice == "use":
+        assert result["status"] == "stale_question" and not result.get("answered")
+    else:
+        assert result["answered"] and world.s.neighbours(lesson, "binding_keep")

@@ -91,10 +91,23 @@ def _spans(root):
             yield node.start_byte, node.end_byte, node.type
 
 
+def _line_groups(root):
+    """Report intact named ranges only. A token spanning two lines stays split."""
+    found, todo = {}, [root]
+    while todo:
+        node = todo.pop()
+        if node.child_count:
+            if node.is_named and node.start_point.row == node.end_point.row:
+                found.setdefault(node.start_point.row, []).append((node.start_byte, node.end_byte, node.type))
+            todo.extend(reversed(node.children))
+    return found
+
+
 def lines(source, language, stage="source"):
     """Expose leaves, byte gaps, ancestry and both adjacent rows to the graph."""
     raw, root = _tree(source, language, stage)
     symbols = _local_symbols(source, language)
+    groups = _line_groups(root)
     spans = iter(_spans(root))
     finish = (len(raw), len(raw), "")
     start, end, kind = next(spans, finish)
@@ -115,7 +128,7 @@ def lines(source, language, stage="source"):
                 if node.is_named:
                     context.append(node.type)
                 node = node.parent
-        cells = []
+        cells, boundaries = [], {pos: 0}
         while pos < limit:
             while end <= pos:
                 start, end, kind = next(spans, finish)
@@ -123,8 +136,11 @@ def lines(source, language, stage="source"):
             stop = min(stop, limit)
             cells.append((f"{language}/{token}", raw[pos:stop].decode("utf-8")))
             pos = stop
+            boundaries[pos] = len(cells)
+        parts = tuple((boundaries[a], boundaries[b], name) for a, b, name in groups.get(i, ())
+                      if a in boundaries and b in boundaries and a < b)
         result.append(Line(line[:size].decode(), cells, raw[limit:offset + len(line)].decode(),
-                           tuple(context), i + 1, size + 1, reserved=reserved))
+                           tuple(context), i + 1, size + 1, groups=parts, reserved=reserved))
         offset += len(line)
     return result
 
@@ -531,6 +547,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                   "covers": [position(inputs[j]) for j in question["covers"]]}
         if question.get("trial"):
             prompt["trial"] = True
+            if part := question.get("part"):
+                prompt["group"] = part["group"]
             if question.get("moved"):
                 prompt["moved"] = True
         questions.append(prompt)
@@ -571,7 +589,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     patches, versions = [], []
     for info, (path, span) in zip(files, ranges.items(), strict=True):
         updated = "".join(emitted[span])
-        if unit or (linked and updated != sources[path]):
+        if unit or updated != sources[path]:
             checked = split(path, updated, "proposal")
             if len(checked) != span.stop - span.start or any(
                     (current[i].prefix, current[i].ending, list(map(tuple, predicted.get(i, current[i].fields)))) !=
