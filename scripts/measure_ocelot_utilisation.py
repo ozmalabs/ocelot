@@ -376,6 +376,30 @@ def probe_new_label(world):
             and reused["changed"] == [1] and reused["after"] == hashlib.sha256(expected.encode()).hexdigest())
 
 
+def probe_instruction(world):
+    """Learn the order of unfamiliar words, then use the names the speaker supplies."""
+    cue = f"nar{len(world.s.nodes('BindingPractice'))}"
+    source = "pass_on(page)\nemit(place)\n"
+    ask = f"{cue} emit ve pass_on"
+    lesson = None
+    try:
+        empty = world.preview_working_edits("next.py", source, instruction=ask)
+        if empty["pattern"] != "unknown_instruction" or empty["patch"]:
+            return False
+        for old, new, item in [("write", "copy", "number"), ("bring", "read", "name")]:
+            taught = world.preview_working_edits(
+                "edit.py", f"{new}({item})\n", parent=f"{old}({item})\n",
+                unit="call", instruction=f"{cue} {new} ve {old}", lesson_id=lesson)
+            lesson, = taught["lesson_ids"]
+        first = world.preview_working_edits("next.py", source, instruction=ask)
+        other = world.preview_working_edits("next.py", source, instruction=f"{cue} pass_on ve emit")
+    except ValueError:
+        return False
+    return (first["lesson_ids"] == other["lesson_ids"] == [lesson]
+            and first["after"] == hashlib.sha256(source.replace("pass_on", "emit").encode()).hexdigest()
+            and other["after"] == hashlib.sha256(source.replace("emit", "pass_on").encode()).hexdigest())
+
+
 def checked_values(world, request, points):
     from substrate_rs import NodeID
 
@@ -491,6 +515,7 @@ def probe_coding(world):
     contained = probe_contained_edit(world)
     sequence = probe_working_sequence(world)
     label = probe_new_label(world)
+    instruction = probe_instruction(world)
     condition = probe_condition(world)
     function = probe_function(world)
     clarification = probe_question(world)
@@ -498,10 +523,11 @@ def probe_coding(world):
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked,
             "keyed_edits": keyed, "contained_edit": contained, "clarification": clarification,
             "working_sequence": sequence, "inferred_label": label, "condition": condition,
+            "learned_instruction": instruction,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained
-            and sequence and label and condition and function and clarification
+            and sequence and label and instruction and condition and function and clarification
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 
