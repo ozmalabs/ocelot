@@ -20,7 +20,7 @@ const canvas = {
 function interrupt() {}
 let drag;
 """
-EVENTS = """
+PRESS = """
 const results = {};
 function event(id, x=17) { return {pointerId:id, clientX:x, clientY:12}; }
 function check(name, trial) {
@@ -32,13 +32,15 @@ check("owner", () => {
   canvas.onpointerdown(event(7));
   return captured.length === 1 && captured[0] === 7 && !!drag;
 });
-check("second down", () => {
+"""
+SECOND = """check("second down", () => {
   canvas.onpointerdown(event(7));
   const initial = drag;
   canvas.onpointerdown(event(9));
   return drag === initial && captured.length === 1;
 });
-for (const name of ["onpointercancel", "onpointerup", "onlostpointercapture"]) {
+"""
+RELEASE = """for (const name of ["onpointercancel", "onpointerup", "onlostpointercapture"]) {
   check(name+" other", () => {
     canvas.onpointerdown(event(7));
     const initial = drag;
@@ -56,8 +58,10 @@ for (const name of ["onpointercancel", "onpointerup", "onlostpointercapture"]) {
     return !drag;
   });
 }
-console.log(JSON.stringify(results));
 """
+PRINT = """console.log(JSON.stringify(results));
+"""
+EVENTS = PRESS + SECOND + RELEASE + PRINT
 START, STOP = "canvas.onpointerdown=", "new ResizeObserver(()=>draw()).observe(canvas)"
 GUARD = "  if(drag?.id!==e.pointerId)return;\n"
 
@@ -65,13 +69,17 @@ GUARD = "  if(drag?.id!==e.pointerId)return;\n"
 def observe(original, path, source):
     # Execute only the pinned excerpt with the reviewed guard insertion.
     require(path == TARGET and source.replace(GUARD, "") == original.replace(GUARD, ""), "unexpected code")
+    return measure(path, source, SETUP, EVENTS, 11)
+
+
+def measure(path, source, setup, events, size):
     require(source.count(START) == source.count(STOP) == 1, "ambiguous handler boundaries")
     excerpt = source[source.index(START):source.index(STOP)]
-    result = subprocess.run(["node", "-"], input=(SETUP + excerpt + EVENTS).encode(),
+    result = subprocess.run(["node", "-"], input=(setup + excerpt + events).encode(),
                             capture_output=True, check=True, timeout=10)
     tests = json.loads(result.stdout)
-    require(len(tests) == 11, "incomplete checks")
-    return dict(sources={path: study.sha(source.encode())}, suite_sha256=digest([START, STOP, SETUP, EVENTS]),
+    require(len(tests) == size, "incomplete checks")
+    return dict(sources={path: study.sha(source.encode())}, suite_sha256=digest([START, STOP, setup, events]),
                 passed=[k for k, ok in tests.items() if ok], failed=[k for k, ok in tests.items() if not ok])
 
 

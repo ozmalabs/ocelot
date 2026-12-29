@@ -159,3 +159,6 @@ run from Ocelot. Omitting `--browser` still runs the Node observer.
 python -m evaluation.repository_coding.studio_placements \
     ../ozmastudio "$work/placements.json" --browser
 ```
+
+[Omit the positions on the other steps](ocelot-studio-without-positions.md#result)
+to compare a behavioural match with reproducing every byte.

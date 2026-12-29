@@ -23,7 +23,7 @@ outside this line of work.
 | A call that needs a missing input | [Approve a parameter and call together](ocelot-dependent-edits.md#try-one-combined-preview) | The instructor chooses how to supply the input. |
 | The same call in several places | [Locate a missing transfer](ocelot-observed-transfers.md#ask-for-an-observation) | The teacher supplies the order of execution and readings. An incorrect location can mislead the graph. |
 | A preview that broke a test | [Report the observed results](ocelot-check-feedback.md#record-a-check) | The same lesson withholds that exact change. Correcting the diagnosis still needs new evidence. |
-| A learned edit that could go in several places | [Run trusted checks on the alternatives](ocelot-select-by-checks.md#try-a-trusted-suite) | Studio needed two guards. Ocelot chose both positions. Seven other steps had exact locations. |
+| A learned edit that could go in several places | [Run trusted checks on the alternatives](ocelot-select-by-checks.md#try-a-trusted-suite) | [Studio worked without positions](ocelot-studio-without-positions.md#result). A teacher supplied six lessons, their order and the checks. |
 | Several plausible edits in a return expression | [Give an example of the desired result](ocelot-edit-examples.md#try-a-function-example) | One more answer resolved 35 generated cases. No changed function in the history sample fit this grammar. |
 | Two kinds of edit with a shared value | [Teach the follow-up from pairs](ocelot-linked-edits.md) | The examples must distinguish the target. |
 | Examples of a condition | [Answer a question about a distinguishing input](ocelot-guard-examples.md) | The graph searches a bounded family of expressions. |

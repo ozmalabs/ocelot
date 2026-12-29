@@ -1,0 +1,801 @@
+{
+  "difference": [
+    "--- ",
+    "+++ ",
+    "@@ -924 +924 @@",
+    "-  if(drag.fields){",
+    "+  if(drag?.fields){",
+    "@@ -936,2 +936,2 @@",
+    "-  if(drag.pin && ['x','y','z'].some(axis=>drag.pin[axis]!==drag.start[axis]))worldEdited('Landmark moved.');",
+    "-  if(Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5){",
+    "+  if(drag?.pin && ['x','y','z'].some(axis=>drag.pin[axis]!==drag.start[axis]))worldEdited('Landmark moved.');",
+    "+  if(drag && Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<5){"
+  ],
+  "exact": false,
+  "file": "graph/studio/studio.mjs",
+  "independent": {
+    "additional_test": "3cc0d5c93e569b1c6bfa8d6d26a83751126ae50f3d344cdf57bd932612f4314b",
+    "generated": {
+      "desktop": true,
+      "mobile": true,
+      "multiple_workers": true,
+      "second_down": {
+        "desktop": true,
+        "mobile": true,
+        "multiple_workers": true,
+        "separate_display": true,
+        "subscription": true
+      },
+      "separate_display": true,
+      "subscription": true,
+      "unit_fail": 0,
+      "unit_pass": 141,
+      "unit_skipped": 5,
+      "webgl": {
+        "desktop": true,
+        "mobile": true,
+        "multiple_workers": true,
+        "separate_display": true,
+        "subscription": true
+      }
+    },
+    "parent_failed_at": "graph/tests/browser.mjs:45:46",
+    "test": "949893039c85fc96cdecd42ec4d30d971326575d6a8717ba6daf30edd1d80515",
+    "without_capture_failed_at": "graph/tests/browser.mjs:192:14",
+    "without_down": "second pointer captured"
+  },
+  "lessons": "583f77baa90de7d661dead298af10198351f25f700c35d84aa690e9de6e07090",
+  "order": [
+    "remember",
+    "move",
+    "arg",
+    "loss",
+    "down",
+    "guard"
+  ],
+  "original": {
+    "failed": [
+      "remembered",
+      "move other",
+      "second down",
+      "onpointercancel other",
+      "onpointerup other",
+      "onlostpointercapture other",
+      "onlostpointercapture owner",
+      "onlostpointercapture idle"
+    ],
+    "passed": [
+      "owner",
+      "move idle",
+      "move same",
+      "onpointercancel owner",
+      "onpointercancel idle",
+      "onpointerup owner",
+      "onpointerup idle"
+    ],
+    "sources": {
+      "graph/studio/studio.mjs": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14"
+    },
+    "suite_sha256": "45f6ba5c471f4131d37488459b32364ae6a84edb1e6de9db04f29541b55b37a4"
+  },
+  "parent": "d95aa38a6561f064ea1bacdba1b0de3108298541",
+  "recorded": {
+    "failed": [],
+    "passed": [
+      "owner",
+      "remembered",
+      "move idle",
+      "move same",
+      "move other",
+      "second down",
+      "onpointercancel other",
+      "onpointercancel owner",
+      "onpointercancel idle",
+      "onpointerup other",
+      "onpointerup owner",
+      "onpointerup idle",
+      "onlostpointercapture other",
+      "onlostpointercapture owner",
+      "onlostpointercapture idle"
+    ],
+    "sources": {
+      "graph/studio/studio.mjs": "3a26fcdcb2ef0075cd411f4e62c576b855e9a0760c27ac88102efd07e15adf1e"
+    },
+    "suite_sha256": "45f6ba5c471f4131d37488459b32364ae6a84edb1e6de9db04f29541b55b37a4"
+  },
+  "removed": {
+    "arg": [
+      "onpointercancel other",
+      "onpointercancel owner",
+      "onpointercancel idle",
+      "onlostpointercapture other",
+      "onlostpointercapture owner",
+      "onlostpointercapture idle"
+    ],
+    "cancel": [
+      "onpointercancel other",
+      "onlostpointercapture other"
+    ],
+    "down": [
+      "second down"
+    ],
+    "loss": [
+      "onlostpointercapture other",
+      "onlostpointercapture owner",
+      "onlostpointercapture idle"
+    ],
+    "move": [
+      "move other"
+    ],
+    "remember": [
+      "remembered",
+      "move same",
+      "onpointercancel owner",
+      "onpointerup owner",
+      "onlostpointercapture owner"
+    ],
+    "up": [
+      "onpointerup other"
+    ]
+  },
+  "revision": "ad76155ce4cff44302fac5e2946ccce6b2e59b67",
+  "runs": 32,
+  "selected": {
+    "failed": [],
+    "passed": [
+      "owner",
+      "remembered",
+      "move idle",
+      "move same",
+      "move other",
+      "second down",
+      "onpointercancel other",
+      "onpointercancel owner",
+      "onpointercancel idle",
+      "onpointerup other",
+      "onpointerup owner",
+      "onpointerup idle",
+      "onlostpointercapture other",
+      "onlostpointercapture owner",
+      "onlostpointercapture idle"
+    ],
+    "sources": {
+      "graph/studio/studio.mjs": "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848"
+    },
+    "suite_sha256": "45f6ba5c471f4131d37488459b32364ae6a84edb1e6de9db04f29541b55b37a4"
+  },
+  "steps": {
+    "arg": {
+      "after": "b7a3061ba60a9b81fbee162b23a08f6de7de87bc5307235b5ac15838a4d17dd1",
+      "before": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+      "changed_sites": [
+        {
+          "column": 1,
+          "line": 921
+        }
+      ],
+      "questions": 0
+    },
+    "down": {
+      "after": "230124a5e9b86ce2ab030bce10d941d534bb5c97f8f4714752a5c4e8f9bc4cd9",
+      "before": "f39ee853075da076f3fec2f9ac2a451801575900a289c51f6dc9d11a2f7c2dab",
+      "changed_sites": [
+        {
+          "column": 22,
+          "line": 900
+        }
+      ],
+      "checks": {
+        "count": 7,
+        "failed": [
+          "second down"
+        ],
+        "matches": [
+          [
+            {
+              "column": 22,
+              "line": 900
+            }
+          ]
+        ],
+        "passed": [
+          "move idle",
+          "move other",
+          "move same",
+          "owner",
+          "remembered"
+        ],
+        "status": "selected",
+        "suite_sha256": "5bf85f8125c59b5fe4420d8f30bf085e79c28728db79cde7fd2807ee8670560c",
+        "tested": [
+          {
+            "failed": [
+              "second down"
+            ],
+            "sha256": "505d43a0520ae0bcb7146d0668b028e2720eca390548e29cd1add8e55f54b869",
+            "sites": [
+              {
+                "column": 25,
+                "line": 511
+              }
+            ]
+          },
+          {
+            "failed": [
+              "second down"
+            ],
+            "sha256": "21adaf17af7bb4c4fdc4cb0a28d881bbcfdef271b39652faadf36fdcc8434680",
+            "sites": [
+              {
+                "column": 25,
+                "line": 515
+              }
+            ]
+          },
+          {
+            "failed": [
+              "second down"
+            ],
+            "sha256": "f3d34eb259d2fe66a93fb8b0e861000ee7be4a1b5e77160f59bdf78dc3791fbb",
+            "sites": [
+              {
+                "column": 19,
+                "line": 524
+              }
+            ]
+          },
+          {
+            "failed": [],
+            "sha256": "230124a5e9b86ce2ab030bce10d941d534bb5c97f8f4714752a5c4e8f9bc4cd9",
+            "sites": [
+              {
+                "column": 22,
+                "line": 900
+              }
+            ]
+          },
+          {
+            "failed": [
+              "move same",
+              "second down"
+            ],
+            "sha256": "43c8b51b21af18cbaf6e55c91d14230f6ac6d927f9d582a31d53bdc27e81e2b9",
+            "sites": [
+              {
+                "column": 22,
+                "line": 907
+              }
+            ]
+          },
+          {
+            "failed": [
+              "second down"
+            ],
+            "sha256": "39526aa06d5d15e20d148e26da112c2afeae425dd834bb04acc2532715e3bb7c",
+            "sites": [
+              {
+                "column": 52,
+                "line": 921
+              }
+            ]
+          },
+          {
+            "failed": [
+              "second down"
+            ],
+            "sha256": "399297e67931e6223c9a4878812e08b159442d6cab05afbb1a66cc45a189bd1d",
+            "sites": [
+              {
+                "column": 20,
+                "line": 932
+              }
+            ]
+          }
+        ]
+      },
+      "comparison": {
+        "comparison_id": 49,
+        "fixed": [
+          "second down"
+        ],
+        "patch_sha256": "d294983a96cbc37b4524ef013976a1d7f67d21f3670e837d1c71f8c395cab141",
+        "preserved": 5,
+        "regressed": [],
+        "source": "reported_observations",
+        "status": "improved",
+        "still_failing": []
+      },
+      "questions": 0
+    },
+    "guard": {
+      "after": "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848",
+      "before": "230124a5e9b86ce2ab030bce10d941d534bb5c97f8f4714752a5c4e8f9bc4cd9",
+      "changed_sites": [
+        {
+          "column": 52,
+          "line": 922
+        },
+        {
+          "column": 20,
+          "line": 933
+        }
+      ],
+      "checks": {
+        "count": 5,
+        "failed": [
+          "onlostpointercapture other",
+          "onpointercancel other",
+          "onpointerup other"
+        ],
+        "matches": [
+          [
+            {
+              "column": 52,
+              "line": 922
+            },
+            {
+              "column": 20,
+              "line": 933
+            }
+          ]
+        ],
+        "passed": [
+          "move idle",
+          "move other",
+          "move same",
+          "onlostpointercapture idle",
+          "onlostpointercapture owner",
+          "onpointercancel idle",
+          "onpointercancel owner",
+          "onpointerup idle",
+          "onpointerup owner",
+          "owner",
+          "remembered",
+          "second down"
+        ],
+        "status": "selected",
+        "suite_sha256": "45f6ba5c471f4131d37488459b32364ae6a84edb1e6de9db04f29541b55b37a4",
+        "tested": [
+          {
+            "failed": [
+              "onlostpointercapture other",
+              "onpointercancel other",
+              "onpointerup other"
+            ],
+            "sha256": "d763a3232c41f14f1ef2f8ee80e23b4369fcf56054c272f39075a0faed994a77",
+            "sites": [
+              {
+                "column": 25,
+                "line": 511
+              }
+            ]
+          },
+          {
+            "failed": [
+              "onlostpointercapture other",
+              "onpointercancel other",
+              "onpointerup other"
+            ],
+            "sha256": "0cacf62786470287c9beb3b5f3f26cc8f30533f0dca949031d6bf904d2d4add5",
+            "sites": [
+              {
+                "column": 19,
+                "line": 524
+              }
+            ]
+          },
+          {
+            "failed": [
+              "move same",
+              "onlostpointercapture other",
+              "onlostpointercapture owner",
+              "onpointercancel other",
+              "onpointercancel owner",
+              "onpointerup other",
+              "onpointerup owner",
+              "owner",
+              "remembered",
+              "second down"
+            ],
+            "sha256": "cfc378d5156b0298fad585c9d2c68698547fa304372ad5f6f48fb116df0d9ed5",
+            "sites": [
+              {
+                "column": 22,
+                "line": 900
+              }
+            ]
+          },
+          {
+            "failed": [
+              "onpointerup other"
+            ],
+            "sha256": "439f35c3c88db3ede95efc216242960fb9e55fa5b914d026361c20e047dcfdda",
+            "sites": [
+              {
+                "column": 52,
+                "line": 922
+              }
+            ]
+          },
+          {
+            "failed": [
+              "onlostpointercapture other",
+              "onpointercancel other"
+            ],
+            "sha256": "2474804ae9ca113e8286df2a55ba619752b4f52aa5775d71cbf2cb29e0cde314",
+            "sites": [
+              {
+                "column": 20,
+                "line": 933
+              }
+            ]
+          },
+          {
+            "failed": [
+              "onlostpointercapture other",
+              "onpointercancel other",
+              "onpointerup other"
+            ],
+            "sha256": "f91cb884abe78508788d3df17b4ec52a343ecd1220263eb427be56c613fd6bf4",
+            "sites": [
+              {
+                "column": 25,
+                "line": 511
+              },
+              {
+                "column": 19,
+                "line": 524
+              }
+            ]
+          },
+          {
+            "failed": [
+              "move same",
+              "onlostpointercapture other",
+              "onlostpointercapture owner",
+              "onpointercancel other",
+              "onpointercancel owner",
+              "onpointerup other",
+              "onpointerup owner",
+              "owner",
+              "remembered",
+              "second down"
+            ],
+            "sha256": "7e358bb73b4f22c68ca8c1ab6990b2b8c78d5db3ae99b0b82e981f3c6ddb9127",
+            "sites": [
+              {
+                "column": 25,
+                "line": 511
+              },
+              {
+                "column": 22,
+                "line": 900
+              }
+            ]
+          },
+          {
+            "failed": [
+              "onpointerup other"
+            ],
+            "sha256": "62b0abf0e20ff31f8816efb4a45ed09815f2e4669ab1e408887c455b7de9f040",
+            "sites": [
+              {
+                "column": 25,
+                "line": 511
+              },
+              {
+                "column": 52,
+                "line": 922
+              }
+            ]
+          },
+          {
+            "failed": [
+              "onlostpointercapture other",
+              "onpointercancel other"
+            ],
+            "sha256": "d30848c4c70e5adcc1c9cd0136197976e0008fbe6176b8edc09dbd89ba4595b8",
+            "sites": [
+              {
+                "column": 25,
+                "line": 511
+              },
+              {
+                "column": 20,
+                "line": 933
+              }
+            ]
+          },
+          {
+            "failed": [
+              "move same",
+              "onlostpointercapture other",
+              "onlostpointercapture owner",
+              "onpointercancel other",
+              "onpointercancel owner",
+              "onpointerup other",
+              "onpointerup owner",
+              "owner",
+              "remembered",
+              "second down"
+            ],
+            "sha256": "d00208e3d9a324108781a668c906abcbbac3f27e01e2609d205cf7a25bff81f3",
+            "sites": [
+              {
+                "column": 19,
+                "line": 524
+              },
+              {
+                "column": 22,
+                "line": 900
+              }
+            ]
+          },
+          {
+            "failed": [
+              "onpointerup other"
+            ],
+            "sha256": "66d6bd8ef579d2a7b97b3cde5402456c0b3282d134ac4b7fad847e705752dc6d",
+            "sites": [
+              {
+                "column": 19,
+                "line": 524
+              },
+              {
+                "column": 52,
+                "line": 922
+              }
+            ]
+          },
+          {
+            "failed": [
+              "onlostpointercapture other",
+              "onpointercancel other"
+            ],
+            "sha256": "49c3bb712ed75a24611bbc2560aa6ac7f7bbcb01cfe3e36a6a5f853b8a1a4f9a",
+            "sites": [
+              {
+                "column": 19,
+                "line": 524
+              },
+              {
+                "column": 20,
+                "line": 933
+              }
+            ]
+          },
+          {
+            "failed": [
+              "move same",
+              "onlostpointercapture other",
+              "onlostpointercapture owner",
+              "onpointercancel other",
+              "onpointercancel owner",
+              "onpointerup other",
+              "onpointerup owner",
+              "owner",
+              "remembered",
+              "second down"
+            ],
+            "sha256": "db003d2ab679dfec1a2cbea9d817673423ae528e419bb9376826aeca95d89ec7",
+            "sites": [
+              {
+                "column": 22,
+                "line": 900
+              },
+              {
+                "column": 52,
+                "line": 922
+              }
+            ]
+          },
+          {
+            "failed": [
+              "move same",
+              "onlostpointercapture other",
+              "onlostpointercapture owner",
+              "onpointercancel other",
+              "onpointercancel owner",
+              "onpointerup other",
+              "onpointerup owner",
+              "owner",
+              "remembered",
+              "second down"
+            ],
+            "sha256": "b2eb7be07fdb09b8fe20331ffed2ec8d203bf8e4e833e31fe64cb0ad72473907",
+            "sites": [
+              {
+                "column": 22,
+                "line": 900
+              },
+              {
+                "column": 20,
+                "line": 933
+              }
+            ]
+          },
+          {
+            "failed": [],
+            "sha256": "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848",
+            "sites": [
+              {
+                "column": 52,
+                "line": 922
+              },
+              {
+                "column": 20,
+                "line": 933
+              }
+            ]
+          }
+        ]
+      },
+      "comparison": {
+        "comparison_id": 52,
+        "fixed": [
+          "onlostpointercapture other",
+          "onpointercancel other",
+          "onpointerup other"
+        ],
+        "patch_sha256": "d4ddc5e29398e005f87140e47ba3cc6c31d5e9d9ca192406d075852a9d8e54c2",
+        "preserved": 12,
+        "regressed": [],
+        "source": "reported_observations",
+        "status": "improved",
+        "still_failing": []
+      },
+      "questions": 0
+    },
+    "loss": {
+      "after": "f39ee853075da076f3fec2f9ac2a451801575900a289c51f6dc9d11a2f7c2dab",
+      "before": "b7a3061ba60a9b81fbee162b23a08f6de7de87bc5307235b5ac15838a4d17dd1",
+      "changed_sites": [
+        {
+          "column": 1,
+          "line": 921
+        }
+      ],
+      "questions": 1
+    },
+    "move": {
+      "after": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+      "before": "b0a73eec82b9df773da09856fd0d8b149c0c1edfb3ec8b2f7b45cb65019da971",
+      "changed_sites": [
+        {
+          "column": 3,
+          "line": 908
+        }
+      ],
+      "checks": {
+        "count": 7,
+        "failed": [
+          "move other"
+        ],
+        "matches": [
+          [
+            {
+              "column": 3,
+              "line": 908
+            }
+          ]
+        ],
+        "passed": [
+          "move idle",
+          "move same",
+          "owner",
+          "remembered"
+        ],
+        "status": "selected",
+        "suite_sha256": "9c2dbbd2903d82d4e62b2bcd5e7e8a346542141782b7b8e20895c01fde90be96",
+        "tested": [
+          {
+            "failed": [
+              "move other"
+            ],
+            "sha256": "2079e704e1c4b33d18b73d7fcea4ee8ccea8c0f53e877b28aad782b08d7c541d",
+            "sites": [
+              {
+                "column": 3,
+                "line": 39
+              }
+            ]
+          },
+          {
+            "failed": [
+              "move other"
+            ],
+            "sha256": "3f7db161ea10c41906e5a27276fb596d1af2096909f6f676174c94241895aed0",
+            "sites": [
+              {
+                "column": 3,
+                "line": 116
+              }
+            ]
+          },
+          {
+            "failed": [
+              "move other"
+            ],
+            "sha256": "d2cad55ca2ca6a768da80d2a7719a5da34cec21e6f90d83820054e0950530624",
+            "sites": [
+              {
+                "column": 3,
+                "line": 459
+              }
+            ]
+          },
+          {
+            "failed": [
+              "move other"
+            ],
+            "sha256": "d04b378f22b582598a6ecef91cdb4af91323f21584aeaafea9e5240894ef5731",
+            "sites": [
+              {
+                "column": 3,
+                "line": 554
+              }
+            ]
+          },
+          {
+            "failed": [
+              "move other"
+            ],
+            "sha256": "7880ab28efaab20b5071029e06a1c6218ea3ff47e8e0279210609d0f1858bd0e",
+            "sites": [
+              {
+                "column": 5,
+                "line": 714
+              }
+            ]
+          },
+          {
+            "failed": [
+              "move other"
+            ],
+            "sha256": "573c32372772ff685ce12b88dc33027ad6832b7f2af78092d2ac0931a2c2991d",
+            "sites": [
+              {
+                "column": 3,
+                "line": 876
+              }
+            ]
+          },
+          {
+            "failed": [],
+            "sha256": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+            "sites": [
+              {
+                "column": 3,
+                "line": 908
+              }
+            ]
+          }
+        ]
+      },
+      "comparison": {
+        "comparison_id": 44,
+        "fixed": [
+          "move other"
+        ],
+        "patch_sha256": "844c06f4df3b36b1d86009ca4ae034e4223c3138805e44e5e0dc402f1cb9879c",
+        "preserved": 4,
+        "regressed": [],
+        "source": "reported_observations",
+        "status": "improved",
+        "still_failing": []
+      },
+      "questions": 0
+    },
+    "remember": {
+      "after": "b0a73eec82b9df773da09856fd0d8b149c0c1edfb3ec8b2f7b45cb65019da971",
+      "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+      "changed_sites": [
+        {
+          "column": 58,
+          "line": 901
+        }
+      ],
+      "questions": 0
+    }
+  }
+}
