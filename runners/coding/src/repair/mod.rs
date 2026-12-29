@@ -182,6 +182,7 @@ pub(crate) enum Binding {
         dependencies: Vec<invariants::Dependency>,
         supports: Vec<(&'static str, usize)>,
         anchor: usize,
+        anchor_end: usize,
         syntax: &'static str,
         value: String,
         sites: Vec<usize>,

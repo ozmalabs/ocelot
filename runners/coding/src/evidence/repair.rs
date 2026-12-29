@@ -365,6 +365,7 @@ impl Evidence {
                     dependencies,
                     supports,
                     anchor,
+                    anchor_end,
                     syntax,
                     value,
                     sites,
@@ -376,6 +377,7 @@ impl Evidence {
                             ("rule", change.operation),
                             ("syntax", syntax),
                             ("anchor_byte", &anchor.to_string()),
+                            ("anchor_end_byte", &anchor_end.to_string()),
                             ("value", value),
                         ],
                     );

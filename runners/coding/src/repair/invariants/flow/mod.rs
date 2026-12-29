@@ -8,6 +8,7 @@ use crate::repair::Reading;
 pub(super) mod affix;
 mod branch;
 mod consumer;
+mod coordinates;
 mod distinct;
 mod generator;
 mod index;
@@ -56,6 +57,10 @@ fn plain_scope(s: &Source<'_>, f: Node<'_>) -> bool {
 }
 
 fn scope(s: &Source<'_>, f: Node<'_>, removal: Option<Node<'_>>) -> bool {
+    scope_except(s, f, |n| Some(n) == removal)
+}
+
+fn scope_except<'a>(s: &Source<'_>, f: Node<'a>, permit: impl Fn(Node<'a>) -> bool) -> bool {
     f.end_byte() - f.start_byte() <= 16384
         && s.get(f).starts_with("def ")
         && [
@@ -69,7 +74,7 @@ fn scope(s: &Source<'_>, f: Node<'_>, removal: Option<Node<'_>>) -> bool {
             "match_statement",
         ]
         .iter()
-        .all(|k| nodes(f, k).all(|n| n == f || Some(n) == removal))
+        .all(|k| nodes(f, k).all(|n| n == f || permit(n)))
         && !nodes(f, "call").any(|n| {
             n.child_by_field_name("function")
                 .is_some_and(|v| matches!(s.get(v), "exec" | "eval" | "locals" | "vars" | "dir"))
@@ -94,6 +99,9 @@ fn argument<'n>(s: &Source<'_>, f: Node<'n>, name: &str) -> Option<Node<'n>> {
 }
 
 pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
+    if stmt.kind() == "call" {
+        return coordinates::derive(s, stmt);
+    }
     if stmt.kind() == "for_statement" {
         return positions::removal(s, stmt).or_else(|| branch::early_loop(s, stmt));
     }
@@ -242,6 +250,7 @@ pub(super) fn requested(rule: &Rewrite, ticket: &str) -> bool {
         "defer_duplicate_traversal" => branch::remove_duplicate(ticket),
         "exclude_counted_padding" => padding::requested(ticket),
         "check_indexed_inputs" => membership::requested(ticket),
+        "translate_index_arguments" => coordinates::requested(&rule.value, ticket),
         _ => authorized(rule.rule, ticket),
     }
 }
@@ -262,6 +271,10 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "translate_index_arguments" => t.frames.last()==Some(&rule.line)
+                    && (msg.starts_with("KeyError:") || msg.starts_with("AttributeError: 'NoneType' object has no attribute"))
+                    && seen("domain size") && seen("index to label") && seen("label to index")
+                    && seen("translated peer call") && seen("position range"),
                 "check_indexed_inputs" => msg.starts_with("KeyError:") && seen("singleton check")
                     && t.frames.last() == Some(&rule.line),
                 "exclude_counted_padding" => {
@@ -447,6 +460,31 @@ pub(super) fn enumerate(
     out: &mut Vec<Change>,
 ) {
     let requested = affix::parse(ticket);
+    if words.observed("KeyError") || words.observed("AttributeError") {
+        for call in nodes(s.root(), "call")
+            .filter(|&n| {
+                n.child_by_field_name("function")
+                    .and_then(|v| v.child_by_field_name("attribute"))
+                    .is_some_and(|id| ticket.contains(s.get(id)))
+            })
+            .take(512)
+        {
+            let Some(site) = sites.iter().find(|v| v.line == line(call)) else {
+                continue;
+            };
+            let Some(rule) = coordinates::derive(s, call) else {
+                continue;
+            };
+            if self::requested(&rule, ticket)
+                && supported(&rule, path, reading, words)
+                && out.len() < 16384
+            {
+                if let Some(change) = offer(s, call, rule, path, site.priority + 185) {
+                    out.push(change);
+                }
+            }
+        }
+    }
     for site in sites.iter().take(512) {
         if out.len() >= 16384 {
             return;

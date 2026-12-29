@@ -76,6 +76,7 @@ fn offer(
         binding: Some(Box::new(Binding::Invariant {
             dependencies: vec![],
             anchor: anchor.start_byte(),
+            anchor_end: anchor.end_byte(),
             syntax: anchor.kind(),
             supports: rule.supports,
             value: rule.value,
@@ -540,6 +541,7 @@ pub(super) fn validate(
         dependencies,
         syntax,
         anchor,
+        anchor_end,
         supports,
         ..
     }) = edit.binding.as_deref()
@@ -547,7 +549,7 @@ pub(super) fn validate(
         return Err("missing invariant".into());
     };
     let expected = nodes(before.root(), syntax)
-        .find(|n| n.start_byte() == *anchor)
+        .find(|n| n.start_byte() == *anchor && n.end_byte() == *anchor_end)
         .and_then(|n| {
             if matches!(
                 edit.operation,

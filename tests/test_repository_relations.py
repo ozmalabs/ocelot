@@ -398,3 +398,81 @@ def test_decline_inconsistent_membership_proof(tmp_path, old, new):
 def test_do_not_turn_an_explicit_request_to_raise_into_a_false_result(tmp_path):
     answer = repair(tmp_path, INDEXED, ROUTES, "Raise for an unknown stop in route.")
     assert not any(n["operation"] == "check_indexed_inputs" for n in attrs(answer, "CodeRepairCandidate"))
+
+
+PAIR_COST = """def transit(city):
+    size = len(city.stops())
+    names = {position: name for position, name in enumerate(city.stops())}
+    slots = {names[k]: k for k in range(size)}
+    return {
+        origin: {
+            dest: city.fare(origin, dest).get("adult", None)
+            for dest in [slots[v] for v in city.next_to(names[origin])]
+        }
+        for origin in range(size)
+    }
+"""
+
+COST_CHECKS = """from demo.menu import transit
+
+
+class Line:
+    def __init__(self, names):
+        self.names = names
+
+    def stops(self):
+        return self.names
+
+    def next_to(self, origin):
+        return [n for n in self.names if n != origin]
+
+    def fare(self, origin, dest):
+        if origin in self.names and dest in self.names:
+            return {'adult': (origin, dest)}
+
+
+def test_numbered():
+    assert transit(Line([0, 1])) == {0: {1: (0, 1)}, 1: {0: (1, 0)}}
+
+
+def test_letters():
+    assert transit(Line(['K', 'B'])) == {0: {1: ('K', 'B')}, 1: {0: ('B', 'K')}}
+"""
+
+
+def test_translate_both_parameters_of_a_peer_query(tmp_path):
+    answer = repair(tmp_path, PAIR_COST, COST_CHECKS, "Pass names to fare in transit")
+    changed(answer, PAIR_COST.replace("fare(origin, dest)", "fare(names[origin], names[dest])"))
+    assert {fact["role"] for fact in attrs(answer, "CodeFlowEvidence")} >= {
+        "domain size", "index to label", "label to index", "translated peer call", "position range"}
+    assert len(attrs(answer, "CodeRepairUse")) >= 2
+
+
+@pytest.mark.parametrize("old,new", [
+    ("city.fare(origin, dest)", "city.fare(dest, origin)"),
+    ("enumerate(city.stops())", "enumerate(list(city.stops()))"),
+    ("names[k]: k", "names[k]: 0"),
+    ("position: name", "name: position"),
+    ("range(size)", "range(size + 0)"),
+    ("return {", "names.update({})\n    return {"),
+    ("slots = ", "names[0] = names[0]\n    slots = "),
+    ("origin: {", "origin + 0: {"),
+    ("transit(city)", "transit(city, range=range)"),
+])
+def test_require_a_corresponding_pair_of_mappings(tmp_path, old, new):
+    answer = repair(tmp_path, PAIR_COST.replace(old, new), COST_CHECKS, "Pass names to fare in transit")
+    assert not any(n["operation"] == "translate_index_arguments" for n in attrs(answer, "CodeRepairCandidate"))
+
+
+def test_postprocessing_does_not_prevent_translation(tmp_path):
+    source = PAIR_COST.replace("    return {", "    totals = {") + "    temp = [0]\n    del temp[0]\n    return totals\n"
+    answer = repair(tmp_path, source, COST_CHECKS, "Provide labels to fare in transit.")
+    changed(answer, source.replace("fare(origin, dest)", "fare(names[origin], names[dest])"))
+    evidence, = [n for n in attrs(answer, "CodeRepairInvariant") if n["rule"] == "translate_index_arguments"]
+    selection = source.encode()[int(evidence["anchor_byte"]):int(evidence["anchor_end_byte"])]
+    assert selection == b"city.fare(origin, dest)"
+
+
+def test_negated_request_is_not_permission_to_translate_keys(tmp_path):
+    answer = repair(tmp_path, PAIR_COST, COST_CHECKS, "Avoid using labels in fare.")
+    assert not any(n["operation"] == "translate_index_arguments" for n in attrs(answer, "CodeRepairCandidate"))

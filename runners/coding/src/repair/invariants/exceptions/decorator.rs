@@ -219,6 +219,7 @@ pub(super) fn change(
         binding: Some(Box::new(Binding::Invariant {
             dependencies,
             anchor: site.start_byte(),
+            anchor_end: site.end_byte(),
             syntax: site.kind(),
             sites: vec![start],
             supports,

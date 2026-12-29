@@ -730,3 +730,55 @@ fn ignore_empty_padding_only_for_an_unindexed_counted_result() {
         "Keep the empty padding. Ignore empty padding"
     ));
 }
+
+#[test]
+fn translate_both_lookup_arguments_together() {
+    let text = r#"def weights(index):
+    size = len(index.items())
+    labels = {i: v for i, v in enumerate(index.items())}
+    slots = {labels[i]: i for i in range(size)}
+    return {
+        i: {
+            k: index.cost(i, k).get('amount', 0)
+            for k in [slots[v] for v in index.peers(labels[i])]
+        }
+        for i in range(size)
+    }
+"#;
+    let source = Source::snapshot("charges.py", text).unwrap();
+    let op = nodes(source.root(), "call")
+        .find(|&c| source.is(c, "function", "index.cost"))
+        .unwrap();
+    let rule = derive(&source, op).unwrap();
+    // The surrounding get() and the inner cost() start together.
+    let call = enclosing(op, "call").unwrap();
+    assert_eq!(op.start_byte(), call.start_byte());
+    let change = offer(&source, op, derive(&source, op).unwrap(), "charges.py", 101).unwrap();
+    let ctx = Context {
+        ticket: "Use labels for cost",
+        files: [("charges.py", text)].into(),
+        corpus: "",
+        protected: Default::default(),
+        referenced_tests: Default::default(),
+        records: None,
+    };
+    let edited = ctx
+        .update(Source::snapshot("charges.py", text).unwrap(), &change)
+        .unwrap();
+    assert_eq!(
+        edited,
+        text.replace("index.cost(i, k)", "index.cost(labels[i], labels[k])")
+    );
+    let mut forged = change.clone();
+    let Binding::Invariant { anchor_end, .. } = forged.binding.as_deref_mut().unwrap() else {
+        panic!()
+    };
+    *anchor_end = call.end_byte();
+    assert!(ctx
+        .update(Source::snapshot("charges.py", text).unwrap(), &forged)
+        .is_err());
+    assert_eq!(
+        source.rewrite(rule.edits).unwrap(),
+        text.replace("index.cost(i, k)", "index.cost(labels[i], labels[k])")
+    );
+}
