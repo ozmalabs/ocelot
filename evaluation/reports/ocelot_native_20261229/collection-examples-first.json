@@ -1,0 +1,501 @@
+{
+  "layouts": {
+    "examples": [
+      {
+        "inputs": {
+          "cap": 6,
+          "ends": [
+            3,
+            8,
+            17
+          ],
+          "layouts": [
+            "bay",
+            "oak",
+            "fir"
+          ]
+        },
+        "output": [
+          "bay"
+        ]
+      },
+      {
+        "inputs": {
+          "cap": 5,
+          "ends": [
+            8,
+            1,
+            3
+          ],
+          "layouts": [
+            "yew",
+            "gum",
+            "elm"
+          ]
+        },
+        "output": [
+          "gum",
+          "elm"
+        ]
+      }
+    ],
+    "initial": {
+      "matches": 2,
+      "question": {
+        "agreeing_pairs": 2,
+        "answers": [
+          [
+            [],
+            1
+          ],
+          [
+            [
+              "bay"
+            ],
+            1
+          ]
+        ],
+        "behaviours": 2,
+        "collection": true,
+        "draft": [],
+        "inputs": {
+          "cap": 3,
+          "ends": [
+            3,
+            8,
+            17
+          ],
+          "layouts": [
+            "bay",
+            "oak",
+            "fir"
+          ]
+        },
+        "probes": 3
+      },
+      "source": "",
+      "status": "ambiguous",
+      "tests": 14,
+      "validation": null
+    },
+    "order_trials": [
+      {
+        "order": [
+          0,
+          1,
+          2
+        ],
+        "result": {
+          "matches": 2,
+          "question": {
+            "agreeing_pairs": 2,
+            "answers": [
+              [
+                [],
+                1
+              ],
+              [
+                [
+                  "bay"
+                ],
+                1
+              ]
+            ],
+            "behaviours": 2,
+            "collection": true,
+            "draft": [],
+            "inputs": {
+              "cap": 3,
+              "ends": [
+                3,
+                8,
+                17
+              ],
+              "layouts": [
+                "bay",
+                "oak",
+                "fir"
+              ]
+            },
+            "probes": 3
+          },
+          "source": "",
+          "status": "ambiguous",
+          "tests": 14,
+          "validation": null
+        }
+      },
+      {
+        "order": [
+          0,
+          2,
+          1
+        ],
+        "result": {
+          "matches": 2,
+          "question": {
+            "agreeing_pairs": 2,
+            "answers": [
+              [
+                [],
+                1
+              ],
+              [
+                [
+                  "bay"
+                ],
+                1
+              ]
+            ],
+            "behaviours": 2,
+            "collection": true,
+            "draft": [],
+            "inputs": {
+              "cap": 3,
+              "ends": [
+                3,
+                8,
+                17
+              ],
+              "layouts": [
+                "bay",
+                "oak",
+                "fir"
+              ]
+            },
+            "probes": 3
+          },
+          "source": "",
+          "status": "ambiguous",
+          "tests": 14,
+          "validation": null
+        }
+      },
+      {
+        "order": [
+          1,
+          0,
+          2
+        ],
+        "result": {
+          "matches": 2,
+          "question": {
+            "agreeing_pairs": 2,
+            "answers": [
+              [
+                [],
+                1
+              ],
+              [
+                [
+                  "gum"
+                ],
+                1
+              ]
+            ],
+            "behaviours": 2,
+            "collection": true,
+            "draft": [],
+            "inputs": {
+              "cap": 1,
+              "ends": [
+                8,
+                1,
+                3
+              ],
+              "layouts": [
+                "yew",
+                "gum",
+                "elm"
+              ]
+            },
+            "probes": 3
+          },
+          "source": "",
+          "status": "ambiguous",
+          "tests": 14,
+          "validation": null
+        }
+      },
+      {
+        "order": [
+          1,
+          2,
+          0
+        ],
+        "result": {
+          "matches": 2,
+          "question": {
+            "agreeing_pairs": 2,
+            "answers": [
+              [
+                [],
+                1
+              ],
+              [
+                [
+                  "gum"
+                ],
+                1
+              ]
+            ],
+            "behaviours": 2,
+            "collection": true,
+            "draft": [],
+            "inputs": {
+              "cap": 1,
+              "ends": [
+                8,
+                1,
+                3
+              ],
+              "layouts": [
+                "yew",
+                "gum",
+                "elm"
+              ]
+            },
+            "probes": 3
+          },
+          "source": "",
+          "status": "ambiguous",
+          "tests": 14,
+          "validation": null
+        }
+      },
+      {
+        "order": [
+          2,
+          0,
+          1
+        ],
+        "result": {
+          "matches": 2,
+          "question": null,
+          "source": "",
+          "status": "ambiguous",
+          "tests": 14,
+          "validation": null
+        }
+      },
+      {
+        "order": [
+          2,
+          1,
+          0
+        ],
+        "result": {
+          "matches": 2,
+          "question": null,
+          "source": "",
+          "status": "ambiguous",
+          "tests": 14,
+          "validation": null
+        }
+      }
+    ],
+    "path": "conformance/suites/python/test_ozmapack_aligned_output.py",
+    "results": {
+      "empty": {
+        "failed_subtests": 6,
+        "status": 1,
+        "tests": 12,
+        "version": "2c519b715c6271857a758c9accbadd07d57a517df4d64acd527a23fef003c4ae"
+      },
+      "inclusive": {
+        "answer": [
+          "bay"
+        ],
+        "edit": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -314,4 +314,4 @@\n \n \n def finished(layouts, ends, cap):\n-    return ()\n+    return tuple(layout for layout, end in zip(layouts, ends) if end <= cap)\n",
+        "module": {
+          "failed_subtests": 0,
+          "status": 0,
+          "tests": 12,
+          "version": "afa284f840f5f0fb4611b2b9b9014420e14f6dda6c1140192a656563b74be753"
+        },
+        "result": {
+          "matches": 1,
+          "question": null,
+          "source": "def finished(layouts, ends, cap):\n    return tuple(layout for layout, end in zip(layouts, ends) if end <= cap)\n",
+          "status": "draft",
+          "tests": 14,
+          "validation": {
+            "count": 3,
+            "failed": [],
+            "outside_range": []
+          }
+        },
+        "trials": {
+          "cases": 256,
+          "native_matches": 256,
+          "observations": "fd9855f6a4c08c5d61c3988551c83ac5c663adcf9ba767261bfe8bc15151acda",
+          "python_matches": 256
+        }
+      },
+      "original": {
+        "failed_subtests": 0,
+        "status": 0,
+        "tests": 12,
+        "version": "b9cec5a9136ff30a0a611d1e0c3f35a66f09206041a2d4f68c5ebf8faee254e4"
+      },
+      "strict": {
+        "answer": [],
+        "edit": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -314,4 +314,4 @@\n \n \n def finished(layouts, ends, cap):\n-    return ()\n+    return tuple(layout for layout, end in zip(layouts, ends) if end < cap)\n",
+        "module": {
+          "failed_subtests": 6,
+          "status": 1,
+          "tests": 12,
+          "version": "b99ad0531f39d232b48907a078027856eb52f59f4ce4ddc90ec8a78839ab5f3b"
+        },
+        "result": {
+          "matches": 1,
+          "question": null,
+          "source": "def finished(layouts, ends, cap):\n    return tuple(layout for layout, end in zip(layouts, ends) if end < cap)\n",
+          "status": "draft",
+          "tests": 14,
+          "validation": {
+            "count": 3,
+            "failed": [],
+            "outside_range": []
+          }
+        },
+        "trials": {
+          "cases": 256,
+          "native_matches": 256,
+          "observations": "e360c4dfeb2312c68b1c78aa87ef5c2a8ec84ad032775a703ed3fd11425db33c",
+          "python_matches": 256
+        }
+      }
+    },
+    "revision": "f2a1d5615802fe67c6188db119092d7d4c4ddb9c"
+  },
+  "stock": {
+    "examples": [
+      {
+        "inputs": {
+          "rows": [
+            [
+              "cup",
+              4,
+              9
+            ],
+            [
+              "pen",
+              7,
+              2
+            ],
+            [
+              "cup",
+              6,
+              2
+            ]
+          ]
+        },
+        "output": [
+          "pen",
+          "cup"
+        ]
+      },
+      {
+        "inputs": {
+          "rows": [
+            [
+              "mat",
+              8,
+              2
+            ],
+            [
+              "mat",
+              5,
+              1
+            ],
+            [
+              "pen",
+              9,
+              20
+            ]
+          ]
+        },
+        "output": [
+          "mat",
+          "mat"
+        ]
+      }
+    ],
+    "trials": {
+      "default": {
+        "initial": {
+          "matches": 2,
+          "question": null,
+          "source": "",
+          "status": "ambiguous",
+          "tests": 21,
+          "validation": null
+        }
+      },
+      "supplied": {
+        "answer": [
+          "pad"
+        ],
+        "initial": {
+          "matches": 2,
+          "question": {
+            "agreeing_pairs": 2,
+            "answers": [
+              [
+                [],
+                1
+              ],
+              [
+                [
+                  "pad"
+                ],
+                1
+              ]
+            ],
+            "behaviours": 2,
+            "collection": true,
+            "draft": [],
+            "inputs": {
+              "rows": [
+                [
+                  "pad",
+                  7,
+                  7
+                ],
+                [
+                  "pen",
+                  2,
+                  6
+                ]
+              ]
+            },
+            "probes": 1
+          },
+          "source": "",
+          "status": "ambiguous",
+          "tests": 21,
+          "validation": null
+        },
+        "result": {
+          "matches": 1,
+          "question": null,
+          "source": "def in_stock(rows):\n    return [part for part, stock, requested in rows if stock >= requested]\n",
+          "status": "draft",
+          "tests": 21,
+          "validation": {
+            "count": 3,
+            "failed": [],
+            "outside_range": []
+          }
+        },
+        "trials": {
+          "cases": 256,
+          "native_matches": 256,
+          "observations": "c6016f7eccc6b54f46ba82fe7f6734bdc98b36432b64c6709f089562fadd7c15",
+          "python_matches": 256
+        }
+      }
+    }
+  }
+}
