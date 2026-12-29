@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from scripts import practice_collections as collections
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmin, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, MapList, MapSet,
@@ -116,23 +117,26 @@ def collect():
     # repeating the same pair must never qualify as a fresh check.
     conflict = Gt(Count(MapSet(V("all"), "row", V("row"))), V("distinct"))
     answering = present(A("trial", "reply_to"))
-    moved = And(PREDICATE, Not(Eq(A("previous", "site"), A("trial", "site"))))
+    moved = And(Or(PREDICATE, collections.ACTIVE), Not(Eq(A("previous", "site"), A("trial", "site"))))
     expired = And(answering, Or(Not(Eq(previous, A("trial", "reply_to"))), moved))
     absent = And(answering, Not(present(A("previous", "question"))))
     label = record(inputs=get(A("previous", "question"), "inputs"), output=A("trial", "answer"))
     locating = present(A("trial", "comparison"))
     location = get(A("trial", "location"), "status")
+    current = And(bound("study", "previous"), Eq(A("study", "collection"), A("previous", "collection")),
+                  Eq(A("previous", "collection_stamp"), collections.stamp("previous")))
     invalid = choose(
         (expired, L("stale_question")),
         (absent, L("no_question")),
         (duplicate, L("name_in_use")),
-        (And(present(previous), Not(bound("study", "previous"))), L("stale_trial")),
+        (And(present(previous), Not(current)), L("stale_trial")),
         (Not(location_valid()), L("stale_observation")),
         (And(locating, Not(present(previous)), Not(Eq(A("trial", "new"), get(A("trial", "comparison"), "desired")))),
          L("stale_observation")),
         (And(locating, present(previous), moved), L("stale_condition")),
         (And(locating, Not(Eq(location, L("matched")))), location),
         (Not(available_inputs()), L("unavailable_input")),
+        (And(collections.ACTIVE, Gt(Count(V("all")), L(32))), L("too_many_examples")),
         (conflict, L("contradictory_examples")),
         (Not(Gt(V("distinct"), L(1))), L("need_distinct_examples")),
         (And(THRESHOLD, Lt(Count(MapSet(V("all"), "row", get(V("row"), "output"))), L(2))),
@@ -191,6 +195,10 @@ def verify_source(root, examples=None, *, bounded_result=False):
         record(count=Count(examples),
                failed=MapList(V("failed"), "case", get(V("case"), "index")),
                outside_range=MapList(unsafe, "case", get(V("case"), "index")))), L(None)))
+
+
+def verify_trial(root):
+    return IfThenElse(collections.ACTIVE, collections.verify(root), verify_source(root))
 
 
 def passed(checks):
@@ -294,6 +302,7 @@ def location_proof(trial="trial"):
 def location_valid():
     measured = present(get(A("trial", "site"), "measurement"))
     return And(Eq(A("trial", "comparison"), A("study", "comparison")),
+               Eq(A("trial", "collection"), A("study", "collection")),
                Eq(A("trial", "threshold"), A("study", "threshold")),
                Or(Not(THRESHOLD), And(PREDICATE, Eq(Count(A("trial", "parameters")), L(1)))),
                Or(Not(present(A("trial", "site"))), Eq(THRESHOLD, measured)),
@@ -570,7 +579,7 @@ def competing_behaviours():
                    further_behaviours(), V("simple")))
 
 
-def informative_question():
+def question_menu(*, collection=False):
     # Minimise the sum of squared bucket sizes, or equivalently maximise
     # the number of disagreeing pairs. Keep only the selected question.
     votes = MapList(V("behaviours"), "values", at(V("values"), V("i")))
@@ -582,8 +591,12 @@ def informative_question():
         ("votes", votes), ("counts", counts),
         record(inputs=get(V("probe"), "inputs"), draft=get(V("probe"), "draft"),
                answers=V("counts"), behaviours=Count(V("behaviours")),
-               probes=Count(V("probes")), agreeing_pairs=cost))
-    menu = IndexedMap(V("probes"), "probe", "i", choice)
+               probes=Count(V("probes")), agreeing_pairs=cost, **({"collection": L(True)} if collection else {})))
+    return IndexedMap(V("probes"), "probe", "i", choice)
+
+
+def informative_question():
+    menu = question_menu()
     # A representative near a huge gap can cast the same number of
     # votes as a midpoint. Split the interval before breaking such ties.
     value = {"type": "DictGet", "dict": get(V("choice"), "inputs"),
@@ -630,7 +643,7 @@ def selection_values():
                fits=positions(V("labels"), "label", Eq(V("label"), at(V("vector"), V("i")))))))
 
 
-def selection_guards():
+def selection_guards(*, arity=None, predicate=PREDICATE):
     a, b = V("a"), V("b")
     ops = ((Eq, " == "), (Gt, " > "), (Lt, " < "), (Gte, " >= "), (Lte, " <= "))
     tests = Vec(*(record(
@@ -642,13 +655,13 @@ def selection_guards():
         expression=StringConcat(get(a, "name"), L(" != "), get(b, "name")),
         term=record(type=L("Not"), arg=record(type=L("Eq"), a=get(a, "term"), b=get(b, "term"))),
         mask=positions(get(a, "vector"), "left", Not(Eq(V("left"), at(get(b, "vector"), V("i"))))))
-    tests = Let("simple", tests, IfThenElse(PREDICATE, Append(V("simple"), unequal), V("simple")))
-    left = Slice(V("values"), L(0), Count(A("trial", "parameters")))
+    tests = Let("simple", tests, IfThenElse(predicate, Append(V("simple"), unequal), V("simple")))
+    left = Slice(V("values"), L(0), Count(A("trial", "parameters")) if arity is None else arity)
     right = Slice(V("values"), Plus(get(a, "index"), L(1)), L(None))
     comparisons = collect_all(left, "a", collect_all(right, "b", tests))
     size = IfThenElse(Eq(get(get(V("predicate"), "term"), "type"), L("Not")), L(4), L(3))
     return IndexedMap(comparisons, "predicate", "number", record(
-        number=V("number"), size=IfThenElse(PREDICATE, size, L(6)),
+        number=V("number"), size=IfThenElse(predicate, size, L(6)),
         **{k: get(V("predicate"), k) for k in ("term", "expression", "mask")}))
 
 
@@ -914,6 +927,7 @@ def status():
                Eq(A("trial", "used"), A("old", "used")))
     return choose(
         (Not(Eq(A("trial", "input_status"), L("ready"))), A("trial", "input_status")),
+        (And(collections.ACTIVE, Gt(result("matches"), L(1))), L("ambiguous")),
         (Not(Eq(result("found"), L(True))), L("unresolved")),
         (Not(passed(A("trial", "validation"))), L("unverified")),
         (Not(present(previous)), L("draft")),
@@ -937,16 +951,16 @@ def file_status():
         (passed(A("trial", "baseline")), L("unchanged")),
         (Not(passed(A("trial", "validation"))), L("withheld")),
         (Or(Not(Eq(A("trial", "expanded"), A("trial", "inline_term"))),
-            And(PREDICATE, Not(Eq(A("trial", "inline"), A("trial", "rendered"))))), L("render_mismatch")),
+            And(Or(PREDICATE, collections.ACTIVE), Not(Eq(A("trial", "inline"), A("trial", "rendered"))))), L("render_mismatch")),
         (present(A("trial", "question")), L("needs_clarification")),
         default=L("preview"))
 
 
-def rule(name, phase, following, assignments):
+def rule(name, phase, following, assignments, *extra):
     return {
         "name": name, "match": MATCH,
         "where": And(Eq(A("study", "owner"), V("agent")), Eq(A("trial", "owner"), V("agent")),
-                     Eq(A("trial", "phase"), L(phase))),
+                     Eq(A("trial", "phase"), L(phase)), *extra),
         "effects": [["set_attr", node, attr, T(term)] for node, attr, term in assignments]
                    + [["set_attr", "trial", "phase", following]],
     }
@@ -971,6 +985,7 @@ def rules():
         ("trial", "name", A("study", "name")),
         ("trial", "parameters", A("study", "parameters")),
         ("trial", "probes", A("study", "probes")),
+        ("trial", "collection", A("study", "collection")),
         ("trial", "choices", A("study", "choices")),
         ("trial", "predicate", A("study", "predicate")),
         ("trial", "threshold", A("study", "threshold")),
@@ -981,10 +996,10 @@ def rules():
         ("trial", "input_status", get(A("trial", "specification"), "status")),
         ("trial", "examples", get(A("trial", "specification"), "examples")),
         ("trial", "specification", L(None)),
-        ("trial", "baseline", verify_source(A("trial", "site_root"))),
+        ("trial", "baseline", verify_trial(A("trial", "site_root"))),
         ("trial", "verification", Let("prior", ACTIVE, IfThenElse(
             And(present(V("prior")), Eq(A("prior", "source"), A("prior", "read_source"))),
-            verify_source(A("prior", "read_root")), L(None)))),
+            verify_trial(A("prior", "read_root")), L(None)))),
     ])
     ready = Eq(A("trial", "input_status"), L("ready"))
     found = Eq(result("found"), L(True))
@@ -1001,10 +1016,17 @@ def rules():
         ("trial", "used", IfThenElse(found, used_helpers(), Vec())),
         ("trial", "dependencies", dependencies()),
         ("trial", "called", MapList(A("trial", "used"), "prior", A("prior", "name"))),
-    ])
+    ], Not(collections.ACTIVE))
+    projections = collections.search(selection_guards, question_menu(collection=True), collect_all, join)
+    yield rule("function_project", "collected", "searched", [
+        ("trial", "selection", IfThenElse(ready, projections, L(None))),
+        ("trial", "search", get(A("trial", "selection"), "search")),
+        *(("trial", field, Vec()) for field in ("offered", "used", "called", "dependencies")),
+    ], collections.ACTIVE)
     definitions = MapList(A("trial", "dependencies"), "prior", A("prior", "definition"))
     body = {"type": "FromJsonString", "text": A("trial", "expanded")}
-    reusable = And(Not(PREDICATE), Eq(A("trial", "status"), L("confirmed")), Not(present(A("trial", "question"))),
+    reusable = And(Not(Or(PREDICATE, collections.ACTIVE)), Eq(A("trial", "status"), L("confirmed")),
+                   Not(present(A("trial", "question"))),
                    Let("op", get(body, "type"), Or(*(Eq(V("op"), L(op)) for op in (*OPS, "IfThenElse")))))
     adopt = Or(ready, In(A("trial", "input_status"), Vec(L("need_distinct_examples"),
                                                           L("need_both_outputs"),
@@ -1012,14 +1034,13 @@ def rules():
     # The observations, candidates and probe vocabulary must still
     # belong together when the renderer supplies the draft for checking.
     evidence = IfThenElse(present(A("trial", "selection")), Vec(*(A("trial", key) for key in (
-        "parameters", "examples", "choices", "cuts", "anchor", "probes", "predicate", "threshold",
+        "name", "parameters", "examples", "choices", "cuts", "anchor", "probes", "predicate", "threshold", "collection",
         "selection", "search", "baseline", "inline", "render_inline", "draft"))), L(None))
     yield rule("function_write", "searched", "written", [
         ("trial", "definition", IfThenElse(found, definition(), L(""))),
         ("trial", "draft", join(concat(definitions, Vec(A("trial", "definition"))), "\n")),
-        # A predicate is already one complete condition.
-        # It contains no helper applications to expand at the code site.
-        ("trial", "inline", IfThenElse(And(found, PREDICATE), result("term_str"), L(None))),
+        # Predicates and comprehensions are already complete expressions.
+        ("trial", "inline", IfThenElse(And(found, Or(PREDICATE, collections.ACTIVE)), result("term_str"), L(None))),
         ("trial", "render_inline", And(present(A("trial", "site")), found,
                                       Not(passed(A("trial", "baseline"))))),
         ("trial", "evidence", evidence),
@@ -1029,15 +1050,18 @@ def rules():
                                             A("trial", "input_status"), L("stale_observation"))),
         ("trial", "evidence", L(None)),
         ("trial", "validation", IfThenElse(And(ready, Eq(A("trial", "draft"), A("trial", "read_source"))),
-            verify_source(A("trial", "read_root")), L(None))),
+            verify_trial(A("trial", "read_root")), L(None))),
         ("trial", "status", status()),
-        ("trial", "question", IfThenElse(passed(A("trial", "validation")), informative_question(), L(None))),
+        ("trial", "question", choose(
+            (And(ready, collections.ACTIVE), get(A("trial", "selection"), "question")),
+            (passed(A("trial", "validation")), informative_question()), default=L(None))),
         ("trial", "selection", L(None)),
         ("trial", "reusable", reusable),
         ("trial", "source", IfThenElse(passed(A("trial", "validation")), A("trial", "draft"), L(""))),
         ("trial", "file_status", file_status()),
         ("trial", "replacement", IfThenElse(Eq(A("trial", "file_status"), L("preview")),
                                             A("trial", "rendered"), L(None))),
+        ("trial", "collection_stamp", collections.stamp("trial")),
         ("trial", "seal", seal("trial")),
         ("study", "current", IfThenElse(adopt, V("trial"), ACTIVE)),
     ])
@@ -1051,7 +1075,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.23.0", "depends_on": [],
+    return {"id": SEED, "version": "1.24.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 

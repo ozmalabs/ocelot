@@ -214,7 +214,8 @@ class AstTermEmitter:
                  input_types: Optional[Dict[str, str]] = None,
                  input_values: Optional[Dict[str, Any]] = None,
                  module_root: Optional[int] = None,
-                 integer_extrema: bool = False):
+                 integer_extrema: bool = False,
+                 ordered_collections: bool = False):
         self.s = substrate
         self.held_leaves = dict(held_leaves)
         self.faculties = dict(faculties or {})
@@ -230,6 +231,7 @@ class AstTermEmitter:
         # arguments and ordinary builtins. General Python may compare
         # objects or use a custom key function.
         self.integer_extrema = integer_extrema
+        self.ordered_collections = ordered_collections
         self.module_constants: Dict[str, int] = {}
         self.module_functions: Dict[str, int] = {}
         self._ambiguous_module_names: set[str] = set()
@@ -452,6 +454,9 @@ class AstTermEmitter:
             self.parts.append("Lit")
             return {"type": "Lit", "value": a.get("value")}
 
+        if self.ordered_collections and t == "Tuple":
+            return {"type": "Vec", "items": [self.emit_term(item) for item in self._children_of_field(nid, "elts")]}
+
         # List literals use Vec for their contents and MapList's ordered
         # result type for Python's list value (Vec itself is tuple-valued in
         # the native algebra). The identity map preserves order and duplicates.
@@ -622,6 +627,15 @@ class AstTermEmitter:
             self.parts.append(head)
             return {"type": head, "items": [self.emit_term(arg) for arg in args]}
 
+        if self.ordered_collections and fname == "tuple":
+            self._collection_builtin(nid, fname)
+            if len(args) != 1 or self._attrs(args[0]).get("ast_type") != "GeneratorExp":
+                raise EmitError("expected tuple with a single generator")
+            return {"type": "Fold", "source": self._emit_list_comp(args[0]), "init": {"type": "Vec", "items": []},
+                    "acc_name": "__ocelot_result", "var_name": "__ocelot_value",
+                    "body": {"type": "Append", "seq": {"type": "Var", "name": "__ocelot_result"},
+                             "item": {"type": "Var", "name": "__ocelot_value"}}}
+
         # sum(<generator over range>) -> the held Sum-fold (the alternating sum).
         if fname == "sum":
             return self._emit_sum_fold(args)
@@ -686,6 +700,28 @@ class AstTermEmitter:
             return out
         raise EmitError("comprehension target must be a name or flat tuple of names")
 
+    def _collection_builtin(self, nid: int, name: str) -> None:
+        if (name in self._bound_names or name in self._ambiguous_module_names
+                or name in self.module_functions or name in self.module_constants
+                or self._children_of_field(nid, "keywords")):
+            raise EmitError("expected an unshadowed collection builtin with positional arguments")
+
+    def _iteration_source(self, nid: int) -> Dict[str, Any]:
+        # Only translate zip where its result is consumed by the
+        # comprehension. A standalone zip would be a lazy iterator.
+        if self.ordered_collections and self._attrs(nid).get("ast_type") == "Call":
+            fn = self._child_by_field(nid, "func")
+            if fn is not None and self._attrs(fn).get("id") == "zip":
+                self._collection_builtin(nid, "zip")
+                args = self._children_of_field(nid, "args")
+                if len(args) != 2:
+                    raise EmitError("expected two collections to zip")
+                return {"type": "ZipWith", "a": self.emit_term(args[0]), "b": self.emit_term(args[1]),
+                        "a_name": "__ocelot_a", "b_name": "__ocelot_b",
+                        "value": {"type": "Vec", "items": [{"type": "Var", "name": "__ocelot_a"},
+                                                           {"type": "Var", "name": "__ocelot_b"}]}}
+        return self.emit_term(nid)
+
     def _emit_list_comp(self, nid: int) -> Dict[str, Any]:
         clauses = self._children_of_field(nid, "generators")
         if len(clauses) != 1:
@@ -695,7 +731,7 @@ class AstTermEmitter:
         target_nid = self._child_by_field(clause, "target")
         if source_nid is None or target_nid is None:
             raise EmitError("list comprehension has an incomplete generator")
-        source = self.emit_term(source_nid)
+        source = self._iteration_source(source_nid)
         binder = "__ocelot_item"
         index = 0
         while binder in self._bound_names or binder in self._name_terms:

@@ -36,6 +36,7 @@ practice=(
     tests/test_practice_routines_migrated.py
     tests/test_code_practice_migrated.py
     tests/test_function_practice_migrated.py
+    tests/test_practice_collections_migrated.py
     tests/test_function_site_migrated.py
 )
 if [[ "${1:-}" == --practice ]]; then

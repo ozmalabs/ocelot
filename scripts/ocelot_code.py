@@ -323,6 +323,8 @@ def _edit_site(point):
 
 
 def _label(value):
+    if value.startswith("["):
+        return json.loads(value)
     if value in ("true", "false"):
         return value == "true"
     return int(value)
@@ -344,8 +346,8 @@ def _function(args, agent):
         if set(data) != {"examples"}:
             raise ValueError("supply only examples when challenging a saved function")
         return agent.challenge_function(args.lesson[0], data["examples"], **target)
-    if set(data) - {"probes", "choices", "predicate", "observed", "threshold"} != {"name", "parameters", "examples"}:
-        raise ValueError("supply name, parameters and examples with optional probes, choices, predicate, observed or threshold")
+    if set(data) - {"probes", "choices", "predicate", "observed", "threshold", "collection"} != {"name", "parameters", "examples"}:
+        raise ValueError("supply name, parameters and examples with optional probes, choices, predicate, observed, threshold or collection")
     if "observed" in data and not isinstance(data["observed"], list):
         raise ValueError("supply an array of observed results")
     return agent.learn_function(**data, **target)
@@ -666,11 +668,11 @@ def main(argv=None):
     action.add_argument("--answer-edit", nargs=2, metavar=("REQUEST", "CHOICE"),
                         help="answer one saved edit question with a displayed choice (carry, fixed, use, keep or group-N)")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
-                        help="teach a function or predicate. For a condition in a Python --file, "
+                        help="teach a scalar function, comprehension or predicate. For a condition in a Python --file, "
                              "give --target-site or include observed results in the examples file. "
                              "Use threshold=true for one measured input at an addressed comparison.")
     action.add_argument("--answer-function", type=_label, nargs=2, metavar=("REQUEST", "VALUE"),
-                        help="answer a saved function question with an integer, true or false")
+                        help="answer a saved function question with an integer, true, false or a JSON array")
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
                         help="use a saved edit lesson on the named files (repeat to check agreement)")
     action.add_argument("--ticket", help="search eligible committed sources and preview a change")
@@ -958,7 +960,8 @@ def main(argv=None):
                           f"--answer-function {result['request_id']} VALUE.", file=sys.stderr)
                 if args.explain:
                     kind = "representative" if result.get("cuts") else "distinct"
-                    print(f"The draft returns {question['draft']}. "
+                    lead = "One candidate returns" if question.get("collection") else "The draft returns"
+                    print(f"{lead} {question['draft']}. "
                           f"{question['behaviours']} {kind} behaviours fit the examples.", file=sys.stderr)
             if location := result.get("location"):
                 print(f"Condition search · {location['status']} · {len(location['candidates'])} with the given names",

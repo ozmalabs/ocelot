@@ -346,6 +346,18 @@ def test_coding_probe_needs_the_function_rules():
         assert not result["computed_edit"]
 
 
+def test_collection_probe_requires_the_graph_projection_rule():
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+        assert measure.probe_collection(world)
+        assert world.inner.remove_rule(world.inner.rule_names().index("function_project"))
+        assert not measure.probe_collection(world)
+        assert measure.probe_condition(world)
+
+
 def test_calculation_probe_depends_on_the_same_agent_and_the_choice_of_unit():
     from contextlib import closing
     from scripts import measure_ocelot_utilisation as measure

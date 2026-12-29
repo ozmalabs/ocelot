@@ -517,6 +517,30 @@ def probe_condition(world):
             and checked_values(world, result["request_id"], [((8, 8), True), ((34, 6), False), ((-9, -4), True)]))
 
 
+def probe_collection(world):
+    """Learn a filter from whole outputs and verify the native readback on new lists."""
+    from domains.function_practice import PracticeError
+
+    name = f"allowed_{len(world.s.nodes('FunctionPractice'))}"
+    layout = dict(fields=[["tag", "text"], ["n", "integer"]], zipped=True, tuple=True)
+    inputs = dict(tags=["a", "b", "c"], sizes=[8, 4, 7], limit=6)
+    smaller = dict(tags=["d", "e"], sizes=[-2, 5], limit=0)
+    rows = [dict(inputs=inputs, output=["b"]), dict(inputs=smaller, output=["d"])]
+    try:
+        result = world.learn_function(name, ["tags", "sizes", "limit"], rows, collection=layout,
+                                      probes=[dict(inputs, limit=7)])
+        question = result.get("question")
+        if not question or question["inputs"] != dict(inputs, limit=7) or result["source"]:
+            return False
+        reply = world.answer_function(result["request_id"], ["b", "c"])
+    except PracticeError:
+        return False
+    fresh = [((["b", "b", "a"], [2, 2], 2), ("b", "b")), ((["x", "y"], [5, -3], -2), ("y",)),
+             (([], [], -1), ())]
+    return (reply["status"] == "draft" and not reply["validation"]["failed"]
+            and checked_values(world, reply["request_id"], fresh))
+
+
 def probe_function(world):
     """Observe working code, challenge it and check reuse on independent inputs."""
     from domains.function_practice import PracticeError
@@ -775,6 +799,7 @@ def probe_coding(world):
     declaration = probe_declaration(world)
     prerequisite = probe_prerequisite(world)
     condition = probe_condition(world)
+    collection = probe_collection(world)
     function = probe_function(world)
     calculation = probe_calculation(world)
     checked_edit = probe_checked_edit(world)
@@ -782,12 +807,12 @@ def probe_coding(world):
     return {"function_transfer": function, "computed_edit": calculation, "probe": "coding", "area_round_trip": round_trip,
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "checked_edit": checked_edit,
             "keyed_edits": keyed, "contained_edit": contained, "clarification": clarification,
-            "working_sequence": sequence, "inferred_label": label, "condition": condition,
+            "working_sequence": sequence, "inferred_label": label, "condition": condition, "collection": collection,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained
-            and sequence and label and instruction and declaration and prerequisite and condition and function
+            and sequence and label and instruction and declaration and prerequisite and condition and collection and function
             and calculation and clarification and checked_edit
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 

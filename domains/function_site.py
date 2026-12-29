@@ -267,7 +267,49 @@ def _return(module, name, parameters):
     return statements[0].value
 
 
-def locate(path, working, name, parameters, *, predicate=False, target_site=None, discover=False, threshold=False):
+def _check_collection(module, expr, parameters, layout):
+    # The return site must be a literal placeholder or a single
+    # comprehension over the declared inputs with no other calls.
+    names = _Bindings()
+    names.visit(module)
+    if any(name in names.names for name in ("tuple", "zip")):
+        raise ValueError("collection previews require unshadowed tuple and zip")
+    if isinstance(expr, (ast.Tuple, ast.List)) and not expr.elts:
+        return
+    if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name) and expr.func.id == "tuple":
+        if expr.keywords or len(expr.args) != 1 or not isinstance(expr.args[0], ast.GeneratorExp):
+            raise ValueError("expected a single tuple generator")
+        expr = expr.args[0]
+    elif not isinstance(expr, ast.ListComp):
+        raise ValueError("expected an empty list, empty tuple or collection comprehension")
+    if len(expr.generators) != 1 or expr.generators[0].is_async:
+        raise ValueError("expected one synchronous generator")
+    generator = expr.generators[0]
+    source = generator.iter
+    if layout["zipped"]:
+        if (not isinstance(source, ast.Call) or not isinstance(source.func, ast.Name) or source.func.id != "zip"
+                or source.keywords or len(source.args) != 2 or any(not isinstance(a, ast.Name) for a in source.args)
+                or [a.id for a in source.args] != list(parameters[:2])):
+            raise ValueError("expected zip over the two sequence parameters")
+    elif not isinstance(source, ast.Name) or source.id != parameters[0]:
+        raise ValueError("expected the declared row parameter")
+    fields = [name for name, _ in layout["fields"]]
+    target = generator.target
+    items = [target] if len(fields) == 1 else target.elts if isinstance(target, ast.Tuple) else []
+    if (any(not isinstance(a, ast.Name) for a in items) or [a.id for a in items] != fields
+            or not isinstance(expr.elt, ast.Name) or expr.elt.id not in fields):
+        raise ValueError("use the declared fields and return one of them")
+    integers = {n for n, kind in layout["fields"] if kind == "integer"}
+    integers.update(parameters[2 if layout["zipped"] else 1:])
+    for test in generator.ifs:
+        if (not isinstance(test, ast.Compare) or len(test.ops) != 1
+                or not isinstance(test.ops[0], (ast.Eq, ast.NotEq, ast.Lt, ast.Gt, ast.LtE, ast.GtE))
+                or any(not isinstance(a, ast.Name) or a.id not in integers for a in [test.left, *test.comparators])):
+            raise ValueError("expected comparison of integer fields or parameters")
+
+
+def locate(path, working, name, parameters, *, predicate=False, target_site=None, discover=False, threshold=False,
+           collection=None):
     """Address one expression or expose all readable guards over the requested vocabulary."""
     if discover and (not predicate or path is None or target_site is not None):
         raise ValueError("supply observations with a predicate and one file without a target site")
@@ -311,7 +353,9 @@ def locate(path, working, name, parameters, *, predicate=False, target_site=None
         line, _, byte = str(target_site).partition(":")
         expr = _condition(module, int(line), int(byte) if byte else None)
         column = expr.col_offset + 1
-    if not threshold:
+    if collection is not None:
+        _check_collection(module, expr, parameters, collection)
+    elif not threshold:
         if predicate:
             _check_condition(expr, parameters)
         else:

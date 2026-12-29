@@ -1,0 +1,145 @@
+"""Graph terms for inducing an ordered projection from examples of the entire result."""
+from scripts.practice_seed_lib import at, bind, choose, concat, get, record
+from scripts.track_i_seed_lib import (
+    A, Argmin, Count, Eq, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
+    MapList, MapSet, N, Not, Or, Plus, SetT, Slice, Sort, StringConcat, Sum, Union, V, Vec, ZipWith,
+)
+
+
+CONFIG = A("trial", "collection")
+ACTIVE = Not(Eq(CONFIG, L(None)))
+FIELDS = get(CONFIG, "fields")
+ZIPPED = Eq(get(CONFIG, "zipped"), L(True))
+TUPLE = Eq(get(CONFIG, "tuple"), L(True))
+ARGS = A("trial", "parameters")
+WIDTH = IfThenElse(ZIPPED, L(2), L(1))
+PARAMS = Slice(ARGS, WIDTH, L(None))
+EXAMPLES = A("trial", "examples")
+SAMPLES = Count(EXAMPLES)
+
+
+def stamp(trial):
+    # Include binders and field positions, which scalar arithmetic lacks.
+    root = A(trial, "read_root")
+    nodes = Union(SetT(root), {"type": "ReachableFrom", "node": root})
+    binders = MapSet(nodes, "part", Vec(V("part"), *(A("part", key) for key in (
+        "var_name", "acc_name", "a_name", "b_name")), *(N("part", "child." + key) for key in (
+        "source", "value", "predicate", "seq", "index", "init", "body", "item"))))
+    return IfThenElse(Eq(A(trial, "collection"), L(None)), L(None),
+                      Vec(A(trial, "collection"), IfThenElse(Eq(root, L(None)), L(None), binders)))
+
+
+def verify(root):
+    # EvalSubgraph runs the re-read program. A native list and tuple can
+    # print the same way in JSON. Compare them before crossing that boundary.
+    expected = get(V("row"), "output")
+    want = IfThenElse(TUPLE, concat(Vec(), expected), expected)
+    inputs = get(V("row"), "inputs")
+    env = record(**{f"__arg{i}": {"type": "DictGet", "dict": inputs, "key": at(ARGS, i)} for i in range(3)})
+    same = Eq({"type": "EvalSubgraph", "node": V("__body")}, V("__expected"))
+    check = Let("__expected", want, {"type": "Verify", "env": env, "expected": L(True), "term": same})
+    failures = IndexedMap(EXAMPLES, "row", "i", IfThenElse(check, L(None), V("i")))
+    failed = FilterList(failures, "index", Not(Eq(V("index"), L(None))))
+    return Let("__body", root, IfThenElse(Eq(V("__body"), L(None)), L(None),
+               record(count=SAMPLES, failed=failed, outside_range=Vec())))
+
+
+def arg(point, index):
+    return {"type": "DictGet", "dict": point, "key": at(ARGS, index)}
+
+
+def table(point):
+    single = MapList(V("source"), "x", Vec(V("x")))
+    zipped = ZipWith(V("source"), arg(point, 1), "x", "y", Vec(V("x"), V("y")))
+    return Let("source", arg(point, 0),
+               choose((ZIPPED, zipped), (Eq(Count(FIELDS), L(1)), single), default=V("source")))
+
+
+def probes(collect_all):
+    # When one scalar accompanies a table, try using observed integer
+    # values as that limit. Do not invent an expected result.
+    observed = at(V("labelled"), 0)
+    integers = FilterList(V("fields"), "field", Eq(get(V("field"), "kind"), L("integer")))
+    edges = collect_all(table(observed), "cells", MapList(integers, "field", at(V("cells"), get(V("field"), "index"))))
+    limits = Sort(MapList(MapSet(edges, "n", V("n")), "n", V("n")))
+    one = {"type": "MkDict", "items": [at(ARGS, 0), arg(observed, 0), at(ARGS, 1), V("limit")]}
+    two = {"type": "MkDict", "items": [at(ARGS, 0), arg(observed, 0), at(ARGS, 1), arg(observed, 1),
+                                      at(ARGS, 2), V("limit")]}
+    generated = MapList(Slice(limits, L(0), L(16)), "limit", IfThenElse(ZIPPED, two, one))
+    provided = A("trial", "probes")
+    allowed = choose((Not(Eq(provided, L(None))), provided), (Eq(Count(PARAMS), L(1)), generated), default=Vec())
+    return FilterList(allowed, "point", Not(In(V("point"), V("labelled"))))
+
+
+def tables():
+    # Flatten once for the shared guard search. Keep the row boundaries
+    # for comparing observations, including duplicates and empty results.
+    constants = MapList(PARAMS, "key", {"type": "DictGet", "dict": V("point"), "key": V("key")})
+    cells = MapList(table(V("point")), "fields_in_row", concat(V("fields_in_row"), V("constants")))
+    return MapList(concat(V("labelled"), V("inputs")), "point", Let("constants", constants, cells))
+
+
+def values():
+    numbers = FilterList(V("fields"), "field", Eq(get(V("field"), "kind"), L("integer")))
+    params = IndexedMap(PARAMS, "p", "i", record(index=Plus(Count(FIELDS), V("i")), name=V("p")))
+    name = get(V("field"), "name")
+    vector = MapList(V("flat"), "row", at(V("row"), get(V("field"), "index")))
+    columns = IndexedMap(concat(numbers, params), "field", "i",
+                         record(index=V("i"), name=name, vector=vector, term=record(type=L("Var"), name=name)))
+    return columns
+
+
+def candidates(collect_all):
+    # Membership in a comparison mask is indexed by occurrence. Selecting
+    # by membership in the desired list would conflate equal observations.
+    start = Sum(Slice(V("tables"), L(0), V("group")), "previous", Count(V("previous")))
+    indexed = IndexedMap(V("rows"), "cells", "i", record(id=Plus(V("start"), V("i")), cells=V("cells")))
+    groups = IndexedMap(V("tables"), "rows", "group", Let("start", start, indexed))
+    mask = get(V("guard"), "mask")
+    retained = FilterList(V("rows"), "row", Or(Eq(mask, L(None)), In(get(V("row"), "id"), mask)))
+    field = get(V("field"), "index")
+    selected = MapList(retained, "row", at(get(V("row"), "cells"), field))
+    results = MapList(V("groups"), "rows", selected)
+    candidate = record(field=get(V("field"), "name"), guard=get(V("guard"), "expression"), outputs=results)
+    return Let("groups", groups, collect_all(V("fields"), "field", MapList(V("guards"), "guard", candidate)))
+
+
+def render(join):
+    row = join(MapList(FIELDS, "field", at(V("field"), 0)), ", ")
+    zipped = StringConcat(L("zip("), at(ARGS, 0), L(", "), at(ARGS, 1), L(")"))
+    guard = get(V("fit"), "guard")
+    return StringConcat(IfThenElse(TUPLE, L("tuple("), L("[")), get(V("fit"), "field"),
+                        L(" for "), row, L(" in "), IfThenElse(ZIPPED, zipped, at(ARGS, 0)),
+                        IfThenElse(Eq(guard, L(None)), L(""), StringConcat(L(" if "), guard)),
+                        IfThenElse(TUPLE, L(")"), L("]")))
+
+
+def question(menu):
+    results = Slice(get(V("fit"), "outputs"), SAMPLES, L(None))
+    votes = MapSet(V("fits"), "fit", results)
+    probes = IndexedMap(V("inputs"), "input", "i", record(inputs=V("input"), draft=at(at(V("behaviours"), 0), V("i"))))
+    best = Argmin(menu, "choice", get(V("choice"), "agreeing_pairs"))
+    return bind(("behaviours", Sort(MapList(votes, "v", V("v")))), ("probes", probes),
+                IfThenElse(Gt(Count(V("behaviours")), L(1)), best, L(None)))
+
+
+def search(guards, menu, collect_all, join):
+    fields = IndexedMap(FIELDS, "item", "i", record(name=at(V("item"), 0), kind=at(V("item"), 1), index=V("i")))
+    # A scalar-only comparison cannot select a row by its contents.
+    arity = Count(FilterList(V("fields"), "field", Eq(get(V("field"), "kind"), L("integer"))))
+    options = concat(Vec(record(mask=L(None), expression=L(None))), guards(arity=arity, predicate=L(True)))
+    correct = Eq(Slice(get(V("option"), "outputs"), L(0), SAMPLES), V("expected"))
+    count = Count(V("fits"))
+    unique = Eq(count, L(1))
+    reason = choose((unique, L("unique")), (Gt(count, L(1)), L("ambiguous")), default=L("unresolved"))
+    expression = Let("fit", at(V("fits"), 0), render(join))
+    return bind(
+        ("fields", fields), ("labelled", MapList(EXAMPLES, "row", get(V("row"), "inputs"))),
+        ("inputs", probes(collect_all)), ("tables", tables()), ("flat", collect_all(V("tables"), "group", V("group"))),
+        ("values", values()), ("guards", options), ("options", candidates(collect_all)),
+        ("expected", MapList(EXAMPLES, "row", get(V("row"), "output"))),
+        ("fits", FilterList(V("options"), "option", correct)),
+        ("expression", IfThenElse(unique, expression, L(None))),
+        record(search=record(tested=Count(V("options")), matches=count, found=unique, halt_reason=reason,
+                             term=V("expression"), term_str=V("expression")),
+               question=IfThenElse(Gt(count, L(1)), question(menu), L(None))))

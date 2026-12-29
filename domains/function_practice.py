@@ -61,7 +61,7 @@ def _probes(parameters, probes):
     return list(probes)
 
 
-def _readback(world, source, name, parameters):
+def _readback(world, source, name, parameters, *, collection=False):
     """Translate a Python expression to its named and positional native Terms."""
     from domains import ast_to_term
     from domains.code_writing import _rename_term_vars
@@ -72,7 +72,7 @@ def _readback(world, source, name, parameters):
     try:
         parsed = ast_to_term.ingest_ast(world.s, source, root_label="function_practice")
         emitter = ast_to_term.AstTermEmitter(world.s, held_leaves={}, module_root=parsed["root"],
-                                            integer_extrema=True)
+                                            integer_extrema=True, ordered_collections=collection)
         tree = emitter.emit_function(parsed["func_roots"][name])
         # Bound the expanded I/O payload before copying any repeated
         # subtrees. One compact helper call can expand many times.
@@ -93,8 +93,8 @@ def _readback(world, source, name, parameters):
             "expanded": "".join(parts)}
 
 
-def _read_site(world, site):
-    baseline = _readback(world, site.function(site.expression), site.name, site.parameters)
+def _read_site(world, site, **options):
+    baseline = _readback(world, site.function(site.expression), site.name, site.parameters, **options)
     if "read_error" in baseline:
         raise ValueError(baseline["read_error"])
     return dict(site=site.observation(), site_root=baseline["read_root"], site_term=baseline["expanded"])
@@ -102,12 +102,13 @@ def _read_site(world, site):
 
 def _send(world, study, rows, site, *, reply_to=None, answer=None):
     observed = {"reply_to": reply_to, "answer": answer}
+    options = {"collection": True} if world.s.node(study)["attrs"].get("collection") is not None else {}
     scanning = isinstance(site, tuple)
     if scanning:
         observed["readings"] = [dict(names=names, protected=b"#" in item.raw[item.start:item.end],
                                      **_read_site(world, item)) for names, item in site]
     elif site:
-        observed.update(_read_site(world, site))
+        observed.update(_read_site(world, site, **options))
     trial = world.s.add_node("FunctionTrial", {"owner": world.agent, "new": rows,
                                               "phase": "observing" if scanning else "supplied",
                                               "status": "pending", **observed})
@@ -121,13 +122,13 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
         site = site[index][1] if index is not None else None
         if site and (output["site"] != site.observation() or b"#" in site.raw[site.start:site.end]):
             raise PracticeError("the selected condition does not match a writable observation")
-    observed = _readback(world, output["draft"], output["name"], output["parameters"])
+    observed = _readback(world, output["draft"], output["name"], output["parameters"], **options)
     if output["render_inline"] and "expanded" in observed:
         inline = output.get("inline") or function_site.render(world, json.loads(observed["expanded"]))
         if inline:
             # Reingest exactly the expression prepared for the return
             # site. The graph checks equality before exposing an edit.
-            parsed = _readback(world, site.function(inline), site.name, site.parameters)
+            parsed = _readback(world, site.function(inline), site.name, site.parameters, **options)
             observed.update(rendered=inline, inline_term=parsed.get("expanded"))
     for key, value in observed.items():
         world.s.set_attr(trial, key, value)
@@ -180,7 +181,7 @@ def read_alternative(world, path, text, trial):
 
 
 def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
-          predicate=False, target_site=None, observed=None, threshold=False):
+          predicate=False, target_site=None, observed=None, threshold=False, collection=None):
     """Start a named function from typed observations on this agent."""
     _signature(name, parameters)
     if type(predicate) is not bool:
@@ -195,8 +196,17 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
             raise ValueError("predicate questions use the full ordering grid")
         if choices is None:
             choices = []
-    rows = _observations(parameters, examples, predicate)
-    probes = _probes(parameters, probes)
+    if collection is not None:
+        from domains import practice_collections as tables
+
+        if predicate or choices is not None or observed is not None or target_site is not None:
+            raise ValueError("supply collection examples separately from scalar and condition options")
+        collection = tables.layout(name, parameters, collection)
+        rows = tables.observations(parameters, collection, examples)
+        probes = tables.probes(parameters, collection, probes)
+    else:
+        rows = _observations(parameters, examples, predicate)
+        probes = _probes(parameters, probes)
     if choices is not None:
         if (not isinstance(choices, (tuple, list)) or len(choices) > 3
                 or any(type(i) is not int or abs(i) >= 2**31 for i in choices)
@@ -207,12 +217,12 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
     if observed is not None:
         comparison = dict(observed=_observations(parameters, observed, True), desired=rows)
     site = function_site.locate(path, working, name, parameters, predicate=predicate, target_site=target_site,
-                                discover=comparison is not None, threshold=threshold)
+                                discover=comparison is not None, threshold=threshold, collection=collection)
     load_seeds_into(world.s, world.agent, (SEED,))
     study = world.s.add_node("FunctionPractice", {"owner": world.agent, "name": name,
                                                  "parameters": list(parameters), "probes": probes,
                                                  "choices": choices, "predicate": predicate, "threshold": threshold,
-                                                 "comparison": comparison})
+                                                 "comparison": comparison, "collection": collection})
     world.s.add_edge(world.agent, "practises_function", study)
     return _send(world, study, rows, site)
 
@@ -230,10 +240,14 @@ def answer_question(world, request_id, output, *, path=None, working=None, targe
         raise ValueError("unknown function request in this agent")
     data = world.s.node(study)["attrs"]
     predicate = data.get("predicate", False)
-    _output(output, predicate)
+    if data.get("collection") is not None:
+        from domains import practice_collections as tables
+        output = tables.output(output)
+    else:
+        _output(output, predicate)
     site = function_site.locate(path, working, data["name"], data["parameters"], predicate=predicate,
                                 target_site=target_site, discover=data.get("comparison") is not None,
-                                threshold=data.get("threshold", False))
+                                threshold=data.get("threshold", False), collection=data.get("collection"))
     load_seeds_into(world.s, world.agent, (SEED,))
     return _send(world, study, [], site, reply_to=request, answer=output)
 
@@ -247,9 +261,13 @@ def challenge(world, lesson_id, examples, *, path=None, working=None, target_sit
         raise ValueError("unknown function practice in this agent")
     data = world.s.node(study)["attrs"]
     predicate = data.get("predicate", False)
-    rows = _observations(data["parameters"], examples, predicate)
+    if data.get("collection") is not None:
+        from domains import practice_collections as tables
+        rows = tables.observations(data["parameters"], data["collection"], examples)
+    else:
+        rows = _observations(data["parameters"], examples, predicate)
     site = function_site.locate(path, working, data["name"], data["parameters"], predicate=predicate,
                                 target_site=target_site, discover=data.get("comparison") is not None,
-                                threshold=data.get("threshold", False))
+                                threshold=data.get("threshold", False), collection=data.get("collection"))
     load_seeds_into(world.s, world.agent, (SEED,))
     return _send(world, study, rows, site)
