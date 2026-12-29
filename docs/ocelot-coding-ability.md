@@ -12,6 +12,9 @@ words with new values. Try [one edit and a question](ocelot-confirm-an-instructi
 If several sites match, [run trusted checks of single edits and pairs](ocelot-select-by-checks.md#try-a-trusted-suite),
 [supply observations of a missing value](ocelot-observed-transfers.md#ask-for-an-observation)
 or [give examples of an integer function's expected results](ocelot-edit-examples.md#try-a-function-example).
+For several changes, [give an ordered list of taught phrases and
+one trusted test suite](ocelot-checked-sequences.md#try-two-instructions).
+Each step must repair at least one failure and preserve every pass.
 It can learn [which second
 edit follows a first one](ocelot-linked-edits.md) from paired examples.
 Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch)

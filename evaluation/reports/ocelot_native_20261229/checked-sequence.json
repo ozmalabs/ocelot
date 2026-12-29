@@ -1,0 +1,513 @@
+{
+  "alternatives": {
+    "incomplete": {
+      "comparison": null,
+      "final": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+      "observation_digest": "3c97ef5c9815e365c3ce3d9910b4dcda179ef1d6abb89a207e4c9c904df7cc26",
+      "order": [
+        "remember",
+        "move",
+        "register",
+        "down"
+      ],
+      "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runs": 62,
+      "status": "incomplete",
+      "steps": [
+        {
+          "after": "b0a73eec82b9df773da09856fd0d8b149c0c1edfb3ec8b2f7b45cb65019da971",
+          "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+          "count": 1,
+          "failed": [
+            "move other",
+            "onlostpointercapture idle",
+            "onlostpointercapture other",
+            "onlostpointercapture owner",
+            "onpointercancel other",
+            "onpointerup other",
+            "remembered",
+            "second down"
+          ],
+          "lesson": "remember",
+          "sites": [
+            [
+              {
+                "column": 58,
+                "line": 901
+              }
+            ]
+          ],
+          "status": "selected",
+          "tested": 1
+        },
+        {
+          "after": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+          "before": "b0a73eec82b9df773da09856fd0d8b149c0c1edfb3ec8b2f7b45cb65019da971",
+          "count": 7,
+          "failed": [
+            "move other",
+            "onlostpointercapture idle",
+            "onlostpointercapture other",
+            "onlostpointercapture owner",
+            "onpointercancel other",
+            "onpointerup other",
+            "second down"
+          ],
+          "lesson": "move",
+          "sites": [
+            [
+              {
+                "column": 3,
+                "line": 908
+              }
+            ]
+          ],
+          "status": "selected",
+          "tested": 28
+        },
+        {
+          "after": "f39ee853075da076f3fec2f9ac2a451801575900a289c51f6dc9d11a2f7c2dab",
+          "before": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+          "count": 1,
+          "failed": [
+            "onlostpointercapture idle",
+            "onlostpointercapture other",
+            "onlostpointercapture owner",
+            "onpointercancel other",
+            "onpointerup other",
+            "second down"
+          ],
+          "lesson": "register",
+          "sites": [
+            [
+              {
+                "column": 1,
+                "line": 921
+              }
+            ]
+          ],
+          "status": "selected",
+          "tested": 1
+        },
+        {
+          "after": "230124a5e9b86ce2ab030bce10d941d534bb5c97f8f4714752a5c4e8f9bc4cd9",
+          "before": "f39ee853075da076f3fec2f9ac2a451801575900a289c51f6dc9d11a2f7c2dab",
+          "count": 7,
+          "failed": [
+            "onlostpointercapture other",
+            "onpointercancel other",
+            "onpointerup other",
+            "second down"
+          ],
+          "lesson": "down",
+          "sites": [
+            [
+              {
+                "column": 22,
+                "line": 900
+              }
+            ]
+          ],
+          "status": "selected",
+          "tested": 28
+        }
+      ]
+    },
+    "split": {
+      "comparison": null,
+      "final": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+      "observation_digest": "2d88e2192ece7b2ccc737df27b42587c675e999eb6fa3ca8883bcbfd440e4070",
+      "order": [
+        "remember",
+        "move",
+        "arg",
+        "loss",
+        "down",
+        "guard"
+      ],
+      "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runs": 33,
+      "status": "no_progress",
+      "steps": [
+        {
+          "after": "b0a73eec82b9df773da09856fd0d8b149c0c1edfb3ec8b2f7b45cb65019da971",
+          "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+          "count": 1,
+          "failed": [
+            "move other",
+            "onlostpointercapture idle",
+            "onlostpointercapture other",
+            "onlostpointercapture owner",
+            "onpointercancel other",
+            "onpointerup other",
+            "remembered",
+            "second down"
+          ],
+          "lesson": "remember",
+          "sites": [
+            [
+              {
+                "column": 58,
+                "line": 901
+              }
+            ]
+          ],
+          "status": "selected",
+          "tested": 1
+        },
+        {
+          "after": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+          "before": "b0a73eec82b9df773da09856fd0d8b149c0c1edfb3ec8b2f7b45cb65019da971",
+          "count": 7,
+          "failed": [
+            "move other",
+            "onlostpointercapture idle",
+            "onlostpointercapture other",
+            "onlostpointercapture owner",
+            "onpointercancel other",
+            "onpointerup other",
+            "second down"
+          ],
+          "lesson": "move",
+          "sites": [
+            [
+              {
+                "column": 3,
+                "line": 908
+              }
+            ]
+          ],
+          "status": "selected",
+          "tested": 28
+        },
+        {
+          "after": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+          "before": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+          "count": 1,
+          "failed": [
+            "onlostpointercapture idle",
+            "onlostpointercapture other",
+            "onlostpointercapture owner",
+            "onpointercancel other",
+            "onpointerup other",
+            "second down"
+          ],
+          "lesson": "arg",
+          "sites": [],
+          "status": "no_progress",
+          "tested": 1
+        }
+      ]
+    },
+    "wrong_order": {
+      "comparison": null,
+      "final": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+      "observation_digest": "65c76b5bca2f5066cdd73515b3d63ba707d57e99c6fe47c420f24f8c7ec65b08",
+      "order": [
+        "move",
+        "remember",
+        "register",
+        "down",
+        "guard"
+      ],
+      "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "runs": 29,
+      "status": "no_progress",
+      "steps": [
+        {
+          "after": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+          "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+          "count": 7,
+          "failed": [
+            "move other",
+            "onlostpointercapture idle",
+            "onlostpointercapture other",
+            "onlostpointercapture owner",
+            "onpointercancel other",
+            "onpointerup other",
+            "remembered",
+            "second down"
+          ],
+          "lesson": "move",
+          "sites": [],
+          "status": "no_progress",
+          "tested": 28
+        }
+      ]
+    }
+  },
+  "exact": false,
+  "file": "graph/studio/studio.mjs",
+  "independent": {
+    "additional_test": "3cc0d5c93e569b1c6bfa8d6d26a83751126ae50f3d344cdf57bd932612f4314b",
+    "generated": {
+      "desktop": true,
+      "mobile": true,
+      "multiple_workers": true,
+      "second_down": {
+        "desktop": true,
+        "mobile": true,
+        "multiple_workers": true,
+        "separate_display": true,
+        "subscription": true
+      },
+      "separate_display": true,
+      "subscription": true,
+      "unit_fail": 0,
+      "unit_pass": 141,
+      "unit_skipped": 5,
+      "webgl": {
+        "desktop": true,
+        "mobile": true,
+        "multiple_workers": true,
+        "separate_display": true,
+        "subscription": true
+      }
+    },
+    "parent_failed_at": "graph/tests/browser.mjs:45:46",
+    "test": "949893039c85fc96cdecd42ec4d30d971326575d6a8717ba6daf30edd1d80515",
+    "without_capture_failed_at": "graph/tests/browser.mjs:192:14",
+    "without_down": "second pointer captured"
+  },
+  "main": {
+    "comparison": {
+      "fixed": [
+        "move other",
+        "onlostpointercapture idle",
+        "onlostpointercapture other",
+        "onlostpointercapture owner",
+        "onpointercancel other",
+        "onpointerup other",
+        "remembered",
+        "second down"
+      ],
+      "preserved": 7,
+      "regressed": [],
+      "status": "improved",
+      "still_failing": []
+    },
+    "final": "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848",
+    "observation_digest": "b7e4a14b18a06587a7b5ea389f69dbef8fd9555a7a910a294cfd786fed323986",
+    "order": [
+      "remember",
+      "move",
+      "register",
+      "down",
+      "guard"
+    ],
+    "patch_sha256": "08f6ab6fe3ae7a7ae59dc2013673bc97d929c06ab55c486354d06effc44dc5ee",
+    "runs": 79,
+    "status": "preview",
+    "steps": [
+      {
+        "after": "b0a73eec82b9df773da09856fd0d8b149c0c1edfb3ec8b2f7b45cb65019da971",
+        "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "count": 1,
+        "failed": [
+          "move other",
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onlostpointercapture owner",
+          "onpointercancel other",
+          "onpointerup other",
+          "remembered",
+          "second down"
+        ],
+        "lesson": "remember",
+        "sites": [
+          [
+            {
+              "column": 58,
+              "line": 901
+            }
+          ]
+        ],
+        "status": "selected",
+        "tested": 1
+      },
+      {
+        "after": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+        "before": "b0a73eec82b9df773da09856fd0d8b149c0c1edfb3ec8b2f7b45cb65019da971",
+        "count": 7,
+        "failed": [
+          "move other",
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onlostpointercapture owner",
+          "onpointercancel other",
+          "onpointerup other",
+          "second down"
+        ],
+        "lesson": "move",
+        "sites": [
+          [
+            {
+              "column": 3,
+              "line": 908
+            }
+          ]
+        ],
+        "status": "selected",
+        "tested": 28
+      },
+      {
+        "after": "f39ee853075da076f3fec2f9ac2a451801575900a289c51f6dc9d11a2f7c2dab",
+        "before": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+        "count": 1,
+        "failed": [
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onlostpointercapture owner",
+          "onpointercancel other",
+          "onpointerup other",
+          "second down"
+        ],
+        "lesson": "register",
+        "sites": [
+          [
+            {
+              "column": 1,
+              "line": 921
+            }
+          ]
+        ],
+        "status": "selected",
+        "tested": 1
+      },
+      {
+        "after": "230124a5e9b86ce2ab030bce10d941d534bb5c97f8f4714752a5c4e8f9bc4cd9",
+        "before": "f39ee853075da076f3fec2f9ac2a451801575900a289c51f6dc9d11a2f7c2dab",
+        "count": 7,
+        "failed": [
+          "onlostpointercapture other",
+          "onpointercancel other",
+          "onpointerup other",
+          "second down"
+        ],
+        "lesson": "down",
+        "sites": [
+          [
+            {
+              "column": 22,
+              "line": 900
+            }
+          ]
+        ],
+        "status": "selected",
+        "tested": 28
+      },
+      {
+        "after": "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848",
+        "before": "230124a5e9b86ce2ab030bce10d941d534bb5c97f8f4714752a5c4e8f9bc4cd9",
+        "count": 5,
+        "failed": [
+          "onlostpointercapture other",
+          "onpointercancel other",
+          "onpointerup other"
+        ],
+        "lesson": "guard",
+        "sites": [
+          [
+            {
+              "column": 52,
+              "line": 922
+            },
+            {
+              "column": 20,
+              "line": 933
+            }
+          ]
+        ],
+        "status": "selected",
+        "tested": 15
+      }
+    ]
+  },
+  "original": {
+    "failed": [
+      "remembered",
+      "move other",
+      "second down",
+      "onpointercancel other",
+      "onpointerup other",
+      "onlostpointercapture other",
+      "onlostpointercapture owner",
+      "onlostpointercapture idle"
+    ],
+    "passed": [
+      "owner",
+      "move idle",
+      "move same",
+      "onpointercancel owner",
+      "onpointercancel idle",
+      "onpointerup owner",
+      "onpointerup idle"
+    ],
+    "sources": {
+      "graph/studio/studio.mjs": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14"
+    },
+    "suite_sha256": "45f6ba5c471f4131d37488459b32364ae6a84edb1e6de9db04f29541b55b37a4"
+  },
+  "parent": "d95aa38a6561f064ea1bacdba1b0de3108298541",
+  "removed": {
+    "arg": [
+      "onpointercancel other",
+      "onpointercancel owner",
+      "onpointercancel idle",
+      "onlostpointercapture other",
+      "onlostpointercapture owner",
+      "onlostpointercapture idle"
+    ],
+    "cancel": [
+      "onpointercancel other",
+      "onlostpointercapture other"
+    ],
+    "down": [
+      "second down"
+    ],
+    "loss": [
+      "onlostpointercapture other",
+      "onlostpointercapture owner",
+      "onlostpointercapture idle"
+    ],
+    "move": [
+      "move other"
+    ],
+    "remember": [
+      "remembered",
+      "move same",
+      "onpointercancel owner",
+      "onpointerup owner",
+      "onlostpointercapture owner"
+    ],
+    "up": [
+      "onpointerup other"
+    ]
+  },
+  "revision": "ad76155ce4cff44302fac5e2946ccce6b2e59b67",
+  "selected": {
+    "failed": [],
+    "passed": [
+      "owner",
+      "remembered",
+      "move idle",
+      "move same",
+      "move other",
+      "second down",
+      "onpointercancel other",
+      "onpointercancel owner",
+      "onpointercancel idle",
+      "onpointerup other",
+      "onpointerup owner",
+      "onpointerup idle",
+      "onlostpointercapture other",
+      "onlostpointercapture owner",
+      "onlostpointercapture idle"
+    ],
+    "sources": {
+      "graph/studio/studio.mjs": "1003e086b3d55ca108000da94c7efc98501677d5167936f5e953d5e57e3f1848"
+    },
+    "suite_sha256": "45f6ba5c471f4131d37488459b32364ae6a84edb1e6de9db04f29541b55b37a4"
+  },
+  "taught": "ac38821752f7ce98071a847149f7380ec08da64e2af3f5e18253fc5d45d36311"
+}

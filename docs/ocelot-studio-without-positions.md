@@ -93,3 +93,6 @@ python -m evaluation.repository_coding.studio_sequence \
 A stronger test would keep one suite fixed from start to finish.
 The agent would need to retain useful partial changes while
 withholding the whole proposal if a failure remained.
+
+[The fixed-suite run](ocelot-checked-sequences.md#results)
+tested this next, including the split lesson and wrong order.
