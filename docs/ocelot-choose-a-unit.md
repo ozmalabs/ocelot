@@ -103,3 +103,50 @@ accounts for every held edit, also count approvals, subsequent
 predictions and wrong predictions separately. A control has no
 remaining edit. Even an unanswered question on one represents
 work for the developer.
+
+At `7db97c80` the [selection](../evaluation/reports/ocelot_native_20261229/hunks-selection.json)
+had 41 files. We committed the
+[automatic responses](../evaluation/reports/ocelot_native_20261229/hunks-auto-first.json)
+before [grading](../evaluation/reports/ocelot_native_20261229/hunks-auto-first-grade.json).
+
+| Changes still needed | Files | A unit was selected | Questions | Complete files with further work |
+| --- | ---: | ---: | ---: | ---: |
+| None | 22 | 1 | 1 | n/a |
+| One hunk | 6 | 1 | 1 | 0 |
+| More than one hunk | 13 | 2 | 0 | 0 |
+
+The 19 files with work left had 101 further hunks. **None of the
+19 files was completed.** There were no unreviewed predictions.
+The reviewer would have needed to decline a request to drop a
+second attribute in the control. In Ozma `71e7fce4`, approving the
+second method gave the same twelve grammar leaves as the target
+body when we ignored gaps after grading. It did not reproduce the
+line breaks or add the accompanying tests. This was one suggested
+answer and earned no independent credit.
+
+Reading the differences afterwards revealed that a first hunk
+can be documentation, part of an API change, or one of several
+unrelated tasks. Further changes often involve different shapes.
+An ability to choose a syntax unit has limited value without
+evidence about **which changes belong together**. The same paths
+and close revisions can appear in other studies. The sample
+excludes known revision IDs and does not measure general
+repository repair.
+
+## Repeat
+
+Use the [study environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+and [method inputs](ocelot-learning-in-place.md#repeat).
+The following steps process local Git objects and review diffs
+only. Use fresh directories and output names.
+
+```bash
+python -m evaluation.repository_coding.first_hunk "$study/hunks"
+for set in methods hunks
+do
+    python -m evaluation.repository_coding.field_views "$study/$set" --auto \
+        --submit "$study/$set-auto.json"
+    python -m evaluation.repository_coding.field_views "$study/$set" \
+        --submit "$study/$set-auto.json" --grade "$study/$set-auto-grade.json"
+done
+```
