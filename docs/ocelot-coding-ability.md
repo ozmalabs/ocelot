@@ -82,10 +82,15 @@ both a patch and unresolved questions.
 
 ### Specify the evidence
 
-* `--learn-edits` compares one file with `HEAD` or `--revision REV`.
-  It takes 1 to 64 nonempty replacements. Keep the number of lines
-  or outer syntax units and the bytes around those units unchanged.
-  Source must parse as Python, JavaScript or Rust and fit in 256 KiB.
+* `--learn-edits` compares working files with `HEAD` or `--revision REV`.
+  It takes 1 to 64 nonempty replacements in total. Keep the number of
+  lines or outer syntax units and the bytes around those units unchanged
+  in each file. Each source must parse as Python, JavaScript or Rust
+  and fit in 256 KiB.
+* [Review related files together](ocelot-working-files.md#ask-about-two-other-files)
+  by repeating `--file` up to 16 times. With multiple files prefix
+  positions with the path, for example `--target-site lib/a.py:5:1`.
+  To answer a question supply all the working files in the same order.
 * Omit `--unit` for line edits. Choose `call/argument_list` for
   Python calls with whole arguments, `call_expression/arguments`
   for JavaScript or Rust calls, or quote `'call/*'` to expose the
