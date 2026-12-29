@@ -154,3 +154,39 @@ Run `python -m evaluation.repository_coding.second_example ask "$study/earlier"`
 at `b30541b6` and the equivalent command for `"$study/later"`
 at `533fbce6`. Compare the two question digests to the reports above
 before repeating with `answer` and then `grade` in the respective checkouts.
+
+## Can the question use a whole group?
+
+30 December 2026. Start at `32e27a64`. A line changes one number
+in a mapping. Another line has the same key beside the same old
+value but also contains that number elsewhere. The field alone
+gives no way to decide which occurrence to ask about.
+
+An inspection of both history sets found 19 development files and
+three other files with at least one named subtree disappearing
+and another appearing on both the first change and a later line.
+That count used the answers. It motivates a **development replay**.
+Neither set can now support a new independent claim.
+
+```mermaid
+flowchart LR
+ A[Observe a change and the named parts on either side] --> B[Align groups around the change]
+ B --> C[Find a whole matching group in another record]
+ C --> D[Ask about one example and list its scope]
+ D --> E[Replay the answer with the original]
+ E --> F[Require the same boundary on later uses]
+ F --> G[Check retained lines and wrong proposals]
+```
+
+* Use the existing grammar and graph. The reader supplies the spans
+  on every line. No new CLI options. Start with non-code records.
+  An answer must still depend on the live example after a restart.
+  Check repeated keys, repeated values, overwritten names, a change
+  of group type, a different group at a new offset and declining.
+* Use the same [one-example protocol](ocelot-one-example.md#repeat)
+  and the same [other files](#separate-historical-comparison).
+  Keep at most one response from a simulated reviewer. Exclude the
+  accepted edit itself from credit. Include declines, unanswered
+  questions, wrong patches and questions on unchanged controls.
+  Compare the earlier choices with any new ones. Keep the constructed
+  call tasks separate.
