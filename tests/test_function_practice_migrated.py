@@ -449,3 +449,19 @@ def test_cli_reports_the_input_and_withholds_an_ambiguous_edit(tmp_path):
     assert b'What should size return for {"n": -2}?' in result.stderr
     assert b"5 distinct behaviours" in result.stderr
     assert (tmp_path / "state").is_file() and (folder / "size.py").read_text() == working
+
+@pytest.mark.parametrize("params, examples, target", [
+    (["n"], [(0,), (1,), (-2,)], lambda n: n**3),
+    (["x", "y", "z"], [(1, 2, 2), (-1, 3, 3), (2, 1, 1), (0, 0, -1)], lambda x, y, z: x + min(y, z)),
+])
+def test_a_two_operation_alternative_can_block_a_wrong_preview(world, params, examples, target):
+    data = [{"inputs": dict(zip(params, args)), "output": target(*args)} for args in examples]
+    working = f"def price({', '.join(params)}): return 0\n"
+    result = world.learn_function("price", params, data, path="a.py", working=working)
+    question = result["question"]
+    assert result["file_status"] == "needs_clarification" and not result["patch"]
+    assert question["inputs"] not in [r["inputs"] for r in data]
+    choices = dict(question["answers"])
+    assert target(**question["inputs"]) in choices and question["draft"] in choices
+    assert len(choices) > 1 and sum(choices.values()) == question["behaviours"]
+    assert sum(size**2 for size in choices.values()) == question["agreeing_pairs"]

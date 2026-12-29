@@ -244,6 +244,45 @@ def trial_probes():
                FilterList(MapList(fresh, "point", outcome), "item", present(V("item"))))
 
 
+def binary_vectors(lefts, rights, *, screened=False):
+    # A second application must also consider the other subtraction
+    # order. Materialise its full vector only when it fits every label.
+    def pair(operator, reverse=False):
+        x, y = V("left"), V("right")
+        if reverse:
+            x, y = y, x
+        expr = operator(V("x"), V("y"))
+        output = ZipWith(x, y, "x", "y", expr)
+        if not screened:
+            return output
+        prefix = ZipWith(Slice(x, L(0), Count(V("labels"))), y, "x", "y", expr)
+        return IfThenElse(Eq(prefix, V("labels")), output, L(None))
+
+    items = [pair(f) for f in ARITHMETIC]
+    if screened:
+        items.append(pair(Minus, True))
+    inner = {"type": "Fold", "source": rights, "var_name": "right",
+             "init": V("all"), "acc_name": "so_far", "body": Union(V("so_far"), SetT(*items))}
+    return {"type": "Fold", "source": lefts, "var_name": "left",
+            "init": SetT(), "acc_name": "all", "body": inner}
+
+
+def safe_vectors(vectors):
+    return FilterList(vectors, "values", And(present(V("values")),
+                      Not(Exists(V("values"), "v", Not(valid_integer(V("v")))))))
+
+
+def further_behaviours():
+    # With up to six leaves this adds at most 180 inner expressions
+    # and 6,480 outer applications. No unchecked intermediate is an operand.
+    return bind(
+        ("base", concat(V("args"), V("literals"))),
+        ("first", safe_vectors(binary_vectors(V("base"), V("base")))),
+        ("larger", binary_vectors(V("first"), V("base"), screened=True)),
+        Union(V("simple"), MapSet(safe_vectors(V("larger")), "values",
+                                   Slice(V("values"), Count(V("labels")), L(None)))))
+
+
 def competing_behaviours():
     # At most nine operand vectors and 405 binary combinations. Compare
     # vectors directly to avoid giving equivalent expressions extra votes.
@@ -252,20 +291,19 @@ def competing_behaviours():
                            {"type": "DictGet", "dict": V("point"), "key": V("parameter")}))
     negatives = MapList(V("args"), "values", MapList(V("values"), "x", Minus(L(0), V("x"))))
     literals = MapList(Vec(L(-1), L(0), L(1)), "n", MapList(V("points"), "point", V("n")))
-    pairs = SetT(*(ZipWith(V("a"), V("b"), "x", "y", f(V("x"), V("y"))) for f in ARITHMETIC))
-    inner = {"type": "Fold", "source": V("leaves"), "var_name": "b",
-             "init": V("all"), "acc_name": "so_far", "body": Union(V("so_far"), pairs)}
-    expressions = {"type": "Fold", "source": V("leaves"), "var_name": "a",
-                   "init": MapSet(V("leaves"), "x", V("x")), "acc_name": "all", "body": inner}
+    expressions = Union(MapSet(V("leaves"), "x", V("x")), binary_vectors(V("leaves"), V("leaves")))
     correct = Eq(Slice(V("values"), L(0), Count(V("labels"))), V("labels"))
     consistent = FilterList(expressions, "values", correct)
     fresh = MapSet(consistent, "values", Slice(V("values"), Count(V("labels")), L(None)))
-    safe = FilterList(fresh, "values", Not(Exists(V("values"), "v", Not(valid_integer(V("v"))))))
+    direct = Union(MapSet(safe_vectors(fresh), "v", V("v")),
+                   SetT(MapList(V("probes"), "probe", get(V("probe"), "draft"))))
     return bind(
         ("points", concat(V("labelled"), MapList(V("probes"), "probe", get(V("probe"), "inputs")))),
         ("labels", MapList(A("trial", "examples"), "row", get(V("row"), "output"))),
-        ("args", args), ("leaves", concat(concat(V("args"), negatives), literals)),
-        Union(MapSet(safe, "v", V("v")), SetT(MapList(V("probes"), "probe", get(V("probe"), "draft")))))
+        ("args", args), ("literals", literals), ("leaves", concat(concat(V("args"), negatives), V("literals"))),
+        ("simple", direct),
+        IfThenElse(And(Eq(Count(V("simple")), L(1)), Gt(Count(V("probes")), L(0))),
+                   further_behaviours(), V("simple")))
 
 
 def informative_question():
@@ -537,7 +575,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.7.0", "depends_on": [],
+    return {"id": SEED, "version": "1.8.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 

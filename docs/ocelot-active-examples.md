@@ -98,3 +98,25 @@ The next check adds a second operation where the first comparison
 found no disagreement. Keep the first study closed. Measure any
 additional requests on the broader controls and whether both wrong
 releases are withheld. Preserve the available search budget separately.
+
+## Second operation after inspection
+
+[Replay](../evaluation/reports/ocelot_native_20261229/questions-deeper.json). If the first
+comparison has only one behaviour, the graph checks alternatives with
+one more application to an intermediate and a parameter or small
+literal. That adds up to 180 intermediate expressions and 6,480
+outer applications. The graph screens these against the labels
+before projecting each consistent expression to the full probe set.
+It drops out-of-range intermediates.
+
+This withheld both wrong releases. After one selected answer, 31 of
+38 drafts were correct. The graph released eight correct edits and
+asked a follow-up question in 30 cases. With broader initial examples
+it asked four additional questions and released 34 correct results.
+After one selected answer on those four it released all 38 correctly.
+
+A separate exploratory run allowed up to five answers. One false
+release remained. The square capped at two matches the absolute value
+on every integer from −2 through 2. One more input in that range
+cannot tell them apart. A caller needs a way to choose inputs that
+reflect the intended domain.

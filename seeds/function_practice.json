@@ -1,6 +1,6 @@
 {
  "id": "function_practice",
- "version": "1.7.0",
+ "version": "1.8.0",
  "depends_on": [],
  "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
  "productions": [
@@ -8908,78 +8908,97 @@
              },
              "body": {
               "type": "Let",
-              "name": "leaves",
+              "name": "literals",
               "value": {
-               "type": "Fold",
+               "type": "MapList",
                "source": {
+                "type": "Vec",
+                "items": [
+                 {
+                  "type": "Lit",
+                  "value": -1
+                 },
+                 {
+                  "type": "Lit",
+                  "value": 0
+                 },
+                 {
+                  "type": "Lit",
+                  "value": 1
+                 }
+                ]
+               },
+               "var_name": "n",
+               "value": {
                 "type": "MapList",
                 "source": {
-                 "type": "Vec",
-                 "items": [
-                  {
-                   "type": "Lit",
-                   "value": -1
-                  },
-                  {
-                   "type": "Lit",
-                   "value": 0
-                  },
-                  {
-                   "type": "Lit",
-                   "value": 1
-                  }
-                 ]
+                 "type": "Var",
+                 "name": "points"
                 },
-                "var_name": "n",
+                "var_name": "point",
                 "value": {
-                 "type": "MapList",
-                 "source": {
-                  "type": "Var",
-                  "name": "points"
-                 },
-                 "var_name": "point",
-                 "value": {
-                  "type": "Var",
-                  "name": "n"
-                 }
+                 "type": "Var",
+                 "name": "n"
                 }
-               },
-               "var_name": "cell",
-               "acc_name": "joined",
-               "init": {
+               }
+              },
+              "body": {
+               "type": "Let",
+               "name": "leaves",
+               "value": {
                 "type": "Fold",
                 "source": {
-                 "type": "MapList",
-                 "source": {
-                  "type": "Var",
-                  "name": "args"
-                 },
-                 "var_name": "values",
-                 "value": {
-                  "type": "MapList",
-                  "source": {
-                   "type": "Var",
-                   "name": "values"
-                  },
-                  "var_name": "x",
-                  "value": {
-                   "type": "Minus",
-                   "a": {
-                    "type": "Lit",
-                    "value": 0
-                   },
-                   "b": {
-                    "type": "Var",
-                    "name": "x"
-                   }
-                  }
-                 }
+                 "type": "Var",
+                 "name": "literals"
                 },
                 "var_name": "cell",
                 "acc_name": "joined",
                 "init": {
-                 "type": "Var",
-                 "name": "args"
+                 "type": "Fold",
+                 "source": {
+                  "type": "MapList",
+                  "source": {
+                   "type": "Var",
+                   "name": "args"
+                  },
+                  "var_name": "values",
+                  "value": {
+                   "type": "MapList",
+                   "source": {
+                    "type": "Var",
+                    "name": "values"
+                   },
+                   "var_name": "x",
+                   "value": {
+                    "type": "Minus",
+                    "a": {
+                     "type": "Lit",
+                     "value": 0
+                    },
+                    "b": {
+                     "type": "Var",
+                     "name": "x"
+                    }
+                   }
+                  }
+                 },
+                 "var_name": "cell",
+                 "acc_name": "joined",
+                 "init": {
+                  "type": "Var",
+                  "name": "args"
+                 },
+                 "body": {
+                  "type": "Append",
+                  "seq": {
+                   "type": "Var",
+                   "name": "joined"
+                  },
+                  "item": {
+                   "type": "Var",
+                   "name": "cell"
+                  }
+                 }
                 },
                 "body": {
                  "type": "Append",
@@ -8994,348 +9013,1336 @@
                 }
                },
                "body": {
-                "type": "Append",
-                "seq": {
-                 "type": "Var",
-                 "name": "joined"
-                },
-                "item": {
-                 "type": "Var",
-                 "name": "cell"
-                }
-               }
-              },
-              "body": {
-               "type": "Union",
-               "a": {
-                "type": "MapSet",
-                "source": {
-                 "type": "FilterList",
-                 "source": {
+                "type": "Let",
+                "name": "simple",
+                "value": {
+                 "type": "Union",
+                 "a": {
                   "type": "MapSet",
                   "source": {
                    "type": "FilterList",
                    "source": {
-                    "type": "Fold",
+                    "type": "MapSet",
                     "source": {
-                     "type": "Var",
-                     "name": "leaves"
-                    },
-                    "var_name": "a",
-                    "init": {
-                     "type": "MapSet",
+                     "type": "FilterList",
                      "source": {
-                      "type": "Var",
-                      "name": "leaves"
-                     },
-                     "var_name": "x",
-                     "value": {
-                      "type": "Var",
-                      "name": "x"
-                     }
-                    },
-                    "acc_name": "all",
-                    "body": {
-                     "type": "Fold",
-                     "source": {
-                      "type": "Var",
-                      "name": "leaves"
-                     },
-                     "var_name": "b",
-                     "init": {
-                      "type": "Var",
-                      "name": "all"
-                     },
-                     "acc_name": "so_far",
-                     "body": {
                       "type": "Union",
                       "a": {
-                       "type": "Var",
-                       "name": "so_far"
+                       "type": "MapSet",
+                       "source": {
+                        "type": "Var",
+                        "name": "leaves"
+                       },
+                       "var_name": "x",
+                       "value": {
+                        "type": "Var",
+                        "name": "x"
+                       }
                       },
                       "b": {
-                       "type": "SetT",
-                       "items": [
-                        {
-                         "type": "ZipWith",
+                       "type": "Fold",
+                       "source": {
+                        "type": "Var",
+                        "name": "leaves"
+                       },
+                       "var_name": "left",
+                       "init": {
+                        "type": "SetT",
+                        "items": []
+                       },
+                       "acc_name": "all",
+                       "body": {
+                        "type": "Fold",
+                        "source": {
+                         "type": "Var",
+                         "name": "leaves"
+                        },
+                        "var_name": "right",
+                        "init": {
+                         "type": "Var",
+                         "name": "all"
+                        },
+                        "acc_name": "so_far",
+                        "body": {
+                         "type": "Union",
                          "a": {
                           "type": "Var",
-                          "name": "a"
+                          "name": "so_far"
                          },
                          "b": {
-                          "type": "Var",
-                          "name": "b"
-                         },
-                         "a_name": "x",
-                         "b_name": "y",
-                         "value": {
-                          "type": "Plus",
+                          "type": "SetT",
                           "items": [
                            {
-                            "type": "Var",
-                            "name": "x"
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Var",
+                             "name": "left"
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "right"
+                            },
+                            "a_name": "x",
+                            "b_name": "y",
+                            "value": {
+                             "type": "Plus",
+                             "items": [
+                              {
+                               "type": "Var",
+                               "name": "x"
+                              },
+                              {
+                               "type": "Var",
+                               "name": "y"
+                              }
+                             ]
+                            }
                            },
                            {
-                            "type": "Var",
-                            "name": "y"
-                           }
-                          ]
-                         }
-                        },
-                        {
-                         "type": "ZipWith",
-                         "a": {
-                          "type": "Var",
-                          "name": "a"
-                         },
-                         "b": {
-                          "type": "Var",
-                          "name": "b"
-                         },
-                         "a_name": "x",
-                         "b_name": "y",
-                         "value": {
-                          "type": "Minus",
-                          "a": {
-                           "type": "Var",
-                           "name": "x"
-                          },
-                          "b": {
-                           "type": "Var",
-                           "name": "y"
-                          }
-                         }
-                        },
-                        {
-                         "type": "ZipWith",
-                         "a": {
-                          "type": "Var",
-                          "name": "a"
-                         },
-                         "b": {
-                          "type": "Var",
-                          "name": "b"
-                         },
-                         "a_name": "x",
-                         "b_name": "y",
-                         "value": {
-                          "type": "Times",
-                          "items": [
-                           {
-                            "type": "Var",
-                            "name": "x"
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Var",
+                             "name": "left"
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "right"
+                            },
+                            "a_name": "x",
+                            "b_name": "y",
+                            "value": {
+                             "type": "Minus",
+                             "a": {
+                              "type": "Var",
+                              "name": "x"
+                             },
+                             "b": {
+                              "type": "Var",
+                              "name": "y"
+                             }
+                            }
                            },
                            {
-                            "type": "Var",
-                            "name": "y"
-                           }
-                          ]
-                         }
-                        },
-                        {
-                         "type": "ZipWith",
-                         "a": {
-                          "type": "Var",
-                          "name": "a"
-                         },
-                         "b": {
-                          "type": "Var",
-                          "name": "b"
-                         },
-                         "a_name": "x",
-                         "b_name": "y",
-                         "value": {
-                          "type": "Min",
-                          "items": [
-                           {
-                            "type": "Var",
-                            "name": "x"
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Var",
+                             "name": "left"
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "right"
+                            },
+                            "a_name": "x",
+                            "b_name": "y",
+                            "value": {
+                             "type": "Times",
+                             "items": [
+                              {
+                               "type": "Var",
+                               "name": "x"
+                              },
+                              {
+                               "type": "Var",
+                               "name": "y"
+                              }
+                             ]
+                            }
                            },
                            {
-                            "type": "Var",
-                            "name": "y"
-                           }
-                          ]
-                         }
-                        },
-                        {
-                         "type": "ZipWith",
-                         "a": {
-                          "type": "Var",
-                          "name": "a"
-                         },
-                         "b": {
-                          "type": "Var",
-                          "name": "b"
-                         },
-                         "a_name": "x",
-                         "b_name": "y",
-                         "value": {
-                          "type": "Max",
-                          "items": [
-                           {
-                            "type": "Var",
-                            "name": "x"
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Var",
+                             "name": "left"
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "right"
+                            },
+                            "a_name": "x",
+                            "b_name": "y",
+                            "value": {
+                             "type": "Min",
+                             "items": [
+                              {
+                               "type": "Var",
+                               "name": "x"
+                              },
+                              {
+                               "type": "Var",
+                               "name": "y"
+                              }
+                             ]
+                            }
                            },
                            {
-                            "type": "Var",
-                            "name": "y"
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Var",
+                             "name": "left"
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "right"
+                            },
+                            "a_name": "x",
+                            "b_name": "y",
+                            "value": {
+                             "type": "Max",
+                             "items": [
+                              {
+                               "type": "Var",
+                               "name": "x"
+                              },
+                              {
+                               "type": "Var",
+                               "name": "y"
+                              }
+                             ]
+                            }
                            }
                           ]
                          }
                         }
-                       ]
+                       }
+                      }
+                     },
+                     "var_name": "values",
+                     "predicate": {
+                      "type": "Eq",
+                      "a": {
+                       "type": "Slice",
+                       "seq": {
+                        "type": "Var",
+                        "name": "values"
+                       },
+                       "start": {
+                        "type": "Lit",
+                        "value": 0
+                       },
+                       "stop": {
+                        "type": "Count",
+                        "source": {
+                         "type": "Var",
+                         "name": "labels"
+                        }
+                       }
+                      },
+                      "b": {
+                       "type": "Var",
+                       "name": "labels"
                       }
                      }
-                    }
-                   },
-                   "var_name": "values",
-                   "predicate": {
-                    "type": "Eq",
-                    "a": {
+                    },
+                    "var_name": "values",
+                    "value": {
                      "type": "Slice",
                      "seq": {
                       "type": "Var",
                       "name": "values"
                      },
                      "start": {
-                      "type": "Lit",
-                      "value": 0
-                     },
-                     "stop": {
                       "type": "Count",
                       "source": {
                        "type": "Var",
                        "name": "labels"
                       }
-                     }
-                    },
-                    "b": {
-                     "type": "Var",
-                     "name": "labels"
-                    }
-                   }
-                  },
-                  "var_name": "values",
-                  "value": {
-                   "type": "Slice",
-                   "seq": {
-                    "type": "Var",
-                    "name": "values"
-                   },
-                   "start": {
-                    "type": "Count",
-                    "source": {
-                     "type": "Var",
-                     "name": "labels"
-                    }
-                   },
-                   "stop": {
-                    "type": "Lit",
-                    "value": null
-                   }
-                  }
-                 },
-                 "var_name": "values",
-                 "predicate": {
-                  "type": "Not",
-                  "arg": {
-                   "type": "Exists",
-                   "source": {
-                    "type": "Var",
-                    "name": "values"
-                   },
-                   "var_name": "v",
-                   "predicate": {
-                    "type": "Not",
-                    "arg": {
-                     "type": "Let",
-                     "name": "__value",
-                     "value": {
-                      "type": "Var",
-                      "name": "v"
                      },
-                     "body": {
-                      "type": "And",
-                      "items": [
-                       {
-                        "type": "Not",
-                        "arg": {
-                         "type": "Eq",
-                         "a": {
-                          "type": "Var",
-                          "name": "__value"
-                         },
-                         "b": {
-                          "type": "Lit",
-                          "value": null
-                         }
-                        }
+                     "stop": {
+                      "type": "Lit",
+                      "value": null
+                     }
+                    }
+                   },
+                   "var_name": "values",
+                   "predicate": {
+                    "type": "And",
+                    "items": [
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "Eq",
+                       "a": {
+                        "type": "Var",
+                        "name": "values"
                        },
-                       {
-                        "type": "Not",
-                        "arg": {
-                         "type": "Gt",
-                         "a": {
-                          "type": "Var",
-                          "name": "__value"
-                         },
-                         "b": {
-                          "type": "Lit",
-                          "value": 2147483647
-                         }
-                        }
+                       "b": {
+                        "type": "Lit",
+                        "value": null
+                       }
+                      }
+                     },
+                     {
+                      "type": "Not",
+                      "arg": {
+                       "type": "Exists",
+                       "source": {
+                        "type": "Var",
+                        "name": "values"
                        },
-                       {
+                       "var_name": "v",
+                       "predicate": {
                         "type": "Not",
                         "arg": {
-                         "type": "Gt",
-                         "a": {
-                          "type": "Lit",
-                          "value": -2147483647
-                         },
-                         "b": {
+                         "type": "Let",
+                         "name": "__value",
+                         "value": {
                           "type": "Var",
-                          "name": "__value"
+                          "name": "v"
+                         },
+                         "body": {
+                          "type": "And",
+                          "items": [
+                           {
+                            "type": "Not",
+                            "arg": {
+                             "type": "Eq",
+                             "a": {
+                              "type": "Var",
+                              "name": "__value"
+                             },
+                             "b": {
+                              "type": "Lit",
+                              "value": null
+                             }
+                            }
+                           },
+                           {
+                            "type": "Not",
+                            "arg": {
+                             "type": "Gt",
+                             "a": {
+                              "type": "Var",
+                              "name": "__value"
+                             },
+                             "b": {
+                              "type": "Lit",
+                              "value": 2147483647
+                             }
+                            }
+                           },
+                           {
+                            "type": "Not",
+                            "arg": {
+                             "type": "Gt",
+                             "a": {
+                              "type": "Lit",
+                              "value": -2147483647
+                             },
+                             "b": {
+                              "type": "Var",
+                              "name": "__value"
+                             }
+                            }
+                           }
+                          ]
                          }
                         }
                        }
-                      ]
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  "var_name": "v",
+                  "value": {
+                   "type": "Var",
+                   "name": "v"
+                  }
+                 },
+                 "b": {
+                  "type": "SetT",
+                  "items": [
+                   {
+                    "type": "MapList",
+                    "source": {
+                     "type": "Var",
+                     "name": "probes"
+                    },
+                    "var_name": "probe",
+                    "value": {
+                     "type": "DictGet",
+                     "dict": {
+                      "type": "Var",
+                      "name": "probe"
+                     },
+                     "key": {
+                      "type": "Lit",
+                      "value": "draft"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                "body": {
+                 "type": "IfThenElse",
+                 "cond": {
+                  "type": "And",
+                  "items": [
+                   {
+                    "type": "Eq",
+                    "a": {
+                     "type": "Count",
+                     "source": {
+                      "type": "Var",
+                      "name": "simple"
+                     }
+                    },
+                    "b": {
+                     "type": "Lit",
+                     "value": 1
+                    }
+                   },
+                   {
+                    "type": "Gt",
+                    "a": {
+                     "type": "Count",
+                     "source": {
+                      "type": "Var",
+                      "name": "probes"
+                     }
+                    },
+                    "b": {
+                     "type": "Lit",
+                     "value": 0
+                    }
+                   }
+                  ]
+                 },
+                 "then": {
+                  "type": "Let",
+                  "name": "base",
+                  "value": {
+                   "type": "Fold",
+                   "source": {
+                    "type": "Var",
+                    "name": "literals"
+                   },
+                   "var_name": "cell",
+                   "acc_name": "joined",
+                   "init": {
+                    "type": "Var",
+                    "name": "args"
+                   },
+                   "body": {
+                    "type": "Append",
+                    "seq": {
+                     "type": "Var",
+                     "name": "joined"
+                    },
+                    "item": {
+                     "type": "Var",
+                     "name": "cell"
+                    }
+                   }
+                  },
+                  "body": {
+                   "type": "Let",
+                   "name": "first",
+                   "value": {
+                    "type": "FilterList",
+                    "source": {
+                     "type": "Fold",
+                     "source": {
+                      "type": "Var",
+                      "name": "base"
+                     },
+                     "var_name": "left",
+                     "init": {
+                      "type": "SetT",
+                      "items": []
+                     },
+                     "acc_name": "all",
+                     "body": {
+                      "type": "Fold",
+                      "source": {
+                       "type": "Var",
+                       "name": "base"
+                      },
+                      "var_name": "right",
+                      "init": {
+                       "type": "Var",
+                       "name": "all"
+                      },
+                      "acc_name": "so_far",
+                      "body": {
+                       "type": "Union",
+                       "a": {
+                        "type": "Var",
+                        "name": "so_far"
+                       },
+                       "b": {
+                        "type": "SetT",
+                        "items": [
+                         {
+                          "type": "ZipWith",
+                          "a": {
+                           "type": "Var",
+                           "name": "left"
+                          },
+                          "b": {
+                           "type": "Var",
+                           "name": "right"
+                          },
+                          "a_name": "x",
+                          "b_name": "y",
+                          "value": {
+                           "type": "Plus",
+                           "items": [
+                            {
+                             "type": "Var",
+                             "name": "x"
+                            },
+                            {
+                             "type": "Var",
+                             "name": "y"
+                            }
+                           ]
+                          }
+                         },
+                         {
+                          "type": "ZipWith",
+                          "a": {
+                           "type": "Var",
+                           "name": "left"
+                          },
+                          "b": {
+                           "type": "Var",
+                           "name": "right"
+                          },
+                          "a_name": "x",
+                          "b_name": "y",
+                          "value": {
+                           "type": "Minus",
+                           "a": {
+                            "type": "Var",
+                            "name": "x"
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "y"
+                           }
+                          }
+                         },
+                         {
+                          "type": "ZipWith",
+                          "a": {
+                           "type": "Var",
+                           "name": "left"
+                          },
+                          "b": {
+                           "type": "Var",
+                           "name": "right"
+                          },
+                          "a_name": "x",
+                          "b_name": "y",
+                          "value": {
+                           "type": "Times",
+                           "items": [
+                            {
+                             "type": "Var",
+                             "name": "x"
+                            },
+                            {
+                             "type": "Var",
+                             "name": "y"
+                            }
+                           ]
+                          }
+                         },
+                         {
+                          "type": "ZipWith",
+                          "a": {
+                           "type": "Var",
+                           "name": "left"
+                          },
+                          "b": {
+                           "type": "Var",
+                           "name": "right"
+                          },
+                          "a_name": "x",
+                          "b_name": "y",
+                          "value": {
+                           "type": "Min",
+                           "items": [
+                            {
+                             "type": "Var",
+                             "name": "x"
+                            },
+                            {
+                             "type": "Var",
+                             "name": "y"
+                            }
+                           ]
+                          }
+                         },
+                         {
+                          "type": "ZipWith",
+                          "a": {
+                           "type": "Var",
+                           "name": "left"
+                          },
+                          "b": {
+                           "type": "Var",
+                           "name": "right"
+                          },
+                          "a_name": "x",
+                          "b_name": "y",
+                          "value": {
+                           "type": "Max",
+                           "items": [
+                            {
+                             "type": "Var",
+                             "name": "x"
+                            },
+                            {
+                             "type": "Var",
+                             "name": "y"
+                            }
+                           ]
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    },
+                    "var_name": "values",
+                    "predicate": {
+                     "type": "And",
+                     "items": [
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "Eq",
+                        "a": {
+                         "type": "Var",
+                         "name": "values"
+                        },
+                        "b": {
+                         "type": "Lit",
+                         "value": null
+                        }
+                       }
+                      },
+                      {
+                       "type": "Not",
+                       "arg": {
+                        "type": "Exists",
+                        "source": {
+                         "type": "Var",
+                         "name": "values"
+                        },
+                        "var_name": "v",
+                        "predicate": {
+                         "type": "Not",
+                         "arg": {
+                          "type": "Let",
+                          "name": "__value",
+                          "value": {
+                           "type": "Var",
+                           "name": "v"
+                          },
+                          "body": {
+                           "type": "And",
+                           "items": [
+                            {
+                             "type": "Not",
+                             "arg": {
+                              "type": "Eq",
+                              "a": {
+                               "type": "Var",
+                               "name": "__value"
+                              },
+                              "b": {
+                               "type": "Lit",
+                               "value": null
+                              }
+                             }
+                            },
+                            {
+                             "type": "Not",
+                             "arg": {
+                              "type": "Gt",
+                              "a": {
+                               "type": "Var",
+                               "name": "__value"
+                              },
+                              "b": {
+                               "type": "Lit",
+                               "value": 2147483647
+                              }
+                             }
+                            },
+                            {
+                             "type": "Not",
+                             "arg": {
+                              "type": "Gt",
+                              "a": {
+                               "type": "Lit",
+                               "value": -2147483647
+                              },
+                              "b": {
+                               "type": "Var",
+                               "name": "__value"
+                              }
+                             }
+                            }
+                           ]
+                          }
+                         }
+                        }
+                       }
+                      }
+                     ]
+                    }
+                   },
+                   "body": {
+                    "type": "Let",
+                    "name": "larger",
+                    "value": {
+                     "type": "Fold",
+                     "source": {
+                      "type": "Var",
+                      "name": "first"
+                     },
+                     "var_name": "left",
+                     "init": {
+                      "type": "SetT",
+                      "items": []
+                     },
+                     "acc_name": "all",
+                     "body": {
+                      "type": "Fold",
+                      "source": {
+                       "type": "Var",
+                       "name": "base"
+                      },
+                      "var_name": "right",
+                      "init": {
+                       "type": "Var",
+                       "name": "all"
+                      },
+                      "acc_name": "so_far",
+                      "body": {
+                       "type": "Union",
+                       "a": {
+                        "type": "Var",
+                        "name": "so_far"
+                       },
+                       "b": {
+                        "type": "SetT",
+                        "items": [
+                         {
+                          "type": "IfThenElse",
+                          "cond": {
+                           "type": "Eq",
+                           "a": {
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Slice",
+                             "seq": {
+                              "type": "Var",
+                              "name": "left"
+                             },
+                             "start": {
+                              "type": "Lit",
+                              "value": 0
+                             },
+                             "stop": {
+                              "type": "Count",
+                              "source": {
+                               "type": "Var",
+                               "name": "labels"
+                              }
+                             }
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "right"
+                            },
+                            "a_name": "x",
+                            "b_name": "y",
+                            "value": {
+                             "type": "Plus",
+                             "items": [
+                              {
+                               "type": "Var",
+                               "name": "x"
+                              },
+                              {
+                               "type": "Var",
+                               "name": "y"
+                              }
+                             ]
+                            }
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "labels"
+                           }
+                          },
+                          "then": {
+                           "type": "ZipWith",
+                           "a": {
+                            "type": "Var",
+                            "name": "left"
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "right"
+                           },
+                           "a_name": "x",
+                           "b_name": "y",
+                           "value": {
+                            "type": "Plus",
+                            "items": [
+                             {
+                              "type": "Var",
+                              "name": "x"
+                             },
+                             {
+                              "type": "Var",
+                              "name": "y"
+                             }
+                            ]
+                           }
+                          },
+                          "other": {
+                           "type": "Lit",
+                           "value": null
+                          }
+                         },
+                         {
+                          "type": "IfThenElse",
+                          "cond": {
+                           "type": "Eq",
+                           "a": {
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Slice",
+                             "seq": {
+                              "type": "Var",
+                              "name": "left"
+                             },
+                             "start": {
+                              "type": "Lit",
+                              "value": 0
+                             },
+                             "stop": {
+                              "type": "Count",
+                              "source": {
+                               "type": "Var",
+                               "name": "labels"
+                              }
+                             }
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "right"
+                            },
+                            "a_name": "x",
+                            "b_name": "y",
+                            "value": {
+                             "type": "Minus",
+                             "a": {
+                              "type": "Var",
+                              "name": "x"
+                             },
+                             "b": {
+                              "type": "Var",
+                              "name": "y"
+                             }
+                            }
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "labels"
+                           }
+                          },
+                          "then": {
+                           "type": "ZipWith",
+                           "a": {
+                            "type": "Var",
+                            "name": "left"
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "right"
+                           },
+                           "a_name": "x",
+                           "b_name": "y",
+                           "value": {
+                            "type": "Minus",
+                            "a": {
+                             "type": "Var",
+                             "name": "x"
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "y"
+                            }
+                           }
+                          },
+                          "other": {
+                           "type": "Lit",
+                           "value": null
+                          }
+                         },
+                         {
+                          "type": "IfThenElse",
+                          "cond": {
+                           "type": "Eq",
+                           "a": {
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Slice",
+                             "seq": {
+                              "type": "Var",
+                              "name": "left"
+                             },
+                             "start": {
+                              "type": "Lit",
+                              "value": 0
+                             },
+                             "stop": {
+                              "type": "Count",
+                              "source": {
+                               "type": "Var",
+                               "name": "labels"
+                              }
+                             }
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "right"
+                            },
+                            "a_name": "x",
+                            "b_name": "y",
+                            "value": {
+                             "type": "Times",
+                             "items": [
+                              {
+                               "type": "Var",
+                               "name": "x"
+                              },
+                              {
+                               "type": "Var",
+                               "name": "y"
+                              }
+                             ]
+                            }
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "labels"
+                           }
+                          },
+                          "then": {
+                           "type": "ZipWith",
+                           "a": {
+                            "type": "Var",
+                            "name": "left"
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "right"
+                           },
+                           "a_name": "x",
+                           "b_name": "y",
+                           "value": {
+                            "type": "Times",
+                            "items": [
+                             {
+                              "type": "Var",
+                              "name": "x"
+                             },
+                             {
+                              "type": "Var",
+                              "name": "y"
+                             }
+                            ]
+                           }
+                          },
+                          "other": {
+                           "type": "Lit",
+                           "value": null
+                          }
+                         },
+                         {
+                          "type": "IfThenElse",
+                          "cond": {
+                           "type": "Eq",
+                           "a": {
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Slice",
+                             "seq": {
+                              "type": "Var",
+                              "name": "left"
+                             },
+                             "start": {
+                              "type": "Lit",
+                              "value": 0
+                             },
+                             "stop": {
+                              "type": "Count",
+                              "source": {
+                               "type": "Var",
+                               "name": "labels"
+                              }
+                             }
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "right"
+                            },
+                            "a_name": "x",
+                            "b_name": "y",
+                            "value": {
+                             "type": "Min",
+                             "items": [
+                              {
+                               "type": "Var",
+                               "name": "x"
+                              },
+                              {
+                               "type": "Var",
+                               "name": "y"
+                              }
+                             ]
+                            }
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "labels"
+                           }
+                          },
+                          "then": {
+                           "type": "ZipWith",
+                           "a": {
+                            "type": "Var",
+                            "name": "left"
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "right"
+                           },
+                           "a_name": "x",
+                           "b_name": "y",
+                           "value": {
+                            "type": "Min",
+                            "items": [
+                             {
+                              "type": "Var",
+                              "name": "x"
+                             },
+                             {
+                              "type": "Var",
+                              "name": "y"
+                             }
+                            ]
+                           }
+                          },
+                          "other": {
+                           "type": "Lit",
+                           "value": null
+                          }
+                         },
+                         {
+                          "type": "IfThenElse",
+                          "cond": {
+                           "type": "Eq",
+                           "a": {
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Slice",
+                             "seq": {
+                              "type": "Var",
+                              "name": "left"
+                             },
+                             "start": {
+                              "type": "Lit",
+                              "value": 0
+                             },
+                             "stop": {
+                              "type": "Count",
+                              "source": {
+                               "type": "Var",
+                               "name": "labels"
+                              }
+                             }
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "right"
+                            },
+                            "a_name": "x",
+                            "b_name": "y",
+                            "value": {
+                             "type": "Max",
+                             "items": [
+                              {
+                               "type": "Var",
+                               "name": "x"
+                              },
+                              {
+                               "type": "Var",
+                               "name": "y"
+                              }
+                             ]
+                            }
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "labels"
+                           }
+                          },
+                          "then": {
+                           "type": "ZipWith",
+                           "a": {
+                            "type": "Var",
+                            "name": "left"
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "right"
+                           },
+                           "a_name": "x",
+                           "b_name": "y",
+                           "value": {
+                            "type": "Max",
+                            "items": [
+                             {
+                              "type": "Var",
+                              "name": "x"
+                             },
+                             {
+                              "type": "Var",
+                              "name": "y"
+                             }
+                            ]
+                           }
+                          },
+                          "other": {
+                           "type": "Lit",
+                           "value": null
+                          }
+                         },
+                         {
+                          "type": "IfThenElse",
+                          "cond": {
+                           "type": "Eq",
+                           "a": {
+                            "type": "ZipWith",
+                            "a": {
+                             "type": "Slice",
+                             "seq": {
+                              "type": "Var",
+                              "name": "right"
+                             },
+                             "start": {
+                              "type": "Lit",
+                              "value": 0
+                             },
+                             "stop": {
+                              "type": "Count",
+                              "source": {
+                               "type": "Var",
+                               "name": "labels"
+                              }
+                             }
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "left"
+                            },
+                            "a_name": "x",
+                            "b_name": "y",
+                            "value": {
+                             "type": "Minus",
+                             "a": {
+                              "type": "Var",
+                              "name": "x"
+                             },
+                             "b": {
+                              "type": "Var",
+                              "name": "y"
+                             }
+                            }
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "labels"
+                           }
+                          },
+                          "then": {
+                           "type": "ZipWith",
+                           "a": {
+                            "type": "Var",
+                            "name": "right"
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "left"
+                           },
+                           "a_name": "x",
+                           "b_name": "y",
+                           "value": {
+                            "type": "Minus",
+                            "a": {
+                             "type": "Var",
+                             "name": "x"
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "y"
+                            }
+                           }
+                          },
+                          "other": {
+                           "type": "Lit",
+                           "value": null
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    },
+                    "body": {
+                     "type": "Union",
+                     "a": {
+                      "type": "Var",
+                      "name": "simple"
+                     },
+                     "b": {
+                      "type": "MapSet",
+                      "source": {
+                       "type": "FilterList",
+                       "source": {
+                        "type": "Var",
+                        "name": "larger"
+                       },
+                       "var_name": "values",
+                       "predicate": {
+                        "type": "And",
+                        "items": [
+                         {
+                          "type": "Not",
+                          "arg": {
+                           "type": "Eq",
+                           "a": {
+                            "type": "Var",
+                            "name": "values"
+                           },
+                           "b": {
+                            "type": "Lit",
+                            "value": null
+                           }
+                          }
+                         },
+                         {
+                          "type": "Not",
+                          "arg": {
+                           "type": "Exists",
+                           "source": {
+                            "type": "Var",
+                            "name": "values"
+                           },
+                           "var_name": "v",
+                           "predicate": {
+                            "type": "Not",
+                            "arg": {
+                             "type": "Let",
+                             "name": "__value",
+                             "value": {
+                              "type": "Var",
+                              "name": "v"
+                             },
+                             "body": {
+                              "type": "And",
+                              "items": [
+                               {
+                                "type": "Not",
+                                "arg": {
+                                 "type": "Eq",
+                                 "a": {
+                                  "type": "Var",
+                                  "name": "__value"
+                                 },
+                                 "b": {
+                                  "type": "Lit",
+                                  "value": null
+                                 }
+                                }
+                               },
+                               {
+                                "type": "Not",
+                                "arg": {
+                                 "type": "Gt",
+                                 "a": {
+                                  "type": "Var",
+                                  "name": "__value"
+                                 },
+                                 "b": {
+                                  "type": "Lit",
+                                  "value": 2147483647
+                                 }
+                                }
+                               },
+                               {
+                                "type": "Not",
+                                "arg": {
+                                 "type": "Gt",
+                                 "a": {
+                                  "type": "Lit",
+                                  "value": -2147483647
+                                 },
+                                 "b": {
+                                  "type": "Var",
+                                  "name": "__value"
+                                 }
+                                }
+                               }
+                              ]
+                             }
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      },
+                      "var_name": "values",
+                      "value": {
+                       "type": "Slice",
+                       "seq": {
+                        "type": "Var",
+                        "name": "values"
+                       },
+                       "start": {
+                        "type": "Count",
+                        "source": {
+                         "type": "Var",
+                         "name": "labels"
+                        }
+                       },
+                       "stop": {
+                        "type": "Lit",
+                        "value": null
+                       }
+                      }
                      }
                     }
                    }
                   }
+                 },
+                 "other": {
+                  "type": "Var",
+                  "name": "simple"
                  }
-                },
-                "var_name": "v",
-                "value": {
-                 "type": "Var",
-                 "name": "v"
                 }
-               },
-               "b": {
-                "type": "SetT",
-                "items": [
-                 {
-                  "type": "MapList",
-                  "source": {
-                   "type": "Var",
-                   "name": "probes"
-                  },
-                  "var_name": "probe",
-                  "value": {
-                   "type": "DictGet",
-                   "dict": {
-                    "type": "Var",
-                    "name": "probe"
-                   },
-                   "key": {
-                    "type": "Lit",
-                    "value": "draft"
-                   }
-                  }
-                 }
-                ]
                }
               }
              }
