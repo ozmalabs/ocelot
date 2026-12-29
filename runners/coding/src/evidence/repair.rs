@@ -362,6 +362,7 @@ impl Evidence {
                     self.link(alternative, "adapts_repair", proof)?;
                 }
                 Some(Binding::Invariant {
+                    dependency,
                     supports,
                     anchor,
                     syntax,
@@ -379,6 +380,29 @@ impl Evidence {
                         ],
                     );
                     self.link(alternative, "preserves_invariant", proof)?;
+                    if let Some(helper) = dependency {
+                        let imported = self.node(
+                            "CodeImportedIteration",
+                            &[
+                                ("path", &helper.path),
+                                ("sha256", &helper.sha256),
+                                ("line", &helper.line.to_string()),
+                                ("symbol", &helper.symbol),
+                            ],
+                        );
+                        self.link(proof, "uses_iterator", imported)?;
+                        for (role, line) in &helper.supports {
+                            let fact = self.node(
+                                "CodeFlowEvidence",
+                                &[
+                                    ("path", &helper.path),
+                                    ("role", role),
+                                    ("line", &line.to_string()),
+                                ],
+                            );
+                            self.link(imported, "supported_by", fact)?;
+                        }
+                    }
                     for (role, line) in supports {
                         let example = self.node(
                             "CodeFlowEvidence",

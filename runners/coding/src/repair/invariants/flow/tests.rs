@@ -57,7 +57,7 @@ fn verify_both_replacement_and_support() {
     .unwrap();
     let text = proposals(ADVANCE).pop().unwrap();
     let after = Source::snapshot("subject.py", &text).unwrap();
-    super::super::validate(&before, &after, &change, "").unwrap();
+    super::super::validate(&before, &after, &change, None).unwrap();
     let mut corrupted = change.clone();
     let Some(Binding::Invariant {
         ref mut supports, ..
@@ -66,9 +66,9 @@ fn verify_both_replacement_and_support() {
         panic!()
     };
     supports[0].1 += 1;
-    assert!(super::super::validate(&before, &after, &corrupted, "").is_err());
+    assert!(super::super::validate(&before, &after, &corrupted, None).is_err());
     change.replacement.push_str("\n        break");
-    assert!(super::super::validate(&before, &after, &change, "").is_err());
+    assert!(super::super::validate(&before, &after, &change, None).is_err());
 }
 
 const LAZY: &str = "class Tape:

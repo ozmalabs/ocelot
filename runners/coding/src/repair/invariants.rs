@@ -10,10 +10,21 @@ use super::{
     edits,
     semantics::imported,
     trace::{Site, Vocabulary},
-    Binding, Change, Result,
+    Binding, Change, Context, Result,
 };
 use crate::source::{children, enclosing, nodes, Edit, Source};
 use tree_sitter::Node;
+
+/// File and declaration used to reconstruct a consumer's edit. The
+/// dependency remains read-only, even when called by several modules.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct Dependency {
+    pub path: String,
+    pub sha256: String,
+    pub symbol: String,
+    pub line: usize,
+    pub supports: Vec<(&'static str, usize)>,
+}
 
 struct Rewrite {
     supports: Vec<(&'static str, usize)>,
@@ -61,6 +72,7 @@ fn offer(
         operation: rule.rule,
         priority,
         binding: Some(Box::new(Binding::Invariant {
+            dependency: None,
             anchor: anchor.start_byte(),
             syntax: anchor.kind(),
             supports: rule.supports,
@@ -452,10 +464,11 @@ pub(super) fn enumerate(
     sites: &[Site],
     words: &Vocabulary,
     reading: &super::Reading,
-    ticket: &str,
+    ctx: &Context<'_>,
     out: &mut Vec<Change>,
 ) {
-    flow::enumerate(path, src, sites, words, reading, ticket, out);
+    flow::enumerate(path, src, sites, words, reading, ctx.ticket, out);
+    flow::iteration::enumerate(ctx, path, src, sites, reading, out);
     snapshot::enumerate(path, src, sites, words, reading, out);
     keys::enumerate(path, src, sites, reading, out);
     let numeric = [
@@ -517,9 +530,11 @@ pub(super) fn validate(
     before: &Source<'_>,
     after: &Source<'_>,
     edit: &Change,
-    ticket: &str,
+    ctx: Option<&Context<'_>>,
 ) -> Result<()> {
+    let ticket = ctx.map_or("", |c| c.ticket);
     let Some(Binding::Invariant {
+        dependency,
         syntax,
         anchor,
         supports,
@@ -531,6 +546,9 @@ pub(super) fn validate(
     let expected = nodes(before.root(), syntax)
         .find(|n| n.start_byte() == *anchor)
         .and_then(|n| {
+            if dependency.is_some() {
+                return flow::iteration::derive(ctx?, &edit.path, before, n, edit.priority);
+            }
             let rule = if supports.is_empty() {
                 derive(before, n)?
             } else if matches!(edit.operation, "preserve_affix" | "extend_affix_case") {

@@ -179,6 +179,7 @@ pub(crate) enum Binding {
         comparison: String,
     },
     Invariant {
+        dependency: Option<invariants::Dependency>,
         supports: Vec<(&'static str, usize)>,
         anchor: usize,
         syntax: &'static str,
@@ -302,13 +303,7 @@ impl Context<'_> {
         let updated = source.rewrite(edits)?;
         let revised = Source::snapshot(path, &updated)?;
         if !matches!(change.binding.as_deref(), Some(Binding::Combined(_))) {
-            edits::check_shape(
-                &source,
-                &revised,
-                change,
-                self.records.as_ref(),
-                self.ticket,
-            )?;
+            edits::check_shape(&source, &revised, change, Some(self))?;
         }
         Ok(updated)
     }
@@ -642,7 +637,14 @@ fn release(
     graph.release(ctx.ticket, &patch, std::slice::from_ref(&revision))?;
     if !matches!(
         change.binding.as_deref(),
-        Some(Binding::Combined(_) | Binding::Api(_))
+        Some(
+            Binding::Combined(_)
+                | Binding::Api(_)
+                | Binding::Invariant {
+                    dependency: Some(_),
+                    ..
+                }
+        )
     ) {
         memory::record(ctx, change, &revision, &patch, graph)?;
     }

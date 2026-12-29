@@ -132,7 +132,7 @@ fn definitions(ctx: &Context<'_>, path: &str, src: &Source<'_>) -> Functions {
     map
 }
 
-fn import_path<'a>(ctx: &'a Context<'_>, current: &str, name: &str) -> Option<&'a str> {
+pub(super) fn import_path<'a>(ctx: &'a Context<'_>, current: &str, name: &str) -> Option<&'a str> {
     let tail = name.trim_start_matches('.');
     let dots = name.len() - tail.len();
     let mut dirs = vec![];

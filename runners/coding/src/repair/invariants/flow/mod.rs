@@ -10,6 +10,7 @@ mod consumer;
 mod distinct;
 mod generator;
 mod index;
+pub(super) mod iteration;
 mod paired;
 mod positions;
 mod projection;

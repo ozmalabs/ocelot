@@ -432,6 +432,12 @@ def _explain_repair(nodes, edges, goal):
                 for point in support:
                     source = nodes[point]["attrs"]
                     print(f"      Line {source['line']}  {source['role']}", file=sys.stderr)
+            for helper in edges[proof, "uses_iterator"]:
+                data = nodes[helper]["attrs"]
+                print(f"      Reuse {data['symbol']} from {data['path']}:{data['line']}", file=sys.stderr)
+                for point in edges[helper, "supported_by"]:
+                    source = nodes[point]["attrs"]
+                    print(f"        Line {source['line']}  {source['role']}", file=sys.stderr)
         for proof in edges[owner, "transfers"]:
             if nodes[proof]["type"] == "CodeLoopGuard":
                 loop = nodes[proof]["attrs"]
