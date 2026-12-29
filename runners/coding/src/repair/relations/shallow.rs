@@ -138,6 +138,7 @@ pub(super) fn derive<'n>(ctx: &Context<'_>, s: &'n Source<'_>, cls: Node<'n>) ->
     let (module, sibling) = library(s, cls)?;
     let converted = conversion(s, method(s, cls, "__init__")?)?;
     let mut proof = Proof {
+        callback: None,
         owner: owner.into(),
         subject: "shallow copies".into(),
         sites: vec![],

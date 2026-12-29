@@ -527,3 +527,182 @@ def test_shallow_copy_uses_distinct_protocol(tmp_path, capsys, alias, creation):
 def test_no_library_copy_when_shadowed_or_ambiguous(tmp_path, source, extra):
     result = attempt(tmp_path, {"library/__init__.py": "", SOURCE: source, **extra}, CLONE, SHARE)
     assert result["status"] == "needs_clarification" and not result["patch"] and not result["trials"]
+
+
+METRIC = "def count(*inputs, **named):\n    return len(inputs), sorted(named)\n"
+REPORT = """from .stats import count
+
+
+def decorate(metric=count, *, late=False):
+    def instrument(measure):
+        if late:
+            def wrap(self, *events, **options):
+                result = metric(*events, **options)
+                return measure(self, *events, **options), result
+        else:
+            def wrap(self, *events, **options):
+                result = metric(*events, **options)
+                return result, measure(self, *events, **options)
+        return wrap
+    return instrument
+
+
+def unrelated(metric=count):
+    return metric("item")
+"""
+INSTRUMENT = "Forward self to metric in @decorate."
+PROBES = """import unittest
+from library.shelf import decorate, unrelated
+
+
+def report(*values, **metadata):
+    return values, metadata
+
+
+class Runner:
+    @decorate(metric=report)
+    def first(self, amount, *, offset):
+        return amount + offset
+
+    @decorate(metric=report, late=True)
+    def last(self, amount):
+        return amount * 2
+
+    @decorate()
+    def regular(self, amount):
+        return 2
+
+    @decorate(late=True)
+    def other(self, amount, *, slot):
+        return 4
+
+
+class Check(unittest.TestCase):
+    def test_default(self):
+        self.assertEqual(Runner().regular("a"), ((1, []), 2))
+        self.assertEqual(Runner().other("b", slot=1), (4, (1, ["slot"])))
+        self.assertEqual(unrelated(), (1, []))
+
+    def test_first(self):
+        r = Runner()
+        self.assertEqual(r.first(5, offset=3), (((r, 5), {"offset": 3}), 8))
+
+    def test_last(self):
+        r = Runner()
+        self.assertEqual(r.last(7), (14, ((r, 7), {})))
+"""
+
+
+def instrument(tmp_path, code=REPORT, ticket=INSTRUMENT, suite=PROBES, metric=METRIC):
+    files = {"library/__init__.py": "", SOURCE: code, "library/stats.py": metric}
+    return attempt(tmp_path, files, ticket, suite)
+
+
+@pytest.mark.parametrize("local, newline, late_first", [(True, "\n", True), (False, "\n", False), (False, "\r\n", True)])
+def test_wrapper_passes_receiver_only_to_custom_callbacks(tmp_path, capsys, local, newline, late_first):
+    code = REPORT.replace("from .stats import count", METRIC) if local else REPORT
+    suite = PROBES if late_first else PROBES.split("    def test_last")[0]
+    code = code.replace("\n", newline)
+    result = instrument(tmp_path, code, suite=suite)
+    modified = edit(result, SOURCE)
+    assert modified.count("result = metric(self, *events, **options)") == 2
+    assert modified.endswith(code[code.index("def unrelated"):])
+    assert modified.count(newline) == modified.count("\n") == code.count("\n") + 4
+    assert f"def _decorate_metric(self, *events, **options):{newline}    return count(*events, **options)" in modified
+    graph = result["native_graph"]
+    explain(graph)
+    output = capsys.readouterr().err
+    assert "Pass self to metric in @decorate" in output
+    assert ("library/shelf.py line 1" if local else "library/stats.py line 1") in output
+    candidate, = [n["attrs"] for n in graph["nodes"] if n["type"] == "CodeRepairCandidate"]
+    assert candidate["operation"] == "forward_method_receiver"
+    assert code.splitlines()[int(candidate["line"]) - 1].strip() == "result = metric(*events, **options)"
+    assert result["trials"] == 2
+
+
+@pytest.mark.parametrize("new, old", [
+    ("    metric = count\n    def instrument", "    def instrument"),
+    ("metric(self, *events, **options)", "metric(*events, **options)"),
+    ("metric(**options)", "metric(*events, **options)"),
+    ("result = metric\n                result = metric", "result = metric"),
+    ("result = other(*events, **options)", "result = metric(*events, **options)"),
+    ("measure(*events, **options)", "measure(self, *events, **options)"),
+    ("result = metric(*events, **options)\n                measure = metric", "result = metric(*events, **options)"),
+    ("events = ()\n                result =", "result ="),
+    ("metric=lambda *v, **k: count(*v, **k)", "metric=count"),
+    ("def instrument(metric)", "def instrument(measure)"),
+    ("if not late:\n            pass\n        if late:", "if late:"),
+    ("_decorate_metric = None\ndef decorate", "def decorate"),
+    ("from .stats import *", "from .stats import count"),
+    ("count = None\ndef unrelated", "def unrelated"),
+    ('return metric("item")\n\n\ndel count', 'return metric("item")'),
+    ("    @staticmethod\n    def instrument", "    def instrument"),
+])
+def test_refuse_partial_or_ambiguous_wrapper(tmp_path, new, old):
+    code = REPORT.replace(old, new, 1)
+    assert code != REPORT
+    result = instrument(tmp_path, code)
+    assert result["status"] == "needs_clarification" and not result["patch"]
+    assert result["trials"] == 0
+
+
+@pytest.mark.parametrize("metric", [
+    "def count(arg, **named): return arg\n",
+    "count = len\n",
+    METRIC + METRIC,
+    METRIC.replace("def count", "async def count"),
+    METRIC + "\nfrom builtins import len as count\n",
+])
+def test_reject_unresolved_default(tmp_path, metric):
+    result = instrument(tmp_path, metric=metric)
+    assert result["status"] == "needs_clarification" and not result["patch"] and result["trials"] == 0
+
+
+def test_all_wrapper_branches_must_be_observed(tmp_path):
+    suite = PROBES.split("    def test_last")[0].replace(
+        '        self.assertEqual(Runner().other("b", slot=1), (4, (1, ["slot"])))', '')
+    result = instrument(tmp_path, suite=suite)
+    assert result["status"] == "needs_clarification" and result["trials"] == 0 and not result["patch"]
+    assert "exercise every wrapper" in result["reason"]
+
+
+def test_single_method_wrapper_and_different_parameter_names(tmp_path):
+    factory = METRIC + """
+def tag(by=count):
+    def apply(handle):
+        def wrapped(self, *values, **options):
+            extra = by(*values, **options)
+            return handle(self, *values, **options), extra
+        return wrapped
+    return apply
+"""
+    suite = """import unittest
+from library.shelf import tag
+
+
+class Entry:
+    @tag()
+    def size(self, x, y):
+        return x + y
+
+    @tag(by=lambda *args, **kwargs: args[0])
+    def origin(self, id):
+        return id
+
+
+class Check(unittest.TestCase):
+    def test_default(self):
+        self.assertEqual(Entry().size(2, y=3), (5, (1, ["y"])))
+
+    def test_custom(self):
+        item = Entry()
+        self.assertEqual(item.origin(4), (4, item))
+"""
+    request = "Pass self to @tag by callback"
+    modified = edit(instrument(tmp_path, factory, request, suite), SOURCE)
+    assert "def _tag_by(self, *values, **options)" in modified
+    assert "extra = by(self, *values, **options)" in modified
+    for changed in [factory.replace("values", "count"),
+                    factory.replace("extra = by", "handle = lambda: None\n            extra = by")]:
+        result = instrument(tmp_path, changed, request, suite)
+        assert result["status"] == "needs_clarification" and result["trials"] == 0

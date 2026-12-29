@@ -372,6 +372,14 @@ def _explain_repair(nodes, edges, goal):
             facts = nodes[proof]["attrs"]
             print(f"    {facts['example']} line {facts['line']} calls {facts['owner']}.{facts['method']} "
                   f"with {facts['input']}. Use {facts['reader']} and recheck {facts['watch']}.", file=sys.stderr)
+        for proof in edges[owner, "uses_decorator_contract"]:
+            facts = nodes[proof]["attrs"]
+            print(f"    Pass self to {facts['callback']} in @{facts['factory']}. "
+                  f"{facts['adapter']} keeps the original arguments for {facts['default']} "
+                  f"from {facts['path']} line {facts['line']}.", file=sys.stderr)
+            for site in edges[proof, "needs_site"]:
+                evidence = nodes[site]["attrs"]
+                print(f"      Line {evidence['line']}  {evidence['member']} {evidence['role']}", file=sys.stderr)
         for proof in edges[owner, "uses_class_contract"]:
             facts = nodes[proof]["attrs"]
             print(f"    In {facts['class']}, use {facts['target']} for {facts['subject']}.", file=sys.stderr)

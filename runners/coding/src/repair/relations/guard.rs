@@ -281,6 +281,7 @@ pub(super) fn derive<'n>(s: &'n Source<'_>, cls: Node<'n>) -> Option<Plan<'n>> {
         return None;
     }
     let mut proof = Proof {
+        callback: None,
         owner: s.get(cls.child_by_field_name("name")?).into(),
         subject: s.get(map).into(),
         sites: vec![],

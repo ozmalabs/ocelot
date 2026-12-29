@@ -209,17 +209,34 @@ impl Evidence {
                 }
                 Some(Binding::Relation(proof)) => {
                     if !parent.is_some_and(|reading| proof.supported(reading, &change.path)) {
-                        return Err("class relationship is missing required coverage".into());
+                        return Err("declaration relationship is missing required coverage".into());
                     }
-                    let fact = self.node(
-                        "CodeClassContract",
-                        &[
-                            ("class", &proof.owner),
-                            ("subject", &proof.subject),
-                            ("target", &change.replacement),
-                        ],
-                    );
-                    self.link(alternative, "uses_class_contract", fact)?;
+                    let fact = if let Some(wrapper) = &proof.callback {
+                        let fact = self.node(
+                            "CodeDecoratorContract",
+                            &[
+                                ("factory", &proof.owner),
+                                ("callback", &wrapper.parameter),
+                                ("adapter", &wrapper.helper),
+                                ("default", &wrapper.default),
+                                ("path", &wrapper.path),
+                                ("line", &wrapper.line.to_string()),
+                            ],
+                        );
+                        self.link(alternative, "uses_decorator_contract", fact)?;
+                        fact
+                    } else {
+                        let fact = self.node(
+                            "CodeClassContract",
+                            &[
+                                ("class", &proof.owner),
+                                ("subject", &proof.subject),
+                                ("target", &change.replacement),
+                            ],
+                        );
+                        self.link(alternative, "uses_class_contract", fact)?;
+                        fact
+                    };
                     for site in &proof.sites {
                         let evidence = self.node(
                             "CodeMemberSite",
