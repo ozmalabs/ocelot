@@ -41,3 +41,46 @@ flowchart LR
   result byte for byte. Neither score establishes that a call
   change is desirable or correct in isolation. Never run code
   from a historical file.
+
+## First result
+
+The [selection](../evaluation/reports/ocelot_native_20261229/calls-selection.json)
+contains five revisions from Ozagia, 16 from Ozma, seven from the
+SDK, one from OzmaOS and three from Studio. Ten were unlisted.
+A fresh session for each language saw the small call example from
+[the question study](ocelot-confirm-an-instruction.md), confirmed
+the displayed second edit and restarted before each request.
+
+[First responses](../evaluation/reports/ocelot_native_20261229/calls-responses.json)
+were saved before scoring. The first scoring attempt compared a
+file digest with one computed from compact JSON. It stopped before
+grading. The corrected check verifies the saved bytes. The
+[first scores](../evaluation/reports/ocelot_native_20261229/calls-first.json)
+use those original responses.
+
+| Assistance | Exact on 22 earlier | Exact on 10 unlisted | Other edits | Complete files |
+| --- | ---: | ---: | ---: | ---: |
+| Two names | 1 | 0 | 0 | 0 |
+| Two names and an address | 3 | 0 | 0 | 0 |
+
+All 32 controls withheld. The matches were in Ozma `21b83239`,
+Ozagia `48c74712` and Studio `4f2785ce`.
+The names alone identified the first one.
+
+## Development plan
+
+In 17 cases the old syntax differed from the observed groups on
+the call. The demonstrations named ordinary functions and many of
+the requests named members or qualified paths. Six sites were
+nested inside other calls. In four more cases an outer call started
+at the same byte as another candidate. A precise location cannot
+identify a field that is opaque in the observed record.
+
+1. Supply one additional example using a member in a different
+   context. Keep the graph and parser fixed. Measure the cost and
+   the change in coverage.
+2. Expose nested calls without losing the enclosing source. Test
+   ambiguity, overlaps, shadowing and qualified names. Require
+   the resulting grammar to agree with observed examples.
+3. Keep this selection closed. Use a separate sample to check
+   any further claim about transfer.

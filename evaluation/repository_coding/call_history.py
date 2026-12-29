@@ -171,7 +171,9 @@ def run(folder, label, *, grade):
             if not grade:
                 results[revision] = write(out / file, ask(model, data))
                 continue
-            reply = read(out, file, stored["results"][revision])
+            raw = (out / file).read_bytes()
+            require(study.sha(raw) == stored["results"][revision], "response file changed")
+            reply = json.loads(raw)
             held = read(folder, revision + ".held", entry["reference"])
             direct = ask(model, data, site=held["site"])
             control = dict(data, working=held["isolated"])
