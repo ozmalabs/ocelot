@@ -144,3 +144,61 @@ distinguishes the new group from all such groups in the inputs.
 Test an existing entry with the same beginning but a different value,
 changed neighbours, another container and another record type. Test
 the same idea on grouped loads without source text.
+
+## Frozen comparison
+
+The graph at `4363bf00` and the earlier one at `81f27ea6` ran with
+the same engine. Both read the inputs selected before development.
+The [results](../evaluation/reports/ocelot_native_20261229/scoped-frozen.json)
+include the digests of the selections, submissions and grades. No
+earlier reference to a reserved revision was found in the prior reports.
+
+| Set and view | Complete | Wrong | Withheld | Correct remaining sites | Controls changed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Development, original syntax at `4363bf00` | 2 | 0 | 28 | 5/87 | 0/60 |
+| Development, [terminals before learning groups](../evaluation/reports/ocelot_native_20261229/scoped-terminal-first.json) | 1 | 0 | 29 | 3/87 | 1/60 |
+| Development, [terminals with shared surroundings](../evaluation/reports/ocelot_native_20261229/scoped-terminal-boundaries.json) | 1 | 0 | 29 | 3/87 | 0/60 |
+| Development, terminals with groups | 3 | 0 | 27 | 5/87 | 0/60 |
+| Reserved, line view at either revision | 0 | 0 | 7 | 0/18 | 0/23 |
+| Reserved, original syntax at either revision | 0 | 0 | 7 | 0/18 | 0/23 |
+| Reserved, terminals with groups | 0 | 0 | 7 | 0/18 | 0/23 |
+
+**No reserved edit was completed independently.** On the original
+view the graph asked for one demonstration on each of two revisions.
+[One answer](../evaluation/reports/ocelot_native_20261229/scoped-review-answer.json)
+finished the remaining change itself. The other preserved a control.
+Choosing the first site yielded no changes either. The development
+answer results matched the earlier five responses byte for byte.
+
+The token view adds a different ability. It changed three calls in
+one dictionary in Ozma and added a field to a longer OzmaOS structure.
+These were both examples used in development. Today's count treats
+each outer structure as a single site. The initial control error
+carried a local name into a different function. The graph now asks
+when a shared container is missing. Container names are observations,
+not a check of name resolution. A new demonstration in a different
+function can remove that constraint.
+
+### Reproduce
+
+Run from Ocelot with the [checkout environment](ocelot-native-learning.md)
+and the five Git histories. Use fresh private directories. `select`
+is implicit in the first command. The selected folders contain source
+text including the held changes. Only share the summary.
+
+```bash
+study="$(mktemp -d)/scoped"
+python -m evaluation.repository_coding.scoped_units "$study" --siblings ..
+for part in development review; do
+    cp -r "$study/$part" "$study/$part-tokens"
+    python -m evaluation.repository_coding.syntax_units submit "$study/$part"
+    python -m evaluation.repository_coding.syntax_units submit "$study/$part-tokens" --terminals
+    python -m evaluation.repository_coding.syntax_units grade "$study/$part"
+    python -m evaluation.repository_coding.syntax_units grade "$study/$part-tokens"
+    python -m evaluation.repository_coding.scoped_units --answer "$study/$part" "$study/$part-answer.json"
+done
+```
+
+To reproduce the earlier syntax response, run just the ordinary submit
+and grade commands from `81f27ea6` on another clean copy of the same
+selection. The `--answer` exercise uses the original syntax view.
