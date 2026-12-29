@@ -2784,3 +2784,69 @@ def test_cli_one_group_can_select_a_repeated_edit_without_applying_it_elsewhere(
                  code=2)
     assert repeat["scope_options"] == options and not repeat["patch"]
     assert (root / "c.py").read_text() == source
+
+
+def test_rename_is_a_question_even_with_a_position_and_does_not_retain_the_source(world, tmp_path):
+    from evaluation.repository_coding.declaration_review import teach
+
+    teach(world)
+    source = "class Box:\n    def test_open(self):\n        return 1  # marker_73571\n"
+    options = dict(instruction="rename test_open as test_lid", target_sites=["2:9"])
+    offer = world.preview_working_edits("box.py", source, **options)
+    assert not offer["patch"] and offer["scope_options"]["rename"]
+    assert offer["scope_options"]["changes"] == [dict(line=2, column=9, before="test_open", use="test_lid")]
+    world.save(tmp_path / "pending")
+    assert b"marker_73571" not in (tmp_path / "pending").read_bytes()
+    with closing(WorldAdapter.load(tmp_path / "pending")) as agent:
+        answer = agent.answer_working_edit("box.py", source, offer["request_id"], "use")
+        expected = source.replace("test_open", "test_lid")
+        assert apply(tmp_path, answer, source) == expected
+        assert not agent.preview_working_edits("box.py", expected, **options)["patch"]
+        with pytest.raises(ValueError, match="no longer current"):
+            agent.answer_working_edit("box.py", source, offer["request_id"], "use")
+
+
+@pytest.mark.parametrize("extra", ["obj.test_open()\n", "# test_open\n", 'x = "test_lid"\n', "def test_lid(): pass\n"])
+def test_other_spellings_withhold_a_declaration_rename_even_in_another_file(world, extra):
+    from evaluation.repository_coding.declaration_review import teach
+
+    teach(world)
+    source = "class Box:\n    def test_open(self):\n        return 1\n"
+    result = world.preview_working_files({"box.py": source, "calls.py": extra},
+                                         instruction="rename test_open as test_lid")
+    assert not result["patch"] and not result.get("scope_options")
+    assert result["questions"][0]["exception"] == "name_in_use"
+
+
+def test_cli_declaration_changes_require_a_fresh_answer_after_inspection(tmp_path):
+    from evaluation.repository_coding.guided_ozma import original
+
+    root = tmp_path / "repo"
+    root.mkdir()
+
+    def sample(label):
+        return f"class Employee:\n    def {label}(self):\n        return 5\n"
+
+    source = sample("tenure")
+    original(root, {"a.py": sample("total"), "b.py": sample("hours"), "c.py": source})
+    lesson = []
+    for name, before, after in (("a", "total", "sum_up"), ("b", "hours", "duration")):
+        file = root / f"{name}.py"
+        file.write_text(sample(after))
+        given = cli(root, "--file", file.name, "--learn-edits", "--unit", "function_definition.name",
+                    "--describe-edit", f"call {before} {after} instead", *lesson,
+                    "--save-session", tmp_path / name, code=0 if lesson else 2)
+        lesson = ["--load-session", tmp_path / name, "--lesson", str(given["lesson_ids"][0])]
+    query = ["--file", "c.py", "--load-session", tmp_path / "b", "--ask-edit", "call tenure length instead"]
+    pending = tmp_path / "pending"
+    ask = cli(root, *query, "--save-session", pending, code=2)
+    assert not ask["patch"] and ask["scope_options"]["rename"]
+    message = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--root", root, *query,
+                              "--save-session", tmp_path / "duplicate"],
+                             cwd=ROOT, text=True, capture_output=True, timeout=30)
+    assert message.returncode == 2 and "external callers" in message.stderr
+    assert "'tenure' -> 'length'" in message.stderr and "--answer-edit" in message.stderr
+    answer = cli(root, "--file", "c.py", "--load-session", pending,
+                 "--answer-edit", str(ask["request_id"]), "use")
+    assert apply(tmp_path, answer, source) == sample("length")
+    assert (root / "c.py").read_text() == source

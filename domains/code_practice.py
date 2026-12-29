@@ -866,7 +866,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         row = checked[i - ranges[path].start]
         return dict(fields=row.fields, groups=row.groups, subject=row.subject, reserved=row.reserved)
 
-    readback = read_option(prior) if choice == "use" and instructed and prior.get("trial") else None
+    readback = None
+    if choice == "use" and instructed and (prior.get("trial") or prior.get("rename")):
+        readback = read_option(prior)
     request = binding_transfer.request(world, lesson, (current[i].fields for i in inputs),
                                        changes=[change(i) for i in examples] if follow_keys else None, within=within,
                                        trigger=change(trigger) if linked and trigger is not None else None, unit=unit,
@@ -876,6 +878,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                        contexts=(current[i].context for i in inputs), document=document,
                                        introduced=shown if unit and not linked and not within and not instructed else (),
                                        instruction=instruction if parents is None else None,
+                                       material="\0".join(sources.values()) if instructed and parents is None else None,
                                        answer_to=answer_to, choice=choice, readback=readback)
     reply = world.s.node(request)["attrs"]
     if reply.get("advice"):
@@ -949,6 +952,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         for path in ranges:
             render_checked(path, proposed, [], required_groups=expected)
         scope_options = dict(groups=choices, changes=changes)
+        if question.get("rename"):
+            scope_options["rename"] = True
     elif question and (question.get("trial") or "use" not in question):
         i = inputs[question["index"]]
         labels = ("use",) if question.get("trial") else ("carry", "fixed")

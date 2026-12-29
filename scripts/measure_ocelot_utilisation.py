@@ -398,11 +398,44 @@ def probe_instruction(world):
             return False
         first = world.preview_working_edits("next.py", source, instruction=ask)
         other = world.preview_working_edits("next.py", source, instruction=f"{cue} pass_on ve emit")
+        nested = "outer(pass_on(seed), pass_on(leaf))\n"
+        scope = world.preview_working_edits("next.py", nested, instruction=ask)
+        sites = [dict(line=1, column=c) for c in (7, 22)]
+        if scope["patch"] or scope.get("scope_options", {}).get("groups") != [dict(choice="group-1", sites=sites)]:
+            return False
+        selected = world.answer_working_edit("next.py", nested, scope["request_id"], "group-1")
     except ValueError:
         return False
     return (first["lesson_ids"] == other["lesson_ids"] == [lesson]
+            and selected["answered_sites"] == selected["changed_sites"] == sites
+            and selected["after"] == hashlib.sha256(b"outer(emit(seed), emit(leaf))\n").hexdigest()
             and first["after"] == hashlib.sha256(source.replace("pass_on", "emit").encode()).hexdigest()
             and other["after"] == hashlib.sha256(source.replace("emit", "pass_on").encode()).hexdigest())
+
+
+def probe_declaration(world):
+    """Offer a learned name exchange only if the supplied files have no competing spelling."""
+    cue = f"label{len(world.s.nodes('BindingPractice'))}"
+    source = "class Order:\n    def cost(self): pass\n"
+    words = f"{cue} price for cost"
+    lesson = None
+    try:
+        for old, new in (("quantity", "amount"), ("time", "duration")):
+            example = world.preview_working_edits(
+                "demo.py", source.replace("cost", new), parent=source.replace("cost", old),
+                unit="function_definition.name", instruction=f"{cue} {new} for {old}", lesson_id=lesson)
+            lesson, = example["lesson_ids"]
+        blocked = world.preview_working_files({"order.py": source, "ref.py": "a.cost()\n"}, instruction=words)
+        if blocked["patch"] or blocked.get("scope_options"):
+            return False
+        request = world.preview_working_edits("order.py", source, instruction=words)
+        if request["patch"] or not request.get("scope_options", {}).get("rename"):
+            return False
+        result = world.answer_working_edit("order.py", source, request["request_id"], "use")
+    except ValueError:
+        return False
+    return (result["lesson_ids"] == [lesson] and result["changed_sites"] == [dict(line=2, column=9)]
+            and result["after"] == hashlib.sha256(source.replace("cost", "price").encode()).hexdigest())
 
 
 def probe_prerequisite(world):
@@ -561,6 +594,7 @@ def probe_coding(world):
     sequence = probe_working_sequence(world)
     label = probe_new_label(world)
     instruction = probe_instruction(world)
+    declaration = probe_declaration(world)
     prerequisite = probe_prerequisite(world)
     condition = probe_condition(world)
     function = probe_function(world)
@@ -569,11 +603,12 @@ def probe_coding(world):
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked,
             "keyed_edits": keyed, "contained_edit": contained, "clarification": clarification,
             "working_sequence": sequence, "inferred_label": label, "condition": condition,
-            "learned_instruction": instruction, "prerequisite": prerequisite,
+            "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained
-            and sequence and label and instruction and prerequisite and condition and function and clarification
+            and sequence and label and instruction and declaration and prerequisite and condition and function
+            and clarification
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 

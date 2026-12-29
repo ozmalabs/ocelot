@@ -5,6 +5,12 @@ from substrate.boot_core import ensure_native_seeds
 
 SEED = "binding_transfer"
 
+# Measure every word alike before ingest. A paused or rejected request
+# should never need to store the surrounding documents for this check.
+_COUNTS = {"type": "MapList", "source": {"type": "Var", "name": "words"}, "var_name": "word",
+           "value": {"type": "StrCount", "text": {"type": "Var", "name": "text"},
+                     "sub": {"type": "Var", "name": "word"}}}
+
 
 def _fields(row):
     """One ordered record of (kind, scalar) pairs. No reserved strings."""
@@ -197,7 +203,7 @@ def unkeep(world, lesson, observation):
 
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
             reserved=None, trigger=None, changes=None, unit=None, within=False, answer_to=None, choice=None,
-            instruction=None, subjects=None, readback=None, steps=1024):
+            instruction=None, subjects=None, readback=None, material=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -235,6 +241,10 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
     shared = dict(cases=rows, contexts=roles, groups=spans, document=document, reservations=list(catalog),
                   instruction=words,
                   environments=indexes, trigger=_change(trigger))
+    if material is not None:
+        if not words or not isinstance(material, str) or len(material.encode()) > 5 * 1024 * 1024:
+            raise ValueError("supply bounded source material with one instruction")
+        shared["counts"] = world.inner.evaluate(_COUNTS, {"text": material, "words": [w for _, w in words]})
     if readback is not None:
         if not words or answer_to is None or choice != "use":
             raise ValueError("supply the resulting record only when approving an instructed example")

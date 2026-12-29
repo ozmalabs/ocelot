@@ -2988,3 +2988,93 @@ def test_a_site_question_does_not_suggest_approving_an_unresolved_or_excessive_g
                               reserved=[["pantry"] if i == 0 and conflict else [] for i in range(size)])
         result = world.s.node(query)["attrs"]
         assert not result["question"] and not result["predictions"] and result["locations"]
+
+
+def labeled_stock(world, fault=None):
+    lesson = learn.practice(world, instructed=True)
+    for old, new in [("red", "pink"), ("blue", "navy")]:
+        changes = dict(subject=("tag", old), result_subject=("tag", new),
+                       reserved=["stock", old], result_reserved=["stock", new])
+        if old == "blue" and fault:
+            changes.update(fault)
+        learn.observe(world, lesson, row(old), row(new), instruction=f"call {old} now {new}", **changes)
+    prompt = dict(instruction="call green now yellow", material="store green extra",
+                  subjects=[("tag", "green")], reserved=[["green", "extra"]])
+    return lesson, prompt
+
+
+@pytest.mark.parametrize("alter", [
+    {"subject": None}, {"result_subject": ("tag", "blue")}, {"result_subject": ("bin", "navy")},
+    {"reserved": ["stock", "blue", "navy"]}, {"result_reserved": ["blue", "stock", "navy"]},
+    {"result_reserved": ["navy"]}, {"result_reserved": None},
+])
+def test_name_change_needs_the_same_complete_observable_effect_in_both_examples(world, alter):
+    lesson, options = labeled_stock(world, alter)
+    query = learn.request(world, lesson, [row("green")], **options)
+    reply = world.s.node(query)["attrs"]
+    assert not reply["predictions"] and not reply["question"]
+
+
+@pytest.mark.parametrize("mistake", ["used", "twice", "absent", "owner", "unknown", "unbound", "present"])
+def test_do_not_propose_a_name_change_without_unique_evidence(world, mistake):
+    lesson, options = labeled_stock(world)
+    options.update({"used": dict(material="green yellow"), "twice": dict(material="green green"),
+                    "absent": dict(material=None), "owner": dict(subjects=[("bin", "green")]),
+                    "unknown": dict(material="other"), "unbound": dict(reserved=[["extra"]]),
+                    "present": dict(reserved=[["extra", "green", "yellow"]])}[mistake])
+    query = learn.request(world, lesson, [row("green")], **options)
+    result = world.s.node(query)["attrs"]
+    assert not result["predictions"] and not result["question"]
+    assert result["exceptions"][0]["reasons"] == "name_in_use"
+
+
+@pytest.mark.parametrize("fault", [None, "spelling", "subject", "effect", "unread", "material", "evidence", "choice"])
+def test_renaming_a_record_needs_explicit_approval_and_an_observed_replacement(world, fault):
+    lesson, options = labeled_stock(world)
+    query = learn.request(world, lesson, [row("green")], **options)
+    request = world.s.node(query)["attrs"]
+    assert request["counts"] == [0, 1, 0, 0] and not request["predictions"]
+    assert request["question"]["rename"] == dict(subject=("tag", "yellow"),
+                                               reserved=frozenset(["yellow", "extra"]))
+    receipt = dict(fields=row("yellow"), subject=("tag", "yellow"), groups=[], reserved=["yellow", "extra"])
+    choice = "use"
+    if fault == "spelling":
+        receipt.update(fields=row("gold"))
+    if fault == "subject":
+        receipt.update(subject=("tag", "green"))
+    if fault == "effect":
+        receipt.update(reserved=["yellow"])
+    if fault == "material":
+        options.update(material="green elsewhere green")
+    if fault == "evidence":
+        learn.withdraw(world, lesson, world.s.neighbours(lesson, "binding_example")[0])
+    if fault in ("unread", "choice"):
+        receipt = None
+    if fault == "choice":
+        choice = "group-1"
+    answer = learn.request(world, lesson, [row("green")], answer_to=query, choice=choice,
+                           readback=receipt, **options)
+    result = world.s.node(answer)["attrs"]
+    assert "material" not in result
+    if fault:
+        assert result["status"] == "stale_question" and not result["predictions"]
+    else:
+        assert result["answered"] and result["predictions"] == [dict(index=0, output=row("yellow"))]
+        assert len(world.s.neighbours(lesson, "binding_example")) == 2
+
+
+def test_paused_request_only_records_word_counts_from_the_surroundings(world, tmp_path):
+    lesson, options = labeled_stock(world)
+    options["material"] = "store green extra marker_1299"
+    query = learn.request(world, lesson, [row("green")], steps=0, **options)
+    before = world.s.node(query)["attrs"]
+    assert before["status"] == "pending" and before["counts"] == [0, 1, 0, 0]
+    assert "material" not in before
+    saved = tmp_path / "paused"
+    world.save(saved)
+    assert b"marker_1299" not in saved.read_bytes()
+    with closing(WorldAdapter.load(saved)) as restored:
+        restored.s.tick(max_steps=100)
+        reply = restored.s.node(query)["attrs"]
+        assert reply["question"]["rename"]["subject"] == ("tag", "yellow")
+        assert not reply["predictions"]

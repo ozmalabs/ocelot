@@ -962,18 +962,25 @@ def main(argv=None):
             if result.get("other_sites"):
                 print(f"Other working edits excluded from the lesson {result['other_sites']}", file=sys.stderr)
             if scope := result.get("scope_options"):
-                print("Review the proposed changes before choosing a group.", file=sys.stderr)
+                if scope.get("rename"):
+                    print("This changes a local declaration. Check for external callers and dynamic uses.",
+                          file=sys.stderr)
+                else:
+                    print("Review the proposed changes before choosing a group.", file=sys.stderr)
                 for change in scope["changes"]:
                     print(f"  {_edit_site(change)}  {change['before']!r} -> {change['use']!r}", file=sys.stderr)
                 for item in scope["groups"]:
                     print(f"  {item['choice']} ", *map(_edit_site, item["sites"]), file=sys.stderr)
                 if args.save_session:
-                    print(f"Load the saved session with --answer-edit {result['request_id']} group-N "
+                    choice = "use" if scope.get("rename") else "group-N"
+                    print(f"Load the saved session with --answer-edit {result['request_id']} {choice} "
                           "for one preview.", file=sys.stderr)
                 else:
                     print("Use --save-session to keep these choices.", file=sys.stderr)
             for question in result["questions"]:
                 if "candidates" in question:
+                    if result.get("scope_options", {}).get("rename"):
+                        continue
                     choices = " ".join(map(_edit_site, question["candidates"]))
                     if question.get("overlap"):
                         print("The selected regions overlap. Use one --target-site at a time among", choices,
@@ -1051,6 +1058,10 @@ def main(argv=None):
                     if question["suggestions"] and not result.get("files"):
                         print("To preview both edits, fill any open words and add --supply-edit with that "
                               "instruction.", file=sys.stderr)
+                    continue
+                if question.get("exception") == "name_in_use":
+                    print(f"At {point} the declaration or local names differ, or a spelling is already in use.",
+                          file=sys.stderr)
                     continue
                 if question.get("exception") == "reserved":
                     print(f"At {point} a local binding differs. Check the intended meaning.", file=sys.stderr)

@@ -239,7 +239,9 @@ def respect_reservations(proposal):
                      missing=IfThenElse(INSTRUCTED, missing_binding(reserved, output), L(None)))
     return bind(
         ("proposal", proposal), ("reserved", reserved_at(V("case_index"))),
-        IfThenElse(Or(question, prediction, capture), blocked, V("proposal")))
+        choose((And(INSTRUCTED, Eq(status, L("prediction")), Not(Eq(learned("rename"), L(None)))),
+                name_question(reserved, output)),
+               (Or(question, prediction, capture), blocked), default=V("proposal")))
 
 
 def respect_exclusions(proposal):
@@ -353,7 +355,7 @@ def induce(*, leading=False, linked=False, joined=False, instructed=False):
     if instructed:
         details = dict(method=L("instruction"), length=V("length"), scope=V("scope"),
                        local_words=V("local_words"), span=V("span"), effect=V("effect"), enclosing=V("enclosing"),
-                       groups=V("groups"), result_groups=V("result_groups"))
+                       groups=V("groups"), result_groups=V("result_groups"), rename=V("rename"))
     elif linked:
         details = dict(method=L("linked"), first=V("first_site"), next=V("next_site"), agreements=link_agreements())
         if joined:
@@ -2831,6 +2833,49 @@ def enclosing_word():
     return Let("seen", seen, IfThenElse(shared, Pick(V("seen")), L(None)))
 
 
+def replacement_names(names, old, new):
+    return Union({"type": "Difference", "a": names, "b": SetT(old)}, SetT(new))
+
+
+def name_change():
+    # Here an observed field names the record itself. A word may
+    # replace it only when the same exchange of names was observed
+    # in the surrounding environment in every demonstration.
+    before, after = A("ex", "before"), A("ex", "after")
+    old, new = payload(before, 0), payload(after, 0)
+    names, result = A("ex", "reserved"), A("ex", "result_reserved")
+    owner = A("ex", "subject")
+    kind = at(owner, 0)
+    valid = And(Eq(Count(before), L(1)), Eq(layout(before), layout(after)), Not(Eq(old, new)),
+                Not(Eq(owner, L(None))), Eq(at(owner, 1), old), Eq(A("ex", "result_subject"), Vec(kind, new)),
+                In(old, names), Not(In(new, names)), Eq(result, replacement_names(names, old, new)))
+    evidence = record(kind=kind, old=word_for(old), new=word_for(new))
+    choices = MapSet(EXAMPLES, "ex", IfThenElse(valid, evidence, L(None)))
+    unique = And(Eq(Count(V("choices")), L(1)), Not(In(L(None), V("choices"))),
+                 Gt(Count(MapSet(EXAMPLES, "ex", old)), L(1)), Gt(Count(MapSet(EXAMPLES, "ex", new)), L(1)),
+                 Not(Eq(get(V("change"), "old"), L(None))), Not(Eq(get(V("change"), "new"), L(None))))
+    return bind(("choices", choices), ("change", Pick(V("choices"))), IfThenElse(unique, V("change"), L(None)))
+
+
+def name_question(reserved, output):
+    # A declaration is not sufficient evidence for changing a caller.
+    # Check the literal spellings across all supplied inputs as well
+    # as the local names. Deliberately count comments and strings too.
+    effect = learned("rename")
+    words = A("request", "instruction")
+    old, new = payload(words, get(effect, "old")), payload(words, get(effect, "new"))
+    kind = get(effect, "kind")
+    subject = at(A("request", "subjects"), V("case_index"))
+    counts = A("request", "counts")
+    valid = And(Eq(subject, Vec(kind, old)), Eq(payload(V("case"), 0), old), Eq(payload(output, 0), new),
+                In(old, reserved), Not(In(new, reserved)), Not(Eq(counts, L(None))),
+                Eq(Count(counts), Count(words)), Eq(at(counts, get(effect, "old")), L(1)),
+                Eq(at(counts, get(effect, "new")), L(0)))
+    expected = record(subject=Vec(kind, new), reserved=replacement_names(reserved, old, new))
+    review = record(status=L("select_site"), proposal=V("proposal"), rename=expected)
+    return IfThenElse(valid, review, record(status=L("uncertain_exception"), reasons=L("name_in_use")))
+
+
 def introduced_binding():
     # Each lesson must agree on the word that becomes available.
     before, after = A("ex", "reserved"), A("ex", "result_reserved")
@@ -2935,7 +2980,7 @@ def instruction_relation():
 
     fit = bind(("scope", shared_containers()), ("length", Pick(V("lengths"))),
                ("masks", masks), ("local_words", IfThenElse(Eq(Count(V("masks")), L(1)), Pick(V("masks")), L(None))),
-               ("enclosing", enclosing_word()), ("effect", introduced_binding()),
+               ("enclosing", enclosing_word()), ("effect", introduced_binding()), ("rename", name_change()),
                ("training", MapList(EXAMPLES, "ex", demonstrated_instruction())),
                ("groups", shared("groups")), ("result_groups", shared("result_groups")), induce(instructed=True))
 
@@ -3159,12 +3204,21 @@ def site_options():
                   proposal=get(at(answers, i), "proposal"))
     question = record(described=L(True), instruction=A("request", "instruction"), index=at(indexes, 0),
                       site_items=MapList(indexes, "i", item), site_sets=choices)
-    clear = And(Gt(Count(indexes), L(1)), Lte(Count(indexes), L(64)),
-                Not(Eq(A("request", "overlap"), L(True))),
-                Eq(get(doc, "targets"), L(None)), Eq(A("request", "answer_scope"), L(None)),
+    first = at(indexes, 0)
+    selected = at(answers, first)
+    effect = get(selected, "rename")
+    rename = And(Eq(Count(indexes), L(1)), Not(Eq(effect, L(None))))
+    option = record(described=L(True), instruction=A("request", "instruction"), index=first,
+                    use=get(get(selected, "proposal"), "output"), rename=effect,
+                    site_items=MapList(indexes, "i", item), site_sets=Vec(record(choice=L("use"), covers=indexes)))
+    clear = And(Lte(Count(indexes), L(64)), Not(Eq(A("request", "overlap"), L(True))),
+                Eq(A("request", "answer_scope"), L(None)),
                 Not(Exists(answers, "a", In(get(V("a"), "status"),
                     SetT(L("uncertain_scope"), L("uncertain_exception"), L("prediction"))))))
-    return Let("indexes", sites, IfThenElse(clear, question, L(None)))
+    several = And(Gt(Count(indexes), L(1)), Eq(get(doc, "targets"), L(None)),
+                  Eq(learned("rename"), L(None)))
+    return Let("indexes", sites, IfThenElse(clear, choose(
+        (rename, option), (several, question), default=L(None)), L(None)))
 
 
 def approved_sites():
@@ -3173,6 +3227,10 @@ def approved_sites():
     prior = N("request", "answers_binding")
     q = A("request", "option")
     choices = FilterList(get(q, "site_sets"), "pick", Eq(get(V("pick"), "choice"), A("request", "choice")))
+    effect, receipt = get(q, "rename"), A("request", "readback")
+    verified = Or(Eq(effect, L(None)), And(Eq(get(q, "use"), get(receipt, "fields")),
+                  Eq(get(effect, "subject"), get(receipt, "subject")),
+                  Eq(get(effect, "reserved"), get(receipt, "reserved"))))
     valid = And(INSTRUCTED, VERIFIED, Eq(A("request", "status"), L("supported")),
                 Eq(A("request", "owner"), V("agent")), Eq(A("request", "lesson"), V("practice")),
                 Eq(Count(prior), L(1)), In(V("previous"), N("practice", "binding_request")),
@@ -3183,7 +3241,7 @@ def approved_sites():
                 Eq(question_identity("previous"), A("previous", "question_proof")),
                 Eq(A("previous", "document"), A("request", "document")), same_records(),
                 Eq(A("previous", "instruction"), A("request", "instruction")),
-                Not(Eq(q, L(None))), Eq(A("previous", "question"), q),
+                Not(Eq(q, L(None))), Eq(A("previous", "question"), q), verified,
                 Not(Exists(InN("previous", "answers_binding"), "other", Eq(A("other", "answered"), L(True)))))
     confirmed = Let("selection", choices, IfThenElse(Eq(Count(V("selection")), L(1)),
                     get(at(V("selection"), 0), "covers"), Vec()))
@@ -3835,7 +3893,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.57.0", "depends_on": [],
+        "id": SEED, "version": "1.58.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

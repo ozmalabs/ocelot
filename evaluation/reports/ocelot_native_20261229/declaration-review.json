@@ -1,0 +1,49 @@
+{
+  "after": "5c49735867425a45c9946d8b45c23f949f49295417ebe28fdcd3f1c72f6d6589",
+  "approvals": 1,
+  "before": "22d0b2bb9d57130e90c82424b1e5b4a079714e6de2963d317903ccd6bb027e52",
+  "checks": {
+    "parent": [
+      "test_directory_ir_is_bidirectionally_readable_at_both_historical_revisions",
+      "test_fixture_values_validate_on_every_existing_reader",
+      "test_four_schema_availability_is_an_executable_migration_boundary",
+      "test_pin_only_directory_residual_is_rejected_by_old_and_current_readers"
+    ],
+    "proposed": [
+      "test_directory_ir_is_bidirectionally_readable_at_both_historical_revisions",
+      "test_directory_residual_accepted_by_old_and_current_rejected_by_downstream_pin",
+      "test_fixture_values_validate_on_every_existing_reader",
+      "test_four_schema_availability_is_an_executable_migration_boundary"
+    ]
+  },
+  "controls": 5,
+  "examples": 2,
+  "option": {
+    "changes": [
+      {
+        "before": "test_pin_only_directory_residual_is_rejected_by_old_and_current_readers",
+        "column": 9,
+        "line": 59,
+        "use": "test_directory_residual_accepted_by_old_and_current_rejected_by_downstream_pin"
+      }
+    ],
+    "groups": [
+      {
+        "choice": "use",
+        "sites": [
+          {
+            "column": 9,
+            "line": 59
+          }
+        ]
+      }
+    ],
+    "rename": true
+  },
+  "parent": "05ebf951180f7b2a18e675c0b0fb3ca76ee49441",
+  "path": "conformance/suites/core/test_schema_migrations.py",
+  "request": "rename test_pin_only_directory_residual_is_rejected_by_old_and_current_readers as test_directory_residual_accepted_by_old_and_current_rejected_by_downstream_pin",
+  "revision": "bd867c969449abc91d1b55bba915e287b2156192",
+  "status": "exact",
+  "unit": "function_definition.name"
+}
