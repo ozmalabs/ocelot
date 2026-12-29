@@ -81,3 +81,36 @@ select DIR --mode recorded` (or `constructed`), then use the same
 module with `submit DIR` and finally `grade DIR`. The directory contains
 private source and proposed patches. Only the digests, counts and
 outcomes belong in this repository.
+
+## After inspection
+
+Two general changes to the [binding rules](../scripts/gen_binding_transfer_seed.py)
+addressed different failures.
+
+1. At `74d99110` a named unit allowed a copied field to move intact
+   with different spelling. Every varying input must still have an
+   output use. A missing constant, a disagreement about which value
+   to copy or an explicit exception can still stop the edit.
+2. At `376a65fd` a single changed field can have a fixed opening and
+   closing around an intact variable part. The graph learns both pairs
+   of boundaries. It keeps the full opening and carries text up to
+   the first difference in a changing closing. It checks the observed
+   text shapes, rejects empty or overlapping captures and requires
+   exact replay of every pair. It also checks for an already present
+   result. The comparison examines at most 4,096 characters per field
+   and excludes NUL. An example outside that bound cannot teach this
+   relation. The same tests cover labelled readings outside coding.
+
+| Syntax replay | Complete | Partial | Withheld | Wrong | Exact sites | Controls changed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Recorded](../evaluation/reports/ocelot_native_20261229/units-recorded-replay.json) | 1 | 0 | 5 | 0 | 1/10 | 0/9 |
+| [Constructed](../evaluation/reports/ocelot_native_20261229/units-constructed-replay.json) | 40 | 14 | 6 | 0 | 255/331 | 0/60 |
+
+The first change alone gave the entire constructed gain. The second
+reproduced one call in Ozma `bd18eac6`. Two examples had added an argument
+and split a chained expression across lines. The third call had a new
+numeric value in the middle. The learned edit preserved it. This is a
+replay of a case used in development. The earlier line view scores
+stayed the same. None of these file matches establish behavioural
+correctness. A new expression might fit the same boundaries and
+still have a different purpose.
