@@ -782,3 +782,38 @@ fn translate_both_lookup_arguments_together() {
         text.replace("index.cost(i, k)", "index.cost(labels[i], labels[k])")
     );
 }
+
+#[test]
+fn the_last_import_use_must_be_derived_before_removal() {
+    let code="import os\nfrom itertools import zip_longest\n\ndef rows(ids,labels):\n    pairs = zip_longest(ids, labels)\n    return ((x, y) for x, y in pairs)\n";
+    let s = Source::snapshot("data.py", code).unwrap();
+    let stmt = nodes(s.root(), "expression_statement").next().unwrap();
+    let ctx = Context {
+        ticket: "Fix extra rows when labels outnumber ids",
+        files: [("data.py", code)].into(),
+        corpus: "",
+        protected: Default::default(),
+        referenced_tests: Default::default(),
+        records: None,
+    };
+    let mut candidate = scoped_offer(
+        &s,
+        stmt,
+        derive(&s, stmt).unwrap(),
+        "data.py",
+        100,
+        Some(&ctx),
+    )
+    .unwrap();
+    let run = |proposal: &Change| ctx.update(Source::snapshot("data.py", code).unwrap(), proposal);
+    let proposed = run(&candidate).unwrap();
+    assert!(!proposed.contains("zip_longest") && proposed.starts_with("import os\n"));
+    for wrong in [None, Some(0..10)] {
+        let Binding::Invariant { removed_import, .. } = candidate.binding.as_deref_mut().unwrap()
+        else {
+            panic!()
+        };
+        *removed_import = wrong;
+        assert!(run(&candidate).is_err());
+    }
+}

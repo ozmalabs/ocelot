@@ -443,6 +443,10 @@ def _explain_repair(nodes, edges, goal):
                 for point in support:
                     source = nodes[point]["attrs"]
                     print(f"      Line {source['line']}  {source['role']}", file=sys.stderr)
+            for where in edges[proof, "removes_unused_import"]:
+                data = nodes[where]["attrs"]
+                print(f"      Remove the unused import in {data['path']} at byte {data['start_byte']}.",
+                      file=sys.stderr)
             for helper in (edges[proof, "uses_iterator"] + edges[proof, "raises_exception"]
                            + edges[proof, "uses_decorator"] + edges[proof, "exported_by"]):
                 data = nodes[helper]["attrs"]

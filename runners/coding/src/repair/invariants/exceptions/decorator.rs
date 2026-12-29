@@ -218,6 +218,7 @@ pub(super) fn change(
         replacement,
         binding: Some(Box::new(Binding::Invariant {
             dependencies,
+            removed_import: None,
             anchor: site.start_byte(),
             anchor_end: site.end_byte(),
             syntax: site.kind(),

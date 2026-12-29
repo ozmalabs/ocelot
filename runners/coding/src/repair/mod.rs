@@ -180,6 +180,7 @@ pub(crate) enum Binding {
     },
     Invariant {
         dependencies: Vec<invariants::Dependency>,
+        removed_import: Option<std::ops::Range<usize>>,
         supports: Vec<(&'static str, usize)>,
         anchor: usize,
         anchor_end: usize,
@@ -287,6 +288,7 @@ impl Context<'_> {
         let edits = match change.binding.as_deref() {
             Some(Binding::Api(proof)) => return api::materialize(&source, change, proof),
             Some(Binding::Combined(parts)) => edits::combined(&source, change, parts)?,
+            Some(Binding::Invariant { .. }) => invariants::edits(change),
             Some(Binding::Access(proof)) => access::edits(&source, change, proof)?,
             Some(Binding::RecordSteps(steps)) => records::edits(
                 self.records.as_ref().ok_or("missing record examples")?,

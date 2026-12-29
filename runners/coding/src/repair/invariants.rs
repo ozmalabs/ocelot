@@ -39,9 +39,20 @@ struct Rewrite {
 fn offer(
     src: &Source<'_>,
     anchor: Node<'_>,
+    rule: Rewrite,
+    path: &str,
+    priority: i32,
+) -> Option<Change> {
+    scoped_offer(src, anchor, rule, path, priority, None)
+}
+
+fn scoped_offer(
+    src: &Source<'_>,
+    anchor: Node<'_>,
     mut rule: Rewrite,
     path: &str,
     priority: i32,
+    ctx: Option<&Context<'_>>,
 ) -> Option<Change> {
     let owner = enclosing(anchor, "function_definition")?;
     if src.check_reachable(anchor).is_err() || rule.edits.is_empty() || rule.edits.len() > 9 {
@@ -54,6 +65,18 @@ fn offer(
         return None;
     }
     let mut sites = vec![];
+    let removed_import = if rule.rule == "bound_parallel_items" {
+        ctx.and_then(|ctx| flow::parallel::unused_import(src, anchor, path, ctx))
+    } else {
+        None
+    };
+    if let Some(range) = &removed_import {
+        sites.push(range.start);
+        rule.supports.push((
+            "exclusive import",
+            src.text[..range.start].matches('\n').count() + 1,
+        ));
+    }
     let mut replacement = String::new();
     let mut last = start;
     for e in rule.edits {
@@ -75,6 +98,7 @@ fn offer(
         priority,
         binding: Some(Box::new(Binding::Invariant {
             dependencies: vec![],
+            removed_import,
             anchor: anchor.start_byte(),
             anchor_end: anchor.end_byte(),
             syntax: anchor.kind(),
@@ -470,7 +494,7 @@ pub(super) fn enumerate(
     ctx: &Context<'_>,
     out: &mut Vec<Change>,
 ) {
-    flow::enumerate(path, src, sites, words, reading, ctx.ticket, out);
+    flow::enumerate(path, src, sites, words, reading, ctx, out);
     flow::iteration::enumerate(ctx, path, src, sites, reading, out);
     exceptions::enumerate(ctx, path, src, sites, reading, out);
     snapshot::enumerate(path, src, sites, words, reading, out);
@@ -527,6 +551,26 @@ pub(super) fn enumerate(
     }
 }
 
+/// Keep an independent import deletion out of the contiguous expression
+/// range. Its exact origin and last use are rechecked with the function.
+pub(super) fn edits(edit: &Change) -> Vec<Edit> {
+    let mut parts = vec![Edit {
+        range: edit.start..edit.end,
+        value: edit.replacement.clone(),
+    }];
+    if let Some(Binding::Invariant {
+        removed_import: Some(range),
+        ..
+    }) = edit.binding.as_deref()
+    {
+        parts.push(Edit {
+            range: range.clone(),
+            value: String::new(),
+        });
+    }
+    parts
+}
+
 /// A grouped repair can introduce one local name or move an update. Rebuild
 /// the complete edit from its original syntax instead of relaxing the shape
 /// check on arbitrary instructions, snippets or user-provided diffs.
@@ -570,15 +614,10 @@ pub(super) fn validate(
             if !flow::requested(&rule, ticket) {
                 return None;
             }
-            offer(before, n, rule, &edit.path, edit.priority)
+            scoped_offer(before, n, rule, &edit.path, edit.priority, ctx)
         })
         .ok_or("could not reconstruct grouped edit")?;
-    if &expected != edit
-        || before.rewrite(vec![Edit {
-            range: expected.start..expected.end,
-            value: expected.replacement,
-        }])? != after.text
-    {
+    if &expected != edit || before.rewrite(edits(&expected))? != after.text {
         return Err("unrelated changes in grouped repair".into());
     }
     Ok(())

@@ -17,6 +17,7 @@ mod mapping;
 mod membership;
 mod padding;
 mod paired;
+pub(super) mod parallel;
 mod positions;
 mod projection;
 mod roles;
@@ -144,6 +145,7 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
                 return None;
             }
             consumer::parent(s, stmt)
+                .or_else(|| parallel::derive(s, stmt))
                 .or_else(|| mapping::stored_field(s, stmt))
                 .or_else(|| generator::advance(s, stmt))
                 .or_else(|| generator::consume(s, stmt))
@@ -251,6 +253,7 @@ pub(super) fn requested(rule: &Rewrite, ticket: &str) -> bool {
         "exclude_counted_padding" => padding::requested(ticket),
         "check_indexed_inputs" => membership::requested(ticket),
         "translate_index_arguments" => coordinates::requested(&rule.value, ticket),
+        "bound_parallel_items" => parallel::requested(&rule.value, ticket),
         _ => authorized(rule.rule, ticket),
     }
 }
@@ -271,6 +274,8 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "bound_parallel_items" => assertion && seen("paired output") && (
+                    msg.contains("more item") || msg.contains("extra element") || msg.contains("longer")),
                 "translate_index_arguments" => t.frames.last()==Some(&rule.line)
                     && (msg.starts_with("KeyError:") || msg.starts_with("AttributeError: 'NoneType' object has no attribute"))
                     && seen("domain size") && seen("index to label") && seen("label to index")
@@ -456,9 +461,10 @@ pub(super) fn enumerate(
     sites: &[Site],
     words: &Vocabulary,
     reading: &Reading,
-    ticket: &str,
+    ctx: &Context<'_>,
     out: &mut Vec<Change>,
 ) {
+    let ticket = ctx.ticket;
     let requested = affix::parse(ticket);
     if words.observed("KeyError") || words.observed("AttributeError") {
         for call in nodes(s.root(), "call")
@@ -521,7 +527,8 @@ pub(super) fn enumerate(
             continue;
         };
         if self::requested(&rule, ticket) && supported(&rule, path, reading, words) {
-            if let Some(change) = offer(s, stmt, rule, path, site.priority + 185) {
+            if let Some(change) = scoped_offer(s, stmt, rule, path, site.priority + 185, Some(ctx))
+            {
                 out.push(change);
             }
         }

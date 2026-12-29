@@ -476,3 +476,93 @@ def test_postprocessing_does_not_prevent_translation(tmp_path):
 def test_negated_request_is_not_permission_to_translate_keys(tmp_path):
     answer = repair(tmp_path, PAIR_COST, COST_CHECKS, "Avoid using labels in fare.")
     assert not any(n["operation"] == "translate_index_arguments" for n in attrs(answer, "CodeRepairCandidate"))
+
+
+PAIR_ROWS = """from itertools import zip_longest
+
+
+def badges(people, titles):
+    pairs = zip_longest(people, titles, fillvalue='guest')
+    return ((person.upper(), title) for person, title in pairs)
+"""
+PAIRED = """from demo.menu import badges
+
+
+def test_long():
+    assert list(badges(['amy'], ['buyer', 'worker'])) == [('AMY', 'buyer')]
+
+
+def test_short():
+    assert list(badges(['amy', 'ben'], ['buyer'])) == [('AMY', 'buyer'), ('BEN', 'guest')]
+"""
+LIMITED = PAIR_ROWS.replace(
+    "    pairs = zip_longest(people, titles, fillvalue='guest')",
+    "    _people = people\n    _titles_iter = iter(titles)\n"
+    "    pairs = ((person, next(_titles_iter, 'guest')) for person in _people)",
+)
+LIMIT = "Prevent extra badges when titles outnumber people."
+
+
+@pytest.mark.parametrize("prefix", ["", "import operator\n"])
+def test_truncate_only_the_longer_stream(tmp_path, prefix, capsys):
+    from scripts.ocelot_code import explain
+
+    answer = repair(tmp_path, prefix + PAIR_ROWS, PAIRED, LIMIT)
+    # Remove the exclusive import without dropping the other imports.
+    expected = prefix + LIMITED.split("\n", 1)[1]
+    changed(answer, expected)
+    removed, = attrs(answer, "CodeRemovedImport")
+    assert int(removed["start_byte"]) == len(prefix)
+    explain(answer["native_graph"])
+    assert "Remove the unused import" in capsys.readouterr().err
+    extra = tmp_path / "test_consumer.py"
+    extra.write_text("""from demo.menu import badges
+
+
+def test_iterator():
+    events = []
+    def titles():
+        events.append('first')
+        yield 'buyer'
+        raise RuntimeError('one entry too many')
+    assert list(badges([], titles())) == []
+    pairs = badges(iter(['ann']), titles())
+    assert events == []
+    assert list(pairs) == [('ANN', 'buyer')]
+    assert events == ['first']
+    assert list(badges((x for x in ['p', 'q']), iter([None]))) == [('P', None), ('Q', 'guest')]
+""")
+    with pytest_checks({"demo/menu.py": expected}, [extra]) as checks:
+        result = checks.measure()
+    assert len(result["passed"]) == 1 and not result["failed"]
+
+
+@pytest.mark.parametrize("additional", [
+    "\n\ndef align(a, b): return zip_longest(a, b)\n",
+    "\n__all__ = ['badges', 'zip_longest']\n",
+    "\n\n# Keep the import for zip_longest.\n",
+])
+def test_retain_shared_or_exported_imports(tmp_path, additional):
+    answer = repair(tmp_path, PAIR_ROWS + additional, PAIRED, LIMIT)
+    changed(answer, LIMITED + additional)
+    assert not attrs(answer, "CodeRemovedImport")
+
+
+@pytest.mark.parametrize("before,after,ticket", [
+    ("fillvalue='guest'", "fillvalue=str(2)", LIMIT),
+    ("person.upper(), title", "person.upper(), 'x'", LIMIT),
+    ("def badges(people, titles)", "def badges(people, titles, next=next)", LIMIT),
+    ("    pairs =", "    _titles_iter = None\n    pairs =", LIMIT),
+    ("    pairs =", "    pairs =", "Prevent extra badges when people outnumber titles."),
+    ("    pairs =", "    pairs =", "Do not " + LIMIT),
+])
+def test_require_an_unambiguous_primary_stream(tmp_path, before, after, ticket):
+    answer = repair(tmp_path, PAIR_ROWS.replace(before, after), PAIRED, ticket)
+    assert not any(n["operation"] == "bound_parallel_items" for n in attrs(answer, "CodeRepairCandidate"))
+
+
+def test_retain_a_name_used_by_an_importing_module(tmp_path):
+    extra = {"demo/other.py": "from .menu import zip_longest\n"}
+    answer = repair(tmp_path, PAIR_ROWS, PAIRED, LIMIT, extra=extra)
+    changed(answer, LIMITED)
+    assert not attrs(answer, "CodeRemovedImport")

@@ -363,6 +363,7 @@ impl Evidence {
                 }
                 Some(Binding::Invariant {
                     dependencies,
+                    removed_import,
                     supports,
                     anchor,
                     anchor_end,
@@ -382,6 +383,17 @@ impl Evidence {
                         ],
                     );
                     self.link(alternative, "preserves_invariant", proof)?;
+                    if let Some(import) = removed_import {
+                        let dropped = self.node(
+                            "CodeRemovedImport",
+                            &[
+                                ("path", &change.path),
+                                ("start_byte", &import.start.to_string()),
+                                ("end_byte", &import.end.to_string()),
+                            ],
+                        );
+                        self.link(proof, "removes_unused_import", dropped)?;
+                    }
                     for helper in dependencies {
                         let (kind, link) = match helper.kind {
                             "iterator" => ("CodeImportedIteration", "uses_iterator"),
