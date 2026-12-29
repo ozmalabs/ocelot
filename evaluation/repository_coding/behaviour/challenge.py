@@ -11,9 +11,53 @@ from ..repair.fixtures import write
 from ..run import require
 from ..transfer import grade as patches
 from ..transfer.sibling_history import observe, results
-from . import cases, grade, submit
+from . import cases, grade, large, submit
 
 PROBES = {
+    "f8fbb41e4134f460d2d5ac67088596bdfacf7cc8": """
+from pydash import join
+
+
+class OnlyIterable:
+    def __bool__(self):
+        raise AssertionError('not a truth value')
+
+    def __iter__(self):
+        yield 'salt'
+        yield 'pepper'
+
+
+class FalseIterable(OnlyIterable):
+    def __bool__(self):
+        return False
+
+
+def test_no_truth_check():
+    assert join(OnlyIterable(), '/') == 'salt/pepper'
+
+
+def test_falsy_contents():
+    assert join(FalseIterable(), '/') == 'salt/pepper'
+
+
+def test_none():
+    assert join(None, '/') == ''
+""",
+    "d0a00fb86062f1b80f0f256fef3b9ff46f6d9bd6": """
+from pydash import sample_size
+
+
+def test_zero_is_a_count():
+    assert sample_size(['only'], 0) == []
+
+
+def test_none_is_default():
+    assert sample_size(['only'], None) == ['only']
+
+
+def test_fewer_than_requested():
+    assert sorted(sample_size(['a', 'b'], 10)) == ['a', 'b']
+""",
     "609cabe932a1ea1423b24568644945abb1b8bb84": """
 from boltons.setutils import IndexedSet
 
@@ -83,6 +127,9 @@ def test_property_read_twice():
 
 
 def check(case, files, probe):
+    if isinstance(case, large.Batched):
+        with case._stage(files, {"test_additional.py": probe}) as checks:
+            return results(checks.measure())
     with observe(files, {"test_additional.py": probe}, "pytest", case.root) as checks:
         return results(checks.measure())
 
@@ -105,7 +152,7 @@ def compare(libraries, selection, revised, calibration):
                 "unexpected extra test selection")
         items.append(dict(id=row["id"], additional_sha256=sha(probe.encode()), observations=observations,
                           patch_sha256=sha(record["answer"]["patch"].encode())))
-    require(len(items) == (2 if calibration else 3), "wrong challenge set")
+    require(len(items) == (2 if calibration or key == submit.LARGE else 3), "wrong challenge set")
     return dict(schema="ocelot.behaviour.challenge.v1", calibration=calibration,
                 submissions_sha256=metadata["submissions_sha256"], probes=items)
 

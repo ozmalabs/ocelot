@@ -382,6 +382,31 @@ items, groups, bounds, visible positions, stored positions and string
 endings. The work used the earlier misses for development, so it gives
 no additional independent successes.
 
+### Rehearsal after opening PyDash
+
+On the [same twenty PyDash cases](../evaluation/reports/ocelot_behaviour_20261228/large-development.json),
+`feff7a6d` matched five small and three broader fixes with public checks.
+It offered two other passing alternatives and withheld ten patches.
+It lost no passing checks across the 8,709 observations. The ordinary
+public runs took 95 trials for the small group and 364 for the broader
+group. Collecting conditions used 98 and 370 and left the counts unchanged.
+Tickets alone still produced no proposals.
+
+The changes preserve sequence positions across removals, keep negative
+indices relative to the original length, handle the end of a backwards
+search and treat empty reductions separately. Restricting a change to
+the consumer avoided the earlier 22 regressions in callers of a shared
+producer. **Every task in this replay was open during development.**
+
+We probed the two passing alternatives after reading them. Both the
+[first proposals](../evaluation/reports/ocelot_behaviour_20261228/large-extra.json)
+and the [replay](../evaluation/reports/ocelot_behaviour_20261228/large-development-extra.json)
+agreed with the published implementations on all six additional checks.
+The parent failed for an iterable that rejects a truth test, a false
+iterable containing values, and a requested sample size of zero. The
+other three cases covered two uses of `None` and a request larger than the
+collection. The two proposals remain outside automatic credit.
+
 ## Guided SDK results
 
 The two [route instructions](ocelot-coding-ability.md#extend-a-checked-keyword-to-other-callers)
