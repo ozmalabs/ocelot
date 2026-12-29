@@ -52,3 +52,95 @@ flowchart LR
   tasks. Vary arity, syntax, argument values and name availability.
   Compare the number and correctness of previews before and after
   learning from different lengths.
+
+## Results on the first two checks
+
+The [baseline](../evaluation/reports/ocelot_native_20261229/forward-before.json)
+at `50ab15b7` produced no proposal in any of the 48 generated
+programs. `06be98ec` learned to compare the words for newly
+referenced locals across demonstrations. With the same two
+equal-length examples it produced one correct result. The second
+lesson, taught on different lengths, was still unsupported.
+
+In [the next comparison](../evaluation/reports/ocelot_native_20261229/forward-first.json)
+at `57cf33ac` the graph looked for a pure insertion. The examples
+must agree on an opening after accounting for the words, a typed
+end with shared text and the field order of the added part.
+A nonempty sequence in between can vary in length. The learner
+keeps any shared text immediately before the insertion too. A
+varying value has to supply a fresh key in a field whose values
+were unique throughout the demonstrations. This is a heuristic.
+It can exclude a legitimate repetition or misidentify a key.
+
+Every field of the original survives. In the CLI result
+`output_basis` is `addition` when `word_roles.outputs` counts from
+the beginning of the new part. Each `insertions` entry gives its
+location and half-open field range starting at zero. The graph
+also shifts the required syntax ranges there for the readback.
+
+The [exercise](../evaluation/repository_coding/forward_option.py)
+used 48 small programs, with one to six positional arguments,
+zero to three keywords and two layouts. Each lesson used two
+demonstrations. A separate run reloaded the session, inserted
+the proposed text in a temporary file and executed each exact
+answer against an independent argument check. We also checked
+192 controls per run, varying the callee, removing the local,
+repeating the request or supplying the same keyword with another
+value. None received a change.
+
+| Demonstrations | Inline | Split over lines | Total executed correctly |
+| --- | ---: | ---: | ---: |
+| Same arity and layout | 0/24 | 1/24 | 1/48 |
+| Different arities, both split | 0/24 | 24/24 | 24/48 |
+| [Replay with one inline demonstration](../evaluation/reports/ocelot_native_20261229/forward-replay.json) | 24/24 | 24/24 | 48/48 |
+
+Changing the layout in one example was a response to observing the
+24 misses. The inference rules stayed fixed. Each generated result
+can still fail on a service that rejects the keyword. This exercise
+used a receiver that records its arguments.
+
+### Ozagia
+
+The guided change uses two lessons with two supplied examples each.
+The revised files in the demonstrations total 245 and 232 bytes.
+The instructor also supplies the two grammar paths, descriptions,
+the requests below and their order. Locations are withheld.
+
+1. On the parent of `16c7f952`, `forward precondition to store.record_decision`
+   gives a reservation question. The named local is absent.
+2. `allow decide_gate option precondition as Any` adds the optional
+   parameter. Apply this preview in scratch space and reopen the session.
+3. The same forwarding request now adds the keyword at the intended
+   call in the body. Both edits match the corresponding portions
+   of the inspected file exactly. Repeating either request changes
+   nothing. The updated docstring and the rest of the commit are
+   outside the result. No Ozagia code is executed.
+
+From the [evaluation environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+the following replays these controls and the generated programs.
+
+```bash
+out="$(mktemp -d)"
+python -m evaluation.repository_coding.forward_option ../ozagia "$out/forward.json"
+```
+
+## Next check on historical calls
+
+Use the [same inventory](../evaluation/repository_coding/syntax_units.py)
+of up to 2,000 first-parent commits at the five pinned tips and
+the usual size, topic and path exclusions. Take genuine Python
+calls that gained one final keyword whose value is a name. Require
+a unique match for the rest of the call in the parent and one
+changed occurrence. Select at most one per revision, excluding
+the guided case. Separate revisions mentioned in the earlier
+records from those with no such reference.
+
+Supply the original file, the name of the callee, the name of
+the value and, if different, the new keyword. Withhold position,
+expected text and all other changes. Teach the two descriptions
+on synthetic examples. Compare the initial demonstrations with
+a pair that varies the first call's spacing, context and callee
+form. Both variants are chosen before grading. Check the reversed
+control on the file with just the expected change. Grade by
+independent Python syntax trees and count whole files separately.
+No project code will run.

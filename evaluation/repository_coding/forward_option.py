@@ -82,12 +82,15 @@ def guided(repo, scratch):
                 repeats=[repeated, again], both_edits=final == "".join(old), complete=final == expected)
 
 
-def constructed(folder, vary):
+def constructed(folder, vary, *, mixed=False):
     folder.mkdir()
     checkpoint = folder / "agent"
     with closing(WorldAdapter(seeds=())) as world:
         lesson = None
         for words, old, new in calls(vary):
+            if mixed and lesson is None:
+                # A separate replay changes only whitespace in one pair.
+                old, new = (s.replace("(\n        ", "(") for s in (old, new))
             result = world.preview_working_edits("demo.py", new, parent=old, lesson_id=lesson, unit=CALL,
                                                  instruction=words)
             lesson, = result["lesson_ids"]
@@ -133,8 +136,9 @@ def constructed(folder, vary):
 def run(repo):
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
-        return dict(guided=guided(repo, base),
-                    same_width=constructed(base / "aligned", False), varying_width=constructed(base / "varying", True))
+        return dict(guided=guided(repo, base), same_width=constructed(base / "aligned", False),
+                    varying_width=constructed(base / "varying", True),
+                    varied_spacing=constructed(base / "spacing", True, mixed=True))
 
 
 if __name__ == "__main__":
