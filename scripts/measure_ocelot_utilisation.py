@@ -400,6 +400,43 @@ def probe_instruction(world):
             and other["after"] == hashlib.sha256(source.replace("emit", "pass_on").encode()).hexdigest())
 
 
+def probe_prerequisite(world):
+    """A blocked request should identify a usable, incomplete instruction."""
+    cue = f"offer{len(world.s.nodes('BindingPractice'))}"
+    words = f"{cue} rows to client.push"
+    source = "def send(a, b):\n    result = client.push(a)\n    return result\n"
+    declaration = source.replace("a, b)", "a, b, *, rows=False)")
+    expected = declaration.replace("push(a)", "push(a, rows=rows)")
+    try:
+        lesson = None
+        for key, name, content in [("limit", "data.get", "item"), ("tag", "disk.read", "x, y, mark=x")]:
+            old = f"def act({key}):\n    result = {name}({content})\n    return result\n"
+            taught = world.preview_working_edits(
+                "demo.py", old.replace(f"{content})", f"{content}, {key}={key})"), parent=old,
+                instruction=f"{cue} {key} to {name}", unit="call/argument_list/keyword_argument", lesson_id=lesson)
+            lesson, = taught["lesson_ids"]
+        supplier = None
+        for name, args, key, default in [("shop", "item", "cost", "None"), ("visit", "x, y, z", "fast", "True")]:
+            old = f"def {name}({args}): pass\n"
+            taught = world.preview_working_edits(
+                "demo.py", old.replace("):", f", *, {key}={default}):"), parent=old,
+                instruction=f"{cue} {name} key {key} default {default}",
+                unit="function_definition.parameters/default_parameter", lesson_id=supplier)
+            supplier, = taught["lesson_ids"]
+        blocked = world.preview_working_edits("service.py", source, instruction=words)
+        question, = blocked["questions"]
+        option = dict(lesson=supplier, words=[cue, "send", "key", "rows", "default", None])
+        # The same world may know other ways to introduce this name.
+        if blocked["patch"] or question.get("missing") != "rows" or option not in question.get("suggestions", []):
+            return False
+        first = world.preview_working_edits("service.py", source, instruction=f"{cue} send key rows default False")
+        second = world.preview_working_edits("service.py", declaration, instruction=words)
+    except ValueError:
+        return False
+    return (first["after"] == hashlib.sha256(declaration.encode()).hexdigest()
+            and second["after"] == hashlib.sha256(expected.encode()).hexdigest())
+
+
 def checked_values(world, request, points):
     from substrate_rs import NodeID
 
@@ -516,6 +553,7 @@ def probe_coding(world):
     sequence = probe_working_sequence(world)
     label = probe_new_label(world)
     instruction = probe_instruction(world)
+    prerequisite = probe_prerequisite(world)
     condition = probe_condition(world)
     function = probe_function(world)
     clarification = probe_question(world)
@@ -523,11 +561,11 @@ def probe_coding(world):
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked,
             "keyed_edits": keyed, "contained_edit": contained, "clarification": clarification,
             "working_sequence": sequence, "inferred_label": label, "condition": condition,
-            "learned_instruction": instruction,
+            "learned_instruction": instruction, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained
-            and sequence and label and instruction and condition and function and clarification
+            and sequence and label and instruction and prerequisite and condition and function and clarification
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 
