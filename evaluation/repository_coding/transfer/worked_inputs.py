@@ -27,8 +27,11 @@ def order(row):
     return sha((ORDER + row["id"] + "/" + row["path"]).encode())
 
 
-def inventory(repo, tip, seen, sizes=REPEATED, *, window=WINDOW):
-    raw = git(repo, "log", "--first-parent", "-n", str(window), "--no-ext-diff", "--no-textconv",
+def inventory(repo, tip, seen, sizes=REPEATED, *, window=WINDOW, branches=False):
+    walk = [] if branches else ["--first-parent", "-n", str(window)]
+    if branches:
+        seen = seen.union(git(repo, "rev-list", "--first-parent", tip).splitlines())
+    raw = git(repo, "log", *walk, "--no-ext-diff", "--no-textconv",
               "--no-renames", "--diff-merges=first-parent", "--numstat", "--format=%x00%H%x00%P%x00%s%x00", tip)
     parts = raw.split("\0")[1:]
     require(len(parts) % 4 == 0, "unreadable Git history")
