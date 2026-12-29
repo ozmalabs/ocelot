@@ -74,3 +74,107 @@ do not infer that every policy is specified by a few traces.
   changes and policy refinements are development results.
 * Judge success on that scope. Passing this exercise cannot establish
   full-commit capability or independence from guidance.
+
+## First proposal
+
+With the [editor at 147ab1b7](../runners/coding/src/operations/history/mod.rs),
+we added one 154-byte instruction to the subject and those two source files.
+
+```text
+Remember 32 completed changes to AppState.active_node_id per user_id up to 128 characters in controller/focus_history.py using tests/test_focus_history.py
+```
+
+The editor creates a local module and updates its caller. It derives
+the writer, reader and dictionary fields from the examples. It looks for
+a dictionary, an async lock, a membership check, two changes to the
+active field and its initialization. While a change is pending it hides
+the old history. A completion callback can publish a visit only if no
+newer change or removal has superseded it. This leaves the existing
+lock boundary intact. Storing visits lets the reader build a fresh
+record for each adjacent pair without saving a second copy of each
+intermediate endpoint.
+
+[The first result](../evaluation/reports/ocelot_behaviour_20261228/focus-first.json)
+was committed at `673317c9` before opening the two published files.
+Git applied the patch to the parent in a disposable directory. The
+editor regenerated it on replay and recognized the finished state.
+All ten supplied cases passed in each of two fresh guests. The original
+API still worked. All ten extra checks passed, including 384 steps
+compared against a list of visits in four independent runs.
+
+## What the tests left open
+
+The published code uses a 255-character limit and checks that both
+identifiers are printable. Selecting the same target leaves the old
+owner in place. The lock covers the effects of switching, including the
+queue operation. We added these choices as explicit, independent
+instructions after the comparison. The two sets of tests intentionally
+disagree on some behaviors.
+
+```text
+Remember 32 completed changes to AppState.active_node_id per user_id up to 255 characters in controller/focus_history.py using tests/test_focus_history.py
+Require printable owners and items
+Keep the owner on repeat selections
+Serialize through completion
+```
+
+| Checks passed in [the comparison](../evaluation/reports/ocelot_behaviour_20261228/focus-policy.json) | First | Revised guidance | Published |
+| --- | ---: | ---: | ---: |
+| Supplied cases | 10/10 | 10/10 | 10/10 |
+| Old API | 1/1 | 1/1 | 1/1 |
+| Initial assumptions | 10/10 | 2/10 | 2/10 |
+| Published policy | 3/26 | 26/26 | 26/26 |
+
+The revised request is 254 bytes. The policy checks include 1,024
+further steps under eight seeds. The supplied cases caught nine of
+thirteen deliberate faults in the revised proposal. The additional
+checks exposed the other four, involving event time, repeat selections
+and the two identifier domains. Replay withheld all thirteen altered
+installations. The original request still produced the original patch.
+
+**Locking trade-off.** Two initial checks allow a second operation to
+finish while the first is waiting. Both timed out with the serialized
+implementations. In one, a queue callback tries to remove the target
+itself. The lock prevents this re-entry. The comparison applies a
+two-second limit to the callback case for all three implementations.
+The separate policy checks require competing operations to wait and
+allow the first to finish. A caller asking for serialization must
+review any callback that could reacquire the lock.
+
+This is a guided operation on a particular kind of state machine.
+The subject alone yielded no patch. The mechanism requires a known
+module path, one plain state class and a test demonstrating the record.
+The revised proposal agrees with the reference on these observations.
+It differs internally and has a different helper API. This exercise
+does not cover the other files in the Ozma commit, external callers
+of that helper or a running controller.
+
+## Reproduction
+
+Use a locally available Ozma Git repository, Linux, bubblewrap and
+Python with pytest, pytest-asyncio and the parent controller's import
+dependencies. The experiment used Python 3.14.10, pytest 9.0.2 and
+pytest-asyncio 1.3.0. Build the editor as in the
+[behavioral evaluation](../evaluation/repository_coding/behaviour/README.md).
+The first command reads only the parent production files and the named
+test from the child. The second reads the two published files for
+comparison. Use a new output directory.
+
+```bash
+out=$(mktemp -d)
+python -m evaluation.repository_coding.behaviour.focus --siblings .. \
+  --folder "$out/first" --output "$out/first.json"
+python -m evaluation.repository_coding.behaviour.focus_compare --siblings .. \
+  --output "$out/comparison.json"
+```
+
+On another project, supply the class module and example file with
+`--file` twice to `scripts/ocelot_code.py`. Use `--instruction` once
+per line and `--explain` to view bindings. The module is created in the
+patch only. The CLI checks the path, including omitted paths when a
+commit is pinned. Raw snapshot callers must supply every occupied
+output. A creation carries `before: "absent"` and a `/dev/null` diff
+header. Git still checks the destination at application time. Keep
+the examples in scope when replaying a saved plan. See the
+[playback example](../tests/test_repository_change_history.py) for
+a different class, reader, writer, lock, record and bound.
