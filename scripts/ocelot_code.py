@@ -889,6 +889,8 @@ def main(argv=None):
                 if "options" in question:
                     if question.get("trial"):
                         print("One example so far. Choosing use teaches a second example.", file=sys.stderr)
+                        if question.get("group"):
+                            print(f"The same {question['group']} appears in different surroundings.", file=sys.stderr)
                         if question.get("moved"):
                             print("The same field appears in a different position. Check for unrelated uses.",
                                   file=sys.stderr)

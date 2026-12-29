@@ -1464,3 +1464,79 @@ def test_inner_search_requires_one_recalled_terminal_lesson_and_verifies_the_res
     monkeypatch.setattr(binding_transfer, "request", distorted)
     with pytest.raises(ValueError, match="surrounding groups"):
         world.preview_working_edits("work.py", src, within=True, lesson_id=lesson, target_sites=["2"])
+
+
+def test_the_question_uses_the_widest_part_common_to_a_call_and_a_loop(world, tmp_path):
+    source = ("assert measure(report.lines) >= required\n"
+              "assert len(items) + measure(report.lines) < budget\n"
+              "for line in report.lines:\n    write(line)\n"
+              "for item in other.lines:\n    skip(item)\n")
+    edited = source.replace("report.lines", "report.rows", 1)
+    first = world.preview_working_edits("doc.py", edited, parent=source)
+    assert not first["patch"]
+    # The second line has two possible explanations. Line 3 can
+    # distinguish the attribute from the whole measure(...) call.
+    assert first["questions"] == [
+        dict(line=3, group="attribute", trial=True, covers=[{"line": 2}, {"line": 3}],
+             options={"use": "for line in report.rows:", "keep": "for line in report.lines:"})]
+    world.save(tmp_path / "asked")
+    with closing(WorldAdapter.load(tmp_path / "asked")) as saved:
+        answer = saved.answer_working_edit("doc.py", edited, first["request_id"], "use")
+        saved.save(tmp_path / "confirmed")
+    assert apply(tmp_path, answer, edited) == source.replace("report.lines", "report.rows")
+    with closing(WorldAdapter.load(tmp_path / "confirmed")) as taught:
+        target = "other = report.lines + inventory.lines\n"
+        reply = taught.preview_working_edits("other.py", target, lesson_id=first["lesson_ids"][0])
+        assert apply(tmp_path, reply, target) == "other = report.rows + inventory.lines\n"
+
+
+def test_question_prefers_a_complete_pair_over_a_different_key_at_the_same_offset(world, tmp_path):
+    source = '{"count": 2}\n{"other": 2, "count": 2}\n{"count": 2, "y":4}\n{"y": 2}\n'
+    edited = source.replace("2", "3", 1)
+    prompt = world.preview_working_edits("doc.py", edited, parent=source)
+    question, = prompt["questions"]
+    assert question["group"] == "pair" and question["covers"] == [{"line": 2}, {"line": 3}]
+    assert question["options"]["use"] == '{"other": 2, "count": 3}'
+    answer = world.answer_working_edit("doc.py", edited, prompt["request_id"], "use")
+    assert apply(tmp_path, answer, edited) == source.replace('"count": 2', '"count": 3')
+
+
+def test_a_longer_call_cannot_take_a_local_name_from_the_recipient(world, tmp_path):
+    source = "result = [price(x)]\ncall(price(x), 1)\nother(price(x))\n"
+    edited = source.replace("price(x)", "price(x, fee)", 1)
+    first = world.preview_working_edits("doc.py", edited, parent=source)
+    assert first["questions"][0]["group"] == "call"
+    answer = world.answer_working_edit("doc.py", edited, first["request_id"], "use")
+    assert apply(tmp_path, answer, edited) == source.replace("price(x)", "price(x, fee)")
+    code = "def f(x, fee):\n    use(price(x),1)\n"
+    query = world.preview_working_edits("bill.py", code, lesson_id=first["lesson_ids"][0])
+    assert not query["patch"] and query["questions"] == [{"line": 2, "exception": "reserved"}]
+    source = "def first(x):\n    price(x)\n" + code
+    reply = world.preview_working_edits("join.py", source.replace("price(x)", "price(x, fee)", 1), parent=source)
+    assert not reply["patch"] and reply["questions"] == [{"line": 4, "exception": "reserved"}]
+
+
+def test_grouped_edit_must_survive_precedence_at_teaching_and_recall(world, tmp_path):
+    before = "basis = a * b\nconsume(a * b)\nwrap(1, a * b)\n"
+    edited = before.replace("*", "+", 1)
+    bad = "left = 5 - a * b\n"
+    good = "right = 5 - (a * b)\n"
+    with pytest.raises(ValueError, match="lost its named group"):
+        world.preview_working_edits("bad.py", edited.splitlines(True)[0] + bad,
+                                    parent=before.splitlines(True)[0] + bad)
+
+    def teach(name):
+        prompt = world.preview_working_edits(name, edited, parent=before)
+        assert prompt["questions"][0]["group"] == "binary_operator"
+        answer = world.answer_working_edit(name, edited, prompt["request_id"], "use")
+        assert answer["changed"] == [2, 3]
+        return answer["lesson_ids"][0]
+
+    a = teach("one.py")
+    b = teach("two.py")
+    for selection in ({"lesson_id": a}, {"lesson_ids": [a, b]}):
+        # After the spelling change, 5 - a + b would be (5 - a) + b.
+        with pytest.raises(ValueError, match="lost its named group"):
+            world.preview_working_edits("math.py", bad, **selection)
+        proposal = world.preview_working_edits("math.py", good, **selection)
+        assert apply(tmp_path, proposal, good) == "right = 5 - (a + b)\n"

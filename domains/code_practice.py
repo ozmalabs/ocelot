@@ -516,7 +516,27 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         lessons = reply.get("selected", ())
     if answer_to is not None and not reply.get("answered"):
         raise ValueError("this edit question is no longer current")
-    emitted = [row.render(row.fields) for row in current]
+
+    def render_checked(path, replacements, boundaries):
+        span = ranges[path]
+        updated = "".join(current[i].render(replacements.get(i, current[i].fields))
+                          for i in range(span.start, span.stop))
+        if unit or updated != sources[path]:
+            checked = split(path, updated, "proposal")
+            if len(checked) != span.stop - span.start or any(
+                    (current[i].prefix, current[i].ending, list(map(tuple, replacements.get(i, current[i].fields)))) !=
+                    (row.prefix, row.ending, row.fields) for i, row in enumerate(checked, span.start)):
+                raise ValueError("the rendered proposal changed a syntax boundary")
+            for i, expected in boundaries:
+                if i in replacements and span.start <= i < span.stop:
+                    if tuple(expected) not in checked[i - span.start].groups:
+                        raise ValueError("the rendered proposal lost its named group")
+            if within:
+                for i, row in enumerate(checked, span.start):
+                    groups = windows[i]["groups"] if i in replacements else current[i].groups
+                    if row.groups != tuple(map(tuple, groups)):
+                        raise ValueError("the rendered proposal changed the surrounding groups")
+        return updated
 
     def position(i):
         point = {"line": current[i].line}
@@ -532,7 +552,6 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if targets is not None and item["index"] not in targets:
             raise ValueError("proposal exceeded the selected sites")
         i = inputs[item["index"]]
-        emitted[i] = current[i].render(item["output"])
         changed.append(address(i))
         predicted[i] = item["output"]
     if locations := reply.get("locations"):
@@ -548,6 +567,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if question.get("trial"):
             prompt["trial"] = True
             if part := question.get("part"):
+                # The same spelling can associate differently inside a
+                # larger expression. Check this before displaying a choice.
+                render_checked(paths[i], {i: question["use"]}, [(i, question["boundary"])])
                 prompt["group"] = part["group"]
             if question.get("moved"):
                 prompt["moved"] = True
@@ -587,21 +609,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if set(keep).intersection(changed):
         raise ValueError("the preview contradicts a protected line")
     patches, versions = [], []
-    for info, (path, span) in zip(files, ranges.items(), strict=True):
-        updated = "".join(emitted[span])
-        if unit or updated != sources[path]:
-            checked = split(path, updated, "proposal")
-            if len(checked) != span.stop - span.start or any(
-                    (current[i].prefix, current[i].ending, list(map(tuple, predicted.get(i, current[i].fields)))) !=
-                    (row.prefix, row.ending, row.fields) for i, row in enumerate(checked, span.start)):
-                raise ValueError("the rendered proposal changed a syntax boundary")
-            if within:
-                for i, row in enumerate(checked, span.start):
-                    groups = windows[i]["groups"] if i in predicted else current[i].groups
-                    if row.groups != tuple(map(tuple, groups)):
-                        raise ValueError("the rendered proposal changed the surrounding groups")
-        else:
-            _tree(updated, LANGUAGE[Path(path).suffix], "proposal")
+    boundaries = [(inputs[item["index"]], item["boundary"]) for item in reply.get("boundaries", ())]
+    for info, path in zip(files, ranges, strict=True):
+        updated = render_checked(path, predicted, boundaries)
         patches.append(_patch(path, sources[path], updated))
         versions.append(dict(path=path, before=info["sha256"],
                              after=hashlib.sha256(updated.encode()).hexdigest()))

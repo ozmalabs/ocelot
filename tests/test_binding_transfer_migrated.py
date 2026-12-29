@@ -1924,6 +1924,12 @@ def test_a_repeated_value_needs_the_same_complete_named_part_after_restart(world
         learn.withdraw(other, lesson, example)
         handle = learn.request(other, lesson, query, **attrs)
         assert not other.s.node(handle)["attrs"]["predictions"]
+        # A different teacher's otherwise suitable example cannot
+        # revive an answer to a withdrawn demonstration.
+        learn.observe(other, lesson, row("order", "cost", 2), row("order", "cost", 3),
+                      site="g", groups=[(1, 3, "charge")], result_groups=[(1, 3, "charge")])
+        handle = learn.request(other, lesson, query, **attrs)
+        assert not other.s.node(handle)["attrs"]["predictions"]
 
 
 @pytest.mark.parametrize("change", ["keep", "withdraw", "role", "after", "scope"])
