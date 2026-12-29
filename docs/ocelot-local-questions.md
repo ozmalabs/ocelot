@@ -393,3 +393,48 @@ flowchart LR
   exact match and require a teacher's choice. Measure the extra
   prompts and any loss of precision on the same three samples.
   These are development data now.
+
+### Result for a change of shape
+
+The [initial mixed replay](../evaluation/reports/ocelot_native_20261229/fields-first-mixed.json)
+at `0901f97a` got the third change right. The second was still an
+approved question. The [initial history replay](../evaluation/reports/ocelot_native_20261229/fields-first-history.json)
+lost the two correct predictions in OzmaOS `31ed1ec7`. A positional
+question covering five lines had displaced a question about a key
+in three records. The larger number of positions alone was poor
+evidence of relevance.
+
+At `bf34d495` an exact match still has priority. Otherwise a shared
+group across multiple sites can take precedence over a positional
+question. Whole fields can now change shape. Given a qualified name
+and a simple name used as the function in a call, the graph can
+retain that role across different arguments. The [reader](../domains/code_practice.py)
+reports all the named grammar fields that fit on the line. The
+[graph](../scripts/gen_binding_transfer_seed.py) also checks the role
+when the developer supplies both examples directly. Previously a
+longer name ending in the same two components could be changed. If
+the same spelling change occupies different roles, `need_common_role`
+asks the developer to separate the examples.
+
+| Development replay | Use / keep / neither | Extra correct | Files finished with work left | Questions on controls |
+| --- | ---: | ---: | ---: | ---: |
+| [First parents](../evaluation/reports/ocelot_native_20261229/fields-history.json) | 20 / 12 / 2 | 48 of 235 | 7 of 103 | 8 of 75 |
+| [Other branches](../evaluation/reports/ocelot_native_20261229/parts-branch.json) | 3 / 1 / 0 | 1 of 26 | 1 of 19 | 7 of 64 |
+| [Larger edits](../evaluation/reports/ocelot_native_20261229/fields-first-mixed.json) | 11 / 5 / 1 | 1 of 72 | 1 of 54 | 13 of 144 |
+
+There were no wrong edits in these replays. Eight of the 62 larger
+edits had nothing left to predict after the answer. The only new
+prediction was the motivating example. The mixed and other-branch
+reports at `bf34d495` were identical to those linked above. On the
+constructed calls 306 of 338 additional sites were still correct.
+There was no change in grades on the two-example file comparisons.
+
+The [behaviour test](../tests/test_code_practice_migrated.py) checks
+both directions after reload and executes only a controlled fixture.
+A reference to the function left in a variable must keep its old
+behaviour. Changing an operand also has to preserve the role of the
+whole result. A multiplication that would be split by Python's
+precedence rules is refused before the choice or patch is displayed.
+The [separate records](../tests/test_binding_transfer_migrated.py)
+exercise the same graph by replacing two fields of a route with one
+and testing a different use of the same pair.
