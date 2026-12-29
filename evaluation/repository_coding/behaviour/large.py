@@ -1,4 +1,4 @@
-"""A separate PyDash comparison with pinned support and whole-function batches."""
+"""Library comparisons with pinned support and whole-function batches."""
 import argparse
 import ast
 from collections import Counter
@@ -20,6 +20,11 @@ from . import cases, select
 
 EXTENSIONS = "4040ca1a1ecbee00d1385c12a93084d1c5bd46f0b774f07e5ae7e91c4f55e696"
 TIPS = {"pydash": cases.TIPS["pydash"]}
+CROSS = {
+    "packaging": "914ad35fce39be11e4c997aea03cfb57537f60aa",
+    "marshmallow": "3af05df9846b2727047b40b90df4c7e4e0b01095",
+    "networkx": "48267e703e31b320b032213ee0a3ccc893a6e2d0",
+}
 BATCH = 8
 
 
@@ -78,11 +83,14 @@ class Batched(cases.Case):
 
 
 def supported(repo, row, case):
-    require(row["project"] == "pydash", "unexpected support project")
     (name, source), = case.tests.items()
     if not re.fullmatch(r"test_\w+\.py", name, re.ASCII):
         raise ValueError("unexpected test name")
     support = {"typing_extensions.py": installed()}
+    if row["profile"] == "cross-batches":
+        require(row["project"] in CROSS, "unexpected new project")
+        return Batched(case.ticket, case.files, case.tests, case.root, support)
+    require(row["project"] == "pydash", "unexpected support project")
     # Only the explicitly declared helper may accompany the tests. No
     # conftest, plugins or host packages are imported into a guest.
     source, count = re.subn(r"(?m)^from \. import helpers[ \t]*(?=\r?$)", "import helpers", source)
@@ -96,14 +104,16 @@ def supported(repo, row, case):
 def qualify(item):
     root, row = item
     try:
-        return cases.qualify(root, dict(row, profile="pydash-batches"))
+        profile = "cross-batches" if row["project"] in CROSS else "pydash-batches"
+        return cases.qualify(root, dict(row, profile=profile))
     except (ValueError, SyntaxError, OSError, subprocess.SubprocessError, RecursionError):
         return "setup"
 
 
-def prepare(root, jobs):
+def prepare(root, jobs, *, cross=False):
     installed()
-    rows, inventory = cases.ordered(root, TIPS)
+    tips = CROSS if cross else TIPS
+    rows, inventory = cases.ordered(root, tips)
     counts = Counter()
     chosen, screening = [], []
     # Limit speculative work to one wave. Selection consumes results in
@@ -124,7 +134,7 @@ def prepare(root, jobs):
                     chosen.append(result)
             if start % (jobs * 5) == 0:
                 print(len(screening), dict(counts), flush=True)
-    return dict(schema="ocelot.behaviour.selection.v1", order=cases.ORDER, tips=TIPS, inventory=inventory,
+    return dict(schema="ocelot.behaviour.selection.v1", order=cases.ORDER, tips=tips, inventory=inventory,
                 screening=screening, cases=chosen)
 
 
@@ -133,9 +143,10 @@ def main():
     parser.add_argument("--libraries", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
+    parser.add_argument("--cross", action="store_true", help="use the three new packages")
     args = parser.parse_args()
     require(not args.output.exists(), "choose a new file")
-    answer = prepare(args.libraries, args.jobs)
+    answer = prepare(args.libraries, args.jobs, cross=args.cross)
     print(write(args.output, answer), json.dumps(select.summary(answer), sort_keys=True))
 
 

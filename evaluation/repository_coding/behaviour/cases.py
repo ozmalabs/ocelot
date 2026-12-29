@@ -167,7 +167,7 @@ def load(root, row):
         raise ValueError("missing implementation")
     tests = {Path(test).name: read_commit(repo, commit, [test])[1][test]}
     case = Case(ticket, files, tests, "src" if path.startswith("src/") else ".")
-    if row.get("profile") == "pydash-batches":
+    if row.get("profile") in {"pydash-batches", "cross-batches"}:
         from .large import supported
         return supported(repo, row, case)
     return case
