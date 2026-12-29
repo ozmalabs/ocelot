@@ -6,8 +6,8 @@ Start with **a change you can demonstrate**. Ocelot can learn a
 repeated edit, ask about a decision the examples leave open, then
 reuse the answer on a different file. It can learn [which second
 edit follows a first one](ocelot-linked-edits.md) from paired examples.
-It can also draft small Python
-functions from integer examples. These are supervised previews.
+It can also draft small Python functions from integer examples.
+These are supervised previews.
 You choose the examples, check the patch and run appropriate tests.
 It still struggles with independent tickets. On the
 [earlier ten library tasks](ocelot-coding-transfer.md#results-on-the-next-ten)
@@ -134,9 +134,66 @@ both a patch and unresolved questions.
   [guided SDK change](ocelot-native-learning.md#one-fully-guided-sdk-file)
   or the [guided Studio replay](ocelot-leading-statements.md#guided-studio-replay).
 
+## Learn a follow-up edit
+
+A public option can require a different change at a call site.
+Here `silent=False` in a declaration leads to `silent=silent`
+in a call. Supply two pairs, then give the agent a new declaration
+in a different process. This example runs independently.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+work="$(mktemp -d)"
+repo="$work/repo"
+git init -q "$repo"
+cat > "$repo/pairs.py" <<'PY'
+def send(parcel):
+    return post(parcel)
+def wrap(box):
+    return deliver(box)
+PY
+cat > "$repo/app.py" <<'PY'
+def display(view, fast=False):
+    return view, fast
+def run(view):
+    return display(view)
+def other(view):
+    return display(view)
+PY
+git -C "$repo" add pairs.py app.py
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm baseline
+cat > "$repo/pairs.py" <<'PY'
+def send(parcel, silent=False):
+    return post(parcel, silent=silent)
+def wrap(box, fragile=False):
+    return deliver(box, fragile=fragile)
+PY
+python -m scripts.ocelot_code --root "$repo" --learn-edits --file pairs.py \
+  --teach-pair 1 2 --teach-pair 3 4 --save-session "$work/taught"
+sed -i 's/def run(view)/def run(view, fast=False)/' "$repo/app.py"
+follow=(python -m scripts.ocelot_code --root "$repo" --learn-edits --file app.py
+        --load-session "$work/taught" --follow-site 3)
+"${follow[@]}" || test "$?" -eq 2
+"${follow[@]}" --target-site 4
+```
+
+Ocelot finds the lesson from the change on line 3. It asks about
+lines 4 and 6. The final command previews only
+`return display(view, fast=fast)` in `run`. It leaves the working file
+untouched. If several lessons apply, a dissent at a position withholds
+that edit. Inspect `lesson_ids` and `questions` with `--json`.
+
+Supply 2 to 32 pairs of distinct changed positions. Keep each change
+to a single insertion within one record. The graph must be able to
+copy at least one varying value to the next edit. With a saved
+session give the same `--unit` as in training, or omit it for line
+edits. Name one `--lesson ID` to extend it, add a counterexample or
+restrict recall. A search with over sixteen matching lessons asks
+you to select one. See [results and limitations](ocelot-linked-edits.md).
+
 ## Teach a small function
 
-Use the temporary repository above. These observations leave open
+Use either temporary repository above. These observations leave open
 which result to return at the boundary. `choices` supplies permitted
 integer constants for a conditional expression.
 

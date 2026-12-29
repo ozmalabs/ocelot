@@ -283,6 +283,21 @@ def probe_edit_answer(world):
             and fresh["after"] == hashlib.sha256(b"post(0, group)\n").hexdigest())
 
 
+def probe_linked_edit(world):
+    """Find a paired lesson by the first change and transfer a value to a new role."""
+    shown = world.preview_working_edits(
+        "labels.py", 'read("one", "here")\nsend(1, here)\nread("two", "there")\nsend(2, there)\n',
+        parent='read("one")\nsend(1)\nread("two")\nsend(2)\n', teach_pairs=[("1", "2"), ("3", "4")])
+    observations = dict(path="next.py", parent='read("three")\nsend(3)\n',
+                        working='read("three", "away")\nsend(3)\n', follow_site="1")
+    prompt = world.preview_working_edits(**observations)
+    answer = world.preview_working_edits(**observations, target_sites=["2"])
+    expected = b'read("three", "away")\nsend(3, away)\n'
+    return (not prompt["patch"] and prompt["questions"] == [{"candidates": [{"line": 2}]}]
+            and shown["lesson_ids"][0] in prompt["lesson_ids"] == answer["lesson_ids"]
+            and answer["changed"] == [2] and answer["after"] == hashlib.sha256(expected).hexdigest())
+
+
 def checked_values(world, request, points):
     from substrate_rs import NodeID
 
@@ -368,13 +383,14 @@ def probe_coding(world):
                 verified += 1
     transfer = probe_transfer(world)
     answered = probe_edit_answer(world)
+    linked = probe_linked_edit(world)
     function = probe_function(world)
     clarification = probe_question(world)
     return {"function_transfer": function, "probe": "coding", "area_round_trip": round_trip,
-            "edit_transfer": transfer, "edit_answer": answered, "clarification": clarification,
+            "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "clarification": clarification,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
-            "passed": round_trip and transfer and answered and function and clarification
+            "passed": round_trip and transfer and answered and linked and function and clarification
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 

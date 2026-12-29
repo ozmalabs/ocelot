@@ -98,3 +98,36 @@ graph only the new first change, then the same destination as
 before. Retain the exact-file check. Include a conflicting lesson,
 a repeated lesson, a different syntax unit and a withdrawal on
 smaller examples. Require agreement before exposing a patch.
+
+## Shared result
+
+At `cff52288` the agent picked the matching lesson in all six
+[replays](../evaluation/reports/ocelot_native_20261229/linked-library.json)
+without an ID. The two teaching orders produced identical reports,
+including candidate counts and complete file hashes. Give the driver
+`--library forward` and `--library reverse` with separate outputs.
+The graph rechecks the set of matching lessons before releasing a
+preview. Tests add a conflicting third lesson to two agreeing ones
+and add a dissent while a request is paused. In each case it withholds
+the disputed edit. See the [runnable example](ocelot-coding-ability.md#learn-a-follow-up-edit).
+
+## Check how often those six lessons help elsewhere
+
+1. Keep the same session and all six lessons. Give the graph only
+   the first edited line of each file from [one example](ocelot-one-example.md)
+   and [other branches](ocelot-local-questions.md#result). Exclude
+   constructed examples and the six files used for development.
+   Include all single-edit controls. Keep the earlier exercises
+   separate from new changes.
+2. At `da1aafca` Ozma gained seven commits since `25d5a2a2`. The
+   same filters for 1 to 64 line replacements find two eligible
+   paths in a single non-merge commit, one single edit and one
+   with four. Include both. Before inspecting their remaining
+   edits also freeze the ordinary one-example response.
+3. Record which lessons match and where the graph asks about a
+   second change. Before seeing the reference answer, ask for
+   previews at the proposed locations. An independent comparison
+   can then count how many destinations the developer could
+   select correctly and how many suggested edits would be wrong.
+   Score a question separately from an unsolicited patch. Count
+   a refused file even if it never reaches the graph.

@@ -283,7 +283,7 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         measure.coding_readers(world)
         result = measure.probe_coding(world)
         assert result["area_round_trip"] and result["passed"]
-        assert result["edit_transfer"] and result["edit_answer"]
+        assert result["edit_transfer"] and result["edit_answer"] and result["linked_edit"]
         assert result["function_transfer"] and result["clarification"]
         assert result["verified"] == result["held_out"] == 3
 
@@ -347,3 +347,15 @@ def test_coding_probe_needs_the_rule_that_records_a_real_answer():
         result = measure.probe_coding(world)
         assert result["edit_transfer"] and result["function_transfer"] and result["clarification"]
         assert not result["edit_answer"] and not result["passed"]
+
+
+def test_coding_probe_needs_selection_by_the_observed_change():
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+        assert world.inner.remove_rule(world.inner.rule_names().index("binding_find_links"))
+        result = measure.probe_coding(world)
+        assert result["edit_answer"] and result["edit_transfer"]
+        assert not result["linked_edit"] and not result["passed"]
