@@ -285,6 +285,7 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         assert result["area_round_trip"] and result["passed"]
         assert result["edit_transfer"] and result["edit_answer"] and result["linked_edit"] and result["keyed_edits"]
         assert result["contained_edit"] and result["function_transfer"] and result["clarification"]
+        assert result["working_sequence"] and result["inferred_label"] and result["condition"]
         assert result["verified"] == result["held_out"] == 3
 
         # The label "accepted" alone supplies no executable evidence.
@@ -318,7 +319,8 @@ def test_coding_probe_needs_the_function_rules():
         assert world.inner.remove_rule(world.inner.rule_names().index("function_search"))
         result = measure.probe_coding(world)
         assert result["verified"] == 3 and result["edit_transfer"]
-        assert not result["function_transfer"] and not result["passed"]
+        assert not result["function_transfer"] and not result["condition"] and not result["passed"]
+
 
 def test_coding_probe_cannot_pass_without_asking_for_evidence(monkeypatch):
     from contextlib import closing
@@ -347,6 +349,7 @@ def test_coding_probe_needs_the_rule_that_records_a_real_answer():
         result = measure.probe_coding(world)
         assert result["edit_transfer"] and result["function_transfer"] and result["clarification"]
         assert not result["edit_answer"] and not result["passed"]
+        assert not result["working_sequence"] and not result["inferred_label"]
 
 
 def test_coding_probe_needs_selection_by_the_observed_change():
@@ -371,3 +374,17 @@ def test_coding_probe_needs_the_whole_keyed_review():
         result = measure.probe_coding(world)
         assert result["linked_edit"] and result["edit_answer"]
         assert not result["keyed_edits"] and not result["passed"]
+
+
+def test_coding_probe_needs_live_unit_selection_and_extraction():
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    for rule, affected, intact in [("binding_choose_unit", "inferred_label", "working_sequence"),
+                                    ("binding_isolate", "working_sequence", "inferred_label")]:
+        with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+            assert world.inner.remove_rule(world.inner.rule_names().index(rule))
+            result = measure.probe_coding(world)
+            assert not result[affected] and not result["passed"]
+            assert result[intact] and result["condition"] and result["contained_edit"]

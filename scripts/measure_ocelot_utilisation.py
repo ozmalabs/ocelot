@@ -334,14 +334,81 @@ def probe_contained_edit(world):
             and answer["changed"] == [2] and answer["after"] == hashlib.sha256(expected.encode()).hexdigest())
 
 
+def probe_working_sequence(world):
+    """Isolate a change in a larger method, review one peer and transfer to a third."""
+    first = "def a():\n    enter()\n    load(x)\n    show(y)\n    stop()\n"
+    second = "\ndef b():\n    start()\n    load(z)\n    show(w)\n    exit()\n"
+    current = first.replace("load(x)\n    show(y)", "draw(y, x)") + second
+    try:
+        query = world.preview_working_edits(
+            "pair.py", current, parent=first + second, unit="function_definition.body/*",
+            within=True, target_sites=["7"])
+        if (query.get("taught_parts") != [dict(line=2, column=5, first=3, last=3)]
+                or query["patch"] or not any(q.get("trial") for q in query["questions"])):
+            return False
+        approved = world.answer_working_edit("pair.py", current, query["request_id"], "use")
+        target = "def c():\n    begin()\n    load(p)\n    show(q)\n    end()\n"
+        more = world.preview_working_edits("later.py", target, within=True, target_sites=["2"],
+                                           lesson_id=query["lesson_ids"][0])
+    except ValueError:
+        return False
+    expected = target.replace("load(p)\n    show(q)", "draw(q, p)")
+    return (approved["changed"] == [7] and more["changed"] == [2]
+            and more["after"] == hashlib.sha256(expected.encode()).hexdigest())
+
+
+def probe_new_label(world):
+    """Choose a unit from one example and ask about the name in added text."""
+    original = "open_file(book)\nopen_file(memo)\nopen_file(sheet)\n"
+    working = original.replace("book)", 'book, "read book")')
+    try:
+        start = world.preview_working_edits("read.py", working, parent=original, unit="auto")
+        if (start["patch"] or start.get("unit") != "call/*"
+                or not any(q.get("word") for q in start["questions"])):
+            return False
+        response = world.answer_working_edit("read.py", working, start["request_id"], "carry")
+        other = "open_file(page)\nclose_file(page)\nopen_file(read)\n"
+        reused = world.preview_working_edits("more.py", other, lesson_id=start["lesson_ids"][0])
+    except ValueError:
+        return False
+    expected = other.replace("page)", 'page, "read page")', 1)
+    return (response["changed"] == [2, 3] and response["method"] == "word"
+            and reused["changed"] == [1] and reused["after"] == hashlib.sha256(expected.encode()).hexdigest())
+
+
 def checked_values(world, request, points):
     from substrate_rs import NodeID
 
     root = world.s.node(NodeID(request))["attrs"]["read_root"]
-    return all(world.inner.evaluate(
-        {"type": "Let", "name": "__arg0", "value": {"type": "Lit", "value": x},
-         "body": {"type": "EvalSubgraph", "node": {"type": "Var", "name": "body"}}},
-        {"body": root}) == expected for x, expected in points)
+    for inputs, expected in points:
+        term = {"type": "EvalSubgraph", "node": {"type": "Var", "name": "body"}}
+        for i, value in enumerate(inputs if isinstance(inputs, tuple) else (inputs,)):
+            term = {"type": "Let", "name": f"__arg{i}", "value": {"type": "Lit", "value": value}, "body": term}
+        output = world.inner.evaluate(term, {"body": root})
+        if type(output) is not type(expected) or output != expected:
+            return False
+    return True
+
+
+def probe_condition(world):
+    """A comparison in a running loop needs evidence at the boundary."""
+    from domains.function_practice import PracticeError
+
+    name = f"fits_{len(world.s.nodes('FunctionPractice'))}"
+    work = "def keep(values, cap):\n    return [end for end in values if False]\n"
+    site = dict(working=work, path="room.py", target_site="2")
+    labels = [dict(inputs=dict(cap=12, end=3), output=True), dict(inputs=dict(cap=4, end=9), output=False)]
+    try:
+        first = world.learn_function(name, ["end", "cap"], labels, predicate=True, **site)
+        ask = first.get("question")
+        if not ask or first["patch"] or ask["inputs"]["end"] != ask["inputs"]["cap"]:
+            return False
+        result = world.answer_function(first["request_id"], True, **site)
+    except PracticeError:
+        return False
+    return (first["baseline"]["failed"] == [0] and result["file_status"] == "preview"
+            and "if end <= cap]" in result["patch"] and not result["validation"]["failed"]
+            and checked_values(world, result["request_id"], [((8, 8), True), ((34, 6), False), ((-9, -4), True)]))
 
 
 def probe_function(world):
@@ -422,15 +489,19 @@ def probe_coding(world):
     linked = probe_linked_edit(world)
     keyed = probe_keyed_changes(world)
     contained = probe_contained_edit(world)
+    sequence = probe_working_sequence(world)
+    label = probe_new_label(world)
+    condition = probe_condition(world)
     function = probe_function(world)
     clarification = probe_question(world)
     return {"function_transfer": function, "probe": "coding", "area_round_trip": round_trip,
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked,
             "keyed_edits": keyed, "contained_edit": contained, "clarification": clarification,
+            "working_sequence": sequence, "inferred_label": label, "condition": condition,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained
-            and function and clarification
+            and sequence and label and condition and function and clarification
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 
