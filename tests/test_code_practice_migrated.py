@@ -650,3 +650,21 @@ def test_group_insertion_handles_shared_opening_tokens_and_rejects_an_existing_k
         actual = apply(tmp_path, preview, other)
         assert actual == other.replace('{"schema"', inserted, 1)
         assert not agent.preview_working_edits("other.py", actual, lesson_ids=first["lesson_ids"])["patch"]
+
+
+def test_grouping_is_visible_on_new_files_and_in_a_joint_review(world, tmp_path):
+    before = "log(a)\nship(x)\nship(y)\nship(z)\n"
+    after = "log(a, True)\npack(x)\npack(y)\nship(z)\n"
+    result = world.preview_working_edits("a.py", after, parent=before, unit="call/argument_list")
+    assert result["grouping"] == {
+        "used": ["a.py:call/argument_list:2", "a.py:call/argument_list:3"],
+        "other": ["a.py:call/argument_list:1"], "original": "inconsistent_layout"}
+    assert apply(tmp_path, result, after) == after.replace("ship(z)", "pack(z)")
+    first, = result["lesson_ids"]
+    second = teach_calls(world, "put", "send")
+    world.save(tmp_path / "combined")
+    with closing(WorldAdapter.load(tmp_path / "combined")) as agent:
+        source = "put(a, b)\nship(customer.id)\nlog(b)\n"
+        joint = agent.preview_working_edits("new.py", source, lesson_ids=[first, second])
+        assert joint["groupings"] == [{"lesson": first, **result["grouping"]}]
+        assert apply(tmp_path, joint, source) == "send(b, a)\npack(customer.id)\nlog(b)\n"

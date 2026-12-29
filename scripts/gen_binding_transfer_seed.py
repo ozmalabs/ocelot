@@ -16,7 +16,9 @@ OUT = Path(__file__).resolve().parents[1] / "seeds" / f"{SEED}.json"
 WILD = Vec(L("·?·"))
 PRACTICE = ["agent", "practises_binding", "practice"]
 MEMORY = ["practice", "has_binding_pattern", "pattern"]
-EXAMPLES = N("practice", "binding_example")
+OBSERVED = N("practice", "binding_example")
+EXAMPLES = V("training")
+FOCUSED = Not(Eq(A("pattern", "focus"), L(None)))
 KEPT = N("practice", "binding_keep")
 OWNER = Eq(A("practice", "owner"), V("agent"))
 
@@ -24,7 +26,7 @@ OWNER = Eq(A("practice", "owner"), V("agent"))
 def proof():
     # An edge may be removed or an observation amended while the lesson
     # stays live. A count cannot identify the evidence for a prediction.
-    return MapSet(Union(EXAMPLES, KEPT), "ex",
+    return MapSet(Union(OBSERVED, KEPT), "ex",
                   Vec(V("ex"), ToJsonString(Vec(A("ex", "before"), A("ex", "after"),
                                                 A("ex", "site"), A("ex", "context"), A("ex", "source"),
                                                 A("ex", "groups"), A("ex", "result_groups")))))
@@ -36,10 +38,11 @@ CURRENT = And(Eq(proof(), A("pattern", "evidence")),
 # invalidate the replay even when the examples are still current. Keep
 # the decoded signature separate so a missing shape remains a nonmatch.
 DECISION = Vec(*(A("pattern", key) for key in (
-    "owner", "unit", "evidence", "exclusions", "relation", "method", "status", "name")))
+    "owner", "unit", "evidence", "exclusions", "relation", "method", "status", "name", "focus")))
 VERIFIED = And(Eq(A("pattern", "owner"), V("agent")),
                Eq(A("pattern", "seal"), DECISION))
-UNTESTED = And(Eq(A("pattern", "status"), L("pending")), Eq(A("pattern", "seal"), L(None)))
+UNTESTED = And(Eq(A("pattern", "status"), L("pending")), Eq(A("pattern", "seal"), L(None)),
+               Eq(A("pattern", "focus"), A("pattern", "pending_focus")))
 
 
 def at(seq, index):
@@ -149,7 +152,7 @@ def facts(row, context):
 def exclusions():
     # Each fact unique to a protected observation is one possible reason
     # to leave it alone. Eliminate any reason contradicted by a positive.
-    observed = {"type": "Fold", "source": EXAMPLES, "init": SetT(),
+    observed = {"type": "Fold", "source": OBSERVED, "init": SetT(),
                 "acc_name": "seen", "var_name": "ex",
                 "body": Union(V("seen"), facts(A("ex", "before"), A("ex", "context")))}
     remaining = {"type": "Difference", "a": facts(A("keep", "before"), A("keep", "context")),
@@ -840,6 +843,62 @@ def unbound(relation):
                      "absent", V("absent"))
 
 
+def group_for_change():
+    # Require evidence at two different inputs, separated from ALL
+    # other demonstrations by a shared, typed input prefix. The full
+    # practice, including the other sites, remains part of the proof.
+    members = MapSet(FilterList(V("edits"), "pair", Eq(at(V("pair"), 0), V("action"))),
+                     "pair", at(V("pair"), 1))
+    others = {"type": "Difference", "a": OBSERVED, "b": V("members")}
+    starts = common_prefix(MapList(V("members"), "ex", A("ex", "before")))
+    depth = MinOver(V("others"), "ex",
+                    Minus(L(0), prefix_size(V("starts"), A("ex", "before"))), L(0))
+    return bind(
+        ("members", members),
+        ("others", others),
+        ("starts", starts),
+        ("needed", Minus(L(1), depth)),
+        IfThenElse(And(Gt(Count(V("others")), L(0)),
+                       Gt(Count(MapSet(V("members"), "ex", A("ex", "before"))), L(1)),
+                       Lte(V("needed"), Count(V("starts")))),
+                   record(members=V("members"), others=V("others"),
+                          prefix=Slice(V("starts"), L(0), V("needed")),
+                          original=A("pattern", "status")), L(None)))
+
+
+def focus():
+    # A supported relation keeps all of its scope questions. Never
+    # reinterpret contrary answers to the same observation as two jobs.
+    candidate = Let("d", residual(), Vec(Vec(get(V("d"), "old"), get(V("d"), "new")), V("ex")))
+    find = bind(
+        ("edits", MapList(OBSERVED, "ex", candidate)),
+        ("actions", MapSet(V("edits"), "pair", at(V("pair"), 0))),
+        ("groups", MapList(V("actions"), "action", group_for_change())),
+        ("eligible", FilterList(V("groups"), "group", Not(Eq(V("group"), L(None))))),
+        IfThenElse(Eq(Count(V("eligible")), L(1)), at(V("eligible"), 0), L(None)))
+    valid = And(Not(Eq(A("practice", "unit"), L(None))), Gt(Count(OBSERVED), L(2)),
+                Lte(Count(OBSERVED), L(64)),
+                In(A("pattern", "status"), SetT(L("unbound_output"), L("inconsistent_layout"))))
+    return IfThenElse(FOCUSED, A("pattern", "focus"), IfThenElse(valid, find, L(None)))
+
+
+def focused(proposal):
+    # A learned local edit might itself match the excluded records.
+    # The distinguishing evidence gates every future use of the lesson.
+    key = get(A("pattern", "focus"), "prefix")
+    return IfThenElse(And(FOCUSED, Not(Eq(Slice(V("case"), L(0), Count(key)), key))),
+                      record(status=L("outside_pattern")), proposal)
+
+
+def group_report():
+    def sites(key):
+        return Sort(MapList(get(A("pattern", "focus"), key), "ex", A("ex", "site")))
+
+    return IfThenElse(And(FOCUSED, VERIFIED),
+                      record(used=sites("members"), other=sites("others"),
+                             original=get(A("pattern", "focus"), "original")), L(None))
+
+
 def relation():
     # Even rows with the same layout can have a common change at different
     # offsets. Try their shared span if binding by column leaves a hole.
@@ -977,7 +1036,7 @@ def demonstration_question():
     before, after = A("example", "before"), A("example", "after")
     changed = IndexedMap(before, "field", "j",
                          IfThenElse(Eq(V("field"), at(after, V("j"))), L(None), V("j")))
-    known = MapSet(Union(EXAMPLES, KEPT), "ex", A("ex", "before"))
+    known = MapSet(Union(OBSERVED, KEPT), "ex", A("ex", "before"))
     different = Not(In(V("probe"), V("observed")))
     same_cue = Not(Exists(V("changed"), "j",
                           Not(Eq(at(before, V("j")), at(V("probe"), V("j"))))))
@@ -996,7 +1055,7 @@ def demonstration_question():
         IfThenElse(And(Gt(Count(V("changed")), L(0)), Gt(Count(V("nearby")), L(0))),
                    record(index=get(V("nearest"), "index"), example=V("number"),
                           count=Count(V("nearby"))), L(None)))
-    valid = And(In(V("example"), EXAMPLES), Eq(Count(before), Count(after)), Lte(Count(before), L(128)))
+    valid = And(In(V("example"), OBSERVED), Eq(Count(before), Count(after)), Lte(Count(before), L(128)))
     requests = IndexedMap(shown, "example", "number", IfThenElse(valid, possible, L(None)))
     prompts = FilterList(requests, "question", Not(Eq(V("question"), L(None))))
     quiet = And(*(Eq(Count(A("request", key)), L(0)) for key in
@@ -1005,7 +1064,7 @@ def demonstration_question():
                     ("unbound_output", "inconsistent_layout", "need_distinct_examples")),
                   And(Eq(A("request", "status"), L("supported")), Eq(A("request", "method"), L("recall"))))
     # Keep the search finite even when the observation stream is large.
-    active = And(Gt(Count(shown), L(0)), Lte(Times(Count(shown), Count(rows)), L(8192)),
+    active = And(Not(FOCUSED), Gt(Count(shown), L(0)), Lte(Times(Count(shown), Count(rows)), L(8192)),
                  eligible, quiet)
     return IfThenElse(active, bind(
         ("practice", A("request", "lesson")), ("observed", known),
@@ -1053,6 +1112,9 @@ def review_rule():
             Eq(Count(A("member", "answers")), Count(A("member", "cases"))),
             Eq(A("pattern", "unit"), A("review", "unit")), same))
     supported = Let("first", Pick(members), Not(Exists(members, "member", Not(live))))
+    focused = FilterList(members, "member", Not(Eq(A("member", "grouping"), L(None))))
+    groups = MapList(Sort(focused), "member",
+                     record(lesson=A("member", "lesson"), selection=A("member", "grouping")))
     answers = A("review", "decisions")
     blocked = Not(Eq(A("review", "status"), L("supported")))
     conflicts = FilterList(answers, "entry", Not(Eq(get(V("entry"), "objections"), L(None))))
@@ -1065,6 +1127,7 @@ def review_rule():
         "effects": [
             ["set_attr", "review", "status", T(IfThenElse(supported, L("supported"), L("unsupported_review")))],
             ["set_attr", "review", "decisions", T(IfThenElse(blocked, Vec(), Let("first", Pick(members), agreement())))],
+            ["set_attr", "review", "groupings", T(IfThenElse(blocked, Vec(), groups))],
             ["set_attr", "review", "predictions", T(edits)],
             ["set_attr", "review", "disputes", T(conflicts)],
             ["set_attr", "review", "decisions", T(Vec())],
@@ -1077,6 +1140,8 @@ def review_rule():
 
 
 def rules():
+    training = IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)
+    retry = And(FOCUSED, Not(A("pattern", "used_focus")))
     prediction = choose((Eq(A("pattern", "method"), L("span")), local_prediction()),
                         (Eq(A("pattern", "method"), L("repeat")), repeat_prediction()),
                         (Eq(A("pattern", "method"), L("insert")), insertion_prediction()),
@@ -1088,8 +1153,7 @@ def rules():
         "effects": [
             ["add_node", "new", "BindingPattern", {
                 "status": "pending", "evidence": T(proof()), "owner": T(V("agent")),
-                "unit": T(A("practice", "unit")), "exclusions": T(exclusions()),
-                "relation": T(relation())}],
+                "unit": T(A("practice", "unit")), "exclusions": T(exclusions())}],
             ["add_edge", "practice", "has_binding_pattern", "new", {}],
         ],
     }
@@ -1097,12 +1161,17 @@ def rules():
         "name": "binding_replay", "match": [PRACTICE, MEMORY],
         "where": And(OWNER, UNTESTED, CURRENT),
         "effects": [
+            ["set_attr", "pattern", "used_focus", T(FOCUSED)],
+            ["set_attr", "pattern", "relation", T(Let("training", training, relation()))],
             ["set_attr", "pattern", "method",
              T(IfThenElse(Eq(learned("method"), L(None)), L("span"), learned("method")))],
             ["set_attr", "pattern", "name", T({"type": "Str", "value": V("pattern")})],
             ["set_attr", "pattern", "signature", T(signature(learned("before")))],
-            ["set_attr", "pattern", "status", T(replay())],
-            ["set_attr", "pattern", "seal", T(DECISION)],
+            ["set_attr", "pattern", "status", T(Let("training", training, replay()))],
+            ["set_attr", "pattern", "focus", T(focus())],
+            ["set_attr", "pattern", "status", T(IfThenElse(retry, L("pending"), A("pattern", "status")))],
+            ["set_attr", "pattern", "pending_focus", T(IfThenElse(retry, A("pattern", "focus"), L(None)))],
+            ["set_attr", "pattern", "seal", T(IfThenElse(retry, L(None), DECISION))],
         ],
     }
     yield {
@@ -1114,7 +1183,8 @@ def rules():
             ["set_attr", "request", "answers",
              T(IfThenElse(Eq(A("request", "status"), L("supported")),
                           IndexedMap(A("request", "cases"), "case", "case_index",
-                                     respect_exclusions(prediction)), Vec()))],
+                                     respect_exclusions(focused(prediction))), Vec()))],
+            ["set_attr", "request", "grouping", T(group_report())],
             ["set_attr", "request", "method", T(A("pattern", "method"))],
             ["add_edge", "request", "used_binding_pattern", "pattern", {}],
         ],
@@ -1171,7 +1241,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.16.0", "depends_on": [],
+        "id": SEED, "version": "1.17.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

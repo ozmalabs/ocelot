@@ -362,6 +362,11 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
         _tree(updated, language, "proposal")
     if others:
         metadata.update(other_sites=[position(i) for i in others])
+    if reply.get("grouping"):
+        metadata["grouping"] = reply["grouping"]
+    if reply.get("groupings"):
+        metadata["groupings"] = [{"lesson": entry["lesson"].value, **entry["selection"]}
+                                 for entry in reply["groupings"]]
     return {**metadata, "status": reply.get("outcome", "pending"), "pattern": reply["status"],
             "method": reply.get("method"),
             "request_id": request.value, "lesson_ids": [item.value for item in lessons],

@@ -862,3 +862,75 @@ def test_insert_an_item_next_to_a_stable_neighbour_without_learning_manifest_len
     assert result["answers"][1] == {"status": "target_present"}
     assert result["answers"][3:6] == [{"status": "outside_pattern"}] * 3
     assert result["uncertain"] == [{"index": 6, "roles": ["dock"], "covers": [6]}]
+
+
+def mixed(world, order=(0, 1, 2)):
+    lesson = learn.practice(world, unit="invoice")
+    pairs = [
+        ((1, 2), (3, 4, 5)),
+        (("eur", 5), ("euro", 5)),
+        (("eur", 6), ("euro", 6)),
+    ]
+    for i in order:
+        old, new = pairs[i]
+        learn.observe(world, lesson, row(*old), row(*new), site=str(i))
+    return lesson
+
+
+def test_grouping_survives_every_order_and_retains_the_entire_original_evidence(world, tmp_path):
+    probes = [row("eur", 7), row(1, 5)]
+    for order in itertools.permutations(range(3)):
+        lesson = mixed(world, order)
+        result = ask(world, lesson, *probes)
+        assert result["answers"] == [prediction("euro", 7), {"status": "outside_pattern"}]
+        assert result["grouping"] == {"used": ["1", "2"], "other": ["0"], "original": "inconsistent_layout"}
+        assert len(world.s.neighbours(lesson, "binding_example")) == 3
+
+    world.save(tmp_path / "before")
+    with closing(WorldAdapter.load(tmp_path / "before")) as restored:
+        assert ask(restored, lesson, *probes) == result
+        other, = [n for n in restored.s.neighbours(lesson, "binding_example")
+                  if restored.s.node(n)["attrs"]["site"] == "0"]
+        restored.s.set_attr(other, "before", row("eur", 7))
+        assert not ask(restored, lesson, *probes)["predictions"]
+        restored.s.set_attr(other, "before", row("eur", 5))
+        conflict = ask(restored, lesson, *probes)
+        assert conflict["status"] == "contradictory_examples"
+        assert not conflict["predictions"] and not conflict["grouping"]
+        learn.withdraw(restored, lesson, other)
+        assert ask(restored, lesson, *probes)["grouping"] is None
+
+
+def test_unknown_partition_and_protected_site_cannot_be_ignored(world):
+    lesson = mixed(world)
+    keep = learn.keep(world, lesson, row("eur", 7))
+    assert ask(world, lesson, row("eur", 7))["answers"] == [{"status": "preserved"}]
+    learn.unkeep(world, lesson, keep)
+    # Supply another independently supported group. No preference
+    # between two different tasks is inferred from their order.
+    for item in ("load", "ship"):
+        learn.observe(world, lesson, row(2, item), row(3, item))
+    split = ask(world, lesson, row("eur", 7), row(2, "wait"))
+    assert not split["grouping"] and not split["predictions"]
+
+
+def test_group_prefix_limits_a_shared_span_even_when_the_edit_would_fit_outside(world):
+    lesson = learn.practice(world, unit="slot")
+    learn.observe(world, lesson, row("boat", "red", 1, 2), row("boat", "blue", 1, 2))
+    learn.observe(world, lesson, row("boat", 3, "red", 4, 5), row("boat", 3, "blue", 4, 5))
+    learn.observe(world, lesson, row("road", 2, "red"), row("road", 3))
+    result = ask(world, lesson, row("boat", "red"), row("road", "red"), row("air", "red"))
+    assert result["method"] == "span" and result["grouping"]
+    assert result["predictions"] == [{"index": 0, "output": row("boat", "blue")}]
+
+
+def test_only_a_verified_regrouping_can_survive_an_interrupted_tick(world):
+    lesson = mixed(world)
+    query = learn.request(world, lesson, [row("eur", 7)], steps=2)
+    pattern, = world.s.neighbours(lesson, "has_binding_pattern")
+    assert world.s.node(pattern)["attrs"]["pending_focus"]
+    assert world.s.node(query)["attrs"]["status"] == "pending"
+    world.s.set_attr(pattern, "focus", None)
+    world.s.tick(12)
+    failed = world.s.node(query)["attrs"]
+    assert failed["status"] == "stale_pattern" and not failed["predictions"]
