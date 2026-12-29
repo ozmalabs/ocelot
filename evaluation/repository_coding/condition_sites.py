@@ -27,19 +27,24 @@ FLIP = {"<": "<=", "<=": "<", ">": ">=", ">=": ">", "==": "!=", "!=": "=="}
 LIMIT = 2**31 - 1
 
 
-def value(node, key, x):
+def truth(node, inputs):
     """Independent truth-table grader for this restricted integer language."""
-    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
-        return all(value(child, key, x) for child in node.values)
+    if isinstance(node, ast.BoolOp) and isinstance(node.op, (ast.And, ast.Or)):
+        combine = all if isinstance(node.op, ast.And) else any
+        return combine(truth(child, inputs) for child in node.values)
     if isinstance(node, ast.Compare) and len(node.ops) == 1 and type(node.ops[0]) in OPS:
-        return OPS[type(node.ops[0])](value(node.left, key, x), value(node.comparators[0], key, x))
-    if isinstance(node, ast.Name) and node.id == key:
-        return x
+        return OPS[type(node.ops[0])](truth(node.left, inputs), truth(node.comparators[0], inputs))
+    if isinstance(node, ast.Name) and node.id in inputs:
+        return inputs[node.id]
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
-        return -value(node.operand, key, x)
+        return -truth(node.operand, inputs)
     if isinstance(node, ast.Constant) and type(node.value) is int:
         return node.value
     raise ValueError("outside the comparison grammar")
+
+
+def value(node, key, x):
+    return truth(node, {key: x})
 
 
 def occurrences(text):
@@ -107,6 +112,19 @@ def make_case(text, blob, *, shift=False):
     return min(tasks, default=None)
 
 
+def files(repo, tip):
+    for row in git(repo, "ls-tree", "-rlz", tip).split("\0"):
+        if not row.endswith(".py"):
+            continue
+        info, path = row.split("\t", 1)
+        mode, kind, blob, size = info.split()
+        if mode != "100644" or kind != "blob" or int(size) > 256 * 1024:
+            continue
+        if set(path.split("/")) & {"vendor", ".venv", "third_party", "generated", "build"}:
+            continue
+        yield digest(blob), blob, path
+
+
 def prepare(root, folder, *, shift):
     folder.mkdir(mode=0o700)
     seen, cases = set(), {}
@@ -116,19 +134,8 @@ def prepare(root, folder, *, shift):
         require(len(seen) == 47, "wrong exclusion set")
     for name, tip in sorted(TIPS.items()):
         repo = root / name
-        files = []
-        for row in git(repo, "ls-tree", "-rlz", tip).split("\0"):
-            if not row.endswith(".py"):
-                continue
-            info, path = row.split("\t", 1)
-            mode, kind, blob, size = info.split()
-            if mode != "100644" or kind != "blob" or int(size) > 256 * 1024:
-                continue
-            if set(path.split("/")) & {"vendor", ".venv", "third_party", "generated", "build"}:
-                continue
-            files.append((digest(blob), blob, path))
         count = 0
-        for _, blob, path in sorted(files):
+        for _, blob, path in sorted(files(repo, tip)):
             if blob in seen:
                 continue
             seen.add(blob)
