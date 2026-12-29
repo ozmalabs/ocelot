@@ -1,0 +1,272 @@
+{
+  "parent": "fbb6cf4ba34d4e6c26c0127edd22d04372675aae",
+  "path": "conformance/suites/python/test_ozmapack_aligned_output.py",
+  "results": {
+    "initial": {
+      "sketch": "ee949376ed001197a8fa416d07d6696daabe8cfeb2e4052ac237b55241aa9a7a",
+      "steps": {
+        "check": {
+          "example_bytes": 1085,
+          "first": {
+            "questions": [
+              {
+                "bindings": [
+                  "batch",
+                  "ends",
+                  "limits"
+                ],
+                "column": 9,
+                "exception": "reserved",
+                "line": 289
+              }
+            ],
+            "status": "needs_clarification",
+            "windows": []
+          },
+          "patch": "",
+          "result": "needs_clarification"
+        },
+        "mixture": {
+          "example_bytes": 248,
+          "first": {
+            "questions": [],
+            "status": "preview",
+            "windows": null
+          },
+          "patch": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -293,7 +293,7 @@\n         for left, right in zip(small, large):\n             self.assertEqual(tuple(e.outputs for e in left.output.edits),\n                              tuple(e.outputs for e in right.output.edits))\n-        mixed = (small[0], large[1]), (small_ends[0], large_ends[1])\n+        mixed = (small[0], large[1], large[2]), (small_ends[0], large_ends[1], large_ends[2])\n         for batch, ends in ((small, small_ends), (large, large_ends), mixed):\n             with self.subTest(alignments=tuple(h.alignment for h in batch)):\n                 for i, end in enumerate(ends):\n",
+          "result": "preview"
+        },
+        "setup": {
+          "example_bytes": 741,
+          "first": {
+            "confirmed": "289:9",
+            "questions": [
+              {
+                "candidates": [
+                  {
+                    "column": 9,
+                    "line": 289
+                  }
+                ]
+              }
+            ],
+            "status": "needs_clarification",
+            "windows": [
+              {
+                "column": 9,
+                "first": 289,
+                "last": 290,
+                "line": 289
+              }
+            ]
+          },
+          "patch": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -286,6 +286,7 @@\n         return batch, ends\n \n     def test_sparse_write_widget_revert_and_measured_catalogs(self):\n+        self.q = replace(self.q, output=replace(self.q.output, layouts=('stream', 'grouped', 'paged')))\n         limits = Limits(16, 65536, 16, 65536)\n         small, small_ends = self._sparse_write_histories(4096, limits)\n         large, large_ends = self._sparse_write_histories(65536, limits)\n",
+          "result": "preview"
+        }
+      }
+    },
+    "with_locals": {
+      "expression": {
+        "inclusive": {
+          "answer": [
+            "bay"
+          ],
+          "patch": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -298,7 +298,7 @@\n                 with self.subTest(alignments=tuple(h.alignment for h in batch), cap=cap):\n                     report = self.check(batch=batch, cap=cap, limits=limits)\n                     self.assertEqual(report.completing_layouts,\n-                                     finished(self.q.output.layouts, ends, cap))\n+                                     tuple(layout for layout, end in zip(self.q.output.layouts, ends) if end <= cap))\n         mixed = (small[0], large[1], large[2]), (small_ends[0], large_ends[1], large_ends[2])\n         for batch, ends in ((small, small_ends), (large, large_ends), mixed):\n             with self.subTest(alignments=tuple(h.alignment for h in batch)):\n",
+          "result": {
+            "matches": 1,
+            "question": null,
+            "source": "def finished(layouts, ends, cap):\n    return tuple(layout for layout, end in zip(layouts, ends) if end <= cap)\n",
+            "status": "draft",
+            "tests": 14,
+            "validation": {
+              "count": 3,
+              "failed": [],
+              "outside_range": []
+            }
+          },
+          "same_bytes": false,
+          "same_syntax": true,
+          "sha256": "763d0a7e100e88d4405c049753d702fbdb000787e52632c1d242a73559ff8feb"
+        },
+        "initial": {
+          "matches": 2,
+          "question": {
+            "agreeing_pairs": 2,
+            "answers": [
+              [
+                [],
+                1
+              ],
+              [
+                [
+                  "bay"
+                ],
+                1
+              ]
+            ],
+            "behaviours": 2,
+            "collection": true,
+            "draft": [],
+            "inputs": {
+              "cap": 3,
+              "ends": [
+                3,
+                8,
+                17
+              ],
+              "layouts": [
+                "bay",
+                "oak",
+                "fir"
+              ]
+            },
+            "probes": 7
+          },
+          "source": "",
+          "status": "ambiguous",
+          "tests": 14,
+          "validation": null
+        },
+        "strict": {
+          "answer": [],
+          "patch": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -298,7 +298,7 @@\n                 with self.subTest(alignments=tuple(h.alignment for h in batch), cap=cap):\n                     report = self.check(batch=batch, cap=cap, limits=limits)\n                     self.assertEqual(report.completing_layouts,\n-                                     finished(self.q.output.layouts, ends, cap))\n+                                     tuple(layout for layout, end in zip(self.q.output.layouts, ends) if end < cap))\n         mixed = (small[0], large[1], large[2]), (small_ends[0], large_ends[1], large_ends[2])\n         for batch, ends in ((small, small_ends), (large, large_ends), mixed):\n             with self.subTest(alignments=tuple(h.alignment for h in batch)):\n",
+          "result": {
+            "matches": 1,
+            "question": null,
+            "source": "def finished(layouts, ends, cap):\n    return tuple(layout for layout, end in zip(layouts, ends) if end < cap)\n",
+            "status": "draft",
+            "tests": 14,
+            "validation": {
+              "count": 3,
+              "failed": [],
+              "outside_range": []
+            }
+          },
+          "same_bytes": false,
+          "same_syntax": false,
+          "sha256": "f37b413f83aeb31e3e575de8e26a9a7c6e7d89bd93e7d0d79e270482a451a910"
+        },
+        "target_site": "301:38"
+      },
+      "sketch": "719a6d1b56871f49f515a4d84fceb299d8cbf1aee1f3d66eaf2833f58c1e3eb6",
+      "steps": {
+        "check": {
+          "example_bytes": 1169,
+          "first": {
+            "confirmed": "289:9",
+            "questions": [
+              {
+                "candidates": [
+                  {
+                    "column": 9,
+                    "line": 289
+                  }
+                ]
+              }
+            ],
+            "status": "needs_clarification",
+            "windows": [
+              {
+                "column": 9,
+                "first": 296,
+                "last": 296,
+                "line": 289
+              }
+            ]
+          },
+          "patch": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -293,6 +293,12 @@\n         for left, right in zip(small, large):\n             self.assertEqual(tuple(e.outputs for e in left.output.edits),\n                              tuple(e.outputs for e in right.output.edits))\n+        for batch, ends in ((small, small_ends), (large, large_ends)):\n+            for cap in dict.fromkeys(ends):\n+                with self.subTest(alignments=tuple(h.alignment for h in batch), cap=cap):\n+                    report = self.check(batch=batch, cap=cap, limits=limits)\n+                    self.assertEqual(report.completing_layouts,\n+                                     finished(self.q.output.layouts, ends, cap))\n         mixed = (small[0], large[1]), (small_ends[0], large_ends[1])\n         for batch, ends in ((small, small_ends), (large, large_ends), mixed):\n             with self.subTest(alignments=tuple(h.alignment for h in batch)):\n",
+          "result": "preview"
+        },
+        "mixture": {
+          "example_bytes": 248,
+          "first": {
+            "questions": [],
+            "status": "preview",
+            "windows": null
+          },
+          "patch": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -299,7 +299,7 @@\n                     report = self.check(batch=batch, cap=cap, limits=limits)\n                     self.assertEqual(report.completing_layouts,\n                                      finished(self.q.output.layouts, ends, cap))\n-        mixed = (small[0], large[1]), (small_ends[0], large_ends[1])\n+        mixed = (small[0], large[1], large[2]), (small_ends[0], large_ends[1], large_ends[2])\n         for batch, ends in ((small, small_ends), (large, large_ends), mixed):\n             with self.subTest(alignments=tuple(h.alignment for h in batch)):\n                 for i, end in enumerate(ends):\n",
+          "result": "preview"
+        },
+        "setup": {
+          "example_bytes": 741,
+          "first": {
+            "confirmed": "289:9",
+            "questions": [
+              {
+                "candidates": [
+                  {
+                    "column": 9,
+                    "line": 289
+                  }
+                ]
+              }
+            ],
+            "status": "needs_clarification",
+            "windows": [
+              {
+                "column": 9,
+                "first": 289,
+                "last": 290,
+                "line": 289
+              }
+            ]
+          },
+          "patch": "--- a/conformance/suites/python/test_ozmapack_aligned_output.py\n+++ b/conformance/suites/python/test_ozmapack_aligned_output.py\n@@ -286,6 +286,7 @@\n         return batch, ends\n \n     def test_sparse_write_widget_revert_and_measured_catalogs(self):\n+        self.q = replace(self.q, output=replace(self.q.output, layouts=('stream', 'grouped', 'paged')))\n         limits = Limits(16, 65536, 16, 65536)\n         small, small_ends = self._sparse_write_histories(4096, limits)\n         large, large_ends = self._sparse_write_histories(65536, limits)\n",
+          "result": "preview"
+        }
+      },
+      "tests": {
+        "historical": {
+          "errors": 0,
+          "failures": 0,
+          "sha256": "168d0b5e7f42dc6d2673922e88426b5735517fe7d1ed20a8908d9fbcd233247a",
+          "status": 0,
+          "tests": 12
+        },
+        "inclusive": {
+          "errors": 0,
+          "failures": 0,
+          "sha256": "763d0a7e100e88d4405c049753d702fbdb000787e52632c1d242a73559ff8feb",
+          "status": 0,
+          "tests": 12
+        },
+        "parent": {
+          "errors": 0,
+          "failures": 0,
+          "sha256": "cce36ad1ac5ad020b4ccd41d42777bd798036e4318d84c32c44dfa1ea17384a4",
+          "status": 0,
+          "tests": 12
+        },
+        "strict": {
+          "errors": 0,
+          "failures": 6,
+          "sha256": "f37b413f83aeb31e3e575de8e26a9a7c6e7d89bd93e7d0d79e270482a451a910",
+          "status": 1,
+          "tests": 12
+        },
+        "without_check": {
+          "errors": 0,
+          "failures": 0,
+          "sha256": "ee949376ed001197a8fa416d07d6696daabe8cfeb2e4052ac237b55241aa9a7a",
+          "status": 0,
+          "tests": 12
+        },
+        "without_mixture": {
+          "errors": 1,
+          "failures": 0,
+          "sha256": "51fa9e68b16c6d98b85386e7594fb99ed9496291d95044602691514ae9dee451",
+          "status": 1,
+          "tests": 12
+        },
+        "without_setup": {
+          "errors": 1,
+          "failures": 0,
+          "sha256": "ab5571f97f574d7f12f09ee1ab6bb81f7aff2e792d2ed51f3afb0722d1423976",
+          "status": 1,
+          "tests": 12
+        }
+      }
+    }
+  },
+  "revision": "f2a1d5615802fe67c6188db119092d7d4c4ddb9c"
+}

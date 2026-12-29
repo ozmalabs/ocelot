@@ -27,6 +27,7 @@ Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch)
 or [a sequence inside a larger function](ocelot-contained-edits.md#ask-about-a-sequence).
 Ocelot can also draft small Python functions from integer examples,
 [learn which items to keep from complete outputs](ocelot-collection-examples.md#try-a-question),
+[fill a missing expression in a larger edit](ocelot-in-context.md#try-a-marked-expression),
 [learn a comparison from a measured value](ocelot-measured-comparisons.md)
 or [use a confirmed function to change another file](ocelot-computed-edits.md#try-a-calculation).
 These are supervised previews.
