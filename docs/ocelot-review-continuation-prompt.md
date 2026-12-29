@@ -23,6 +23,8 @@ outside this line of work.
 | A call that needs a missing input | [Approve a parameter and call together](ocelot-dependent-edits.md#try-one-combined-preview) | The instructor chooses how to supply the input. |
 | Two kinds of edit with a shared value | [Teach the follow-up from pairs](ocelot-linked-edits.md) | The examples must distinguish the target. |
 | Examples of a condition | [Answer a question about a distinguishing input](ocelot-guard-examples.md) | The graph searches a bounded family of expressions. |
+| Integer readings of a call | [Learn a comparison without changing the call](ocelot-measured-comparisons.md) | The teacher supplies the readings and intended outcomes. |
+| A confirmed function and two changes of value | [Try an edit with a calculation](ocelot-computed-edits.md#try-a-calculation) | Eight of 14 changes matched with exact positions. Seven reused an input. |
 
 The [coding guide](ocelot-coding-ability.md) separates these
 lessons from older repository commands. [Earlier work](ocelot-review-history.md)

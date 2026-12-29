@@ -81,9 +81,13 @@ def changed(sources, edits):
     return {p: "\n".join(lines) for p, lines in raw.items()}
 
 
-def trial(parents, given, goals, complete, *, prior, addressed=False, unit=None):
+def trial(parents, given, goals, complete, *, prior, addressed=False, unit=None, columns=None):
     working = changed(parents, given)
-    targets = [(p + ":" if len(parents) > 1 else "") + str(i + 1) for p, i in goals] if addressed else []
+    targets = []
+    if addressed:
+        for p, i in goals:
+            where = (p + ":" if len(parents) > 1 else "") + str(i + 1)
+            targets.append(where if columns is None else f"{where}:{columns[p, i]}")
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         with closing(WorldAdapter(seeds=())) as agent:
@@ -99,6 +103,7 @@ def trial(parents, given, goals, complete, *, prior, addressed=False, unit=None)
     edits = {(p, i): row for p, s in working.items()
              for i, (left, row) in enumerate(zip(s.split("\n"), actual[p].split("\n"), strict=True)) if left != row}
     return dict(pattern=reply["pattern"], method=reply["method"], calculated=reply.get("calculations", []),
+                unit=reply.get("unit"), missing_context=sum("missing_roles" in q for q in reply["questions"]),
                 correct=sum(goals.get(k) == v for k, v in edits.items()),
                 wrong=sum(k in goals and goals[k] != v for k, v in edits.items()),
                 extra=len(edits.keys() - goals.keys()), questions=len(reply["questions"]),
@@ -109,20 +114,28 @@ def score(rows):
     first = rows[0][-2:]
     second = next(i for i, r in enumerate(rows) if r[-2] != first[0] and r[-1] != first[1])
     names = {p: f"file{i}{Path(p).suffix}" for i, p in enumerate(dict.fromkeys(r[0] for r in rows))}
-    parents, complete, given, goals = {}, {}, {}, {}
+    parents, complete, given, goals, columns = {}, {}, {}, {}, {}
     for idx, (path, before, after, i, expected, x, y) in enumerate(rows):
         p = names[path]
         parents[p], complete[p] = before, after
         bucket = given if idx in (0, second) else goals
         bucket[p, i] = expected
+        previous = before.split("\n")[i]
+        column, = [m.start() for m in INTEGER.finditer(previous)
+                   if previous[:m.start()] + str(y) + previous[m.end():] == expected]
+        columns[p, i] = len(previous[:column].encode()) + 1
     unseen = [r[-2:] for i, r in enumerate(rows) if i not in (0, second)]
     controls = dict(copy=sum(y == first[1] for x, y in unseen),
                     shift=sum(y - x == first[1] - first[0] for x, y in unseen))
-    return dict(selected=digest([parents, complete, [(i, x, y) for _, _, _, i, _, x, y in rows]]), remaining=len(goals), controls=controls,
+    selected = digest([parents, complete, [(i, x, y) for _, _, _, i, _, x, y in rows]])
+    args = parents, given, goals, complete
+    return dict(selected=selected, remaining=len(goals), controls=controls,
                 new_inputs=sum(x not in (first[0], rows[second][-2]) for x, _ in unseen),
-                direct=trial(parents, given, goals, complete, prior=False),
-                library=trial(parents, given, goals, complete, prior=True),
-                addressed=trial(parents, given, goals, complete, prior=True, addressed=True))
+                direct=trial(*args, prior=False), library=trial(*args, prior=True),
+                addressed=trial(*args, prior=True, addressed=True),
+                cold=trial(*args, prior=False, unit="auto", addressed=True, columns=columns),
+                automatic=trial(*args, prior=True, unit="auto"),
+                selected_tokens=trial(*args, prior=True, unit="auto", addressed=True, columns=columns))
 
 
 def comparisons(folder):
@@ -191,7 +204,7 @@ def main():
         for revision, rows in find(args.siblings / project, tip, counts):
             result = score(rows)
             records.append(dict(project=project, revision=revision, **result))
-            print(revision[:8], result["remaining"], result["library"]["correct"], flush=True)
+            print(revision[:8], result["remaining"], result["selected_tokens"]["correct"], flush=True)
     print(write(args.output, dict(tips=TIPS, counts=totals, results=records, comparisons=comparisons(args.comparisons))))
 
 

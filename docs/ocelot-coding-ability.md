@@ -13,7 +13,9 @@ It can learn [which second
 edit follows a first one](ocelot-linked-edits.md) from paired examples.
 Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch)
 or [a sequence inside a larger function](ocelot-contained-edits.md#ask-about-a-sequence).
-Ocelot can also draft small Python functions from integer examples.
+Ocelot can also draft small Python functions from integer examples,
+[learn a comparison from a measured value](ocelot-measured-comparisons.md)
+or [use a confirmed function to change another file](ocelot-computed-edits.md#try-a-calculation).
 These are supervised previews.
 You choose the examples, check the patch and run appropriate tests.
 It still struggles with independent tickets. On the
