@@ -18,6 +18,7 @@ STUDIES = N("agent", "practises_function")
 MATCH = [["agent", "practises_function", "study"], ["study", "function_trial", "trial"]]
 ACTIVE = A("study", "current")
 PREDICATE = Eq(A("trial", "predicate"), L(True))
+THRESHOLD = Eq(A("trial", "threshold"), L(True))
 
 
 def present(term):
@@ -49,7 +50,7 @@ def seal(var):
         "name", "parameters", "examples", "status", "search", "used", "definition", "source",
         "dependencies", "read_root", "expanded", "verification", "validation", "reusable",
         "site", "baseline", "file_status", "replacement", "question", "probes", "choices", "predicate",
-        "comparison", "location", "location_proof")))
+        "comparison", "location", "location_proof", "threshold", "cuts")))
 
 
 def bound(study, trial):
@@ -61,6 +62,7 @@ def bound(study, trial):
                Eq(A(study, "probes"), A(trial, "probes")),
                Eq(A(study, "choices"), A(trial, "choices")),
                Eq(A(study, "predicate"), A(trial, "predicate")),
+               Eq(A(study, "threshold"), A(trial, "threshold")),
                Eq(A(study, "comparison"), A(trial, "comparison")),
                Eq(A(trial, "location_proof"), location_proof(trial)),
                Eq(A(trial, "seal"), seal(trial)))
@@ -91,7 +93,7 @@ def available_inputs():
     # For an explicitly addressed condition we can introduce a local
     # on compiler evidence alone. Every read at that byte span must
     # agree, including the read on the back edge of a while loop.
-    addressed = And(PREDICATE, Not(present(A("trial", "comparison"))),
+    addressed = And(PREDICATE, Not(THRESHOLD), Not(present(A("trial", "comparison"))),
                     present(get(A("trial", "site"), "column")))
     inputs = get(A("trial", "site"), "inputs")
     names = MapList(inputs, "item", get(V("item"), "name"))
@@ -132,6 +134,8 @@ def collect():
         (Not(available_inputs()), L("unavailable_input")),
         (conflict, L("contradictory_examples")),
         (Not(Gt(V("distinct"), L(1))), L("need_distinct_examples")),
+        (And(THRESHOLD, Lt(Count(MapSet(V("all"), "row", get(V("row"), "output"))), L(2))),
+         L("need_both_outputs")),
         (And(present(previous), Not(Gt(V("distinct"), distinct(A("previous", "examples"))))),
          L("need_new_input")),
         default=L("ready"))
@@ -277,14 +281,18 @@ def location_proof(trial="trial"):
     scan = Vec(roots, *(A(trial, key) for key in (
         "comparison", "parameters", "choices", "predicate", "readings", "location", "site", "site_root",
         "site_term", "new")))
-    explicit = Vec(A(trial, "site"), A(trial, "parameters"), A(trial, "predicate"),
+    explicit = Vec(A(trial, "site"), A(trial, "parameters"), A(trial, "predicate"), A(trial, "threshold"),
                    A(trial, "site_term"), body_identity(A(trial, "site_root")))
     return IfThenElse(present(A(trial, "comparison")), scan,
                       IfThenElse(present(A(trial, "site")), explicit, L(None)))
 
 
 def location_valid():
+    measured = present(get(A("trial", "site"), "measurement"))
     return And(Eq(A("trial", "comparison"), A("study", "comparison")),
+               Eq(A("trial", "threshold"), A("study", "threshold")),
+               Or(Not(THRESHOLD), And(PREDICATE, Eq(Count(A("trial", "parameters")), L(1)))),
+               Or(Not(present(A("trial", "site"))), Eq(THRESHOLD, measured)),
                Eq(A("trial", "location_proof"), location_proof()),
                IfThenElse(present(A("trial", "comparison")),
                           And(PREDICATE, Eq(A("trial", "parameters"), A("study", "parameters"))),
@@ -364,6 +372,31 @@ def evaluated_columns():
         helper=get(V("column"), "helper"), values=values))
 
 
+def threshold_cuts():
+    # With both outcomes present, every consistent monotone comparison
+    # switches between two opposing observations. Test the extreme cuts
+    # and bisect the interval. A possible equality (or exclusion) must
+    # use the only positive (or negative), also one of these endpoints.
+    def values(output):
+        rows = FilterList(A("trial", "examples"), "row", Eq(get(V("row"), "output"), L(output)))
+        return Sort(MapList(rows, "row", input_at(A("trial", "parameters"), 0)))
+
+    def last(name):
+        return at(V(name), Minus(Count(V(name)), L(1)))
+
+    middle = {"type": "FloorDiv", "a": Plus(V("left"), V("right")), "b": L(2)}
+    return bind(
+        ("yes", values(True)), ("no", values(False)),
+        ("rising", Lt(last("no"), at(V("yes"), 0))),
+        ("left", IfThenElse(V("rising"), last("no"), last("yes"))),
+        ("right", IfThenElse(V("rising"), at(V("yes"), 0), at(V("no"), 0))),
+        Sort(MapList(SetT(V("left"), V("right"), middle), "v", V("v"))))
+
+
+def literals():
+    return IfThenElse(THRESHOLD, A("trial", "cuts"), A("trial", "choices"))
+
+
 def representatives():
     # Within this language only order and equality matter. Keep every
     # boundary and up to arity distinct values per intervening interval,
@@ -384,7 +417,7 @@ def representatives():
     arity = Count(A("trial", "parameters"))
     enough = And(PREDICATE, Eq(Count(V("literals")), L(0)), Lte(arity, Count(V("seen"))))
     return bind(
-        ("literals", Sort(A("trial", "choices"))), ("offsets", offsets),
+        ("literals", Sort(literals())), ("offsets", offsets),
         ("seen", IfThenElse(PREDICATE, seen, SetT())),
         ("first", IfThenElse(Gt(Count(V("literals")), L(0)), at(V("literals"), 0), L(0))),
         ("samples", concat(V("literals"), concat(below, above))),
@@ -398,8 +431,7 @@ def order_links():
     # up to rank. A value other than its first representative requires its
     # predecessor in the same point. Literal boundaries reset the chain.
     previous = at(V("available"), Minus(V("i"), L(1)))
-    literals = A("trial", "choices")
-    interior = And(Gt(V("i"), L(0)), Not(In(V("x"), literals)), Not(In(previous, literals)))
+    interior = And(Gt(V("i"), L(0)), Not(In(V("x"), literals())), Not(In(previous, literals())))
     links = IndexedMap(V("available"), "x", "i", IfThenElse(interior, Vec(previous, V("x")), L(None)))
     return FilterList(links, "pair", present(V("pair")))
 
@@ -531,13 +563,20 @@ def informative_question():
                answers=V("counts"), behaviours=Count(V("behaviours")),
                probes=Count(V("probes")), agreeing_pairs=cost))
     menu = IndexedMap(V("probes"), "probe", "i", choice)
+    # A representative near a huge gap can cast the same number of
+    # votes as a midpoint. Split the interval before breaking such ties.
+    value = {"type": "DictGet", "dict": get(V("choice"), "inputs"),
+             "key": at(A("trial", "parameters"), 0)}
+    midpoint = And(THRESHOLD, Eq(Count(A("trial", "cuts")), L(3)),
+                   Eq(value, at(A("trial", "cuts"), 1)), Gt(Count(get(V("choice"), "answers")), L(1)))
+    score = IfThenElse(midpoint, L(-1), get(V("choice"), "agreeing_pairs"))
     return bind(
         ("labelled", MapList(A("trial", "examples"), "row", get(V("row"), "inputs"))),
         ("probes", trial_probes()),
         ("behaviours", IfThenElse(present(A("trial", "choices")),
                                   get(A("trial", "selection"), "behaviours"), competing_behaviours())),
         IfThenElse(Gt(Count(V("behaviours")), L(1)),
-                   Argmin(menu, "choice", get(V("choice"), "agreeing_pairs")), L(None)))
+                   Argmin(menu, "choice", score), L(None)))
 
 
 # An instructor can constrain a function to selecting an input or a
@@ -555,11 +594,11 @@ def positions(source, item, test):
 def selection_values():
     names = A("trial", "parameters")
     params = MapList(names, "key", record(name=V("key"), term=record(type=L("Var"), name=V("key"))))
-    literals = MapList(A("trial", "choices"), "n",
+    constants = MapList(literals(), "n",
         record(name=ToJsonString(V("n")), term=record(type=L("Lit"), value=V("n"))))
     cell = IfThenElse(Eq(get(V("term"), "type"), L("Lit")), get(V("term"), "value"),
                       {"type": "DictGet", "dict": V("point"), "key": get(V("term"), "name")})
-    return IndexedMap(concat(params, literals), "value", "index", bind(
+    return IndexedMap(concat(params, constants), "value", "index", bind(
         ("term", get(V("value"), "term")),
         ("vector", MapList(V("points"), "point", cell)),
         record(index=V("index"), name=get(V("value"), "name"), term=V("term"), vector=V("vector"),
@@ -647,7 +686,9 @@ def selection_matches():
             both = concat(single, both)
         return Let("eligible", FilterList(V("guards"), "guard", eligible), both)
 
-    candidates = concat(pairs(False), IfThenElse(PREDICATE, pairs(True), Vec()))
+    single = FilterList(V("guards"), "guard",
+                        And(Covers(required, mask("guard")), excludes(avoid, mask("guard"))))
+    candidates = IfThenElse(THRESHOLD, single, concat(pairs(False), IfThenElse(PREDICATE, pairs(True), Vec())))
     return collect_all(V("pairs"), "pair", MapList(candidates, "guard",
                        record(pair=V("pair"), guard=V("guard"))))
 
@@ -673,7 +714,11 @@ def selection():
     expr = IfThenElse(PREDICATE, get(V("guard"), "expression"), expr)
     # One singleton per guard plus one pair per earlier guard and
     # connective. Predicate search admits at most 72^2 possibilities.
-    pair_count = Times(get(V("g"), "number"), IfThenElse(PREDICATE, L(2), L(1)))
+    pair_count = Times(get(V("g"), "number"), IfThenElse(THRESHOLD, L(0), IfThenElse(PREDICATE, L(2), L(1))))
+    old = {"type": "TypeOf", "node": A("trial", "site_root")}
+    new = get(get(get(V("m"), "guard"), "term"), "type")
+    keep = And(THRESHOLD, present(A("trial", "site_root")), Eq(old, StringConcat(L("Term."), new)))
+    size = IfThenElse(keep, L(0), get(get(V("m"), "guard"), "size"))
     receipt = record(found=V("ok"), halt_reason=IfThenElse(V("ok"), L("selected"), L("no_selection")),
                      tested=Plus(IfThenElse(PREDICATE, L(0), Times(Count(V("values")), Count(V("values")))),
                                  Times(Count(V("pairs")), Sum(V("guards"), "g", Plus(pair_count, L(1))))),
@@ -687,7 +732,7 @@ def selection():
         ("points", concat(V("labelled"), probes)),
         ("values", selection_values()), ("pairs", selection_pairs()), ("guards", selection_guards()),
         ("matches", selection_matches()), ("ok", Gt(Count(V("matches")), L(0))),
-        ("fit", Argmin(V("matches"), "m", get(get(V("m"), "guard"), "size"))),
+        ("fit", Argmin(V("matches"), "m", size)),
         ("guard", get(V("fit"), "guard")),
         record(search=receipt, behaviours=MapList(forecasts, "forecast", V("forecast"))))
 
@@ -866,7 +911,8 @@ def file_status():
         (Gt(Count(get(A("trial", "baseline"), "outside_range")), L(0)), L("outside_range")),
         (passed(A("trial", "baseline")), L("unchanged")),
         (Not(passed(A("trial", "validation"))), L("withheld")),
-        (Not(Eq(A("trial", "expanded"), A("trial", "inline_term"))), L("render_mismatch")),
+        (Or(Not(Eq(A("trial", "expanded"), A("trial", "inline_term"))),
+            And(PREDICATE, Not(Eq(A("trial", "inline"), A("trial", "rendered"))))), L("render_mismatch")),
         (present(A("trial", "question")), L("needs_clarification")),
         default=L("preview"))
 
@@ -902,6 +948,7 @@ def rules():
         ("trial", "probes", A("study", "probes")),
         ("trial", "choices", A("study", "choices")),
         ("trial", "predicate", A("study", "predicate")),
+        ("trial", "threshold", A("study", "threshold")),
         ("trial", "previous", ACTIVE),
         ("trial", "location_proof", IfThenElse(present(A("trial", "comparison")),
                                                A("trial", "location_proof"), location_proof())),
@@ -918,6 +965,7 @@ def rules():
     found = Eq(result("found"), L(True))
     selecting = present(A("trial", "choices"))
     yield rule("function_search", "collected", "searched", [
+        ("trial", "cuts", IfThenElse(And(ready, THRESHOLD), threshold_cuts(), L(None))),
         ("trial", "pool", IfThenElse(And(ready, Not(selecting)), registrations(), Vec())),
         ("trial", "selection", IfThenElse(And(ready, selecting), selection(), L(None))),
         ("trial", "offered", MapList(A("trial", "pool"), "prior", A("prior", "name"))),
@@ -932,7 +980,13 @@ def rules():
     reusable = And(Not(PREDICATE), Eq(A("trial", "status"), L("confirmed")), Not(present(A("trial", "question"))),
                    Let("op", get(body, "type"), Or(*(Eq(V("op"), L(op)) for op in (*OPS, "IfThenElse")))))
     adopt = Or(ready, In(A("trial", "input_status"), Vec(L("need_distinct_examples"),
+                                                          L("need_both_outputs"),
                                                           L("contradictory_examples"))))
+    # The observations, candidates and probe vocabulary must still
+    # belong together when the renderer supplies the draft for checking.
+    evidence = IfThenElse(present(A("trial", "selection")), Vec(*(A("trial", key) for key in (
+        "parameters", "examples", "choices", "cuts", "probes", "predicate", "threshold",
+        "selection", "search", "baseline", "inline", "render_inline", "draft"))), L(None))
     yield rule("function_write", "searched", "written", [
         ("trial", "definition", IfThenElse(found, definition(), L(""))),
         ("trial", "draft", join(concat(definitions, Vec(A("trial", "definition"))), "\n")),
@@ -941,9 +995,12 @@ def rules():
         ("trial", "inline", IfThenElse(And(found, PREDICATE), result("term_str"), L(None))),
         ("trial", "render_inline", And(present(A("trial", "site")), found,
                                       Not(passed(A("trial", "baseline"))))),
+        ("trial", "evidence", evidence),
     ])
     yield rule("function_release", "read", "complete", [
-        ("trial", "input_status", IfThenElse(location_valid(), A("trial", "input_status"), L("stale_observation"))),
+        ("trial", "input_status", IfThenElse(And(location_valid(), Eq(A("trial", "evidence"), evidence)),
+                                            A("trial", "input_status"), L("stale_observation"))),
+        ("trial", "evidence", L(None)),
         ("trial", "validation", IfThenElse(And(ready, Eq(A("trial", "draft"), A("trial", "read_source"))),
             verify_source(A("trial", "read_root")), L(None))),
         ("trial", "status", status()),
@@ -953,7 +1010,7 @@ def rules():
         ("trial", "source", IfThenElse(passed(A("trial", "validation")), A("trial", "draft"), L(""))),
         ("trial", "file_status", file_status()),
         ("trial", "replacement", IfThenElse(Eq(A("trial", "file_status"), L("preview")),
-                                            A("trial", "inline"), L(None))),
+                                            A("trial", "rendered"), L(None))),
         ("trial", "seal", seal("trial")),
         ("study", "current", IfThenElse(adopt, V("trial"), ACTIVE)),
     ])
@@ -967,7 +1024,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.21.0", "depends_on": [],
+    return {"id": SEED, "version": "1.22.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 

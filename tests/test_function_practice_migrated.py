@@ -768,3 +768,81 @@ def test_three_parameters_and_literals_preserve_the_full_grid_split(world):
     assert q["inputs"] == dict(x=-6, y=-3, z=-6)
     split = sum(bool(t & 4) for t in outcomes)
     assert q["answers"] == [(False, len(outcomes) - split), (True, split)] == [(False, 417), (True, 417)]
+
+
+def test_threshold_representatives_preserve_every_disagreement():
+    # For labels covering both outcomes in [-2, 2], a consistent single
+    # comparison cannot place its literal outside that interval.
+    import itertools
+    import operator
+
+    sample = range(-2, 3)
+    witnesses = range(-3, 4)
+    ops = (operator.eq, operator.ne, operator.lt, operator.le, operator.gt, operator.ge)
+    candidates = {(tuple(op(v, n) for v in sample), tuple(op(v, n) for v in witnesses))
+                  for op in ops for n in sample}
+    counts = [0, 0, 0]
+    for labels in itertools.product((True, False, None), repeat=5):
+        if not {True, False} <= set(labels):
+            continue
+        observations = [dict(inputs=dict(x=x), output=y) for x, y in zip(sample, labels) if y is not None]
+        consistent = {values for predictions, values in candidates
+                      if all(y is None or y is v for y, v in zip(labels, predictions))}
+        counts[min(2, len(consistent))] += 1
+        with closing(WorldAdapter(seeds=())) as agent:
+            r = agent.learn_function("fits", ["x"], observations, predicate=True, threshold=True)
+        assert r["search"]["tested"] == 6 * len(r["cuts"]) <= 18
+        if not consistent:
+            assert r["status"] == "unresolved" and not r["source"] and not r["question"]
+            continue
+        scope = {"__builtins__": {}}
+        exec(r["source"], scope)
+        assert tuple(scope["fits"](x) for x in witnesses) in consistent
+        if len(consistent) == 1:
+            assert not r["question"]
+        else:
+            point = r["question"]["inputs"]["x"]
+            assert point in witnesses
+            assert {values[point + 3] for values in consistent} == {False, True}
+            assert all(row["inputs"]["x"] != point for row in observations)
+    assert all(counts) and sum(counts) == 180
+
+
+@pytest.mark.parametrize("k", [2 - 2**31, 3 - 2**31, -1931, 0, 27, 2**31 - 2, 2**31 - 1])
+@pytest.mark.parametrize("ascending", [True, False])
+def test_bisect_an_unknown_integer_cut_across_the_signed_domain(world, k, ascending):
+    limit = 2**31 - 1
+    boundary = k
+    def accepts(x):
+        return (x >= boundary) is ascending
+    used = {-limit, limit}
+    reply = world.learn_function("fits", ["x"], rows(accepts, sorted(used)), predicate=True, threshold=True)
+    assert reply["cuts"] == [-limit, 0, limit] and reply["question"]["inputs"] == {"x": 0}
+    while reply["question"]:
+        x = reply["question"]["inputs"]["x"]
+        assert x not in used and abs(x) <= limit and len(used) < 2 + 34
+        used.add(x)
+        reply = world.answer_function(reply["request_id"], accepts(x))
+    assert reply["validation"]["count"] == len(used)
+    cases = used | {x for x in range(boundary - 3, boundary + 4) if abs(x) <= limit}
+    exercise(reply, accepts, [(x,) for x in cases])
+
+
+def test_a_missing_truth_value_can_be_added_but_never_assumed(world):
+    first = world.learn_function("fits", ["x"], rows(lambda x: False), predicate=True, threshold=True)
+    assert first["status"] == "need_both_outputs" and not first["question"] and not first["source"]
+    next_step = world.challenge_function(first["lesson_ids"][0], rows(lambda x: True, [2]))
+    assert next_step["source"].endswith("return x == 2\n") and not next_step["question"]
+    conflict = world.challenge_function(first["lesson_ids"][0], rows(lambda x: True, [3]))
+    assert conflict["status"] == "contradictory_examples" and not conflict["source"]
+
+
+@pytest.mark.parametrize("extra", [
+    dict(threshold="yes"), dict(predicate=False), dict(choices=[]), dict(probes=[{"x": 5}]),
+    dict(observed=rows(lambda x: x == 2)), dict(parameters=["x", "y"]),
+    dict(path="file.py", working="def fits(x): return x < 3\n"),
+])
+def test_the_measured_comparison_has_one_input_and_no_supplied_choices(world, extra):
+    params = dict(name="fits", parameters=["x"], examples=rows(lambda x: x < 3), predicate=True, threshold=True)
+    with pytest.raises(ValueError):
+        world.learn_function(**(params | extra))

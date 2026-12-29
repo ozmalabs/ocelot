@@ -755,3 +755,133 @@ def test_without_a_compileable_module_there_is_no_evidence_for_a_new_local(agent
     source = "def f(end):\n    cap = 3\n    if False: return\nreturn 5"
     with pytest.raises(ValueError, match="available at this condition"):
         agent.learn_function(**labels(), path="a.py", working=source, target_site=3)
+
+
+def threshold_request(working, predicate, values=(-4, 0, 2, 3, 4, 9), site=1):
+    return dict(name="fits", parameters=["n"], predicate=True, threshold=True, path="sample.py",
+                target_site=site, working=working, examples=rows(predicate, values=values))
+
+
+@pytest.mark.parametrize("left", ["read()", "box[read()]", "meter.value", "amount"])
+@pytest.mark.parametrize("op", ["==", "!=", "<", "<=", ">", ">="])
+def test_one_integer_reading_one_evaluation_for_every_operator(agent, tmp_path, left, op):
+    import operator
+    accepts = {"==": operator.eq, "!=": operator.ne, "<": operator.lt, "<=": operator.le,
+               ">": operator.gt, ">=": operator.ge}[op]
+    source = f"\ufeff# ✓\r\ndef f():\r\n    return '✓' if ({left})  {op}\t(-5) else 'no'  # untouched"
+    trial = threshold_request(source, lambda n: accepts(n, 3), site=3)
+    answer = agent.learn_function(**trial)
+    assert answer["file_status"] == "preview" and not answer["question"]
+    assert answer["search"]["term_str"] == f"n {op} 3"
+    path = tmp_path / "sample.py"
+    path.write_bytes(source.encode())
+    apply_patch(tmp_path, answer["patch"])
+    assert path.read_bytes() == source.replace("(-5)", "(3)").encode()
+    calls = []
+    def read():
+        calls.append("read")
+        return x
+    class Meter:
+        value = property(lambda self: read())
+    env = {"__builtins__": {}, "read": read, "box": {}, "meter": Meter()}
+    exec(path.read_bytes(), env)
+    for x in (-9, -5, -1, 2, 3, 4, 42):
+        calls.clear()
+        env["amount"] = env["box"][x] = x
+        assert env["f"]() == ("✓" if accepts(x, 3) else "no")
+        assert calls == ([] if left == "amount" else ["read"])
+    repeat = agent.learn_function(**(trial | dict(name="again", working=path.read_bytes().decode())))
+    assert repeat["file_status"] == "unchanged" and not repeat["patch"]
+
+
+def test_a_measurement_and_its_question_stay_with_the_original_file(agent, tmp_path):
+    source = "def fits(packet):\n    return True if packet.length() < 3 else False\n"
+    first = threshold_request(source, lambda n: n <= 4, values=[-1, 3, 5, 9], site=2)
+    trial = agent.learn_function(**first)
+    assert trial["question"]["inputs"] == {"n": 4} and not trial["patch"]
+    assert trial["site"]["measurement"] == "packet.length() < 3"
+    agent.save(tmp_path / "snapshot")
+    with closing(WorldAdapter.load(tmp_path / "snapshot")) as other:
+        def answer(body):
+            return other.answer_function(trial["request_id"], True, path="sample.py", target_site=2, working=body)
+        wrong = answer(source.replace("length", "height"))
+        assert wrong["status"] == "stale_question" and not wrong["patch"]
+        corrected = answer(source)
+        assert corrected["cuts"] == [4, 5] and corrected["file_status"] == "preview"
+        assert "+    return True if packet.length() < 5 else False" in corrected["patch"]
+        assert not answer(source)["patch"]
+
+
+@pytest.mark.parametrize("body", [
+    "read() == None", "read() is 5", "read() == True", "read() < limit", "read() < 1.5",
+    "a < b < 4", "read() < 3 or read() > 4", "3 < read()", "read() > 2147483648",
+    "3 < 5", "False", "read() < n", "read() == -True", "read() == (1 + 2)",
+    "read()  # keep\n    < 4",
+])
+def test_refuse_unmeasured_or_unsupported_comparisons(agent, body):
+    with pytest.raises(ValueError):
+        agent.learn_function(**threshold_request("assert (" + body + ")\n", lambda n: n == 3))
+
+
+def test_measured_site_will_not_duplicate_or_replace_the_left_side():
+    from domains.function_site import locate
+    site = locate("f.py", "assert len(items) < 3\n", "small", ["n"],
+                  predicate=True, threshold=True, target_site=1)
+    for bad in ("n < 3 or n > 9", "k >= 3", "n > 3 < n", "0 < n", "call(n)", "n < 2147483648"):
+        with pytest.raises(ValueError):
+            site.patch(bad)
+
+
+def test_preserve_a_multiline_call_and_change_the_operator_and_bound(agent, tmp_path):
+    before = "assert (read('n',\n             key=3) != 10)\n"
+    trial = threshold_request(before, lambda n: n >= 3, site=1)
+    answer = agent.learn_function(**trial)
+    assert answer["file_status"] == "preview"
+    path = tmp_path / "sample.py"
+    path.write_bytes(before.encode())
+    apply_patch(tmp_path, answer["patch"])
+    assert path.read_text() in [before.replace("!= 10", s) for s in ("> 2", ">= 3")]
+
+
+def test_cli_can_teach_a_comparison_without_supplying_literal_choices(tmp_path):
+    root = tmp_path / "fixture"
+    root.mkdir()
+    path = root / "sample.py"
+    path.write_text("assert read() < 4\n")
+    data = dict(name="fits", parameters=["n"], predicate=True, threshold=True,
+                examples=rows(lambda n: n < 7, values=[-1, 5, 7, 9]))
+    session, inputs = tmp_path / "lesson", tmp_path / "labels.json"
+    inputs.write_text(json.dumps(data))
+
+    def cli(*args, code):
+        call = subprocess.run([sys.executable, "-m", "scripts.ocelot_code",
+                               "--root", str(root), "--file", path.name, "--target-site", "1",
+                               "--explain", "--json", *map(str, args)], capture_output=True,
+                              cwd=Path(__file__).resolve().parents[1], timeout=30)
+        assert call.returncode == code, call.stderr
+        assert path.read_text() == "assert read() < 4\n"
+        return json.loads(call.stdout), call.stderr
+
+    question, output = cli("--learn-function", inputs, "--save-session", session, code=2)
+    assert b"representative" in output and not question["patch"]
+    assert question["question"]["inputs"] == {"n": 6}
+    for outcome, new_limit in (("true", 7), ("false", 6)):
+        reply, _ = cli("--load-session", session, "--answer-function",
+                       question["request_id"], outcome, code=0)
+        assert f"+assert read() < {new_limit}" in reply["patch"]
+
+
+@pytest.mark.parametrize("field", ["cuts", "examples", "selection", "inline"])
+def test_the_preview_rechecks_measurement_evidence_on_readback(agent, monkeypatch, field):
+    from domains import function_practice
+    read = function_practice._readback
+
+    def tamper(world, source, name, parameters):
+        for trial in world.s.nodes("FunctionTrial"):
+            world.s.set_attr(trial, field, None)
+        return read(world, source, name, parameters)
+
+    monkeypatch.setattr(function_practice, "_readback", tamper)
+    answer = agent.learn_function(**threshold_request("if len(rows) == 3: pass", lambda n: n == 4))
+    assert answer["status"] == "stale_observation"
+    assert not answer["patch"] and not answer["question"] and not answer["source"]

@@ -321,8 +321,8 @@ def _function(args, agent):
         if set(data) != {"examples"}:
             raise ValueError("supply only examples when challenging a saved function")
         return agent.challenge_function(args.lesson[0], data["examples"], **target)
-    if set(data) - {"probes", "choices", "predicate", "observed"} != {"name", "parameters", "examples"}:
-        raise ValueError("supply name, parameters and examples with optional probes, choices, predicate or observed")
+    if set(data) - {"probes", "choices", "predicate", "observed", "threshold"} != {"name", "parameters", "examples"}:
+        raise ValueError("supply name, parameters and examples with optional probes, choices, predicate, observed or threshold")
     if "observed" in data and not isinstance(data["observed"], list):
         raise ValueError("supply an array of observed results")
     return agent.learn_function(**data, **target)
@@ -641,7 +641,8 @@ def main(argv=None):
                         help="answer one saved edit question with a displayed choice (carry, fixed, use, keep or group-N)")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
                         help="teach a function or predicate. For a condition in a Python --file, "
-                             "give --target-site or include observed results in the examples file")
+                             "give --target-site or include observed results in the examples file. "
+                             "Use threshold=true for one measured input at an addressed comparison.")
     action.add_argument("--answer-function", type=_label, nargs=2, metavar=("REQUEST", "VALUE"),
                         help="answer a saved function question with an integer, true or false")
     action.add_argument("--recall-edits", type=int, metavar="ID", action="append",
@@ -877,6 +878,10 @@ def main(argv=None):
             search = result["search"] or {}
             print(f"{result['status']} · {search.get('tested', 0)} candidates · "
                   f"called {result['called']} · reusable {result['reusable']}", file=sys.stderr)
+            if result["status"] == "need_both_outputs":
+                print("Supply at least one accepted and one rejected integer reading.", file=sys.stderr)
+            if result.get("cuts"):
+                print(f"Testing representative comparisons at {result['cuts']}.", file=sys.stderr)
             question = result.get("question")
             if question:
                 point = json.dumps(question["inputs"], sort_keys=True)
@@ -887,8 +892,9 @@ def main(argv=None):
                     print(f"Possible results include {values}. To answer, load this saved session and use "
                           f"--answer-function {result['request_id']} VALUE.", file=sys.stderr)
                 if args.explain:
+                    kind = "representative" if result.get("cuts") else "distinct"
                     print(f"The draft returns {question['draft']}. "
-                          f"{question['behaviours']} distinct behaviours fit the examples.", file=sys.stderr)
+                          f"{question['behaviours']} {kind} behaviours fit the examples.", file=sys.stderr)
             if location := result.get("location"):
                 print(f"Condition search · {location['status']} · {len(location['candidates'])} with the given names",
                       file=sys.stderr)

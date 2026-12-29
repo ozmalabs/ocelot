@@ -28,6 +28,7 @@ class Site:
     expression: str
     column: int | None = None
     inputs: tuple[tuple[str, bool, tuple[str, ...]], ...] | None = None
+    comparison: tuple[bytes, bytes, bytes] | None = None
 
     def observation(self):
         data = dict(path=self.path, sha256=hashlib.sha256(self.raw).hexdigest(),
@@ -36,6 +37,8 @@ class Site:
             data["column"] = self.column
         if self.inputs is not None:
             data["inputs"] = [dict(name=n, lexical=seen, reads=list(reads)) for n, seen, reads in self.inputs]
+        if self.comparison is not None:
+            data["measurement"] = self.raw[self.start:self.end].decode()
         return data
 
     def function(self, expression):
@@ -46,13 +49,21 @@ class Site:
 
         if not replacement:
             return ""
+        if self.comparison is not None:
+            # The measured operand is opaque. Fill only two token slots
+            # in the original expression and never duplicate a read.
+            match = re.fullmatch(r"([a-z]\w*) (==|!=|<=|>=|<|>) (-?\d+)", replacement, re.ASCII)
+            if not match or match[1] != self.parameters[0] or abs(int(match[3])) >= 2**31:
+                raise ValueError("expected a single comparison of the measured input to an integer")
+            prefix, gap, suffix = self.comparison
+            replacement = (prefix + match[2].encode() + gap + match[3].encode() + suffix).decode()
         updated = self.raw[:self.start] + replacement.encode() + self.raw[self.end:]
         parsed = ast.parse(updated.decode("utf-8-sig"))
         if self.column is not None:
             # The entire expression must occupy the same condition in
             # the reparsed file. Parsing the expression alone is weaker.
             guard = _condition(parsed, self.line, self.column)
-            if ast.dump(guard) != ast.dump(ast.parse(replacement, mode="eval").body):
+            if ast.dump(guard) != ast.dump(ast.parse(f"({replacement})", mode="eval").body):
                 raise ValueError("the replacement changed its condition boundary")
         return _patch(self.path, self.raw.decode(), updated.decode())
 
@@ -217,6 +228,26 @@ def _check_condition(expr, parameters):
                 raise ValueError("compare only the named inputs and small integer literals")
 
 
+def _measure(site, expr):
+    """Expose one supplied reading in place of the intact left operand."""
+    if (not isinstance(expr, ast.Compare) or len(expr.ops) != 1
+            or not isinstance(expr.left, (ast.Name, ast.Attribute, ast.Subscript, ast.Call))
+            or not isinstance(expr.comparators[0], (ast.Constant, ast.UnaryOp))):
+        raise ValueError("measure a name, attribute, lookup or call compared to one integer")
+    abstract = ast.Compare(left=ast.Name(id=site.parameters[0], ctx=ast.Load()),
+                           ops=expr.ops, comparators=expr.comparators)
+    _check_condition(abstract, site.parameters)
+    left, right = (_span(site.path, site.raw, node, site.name, site.parameters, None)
+                   for node in (expr.left, expr.comparators[0]))
+    operators = list(re.finditer(rb"==|!=|<=|>=|<|>", site.raw[left.end:right.start]))
+    if len(operators) != 1:
+        raise ValueError("expected one comparison operator")
+    op, = operators
+    template = (site.raw[site.start:left.end + op.start()], site.raw[left.end + op.end():right.start],
+                site.raw[right.end:site.end])
+    return replace(site, expression=ast.unparse(abstract), comparison=template)
+
+
 def _return(module, name, parameters):
     defs = [n for n in module.body if isinstance(n, ast.FunctionDef) and n.name == name]
     names = _Bindings()
@@ -236,7 +267,7 @@ def _return(module, name, parameters):
     return statements[0].value
 
 
-def locate(path, working, name, parameters, *, predicate=False, target_site=None, discover=False):
+def locate(path, working, name, parameters, *, predicate=False, target_site=None, discover=False, threshold=False):
     """Address one expression or expose all readable guards over the requested vocabulary."""
     if discover and (not predicate or path is None or target_site is not None):
         raise ValueError("supply observations with a predicate and one file without a target site")
@@ -244,6 +275,8 @@ def locate(path, working, name, parameters, *, predicate=False, target_site=None
         raise ValueError("select a condition only in a predicate exercise with a file")
     if path is None and working is None:
         return None
+    if threshold and (target_site is None or len(parameters) != 1 or not predicate or discover):
+        raise ValueError("address one comparison for a measured integer input")
     if (not isinstance(path, str) or not path.endswith(".py") or PurePosixPath(path).is_absolute()
             or any(p.lower() in ("", ".", "..", ".git", ".ozagia") for p in path.split("/"))
             or not path.isprintable() or "\\" in path or '"' in path or not isinstance(working, str)):
@@ -278,13 +311,16 @@ def locate(path, working, name, parameters, *, predicate=False, target_site=None
         line, _, byte = str(target_site).partition(":")
         expr = _condition(module, int(line), int(byte) if byte else None)
         column = expr.col_offset + 1
-    if predicate:
-        _check_condition(expr, parameters)
-    else:
-        _check_expression(expr, parameters)
+    if not threshold:
+        if predicate:
+            _check_condition(expr, parameters)
+        else:
+            _check_expression(expr, parameters)
     site = _span(path, raw, expr, name, parameters, column)
     if b"#" in raw[site.start:site.end]:
         raise ValueError("cannot replace an expression containing comments without losing them")
+    if threshold:
+        return _measure(site, expr)
     if column is not None:
         lexical = _inputs(module, expr)
         existing = {p.id for p in ast.walk(expr) if isinstance(p, ast.Name)}

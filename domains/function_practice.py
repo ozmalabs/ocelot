@@ -128,7 +128,7 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
             # Reingest exactly the expression prepared for the return
             # site. The graph checks equality before exposing an edit.
             parsed = _readback(world, site.function(inline), site.name, site.parameters)
-            observed.update(inline=inline, inline_term=parsed.get("expanded"))
+            observed.update(rendered=inline, inline_term=parsed.get("expanded"))
     for key, value in observed.items():
         world.s.set_attr(trial, key, value)
     world.s.set_attr(trial, "phase", "read")
@@ -138,7 +138,7 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
         raise PracticeError("the graph did not finish checking the function")
     if attrs["status"] == "unavailable_input":
         raise PracticeError("use inputs available at this condition, including definitely assigned locals")
-    keys = ("name", "parameters", "status", "search", "offered", "called", "reusable",
+    keys = ("name", "parameters", "status", "search", "offered", "called", "reusable", "cuts",
             "source", "verification", "validation", "read_error", "question")
     result = {"lesson_ids": [study.value], "request_id": trial.value, **{k: attrs.get(k) for k in keys}}
     if scanning:
@@ -150,7 +150,7 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None):
 
 
 def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
-          predicate=False, target_site=None, observed=None):
+          predicate=False, target_site=None, observed=None, threshold=False):
     """Start a named function from typed observations on this agent."""
     _identifier(name)
     if not isinstance(parameters, (list, tuple)) or not 1 <= len(parameters) <= 3:
@@ -161,6 +161,11 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
         raise ValueError("use distinct parameter names")
     if type(predicate) is not bool:
         raise ValueError("predicate must be true or false")
+    if type(threshold) is not bool:
+        raise ValueError("threshold must be true or false")
+    if threshold and (not predicate or len(parameters) != 1 or choices is not None or observed is not None
+                      or (path is not None and target_site is None)):
+        raise ValueError("a threshold needs one predicate input, no choices or observed, and a site for a file")
     if predicate:
         if probes is not None:
             raise ValueError("predicate questions use the full ordering grid")
@@ -178,11 +183,12 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
     if observed is not None:
         comparison = dict(observed=_observations(parameters, observed, True), desired=rows)
     site = function_site.locate(path, working, name, parameters, predicate=predicate, target_site=target_site,
-                                discover=comparison is not None)
+                                discover=comparison is not None, threshold=threshold)
     load_seeds_into(world.s, world.agent, (SEED,))
     study = world.s.add_node("FunctionPractice", {"owner": world.agent, "name": name,
                                                  "parameters": list(parameters), "probes": probes,
-                                                 "choices": choices, "predicate": predicate, "comparison": comparison})
+                                                 "choices": choices, "predicate": predicate, "threshold": threshold,
+                                                 "comparison": comparison})
     world.s.add_edge(world.agent, "practises_function", study)
     return _send(world, study, rows, site)
 
@@ -202,7 +208,8 @@ def answer_question(world, request_id, output, *, path=None, working=None, targe
     predicate = data.get("predicate", False)
     _output(output, predicate)
     site = function_site.locate(path, working, data["name"], data["parameters"], predicate=predicate,
-                                target_site=target_site, discover=data.get("comparison") is not None)
+                                target_site=target_site, discover=data.get("comparison") is not None,
+                                threshold=data.get("threshold", False))
     load_seeds_into(world.s, world.agent, (SEED,))
     return _send(world, study, [], site, reply_to=request, answer=output)
 
@@ -218,6 +225,7 @@ def challenge(world, lesson_id, examples, *, path=None, working=None, target_sit
     predicate = data.get("predicate", False)
     rows = _observations(data["parameters"], examples, predicate)
     site = function_site.locate(path, working, data["name"], data["parameters"], predicate=predicate,
-                                target_site=target_site, discover=data.get("comparison") is not None)
+                                target_site=target_site, discover=data.get("comparison") is not None,
+                                threshold=data.get("threshold", False))
     load_seeds_into(world.s, world.agent, (SEED,))
     return _send(world, study, rows, site)
