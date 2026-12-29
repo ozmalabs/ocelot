@@ -6,7 +6,7 @@ pub(crate) use route::{infer_route, Diagnosis};
 
 /// Cheap discovery filter, including continued lines. Always confirm
 /// the binding and its scope in the syntax tree before selecting a file.
-pub(super) fn might_define(text: &str, keyword: &str, name: &str) -> bool {
+pub(crate) fn might_define(text: &str, keyword: &str, name: &str) -> bool {
     text.match_indices(keyword).any(|(pos, word)| {
         let tail = &text[pos + word.len()..];
         let rest = tail.trim_start_matches(|c: char| c.is_whitespace() || c == '\\');

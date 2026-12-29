@@ -5,6 +5,9 @@ mod choice;
 pub(crate) use blocks::binds as binds_name;
 pub(crate) mod coordinated;
 mod counters;
+mod decision;
+pub(crate) use decision::{decision_reader, DecisionReader};
+pub(crate) use fields::key as dictionary_key;
 mod examples;
 mod extreme;
 pub(crate) use extreme::{recurrences, Recurrence};
@@ -48,6 +51,7 @@ use crate::{
 
 pub(crate) fn language(args: &[&str]) -> Option<Language> {
     match args {
+        ["decide", _, "in", _, "from", _, "using", _] => return Some(Language::Python),
         ["bound", _, "as", _, "in", _, "using", _] => return Some(Language::Python),
         ["set", _, "on", _, "in", _, "to", _] | ["revise", "comment", "above", ..] => {
             return Some(Language::Python)
@@ -112,6 +116,9 @@ pub(crate) fn resolve(
     }
     match args {
         ["track", "first" | "last", "maximum" | "minimum", ..] => extreme::add(src, graph, args),
+        ["decide", name, "in", class, "from", reader, "using", policy] => {
+            decision::add(src, graph, class, name, reader, policy)
+        }
         ["summarize", ..] => summary::add(src, graph, args),
         ["repeat", "line", number, "from", before, "to", after, rest @ ..] => {
             worked::repeat(src, graph, number, before, after, rest)

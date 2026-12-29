@@ -343,6 +343,10 @@ def _explain_repair(nodes, edges, goal):
             print(f"    Diagnostic only. Always {direction} the branch in {facts['path']}:{facts['line']}. "
                   f"Fixed {facts['fixed']}, lost {facts['regressed']}, result {facts['status']}.", file=sys.stderr)
     for owner in candidates:
+        for proof in edges[owner, "derives_decision"]:
+            facts = nodes[proof]["attrs"]
+            print(f"    {facts['example']} line {facts['line']} calls {facts['owner']}.{facts['method']} "
+                  f"with {facts['input']}. Use {facts['reader']} and recheck {facts['watch']}.", file=sys.stderr)
         for proof in edges[owner, "extends_api"]:
             facts = nodes[proof]["attrs"]
             print(f"    Add {facts['member']} to {facts['owner']}.", file=sys.stderr)
@@ -514,6 +518,28 @@ def explain(graph):
                     rule = nodes[observation]["attrs"]
                     print(f"     {rule['method']} line {rule['line']}  {rule['effect']}  {rule['bound']}",
                           file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeDecisionTable":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Read {rule['reader']}.{rule['field']}, default to {rule['otherwise']}.",
+                          file=sys.stderr)
+                    for case in edges[observation, "handles_state"]:
+                        item = nodes[case]["attrs"]
+                        print(f"       When {item['state']}", file=sys.stderr)
+                        for test in edges[case, "considers_case"]:
+                            fact = nodes[test]["attrs"]
+                            print(f"         {fact['condition']}  →  {fact['label']}", file=sys.stderr)
+                        print(f"         Otherwise  {item['fallback']}", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeStateGuard":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Recheck {rule['paused']} and {rule['key']} from {rule['snapshot']}.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeBoundedRead":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Follow {rule['method']} in {rule['example']} line {rule['line']}. "
+                          f"Check {rule['identity']}, {rule['version']} and {rule['partial']}.", file=sys.stderr)
+                elif nodes[observation]["type"] == "CodeExtremum":
+                    rule = nodes[observation]["attrs"]
+                    print(f"     Start with {rule['seed']}. On line {rule['line']} track {rule['counter']} when "
+                          f"{rule['measure']} {rule['comparison']} {rule['value']}.", file=sys.stderr)
                 elif nodes[observation]["type"] == "CodeOptionUse":
                     rule = nodes[observation]["attrs"]
                     print(f"     {rule['function']} line {rule['line']}  {rule['action']} "

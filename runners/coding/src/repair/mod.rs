@@ -41,7 +41,7 @@ use crate::{
 };
 pub(crate) use questions::PairSource;
 pub use questions::{Contract, Prediction, Question};
-pub(crate) use records::Extremum;
+pub(crate) use records::{Decision, Extremum};
 use serde::{Deserialize, Serialize};
 use similar::TextDiff;
 use std::collections::{BTreeMap, BTreeSet};
@@ -504,6 +504,16 @@ impl<F: FnMut(&Probe<'_>) -> Result<Reading>> Experiment<'_, F> {
         }
         if self.ctx.records.is_some() {
             trace::validate(self.ctx, &parent)?;
+            if let Some(proof) = records::decision(self.ctx, self.checks, &parent)? {
+                graph.decision_candidate(goal, &parent, &proof)?;
+                let Some(request) = proof.request else {
+                    return Err(proof.question());
+                };
+                return self.run_program(graph, goal, &parent, request);
+            }
+            if decision_answer(self.ctx.ticket) {
+                return Err("no matching rejected method call for this decision policy".into());
+            }
             if let Some(proof) = records::extreme(self.ctx, self.checks, &parent)? {
                 graph.extreme_candidate(goal, &parent, &proof)?;
                 return self.run_program(graph, goal, &parent, proof.request);
@@ -743,7 +753,9 @@ where
     )?;
     let mut trials = 0;
     let mut question = None;
-    let result = if let Some(checks) = &request.checks {
+    let result = if decision_answer(ticket) && ctx.records.is_none() {
+        Err("a decision policy needs a trusted record suite with a rejected method call".into())
+    } else if let Some(checks) = &request.checks {
         let mut run = Experiment {
             ctx: &ctx,
             checks,
@@ -802,4 +814,10 @@ where
         public_checks,
         question,
     })
+}
+
+fn decision_answer(ticket: &str) -> bool {
+    ticket
+        .lines()
+        .any(|line| line.trim_start().starts_with("Decision `"))
 }
