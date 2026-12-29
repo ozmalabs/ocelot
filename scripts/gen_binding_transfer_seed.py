@@ -104,10 +104,14 @@ def training_fields(side, linked):
     return get(V("ex"), side) if linked else A("ex", side)
 
 
-def sources(inputs, index, side, *, linked=False):
-    """Positions with the same typed value in every demonstration."""
-    return FilterList(inputs, "src", Not(Exists(EXAMPLES, "ex",
-        Not(Eq(at(training_fields("before", linked), V("src")), at(training_fields(side, linked), index))))))
+def sources(inputs, index, side, *, linked=False, across_kinds=False):
+    """Positions with the same value in every demonstration."""
+    old = at(training_fields("before", linked), V("src"))
+    new = at(training_fields(side, linked), index)
+    # Paired observations also supply the destination kind. The
+    # association must hold for every pair and survive typed replay.
+    same = Eq(at(old, 1), at(new, 1)) if across_kinds else Eq(old, new)
+    return FilterList(inputs, "src", Not(Exists(EXAMPLES, "ex", Not(same))))
 
 
 def characters(text):
@@ -306,13 +310,13 @@ def induce(*, leading=False, linked=False):
 
     # A map entry is a set of possible sources, never a tie broken by order.
     # Preserve equality constraints on inputs even when a value disappears.
-    groups = MapSet(V("ids"), "pos", sources(V("ids"), V("pos"), "before", linked=linked))
+    groups = MapSet(V("ids"), "pos", sources(V("ids"), V("pos"), "before", linked=linked, across_kinds=linked))
     aliases = Let("ids", columns("left"), Sort(FilterList(
         groups, "related", Gt(Count(V("related")), L(1)))))
     routes = Let("ids", columns("left"),
                  IndexedMap(at(V("right"), 0), "dest", "pos",
                      IfThenElse(constant(V("dest")), Vec(),
-                                sources(V("ids"), V("pos"), "after", linked=linked))))
+                                sources(V("ids"), V("pos"), "after", linked=linked, across_kinds=linked))))
     return bind(
         ("left", observations("before", 0)), ("right", observations("after", 1)), ("routes", routes),
         record(before=at(V("left"), 0), after=at(V("right"), 0),
@@ -323,10 +327,10 @@ def learned(key):
     return get(A("pattern", "relation"), key)
 
 
-def render(fields):
-    return IndexedMap(learned("after"), "cell", "pos",
-        IfThenElse(constant(V("cell")), V("cell"),
-                   at(fields, at(at(learned("routes"), V("pos")), 0))))
+def render(fields, *, across_kinds=False):
+    source = at(fields, at(at(learned("routes"), V("pos")), 0))
+    copied = Vec(at(V("cell"), 0), at(source, 1)) if across_kinds else source
+    return IndexedMap(learned("after"), "cell", "pos", IfThenElse(constant(V("cell")), V("cell"), copied))
 
 
 def disagreements(fields):
@@ -511,8 +515,9 @@ def with_addition(fields, extra, boundary):
 def fresh_transfer(fields, extra):
     # If the target already uses a carried value it could already
     # implement the request, possibly in another form.
-    return Not(Exists(learned("routes"), "route",
-                      And(Gt(Count(V("route")), L(0)), In(at(extra, at(V("route"), 0)), fields))))
+    carried = at(at(extra, at(V("route"), 0)), 1)
+    return Let("present", values(fields), Not(Exists(learned("routes"), "route",
+               And(Gt(Count(V("route")), L(0)), In(carried, V("present"))))))
 
 
 def linked_replay():
@@ -525,7 +530,7 @@ def linked_replay():
                 And(Covers(learned("before"), extra), at_boundary(cause, first), at_boundary(target, second),
                     linked_match(cause, target), Eq(with_addition(cause, extra, first), A("ex", "after")),
                     fresh_transfer(cause, extra), fresh_transfer(target, extra),
-                    Eq(with_addition(target, render(extra), second), at(follow, 1))))
+                    Eq(with_addition(target, render(extra, across_kinds=True), second), at(follow, 1))))
     return choose(
         (Not(Eq(learned("reason"), L(None))), learned("reason")),
         (unbound(A("pattern", "relation")), L("unbound_output")),
@@ -541,7 +546,7 @@ def linked_input():
     valid = And(Eq(Count(get(V("change"), "old")), L(0)),
                 recognized(extra), Covers(values(learned("before")), values(extra)),
                 at_boundary(before, learned("first")), fresh_transfer(before, extra),
-                Eq(Count(disagreements(extra)), L(0)),
+                Eq(Count(disagreements(values(extra))), L(0)),
                 Eq(with_addition(before, extra, learned("first")), after))
     extract = bind(("change", residual(before, after)), ("extra", get(V("change"), "new")),
                    IfThenElse(valid, extra, L(None)))
@@ -557,7 +562,7 @@ def linked_prediction():
         (Not(linked_match(at(A("request", "trigger"), 0), fields)), record(status=L("outside_pattern"))),
         (Not(fresh_transfer(fields, extra)), record(status=L("target_present"))),
         (Eq(get(A("request", "document"), "targets"), L(None)), record(status=L("select_site"))),
-        default=record(status=L("prediction"), output=with_addition(fields, render(extra), boundary)))
+        default=record(status=L("prediction"), output=with_addition(fields, render(extra, across_kinds=True), boundary)))
 
 
 def unique_group(groups, start, end):
@@ -1951,7 +1956,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.29.0", "depends_on": [],
+        "id": SEED, "version": "1.30.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

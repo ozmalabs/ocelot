@@ -1208,3 +1208,26 @@ def test_pair_and_trigger_coordinates_are_disjoint_and_lesson_modes_cannot_mix(w
         world.preview_working_edits("one.py", working, lesson_id=paired["lesson_ids"][0])
     with pytest.raises(ValueError, match="paired lesson"):
         world.preview_working_edits("one.py", working, parent=old, follow_site="2", lesson_id=regular["lesson_ids"][0])
+
+
+def test_linked_values_cross_syntax_roles_only_when_the_new_fields_round_trip(world):
+    old = ('read("one")\nsend(1)\nread("two")\nsend(2)\nread("three")\nsend(3)\n')
+    current = ('read("one", "here")\nsend(1, here)\nread("two", "there")\nsend(2, there)\n'
+               'read("three", "everywhere")\nsend(3)\n')
+    args = dict(parent=old, teach_pairs=[("1", "2"), ("3", "4")], follow_site="5", target_sites=["6"])
+    result = world.preview_working_edits("name.py", current, **args)
+    assert result["changed"] == [6] and "+send(3, everywhere)" in result["patch"]
+    # A sum would still parse in the argument but it is not an identifier.
+    with pytest.raises(ValueError, match="syntax boundary"):
+        world.preview_working_edits("sum.py", current.replace("everywhere", "a + b"), **args)
+
+
+def test_paired_js_does_not_guess_unseen_fixed_names(world):
+    src = "route(a)\nout(a)\nroute(b)\nout(b)\nmove(c)\nsave(c)\n"
+    current = "route(a, x)\nout(a, x)\nroute(b, y)\nout(b, y)\nmove(c, z)\nsave(c)\n"
+    args = dict(parent=src, teach_pairs=[("1", "2"), ("3", "4")], follow_site="5", target_sites=["6"])
+    answer = world.preview_working_edits("a.js", current, **args)
+    assert not answer["patch"] and answer["pattern"] == "unmatched_change"
+    args["parent"] = src.replace("move(", "route(")
+    reply = world.preview_working_edits("a.js", current.replace("move(", "route("), **args)
+    assert reply["pattern"] == "supported" and not reply["patch"]

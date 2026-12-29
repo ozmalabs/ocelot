@@ -1574,3 +1574,26 @@ def test_a_selected_destination_still_requires_a_fresh_input_and_matching_bounda
         assert not attrs["predictions"] and attrs["status"] == "unmatched_change"
     learn.keep(world, lesson, row(5, "box"))
     assert not world.s.node(linked_request(world, lesson))["attrs"]["predictions"]
+
+
+def test_a_value_can_change_role_but_two_possible_origins_need_another_pair(world):
+    lesson = learn.practice(world, linked=True)
+
+    def supply(n, title, caption):
+        learn.observe(world, lesson, row(n, "item"), row(n) + [("title", title), ("caption", caption)] + row("item"),
+                      follow=(row(n + 1, "box"), row(n + 1) + [("print", title)] + row("box")))
+
+    for n, name in enumerate(("ink", "steel")):
+        supply(n, name, name)
+
+    def propose(title, caption, target=None):
+        trigger = (row(4, "item"), row(4) + [("title", title), ("caption", caption)] + row("item"))
+        req = linked_request(world, lesson, trigger=trigger, cases=[target or row(5, "box")], select=[0])
+        return world.s.node(req)["attrs"]
+
+    assert propose("mix", "mix")["predictions"][0]["output"] == row(5) + [("print", "mix")] + row("box")
+    uncertain = propose("black", "white")
+    assert not uncertain["predictions"] and uncertain["status"] == "unmatched_change"
+    supply(2, "brown", "paper")
+    assert propose("black", "white")["predictions"][0]["output"] == row(5) + [("print", "black")] + row("box")
+    assert not propose("black", "white", [("print", "black")] + row(5, "box"))["predictions"]

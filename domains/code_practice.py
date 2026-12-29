@@ -554,7 +554,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     patches, versions = [], []
     for info, (path, span) in zip(files, ranges.items(), strict=True):
         updated = "".join(emitted[span])
-        if unit:
+        if unit or (linked and updated != sources[path]):
             checked = split(path, updated, "proposal")
             if len(checked) != span.stop - span.start or any(
                     (current[i].prefix, current[i].ending, list(map(tuple, predicted.get(i, current[i].fields)))) !=
