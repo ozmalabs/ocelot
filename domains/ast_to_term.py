@@ -213,7 +213,8 @@ class AstTermEmitter:
                  range_bind: Optional[Dict[str, int]] = None,
                  input_types: Optional[Dict[str, str]] = None,
                  input_values: Optional[Dict[str, Any]] = None,
-                 module_root: Optional[int] = None):
+                 module_root: Optional[int] = None,
+                 integer_extrema: bool = False):
         self.s = substrate
         self.held_leaves = dict(held_leaves)
         self.faculties = dict(faculties or {})
@@ -225,6 +226,10 @@ class AstTermEmitter:
         self.input_types = dict(input_types or {})
         self.input_values = dict(input_values or {})
         self.module_root = module_root
+        # Only for sources whose input contract guarantees scalar integer
+        # arguments and ordinary builtins. General Python may compare
+        # objects or use a custom key function.
+        self.integer_extrema = integer_extrema
         self.module_constants: Dict[str, int] = {}
         self.module_functions: Dict[str, int] = {}
         self._ambiguous_module_names: set[str] = set()
@@ -233,6 +238,7 @@ class AstTermEmitter:
         self._name_types: Dict[str, Optional[str]] = {}
         self._name_values: Dict[str, Any] = {}
         self._module_helper_stack: List[str] = []
+        self._module_argument_depth = 0
         self._max_module_helper_depth = 4
         self.parts: List[str] = []     # the Term-types the emitter produced (provenance)
         self.leaf_calls: List[str] = []
@@ -607,6 +613,15 @@ class AstTermEmitter:
         fname = self._attrs(func).get("id") if func is not None else None
         args = self._children_of_field(nid, "args")
 
+        if self.integer_extrema and fname in ("min", "max") and len(args) >= 2:
+            if (fname in self._bound_names or fname in self._ambiguous_module_names
+                    or fname in self.module_functions or fname in self.module_constants
+                    or self._children_of_field(nid, "keywords")):
+                raise EmitError("scalar extrema require an unshadowed builtin and positional arguments")
+            head = "Min" if fname == "min" else "Max"
+            self.parts.append(head)
+            return {"type": head, "items": [self.emit_term(arg) for arg in args]}
+
         # sum(<generator over range>) -> the held Sum-fold (the alternating sum).
         if fname == "sum":
             return self._emit_sum_fold(args)
@@ -754,7 +769,7 @@ class AstTermEmitter:
             raise EmitError("module helper expansion refuses keyword arguments")
         if name in self._module_helper_stack:
             raise EmitError(f"recursive module helper {name!r} is outside the bounded fragment")
-        if len(self._module_helper_stack) >= self._max_module_helper_depth:
+        if len(self._module_helper_stack) + self._module_argument_depth >= self._max_module_helper_depth:
             raise EmitError("module helper expansion exceeded the fixed depth limit")
 
         fn_root = self.module_functions[name]
@@ -788,11 +803,18 @@ class AstTermEmitter:
         if return_value is None:
             raise EmitError("module helper return has no value")
 
-        self._module_helper_stack.append(name)
+        # Evaluate arguments in the caller's scope before entering the
+        # callee. f(f(x)) composes two calls. Only a call from the body
+        # of f back to f is recursion. Bound both forms of nesting.
+        self._module_argument_depth += 1
         try:
             arg_types = [self._known_type(arg) for arg in args]
             arg_values = [self._known_int_value(arg) for arg in args]
             arg_terms = [self.emit_term(arg) for arg in args]
+        finally:
+            self._module_argument_depth -= 1
+        self._module_helper_stack.append(name)
+        try:
             old_terms, old_types, old_values, old_bound = (
                 self._name_terms, self._name_types, self._name_values, self._bound_names)
             self._name_terms = dict(old_terms)

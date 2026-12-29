@@ -87,7 +87,8 @@ def test_restore_and_compose_in_a_new_signature_with_the_same_budget(tmp_path, w
         trial = agent.s.node(NodeID(result["request_id"]))["attrs"]
         assert trial["used"] == [NodeID(confirmed["request_id"])]
         held = agent.challenge_function(result["lesson_ids"][0], rows(bundle, [5, 6], "v"))
-        assert held["status"] == "confirmed" and not held["reusable"]
+        assert held["status"] == "confirmed" and held["reusable"]
+        assert held["verification"] == {"count": 8, "failed": []}
         assert agent.s.tick(12) == 0
 
 
@@ -97,6 +98,7 @@ def test_challenge_revises_and_needs_new_evidence_before_reuse(world):
     assert first["search"]["term_str"] == "x"
     revised = world.challenge_function(lesson, rows(abs, [-1, -2]))
     assert revised["status"] == "revised" and not revised["reusable"]
+    assert revised["verification"] == {"count": 5, "failed": [3, 4]}
     exercise(revised, abs, [(v,) for v in (-7, 0, 13)])
     assert world.challenge_function(lesson, rows(abs, [-1]))["status"] == "need_new_input"
     assert world.challenge_function(lesson, rows(abs, [0]))["reusable"]
@@ -197,3 +199,72 @@ def test_cli_three_processes_and_no_separate_editor(tmp_path):
                    "--load-session", two)
     exercise(response, bundle, [(13,), (-21,)])
     assert not list(root.iterdir())
+
+
+def test_third_generation_uses_a_checked_body_and_retires_with_its_dependency(world, tmp_path):
+    start, _ = admitted(world)
+    prior, _ = admitted(world, bundle, "bundle")
+    p = tmp_path / "second"
+    world.save(p)
+
+    def parcel(v):
+        return bundle(v) * 2
+
+    with closing(WorldAdapter.load(p)) as agent:
+        result = agent.learn_function("parcel", ["units"], rows(parcel, arg="units"))
+        assert result["offered"] == ["cost", "bundle"]
+        assert result["called"] == ["bundle"]
+        assert result["source"].count("def ") == 3
+        exercise(result, parcel, [(x,) for x in range(-30, 31)])
+        old = agent.s.node(NodeID(prior))["attrs"]["current"]
+        body = agent.s.node(old)["attrs"]
+        assert "Call" not in body["expanded"]
+        assert "cost(cost(" in body["source"]
+        assert agent.challenge_function(start, rows(lambda x: 0, [3]))["status"] == "contradictory_examples"
+        again = agent.learn_function("fee", ["units"], rows(parcel, arg="units"))
+        assert not again["source"] and not again["offered"]
+
+
+@pytest.mark.parametrize("source, wanted", [
+    ("def f(x): return x + 1\ndef g(y): return f(f(y))", 5),
+    ("def f(x): return x + 1\ndef g(y): return f(f(f(f(y))))", 7),
+    ("def g(y): return min(max(y, 2), 5)", 3),
+])
+def test_reader_allows_nested_call_arguments_and_integer_extrema(world, source, wanted):
+    from domains.function_practice import _readback
+    observed = _readback(world, source, "g")
+    term = {"type": "EvalSubgraph", "node": {"type": "Var", "name": "root"}}
+    assert world.inner.evaluate(term, {"root": observed["read_root"], "y": 3}) == wanted
+
+
+@pytest.mark.parametrize("source, reason", [
+    ("def f(x): return f(x)\ndef g(y): return f(y)", "recursive"),
+    ("def f(x): return x + 1\ndef g(y): return f(f(f(f(f(y)))))", "depth"),
+    ("def g(y): return min(y, 2, key=str)", "unshadowed"),
+    ("def min(x, y): return 3\ndef g(y): return min(y, 2)", "unshadowed"),
+    ("def g(max): return max(1, 2)", "unshadowed"),
+])
+def test_reader_rejects_recursion_shadowed_extrema_and_overdeep_calls(world, source, reason):
+    from domains.function_practice import _readback
+    observed = _readback(world, source, "g")
+    assert reason in observed["read_error"] and "read_root" not in observed
+
+
+def test_no_promotion_if_the_read_back_program_cannot_be_verified(world, monkeypatch):
+    from domains import function_practice as practice
+    result = world.learn_function("cost", ["x"], rows(cost))
+    lesson, = result["lesson_ids"]
+    monkeypatch.setattr(practice, "_readback", lambda *args: {"read_error": "unavailable"})
+    missing = world.challenge_function(lesson, rows(cost, [9]))
+    assert missing["status"] == "unverified" and not missing["reusable"]
+
+    def interrupted(agent, source, name):
+        false = {"type": "Lit", "value": 4}
+        return {"read_source": source, "read_root": agent.inner.add_term_subgraph(false),
+                "expanded": json.dumps(false)}
+
+    monkeypatch.setattr(practice, "_readback", interrupted)
+    wrong = world.challenge_function(lesson, rows(cost, [10]))
+    assert wrong["verification"]["failed"]
+    assert not wrong["reusable"]
+    assert not world.learn_function("bundle", ["v"], rows(bundle, arg="v"))["offered"]

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import keyword
 import re
 
@@ -13,8 +14,8 @@ SEED = "function_practice"
 
 def _identifier(name):
     if (not isinstance(name, str) or not re.fullmatch("[a-z][a-z0-9_]*", name)
-            or keyword.iskeyword(name) or name in {"min", "max"}):
-        raise ValueError("use lowercase Python identifiers other than min and max")
+            or keyword.iskeyword(name) or name in {"min", "max", "sum"}):
+        raise ValueError("use lowercase Python identifiers other than min, max and sum")
 
 
 def _observations(parameters, examples):
@@ -33,16 +34,34 @@ def _observations(parameters, examples):
     return rows
 
 
-def _send(world, study, rows):
+def _readback(world, source, name):
+    """Ingest the previous Python output as a native Term without running it."""
+    from domains import ast_to_term
+
+    if not source:
+        return {}
+    ast_to_term.open_ast_productions(world.s)
+    parsed = ast_to_term.ingest_ast(world.s, source, root_label="function_practice")
+    emitter = ast_to_term.AstTermEmitter(world.s, held_leaves={}, module_root=parsed["root"],
+                                         integer_extrema=True)
+    try:
+        tree = emitter.emit_function(parsed["func_roots"][name])
+    except (KeyError, ast_to_term.EmitError) as exc:
+        return {"read_error": str(exc)}
+    return {"read_source": source, "read_root": world.inner.add_term_subgraph(tree),
+            "expanded": json.dumps(tree, sort_keys=True, separators=(",", ":"))}
+
+
+def _send(world, study, rows, **observed):
     trial = world.s.add_node("FunctionTrial", {"owner": world.agent, "new": rows,
-                                              "phase": "supplied", "status": "pending"})
+                                              "phase": "supplied", "status": "pending", **observed})
     world.s.add_edge(study, "function_trial", trial)
     world.s.tick(max_steps=1024)
     attrs = world.s.node(trial)["attrs"]
     ast.parse(attrs.get("source", ""))
     return {"lesson_ids": [study.value], "request_id": trial.value,
             **{k: attrs.get(k) for k in ("name", "parameters", "status", "search", "offered",
-                                        "called", "reusable", "source")}}
+                                        "called", "reusable", "source", "verification", "read_error")}}
 
 
 def learn(world, name, parameters, examples):
@@ -69,6 +88,9 @@ def challenge(world, lesson_id, examples):
     study = NodeID(lesson_id)
     if not world.inner.has_edge(world.agent, "practises_function", study):
         raise ValueError("unknown function practice in this agent")
-    rows = _observations(world.s.node(study)["attrs"]["parameters"], examples)
+    data = world.s.node(study)["attrs"]
+    rows = _observations(data["parameters"], examples)
     load_seeds_into(world.s, world.agent, (SEED,))
-    return _send(world, study, rows)
+    current = data.get("current")
+    source = world.s.node(current)["attrs"].get("source") if current is not None else None
+    return _send(world, study, rows, **_readback(world, source, data["name"]))

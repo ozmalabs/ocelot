@@ -7,7 +7,7 @@ from pathlib import Path
 from scripts.gen_binding_transfer_seed import bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, MapList, MapSet,
-    N, Not, Or, Sort, StringConcat, T, ToJsonString, V, Vec, productions,
+    IndexedMap, N, Not, Or, SetT, Sort, StringConcat, T, ToJsonString, Union, V, Vec, productions,
 )
 
 SEED = "function_practice"
@@ -30,27 +30,38 @@ def seal(var):
     # A restored or amended node has to justify its current expression,
     # labels, spelling and admission status together.
     return ToJsonString(Vec(*(A(var, key) for key in (
-        "name", "parameters", "examples", "status", "search", "used", "definition", "reusable"))))
+        "name", "parameters", "examples", "status", "search", "used", "definition", "source",
+        "dependencies", "expanded", "verification", "reusable"))))
 
 
 def bound(study, trial):
     return And(In(V(trial), N(study, "function_trial")),
+               Eq(A(trial, "study"), V(study)),
                Eq(A(trial, "owner"), V("agent")),
                Eq(A(study, "name"), A(trial, "name")),
                Eq(A(study, "parameters"), A(trial, "parameters")),
                Eq(A(trial, "seal"), seal(trial)))
 
 
+def live(trial):
+    # A changed or withdrawn prerequisite retires dependent operators too.
+    return Let("origin", A(trial, "study"),
+               And(In(V("origin"), STUDIES), Eq(A("origin", "owner"), V("agent")),
+                   Eq(A("origin", "current"), V(trial)), Eq(A(trial, "reusable"), L(True)),
+                   Not(In(A(trial, "name"), A("study", "parameters"))),
+                   bound("origin", trial)))
+
+
 def registrations():
     # Pool membership is local to this agent. Reject names shadowed by
     # the new signature. Stable order makes search independent of set order.
     admitted = Let("prior", A("other", "current"),
-                   And(present(V("prior")), Eq(A("prior", "reusable"), L(True)),
-                       bound("other", "prior")))
+                   And(present(V("prior")), Eq(A("prior", "study"), V("other")), live("prior"),
+                       Not(Exists(A("prior", "dependencies"), "dep", Not(live("dep"))))))
     eligible = FilterList(STUDIES, "other",
         And(Not(Eq(V("other"), V("study"))), Eq(A("other", "owner"), V("agent")),
-            Not(In(A("other", "name"), A("study", "parameters"))), admitted))
-    return MapList(Sort(eligible), "other", A("other", "current"))
+            admitted))
+    return Sort(MapList(eligible, "other", A("other", "current")))
 
 
 def collect():
@@ -77,11 +88,25 @@ def collect():
         record(examples=V("all"), status=invalid))
 
 
+def verify_source():
+    # Verify evaluates the previous Python expression as read back into
+    # the graph, including expanded helper bodies, on every old and new
+    # observation. Reserve the root name outside the input vocabulary.
+    check = {"type": "Verify", "term": {"type": "EvalSubgraph", "node": V("__body")},
+             "env": get(V("row"), "inputs"), "expected": get(V("row"), "output")}
+    outcomes = IndexedMap(A("trial", "examples"), "row", "i", IfThenElse(check, L(None), V("i")))
+    failed = FilterList(outcomes, "failure", present(V("failure")))
+    return Let("old", A("trial", "previous"), IfThenElse(
+        And(present(A("trial", "read_root")), Eq(A("old", "source"), A("trial", "read_source"))),
+        Let("__body", A("trial", "read_root"),
+            record(count=Count(A("trial", "examples")), failed=failed)), L(None)))
+
+
 def operator():
-    # The temporary registry uses the learned expression as its body.
-    # Only the engine's primitive expression vocabulary is accepted here.
+    # A derived operator accepts primitive trees. The read-back holds
+    # that tree even when the emitted source itself called other helpers.
     params = MapList(A("prior", "parameters"), "p", record(name=V("p"), pool=L("general")))
-    tree = {"type": "FromJsonString", "text": get(A("prior", "search"), "term")}
+    tree = {"type": "FromJsonString", "text": A("prior", "expanded")}
     return ToJsonString(record(name=A("prior", "name"), params=params, extra_cost=L(0), template=tree))
 
 
@@ -112,6 +137,14 @@ def used_helpers():
     return Let("tree", tree, FilterList(A("trial", "pool"), "prior", Not(Eq(V("tree"), altered))))
 
 
+def dependencies():
+    inherited = MapSet(A("helper", "dependencies"), "dep", V("dep"))
+    all_used = {"type": "Fold", "source": A("trial", "used"), "init": SetT(),
+                "acc_name": "needed", "var_name": "helper",
+                "body": Union(V("needed"), Union(SetT(V("helper")), inherited))}
+    return Sort(MapList(all_used, "dep", V("dep")))
+
+
 def join(items, separator):
     return {"type": "Fold", "source": items, "init": L(""), "var_name": "item",
             "acc_name": "text", "body": IfThenElse(Eq(V("text"), L("")), V("item"),
@@ -135,6 +168,8 @@ def status():
         (Not(present(previous)), L("draft")),
         default=Let("old", previous, choose(
             (Not(present(get(A("old", "search"), "term"))), L("draft")),
+            (Not(present(A("trial", "verification"))), L("unverified")),
+            (Gt(Count(get(A("trial", "verification"), "failed")), L(0)), L("revised")),
             (same, L("confirmed")), default=L("revised"))))
 
 
@@ -150,6 +185,7 @@ def rule(name, phase, following, assignments):
 
 def rules():
     yield rule("function_collect", "supplied", "collected", [
+        ("trial", "study", V("study")),
         ("trial", "name", A("study", "name")),
         ("trial", "parameters", A("study", "parameters")),
         ("trial", "previous", ACTIVE),
@@ -157,6 +193,7 @@ def rules():
         ("trial", "input_status", get(A("trial", "specification"), "status")),
         ("trial", "examples", get(A("trial", "specification"), "examples")),
         ("trial", "specification", L(None)),
+        ("trial", "verification", verify_source()),
     ])
     ready = Eq(A("trial", "input_status"), L("ready"))
     found = Eq(result("found"), L(True))
@@ -165,11 +202,11 @@ def rules():
         ("trial", "offered", MapList(A("trial", "pool"), "prior", A("prior", "name"))),
         ("trial", "search", IfThenElse(ready, search(), L(None))),
         ("trial", "used", IfThenElse(found, used_helpers(), Vec())),
+        ("trial", "dependencies", dependencies()),
         ("trial", "called", MapList(A("trial", "used"), "prior", A("prior", "name"))),
     ])
-    definitions = MapList(A("trial", "used"), "prior", A("prior", "definition"))
-    reusable = And(Eq(A("trial", "status"), L("confirmed")),
-                   Gt(result("size"), L(1)), Eq(Count(A("trial", "used")), L(0)))
+    definitions = MapList(A("trial", "dependencies"), "prior", A("prior", "definition"))
+    reusable = And(Eq(A("trial", "status"), L("confirmed")), Gt(result("size"), L(1)))
     adopt = Or(ready, In(A("trial", "input_status"), Vec(L("need_distinct_examples"),
                                                           L("contradictory_examples"))))
     yield rule("function_release", "searched", "complete", [
@@ -190,7 +227,7 @@ def build_seed():
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.0.0", "depends_on": [],
+    return {"id": SEED, "version": "1.1.0", "depends_on": [],
             "description": "Learn arithmetic expressions from examples and use stable solutions in new searches.",
             "productions": grammar, "rules": list(rules())}
 
