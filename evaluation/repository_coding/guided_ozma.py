@@ -46,6 +46,24 @@ def cli(work, *options):
     return json.loads(result.stdout)
 
 
+def confirm_example(work, path, state, lesson, site):
+    """Teacher accepts the displayed change at one supplied location, across a restart."""
+    asked = state.with_suffix(".asked")
+    saved = state.with_suffix(".confirmed")
+    before = (work / path).read_bytes()
+    review = cli(work, "--file", path, "--load-session", state, "--recall-edits", lesson,
+                 "--within", "--target-site", site, "--save-session", asked)
+    prompt, = review["questions"]
+    require(prompt.get("trial") and set(prompt["options"]) == {"use", "keep"} and not review["patch"],
+            "missing second example question")
+    answer = cli(work, "--file", path, "--load-session", asked, "--answer-edit", review["request_id"],
+                 "use", "--save-session", saved)
+    require(answer["windows"] == review["windows"] and len(answer["windows"]) == 1 and answer["patch"],
+            "unexpected approval")
+    require((work / path).read_bytes() == before, "preview changed the working file")
+    return answer, saved
+
+
 def discovery(repo, scratch):
     before = study.version(repo, PARENT, SCORE)
     work = scratch / "score"

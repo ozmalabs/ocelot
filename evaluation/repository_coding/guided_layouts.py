@@ -10,7 +10,7 @@ import tempfile
 from textwrap import indent
 
 from . import binding_transfer as study
-from .guided_ozma import cli, original
+from .guided_ozma import cli, confirm_example, original
 from .repair.fixtures import write
 from .run import environment, execute, git, require, unpack
 
@@ -46,14 +46,14 @@ def example(action, name, key, a, b, c, d):
     return tuple(header + indent(body, "        ") for body in (old, new))
 
 
-def teach(scratch, parent):
+def teach(scratch, parent, single):
     work = scratch / "repo"
     pairs = {}
     for action, values in (("configure", ("1234", "5678")),
                            ("inspect", (("first", "second", "lefts", "rights"), ("u", "v", "x", "y")))):
         a = example(action, "alpha", "budget", *values[0])
         b = example(action, "beta", "bound", *values[1])
-        pairs[action + ".py"] = (a[0] + b[0], a[1] + b[1])
+        pairs[action + ".py"] = a if single else (a[0] + b[0], a[1] + b[1])
     original(work, {SUITE: parent, **{file: pair[0] for file, pair in pairs.items()}})
     current = parent
     load = []
@@ -62,16 +62,21 @@ def teach(scratch, parent):
         state = scratch / file.removesuffix(".py")
         (work / file).write_text(new)
         trained = cli(work, *load, "--learn-edits", "--file", file, "--unit", UNIT, "--save-session", state)
-        require(len(trained["given"]) == 2 and not trained["patch"], "invalid training")
+        require(len(trained["given"]) == (1 if single else 2) and not trained["patch"], "invalid training")
         load = ["--load-session", state]
         recall = ["--recall-edits", trained["lesson_ids"][0], "--file", SUITE, "--within"]
         question = cli(work, *load, *recall)
         require(question["windows"] and not question["patch"], "missing location question")
-        proposal = cli(work, *load, *recall, "--target-site", BODY)
+        if single:
+            proposal, approved = confirm_example(work, SUITE, state, trained["lesson_ids"][0], BODY)
+            load = ["--load-session", approved]
+        else:
+            proposal = cli(work, *load, *recall, "--target-site", BODY)
         require(proposal["patch"] and proposal["windows"] == question["windows"], "wrong location")
         current = study.apply(dict(path=SUITE, working=current), proposal)
         (work / SUITE).write_text(current)
-        steps.append(dict(examples=2, bytes=len((old + new).encode()), lesson=file, method=trained["method"],
+        steps.append(dict(examples=len(trained["given"]), bytes=len((old + new).encode()),
+                          lesson=file, method=trained["method"],
                           match=proposal["windows"], after=proposal["after"]))
     return work, load, current, steps
 
@@ -158,16 +163,18 @@ def verify(repo, scratch, parent, pending, alternate, actual):
     return dict(suite_tests=12, failed_assertions=counts, focused_mutations=regressions)
 
 
-def run(repo, output, check):
+def run(repo, output, check, single):
     require(git(repo, "rev-parse", TIP + "^").decode().strip() == PARENT, "unexpected parent")
     before = study.version(repo, PARENT, SUITE)
     with tempfile.TemporaryDirectory() as folder:
         scratch = Path(folder)
-        work, load, pending, steps = teach(scratch, before)
+        work, load, pending, steps = teach(scratch, before, single)
         actual, alternate, observation = condition(scratch, work, load, pending)
         require(actual == study.version(repo, TIP, SUITE), "wrong generated test")
         report = dict(parent=PARENT, commit=TIP, path=SUITE, unit=UNIT, confirmations=2,
                       steps=steps, predicate=observation, exact=True, sha256=study.sha(actual.encode()))
+        if single:
+            report.update(approved_examples=len(steps))
         if check:
             report["checks"] = verify(repo, scratch, before, pending, alternate, actual)
         print(write(output, report))
@@ -178,5 +185,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--sdk", type=Path, default=Path("../ozma-sdk"))
     parser.add_argument("--check", action="store_true", help="exercise the pinned SDK in disposable copies")
+    parser.add_argument("--single", action="store_true", help="teach one edit and confirm a second for each step")
     args = parser.parse_args()
-    run(args.sdk, args.output, args.check)
+    run(args.sdk, args.output, args.check, args.single)
