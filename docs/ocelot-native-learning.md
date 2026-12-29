@@ -80,3 +80,49 @@ This measures historical repetition within projects.
    from pinned histories, repeat after restart and test changes in a
    separate small program. Matching a recorded file says nothing about
    the time saved or general ticket solving.
+
+## First result
+
+The editor at `51b70339` made four proposals. Its
+[first responses](../evaluation/reports/ocelot_native_20261229/first.json)
+were frozen at `b74bed02`. An independent
+[comparison](../evaluation/reports/ocelot_native_20261229/grade.json)
+applied each patch with Git and compared exact bytes.
+
+| History | Files | Agent complete / partial / wrong | Literal complete / partial / wrong | Correct remaining lines, agent / literal |
+| --- | ---: | ---: | ---: | ---: |
+| No earlier reference | 12 | 0 / 0 / 0 | 0 / 1 / 0 | 0 / 1 of 51 |
+| Previously referenced | 36 | 2 / 0 / 0 | 4 / 2 / 3 | 22 / 13 of 94 |
+
+The two completed files were successive module renames on the **same**
+Ozma test file (`d939c615` and `1cf45504`). The agent inferred which
+imported name to retain. No literal line repetition would do that.
+On the first 14 controls, the agent added four unwanted lines to one
+file. Literal repetition added one line in one file. On the 48 prior
+controls the agent added **26 unwanted lines in one file**. Literal
+repetition added 17 across four files. No pair of demonstrations
+appeared twice across the 110 files.
+
+Of the 110 inputs, 82 had inconsistent field layouts, 14 lacked distinct
+examples and five had outputs the agent could not bind. Four patterns
+had no further matches. One working file could not be parsed. The other
+109 requests returned the same answers and reused their one learned
+pattern after save and restore. The median saved world among those 109
+was 150,028 bytes. It retained the input rows, including source text.
+
+## Plan after inspecting the misses
+
+The two scope mistakes involve constants and comparisons. In both cases
+the changed identifiers or keys retained some internal structure. The
+graph represented these as unconstrained slots. In other files even the
+right operation could not carry between rows with different surroundings.
+
+* Compare the common structure of each varying field with the candidate.
+  Surface uncertainty when a relationship held by every example breaks.
+  Check whether one distinguishing demonstration changes that result.
+* Look for the same smaller edit inside different contexts. Derive the
+  span and which side conditions it needs from the observations. Insist on
+  replay of all examples and preserve the original locations.
+* Measure effect, ambiguity, retention and effort separately. Repeat all
+  110 inputs without changing the original result. Any improvement there
+  is development evidence.

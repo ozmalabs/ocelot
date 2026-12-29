@@ -5,6 +5,7 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import time
 
@@ -129,9 +130,83 @@ def submit(folder, output):
     print(write(output / "first.json", {"selection": sha(selection), "responses": responses}))
 
 
+def apply(item, proposal):
+    starting = item["working"]
+    if proposal["status"] == "refusal":
+        require(not proposal["patch"], "patch on parser refusal")
+        return starting
+    require(sha(starting.encode()) == proposal["before"], "changed starting file")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / item["path"]
+        require(path.resolve().is_relative_to(tmp), "invalid source path")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(starting.encode())
+        if proposal["patch"]:
+            subprocess.run(["git", "apply", "--no-index", "--whitespace=nowarn", "-"],
+                           cwd=tmp, input=proposal["patch"].encode(), check=True, timeout=20)
+        actual = path.read_bytes()
+    require(sha(actual) == proposal["after"], "wrong result after independent patch application")
+    return actual.decode()
+
+
+def literal(working, pair):
+    rows = working.split("\n")
+    for i, body in enumerate(rows, 1):
+        key = body.lstrip(" ")
+        options = {new for _, old, new in pair if key == old}
+        if len(options) == 1 and i not in {pos for pos, _, _ in pair}:
+            rows[i - 1] = body.removesuffix(key) + options.pop()
+    return "\n".join(rows)
+
+
+def score(working, actual, target, pair):
+    lines = zip(working.split("\n"), actual.split("\n"), target.split("\n"), strict=True)
+    correct = wrong = remaining = 0
+    for index, (old, got, expected) in enumerate(lines, 1):
+        if index in {pos for pos, _, _ in pair}:
+            require(old == got == expected, "demonstration changed")
+        remaining += old != expected
+        correct += old != got == expected
+        wrong += old != got != expected
+    status = ("wrong" if wrong else "withheld" if not correct
+              else "complete" if actual == target else "partial")
+    return status, remaining, correct, wrong
+
+
+def grade(siblings, folder, output):
+    raw = (output / "first.json").read_bytes()
+    seal = json.loads(raw)
+    selected = (REPORT / "selection.json").read_bytes()
+    require(seal["selection"] == sha(selected), "changed selection")
+    totals, outcomes = {}, {}
+    for entry in json.loads(selected)["files"]:
+        key = entry["id"]
+        item = case(folder, entry)
+        receipt = (output / (key + ".json")).read_bytes()
+        require(sha(receipt) == seal["responses"][key], "changed proposal")
+        response = json.loads(receipt)
+        working = item["working"]
+        pair = worked.pairs(item["parent"], working, (2,), adjacent=True)
+        target = version(siblings / entry["project"], key, entry["path"])
+        require(sha(target.encode()) == entry["target_sha256"], "changed target")
+        group = ("prior" if entry["prior"] else "other") + ("_control" if working == target else "")
+        table = totals.setdefault(group, {"native": Counter(), "literal": Counter()})
+        row = {"group": group, "pattern": response.get("pattern", response["status"])}
+        for name, candidate in [("native", apply(item, response)), ("literal", literal(working, pair))]:
+            status, required, correct, wrong = score(working, candidate, target, pair)
+            table[name].update({status: 1, "files": 1, "remaining": required,
+                                "correct_lines": correct, "wrong_lines": wrong})
+            row[name] = [status, correct, wrong]
+        outcomes[key] = row
+    require(outcomes.keys() == seal["responses"].keys(), "incomplete comparison")
+    print(json.dumps(totals, sort_keys=True, indent=1))
+    print(write(output / "grade.json", {"submissions": sha(raw), "summary": totals,
+                                        "outcomes": outcomes}))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("select", "submit"))
+    parser.add_argument("stage", choices=("select", "submit", "grade"))
     parser.add_argument("folder", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--siblings", type=Path, default=Path(".."))
@@ -140,8 +215,10 @@ def main():
         select(args.siblings, args.folder)
     elif not args.output:
         parser.error("--output is required after selection")
-    else:
+    elif args.stage == "submit":
         submit(args.folder, args.output)
+    else:
+        grade(args.siblings, args.folder, args.output)
 
 
 if __name__ == "__main__":
