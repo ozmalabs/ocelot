@@ -370,6 +370,10 @@ def rendered(world, request, versions, patch_sha256):
     return attrs
 
 
+def refutations(reply):
+    return [dict(comparison_id=r["comparison"].value, **r["result"]) for r in reply.get("refutations", ())]
+
+
 def _checks(report):
     """Decode one bounded set of named observations in stable order."""
     def digest(value):

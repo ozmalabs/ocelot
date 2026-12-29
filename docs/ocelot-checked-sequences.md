@@ -197,3 +197,6 @@ python -m evaluation.repository_coding.checked_sequence \
     ../ozmastudio "$work/checked-sequence.json" --browser
 python -m evaluation.repository_coding.price_sequences "$work/price-sequences.json"
 ```
+
+[Submit a separate review of the whole proposal](ocelot-sequence-review.md#results)
+to preserve a counterexample across sessions.

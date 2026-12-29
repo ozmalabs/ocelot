@@ -9349,7 +9349,7 @@ class WorldAdapter:
 
         if type(request_id) is int and 0 <= request_id < 2**32:
             node = NodeID(request_id)
-            if self.s.has_node(node) and self.s.node(node)["type"] == "BindingRequest":
+            if self.s.has_node(node) and self.s.node(node)["type"] in ("BindingRequest", "BindingSequence"):
                 from domains import binding_transfer
                 return binding_transfer.record_checks(self, node, parent, candidate)
         return repository_coding.record_checks(self, request_id, parent, candidate)

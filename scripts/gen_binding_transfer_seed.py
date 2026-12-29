@@ -4059,6 +4059,8 @@ def build_seed():
         ("Agent", "issues_instruction", "BindingUtterance"),
         ("Agent", "plans_binding", "BindingPlan"),
         ("Agent", "checks_sequence", "BindingSequence"),
+        ("Agent", "remembers_sequence", "BindingCheck"),
+        ("BindingSequence", "assessed_by", "BindingCheck"),
         ("Agent", "compares_ranges", "BindingView"),
         ("BindingPractice", "uses_ranges", "BindingView"),
         ("Agent", "practises_binding", "BindingPractice"),
@@ -4076,7 +4078,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.67.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.68.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

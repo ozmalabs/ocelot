@@ -309,7 +309,8 @@ def test_checked_edit_needs_readings_and_observed_outcomes():
 
     for rule in ("binding_locate_loss", "binding_readback", "binding_assess", "binding_remember",
                  "binding_plan_effect", "binding_test_effect", "binding_plan_placements", "binding_check_placements",
-                 "binding_advance_sequence", "binding_confirm_sequence"):
+                 "binding_advance_sequence", "binding_confirm_sequence", "binding_sequence_readback",
+                 "binding_sequence_assess", "binding_sequence_remember"):
         with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
             assert measure.probe_checked_edit(world)
             assert world.inner.remove_rule(world.inner.rule_names().index(rule))

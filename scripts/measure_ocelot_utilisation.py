@@ -626,6 +626,15 @@ def probe_checked_edit(world):
         if (sequence["after"] != expected or sequence["comparison"]["fixed"] != ["bonus", "charge"]
                 or sequence["comparison"]["preserved"] != 1):
             return False
+        wanted.update(charge=10)
+        challenge = world.record_code_checks(sequence["request_id"], parent=checks(program_text.format(3, 5) + extra),
+                                             candidate=checks(program_text.format(6, 8) + extra))
+        wanted.update(charge=13)
+        retry = world.preview_edit_sequence(path, program_text.format(3, 5) + extra, steps,
+                                            checker=lambda _, text: checks(text))
+        if (retry["patch"] or len(retry.get("refutations", ())) != 1 or challenge["regressed"] != ["charge"]
+                or retry["refutations"][0]["comparison_id"] != challenge["comparison_id"]):
+            return False
 
         # Reuse the lesson with no location at all. At n=1 the two
         # changes are indistinguishable. Ask for a useful new label.

@@ -89,15 +89,46 @@ def exercise(folder, session, order, name):
     return results, (order, name, edit["pattern"], edit["before"], edit["after"])
 
 
+def challenge(folder, session, order, i):
+    text = program(order, dict(rush=3, basic=3, heavy=7, light=7))
+    tests = suite(folder / "test_prices.py", DEFAULT)
+    extra = suite(folder / "test_review.py", OMITTED)
+    saved = folder / f"reviewed-{i}"
+    with closing(WorldAdapter.load(session)) as agent:
+        proposal = preview(agent, {FILE: text}, [tests], steps=WORDS)
+        candidate = study.apply(dict(path=FILE, working=text), proposal)
+        evidence = {}
+        with suite_checks({FILE: text}, [extra]) as runner:
+            for key, code in (("parent", text), ("candidate", candidate)):
+                result = runner.run(None if key == "parent" else dict(path=FILE, updated=code))
+                require("invalid" not in result, "incomplete review")
+                evidence[key] = dict(suite_sha256=runner.suite_sha256, sources={FILE: study.sha(code.encode())},
+                                     passed=result["passed"], failed=result["failed"])
+        comparison = agent.record_code_checks(proposal["request_id"], **evidence)
+        agent.save(saved)
+    with closing(WorldAdapter.load(saved)) as restored:
+        retried = preview(restored, {FILE: text}, [tests], steps=WORDS)
+    require(proposal["patch"] and len(comparison["regressed"]) == 1, "missing caller failure")
+    require(not retried["patch"] and retried["refutations"][0]["comparison_id"] == comparison["comparison_id"],
+            "lost review")
+    return dict(order=order, original=proposal["before"], after=proposal["after"], result=comparison,
+                retry=retried["pattern"], review=digest(evidence))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
+    parser.add_argument("--review", action="store_true", help="submit each missing caller check and try again")
     args = parser.parse_args()
     rows, records = {}, []
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
         session = folder / "taught"
         teach(session)
+        if args.review:
+            reviewed = [challenge(folder, session, order, i) for i, order in enumerate(layouts())]
+            print(write(args.report, dict(cases=reviewed)))
+            return
         for name in TASKS:
             totals = Counter()
             for order in layouts():

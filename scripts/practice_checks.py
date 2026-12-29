@@ -57,18 +57,31 @@ def compare(parent=PARENT, candidate=CANDIDATE):
                preserved=Count(retain("passed", "passed"))))
 
 
-def refutations():
+def refutations(memory=None, same=None):
     # An earlier failure can withhold only the same change on the
     # same files with the same lesson and intent. It cannot teach a
     # replacement or make another proposal valid by elimination.
     result = A("prior", "result")
     bad = Or(Eq(get(result, "status"), L("regressed")), Eq(get(result, "status"), L("incomplete")))
-    relevant = And(Eq(A("prior", "owner"), V("agent")), Eq(A("prior", "lesson"), V("practice")),
-                   Eq(A("prior", "instruction"), A("request", "instruction")),
+    if memory is None:
+        memory = N("practice", "remembers_check")
+        same = And(Eq(A("prior", "lesson"), V("practice")),
+                   Eq(A("prior", "instruction"), A("request", "instruction")))
+    relevant = And(Eq(A("prior", "owner"), V("agent")), same,
                    Eq(get(A("prior", "rendered"), "before"), BEFORE),
                    Eq(get(A("prior", "rendered"), "after"), AFTER), bad)
-    known = FilterList(N("practice", "remembers_check"), "prior", relevant)
+    known = FilterList(memory, "prior", relevant)
     return MapList(Sort(known), "prior", record(comparison=V("prior"), result=result))
+
+
+def readback(receipt, rejected):
+    return [
+        ["set_attr", "request", "receipt", T(receipt)],
+        ["set_attr", "request", "refutations", T(rejected)],
+        *[["set_attr", "request", k, T(L(None))] for k in ("reported", "assessment", "comparison")],
+        ["set_attr", "request", "outcome", T(IfThenElse(Gt(Count(A("request", "refutations")), L(0)),
+                                                      L("needs_clarification"), L("preview")))],
+    ]
 
 
 def rules(ready):
@@ -87,22 +100,21 @@ def rules(ready):
                          Eq(get(at(AFTER, 0), "path"), get(A("request", "document"), "path")),
                          Eq(get(at(AFTER, 0), "sha256"), get(EFFECT, "sha256")))),
                      Not(Eq(BEFORE, AFTER)), present(get(RENDER, "patch_sha256"))),
-        "effects": [
-            ["set_attr", "request", "receipt", T(RECEIPT)],
-            ["set_attr", "request", "refutations", T(refutations())],
-            *[["set_attr", "request", k, T(L(None))] for k in ("reported", "assessment", "comparison")],
-            ["set_attr", "request", "outcome", T(IfThenElse(Gt(Count(A("request", "refutations")), L(0)),
-                                                          L("needs_clarification"), L("preview")))],
-        ],
+        "effects": readback(RECEIPT, refutations()),
     }
+    fields = dict(lesson=T(V("practice")), instruction=T(A("request", "instruction")))
+    yield from assessment("binding", match, issued, RECEIPT, fields, "practice", "remembers_check")
+
+
+def assessment(prefix, match, issued, receipt, fields, holder, edge):
     existing = FilterList(N("request", "assessed_by"), "old", And(
         Eq(A("old", "owner"), V("agent")), Eq(A("old", "reported"), OFFER),
         Eq(A("old", "rendered"), RENDER)))
     # Compare against the historical receipt. No current teaching or
     # decision about the validity of a future lesson is involved.
-    eligible = And(present(OFFER), issued, Eq(A("request", "receipt"), RECEIPT), compatible())
+    eligible = And(present(OFFER), issued, Eq(A("request", "receipt"), receipt), compatible())
     yield {
-        "name": "binding_assess", "match": match,
+        "name": prefix + "_assess", "match": match,
         "where": And(present(OFFER), Not(present(A("request", "assessment"))), eligible),
         "effects": [
             ["set_attr", "request", "comparison", T(Pick(existing))],
@@ -112,16 +124,16 @@ def rules(ready):
         ],
     }
     yield {
-        "name": "binding_remember", "match": match,
+        "name": prefix + "_remember", "match": match,
         "where": And(present(A("request", "assessment")), eligible,
                      Eq(A("request", "assessment"), compare()), Eq(Count(existing), L(0))),
         "effects": [
             ["add_node", "check", "BindingCheck", {
-                "owner": T(V("agent")), "lesson": T(V("practice")), "instruction": T(A("request", "instruction")),
+                "owner": T(V("agent")), **fields,
                 "rendered": T(RENDER), "reported": T(OFFER), "result": T(A("request", "assessment")),
                 "source": "reported_observations"}],
             ["add_edge", "request", "assessed_by", "check", {}],
-            ["add_edge", "practice", "remembers_check", "check", {}],
+            ["add_edge", holder, edge, "check", {}],
             ["set_attr", "request", "comparison", T(V("check"))],
             ["set_attr", "request", "assessment", T(L(None))],
             ["set_attr", "request", "reported", T(L(None))],

@@ -76,9 +76,17 @@ def preview(world, path, working, steps, checker):
     state = command["op"]
     if state in ("measure", "confirm"):
         raise ValueError("too many file requests for the supplied steps")
-    if state == "preview" and command["after"] != _digest(current):
-        raise ValueError("the final file differs from the confirmed preview")
-    final = current if state == "preview" else working
+    patch, rejected = "", []
+    if state == "preview":
+        if command["after"] != _digest(current):
+            raise ValueError("the final file differs from the confirmed preview")
+        patch = code_practice._patch(path, working, current)
+        versions = [dict(path=path, before=_digest(working), after=_digest(current))]
+        receipt = binding_transfer.rendered(world, series, versions, _digest(patch))
+        rejected = binding_transfer.refutations(receipt)
+        if receipt["outcome"] != "preview":
+            state, patch = "refuted", ""
+    final = current if patch else working
     status = {"preview": "preview", "already_satisfied": "no_change"}.get(state, "needs_clarification")
     assigned = world.s.node(series)["attrs"]["steps"]
     missing = [dict(index=s["index"], status=s["status"], choices=sorted(n.value for n in s["choices"]))
@@ -86,5 +94,5 @@ def preview(world, path, working, steps, checker):
     return dict(request_id=series.value, lesson_ids=[s["lesson"].value for s in assigned if s["lesson"] is not None],
                 path=path, before=_digest(working), after=_digest(final),
                 status=status, pattern=state, method="sequence", steps=observed, unresolved=missing,
-                given=[], changed=_lines(working, final), questions=[], comparison=command.get("comparison"),
-                patch=code_practice._patch(path, working, final))
+                given=[], changed=_lines(working, final), questions=[], comparison=command.get("comparison") if patch else None,
+                refutations=rejected, patch=patch)

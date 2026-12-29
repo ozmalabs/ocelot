@@ -5,7 +5,7 @@ from scripts.practice_placements import PARENT, SEQUENCE
 from scripts.practice_seed_lib import at, bind, choose, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Count, Eq, FilterList, Gt, IfThenElse, In, IndexedMap, L,
-    Let, Lt, Minus, N, Not, Pick, T, V, Vec,
+    Let, Lt, MapList, Minus, N, Not, Pick, T, V, Vec,
 )
 
 
@@ -19,6 +19,7 @@ COMMAND = A("series", "command")
 REPLY = A("series", "reply")
 FINAL = A("series", "confirmation")
 SPEC = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS)
+CONFIRMED = Vec(SPEC, HISTORY, FINAL, COMMAND)
 MATCH = [["agent", "checks_sequence", "series"]]
 PENDING = And(Eq(A("series", "owner"), V("agent")), Eq(A("series", "pending"), L(True)))
 
@@ -133,6 +134,38 @@ def rules(live, understood, ready):
         "where": And(PENDING, present(FINAL), Eq(get(COMMAND, "op"), L("confirm")), Not(present(REPLY))),
         "effects": [
             ["set_attr", "series", "command", T(verdict)],
+            ["set_attr", "series", "confirmed", T(IfThenElse(Eq(get(COMMAND, "op"), L("preview")),
+                                                            CONFIRMED, L(None)))],
             ["set_attr", "series", "pending", False],
         ],
     }
+    yield from review()
+
+
+def review():
+    # A check of the combined file need not identify the faulty step.
+    # Keep this memory separate from judgements about each lesson.
+    match = [["agent", "checks_sequence", "request"]]
+
+    def matches(rows, pin):
+        return And(Eq(Count(rows), L(1)), Eq(at(rows, 0), record(path=PATH, sha256=pin)))
+
+    actual = And(Eq(A("series", "owner"), V("agent")), Eq(get(COMMAND, "op"), L("preview")),
+                 Eq(A("series", "confirmed"), CONFIRMED), matches(feedback.BEFORE, BEFORE),
+                 matches(feedback.AFTER, get(COMMAND, "after")))
+    current = Let("series", V("request"), actual)
+    receipt = Vec(A("request", "confirmed"), feedback.RENDER)
+    step = V("meaning")
+    meanings = MapList(A("request", "steps"), "meaning",
+                       Vec(get(step, "lesson"), get(step, "instruction")))
+    memory = N("agent", "remembers_sequence")
+    known = feedback.refutations(memory, Eq(A("prior", "meanings"), meanings))
+    yield {
+        "name": "binding_sequence_readback", "match": match,
+        "where": And(present(feedback.RENDER), Not(present(A("request", "receipt"))), current,
+                     present(get(feedback.RENDER, "patch_sha256"))),
+        "effects": feedback.readback(receipt, known),
+    }
+    issued = And(current, Eq(A("request", "outcome"), L("preview")))
+    yield from feedback.assessment("binding_sequence", match, issued, receipt, dict(meanings=T(meanings)),
+                                   "agent", "remembers_sequence")

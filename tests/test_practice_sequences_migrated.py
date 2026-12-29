@@ -253,3 +253,87 @@ def test_empty_session_does_not_create_or_assume_an_instruction():
                        steps=["swap 3 for 6", "swap 7 for 8"])
         assert held["pattern"] == "unknown_instruction" and len(held["unresolved"]) == 2
         assert not world.s.nodes("BindingPractice")
+
+
+def decisions(edit):
+    def run(which, passed, failed):
+        return dict(suite_sha256=digest("additional"), sources={"p.py": edit[which]}, passed=passed, failed=failed)
+    return dict(parent=run("before", ["partner"], ["goal"]), candidate=run("after", ["goal"], ["partner"]))
+
+
+def test_challenge_the_combination_without_refuting_either_lesson(agent, tmp_path):
+    script = ["swap 3 for 6", "swap 7 for 8"]
+    first = preview(agent, steps=script)
+    assert not first["refutations"]
+    evidence = decisions(first)
+    feedback = agent.record_code_checks(first["request_id"], **evidence)
+    assert feedback["regressed"] == ["partner"] and feedback["fixed"] == ["goal"]
+    assert feedback["patch_sha256"] == digest(first["patch"])
+    assert feedback == agent.record_code_checks(first["request_id"], **evidence)
+    assert len(agent.s.nodes("BindingCheck")) == 1
+    # A weaker or contradictory later review cannot erase the original.
+    improved = dict(evidence["candidate"], passed=["goal", "partner"], failed=[])
+    good = agent.record_code_checks(first["request_id"], parent=evidence["parent"], candidate=improved)
+    assert good["status"] == "improved"
+    agent.save(tmp_path / "challenged")
+    with closing(WorldAdapter.load(tmp_path / "challenged")) as restored:
+        for instructions_or_ids in (script, instructions(restored)):
+            held = preview(restored, steps=instructions_or_ids)
+            assert held["pattern"] == "refuted" and held["status"] == "needs_clarification"
+            assert not held["patch"] and held["before"] == held["after"]
+            assert not held["changed"] and not held["comparison"]
+            assert held["refutations"][0]["comparison_id"] == feedback["comparison_id"]
+        assert restored.preview_working_edits("p.py", ORIGINAL, instruction=script[0],
+                                              target_sites=["1:5"])["after"] == digest(FIRST)
+        assert restored.preview_working_edits("p.py", FIRST, instruction=script[1])["after"] == digest(FINAL)
+        assert preview(restored, source=ORIGINAL + "# later\n")["patch"]
+        other = restored.preview_edit_sequence("other.py", ORIGINAL, script, checker=check)
+        assert other["after"] == first["after"] and other["patch"]
+
+
+@pytest.mark.parametrize("fault", ["name", "before", "after", "suite", "history", "receipt"])
+def test_inapplicable_reviews_cannot_leave_a_counterexample(agent, fault):
+    edit = preview(agent)
+    evidence = decisions(edit)
+    plan = NodeID(edit["request_id"])
+    if fault == "name":
+        evidence["candidate"]["passed"] = ["other"]
+    elif fault == "before":
+        evidence["parent"]["sources"]["p.py"] = digest(FIRST)
+    elif fault == "after":
+        evidence["candidate"]["sources"]["p.py"] = digest(FIRST)
+    elif fault == "suite":
+        evidence["candidate"]["suite_sha256"] = digest("different")
+    else:
+        agent.s.set_attr(plan, fault, None)
+    with pytest.raises(ValueError):
+        agent.record_code_checks(edit["request_id"], **evidence)
+    assert not agent.s.nodes("BindingCheck")
+    assert preview(agent)["patch"] == edit["patch"]
+
+
+@pytest.mark.parametrize("rule", ["binding_sequence_readback", "binding_sequence_assess", "binding_sequence_remember"])
+def test_verifying_a_whole_proposal_uses_the_installed_rules(agent, rule):
+    assert agent.inner.remove_rule(agent.inner.rule_names().index(rule))
+    with pytest.raises(ValueError):
+        edit = preview(agent)
+        agent.record_code_checks(edit["request_id"], **decisions(edit))
+    assert not agent.s.nodes("BindingCheck")
+
+
+def test_cli_review_is_linked_to_the_original_sequence(agent, tmp_path):
+    result = preview(agent)
+    agent.save(tmp_path / "proposed")
+    (tmp_path / "project").mkdir()
+    evidence = tmp_path / "reports.json"
+    evidence.write_text(json.dumps(decisions(result)))
+    recorded = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--root", tmp_path / "project",
+                               "--load-session", tmp_path / "proposed", "--save-session", tmp_path / "closed",
+                               "--record-checks", str(result["request_id"]), "--observations", evidence],
+                              capture_output=True, text=True, timeout=90)
+    assert recorded.returncode == 2 and recorded.stdout, recorded.stderr
+    answer = json.loads(recorded.stdout)
+    assert answer["regressed"] == ["partner"]
+    with closing(WorldAdapter.load(tmp_path / "closed")) as restored:
+        denied = preview(restored)
+        assert not denied["patch"] and denied["refutations"][0]["comparison_id"] == answer["comparison_id"]
