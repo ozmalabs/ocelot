@@ -1658,3 +1658,33 @@ def test_the_replacement_must_fill_the_same_field_on_both_sides_of_an_edit(world
     assert answer["changed"] == [2, 3]
     with pytest.raises(ValueError, match="lost its named group"):
         world.preview_working_edits("later.py", invalid, lesson_id=answer["lesson_ids"][0])
+
+
+@pytest.mark.parametrize("path", ["app.py", "app.js"])
+@pytest.mark.parametrize("second", ["b = lib.parse(y)", "handle(lib.parse(y))"])
+def test_two_demonstrations_support_a_complete_field_only(world, tmp_path, path, second):
+    shown = f"a = lib.parse(x)\n{second}\n"
+    free = "process(lib.parse(s, t))\n"
+    other = "callback = lib.parse\nkeep(lib.parse)\nextra.lib.parse(z)\n"
+    original = shown + free + other
+    working = shown.replace("lib.parse", "read") + free + other
+    answer = world.preview_working_edits(path, working, parent=original)
+    assert answer["method"] == "span" and answer["changed"] == [3]
+    assert apply(tmp_path, answer, working) == working.replace("lib.parse", "read", 1)
+    world.save(tmp_path / "session")
+    with closing(WorldAdapter.load(tmp_path / "session")) as agent:
+        future = "print(lib.parse(run(k)))\n" + other
+        result = agent.preview_working_edits(path, future, lesson_id=answer["lesson_ids"][0])
+        assert result["changed"] == [1]
+
+
+@pytest.mark.parametrize("second", [
+    "callback = lib.parse", "cb = (lib.parse)", "handle(fn=lib.parse)", "b = other.lib.parse(y)",
+])
+def test_disagreement_about_an_enclosing_field_cannot_fall_back_to_a_text_edit(world, second):
+    shown = f"a = lib.parse(x)\n{second}\n"
+    more = "use(lib.parse(s, t))\nextra.lib.parse(z)\n"
+    answer = world.preview_working_edits("app.py", shown.replace("lib.parse", "read") + more,
+                                         parent=shown + more)
+    assert not answer["patch"] and answer["pattern"] == "need_common_role"
+    assert answer["status"] == "needs_clarification"

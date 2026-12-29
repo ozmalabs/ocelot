@@ -1454,8 +1454,9 @@ def relation():
     grouped = And(Not(Eq(A("practice", "unit"), L(None))),
                   Not(Exists(EXAMPLES, "ex", Or(Eq(Count(A("ex", "groups")), L(0)),
                                                 Eq(Count(A("ex", "result_groups")), L(0))))))
-    attempt = Let("insertion", IfThenElse(grouped, insertion_relation(), L(None)),
-                  IfThenElse(Eq(V("insertion"), L(None)), ordinary, V("insertion")))
+    specialised = IfThenElse(grouped, insertion_relation(), field_relation())
+    attempt = Let("specialised", specialised,
+                  IfThenElse(Eq(V("specialised"), L(None)), ordinary, V("specialised")))
     return choose(
         (Exists(EXAMPLES, "ex", Not(Eq(A("ex", "part"), L(None)))), part_relation()),
         (same, Let("sample", Pick(EXAMPLES), exemplar())),
@@ -1480,7 +1481,8 @@ def replay():
         (Eq(Count(EXAMPLES), L(0)), L("need_distinct_examples")),
         (Eq(A("pattern", "method"), L("insert")), insertion_replay()),
         (Eq(A("pattern", "method"), L("lead")), leading_replay()),
-        (Eq(A("pattern", "method"), L("span")), local_replay()),
+        (Eq(A("pattern", "method"), L("span")),
+         IfThenElse(Eq(learned("role_conflict"), L(True)), L("need_common_role"), local_replay())),
         (Eq(A("pattern", "method"), L("repeat")),
          IfThenElse(repeat_fits(learned("before"), learned("after")), L("supported"), L("replay_failed"))),
         (Eq(A("pattern", "method"), L("frame")), frame_replay()),
@@ -1554,11 +1556,11 @@ def replaced_field():
         IfThenElse(valid, Vec(old, new, Count(get(V("delta"), "left"))), L(None)))
 
 
-def named_parts():
+def named_parts(*, fields_only=False):
     # A single observation can show the same group before and after
     # an edit. Align its margins relative to the changed portion, so
     # insertions and deletions can still have a common boundary.
-    before, after = learned("before"), learned("after")
+    before, after = A("sample", "before"), A("sample", "after")
     left = Count(get(V("delta"), "left"))
     old, new = Count(get(V("delta"), "old")), Count(get(V("delta"), "new"))
     span = V("g")
@@ -1569,16 +1571,16 @@ def named_parts():
     # Keep the original single-field question for atomic exchanges.
     width = Minus(end, start)
     whole = And(Eq(width, old), Gt(old, L(0)), Gt(new, L(0)), Or(Gt(old, L(1)), Gt(new, L(1))))
-    shape = IfThenElse(Eq(role_kind(name), L(None)), Gt(width, old), whole)
+    shape = IfThenElse(Eq(role_kind(name), L(None)), L(False) if fields_only else Gt(width, old), whole)
     aligned = And(Lte(start, left), Lte(Plus(left, old), end), shape,
                   In(Vec(start, moved, name), A("sample", "result_groups")))
     parts = MapList(FilterList(A("sample", "groups"), "g", aligned), "g",
                     record(group=name, before=Slice(before, start, end), after=Slice(after, start, moved)))
     active = And(Eq(A("practice", "unit"), L(None)), Gt(Count(A("sample", "groups")), L(0)),
                  Lte(Count(A("sample", "groups")), L(128)))
-    return Let("sample", Pick(OBSERVED), IfThenElse(active,
+    return IfThenElse(active,
         bind(("delta", residual(before, after)), ("options", parts),
-             FilterList(V("options"), "part", part_fits(before, A("sample", "groups")))), Vec()))
+             FilterList(V("options"), "part", part_fits(before, A("sample", "groups")))), Vec())
 
 
 def part_fits(fields, groups):
@@ -1621,10 +1623,37 @@ def part_question(other):
                groups=at(A("request", "groups"), V("index"))))
     fallback = IfThenElse(Eq(V("ordinary"), L(None)), field_question(), V("ordinary"))
     exact = Exists(V("items"), "item", Eq(Count(get(V("item"), "positions")), L(0)))
-    consider = And(Not(exact), Gt(Count(V("matches")), Count(get(V("ordinary"), "covers"))))
+    # Several occurrences of a common group can be more specific
+    # evidence than a larger collection of unrelated positional fits.
+    consider = And(Gt(Count(V("matches")), L(0)), Not(exact),
+                   Or(Gt(Count(V("matches")), L(1)), Eq(V("ordinary"), L(None))))
     return bind(("matches", entries), ("ordinary", other),
                 ("common", IfThenElse(consider, common, Vec())),
                 IfThenElse(Gt(Count(V("common")), L(0)), prompt, fallback))
+
+
+def bound_part(part):
+    return record(before=get(part, "before"), after=get(part, "after"), group=get(part, "group"),
+                  scope=shared_containers(), at_start=L(False), at_end=L(False), open_end=L(False))
+
+
+def field_relation():
+    # Two independently supplied edits can agree on the same field
+    # without a question. Require that role and its two values in
+    # every observation. Enforce the boundaries again during replay.
+    complete = And(Eq(A("practice", "unit"), L(None)), Gt(Count(EXAMPLES), L(1)),
+                   Not(Exists(EXAMPLES, "ex", Or(Gt(Count(A("ex", "before")), L(128)),
+                              Gt(Count(A("ex", "after")), L(128)), Not(Eq(A("ex", "alongside"), L(None)))))))
+    parts = MapList(EXAMPLES, "sample", named_parts(fields_only=True))
+    common = FilterList(at(V("sets"), 0), "part", Not(Exists(V("sets"), "items", Not(In(V("part"), V("items"))))))
+    # The same spelling change in different roles does not license
+    # dropping the role and substituting inside arbitrary other values.
+    changes = MapSet(EXAMPLES, "ex", Let("d", residual(), Vec(get(V("d"), "old"), get(V("d"), "new"))))
+    conflict = And(Exists(V("sets"), "options", Gt(Count(V("options")), L(0))), Eq(Count(changes), L(1)))
+    return IfThenElse(complete, bind(
+        ("sets", parts), ("common", common),
+        choose((Eq(Count(V("common")), L(1)), bound_part(at(V("common"), 0))),
+               (conflict, record(role_conflict=L(True))), default=L(None))), L(None))
 
 
 def part_relation():
@@ -1632,9 +1661,7 @@ def part_relation():
     # ordinary local relation still has to replay every observation.
     confirmed = FilterList(EXAMPLES, "ex", Not(Eq(A("ex", "part"), L(None))))
     part = A("approved", "part")
-    return Let("approved", Pick(confirmed), record(
-        before=get(part, "before"), after=get(part, "after"), group=get(part, "group"),
-        scope=shared_containers(), at_start=L(False), at_end=L(False), open_end=L(False)))
+    return Let("approved", Pick(confirmed), bound_part(part))
 
 
 def part_boundary(groups):
@@ -2399,7 +2426,7 @@ def rules():
             ["set_attr", "request", "answers",
              T(IfThenElse(Or(supported, possible),
                           bind(("exchange", IfThenElse(supported, L(None), replaced_field())),
-                               ("parts", IfThenElse(supported, Vec(), named_parts())),
+                               ("parts", IfThenElse(supported, Vec(), Let("sample", Pick(OBSERVED), named_parts()))),
                                ("addition", A("request", "addition")), cases), Vec()))],
             ["set_attr", "request", "grouping", T(group_report())],
             ["set_attr", "request", "method", T(IfThenElse(within, L("within"), A("pattern", "method")))],
@@ -2480,7 +2507,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.39.0", "depends_on": [],
+        "id": SEED, "version": "1.40.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

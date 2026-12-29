@@ -862,6 +862,9 @@ def main(argv=None):
         if args.explain or not args.json:
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
+            if result["pattern"] == "need_common_role":
+                print("The replacement occupies different roles. Select examples of one role "
+                      "with --teach-site or teach them separately.", file=sys.stderr)
             for span in result.get("windows", []):
                 print(f"Unit {_edit_site(span)} · matched lines {span['first']} to {span['last']}", file=sys.stderr)
             for link in result.get("links", []):

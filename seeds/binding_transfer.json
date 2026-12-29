@@ -1,6 +1,6 @@
 {
  "id": "binding_transfer",
- "version": "1.39.0",
+ "version": "1.40.0",
  "depends_on": [],
  "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
  "productions": [
@@ -21952,7 +21952,7 @@
            "name": "attempt",
            "value": {
             "type": "Let",
-            "name": "insertion",
+            "name": "specialised",
             "value": {
              "type": "IfThenElse",
              "cond": {
@@ -23405,8 +23405,2155 @@
               }
              },
              "other": {
-              "type": "Lit",
-              "value": null
+              "type": "IfThenElse",
+              "cond": {
+               "type": "And",
+               "items": [
+                {
+                 "type": "Eq",
+                 "a": {
+                  "type": "Attr",
+                  "node": {
+                   "type": "Var",
+                   "name": "practice"
+                  },
+                  "key": "unit"
+                 },
+                 "b": {
+                  "type": "Lit",
+                  "value": null
+                 }
+                },
+                {
+                 "type": "Gt",
+                 "a": {
+                  "type": "Count",
+                  "source": {
+                   "type": "Var",
+                   "name": "training"
+                  }
+                 },
+                 "b": {
+                  "type": "Lit",
+                  "value": 1
+                 }
+                },
+                {
+                 "type": "Not",
+                 "arg": {
+                  "type": "Exists",
+                  "source": {
+                   "type": "Var",
+                   "name": "training"
+                  },
+                  "var_name": "ex",
+                  "predicate": {
+                   "type": "Or",
+                   "items": [
+                    {
+                     "type": "Gt",
+                     "a": {
+                      "type": "Count",
+                      "source": {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "ex"
+                       },
+                       "key": "before"
+                      }
+                     },
+                     "b": {
+                      "type": "Lit",
+                      "value": 128
+                     }
+                    },
+                    {
+                     "type": "Gt",
+                     "a": {
+                      "type": "Count",
+                      "source": {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "ex"
+                       },
+                       "key": "after"
+                      }
+                     },
+                     "b": {
+                      "type": "Lit",
+                      "value": 128
+                     }
+                    },
+                    {
+                     "type": "Not",
+                     "arg": {
+                      "type": "Eq",
+                      "a": {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "ex"
+                       },
+                       "key": "alongside"
+                      },
+                      "b": {
+                       "type": "Lit",
+                       "value": null
+                      }
+                     }
+                    }
+                   ]
+                  }
+                 }
+                }
+               ]
+              },
+              "then": {
+               "type": "Let",
+               "name": "sets",
+               "value": {
+                "type": "MapList",
+                "source": {
+                 "type": "Var",
+                 "name": "training"
+                },
+                "var_name": "sample",
+                "value": {
+                 "type": "IfThenElse",
+                 "cond": {
+                  "type": "And",
+                  "items": [
+                   {
+                    "type": "Eq",
+                    "a": {
+                     "type": "Attr",
+                     "node": {
+                      "type": "Var",
+                      "name": "practice"
+                     },
+                     "key": "unit"
+                    },
+                    "b": {
+                     "type": "Lit",
+                     "value": null
+                    }
+                   },
+                   {
+                    "type": "Gt",
+                    "a": {
+                     "type": "Count",
+                     "source": {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "sample"
+                      },
+                      "key": "groups"
+                     }
+                    },
+                    "b": {
+                     "type": "Lit",
+                     "value": 0
+                    }
+                   },
+                   {
+                    "type": "Lte",
+                    "a": {
+                     "type": "Count",
+                     "source": {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "sample"
+                      },
+                      "key": "groups"
+                     }
+                    },
+                    "b": {
+                     "type": "Lit",
+                     "value": 128
+                    }
+                   }
+                  ]
+                 },
+                 "then": {
+                  "type": "Let",
+                  "name": "delta",
+                  "value": {
+                   "type": "Let",
+                   "name": "start",
+                   "value": {
+                    "type": "Let",
+                    "name": "same",
+                    "value": {
+                     "type": "ZipWith",
+                     "a": {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "sample"
+                      },
+                      "key": "before"
+                     },
+                     "b": {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "sample"
+                      },
+                      "key": "after"
+                     },
+                     "a_name": "a",
+                     "b_name": "b",
+                     "value": {
+                      "type": "Eq",
+                      "a": {
+                       "type": "Var",
+                       "name": "a"
+                      },
+                      "b": {
+                       "type": "Var",
+                       "name": "b"
+                      }
+                     }
+                    },
+                    "body": {
+                     "type": "Let",
+                     "name": "offsets",
+                     "value": {
+                      "type": "IndexedMap",
+                      "source": {
+                       "type": "Var",
+                       "name": "same"
+                      },
+                      "item_name": "ok",
+                      "index_name": "i",
+                      "value": {
+                       "type": "IfThenElse",
+                       "cond": {
+                        "type": "Var",
+                        "name": "ok"
+                       },
+                       "then": {
+                        "type": "Lit",
+                        "value": null
+                       },
+                       "other": {
+                        "type": "Var",
+                        "name": "i"
+                       }
+                      }
+                     },
+                     "body": {
+                      "type": "MinOver",
+                      "source": {
+                       "type": "FilterList",
+                       "source": {
+                        "type": "Var",
+                        "name": "offsets"
+                       },
+                       "var_name": "offset",
+                       "predicate": {
+                        "type": "Not",
+                        "arg": {
+                         "type": "Eq",
+                         "a": {
+                          "type": "Var",
+                          "name": "offset"
+                         },
+                         "b": {
+                          "type": "Lit",
+                          "value": null
+                         }
+                        }
+                       }
+                      },
+                      "var_name": "mismatch",
+                      "value": {
+                       "type": "Var",
+                       "name": "mismatch"
+                      },
+                      "default": {
+                       "type": "Count",
+                       "source": {
+                        "type": "Var",
+                        "name": "same"
+                       }
+                      }
+                     }
+                    }
+                   },
+                   "body": {
+                    "type": "Let",
+                    "name": "x",
+                    "value": {
+                     "type": "Slice",
+                     "seq": {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "sample"
+                      },
+                      "key": "before"
+                     },
+                     "start": {
+                      "type": "Var",
+                      "name": "start"
+                     },
+                     "stop": {
+                      "type": "Lit",
+                      "value": null
+                     }
+                    },
+                    "body": {
+                     "type": "Let",
+                     "name": "y",
+                     "value": {
+                      "type": "Slice",
+                      "seq": {
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "sample"
+                       },
+                       "key": "after"
+                      },
+                      "start": {
+                       "type": "Var",
+                       "name": "start"
+                      },
+                      "stop": {
+                       "type": "Lit",
+                       "value": null
+                      }
+                     },
+                     "body": {
+                      "type": "Let",
+                      "name": "tail",
+                      "value": {
+                       "type": "Let",
+                       "name": "same",
+                       "value": {
+                        "type": "ZipWith",
+                        "a": {
+                         "type": "Reverse",
+                         "seq": {
+                          "type": "Var",
+                          "name": "x"
+                         }
+                        },
+                        "b": {
+                         "type": "Reverse",
+                         "seq": {
+                          "type": "Var",
+                          "name": "y"
+                         }
+                        },
+                        "a_name": "a",
+                        "b_name": "b",
+                        "value": {
+                         "type": "Eq",
+                         "a": {
+                          "type": "Var",
+                          "name": "a"
+                         },
+                         "b": {
+                          "type": "Var",
+                          "name": "b"
+                         }
+                        }
+                       },
+                       "body": {
+                        "type": "Let",
+                        "name": "offsets",
+                        "value": {
+                         "type": "IndexedMap",
+                         "source": {
+                          "type": "Var",
+                          "name": "same"
+                         },
+                         "item_name": "ok",
+                         "index_name": "i",
+                         "value": {
+                          "type": "IfThenElse",
+                          "cond": {
+                           "type": "Var",
+                           "name": "ok"
+                          },
+                          "then": {
+                           "type": "Lit",
+                           "value": null
+                          },
+                          "other": {
+                           "type": "Var",
+                           "name": "i"
+                          }
+                         }
+                        },
+                        "body": {
+                         "type": "MinOver",
+                         "source": {
+                          "type": "FilterList",
+                          "source": {
+                           "type": "Var",
+                           "name": "offsets"
+                          },
+                          "var_name": "offset",
+                          "predicate": {
+                           "type": "Not",
+                           "arg": {
+                            "type": "Eq",
+                            "a": {
+                             "type": "Var",
+                             "name": "offset"
+                            },
+                            "b": {
+                             "type": "Lit",
+                             "value": null
+                            }
+                           }
+                          }
+                         },
+                         "var_name": "mismatch",
+                         "value": {
+                          "type": "Var",
+                          "name": "mismatch"
+                         },
+                         "default": {
+                          "type": "Count",
+                          "source": {
+                           "type": "Var",
+                           "name": "same"
+                          }
+                         }
+                        }
+                       }
+                      },
+                      "body": {
+                       "type": "Let",
+                       "name": "end",
+                       "value": {
+                        "type": "Minus",
+                        "a": {
+                         "type": "Count",
+                         "source": {
+                          "type": "Var",
+                          "name": "x"
+                         }
+                        },
+                        "b": {
+                         "type": "Var",
+                         "name": "tail"
+                        }
+                       },
+                       "body": {
+                        "type": "MkDict",
+                        "items": [
+                         {
+                          "type": "Lit",
+                          "value": "left"
+                         },
+                         {
+                          "type": "Reverse",
+                          "seq": {
+                           "type": "Slice",
+                           "seq": {
+                            "type": "Attr",
+                            "node": {
+                             "type": "Var",
+                             "name": "sample"
+                            },
+                            "key": "before"
+                           },
+                           "start": {
+                            "type": "Lit",
+                            "value": 0
+                           },
+                           "stop": {
+                            "type": "Var",
+                            "name": "start"
+                           }
+                          }
+                         },
+                         {
+                          "type": "Lit",
+                          "value": "right"
+                         },
+                         {
+                          "type": "Slice",
+                          "seq": {
+                           "type": "Var",
+                           "name": "x"
+                          },
+                          "start": {
+                           "type": "Var",
+                           "name": "end"
+                          },
+                          "stop": {
+                           "type": "Lit",
+                           "value": null
+                          }
+                         },
+                         {
+                          "type": "Lit",
+                          "value": "old"
+                         },
+                         {
+                          "type": "Slice",
+                          "seq": {
+                           "type": "Var",
+                           "name": "x"
+                          },
+                          "start": {
+                           "type": "Lit",
+                           "value": 0
+                          },
+                          "stop": {
+                           "type": "Var",
+                           "name": "end"
+                          }
+                         },
+                         {
+                          "type": "Lit",
+                          "value": "new"
+                         },
+                         {
+                          "type": "Slice",
+                          "seq": {
+                           "type": "Var",
+                           "name": "y"
+                          },
+                          "start": {
+                           "type": "Lit",
+                           "value": 0
+                          },
+                          "stop": {
+                           "type": "Minus",
+                           "a": {
+                            "type": "Count",
+                            "source": {
+                             "type": "Var",
+                             "name": "y"
+                            }
+                           },
+                           "b": {
+                            "type": "Var",
+                            "name": "tail"
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  },
+                  "body": {
+                   "type": "Let",
+                   "name": "options",
+                   "value": {
+                    "type": "MapList",
+                    "source": {
+                     "type": "FilterList",
+                     "source": {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "sample"
+                      },
+                      "key": "groups"
+                     },
+                     "var_name": "g",
+                     "predicate": {
+                      "type": "And",
+                      "items": [
+                       {
+                        "type": "Lte",
+                        "a": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "g"
+                         },
+                         "index": {
+                          "type": "Lit",
+                          "value": 0
+                         }
+                        },
+                        "b": {
+                         "type": "Count",
+                         "source": {
+                          "type": "DictGet",
+                          "dict": {
+                           "type": "Var",
+                           "name": "delta"
+                          },
+                          "key": {
+                           "type": "Lit",
+                           "value": "left"
+                          }
+                         }
+                        }
+                       },
+                       {
+                        "type": "Lte",
+                        "a": {
+                         "type": "Plus",
+                         "items": [
+                          {
+                           "type": "Count",
+                           "source": {
+                            "type": "DictGet",
+                            "dict": {
+                             "type": "Var",
+                             "name": "delta"
+                            },
+                            "key": {
+                             "type": "Lit",
+                             "value": "left"
+                            }
+                           }
+                          },
+                          {
+                           "type": "Count",
+                           "source": {
+                            "type": "DictGet",
+                            "dict": {
+                             "type": "Var",
+                             "name": "delta"
+                            },
+                            "key": {
+                             "type": "Lit",
+                             "value": "old"
+                            }
+                           }
+                          }
+                         ]
+                        },
+                        "b": {
+                         "type": "IndexAt",
+                         "seq": {
+                          "type": "Var",
+                          "name": "g"
+                         },
+                         "index": {
+                          "type": "Lit",
+                          "value": 1
+                         }
+                        }
+                       },
+                       {
+                        "type": "IfThenElse",
+                        "cond": {
+                         "type": "Eq",
+                         "a": {
+                          "type": "IfThenElse",
+                          "cond": {
+                           "type": "And",
+                           "items": [
+                            {
+                             "type": "Eq",
+                             "a": {
+                              "type": "Count",
+                              "source": {
+                               "type": "IndexAt",
+                               "seq": {
+                                "type": "Var",
+                                "name": "g"
+                               },
+                               "index": {
+                                "type": "Lit",
+                                "value": 2
+                               }
+                              }
+                             },
+                             "b": {
+                              "type": "Lit",
+                              "value": 2
+                             }
+                            },
+                            {
+                             "type": "Eq",
+                             "a": {
+                              "type": "IndexAt",
+                              "seq": {
+                               "type": "Var",
+                               "name": "g"
+                              },
+                              "index": {
+                               "type": "Lit",
+                               "value": 2
+                              }
+                             },
+                             "b": {
+                              "type": "Vec",
+                              "items": [
+                               {
+                                "type": "IndexAt",
+                                "seq": {
+                                 "type": "IndexAt",
+                                 "seq": {
+                                  "type": "Var",
+                                  "name": "g"
+                                 },
+                                 "index": {
+                                  "type": "Lit",
+                                  "value": 2
+                                 }
+                                },
+                                "index": {
+                                 "type": "Lit",
+                                 "value": 0
+                                }
+                               },
+                               {
+                                "type": "IndexAt",
+                                "seq": {
+                                 "type": "IndexAt",
+                                 "seq": {
+                                  "type": "Var",
+                                  "name": "g"
+                                 },
+                                 "index": {
+                                  "type": "Lit",
+                                  "value": 2
+                                 }
+                                },
+                                "index": {
+                                 "type": "Lit",
+                                 "value": 1
+                                }
+                               }
+                              ]
+                             }
+                            }
+                           ]
+                          },
+                          "then": {
+                           "type": "IndexAt",
+                           "seq": {
+                            "type": "IndexAt",
+                            "seq": {
+                             "type": "Var",
+                             "name": "g"
+                            },
+                            "index": {
+                             "type": "Lit",
+                             "value": 2
+                            }
+                           },
+                           "index": {
+                            "type": "Lit",
+                            "value": 0
+                           }
+                          },
+                          "other": {
+                           "type": "Lit",
+                           "value": null
+                          }
+                         },
+                         "b": {
+                          "type": "Lit",
+                          "value": null
+                         }
+                        },
+                        "then": {
+                         "type": "Lit",
+                         "value": false
+                        },
+                        "other": {
+                         "type": "And",
+                         "items": [
+                          {
+                           "type": "Eq",
+                           "a": {
+                            "type": "Minus",
+                            "a": {
+                             "type": "IndexAt",
+                             "seq": {
+                              "type": "Var",
+                              "name": "g"
+                             },
+                             "index": {
+                              "type": "Lit",
+                              "value": 1
+                             }
+                            },
+                            "b": {
+                             "type": "IndexAt",
+                             "seq": {
+                              "type": "Var",
+                              "name": "g"
+                             },
+                             "index": {
+                              "type": "Lit",
+                              "value": 0
+                             }
+                            }
+                           },
+                           "b": {
+                            "type": "Count",
+                            "source": {
+                             "type": "DictGet",
+                             "dict": {
+                              "type": "Var",
+                              "name": "delta"
+                             },
+                             "key": {
+                              "type": "Lit",
+                              "value": "old"
+                             }
+                            }
+                           }
+                          },
+                          {
+                           "type": "Gt",
+                           "a": {
+                            "type": "Count",
+                            "source": {
+                             "type": "DictGet",
+                             "dict": {
+                              "type": "Var",
+                              "name": "delta"
+                             },
+                             "key": {
+                              "type": "Lit",
+                              "value": "old"
+                             }
+                            }
+                           },
+                           "b": {
+                            "type": "Lit",
+                            "value": 0
+                           }
+                          },
+                          {
+                           "type": "Gt",
+                           "a": {
+                            "type": "Count",
+                            "source": {
+                             "type": "DictGet",
+                             "dict": {
+                              "type": "Var",
+                              "name": "delta"
+                             },
+                             "key": {
+                              "type": "Lit",
+                              "value": "new"
+                             }
+                            }
+                           },
+                           "b": {
+                            "type": "Lit",
+                            "value": 0
+                           }
+                          },
+                          {
+                           "type": "Or",
+                           "items": [
+                            {
+                             "type": "Gt",
+                             "a": {
+                              "type": "Count",
+                              "source": {
+                               "type": "DictGet",
+                               "dict": {
+                                "type": "Var",
+                                "name": "delta"
+                               },
+                               "key": {
+                                "type": "Lit",
+                                "value": "old"
+                               }
+                              }
+                             },
+                             "b": {
+                              "type": "Lit",
+                              "value": 1
+                             }
+                            },
+                            {
+                             "type": "Gt",
+                             "a": {
+                              "type": "Count",
+                              "source": {
+                               "type": "DictGet",
+                               "dict": {
+                                "type": "Var",
+                                "name": "delta"
+                               },
+                               "key": {
+                                "type": "Lit",
+                                "value": "new"
+                               }
+                              }
+                             },
+                             "b": {
+                              "type": "Lit",
+                              "value": 1
+                             }
+                            }
+                           ]
+                          }
+                         ]
+                        }
+                       },
+                       {
+                        "type": "In",
+                        "member": {
+                         "type": "Vec",
+                         "items": [
+                          {
+                           "type": "IndexAt",
+                           "seq": {
+                            "type": "Var",
+                            "name": "g"
+                           },
+                           "index": {
+                            "type": "Lit",
+                            "value": 0
+                           }
+                          },
+                          {
+                           "type": "Plus",
+                           "items": [
+                            {
+                             "type": "IndexAt",
+                             "seq": {
+                              "type": "Var",
+                              "name": "g"
+                             },
+                             "index": {
+                              "type": "Lit",
+                              "value": 1
+                             }
+                            },
+                            {
+                             "type": "Minus",
+                             "a": {
+                              "type": "Count",
+                              "source": {
+                               "type": "DictGet",
+                               "dict": {
+                                "type": "Var",
+                                "name": "delta"
+                               },
+                               "key": {
+                                "type": "Lit",
+                                "value": "new"
+                               }
+                              }
+                             },
+                             "b": {
+                              "type": "Count",
+                              "source": {
+                               "type": "DictGet",
+                               "dict": {
+                                "type": "Var",
+                                "name": "delta"
+                               },
+                               "key": {
+                                "type": "Lit",
+                                "value": "old"
+                               }
+                              }
+                             }
+                            }
+                           ]
+                          },
+                          {
+                           "type": "IndexAt",
+                           "seq": {
+                            "type": "Var",
+                            "name": "g"
+                           },
+                           "index": {
+                            "type": "Lit",
+                            "value": 2
+                           }
+                          }
+                         ]
+                        },
+                        "container": {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "sample"
+                         },
+                         "key": "result_groups"
+                        }
+                       }
+                      ]
+                     }
+                    },
+                    "var_name": "g",
+                    "value": {
+                     "type": "MkDict",
+                     "items": [
+                      {
+                       "type": "Lit",
+                       "value": "group"
+                      },
+                      {
+                       "type": "IndexAt",
+                       "seq": {
+                        "type": "Var",
+                        "name": "g"
+                       },
+                       "index": {
+                        "type": "Lit",
+                        "value": 2
+                       }
+                      },
+                      {
+                       "type": "Lit",
+                       "value": "before"
+                      },
+                      {
+                       "type": "Slice",
+                       "seq": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "sample"
+                        },
+                        "key": "before"
+                       },
+                       "start": {
+                        "type": "IndexAt",
+                        "seq": {
+                         "type": "Var",
+                         "name": "g"
+                        },
+                        "index": {
+                         "type": "Lit",
+                         "value": 0
+                        }
+                       },
+                       "stop": {
+                        "type": "IndexAt",
+                        "seq": {
+                         "type": "Var",
+                         "name": "g"
+                        },
+                        "index": {
+                         "type": "Lit",
+                         "value": 1
+                        }
+                       }
+                      },
+                      {
+                       "type": "Lit",
+                       "value": "after"
+                      },
+                      {
+                       "type": "Slice",
+                       "seq": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "sample"
+                        },
+                        "key": "after"
+                       },
+                       "start": {
+                        "type": "IndexAt",
+                        "seq": {
+                         "type": "Var",
+                         "name": "g"
+                        },
+                        "index": {
+                         "type": "Lit",
+                         "value": 0
+                        }
+                       },
+                       "stop": {
+                        "type": "Plus",
+                        "items": [
+                         {
+                          "type": "IndexAt",
+                          "seq": {
+                           "type": "Var",
+                           "name": "g"
+                          },
+                          "index": {
+                           "type": "Lit",
+                           "value": 1
+                          }
+                         },
+                         {
+                          "type": "Minus",
+                          "a": {
+                           "type": "Count",
+                           "source": {
+                            "type": "DictGet",
+                            "dict": {
+                             "type": "Var",
+                             "name": "delta"
+                            },
+                            "key": {
+                             "type": "Lit",
+                             "value": "new"
+                            }
+                           }
+                          },
+                          "b": {
+                           "type": "Count",
+                           "source": {
+                            "type": "DictGet",
+                            "dict": {
+                             "type": "Var",
+                             "name": "delta"
+                            },
+                            "key": {
+                             "type": "Lit",
+                             "value": "old"
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     ]
+                    }
+                   },
+                   "body": {
+                    "type": "FilterList",
+                    "source": {
+                     "type": "Var",
+                     "name": "options"
+                    },
+                    "var_name": "part",
+                    "predicate": {
+                     "type": "Let",
+                     "name": "hits",
+                     "value": {
+                      "type": "Let",
+                      "name": "term",
+                      "value": {
+                       "type": "DictGet",
+                       "dict": {
+                        "type": "Var",
+                        "name": "part"
+                       },
+                       "key": {
+                        "type": "Lit",
+                        "value": "before"
+                       }
+                      },
+                      "body": {
+                       "type": "FilterList",
+                       "source": {
+                        "type": "IndexedMap",
+                        "source": {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "sample"
+                         },
+                         "key": "before"
+                        },
+                        "item_name": "cell",
+                        "index_name": "i",
+                        "value": {
+                         "type": "IfThenElse",
+                         "cond": {
+                          "type": "And",
+                          "items": [
+                           {
+                            "type": "Eq",
+                            "a": {
+                             "type": "Var",
+                             "name": "cell"
+                            },
+                            "b": {
+                             "type": "IndexAt",
+                             "seq": {
+                              "type": "Var",
+                              "name": "term"
+                             },
+                             "index": {
+                              "type": "Lit",
+                              "value": 0
+                             }
+                            }
+                           },
+                           {
+                            "type": "Eq",
+                            "a": {
+                             "type": "Slice",
+                             "seq": {
+                              "type": "Attr",
+                              "node": {
+                               "type": "Var",
+                               "name": "sample"
+                              },
+                              "key": "before"
+                             },
+                             "start": {
+                              "type": "Var",
+                              "name": "i"
+                             },
+                             "stop": {
+                              "type": "Plus",
+                              "items": [
+                               {
+                                "type": "Var",
+                                "name": "i"
+                               },
+                               {
+                                "type": "Count",
+                                "source": {
+                                 "type": "Var",
+                                 "name": "term"
+                                }
+                               }
+                              ]
+                             }
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "term"
+                            }
+                           }
+                          ]
+                         },
+                         "then": {
+                          "type": "Var",
+                          "name": "i"
+                         },
+                         "other": {
+                          "type": "Lit",
+                          "value": null
+                         }
+                        }
+                       },
+                       "var_name": "pos",
+                       "predicate": {
+                        "type": "Not",
+                        "arg": {
+                         "type": "Eq",
+                         "a": {
+                          "type": "Var",
+                          "name": "pos"
+                         },
+                         "b": {
+                          "type": "Lit",
+                          "value": null
+                         }
+                        }
+                       }
+                      }
+                     },
+                     "body": {
+                      "type": "And",
+                      "items": [
+                       {
+                        "type": "Eq",
+                        "a": {
+                         "type": "Count",
+                         "source": {
+                          "type": "Var",
+                          "name": "hits"
+                         }
+                        },
+                        "b": {
+                         "type": "Lit",
+                         "value": 1
+                        }
+                       },
+                       {
+                        "type": "In",
+                        "member": {
+                         "type": "Vec",
+                         "items": [
+                          {
+                           "type": "IndexAt",
+                           "seq": {
+                            "type": "Var",
+                            "name": "hits"
+                           },
+                           "index": {
+                            "type": "Lit",
+                            "value": 0
+                           }
+                          },
+                          {
+                           "type": "Plus",
+                           "items": [
+                            {
+                             "type": "IndexAt",
+                             "seq": {
+                              "type": "Var",
+                              "name": "hits"
+                             },
+                             "index": {
+                              "type": "Lit",
+                              "value": 0
+                             }
+                            },
+                            {
+                             "type": "Count",
+                             "source": {
+                              "type": "DictGet",
+                              "dict": {
+                               "type": "Var",
+                               "name": "part"
+                              },
+                              "key": {
+                               "type": "Lit",
+                               "value": "before"
+                              }
+                             }
+                            }
+                           ]
+                          },
+                          {
+                           "type": "DictGet",
+                           "dict": {
+                            "type": "Var",
+                            "name": "part"
+                           },
+                           "key": {
+                            "type": "Lit",
+                            "value": "group"
+                           }
+                          }
+                         ]
+                        },
+                        "container": {
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "sample"
+                         },
+                         "key": "groups"
+                        }
+                       },
+                       {
+                        "type": "Eq",
+                        "a": {
+                         "type": "Count",
+                         "source": {
+                          "type": "Let",
+                          "name": "term",
+                          "value": {
+                           "type": "DictGet",
+                           "dict": {
+                            "type": "Var",
+                            "name": "part"
+                           },
+                           "key": {
+                            "type": "Lit",
+                            "value": "after"
+                           }
+                          },
+                          "body": {
+                           "type": "FilterList",
+                           "source": {
+                            "type": "IndexedMap",
+                            "source": {
+                             "type": "Attr",
+                             "node": {
+                              "type": "Var",
+                              "name": "sample"
+                             },
+                             "key": "before"
+                            },
+                            "item_name": "cell",
+                            "index_name": "i",
+                            "value": {
+                             "type": "IfThenElse",
+                             "cond": {
+                              "type": "And",
+                              "items": [
+                               {
+                                "type": "Eq",
+                                "a": {
+                                 "type": "Var",
+                                 "name": "cell"
+                                },
+                                "b": {
+                                 "type": "IndexAt",
+                                 "seq": {
+                                  "type": "Var",
+                                  "name": "term"
+                                 },
+                                 "index": {
+                                  "type": "Lit",
+                                  "value": 0
+                                 }
+                                }
+                               },
+                               {
+                                "type": "Eq",
+                                "a": {
+                                 "type": "Slice",
+                                 "seq": {
+                                  "type": "Attr",
+                                  "node": {
+                                   "type": "Var",
+                                   "name": "sample"
+                                  },
+                                  "key": "before"
+                                 },
+                                 "start": {
+                                  "type": "Var",
+                                  "name": "i"
+                                 },
+                                 "stop": {
+                                  "type": "Plus",
+                                  "items": [
+                                   {
+                                    "type": "Var",
+                                    "name": "i"
+                                   },
+                                   {
+                                    "type": "Count",
+                                    "source": {
+                                     "type": "Var",
+                                     "name": "term"
+                                    }
+                                   }
+                                  ]
+                                 }
+                                },
+                                "b": {
+                                 "type": "Var",
+                                 "name": "term"
+                                }
+                               }
+                              ]
+                             },
+                             "then": {
+                              "type": "Var",
+                              "name": "i"
+                             },
+                             "other": {
+                              "type": "Lit",
+                              "value": null
+                             }
+                            }
+                           },
+                           "var_name": "pos",
+                           "predicate": {
+                            "type": "Not",
+                            "arg": {
+                             "type": "Eq",
+                             "a": {
+                              "type": "Var",
+                              "name": "pos"
+                             },
+                             "b": {
+                              "type": "Lit",
+                              "value": null
+                             }
+                            }
+                           }
+                          }
+                         }
+                        },
+                        "b": {
+                         "type": "Lit",
+                         "value": 0
+                        }
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  }
+                 },
+                 "other": {
+                  "type": "Vec",
+                  "items": []
+                 }
+                }
+               },
+               "body": {
+                "type": "Let",
+                "name": "common",
+                "value": {
+                 "type": "FilterList",
+                 "source": {
+                  "type": "IndexAt",
+                  "seq": {
+                   "type": "Var",
+                   "name": "sets"
+                  },
+                  "index": {
+                   "type": "Lit",
+                   "value": 0
+                  }
+                 },
+                 "var_name": "part",
+                 "predicate": {
+                  "type": "Not",
+                  "arg": {
+                   "type": "Exists",
+                   "source": {
+                    "type": "Var",
+                    "name": "sets"
+                   },
+                   "var_name": "items",
+                   "predicate": {
+                    "type": "Not",
+                    "arg": {
+                     "type": "In",
+                     "member": {
+                      "type": "Var",
+                      "name": "part"
+                     },
+                     "container": {
+                      "type": "Var",
+                      "name": "items"
+                     }
+                    }
+                   }
+                  }
+                 }
+                },
+                "body": {
+                 "type": "IfThenElse",
+                 "cond": {
+                  "type": "Eq",
+                  "a": {
+                   "type": "Count",
+                   "source": {
+                    "type": "Var",
+                    "name": "common"
+                   }
+                  },
+                  "b": {
+                   "type": "Lit",
+                   "value": 1
+                  }
+                 },
+                 "then": {
+                  "type": "MkDict",
+                  "items": [
+                   {
+                    "type": "Lit",
+                    "value": "before"
+                   },
+                   {
+                    "type": "DictGet",
+                    "dict": {
+                     "type": "IndexAt",
+                     "seq": {
+                      "type": "Var",
+                      "name": "common"
+                     },
+                     "index": {
+                      "type": "Lit",
+                      "value": 0
+                     }
+                    },
+                    "key": {
+                     "type": "Lit",
+                     "value": "before"
+                    }
+                   },
+                   {
+                    "type": "Lit",
+                    "value": "after"
+                   },
+                   {
+                    "type": "DictGet",
+                    "dict": {
+                     "type": "IndexAt",
+                     "seq": {
+                      "type": "Var",
+                      "name": "common"
+                     },
+                     "index": {
+                      "type": "Lit",
+                      "value": 0
+                     }
+                    },
+                    "key": {
+                     "type": "Lit",
+                     "value": "after"
+                    }
+                   },
+                   {
+                    "type": "Lit",
+                    "value": "group"
+                   },
+                   {
+                    "type": "DictGet",
+                    "dict": {
+                     "type": "IndexAt",
+                     "seq": {
+                      "type": "Var",
+                      "name": "common"
+                     },
+                     "index": {
+                      "type": "Lit",
+                      "value": 0
+                     }
+                    },
+                    "key": {
+                     "type": "Lit",
+                     "value": "group"
+                    }
+                   },
+                   {
+                    "type": "Lit",
+                    "value": "scope"
+                   },
+                   {
+                    "type": "IfThenElse",
+                    "cond": {
+                     "type": "Eq",
+                     "a": {
+                      "type": "Attr",
+                      "node": {
+                       "type": "Var",
+                       "name": "practice"
+                      },
+                      "key": "unit"
+                     },
+                     "b": {
+                      "type": "Lit",
+                      "value": null
+                     }
+                    },
+                    "then": {
+                     "type": "SetT",
+                     "items": []
+                    },
+                    "other": {
+                     "type": "AntiUnify",
+                     "values": {
+                      "type": "MapList",
+                      "source": {
+                       "type": "Var",
+                       "name": "training"
+                      },
+                      "var_name": "ex",
+                      "value": {
+                       "type": "MapSet",
+                       "source": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "ex"
+                        },
+                        "key": "context"
+                       },
+                       "var_name": "role",
+                       "value": {
+                        "type": "Var",
+                        "name": "role"
+                       }
+                      }
+                     }
+                    }
+                   },
+                   {
+                    "type": "Lit",
+                    "value": "at_start"
+                   },
+                   {
+                    "type": "Lit",
+                    "value": false
+                   },
+                   {
+                    "type": "Lit",
+                    "value": "at_end"
+                   },
+                   {
+                    "type": "Lit",
+                    "value": false
+                   },
+                   {
+                    "type": "Lit",
+                    "value": "open_end"
+                   },
+                   {
+                    "type": "Lit",
+                    "value": false
+                   }
+                  ]
+                 },
+                 "other": {
+                  "type": "IfThenElse",
+                  "cond": {
+                   "type": "And",
+                   "items": [
+                    {
+                     "type": "Exists",
+                     "source": {
+                      "type": "Var",
+                      "name": "sets"
+                     },
+                     "var_name": "options",
+                     "predicate": {
+                      "type": "Gt",
+                      "a": {
+                       "type": "Count",
+                       "source": {
+                        "type": "Var",
+                        "name": "options"
+                       }
+                      },
+                      "b": {
+                       "type": "Lit",
+                       "value": 0
+                      }
+                     }
+                    },
+                    {
+                     "type": "Eq",
+                     "a": {
+                      "type": "Count",
+                      "source": {
+                       "type": "MapSet",
+                       "source": {
+                        "type": "Var",
+                        "name": "training"
+                       },
+                       "var_name": "ex",
+                       "value": {
+                        "type": "Let",
+                        "name": "d",
+                        "value": {
+                         "type": "Let",
+                         "name": "start",
+                         "value": {
+                          "type": "Let",
+                          "name": "same",
+                          "value": {
+                           "type": "ZipWith",
+                           "a": {
+                            "type": "Attr",
+                            "node": {
+                             "type": "Var",
+                             "name": "ex"
+                            },
+                            "key": "before"
+                           },
+                           "b": {
+                            "type": "Attr",
+                            "node": {
+                             "type": "Var",
+                             "name": "ex"
+                            },
+                            "key": "after"
+                           },
+                           "a_name": "a",
+                           "b_name": "b",
+                           "value": {
+                            "type": "Eq",
+                            "a": {
+                             "type": "Var",
+                             "name": "a"
+                            },
+                            "b": {
+                             "type": "Var",
+                             "name": "b"
+                            }
+                           }
+                          },
+                          "body": {
+                           "type": "Let",
+                           "name": "offsets",
+                           "value": {
+                            "type": "IndexedMap",
+                            "source": {
+                             "type": "Var",
+                             "name": "same"
+                            },
+                            "item_name": "ok",
+                            "index_name": "i",
+                            "value": {
+                             "type": "IfThenElse",
+                             "cond": {
+                              "type": "Var",
+                              "name": "ok"
+                             },
+                             "then": {
+                              "type": "Lit",
+                              "value": null
+                             },
+                             "other": {
+                              "type": "Var",
+                              "name": "i"
+                             }
+                            }
+                           },
+                           "body": {
+                            "type": "MinOver",
+                            "source": {
+                             "type": "FilterList",
+                             "source": {
+                              "type": "Var",
+                              "name": "offsets"
+                             },
+                             "var_name": "offset",
+                             "predicate": {
+                              "type": "Not",
+                              "arg": {
+                               "type": "Eq",
+                               "a": {
+                                "type": "Var",
+                                "name": "offset"
+                               },
+                               "b": {
+                                "type": "Lit",
+                                "value": null
+                               }
+                              }
+                             }
+                            },
+                            "var_name": "mismatch",
+                            "value": {
+                             "type": "Var",
+                             "name": "mismatch"
+                            },
+                            "default": {
+                             "type": "Count",
+                             "source": {
+                              "type": "Var",
+                              "name": "same"
+                             }
+                            }
+                           }
+                          }
+                         },
+                         "body": {
+                          "type": "Let",
+                          "name": "x",
+                          "value": {
+                           "type": "Slice",
+                           "seq": {
+                            "type": "Attr",
+                            "node": {
+                             "type": "Var",
+                             "name": "ex"
+                            },
+                            "key": "before"
+                           },
+                           "start": {
+                            "type": "Var",
+                            "name": "start"
+                           },
+                           "stop": {
+                            "type": "Lit",
+                            "value": null
+                           }
+                          },
+                          "body": {
+                           "type": "Let",
+                           "name": "y",
+                           "value": {
+                            "type": "Slice",
+                            "seq": {
+                             "type": "Attr",
+                             "node": {
+                              "type": "Var",
+                              "name": "ex"
+                             },
+                             "key": "after"
+                            },
+                            "start": {
+                             "type": "Var",
+                             "name": "start"
+                            },
+                            "stop": {
+                             "type": "Lit",
+                             "value": null
+                            }
+                           },
+                           "body": {
+                            "type": "Let",
+                            "name": "tail",
+                            "value": {
+                             "type": "Let",
+                             "name": "same",
+                             "value": {
+                              "type": "ZipWith",
+                              "a": {
+                               "type": "Reverse",
+                               "seq": {
+                                "type": "Var",
+                                "name": "x"
+                               }
+                              },
+                              "b": {
+                               "type": "Reverse",
+                               "seq": {
+                                "type": "Var",
+                                "name": "y"
+                               }
+                              },
+                              "a_name": "a",
+                              "b_name": "b",
+                              "value": {
+                               "type": "Eq",
+                               "a": {
+                                "type": "Var",
+                                "name": "a"
+                               },
+                               "b": {
+                                "type": "Var",
+                                "name": "b"
+                               }
+                              }
+                             },
+                             "body": {
+                              "type": "Let",
+                              "name": "offsets",
+                              "value": {
+                               "type": "IndexedMap",
+                               "source": {
+                                "type": "Var",
+                                "name": "same"
+                               },
+                               "item_name": "ok",
+                               "index_name": "i",
+                               "value": {
+                                "type": "IfThenElse",
+                                "cond": {
+                                 "type": "Var",
+                                 "name": "ok"
+                                },
+                                "then": {
+                                 "type": "Lit",
+                                 "value": null
+                                },
+                                "other": {
+                                 "type": "Var",
+                                 "name": "i"
+                                }
+                               }
+                              },
+                              "body": {
+                               "type": "MinOver",
+                               "source": {
+                                "type": "FilterList",
+                                "source": {
+                                 "type": "Var",
+                                 "name": "offsets"
+                                },
+                                "var_name": "offset",
+                                "predicate": {
+                                 "type": "Not",
+                                 "arg": {
+                                  "type": "Eq",
+                                  "a": {
+                                   "type": "Var",
+                                   "name": "offset"
+                                  },
+                                  "b": {
+                                   "type": "Lit",
+                                   "value": null
+                                  }
+                                 }
+                                }
+                               },
+                               "var_name": "mismatch",
+                               "value": {
+                                "type": "Var",
+                                "name": "mismatch"
+                               },
+                               "default": {
+                                "type": "Count",
+                                "source": {
+                                 "type": "Var",
+                                 "name": "same"
+                                }
+                               }
+                              }
+                             }
+                            },
+                            "body": {
+                             "type": "Let",
+                             "name": "end",
+                             "value": {
+                              "type": "Minus",
+                              "a": {
+                               "type": "Count",
+                               "source": {
+                                "type": "Var",
+                                "name": "x"
+                               }
+                              },
+                              "b": {
+                               "type": "Var",
+                               "name": "tail"
+                              }
+                             },
+                             "body": {
+                              "type": "MkDict",
+                              "items": [
+                               {
+                                "type": "Lit",
+                                "value": "left"
+                               },
+                               {
+                                "type": "Reverse",
+                                "seq": {
+                                 "type": "Slice",
+                                 "seq": {
+                                  "type": "Attr",
+                                  "node": {
+                                   "type": "Var",
+                                   "name": "ex"
+                                  },
+                                  "key": "before"
+                                 },
+                                 "start": {
+                                  "type": "Lit",
+                                  "value": 0
+                                 },
+                                 "stop": {
+                                  "type": "Var",
+                                  "name": "start"
+                                 }
+                                }
+                               },
+                               {
+                                "type": "Lit",
+                                "value": "right"
+                               },
+                               {
+                                "type": "Slice",
+                                "seq": {
+                                 "type": "Var",
+                                 "name": "x"
+                                },
+                                "start": {
+                                 "type": "Var",
+                                 "name": "end"
+                                },
+                                "stop": {
+                                 "type": "Lit",
+                                 "value": null
+                                }
+                               },
+                               {
+                                "type": "Lit",
+                                "value": "old"
+                               },
+                               {
+                                "type": "Slice",
+                                "seq": {
+                                 "type": "Var",
+                                 "name": "x"
+                                },
+                                "start": {
+                                 "type": "Lit",
+                                 "value": 0
+                                },
+                                "stop": {
+                                 "type": "Var",
+                                 "name": "end"
+                                }
+                               },
+                               {
+                                "type": "Lit",
+                                "value": "new"
+                               },
+                               {
+                                "type": "Slice",
+                                "seq": {
+                                 "type": "Var",
+                                 "name": "y"
+                                },
+                                "start": {
+                                 "type": "Lit",
+                                 "value": 0
+                                },
+                                "stop": {
+                                 "type": "Minus",
+                                 "a": {
+                                  "type": "Count",
+                                  "source": {
+                                   "type": "Var",
+                                   "name": "y"
+                                  }
+                                 },
+                                 "b": {
+                                  "type": "Var",
+                                  "name": "tail"
+                                 }
+                                }
+                               }
+                              ]
+                             }
+                            }
+                           }
+                          }
+                         }
+                        },
+                        "body": {
+                         "type": "Vec",
+                         "items": [
+                          {
+                           "type": "DictGet",
+                           "dict": {
+                            "type": "Var",
+                            "name": "d"
+                           },
+                           "key": {
+                            "type": "Lit",
+                            "value": "old"
+                           }
+                          },
+                          {
+                           "type": "DictGet",
+                           "dict": {
+                            "type": "Var",
+                            "name": "d"
+                           },
+                           "key": {
+                            "type": "Lit",
+                            "value": "new"
+                           }
+                          }
+                         ]
+                        }
+                       }
+                      }
+                     },
+                     "b": {
+                      "type": "Lit",
+                      "value": 1
+                     }
+                    }
+                   ]
+                  },
+                  "then": {
+                   "type": "MkDict",
+                   "items": [
+                    {
+                     "type": "Lit",
+                     "value": "role_conflict"
+                    },
+                    {
+                     "type": "Lit",
+                     "value": true
+                    }
+                   ]
+                  },
+                  "other": {
+                   "type": "Lit",
+                   "value": null
+                  }
+                 }
+                }
+               }
+              },
+              "other": {
+               "type": "Lit",
+               "value": null
+              }
              }
             },
             "body": {
@@ -23415,7 +25562,7 @@
               "type": "Eq",
               "a": {
                "type": "Var",
-               "name": "insertion"
+               "name": "specialised"
               },
               "b": {
                "type": "Lit",
@@ -32882,7 +35029,7 @@
              },
              "other": {
               "type": "Var",
-              "name": "insertion"
+              "name": "specialised"
              }
             }
            },
@@ -39221,680 +41368,588 @@
                 "then": {
                  "type": "IfThenElse",
                  "cond": {
-                  "type": "And",
-                  "items": [
-                   {
-                    "type": "Gt",
-                    "a": {
-                     "type": "Count",
-                     "source": {
-                      "type": "DictGet",
-                      "dict": {
-                       "type": "Attr",
-                       "node": {
-                        "type": "Var",
-                        "name": "pattern"
-                       },
-                       "key": "relation"
-                      },
-                      "key": {
-                       "type": "Lit",
-                       "value": "before"
-                      }
-                     }
+                  "type": "Eq",
+                  "a": {
+                   "type": "DictGet",
+                   "dict": {
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "pattern"
                     },
-                    "b": {
-                     "type": "Lit",
-                     "value": 0
-                    }
+                    "key": "relation"
                    },
-                   {
-                    "type": "Not",
-                    "arg": {
-                     "type": "Eq",
+                   "key": {
+                    "type": "Lit",
+                    "value": "role_conflict"
+                   }
+                  },
+                  "b": {
+                   "type": "Lit",
+                   "value": true
+                  }
+                 },
+                 "then": {
+                  "type": "Lit",
+                  "value": "need_common_role"
+                 },
+                 "other": {
+                  "type": "IfThenElse",
+                  "cond": {
+                   "type": "And",
+                   "items": [
+                    {
+                     "type": "Gt",
                      "a": {
-                      "type": "DictGet",
-                      "dict": {
-                       "type": "Attr",
-                       "node": {
-                        "type": "Var",
-                        "name": "pattern"
+                      "type": "Count",
+                      "source": {
+                       "type": "DictGet",
+                       "dict": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "pattern"
+                        },
+                        "key": "relation"
                        },
-                       "key": "relation"
-                      },
-                      "key": {
-                       "type": "Lit",
-                       "value": "before"
+                       "key": {
+                        "type": "Lit",
+                        "value": "before"
+                       }
                       }
                      },
                      "b": {
-                      "type": "DictGet",
-                      "dict": {
-                       "type": "Attr",
-                       "node": {
-                        "type": "Var",
-                        "name": "pattern"
+                      "type": "Lit",
+                      "value": 0
+                     }
+                    },
+                    {
+                     "type": "Not",
+                     "arg": {
+                      "type": "Eq",
+                      "a": {
+                       "type": "DictGet",
+                       "dict": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "pattern"
+                        },
+                        "key": "relation"
                        },
-                       "key": "relation"
+                       "key": {
+                        "type": "Lit",
+                        "value": "before"
+                       }
                       },
-                      "key": {
-                       "type": "Lit",
-                       "value": "after"
+                      "b": {
+                       "type": "DictGet",
+                       "dict": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "pattern"
+                        },
+                        "key": "relation"
+                       },
+                       "key": {
+                        "type": "Lit",
+                        "value": "after"
+                       }
                       }
                      }
-                    }
-                   },
-                   {
-                    "type": "Not",
-                    "arg": {
-                     "type": "Exists",
-                     "source": {
-                      "type": "Var",
-                      "name": "training"
-                     },
-                     "var_name": "ex",
-                     "predicate": {
-                      "type": "Not",
-                      "arg": {
-                       "type": "Let",
-                       "name": "hits",
-                       "value": {
+                    },
+                    {
+                     "type": "Not",
+                     "arg": {
+                      "type": "Exists",
+                      "source": {
+                       "type": "Var",
+                       "name": "training"
+                      },
+                      "var_name": "ex",
+                      "predicate": {
+                       "type": "Not",
+                       "arg": {
                         "type": "Let",
-                        "name": "term",
+                        "name": "hits",
                         "value": {
-                         "type": "DictGet",
-                         "dict": {
-                          "type": "Attr",
-                          "node": {
-                           "type": "Var",
-                           "name": "pattern"
-                          },
-                          "key": "relation"
-                         },
-                         "key": {
-                          "type": "Lit",
-                          "value": "before"
-                         }
-                        },
-                        "body": {
-                         "type": "FilterList",
-                         "source": {
-                          "type": "IndexedMap",
-                          "source": {
+                         "type": "Let",
+                         "name": "term",
+                         "value": {
+                          "type": "DictGet",
+                          "dict": {
                            "type": "Attr",
                            "node": {
                             "type": "Var",
-                            "name": "ex"
+                            "name": "pattern"
                            },
-                           "key": "before"
+                           "key": "relation"
                           },
-                          "item_name": "cell",
-                          "index_name": "i",
-                          "value": {
-                           "type": "IfThenElse",
-                           "cond": {
-                            "type": "And",
-                            "items": [
-                             {
-                              "type": "IfThenElse",
-                              "cond": {
-                               "type": "DictGet",
-                               "dict": {
-                                "type": "Attr",
-                                "node": {
-                                 "type": "Var",
-                                 "name": "pattern"
-                                },
-                                "key": "relation"
-                               },
-                               "key": {
-                                "type": "Lit",
-                                "value": "at_start"
-                               }
-                              },
-                              "then": {
-                               "type": "Eq",
-                               "a": {
-                                "type": "Var",
-                                "name": "i"
-                               },
-                               "b": {
-                                "type": "Lit",
-                                "value": 0
-                               }
-                              },
-                              "other": {
-                               "type": "Lit",
-                               "value": true
-                              }
-                             },
-                             {
-                              "type": "IfThenElse",
-                              "cond": {
-                               "type": "DictGet",
-                               "dict": {
-                                "type": "Attr",
-                                "node": {
-                                 "type": "Var",
-                                 "name": "pattern"
-                                },
-                                "key": "relation"
-                               },
-                               "key": {
-                                "type": "Lit",
-                                "value": "at_end"
-                               }
-                              },
-                              "then": {
-                               "type": "Eq",
-                               "a": {
-                                "type": "Plus",
-                                "items": [
-                                 {
-                                  "type": "Var",
-                                  "name": "i"
-                                 },
-                                 {
-                                  "type": "Count",
-                                  "source": {
-                                   "type": "Var",
-                                   "name": "term"
-                                  }
-                                 }
-                                ]
-                               },
-                               "b": {
-                                "type": "Count",
-                                "source": {
+                          "key": {
+                           "type": "Lit",
+                           "value": "before"
+                          }
+                         },
+                         "body": {
+                          "type": "FilterList",
+                          "source": {
+                           "type": "IndexedMap",
+                           "source": {
+                            "type": "Attr",
+                            "node": {
+                             "type": "Var",
+                             "name": "ex"
+                            },
+                            "key": "before"
+                           },
+                           "item_name": "cell",
+                           "index_name": "i",
+                           "value": {
+                            "type": "IfThenElse",
+                            "cond": {
+                             "type": "And",
+                             "items": [
+                              {
+                               "type": "IfThenElse",
+                               "cond": {
+                                "type": "DictGet",
+                                "dict": {
                                  "type": "Attr",
                                  "node": {
                                   "type": "Var",
-                                  "name": "ex"
+                                  "name": "pattern"
                                  },
-                                 "key": "before"
+                                 "key": "relation"
+                                },
+                                "key": {
+                                 "type": "Lit",
+                                 "value": "at_start"
                                 }
-                               }
-                              },
-                              "other": {
-                               "type": "Lit",
-                               "value": true
-                              }
-                             },
-                             {
-                              "type": "And",
-                              "items": [
-                               {
+                               },
+                               "then": {
                                 "type": "Eq",
                                 "a": {
                                  "type": "Var",
-                                 "name": "cell"
+                                 "name": "i"
                                 },
                                 "b": {
-                                 "type": "IndexAt",
-                                 "seq": {
-                                  "type": "Var",
-                                  "name": "term"
-                                 },
-                                 "index": {
-                                  "type": "Lit",
-                                  "value": 0
-                                 }
+                                 "type": "Lit",
+                                 "value": 0
                                 }
                                },
-                               {
+                               "other": {
+                                "type": "Lit",
+                                "value": true
+                               }
+                              },
+                              {
+                               "type": "IfThenElse",
+                               "cond": {
+                                "type": "DictGet",
+                                "dict": {
+                                 "type": "Attr",
+                                 "node": {
+                                  "type": "Var",
+                                  "name": "pattern"
+                                 },
+                                 "key": "relation"
+                                },
+                                "key": {
+                                 "type": "Lit",
+                                 "value": "at_end"
+                                }
+                               },
+                               "then": {
                                 "type": "Eq",
                                 "a": {
-                                 "type": "Slice",
-                                 "seq": {
+                                 "type": "Plus",
+                                 "items": [
+                                  {
+                                   "type": "Var",
+                                   "name": "i"
+                                  },
+                                  {
+                                   "type": "Count",
+                                   "source": {
+                                    "type": "Var",
+                                    "name": "term"
+                                   }
+                                  }
+                                 ]
+                                },
+                                "b": {
+                                 "type": "Count",
+                                 "source": {
                                   "type": "Attr",
                                   "node": {
                                    "type": "Var",
                                    "name": "ex"
                                   },
                                   "key": "before"
-                                 },
-                                 "start": {
+                                 }
+                                }
+                               },
+                               "other": {
+                                "type": "Lit",
+                                "value": true
+                               }
+                              },
+                              {
+                               "type": "And",
+                               "items": [
+                                {
+                                 "type": "Eq",
+                                 "a": {
                                   "type": "Var",
-                                  "name": "i"
+                                  "name": "cell"
                                  },
-                                 "stop": {
-                                  "type": "Plus",
-                                  "items": [
-                                   {
-                                    "type": "Var",
-                                    "name": "i"
-                                   },
-                                   {
-                                    "type": "Count",
-                                    "source": {
-                                     "type": "Var",
-                                     "name": "term"
-                                    }
-                                   }
-                                  ]
+                                 "b": {
+                                  "type": "IndexAt",
+                                  "seq": {
+                                   "type": "Var",
+                                   "name": "term"
+                                  },
+                                  "index": {
+                                   "type": "Lit",
+                                   "value": 0
+                                  }
                                  }
                                 },
-                                "b": {
-                                 "type": "Var",
-                                 "name": "term"
+                                {
+                                 "type": "Eq",
+                                 "a": {
+                                  "type": "Slice",
+                                  "seq": {
+                                   "type": "Attr",
+                                   "node": {
+                                    "type": "Var",
+                                    "name": "ex"
+                                   },
+                                   "key": "before"
+                                  },
+                                  "start": {
+                                   "type": "Var",
+                                   "name": "i"
+                                  },
+                                  "stop": {
+                                   "type": "Plus",
+                                   "items": [
+                                    {
+                                     "type": "Var",
+                                     "name": "i"
+                                    },
+                                    {
+                                     "type": "Count",
+                                     "source": {
+                                      "type": "Var",
+                                      "name": "term"
+                                     }
+                                    }
+                                   ]
+                                  }
+                                 },
+                                 "b": {
+                                  "type": "Var",
+                                  "name": "term"
+                                 }
                                 }
-                               }
-                              ]
-                             }
-                            ]
-                           },
-                           "then": {
-                            "type": "Var",
-                            "name": "i"
-                           },
-                           "other": {
-                            "type": "Lit",
-                            "value": null
+                               ]
+                              }
+                             ]
+                            },
+                            "then": {
+                             "type": "Var",
+                             "name": "i"
+                            },
+                            "other": {
+                             "type": "Lit",
+                             "value": null
+                            }
                            }
-                          }
-                         },
-                         "var_name": "pos",
-                         "predicate": {
-                          "type": "Not",
-                          "arg": {
-                           "type": "Eq",
-                           "a": {
-                            "type": "Var",
-                            "name": "pos"
-                           },
-                           "b": {
-                            "type": "Lit",
-                            "value": null
+                          },
+                          "var_name": "pos",
+                          "predicate": {
+                           "type": "Not",
+                           "arg": {
+                            "type": "Eq",
+                            "a": {
+                             "type": "Var",
+                             "name": "pos"
+                            },
+                            "b": {
+                             "type": "Lit",
+                             "value": null
+                            }
                            }
                           }
                          }
-                        }
-                       },
-                       "body": {
-                        "type": "And",
-                        "items": [
-                         {
-                          "type": "Eq",
-                          "a": {
-                           "type": "Count",
-                           "source": {
-                            "type": "Var",
-                            "name": "hits"
+                        },
+                        "body": {
+                         "type": "And",
+                         "items": [
+                          {
+                           "type": "Eq",
+                           "a": {
+                            "type": "Count",
+                            "source": {
+                             "type": "Var",
+                             "name": "hits"
+                            }
+                           },
+                           "b": {
+                            "type": "Lit",
+                            "value": 1
                            }
                           },
-                          "b": {
-                           "type": "Lit",
-                           "value": 1
-                          }
-                         },
-                         {
-                          "type": "Eq",
-                          "a": {
-                           "type": "Count",
-                           "source": {
-                            "type": "Let",
-                            "name": "term",
-                            "value": {
-                             "type": "DictGet",
-                             "dict": {
-                              "type": "Attr",
-                              "node": {
-                               "type": "Var",
-                               "name": "pattern"
-                              },
-                              "key": "relation"
-                             },
-                             "key": {
-                              "type": "Lit",
-                              "value": "after"
-                             }
-                            },
-                            "body": {
-                             "type": "FilterList",
-                             "source": {
-                              "type": "IndexedMap",
-                              "source": {
+                          {
+                           "type": "Eq",
+                           "a": {
+                            "type": "Count",
+                            "source": {
+                             "type": "Let",
+                             "name": "term",
+                             "value": {
+                              "type": "DictGet",
+                              "dict": {
                                "type": "Attr",
                                "node": {
                                 "type": "Var",
-                                "name": "ex"
+                                "name": "pattern"
                                },
-                               "key": "before"
+                               "key": "relation"
                               },
-                              "item_name": "cell",
-                              "index_name": "i",
-                              "value": {
-                               "type": "IfThenElse",
-                               "cond": {
-                                "type": "And",
-                                "items": [
-                                 {
-                                  "type": "IfThenElse",
-                                  "cond": {
-                                   "type": "DictGet",
-                                   "dict": {
-                                    "type": "Attr",
-                                    "node": {
-                                     "type": "Var",
-                                     "name": "pattern"
-                                    },
-                                    "key": "relation"
-                                   },
-                                   "key": {
-                                    "type": "Lit",
-                                    "value": "at_start"
-                                   }
-                                  },
-                                  "then": {
-                                   "type": "Eq",
-                                   "a": {
-                                    "type": "Var",
-                                    "name": "i"
-                                   },
-                                   "b": {
-                                    "type": "Lit",
-                                    "value": 0
-                                   }
-                                  },
-                                  "other": {
-                                   "type": "Lit",
-                                   "value": true
-                                  }
-                                 },
-                                 {
-                                  "type": "IfThenElse",
-                                  "cond": {
-                                   "type": "DictGet",
-                                   "dict": {
-                                    "type": "Attr",
-                                    "node": {
-                                     "type": "Var",
-                                     "name": "pattern"
-                                    },
-                                    "key": "relation"
-                                   },
-                                   "key": {
-                                    "type": "Lit",
-                                    "value": "at_end"
-                                   }
-                                  },
-                                  "then": {
-                                   "type": "Eq",
-                                   "a": {
-                                    "type": "Plus",
-                                    "items": [
-                                     {
-                                      "type": "Var",
-                                      "name": "i"
-                                     },
-                                     {
-                                      "type": "Count",
-                                      "source": {
-                                       "type": "Var",
-                                       "name": "term"
-                                      }
-                                     }
-                                    ]
-                                   },
-                                   "b": {
-                                    "type": "Count",
-                                    "source": {
+                              "key": {
+                               "type": "Lit",
+                               "value": "after"
+                              }
+                             },
+                             "body": {
+                              "type": "FilterList",
+                              "source": {
+                               "type": "IndexedMap",
+                               "source": {
+                                "type": "Attr",
+                                "node": {
+                                 "type": "Var",
+                                 "name": "ex"
+                                },
+                                "key": "before"
+                               },
+                               "item_name": "cell",
+                               "index_name": "i",
+                               "value": {
+                                "type": "IfThenElse",
+                                "cond": {
+                                 "type": "And",
+                                 "items": [
+                                  {
+                                   "type": "IfThenElse",
+                                   "cond": {
+                                    "type": "DictGet",
+                                    "dict": {
                                      "type": "Attr",
                                      "node": {
                                       "type": "Var",
-                                      "name": "ex"
+                                      "name": "pattern"
                                      },
-                                     "key": "before"
+                                     "key": "relation"
+                                    },
+                                    "key": {
+                                     "type": "Lit",
+                                     "value": "at_start"
                                     }
-                                   }
-                                  },
-                                  "other": {
-                                   "type": "Lit",
-                                   "value": true
-                                  }
-                                 },
-                                 {
-                                  "type": "And",
-                                  "items": [
-                                   {
+                                   },
+                                   "then": {
                                     "type": "Eq",
                                     "a": {
                                      "type": "Var",
-                                     "name": "cell"
+                                     "name": "i"
                                     },
                                     "b": {
-                                     "type": "IndexAt",
-                                     "seq": {
-                                      "type": "Var",
-                                      "name": "term"
-                                     },
-                                     "index": {
-                                      "type": "Lit",
-                                      "value": 0
-                                     }
+                                     "type": "Lit",
+                                     "value": 0
                                     }
                                    },
-                                   {
+                                   "other": {
+                                    "type": "Lit",
+                                    "value": true
+                                   }
+                                  },
+                                  {
+                                   "type": "IfThenElse",
+                                   "cond": {
+                                    "type": "DictGet",
+                                    "dict": {
+                                     "type": "Attr",
+                                     "node": {
+                                      "type": "Var",
+                                      "name": "pattern"
+                                     },
+                                     "key": "relation"
+                                    },
+                                    "key": {
+                                     "type": "Lit",
+                                     "value": "at_end"
+                                    }
+                                   },
+                                   "then": {
                                     "type": "Eq",
                                     "a": {
-                                     "type": "Slice",
-                                     "seq": {
+                                     "type": "Plus",
+                                     "items": [
+                                      {
+                                       "type": "Var",
+                                       "name": "i"
+                                      },
+                                      {
+                                       "type": "Count",
+                                       "source": {
+                                        "type": "Var",
+                                        "name": "term"
+                                       }
+                                      }
+                                     ]
+                                    },
+                                    "b": {
+                                     "type": "Count",
+                                     "source": {
                                       "type": "Attr",
                                       "node": {
                                        "type": "Var",
                                        "name": "ex"
                                       },
                                       "key": "before"
-                                     },
-                                     "start": {
+                                     }
+                                    }
+                                   },
+                                   "other": {
+                                    "type": "Lit",
+                                    "value": true
+                                   }
+                                  },
+                                  {
+                                   "type": "And",
+                                   "items": [
+                                    {
+                                     "type": "Eq",
+                                     "a": {
                                       "type": "Var",
-                                      "name": "i"
+                                      "name": "cell"
                                      },
-                                     "stop": {
-                                      "type": "Plus",
-                                      "items": [
-                                       {
-                                        "type": "Var",
-                                        "name": "i"
-                                       },
-                                       {
-                                        "type": "Count",
-                                        "source": {
-                                         "type": "Var",
-                                         "name": "term"
-                                        }
-                                       }
-                                      ]
+                                     "b": {
+                                      "type": "IndexAt",
+                                      "seq": {
+                                       "type": "Var",
+                                       "name": "term"
+                                      },
+                                      "index": {
+                                       "type": "Lit",
+                                       "value": 0
+                                      }
                                      }
                                     },
-                                    "b": {
-                                     "type": "Var",
-                                     "name": "term"
+                                    {
+                                     "type": "Eq",
+                                     "a": {
+                                      "type": "Slice",
+                                      "seq": {
+                                       "type": "Attr",
+                                       "node": {
+                                        "type": "Var",
+                                        "name": "ex"
+                                       },
+                                       "key": "before"
+                                      },
+                                      "start": {
+                                       "type": "Var",
+                                       "name": "i"
+                                      },
+                                      "stop": {
+                                       "type": "Plus",
+                                       "items": [
+                                        {
+                                         "type": "Var",
+                                         "name": "i"
+                                        },
+                                        {
+                                         "type": "Count",
+                                         "source": {
+                                          "type": "Var",
+                                          "name": "term"
+                                         }
+                                        }
+                                       ]
+                                      }
+                                     },
+                                     "b": {
+                                      "type": "Var",
+                                      "name": "term"
+                                     }
                                     }
-                                   }
-                                  ]
-                                 }
-                                ]
-                               },
-                               "then": {
-                                "type": "Var",
-                                "name": "i"
-                               },
-                               "other": {
-                                "type": "Lit",
-                                "value": null
+                                   ]
+                                  }
+                                 ]
+                                },
+                                "then": {
+                                 "type": "Var",
+                                 "name": "i"
+                                },
+                                "other": {
+                                 "type": "Lit",
+                                 "value": null
+                                }
                                }
-                              }
-                             },
-                             "var_name": "pos",
-                             "predicate": {
-                              "type": "Not",
-                              "arg": {
-                               "type": "Eq",
-                               "a": {
-                                "type": "Var",
-                                "name": "pos"
-                               },
-                               "b": {
-                                "type": "Lit",
-                                "value": null
+                              },
+                              "var_name": "pos",
+                              "predicate": {
+                               "type": "Not",
+                               "arg": {
+                                "type": "Eq",
+                                "a": {
+                                 "type": "Var",
+                                 "name": "pos"
+                                },
+                                "b": {
+                                 "type": "Lit",
+                                 "value": null
+                                }
                                }
                               }
                              }
                             }
+                           },
+                           "b": {
+                            "type": "Lit",
+                            "value": 0
                            }
                           },
-                          "b": {
-                           "type": "Lit",
-                           "value": 0
-                          }
-                         },
-                         {
-                          "type": "Or",
-                          "items": [
-                           {
-                            "type": "Eq",
-                            "a": {
-                             "type": "DictGet",
-                             "dict": {
-                              "type": "Attr",
-                              "node": {
-                               "type": "Var",
-                               "name": "pattern"
-                              },
-                              "key": "relation"
-                             },
-                             "key": {
-                              "type": "Lit",
-                              "value": "group"
-                             }
-                            },
-                            "b": {
-                             "type": "Lit",
-                             "value": null
-                            }
-                           },
-                           {
-                            "type": "In",
-                            "member": {
-                             "type": "Vec",
-                             "items": [
-                              {
-                               "type": "IndexAt",
-                               "seq": {
-                                "type": "Var",
-                                "name": "hits"
-                               },
-                               "index": {
-                                "type": "Lit",
-                                "value": 0
-                               }
-                              },
-                              {
-                               "type": "Plus",
-                               "items": [
-                                {
-                                 "type": "IndexAt",
-                                 "seq": {
-                                  "type": "Var",
-                                  "name": "hits"
-                                 },
-                                 "index": {
-                                  "type": "Lit",
-                                  "value": 0
-                                 }
-                                },
-                                {
-                                 "type": "Count",
-                                 "source": {
-                                  "type": "DictGet",
-                                  "dict": {
-                                   "type": "Attr",
-                                   "node": {
-                                    "type": "Var",
-                                    "name": "pattern"
-                                   },
-                                   "key": "relation"
-                                  },
-                                  "key": {
-                                   "type": "Lit",
-                                   "value": "before"
-                                  }
-                                 }
-                                }
-                               ]
-                              },
-                              {
-                               "type": "DictGet",
-                               "dict": {
-                                "type": "Attr",
-                                "node": {
-                                 "type": "Var",
-                                 "name": "pattern"
-                                },
-                                "key": "relation"
-                               },
-                               "key": {
-                                "type": "Lit",
-                                "value": "group"
-                               }
-                              }
-                             ]
-                            },
-                            "container": {
-                             "type": "Attr",
-                             "node": {
-                              "type": "Var",
-                              "name": "ex"
-                             },
-                             "key": "groups"
-                            }
-                           }
-                          ]
-                         },
-                         {
-                          "type": "Or",
-                          "items": [
-                           {
-                            "type": "Eq",
-                            "a": {
-                             "type": "DictGet",
-                             "dict": {
-                              "type": "Attr",
-                              "node": {
-                               "type": "Var",
-                               "name": "pattern"
-                              },
-                              "key": "relation"
-                             },
-                             "key": {
-                              "type": "Lit",
-                              "value": "group"
-                             }
-                            },
-                            "b": {
-                             "type": "Lit",
-                             "value": null
-                            }
-                           },
-                           {
-                            "type": "IfThenElse",
-                            "cond": {
+                          {
+                           "type": "Or",
+                           "items": [
+                            {
                              "type": "Eq",
                              "a": {
-                              "type": "Attr",
-                              "node": {
-                               "type": "Var",
-                               "name": "ex"
+                              "type": "DictGet",
+                              "dict": {
+                               "type": "Attr",
+                               "node": {
+                                "type": "Var",
+                                "name": "pattern"
+                               },
+                               "key": "relation"
                               },
-                              "key": "part"
+                              "key": {
+                               "type": "Lit",
+                               "value": "group"
+                              }
                              },
                              "b": {
                               "type": "Lit",
                               "value": null
                              }
                             },
-                            "then": {
+                            {
                              "type": "In",
                              "member": {
                               "type": "Vec",
@@ -39938,7 +41993,7 @@
                                    },
                                    "key": {
                                     "type": "Lit",
-                                    "value": "after"
+                                    "value": "before"
                                    }
                                   }
                                  }
@@ -39967,224 +42022,274 @@
                                "type": "Var",
                                "name": "ex"
                               },
-                              "key": "result_groups"
+                              "key": "groups"
+                             }
+                            }
+                           ]
+                          },
+                          {
+                           "type": "Or",
+                           "items": [
+                            {
+                             "type": "Eq",
+                             "a": {
+                              "type": "DictGet",
+                              "dict": {
+                               "type": "Attr",
+                               "node": {
+                                "type": "Var",
+                                "name": "pattern"
+                               },
+                               "key": "relation"
+                              },
+                              "key": {
+                               "type": "Lit",
+                               "value": "group"
+                              }
+                             },
+                             "b": {
+                              "type": "Lit",
+                              "value": null
                              }
                             },
-                            "other": {
-                             "type": "And",
-                             "items": [
-                              {
-                               "type": "Eq",
-                               "a": {
-                                "type": "Attr",
-                                "node": {
-                                 "type": "Var",
-                                 "name": "ex"
-                                },
-                                "key": "part"
+                            {
+                             "type": "IfThenElse",
+                             "cond": {
+                              "type": "Eq",
+                              "a": {
+                               "type": "Attr",
+                               "node": {
+                                "type": "Var",
+                                "name": "ex"
                                },
-                               "b": {
-                                "type": "MkDict",
-                                "items": [
-                                 {
+                               "key": "part"
+                              },
+                              "b": {
+                               "type": "Lit",
+                               "value": null
+                              }
+                             },
+                             "then": {
+                              "type": "In",
+                              "member": {
+                               "type": "Vec",
+                               "items": [
+                                {
+                                 "type": "IndexAt",
+                                 "seq": {
+                                  "type": "Var",
+                                  "name": "hits"
+                                 },
+                                 "index": {
                                   "type": "Lit",
-                                  "value": "before"
-                                 },
-                                 {
-                                  "type": "DictGet",
-                                  "dict": {
-                                   "type": "Attr",
-                                   "node": {
+                                  "value": 0
+                                 }
+                                },
+                                {
+                                 "type": "Plus",
+                                 "items": [
+                                  {
+                                   "type": "IndexAt",
+                                   "seq": {
                                     "type": "Var",
-                                    "name": "pattern"
+                                    "name": "hits"
                                    },
-                                   "key": "relation"
+                                   "index": {
+                                    "type": "Lit",
+                                    "value": 0
+                                   }
                                   },
-                                  "key": {
-                                   "type": "Lit",
-                                   "value": "before"
+                                  {
+                                   "type": "Count",
+                                   "source": {
+                                    "type": "DictGet",
+                                    "dict": {
+                                     "type": "Attr",
+                                     "node": {
+                                      "type": "Var",
+                                      "name": "pattern"
+                                     },
+                                     "key": "relation"
+                                    },
+                                    "key": {
+                                     "type": "Lit",
+                                     "value": "after"
+                                    }
+                                   }
                                   }
-                                 },
-                                 {
-                                  "type": "Lit",
-                                  "value": "after"
-                                 },
-                                 {
-                                  "type": "DictGet",
-                                  "dict": {
-                                   "type": "Attr",
-                                   "node": {
-                                    "type": "Var",
-                                    "name": "pattern"
-                                   },
-                                   "key": "relation"
+                                 ]
+                                },
+                                {
+                                 "type": "DictGet",
+                                 "dict": {
+                                  "type": "Attr",
+                                  "node": {
+                                   "type": "Var",
+                                   "name": "pattern"
                                   },
-                                  "key": {
-                                   "type": "Lit",
-                                   "value": "after"
-                                  }
+                                  "key": "relation"
                                  },
-                                 {
+                                 "key": {
                                   "type": "Lit",
                                   "value": "group"
+                                 }
+                                }
+                               ]
+                              },
+                              "container": {
+                               "type": "Attr",
+                               "node": {
+                                "type": "Var",
+                                "name": "ex"
+                               },
+                               "key": "result_groups"
+                              }
+                             },
+                             "other": {
+                              "type": "And",
+                              "items": [
+                               {
+                                "type": "Eq",
+                                "a": {
+                                 "type": "Attr",
+                                 "node": {
+                                  "type": "Var",
+                                  "name": "ex"
                                  },
-                                 {
-                                  "type": "DictGet",
-                                  "dict": {
-                                   "type": "Attr",
-                                   "node": {
-                                    "type": "Var",
-                                    "name": "pattern"
-                                   },
-                                   "key": "relation"
+                                 "key": "part"
+                                },
+                                "b": {
+                                 "type": "MkDict",
+                                 "items": [
+                                  {
+                                   "type": "Lit",
+                                   "value": "before"
                                   },
-                                  "key": {
+                                  {
+                                   "type": "DictGet",
+                                   "dict": {
+                                    "type": "Attr",
+                                    "node": {
+                                     "type": "Var",
+                                     "name": "pattern"
+                                    },
+                                    "key": "relation"
+                                   },
+                                   "key": {
+                                    "type": "Lit",
+                                    "value": "before"
+                                   }
+                                  },
+                                  {
+                                   "type": "Lit",
+                                   "value": "after"
+                                  },
+                                  {
+                                   "type": "DictGet",
+                                   "dict": {
+                                    "type": "Attr",
+                                    "node": {
+                                     "type": "Var",
+                                     "name": "pattern"
+                                    },
+                                    "key": "relation"
+                                   },
+                                   "key": {
+                                    "type": "Lit",
+                                    "value": "after"
+                                   }
+                                  },
+                                  {
                                    "type": "Lit",
                                    "value": "group"
+                                  },
+                                  {
+                                   "type": "DictGet",
+                                   "dict": {
+                                    "type": "Attr",
+                                    "node": {
+                                     "type": "Var",
+                                     "name": "pattern"
+                                    },
+                                    "key": "relation"
+                                   },
+                                   "key": {
+                                    "type": "Lit",
+                                    "value": "group"
+                                   }
                                   }
+                                 ]
+                                }
+                               },
+                               {
+                                "type": "Eq",
+                                "a": {
+                                 "type": "Count",
+                                 "source": {
+                                  "type": "Attr",
+                                  "node": {
+                                   "type": "Var",
+                                   "name": "ex"
+                                  },
+                                  "key": "alongside"
                                  }
-                                ]
-                               }
-                              },
-                              {
-                               "type": "Eq",
-                               "a": {
-                                "type": "Count",
-                                "source": {
-                                 "type": "Attr",
-                                 "node": {
-                                  "type": "Var",
-                                  "name": "ex"
-                                 },
-                                 "key": "alongside"
-                                }
-                               },
-                               "b": {
-                                "type": "Lit",
-                                "value": 1
-                               }
-                              },
-                              {
-                               "type": "In",
-                               "member": {
-                                "type": "Pick",
-                                "source": {
-                                 "type": "Attr",
-                                 "node": {
-                                  "type": "Var",
-                                  "name": "ex"
-                                 },
-                                 "key": "alongside"
-                                }
-                               },
-                               "container": {
-                                "type": "Neighbours",
-                                "node": {
-                                 "type": "Var",
-                                 "name": "practice"
                                 },
-                                "edge_type": "binding_example",
-                                "any_type": false
-                               }
-                              },
-                              {
-                               "type": "Not",
-                               "arg": {
+                                "b": {
+                                 "type": "Lit",
+                                 "value": 1
+                                }
+                               },
+                               {
                                 "type": "In",
                                 "member": {
-                                 "type": "Var",
-                                 "name": "ex"
+                                 "type": "Pick",
+                                 "source": {
+                                  "type": "Attr",
+                                  "node": {
+                                   "type": "Var",
+                                   "name": "ex"
+                                  },
+                                  "key": "alongside"
+                                 }
                                 },
                                 "container": {
-                                 "type": "Attr",
+                                 "type": "Neighbours",
                                  "node": {
+                                  "type": "Var",
+                                  "name": "practice"
+                                 },
+                                 "edge_type": "binding_example",
+                                 "any_type": false
+                                }
+                               },
+                               {
+                                "type": "Not",
+                                "arg": {
+                                 "type": "In",
+                                 "member": {
                                   "type": "Var",
                                   "name": "ex"
                                  },
-                                 "key": "alongside"
+                                 "container": {
+                                  "type": "Attr",
+                                  "node": {
+                                   "type": "Var",
+                                   "name": "ex"
+                                  },
+                                  "key": "alongside"
+                                 }
                                 }
                                }
-                              }
-                             ]
+                              ]
+                             }
                             }
-                           }
-                          ]
-                         },
-                         {
-                          "type": "Eq",
-                          "a": {
-                           "type": "Fold",
-                           "source": {
-                            "type": "Slice",
-                            "seq": {
-                             "type": "Attr",
-                             "node": {
-                              "type": "Var",
-                              "name": "ex"
-                             },
-                             "key": "before"
-                            },
-                            "start": {
-                             "type": "Plus",
-                             "items": [
-                              {
-                               "type": "IndexAt",
-                               "seq": {
-                                "type": "Var",
-                                "name": "hits"
-                               },
-                               "index": {
-                                "type": "Lit",
-                                "value": 0
-                               }
-                              },
-                              {
-                               "type": "Count",
-                               "source": {
-                                "type": "DictGet",
-                                "dict": {
-                                 "type": "Attr",
-                                 "node": {
-                                  "type": "Var",
-                                  "name": "pattern"
-                                 },
-                                 "key": "relation"
-                                },
-                                "key": {
-                                 "type": "Lit",
-                                 "value": "before"
-                                }
-                               }
-                              }
-                             ]
-                            },
-                            "stop": {
-                             "type": "Lit",
-                             "value": null
-                            }
-                           },
-                           "var_name": "cell",
-                           "acc_name": "joined",
-                           "init": {
+                           ]
+                          },
+                          {
+                           "type": "Eq",
+                           "a": {
                             "type": "Fold",
                             "source": {
-                             "type": "DictGet",
-                             "dict": {
-                              "type": "Attr",
-                              "node": {
-                               "type": "Var",
-                               "name": "pattern"
-                              },
-                              "key": "relation"
-                             },
-                             "key": {
-                              "type": "Lit",
-                              "value": "after"
-                             }
-                            },
-                            "var_name": "cell",
-                            "acc_name": "joined",
-                            "init": {
                              "type": "Slice",
                              "seq": {
                               "type": "Attr",
@@ -40195,18 +42300,100 @@
                               "key": "before"
                              },
                              "start": {
-                              "type": "Lit",
-                              "value": 0
+                              "type": "Plus",
+                              "items": [
+                               {
+                                "type": "IndexAt",
+                                "seq": {
+                                 "type": "Var",
+                                 "name": "hits"
+                                },
+                                "index": {
+                                 "type": "Lit",
+                                 "value": 0
+                                }
+                               },
+                               {
+                                "type": "Count",
+                                "source": {
+                                 "type": "DictGet",
+                                 "dict": {
+                                  "type": "Attr",
+                                  "node": {
+                                   "type": "Var",
+                                   "name": "pattern"
+                                  },
+                                  "key": "relation"
+                                 },
+                                 "key": {
+                                  "type": "Lit",
+                                  "value": "before"
+                                 }
+                                }
+                               }
+                              ]
                              },
                              "stop": {
-                              "type": "IndexAt",
-                              "seq": {
-                               "type": "Var",
-                               "name": "hits"
+                              "type": "Lit",
+                              "value": null
+                             }
+                            },
+                            "var_name": "cell",
+                            "acc_name": "joined",
+                            "init": {
+                             "type": "Fold",
+                             "source": {
+                              "type": "DictGet",
+                              "dict": {
+                               "type": "Attr",
+                               "node": {
+                                "type": "Var",
+                                "name": "pattern"
+                               },
+                               "key": "relation"
                               },
-                              "index": {
+                              "key": {
+                               "type": "Lit",
+                               "value": "after"
+                              }
+                             },
+                             "var_name": "cell",
+                             "acc_name": "joined",
+                             "init": {
+                              "type": "Slice",
+                              "seq": {
+                               "type": "Attr",
+                               "node": {
+                                "type": "Var",
+                                "name": "ex"
+                               },
+                               "key": "before"
+                              },
+                              "start": {
                                "type": "Lit",
                                "value": 0
+                              },
+                              "stop": {
+                               "type": "IndexAt",
+                               "seq": {
+                                "type": "Var",
+                                "name": "hits"
+                               },
+                               "index": {
+                                "type": "Lit",
+                                "value": 0
+                               }
+                              }
+                             },
+                             "body": {
+                              "type": "Append",
+                              "seq": {
+                               "type": "Var",
+                               "name": "joined"
+                              },
+                              "item": {
+                               "type": "Var",
+                               "name": "cell"
                               }
                              }
                             },
@@ -40222,58 +42409,29 @@
                              }
                             }
                            },
-                           "body": {
-                            "type": "Append",
-                            "seq": {
+                           "b": {
+                            "type": "Attr",
+                            "node": {
                              "type": "Var",
-                             "name": "joined"
+                             "name": "ex"
                             },
-                            "item": {
-                             "type": "Var",
-                             "name": "cell"
-                            }
+                            "key": "after"
                            }
-                          },
-                          "b": {
-                           "type": "Attr",
-                           "node": {
-                            "type": "Var",
-                            "name": "ex"
-                           },
-                           "key": "after"
                           }
-                         }
-                        ]
+                         ]
+                        }
                        }
                       }
                      }
                     }
-                   }
-                  ]
-                 },
-                 "then": {
-                  "type": "IfThenElse",
-                  "cond": {
-                   "type": "And",
-                   "items": [
-                    {
-                     "type": "DictGet",
-                     "dict": {
-                      "type": "Attr",
-                      "node": {
-                       "type": "Var",
-                       "name": "pattern"
-                      },
-                      "key": "relation"
-                     },
-                     "key": {
-                      "type": "Lit",
-                      "value": "open_end"
-                     }
-                    },
-                    {
-                     "type": "Eq",
-                     "a": {
+                   ]
+                  },
+                  "then": {
+                   "type": "IfThenElse",
+                   "cond": {
+                    "type": "And",
+                    "items": [
+                     {
                       "type": "DictGet",
                       "dict": {
                        "type": "Attr",
@@ -40285,28 +42443,46 @@
                       },
                       "key": {
                        "type": "Lit",
-                       "value": "extension"
+                       "value": "open_end"
                       }
                      },
-                     "b": {
-                      "type": "Lit",
-                      "value": null
+                     {
+                      "type": "Eq",
+                      "a": {
+                       "type": "DictGet",
+                       "dict": {
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "pattern"
+                        },
+                        "key": "relation"
+                       },
+                       "key": {
+                        "type": "Lit",
+                        "value": "extension"
+                       }
+                      },
+                      "b": {
+                       "type": "Lit",
+                       "value": null
+                      }
                      }
-                    }
-                   ]
-                  },
-                  "then": {
-                   "type": "Lit",
-                   "value": "need_insertion_context"
+                    ]
+                   },
+                   "then": {
+                    "type": "Lit",
+                    "value": "need_insertion_context"
+                   },
+                   "other": {
+                    "type": "Lit",
+                    "value": "supported"
+                   }
                   },
                   "other": {
                    "type": "Lit",
-                   "value": "supported"
+                   "value": "inconsistent_layout"
                   }
-                 },
-                 "other": {
-                  "type": "Lit",
-                  "value": "inconsistent_layout"
                  }
                 },
                 "other": {
@@ -48874,34 +51050,20 @@
                "value": {
                 "type": "ZipWith",
                 "a": {
-                 "type": "DictGet",
-                 "dict": {
-                  "type": "Attr",
-                  "node": {
-                   "type": "Var",
-                   "name": "pattern"
-                  },
-                  "key": "relation"
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "sample"
                  },
-                 "key": {
-                  "type": "Lit",
-                  "value": "before"
-                 }
+                 "key": "before"
                 },
                 "b": {
-                 "type": "DictGet",
-                 "dict": {
-                  "type": "Attr",
-                  "node": {
-                   "type": "Var",
-                   "name": "pattern"
-                  },
-                  "key": "relation"
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "sample"
                  },
-                 "key": {
-                  "type": "Lit",
-                  "value": "after"
-                 }
+                 "key": "after"
                 },
                 "a_name": "a",
                 "b_name": "b",
@@ -48989,19 +51151,12 @@
                "value": {
                 "type": "Slice",
                 "seq": {
-                 "type": "DictGet",
-                 "dict": {
-                  "type": "Attr",
-                  "node": {
-                   "type": "Var",
-                   "name": "pattern"
-                  },
-                  "key": "relation"
+                 "type": "Attr",
+                 "node": {
+                  "type": "Var",
+                  "name": "sample"
                  },
-                 "key": {
-                  "type": "Lit",
-                  "value": "before"
-                 }
+                 "key": "before"
                 },
                 "start": {
                  "type": "Var",
@@ -49018,19 +51173,12 @@
                 "value": {
                  "type": "Slice",
                  "seq": {
-                  "type": "DictGet",
-                  "dict": {
-                   "type": "Attr",
-                   "node": {
-                    "type": "Var",
-                    "name": "pattern"
-                   },
-                   "key": "relation"
+                  "type": "Attr",
+                  "node": {
+                   "type": "Var",
+                   "name": "sample"
                   },
-                  "key": {
-                   "type": "Lit",
-                   "value": "after"
-                  }
+                  "key": "after"
                  },
                  "start": {
                   "type": "Var",
@@ -49172,19 +51320,12 @@
                      "seq": {
                       "type": "Slice",
                       "seq": {
-                       "type": "DictGet",
-                       "dict": {
-                        "type": "Attr",
-                        "node": {
-                         "type": "Var",
-                         "name": "pattern"
-                        },
-                        "key": "relation"
+                       "type": "Attr",
+                       "node": {
+                        "type": "Var",
+                        "name": "sample"
                        },
-                       "key": {
-                        "type": "Lit",
-                        "value": "before"
-                       }
+                       "key": "before"
                       },
                       "start": {
                        "type": "Lit",
@@ -49772,19 +51913,12 @@
                  {
                   "type": "Slice",
                   "seq": {
-                   "type": "DictGet",
-                   "dict": {
-                    "type": "Attr",
-                    "node": {
-                     "type": "Var",
-                     "name": "pattern"
-                    },
-                    "key": "relation"
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "sample"
                    },
-                   "key": {
-                    "type": "Lit",
-                    "value": "before"
-                   }
+                   "key": "before"
                   },
                   "start": {
                    "type": "IndexAt",
@@ -49816,19 +51950,12 @@
                  {
                   "type": "Slice",
                   "seq": {
-                   "type": "DictGet",
-                   "dict": {
-                    "type": "Attr",
-                    "node": {
-                     "type": "Var",
-                     "name": "pattern"
-                    },
-                    "key": "relation"
+                   "type": "Attr",
+                   "node": {
+                    "type": "Var",
+                    "name": "sample"
                    },
-                   "key": {
-                    "type": "Lit",
-                    "value": "after"
-                   }
+                   "key": "after"
                   },
                   "start": {
                    "type": "IndexAt",
@@ -49921,19 +52048,12 @@
                   "source": {
                    "type": "IndexedMap",
                    "source": {
-                    "type": "DictGet",
-                    "dict": {
-                     "type": "Attr",
-                     "node": {
-                      "type": "Var",
-                      "name": "pattern"
-                     },
-                     "key": "relation"
+                    "type": "Attr",
+                    "node": {
+                     "type": "Var",
+                     "name": "sample"
                     },
-                    "key": {
-                     "type": "Lit",
-                     "value": "before"
-                    }
+                    "key": "before"
                    },
                    "item_name": "cell",
                    "index_name": "i",
@@ -49965,19 +52085,12 @@
                        "a": {
                         "type": "Slice",
                         "seq": {
-                         "type": "DictGet",
-                         "dict": {
-                          "type": "Attr",
-                          "node": {
-                           "type": "Var",
-                           "name": "pattern"
-                          },
-                          "key": "relation"
+                         "type": "Attr",
+                         "node": {
+                          "type": "Var",
+                          "name": "sample"
                          },
-                         "key": {
-                          "type": "Lit",
-                          "value": "before"
-                         }
+                         "key": "before"
                         },
                         "start": {
                          "type": "Var",
@@ -50142,19 +52255,12 @@
                       "source": {
                        "type": "IndexedMap",
                        "source": {
-                        "type": "DictGet",
-                        "dict": {
-                         "type": "Attr",
-                         "node": {
-                          "type": "Var",
-                          "name": "pattern"
-                         },
-                         "key": "relation"
+                        "type": "Attr",
+                        "node": {
+                         "type": "Var",
+                         "name": "sample"
                         },
-                        "key": {
-                         "type": "Lit",
-                         "value": "before"
-                        }
+                        "key": "before"
                        },
                        "item_name": "cell",
                        "index_name": "i",
@@ -50186,19 +52292,12 @@
                            "a": {
                             "type": "Slice",
                             "seq": {
-                             "type": "DictGet",
-                             "dict": {
-                              "type": "Attr",
-                              "node": {
-                               "type": "Var",
-                               "name": "pattern"
-                              },
-                              "key": "relation"
+                             "type": "Attr",
+                             "node": {
+                              "type": "Var",
+                              "name": "sample"
                              },
-                             "key": {
-                              "type": "Lit",
-                              "value": "before"
-                             }
+                             "key": "before"
                             },
                             "start": {
                              "type": "Var",
@@ -73478,6 +75577,20 @@
                 "type": "And",
                 "items": [
                  {
+                  "type": "Gt",
+                  "a": {
+                   "type": "Count",
+                   "source": {
+                    "type": "Var",
+                    "name": "matches"
+                   }
+                  },
+                  "b": {
+                   "type": "Lit",
+                   "value": 0
+                  }
+                 },
+                 {
                   "type": "Not",
                   "arg": {
                    "type": "Exists",
@@ -73510,28 +75623,34 @@
                   }
                  },
                  {
-                  "type": "Gt",
-                  "a": {
-                   "type": "Count",
-                   "source": {
-                    "type": "Var",
-                    "name": "matches"
-                   }
-                  },
-                  "b": {
-                   "type": "Count",
-                   "source": {
-                    "type": "DictGet",
-                    "dict": {
+                  "type": "Or",
+                  "items": [
+                   {
+                    "type": "Gt",
+                    "a": {
+                     "type": "Count",
+                     "source": {
+                      "type": "Var",
+                      "name": "matches"
+                     }
+                    },
+                    "b": {
+                     "type": "Lit",
+                     "value": 1
+                    }
+                   },
+                   {
+                    "type": "Eq",
+                    "a": {
                      "type": "Var",
                      "name": "ordinary"
                     },
-                    "key": {
+                    "b": {
                      "type": "Lit",
-                     "value": "covers"
+                     "value": null
                     }
                    }
-                  }
+                  ]
                  }
                 ]
                },
