@@ -85,3 +85,62 @@ skipped 38 entries. The remaining exclusions were 215 setup problems,
 seven failed reference checks and five with too few controls.
 Retain all twelve and the selection digest
 `46062f8b8c6b2bdfa302ee205e89666575599853a298d30caefc42a31606ab97`.
+
+## First proposals
+
+All three inventories were sealed before inspecting individual outcomes.
+The [first comparison](../evaluation/reports/ocelot_behaviour_20261228/collections-intermediate-grade.json)
+used `90971e11` and the [second](../evaluation/reports/ocelot_behaviour_20261228/collections-latest-grade.json)
+used `ba0eacf7`. Each used the same submissions from `a58ee2b8` as its
+baseline and the evaluator at `a146e9ed`. With one failing test function
+and two passing functions as evidence, the primary result was **one
+accepted change in twelve tasks**. This falls short of the target.
+
+| Editor | Single line | Broader | Trials | Previously passing checks lost |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 0/3 | 0/9 | 617 | 0 |
+| Before storage work | 0/3 | 0/9 | 617 | 0 |
+| After storage work | 0/3 | 1/9 | 518 | 0 |
+
+The suite contained 382 checks. The accepted patch renamed a cache
+configuration method and updated the constructor. Its bytes matched the
+published change. It fixed four checks and preserved 25 in its module.
+The editor ranked the correct file first on eight tasks. It asked for
+clarification on eleven, including three that ran out of trials. No
+other patch was proposed. Condition observations produced the same
+outcome in 521 trials. A ticket alone produced no proposals.
+
+### Effect on earlier tasks
+
+Before grading this group we compared earlier submissions to those
+made with `ba0eacf7`. All 68 earlier results below kept the same proposal
+hashes and outcomes in the public, condition and ticket-only runs.
+These are **development replays**. The numbers below use public tests
+in their ordinary order. A passing alternative differs from published
+executable syntax and earns no credit in the accepted column.
+
+| Replay | Checks | Accepted | Passing alternatives |
+| --- | ---: | ---: | ---: |
+| [Calibration](../evaluation/reports/ocelot_behaviour_20261228/cal-storage-grade.json) | 103 | 4/8 | 2 |
+| [First transfer](../evaluation/reports/ocelot_behaviour_20261228/fresh-storage-grade.json) | 437 | 12/20 | 0 |
+| [Larger modules](../evaluation/reports/ocelot_behaviour_20261228/large-storage-grade.json) | 8,709 | 13/20 | 2 |
+| [Cross-package](../evaluation/reports/ocelot_behaviour_20261228/cross-storage-grade.json) | 1,345 | 12/20 | 2 |
+
+The [fifteen tasks studied directly](ocelot-library-transfer.md)
+changed from no accepted repairs to eight, with two passing alternatives.
+Those gains did not carry over at the same rate.
+
+## Work after opening the tasks
+
+One rename was refused solely because a different module defined a
+subclass. A missing status query could be related to conditions that
+prevent three different mutations. A bulk write bypassed a public
+method overridden in subclasses. An iterator called a missing predicate
+only when the result was consumed. These offer useful tests of how
+the agent connects the failure to other parts of the program.
+
+Check the original proposal under a further change of settings and
+an override. For new attempts, require structural evidence for each
+relationship and explicit counterexamples where inference would be
+wrong. Repeat the sealed inputs unchanged. Record all later gains,
+losses, refusals and further probes as development results.
