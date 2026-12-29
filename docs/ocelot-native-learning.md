@@ -126,3 +126,29 @@ right operation could not carry between rows with different surroundings.
 * Measure effect, ambiguity, retention and effort separately. Repeat all
   110 inputs without changing the original result. Any improvement there
   is development evidence.
+
+## A separate file after a restart
+
+This comparison starts with the same 110 teaching files. Their outcomes
+are known. Commit metadata shows many changes to other paths, particularly
+in Ozagia. This is a test of transfer within a change. It cannot establish
+generalisation to a new task. Count both files and teaching commits so
+a large change cannot pass for many independently learned skills.
+
+* Use each other regular source file of the same suffix in the same
+  commit with one to 64 additions and equally many deletions in Git's
+  diff against the parent. Keep the path and topic filters above, plain
+  UTF-8 and a 192 KiB limit on the parent. Include changes that turn out
+  to rearrange lines. Record exclusions.
+* Add one unchanged file per teaching commit where available. Prefer
+  the longest shared directory prefix, then order by the original
+  digest. Do this even if the commit has no eligible second change.
+* Teach once from the same two edits. Restart from that checkpoint for
+  **each** other path. Supply only its original source. Include refusals
+  in the totals. Record if the learned pattern was reused. Compare with
+  repeating either demonstrated line literally on the new file.
+* Pin a digest of the roster and the first answers before reading
+  the target versions for grading. Apply patches with Git. Count exact
+  matches, partial matches, wrong edits, withheld edits and unwanted
+  changes on controls as above. Treat a parser rejection as a refusal.
+  Keep inputs, proposals and full paths out of the public summary.
