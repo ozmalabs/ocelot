@@ -129,3 +129,60 @@ the old and intended comparison, preserve the operator and
 count the extra answers, errors and withheld patches. Compare
 the same 72 tasks before and after changing question order.
 Keep already inspected history as a separate replay.
+
+## Cost of asking near the old value
+
+At `1fae3c14` the graph checked 5 and 4 in that order on the
+Ozma example. The [historical replay](../evaluation/reports/ocelot_native_20261229/comparison-history-near.json)
+used **two additional answers** instead of 32 and two on the
+control. The grades, initial examples and unchanged controls
+were the same.
+
+Both versions [reproduced all 72 constructed edits](../evaluation/reports/ocelot_native_20261229/comparison-distance.json).
+Each row includes 12 edits. The four equality and exclusion
+cases in each row needed no additional answers.
+
+| Distance from the original integer | Extra answers with bisection | Extra answers asking nearby first |
+| ---: | ---: | ---: |
+| 1 | 249 | 12 |
+| 2 | 249 | 140 |
+| 3 | 248 | 264 |
+| 12 | 248 | 264 |
+| 1,024 | 248 | 264 |
+| 10,000,000 | 248 | 264 |
+| **Total** | **1,490** | **1,208** |
+
+Twelve cases saved 29 or 30 answers each. Thirty-six cost one to
+three extra answers. The single most expensive lesson rose from
+32 answers to 34. A teacher who already knows two adjacent readings
+with opposite decisions should supply them up front. A large range
+of possible thresholds can demand a long conversation.
+
+The [graph](../scripts/gen_function_practice_seed.py) reads the old
+literal from the original comparison term. That affects which question
+to ask and the operator breaks ties in spelling. The old file cannot
+supply any of the teacher's answers. `cuts` holds representative
+literals. The candidate and behaviour counts refer to representatives.
+[Exhaustive checks](../tests/test_function_practice_migrated.py)
+consider all 180 partial labellings of five integers with both
+truth values represented. For those inputs, the graph always
+identified a consistent comparison if one existed and asked a
+distinguishing question exactly when the behaviour was ambiguous.
+[Executable fixtures](../tests/test_function_site_migrated.py) cover
+six comparison operators across names, property reads, lookups
+and calls. They also check the number of reads. We still need the
+teacher's assurance that the result is an ordinary integer.
+
+## Repeat
+
+Use the [history environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+Run the three commands at `ef8e7f9c` for the first policy and
+`1fae3c14` for the second, using a new directory each time.
+The first history run at `a31c771f` predates `--constructed`.
+
+```bash
+out="$(mktemp -d)"
+python -m evaluation.repository_coding.comparison_history "$out/private" --prepare ..
+python -m evaluation.repository_coding.comparison_history "$out/private" --run "$out/history.json"
+python -m evaluation.repository_coding.comparison_history --constructed "$out/distances.json"
+```
