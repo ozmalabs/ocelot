@@ -33,7 +33,8 @@ def teach(folder, state, unit, suffix, examples):
         path = f"{i}{suffix}"
         (folder / path).write_text(revised)
         saved = checkpoints / f"step-{i}"
-        result = cli(folder, "--file", path, "--learn-edits", "--unit", unit,
+        selector = ["--unit", unit] if not i or unit != "auto" else []
+        result = cli(folder, "--file", path, "--learn-edits", *selector,
                      "--describe-edit", words, *state, *lesson, "--save-session", saved)
         require(not result["patch"] and len(result["given"]) == 1, "unexpected demonstration")
         if i:
@@ -42,11 +43,11 @@ def teach(folder, state, unit, suffix, examples):
         state = ["--load-session", saved]
         total += len(revised.encode())
         descriptions.append(words)
-    return state, dict(unit=unit, supplied_bytes=total, descriptions=descriptions,
+    return state, dict(unit=result["unit"], supplied_bytes=total, descriptions=descriptions,
                        last_status=result["pattern"], word_roles=result["word_roles"])
 
 
-def run(siblings, scratch):
+def run(siblings, scratch, *, auto=False):
     state, report = [], {}
     for project, rev, path, line, lessons, units, query, absent in [
         ("ozma-sdk", "9ad770166405f90ca09c5ea48d93dc02ffb4818b", "python/ozma_sdk/maintenance_provider.py",
@@ -62,7 +63,7 @@ def run(siblings, scratch):
         suffix = Path(path).suffix
         original(work, {path: text, **{f"{i}{suffix}": before for i, (_, before, _) in enumerate(lessons)}})
         attempts = []
-        for unit in units:
+        for unit in (["auto"] if auto else units):
             # Re-open the same initial agent for each ablation.
             session, result = teach(work, state, unit, suffix, lessons)
             response = cli(work, "--file", path, *session, "--ask-edit", query)
@@ -94,6 +95,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("siblings", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--auto", action="store_true", help="Infer each unit from the first demonstration")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        print(write(args.output, run(args.siblings.resolve(), Path(tmp))))
+        print(write(args.output, run(args.siblings.resolve(), Path(tmp), auto=args.auto)))

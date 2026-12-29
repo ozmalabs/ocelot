@@ -66,7 +66,7 @@ git -C "$repo" -c user.name=Guide -c user.email=demo@example.org \
   -c commit.gpgSign=false -c core.hooksPath=/dev/null commit -qm original
 printf 'post(user)\n' > "$repo/one.py"
 python -m scripts.ocelot_code --root "$repo" --file one.py \
-  --learn-edits --unit 'call/*' --describe-edit 'route send through post' \
+  --learn-edits --unit auto --describe-edit 'route send through post' \
   --save-session "$work/start" --json > "$work/record" || test $? -eq 2
 lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/record")
 printf 'read(order)\n' > "$repo/two.py"
@@ -80,7 +80,8 @@ python -m scripts.ocelot_code --root "$repo" --file future.py \
 git -C "$repo" diff --exit-code -- future.py
 ```
 
-The first demonstration asks for a different example. The second
+The first demonstration [selects the call](ocelot-teaching-scope.md) and
+asks for a different example. The second
 teaches the graph that word 2 must match the callee and word 4
 supplies the new one. It has also observed that the argument
 survives. The first request changes only `add(page)` to `emit(page)`.

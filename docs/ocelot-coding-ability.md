@@ -4,7 +4,11 @@
 
 Start with **a change you can demonstrate**. Ocelot can learn a
 repeated edit, ask about a decision the examples leave open, then
-reuse the answer on a different file. It can learn [which second
+reuse the answer on a different file. You can [describe an edit
+in your own words](ocelot-learning-instructions.md) and use those
+words with new values. Try [learning the scope](ocelot-teaching-scope.md)
+or [asking about a missing input](ocelot-missing-inputs.md).
+It can learn [which second
 edit follows a first one](ocelot-linked-edits.md) from paired examples.
 Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch)
 or [a sequence inside a larger function](ocelot-contained-edits.md#ask-about-a-sequence).
