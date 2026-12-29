@@ -58,7 +58,12 @@ def layout(fields):
 
 
 def signature(fields):
-    return Vec(Vec(L("field_order"), layout(fields)))
+    # A demonstrated selector can have more than one kind. Decode all
+    # other fields, then require its exact (kind, value) in the case table.
+    masked = IndexedMap(fields, "cell", "i",
+                        IfThenElse(Eq(V("i"), V("selector")), L(""), at(V("cell"), 0)))
+    return Let("selector", learned("selector"),
+               Vec(Vec(L("field_order"), IfThenElse(Eq(V("selector"), L(None)), layout(fields), masked))))
 
 
 def values(fields):
@@ -499,6 +504,71 @@ def frame_prediction():
                           record(status=L("prediction"), output=output)))
 
 
+def alternatives():
+    # A changing field that survives exactly once in every pair can
+    # move with the observation. A single other changing field may
+    # select between demonstrated responses, including different layouts.
+    before, after = A("ex", "before"), A("ex", "after")
+
+    def field(name):
+        return at(A(name, "before"), V("pos"))
+
+    ids = IndexedMap(A("sample", "before"), "cell", "i", V("i"))
+    varies = Exists(EXAMPLES, "ex", Not(Eq(field("ex"), field("sample"))))
+    fixed = Exists(V("ids"), "pos", And(Not(varies), Not(Eq(at(field("sample"), 1), L("")))))
+
+    def occurrences(fields):
+        return Count(FilterList(fields, "cell", Eq(V("cell"), field("ex"))))
+
+    unique = Eq(occurrences(before), L(1))
+    same_kind = Eq(at(field("ex"), 0), at(field("sample"), 0))
+    carried = Not(Exists(EXAMPLES, "ex",
+                  Not(And(same_kind, unique, Eq(occurrences(after), L(1))))))
+    removed = Not(Exists(EXAMPLES, "ex", Not(And(unique, Eq(occurrences(after), L(0))))))
+    mask = IndexedMap(A("sample", "before"), "cell", "i", choose(
+        (Eq(V("i"), V("selector")), Vec(WILD, WILD)),
+        (In(V("i"), V("slots")), Vec(at(V("cell"), 0), WILD)), default=V("cell")))
+    # Tags distinguish references from literal output fields. Neither
+    # input nor output text needs any reserved characters or names.
+    positions = FilterList(V("slots"), "pos", Eq(field("ex"), V("out")))
+    recipe = MapList(after, "out", Let("source", positions,
+        IfThenElse(Eq(Count(V("source")), L(1)), Vec(L(True), at(V("source"), 0)),
+                   Vec(L(False), V("out")))))
+    cases = MapSet(EXAMPLES, "ex", Vec(at(before, V("selector")), recipe))
+    single = Eq(Count(V("cases")), Count(MapSet(V("cases"), "choice", at(V("choice"), 0))))
+    decision = Let("cases", cases, IfThenElse(single,
+        record(method=L("choice"), before=mask, selector=V("selector"),
+               cases=Sort(MapList(V("cases"), "pair", V("pair")))), L(None)))
+    model = bind(
+        ("sample", Pick(EXAMPLES)), ("ids", ids),
+        ("different", FilterList(V("ids"), "pos", varies)),
+        ("slots", FilterList(V("different"), "pos", carried)),
+        ("rest", FilterList(V("different"), "pos", Not(In(V("pos"), V("slots"))))),
+        ("selector", at(V("rest"), 0)),
+        IfThenElse(And(Gt(Count(V("slots")), L(0)), Eq(Count(V("rest")), L(1)), fixed,
+                       Let("pos", V("selector"), removed)), decision, L(None)))
+    same_width = Eq(Count(MapSet(EXAMPLES, "ex", Count(before))), L(1))
+    return IfThenElse(same_width, model, L(None))
+
+
+def select_output(fields):
+    selector = at(fields, learned("selector"))
+    matches = FilterList(learned("cases"), "choice", Eq(at(V("choice"), 0), selector))
+    output = MapList(at(at(V("matches"), 0), 1), "step",
+                     IfThenElse(at(V("step"), 0), at(fields, at(V("step"), 1)), at(V("step"), 1)))
+    return Let("matches", matches,
+               IfThenElse(And(Eq(Count(V("matches")), L(1)), Covers(learned("before"), fields)),
+                          output, L(None)))
+
+
+def choice_prediction():
+    output = IfThenElse(recognized(V("case")), select_output(V("case")), L(None))
+    return Let("output", output, choose(
+        (Eq(V("output"), L(None)), record(status=L("outside_pattern"))),
+        (Eq(V("output"), V("case")), record(status=L("unchanged"))),
+        default=record(status=L("prediction"), output=V("output"))))
+
+
 def unbound(relation):
     return Exists(IndexedMap(get(relation, "after"), "cell", "pos",
                          And(Not(constant(V("cell"))),
@@ -511,8 +581,10 @@ def relation():
     # offsets. Try their shared span if binding by column leaves a hole.
     aligned = And(uniform("before"), uniform("after"))
     inside = IfThenElse(aligned, frame_relation(), V("positional"))
+    routes = Let("alternatives", alternatives(),
+                 IfThenElse(Eq(V("alternatives"), L(None)), inside, V("alternatives")))
     fallback = Let("local", local_relation(),
-                   IfThenElse(Eq(V("local"), L(None)), inside, V("local")))
+                   IfThenElse(Eq(V("local"), L(None)), routes, V("local")))
     same = Eq(Count(MapSet(EXAMPLES, "ex", A("ex", "before"))), L(1))
     return IfThenElse(
         same, Let("sample", Pick(EXAMPLES), exemplar()),
@@ -534,6 +606,9 @@ def replay():
         (Eq(Count(EXAMPLES), L(0)), L("need_distinct_examples")),
         (Eq(A("pattern", "method"), L("span")), local_replay()),
         (Eq(A("pattern", "method"), L("frame")), frame_replay()),
+        (Eq(A("pattern", "method"), L("choice")),
+         IfThenElse(Exists(EXAMPLES, "ex", Not(Eq(select_output(A("ex", "before")), A("ex", "after")))),
+                    L("replay_failed"), L("supported"))),
         (unbound(A("pattern", "relation")), L("unbound_output")),
         (Exists(EXAMPLES, "ex", Not(And(Covers(learned("before"), A("ex", "before")),
                        Eq(render(A("ex", "before")), A("ex", "after"))))),
@@ -623,6 +698,7 @@ def questions(status="uncertain_scope"):
 
 def rules():
     prediction = choose((Eq(A("pattern", "method"), L("span")), local_prediction()),
+                        (Eq(A("pattern", "method"), L("choice")), choice_prediction()),
                         (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
     yield {
         "name": "binding_induce", "match": [PRACTICE],
@@ -707,7 +783,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.9.0", "depends_on": [],
+        "id": SEED, "version": "1.10.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
