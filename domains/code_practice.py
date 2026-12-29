@@ -211,17 +211,17 @@ def _children(raw, node, chain):
     for i, child in enumerate(node.children):
         if i or child.start_byte > offset:
             # A missing separator and a nonempty one occupy the same role.
-            yield "gap", raw[offset:child.start_byte].decode()
+            yield "gap", raw[offset:child.start_byte].decode(), None
         if chain and chain[0] == child.type and child.child_count:
             yield from _children(raw, child, chain[1:])
         else:
             kind = child.type
             if child.is_named and not child.is_extra:
                 kind = node.type + "." + (node.field_name_for_child(i) or "item")
-            yield kind, raw[child.start_byte:child.end_byte].decode()
+            yield kind, raw[child.start_byte:child.end_byte].decode(), child.type if child.is_named else None
         offset = child.end_byte
     if offset < node.end_byte:
-        yield node.type, raw[offset:node.end_byte].decode()
+        yield node.type, raw[offset:node.end_byte].decode(), None
 
 
 def _terminals(raw, node, indent):
@@ -253,7 +253,7 @@ def _terminals(raw, node, indent):
     return fields, tuple(groups)
 
 
-def units(source, language, unit, stage="source"):
+def units(source, language, unit, stage="source", *, typed_children=False):
     """Split at named grammar nodes. Every byte outside those nodes stays literal."""
     if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
         raise ValueError("supply a syntax kind or kind.field with optional child kinds or a final /*")
@@ -275,7 +275,15 @@ def units(source, language, unit, stage="source"):
             indent = leading[:len(leading) - len(leading.lstrip(b" \t"))].decode()
             fields, groups = _terminals(raw, node, indent)
         else:
-            fields = _children(raw, node, chain)
+            fields = []
+            parts = []
+            for role, text, name in _children(raw, node, chain):
+                # A role such as the callee can hold either a single
+                # name or a complete expression. Report both facts.
+                if typed_children and name:
+                    parts.append((len(fields), len(fields) + 1, name))
+                fields.append((role, text))
+            groups = tuple(parts)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts, ancestor = [], node
         while ancestor:
@@ -381,17 +389,18 @@ def _question(world, snapshot, request_id):
 
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
             unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
-            follow_keys=False, within=False, answer=None):
+            follow_keys=False, within=False, instruction=None, answer=None):
     """Ingest a named working file and optional original. Return a preview only."""
     return preview_files(world, {path: working}, parents=None if parent is None else {path: parent},
                          lesson_id=lesson_id, lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit,
                          teach_sites=teach_sites, target_sites=target_sites, teach_pairs=teach_pairs,
-                         follow_site=follow_site, follow_keys=follow_keys, within=within, answer=answer)
+                         follow_site=follow_site, follow_keys=follow_keys, within=within,
+                         instruction=instruction, answer=answer)
 
 
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
-                  follow_keys=False, within=False, answer=None):
+                  follow_keys=False, within=False, instruction=None, answer=None):
     """Ingest independent source snapshots as one ordered observation set."""
     if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
         raise ValueError("supply one to sixteen named files")
@@ -419,6 +428,26 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("supply a new edit to follow at the selected sites")
     multi = len(files) > 1
     snapshot = {"files": files} if multi else files[0]
+    utterance = None
+    instructed = instruction is not None
+    if instructed:
+        if answer is not None or within or linked or lesson_ids:
+            raise ValueError("teach or request one instructed edit at a time")
+        if parents is not None and target_sites:
+            raise ValueError("teach the instruction before selecting targets")
+        binding_transfer.instruction_words(instruction)
+        if parents is None and lesson_id is None:
+            utterance = binding_transfer.interpret(world, instruction)
+            heard = world.s.node(utterance)["attrs"]
+            if heard["status"] != "selected":
+                choices = sorted(n.value for n in heard.get("matches", ()))
+                untouched = [dict(path=f["path"], before=f["sha256"], after=f["sha256"]) for f in files]
+                metadata = {"files": untouched} if multi else untouched[0]
+                return dict(**metadata, status="needs_clarification", pattern=heard["status"], method="instruction",
+                            request_id=utterance.value, lesson_ids=[], candidate_lessons=choices,
+                            given=[], kept=[], changed=[], questions=[], patch="")
+            match, = heard["matches"]
+            lesson_id = match.value
     answer_to = choice = None
     if answer is not None:
         if (parents is not None or lesson_ids or lesson_id is not None or keep_lines
@@ -433,6 +462,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if len(lessons) > 16 or len(set(lessons)) != len(lessons):
         raise ValueError("choose at most sixteen distinct practices")
     if lessons:
+        if any(bool(world.s.node(item)["attrs"].get("instructed")) != instructed for item in lessons):
+            raise ValueError("supply an instruction only with an instructed practice")
         if any(bool(world.s.node(item)["attrs"].get("linked")) != linked for item in lessons):
             raise ValueError("use a paired lesson with paired examples or a new edit to follow")
         saved_units = {world.s.node(item)["attrs"].get("unit") for item in lessons}
@@ -467,7 +498,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
     def split(path, text, stage):
         language = LANGUAGE[Path(path).suffix]
-        return lines(text, language, stage) if unit is None else units(text, language, unit, stage)
+        if unit is None:
+            return lines(text, language, stage)
+        if instructed:
+            return units(text, language, unit, stage, typed_children=True)
+        return units(text, language, unit, stage)
 
     # Never allow a line, neighbouring context or syntax unit to
     # straddle a file boundary, even if the total count is preserved.
@@ -523,7 +558,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if len(keep) > 64 or any(type(i) is not line_type or i not in eligible for i in keep):
         raise ValueError("supply at most 64 nonempty unchanged lines to preserve")
     if not lessons and not recalling:
-        lessons.append(binding_transfer.practice(world, ", ".join(sources), unit=unit, linked=linked))
+        lessons.append(binding_transfer.practice(world, ", ".join(sources), unit=unit, linked=linked,
+                                                instructed=instructed))
     lesson = lessons[0] if len(lessons) == 1 else lessons or None
     if view is not None:
         world.s.add_edge(lesson, "uses_ranges", view)
@@ -543,7 +579,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     else:
         shown = [binding_transfer.observe(world, lesson, *change(i),
                                           groups=original[i].groups, result_groups=current[i].groups,
-                                          reserved=original[i].reserved, site=site(i),
+                                          reserved=original[i].reserved, site=site(i), instruction=instruction,
                                           source=paths[i], context=original[i].context, isolate=within) for i in examples]
     for i in inputs:
         if address(i) in keep:
@@ -587,7 +623,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                        groups=(current[i].groups for i in inputs),
                                        reserved=(current[i].reserved for i in inputs),
                                        contexts=(current[i].context for i in inputs), document=document,
-                                       introduced=shown if unit and not linked and not within else (),
+                                       introduced=shown if unit and not linked and not within and not instructed else (),
+                                       instruction=instruction if parents is None else None,
                                        answer_to=answer_to, choice=choice)
     reply = world.s.node(request)["attrs"]
     if recalling:
@@ -609,6 +646,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                 if i in replacements and span.start <= i < span.stop:
                     if tuple(expected) not in checked[i - span.start].groups:
                         raise ValueError("the rendered proposal lost its named group")
+            if instructed and replacements:
+                for i in replacements:
+                    if span.start <= i < span.stop and not all(
+                            group in checked[i - span.start].groups for group in reply["result_groups"]):
+                        raise ValueError("the rendered instruction lost a demonstrated named group")
             if within:
                 for i, row in enumerate(checked, span.start):
                     groups = windows[i]["groups"] if i in replacements else current[i].groups
@@ -706,6 +748,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                              after=hashlib.sha256(updated.encode()).hexdigest()))
 
     metadata = {"files": versions} if multi else versions[0]
+    if utterance is not None:
+        metadata["utterance_id"] = utterance.value
+    if instructed:
+        metadata.update(instruction=instruction, word_roles=reply.get("word_roles") or [])
     if selection:
         metadata.update(selection=selection)
     if unit:

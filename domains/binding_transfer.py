@@ -15,6 +15,12 @@ def _fields(row):
     return fields
 
 
+def _instructed(world, lesson):
+    if not world.inner.has_edge(world.agent, "practises_binding", lesson):
+        raise ValueError("unknown practice for this agent")
+    return bool(world.s.node(lesson)["attrs"].get("instructed"))
+
+
 def _add(world, parent, edge, kind, **attrs):
     if edge in {"binding_example", "binding_keep", "binding_request"} and not world.inner.has_edge(
             world.agent, "practises_binding", parent):
@@ -50,12 +56,34 @@ def compare_ranges(world, before, after, *, original, revised, steps=1024):
     return node
 
 
-def practice(world, label="", *, unit=None, linked=False):
+def instruction_words(text):
+    """Preserve spelling and order. The graph learns the roles of the words."""
+    if not isinstance(text, str) or not text.isprintable() or len(text.encode()) > 1024:
+        raise ValueError("supply a single printable instruction up to 1024 bytes")
+    words = text.split()
+    if not 1 <= len(words) <= 64:
+        raise ValueError("supply 1 to 64 words per instruction")
+    return [("word", word) for word in words]
+
+
+def interpret(world, instruction, *, steps=1024):
+    """Ask which saved practices cover a new utterance."""
+    words = instruction_words(instruction)
+    ensure_native_seeds(world.s, world.agent, (SEED,))
+    node = _add(world, world.agent, "issues_instruction", "BindingUtterance", status="pending", instruction=words)
+    world.s.tick(max_steps=steps)
+    return node
+
+
+def practice(world, label="", *, unit=None, linked=False, instructed=False):
     """Name a record unit when copied fields represent whole values."""
     if unit is not None and (not isinstance(unit, str) or not unit):
         raise ValueError("expected a nonempty unit name")
     ensure_native_seeds(world.s, world.agent, (SEED,))
-    return _add(world, world.agent, "practises_binding", "BindingPractice", label=label, unit=unit, linked=linked)
+    if type(instructed) is not bool or (linked and instructed):
+        raise ValueError("use instructions with ordinary records")
+    return _add(world, world.agent, "practises_binding", "BindingPractice", label=label, unit=unit, linked=linked,
+                instructed=instructed)
 
 
 def _named(value):
@@ -95,14 +123,18 @@ def _change(pair):
 
 
 def observe(world, lesson, before, after, *, site="", context=(), source="", groups=(), result_groups=(),
-            reserved=(), follow=None, follow_site="", isolate=False):
+            reserved=(), follow=None, follow_site="", isolate=False, instruction=None):
     """Supply one pair. A named source can provide several distinct sites."""
     if type(isolate) is not bool or (isolate and follow is not None):
         raise ValueError("isolate a sequence in one unpaired observation")
     if not all(isinstance(s, str) for s in (site, source, follow_site)):
         raise ValueError("expected a site and source name")
     before, after = _fields(before), _fields(after)
-    return _add(world, lesson, "binding_example", "BindingExample",
+    words = None if instruction is None else instruction_words(instruction)
+    if (bool(words) != _instructed(world, lesson)
+            or (words and (isolate or follow is not None))):
+        raise ValueError("supply an instruction for each example in an instructed practice only")
+    return _add(world, lesson, "binding_example", "BindingExample", instruction=words,
                 before=before, after=after, site=site, source=source, context=_context(context), isolate=isolate,
                 groups=_groups(groups, before), result_groups=_groups(result_groups, after),
                 reserved=frozenset(_context(reserved, named=False)), follow=_change(follow), follow_site=follow_site)
@@ -127,7 +159,7 @@ def unkeep(world, lesson, observation):
 
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
             reserved=None, trigger=None, changes=None, unit=None, within=False, answer_to=None, choice=None,
-            steps=1024):
+            instruction=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -152,7 +184,12 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
 
     if within and (lesson is None or isinstance(lesson, (list, tuple)) or trigger is not None or introductions):
         raise ValueError("match inside a record using one saved lesson")
+    words = None if instruction is None else instruction_words(instruction)
+    if words and (lesson is None or isinstance(lesson, (list, tuple)) or within or changes or trigger
+                  or answer_to is not None or not _instructed(world, lesson)):
+        raise ValueError("use an instruction with one instructed practice")
     shared = dict(cases=rows, contexts=roles, groups=spans, document=document, reservations=list(catalog),
+                  instruction=words,
                   environments=indexes, trigger=_change(trigger))
 
     def submit(owner):

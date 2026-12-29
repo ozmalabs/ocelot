@@ -48,7 +48,7 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed == build_seed()
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
-        "binding_choose_unit", "binding_isolate", "binding_induce", "binding_replay", "binding_predict", "binding_report",
+        "binding_interpret", "binding_choose_unit", "binding_isolate", "binding_induce", "binding_replay", "binding_predict", "binding_report",
         "binding_agree", "binding_archive",
         "binding_find_links", "binding_consider_link", "binding_read_change", "binding_require_keys",
         "binding_teach_answer", "binding_preserve_answer", "binding_refuse_answer"}
@@ -2308,3 +2308,137 @@ def test_views_must_describe_in_order_occurrences(world, ranges):
     with pytest.raises(ValueError):
         learn.compare_ranges(world, row(1, 2, 3, 4), row(5, 2, 3, 4), original={}, revised=ranges)
     assert not world.s.nodes("BindingView")
+
+
+def routing(world, *, reverse=False):
+    lesson = learn.practice(world, unit="shipment", instructed=True)
+    examples = []
+    for old, new, parcel in (("cold", "freeze", "carrots"), ("hot", "oven", "beans")):
+        a, b = (new, old) if reverse else (old, new)
+        examples.append(learn.observe(world, lesson, row(old, parcel), row(new, parcel),
+                                      instruction=f"miv {a} dar {b}"))
+    return lesson, examples
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_the_teacher_determines_the_meaning_and_direction_of_unfamiliar_words(world, tmp_path, reverse):
+    lesson, _ = routing(world, reverse=reverse)
+    ambiguous = learn.interpret(world, "miv dry dar store", steps=0)
+    assert world.s.node(ambiguous)["attrs"]["status"] == "pending"
+    world.save(tmp_path / "before")
+    with closing(WorldAdapter.load(tmp_path / "before")) as agent:
+        agent.s.tick(64)
+        heard = agent.s.node(ambiguous)["attrs"]
+        assert heard["status"] == "selected" and heard["matches"] == [lesson]
+        unknown = learn.interpret(agent, "miv dry through store")
+        assert agent.s.node(unknown)["attrs"]["status"] == "unknown_instruction"
+        cases = [row("dry", "rice"), row("store", "wheat")]
+        request = learn.request(agent, lesson, cases, instruction="miv dry dar store")
+        result = agent.s.node(request)["attrs"]
+        assert result["word_roles"][int(reverse)] == dict(index=3 if reverse else 1, inputs=[0], outputs=[])
+        assert result["word_roles"][int(not reverse)] == dict(index=1 if reverse else 3, inputs=[], outputs=[0])
+        expected = row("dry", "wheat") if reverse else row("store", "rice")
+        assert result["predictions"] == [dict(index=int(reverse), output=expected)]
+        assert not ask(agent, lesson, *cases)["predictions"]
+        wrong = learn.request(agent, lesson, cases, instruction="miv dry via store")
+        assert agent.s.node(wrong)["attrs"]["status"] == "unknown_instruction"
+
+
+def test_instruction_routing_checks_live_owners_words_and_evidence(world):
+    first, examples = routing(world)
+    second, _ = routing(world, reverse=True)
+    words = "miv dry dar store"
+
+    def hear():
+        return world.s.node(learn.interpret(world, words))["attrs"]
+
+    conflict = hear()
+    assert conflict["status"] == "ambiguous_instruction" and set(conflict["matches"]) == {first, second}
+    assert learn.withdraw(world, second, world.s.neighbours(second, "binding_example")[0])
+    assert hear()["matches"] == [first]
+    earlier, = world.s.neighbours(first, "has_binding_pattern")
+    data = world.s.node(examples[1])["attrs"]
+    world.s.set_attr(examples[1], "instruction", learn.instruction_words("miv warm dar oven"))
+    assert hear()["status"] == "unknown_instruction"
+    world.s.set_attr(examples[1], "instruction", data["instruction"])
+    assert hear()["matches"] == [first]
+    world.s.set_attr(earlier, "relation", {})
+    assert hear()["status"] == "unknown_instruction"
+    assert not world.s.node(learn.request(world, first, [row("dry", "milk")], instruction=words))["attrs"]["predictions"]
+
+
+@pytest.mark.parametrize(("fault", "reason"), [
+    ("one", "need_distinct_instructions"), ("unbound", "unbound_output"),
+    ("unused", "unexplained_word"), ("dropped", "unexplained_field"),
+    ("inconsistent", "inconsistent_layout"), ("contradiction", "contradictory_examples"),
+    ("no constant", "need_instruction_context"),
+])
+def test_every_edited_position_and_variable_word_needs_a_source(world, fault, reason):
+    lesson = learn.practice(world, instructed=True)
+    for old, new, parcel, extra in (("cold", "freeze", "carrots", "left"), ("hot", "oven", "beans", "right")):
+        words = f"miv {old} dar {new}"
+        if fault == "unused" or (fault == "inconsistent" and old == "hot"):
+            words += " " + extra
+        if fault == "no constant":
+            words = f"{old} {new}"
+        before = row(old, parcel, extra) if fault == "dropped" else row(old, parcel)
+        after = row(new, parcel, extra) if fault == "unbound" else row(new, parcel)
+        learn.observe(world, lesson, before, after, instruction=words)
+        if fault == "one":
+            break
+    if fault == "contradiction":
+        learn.observe(world, lesson, row("cold", "carrots"), row("ignore", "carrots"),
+                      instruction="miv cold dar freeze")
+    result = ask(world, lesson, row("dry", "rice"))
+    assert result["status"] == reason and not result["predictions"]
+    heard = learn.interpret(world, "miv dry dar store")
+    assert not world.s.node(heard)["attrs"]["matches"]
+
+
+def test_an_output_word_without_a_target_needs_an_explicit_site(world):
+    lesson = learn.practice(world, instructed=True)
+    for item, destination in (("corn", "bin"), ("tea", "shelf")):
+        learn.observe(world, lesson, row("keep", item), row("keep", item, destination),
+                      instruction=f"place on {destination}")
+    query = dict(instruction="place on rack")
+    cases = [row("keep", "milk"), row("stop", "meal")]
+    proposed = learn.request(world, lesson, cases, **query)
+    result = world.s.node(proposed)["attrs"]
+    assert not result["predictions"] and result["locations"] == [dict(index=0, status="select_site")]
+    selected = learn.request(world, lesson, cases, **query, document={"targets": [0]})
+    assert world.s.node(selected)["attrs"]["predictions"] == [dict(index=0, output=row("keep", "milk", "rack"))]
+
+
+def test_a_duplicated_instruction_word_remains_one_argument(world):
+    lesson = learn.practice(world, instructed=True)
+    for a, b in (("rice", "grain"), ("carrot", "vegetable")):
+        learn.observe(world, lesson, row(a), row(b), instruction=f"file {a} with {b} in {b}")
+    valid = learn.interpret(world, "file lemon with fruit in fruit")
+    invalid = learn.interpret(world, "file lemon with fruit in vegetable")
+    assert world.s.node(valid)["attrs"]["matches"] == [lesson]
+    assert not world.s.node(invalid)["attrs"]["matches"]
+
+
+@pytest.mark.parametrize("wording", ["", "  ", "x\ny", "x\0y", "x\ty", "a " * 65, "é" * 513, 1])
+def test_instruction_input_is_bounded_and_single_line(world, wording):
+    with pytest.raises(ValueError):
+        learn.interpret(world, wording)
+    assert not world.s.nodes("BindingUtterance")
+
+
+def test_repeated_single_instruction_with_two_different_results_is_a_conflict(world):
+    lesson = learn.practice(world, instructed=True)
+    for destination in ("bin", "shelf"):
+        learn.observe(world, lesson, row("store", "rice"), row(destination, "rice"),
+                      instruction="take rice away")
+    assert ask(world, lesson, row("store", "tea"))["status"] == "contradictory_examples"
+
+
+def test_an_altered_signature_cannot_identify_an_instruction(world):
+    lesson, _ = routing(world)
+    first = learn.interpret(world, "miv dry dar store")
+    assert world.s.node(first)["attrs"]["matches"] == [lesson]
+    pattern, = world.s.neighbours(lesson, "has_binding_pattern")
+    world.s.set_attr(pattern, "signature", [])
+    second = learn.interpret(world, "miv dry dar store")
+    assert not world.s.node(second)["attrs"]["matches"]

@@ -268,6 +268,10 @@ def _repeat_edit(args, scope):
 
 def _practice(args, agent):
     working = _read_sources(args.root, args.files)
+    if args.ask_edit is not None:
+        return agent.preview_working_files(working, instruction=args.ask_edit, unit=args.unit,
+                                           lesson_id=args.lesson[0] if args.lesson else None,
+                                           keep_lines=args.keep_line, target_sites=args.target_site)
     if args.answer_edit:
         request, choice = args.answer_edit
         return agent.answer_working_files(working, int(request), choice)
@@ -279,7 +283,7 @@ def _practice(args, agent):
                                                 unit=args.unit, teach_sites=args.teach_site,
                                                 target_sites=args.target_site, teach_pairs=args.teach_pair,
                                                 follow_site=args.follow_site, follow_keys=args.follow_keys,
-                                                within=args.within), commit=commit)
+                                                within=args.within, instruction=args.describe_edit), commit=commit)
     return agent.preview_working_files(working, lesson_ids=args.recall_edits,
                                        keep_lines=args.keep_line, unit=args.unit, target_sites=args.target_site,
                                       within=args.within)
@@ -332,7 +336,8 @@ def _session_preview(args, instructions, *, working=None):
     with closing(agent):
         if args.learn_function or args.answer_function:
             result = _function(args, agent)
-        elif args.learn_edits or args.recall_edits is not None or args.answer_edit is not None:
+        elif (args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
+              or args.ask_edit is not None):
             result = _practice(args, agent)
         elif args.proposal_json is not None:
             result = _verify(args, agent)
@@ -619,6 +624,10 @@ def main(argv=None):
                         help="preview further edits from one working line changed since --revision (default HEAD)")
     action.add_argument("--learn-edits", action="store_true",
                         help="teach the graph from working replacements in 1 to 16 files, optionally extending --lesson")
+    action.add_argument("--ask-edit", metavar="WORDS",
+                        help="preview a learned instruction from --load-session, optionally naming --lesson")
+    parser.add_argument("--describe-edit", metavar="WORDS",
+                        help="teach an instruction alongside --learn-edits in a saved practice")
     action.add_argument("--answer-edit", nargs=2, metavar=("REQUEST", "CHOICE"),
                         help="answer one saved edit question with a displayed choice (carry, fixed, use or keep)")
     action.add_argument("--learn-function", type=Path, metavar="EXAMPLES.json",
@@ -707,14 +716,19 @@ def main(argv=None):
     parser.add_argument("--review")
     args = parser.parse_args(argv)
     search = args.ticket is not None or args.clarify is not None
-    practice = args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
+    practice = (args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
+                or args.ask_edit is not None)
+    if args.describe_edit is not None and not args.learn_edits:
+        parser.error("--describe-edit needs --learn-edits")
+    if args.ask_edit is not None and not args.load_session:
+        parser.error("--ask-edit needs --load-session")
     function = args.learn_function or args.answer_function
     if args.answer_edit and (not args.load_session or args.lesson or args.keep_line or args.unit is not None):
         parser.error("--answer-edit REQUEST CHOICE needs --load-session without --lesson, --keep-line or --unit")
     if args.answer_function and (not args.load_session or args.lesson):
         parser.error("--answer-function REQUEST VALUE needs --load-session and no --lesson")
     if args.unit is not None and not practice:
-        parser.error("--unit needs --learn-edits or --recall-edits")
+        parser.error("--unit needs --learn-edits, --ask-edit or --recall-edits")
     if args.within and ((not args.learn_edits and len(args.recall_edits or ()) != 1) or args.keep_line):
         parser.error("--within needs --learn-edits or a single --recall-edits ID and no --keep-line")
     if args.follow_keys and (not args.learn_edits or not args.load_session or args.teach_pair or args.follow_site
@@ -732,10 +746,10 @@ def main(argv=None):
     if args.target_site and function:
         if len(args.target_site) != 1 or not args.files:
             parser.error("a predicate site needs one --target-site and one --file")
-    elif args.target_site and not (args.learn_edits or args.recall_edits is not None):
-        parser.error("--target-site needs --learn-edits or --recall-edits or a predicate")
+    elif args.target_site and not (args.learn_edits or args.recall_edits is not None or args.ask_edit is not None):
+        parser.error("--target-site needs --learn-edits, --ask-edit, --recall-edits or a predicate")
     if args.keep_line and not practice:
-        parser.error("--keep-line needs --learn-edits or --recall-edits")
+        parser.error("--keep-line needs --learn-edits, --ask-edit or --recall-edits")
     session = args.load_session or args.save_session
     guided = args.instruction or args.instructions_file or args.plan
     checks = args.repair_test or args.repair_examples or args.repair_suite or args.repair_pytest
@@ -876,6 +890,20 @@ def main(argv=None):
         if args.explain or not args.json:
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
+            if result["pattern"] == "need_distinct_instructions":
+                print("Teach the same lesson with another instruction and a different example.", file=sys.stderr)
+            if result["pattern"] == "unknown_instruction":
+                print("No current lesson covers those words.", file=sys.stderr)
+            if result["pattern"] == "ambiguous_instruction":
+                print("Choose a matching --lesson", *result["candidate_lessons"], file=sys.stderr)
+            for role in result.get("word_roles", []):
+                details = []
+                for key, description in (("inputs", "matches input"), ("outputs", "supplies output")):
+                    if positions := role[key]:
+                        fields = "fields" if len(positions) > 1 else "field"
+                        numbers = ", ".join(str(i + 1) for i in positions)
+                        details.append(f"{description} {fields} {numbers}")
+                print(f"Word {role['index'] + 1} {' and '.join(details)}.", file=sys.stderr)
             if view := result.get("selection"):
                 if view["status"] == "selected":
                     print(f"Selected {view['unit']} among {view['size']} occurrences. "
@@ -912,8 +940,8 @@ def main(argv=None):
                         print(f"Select one body with --target-site from {choices} to review the proposed change.",
                               file=sys.stderr)
                         continue
-                    insertion = {"linked": "the follow-up edit", "within": "the inner change"}.get(
-                        result["method"], "the new statement")
+                    insertion = {"linked": "the follow-up edit", "within": "the inner change",
+                                 "instruction": "the requested change"}.get(result["method"], "the new statement")
                     print(f"Which sites need {insertion}? Repeat --target-site for "
                           f"the intended positions among {choices}.", file=sys.stderr)
                     continue

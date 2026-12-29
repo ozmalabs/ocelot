@@ -2029,3 +2029,149 @@ def test_auto_unit_requires_the_native_rule_and_one_new_demonstration(world):
     with pytest.raises(ValueError, match="graph did not finish"):
         world.preview_working_edits("x.py", changed, parent=old, unit="auto")
     assert len(world.s.nodes("BindingPractice")) == 1
+
+
+def teach_route(agent, path, unit, reverse=False):
+    lesson = None
+    for old, new, item in [("send", "post", "user"), ("fetch", "read", "order")]:
+        a, b = (new, old) if reverse else (old, new)
+        response = agent.preview_working_edits(path, f"{new}({item})\n", parent=f"{old}({item})\n",
+                                               unit=unit, instruction=f"route {a} through {b}", lesson_id=lesson)
+        assert not response["patch"]
+        assert response["pattern"] == ("need_distinct_instructions" if lesson is None else "supported")
+        lesson, = response["lesson_ids"]
+    return lesson
+
+
+@pytest.mark.parametrize(("path", "unit"), [("sample.py", "call/*"), ("sample.js", "call_expression/*")])
+def test_let_the_instruction_select_a_lesson_then_the_call_on_new_names(world, tmp_path, path, unit):
+    lesson = teach_route(world, path, unit)
+    world.save(tmp_path / "taught")
+    with closing(WorldAdapter.load(tmp_path / "taught")) as fresh:
+        current = "add(colour)\nemit(size)\nother(dimension)\n"
+        for old, new, line in (("add", "emit", 1), ("emit", "add", 2)):
+            reply = fresh.preview_working_edits(path, current, instruction=f"route {old} through {new}")
+            assert reply["lesson_ids"] == [lesson] and reply["method"] == "instruction"
+            assert reply["changed"] == [line] and reply["unit"] == unit
+            assert apply(tmp_path, reply, current) == current.replace(old + "(", new + "(")
+        unknown = fresh.preview_working_edits(path, current, instruction="route add via emit")
+        assert not unknown["patch"] and unknown["pattern"] == "unknown_instruction"
+        other = teach_route(fresh, path, unit, reverse=True)
+        words = "route add through emit"
+        ambiguous = fresh.preview_working_edits(path, current, instruction=words)
+        assert not ambiguous["patch"] and ambiguous["candidate_lessons"] == [lesson, other]
+        directed = fresh.preview_working_edits(path, current, instruction=words, lesson_id=other)
+        assert directed["changed"] == [2]
+        wrong = fresh.preview_working_edits(path, current, instruction="rote add through emit", lesson_id=other)
+        assert wrong["pattern"] == "unknown_instruction" and not wrong["patch"]
+
+
+def test_instruction_with_several_applicable_sites_needs_addresses_and_respects_protection(world, tmp_path):
+    lesson = teach_route(world, "start.py", "call/*")
+    files = {"lib/a.py": "add(red)\nadd(orange)\n", "app.py": "add(green)\nlog(label)\n"}
+    words = "route add through print"
+    sites = ["lib/a.py:2", "app.py:1"]
+    query = world.preview_working_files(files, instruction=words)
+    assert not query["patch"] and query["questions"] == [dict(candidates=[
+        dict(path="lib/a.py", line=1, column=1), dict(path="lib/a.py", line=2, column=1),
+        dict(path="app.py", line=1, column=1)])]
+    # Both the name and the argument are new. A negative example
+    # alone cannot say which one should be preserved.
+    held = world.preview_working_files(files, instruction=words, keep_lines=["lib/a.py:1"])
+    assert not held["patch"] and [q["exception"] for q in held["questions"]] == ["partial_match"] * 2
+    world.preview_working_edits("third.py", "print(blue)\n", parent="add(blue)\n",
+                                instruction=words, lesson_id=lesson)
+    selected = world.preview_working_files(files, instruction=words, target_sites=sites)
+    assert selected["changed"] == sites
+    for name, value in files.items():
+        dest = tmp_path / name
+        dest.parent.mkdir(exist_ok=True)
+        dest.write_text(value)
+    apply_files(tmp_path, selected, files)
+    assert (tmp_path / "lib/a.py").read_text() == "add(red)\nprint(orange)\n"
+    assert (tmp_path / "app.py").read_text() == "print(green)\nlog(label)\n"
+    protected = world.preview_working_files(files, instruction=words, target_sites=["lib/a.py:1"])
+    assert not protected["patch"]
+
+
+def test_instruction_checks_scope_and_rendered_fields_and_needs_real_rules(world):
+    lesson = teach_route(world, "sample.py", "call/*")
+    words = "route add through emit"
+    shadow = "def f(emit):\n    add(item)\n"
+    conflict = world.preview_working_edits("app.py", shadow, instruction=words)
+    assert not conflict["patch"] and conflict["questions"][0]["exception"] == "reserved"
+    code = "add(new)\n"
+    for site in ("emit+extra", "value.send", "fn(x)"):
+        with pytest.raises(ValueError, match="syntax boundary|cannot parse"):
+            world.preview_working_edits("app.py", code, instruction=f"route add through {site}")
+    assert not world.preview_working_edits("app.py", code, instruction="route add through add")["patch"]
+    with pytest.raises(ValueError, match="instruction"):
+        world.preview_working_edits("app.py", code, lesson_id=lesson)
+    assert world.inner.remove_rule(world.inner.rule_names().index("binding_interpret"))
+    inactive = world.preview_working_edits("app.py", code, instruction=words)
+    assert not inactive["lesson_ids"] and not inactive["patch"]
+    assert world.inner.remove_rule(world.inner.rule_names().index("binding_predict"))
+    direct = world.preview_working_edits("app.py", code, instruction=words, lesson_id=lesson)
+    assert not direct["patch"]
+
+
+def test_cli_taught_instruction_reuses_new_words_in_multiple_positions_and_executes(tmp_path):
+    from evaluation.repository_coding.guided_ozma import original
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    code = ("def local(item): print('local', item)\n"
+            "def warehouse(region, item, tag): print(region, item, tag)\n"
+            "parcel = 17\nlocal(parcel)\n")
+    original(root, {"a.py": "store(crate)\n", "b.py": "leave(box)\n", "more.py": code})
+    flags = ["--learn-edits", "--unit", "call/*"]
+    (root / "a.py").write_text('hub("north", crate, "north")\n')
+    one = cli(root, "--file", "a.py", *flags, "--describe-edit", "ship store via hub north",
+              "--save-session", tmp_path / "one", code=2)
+    assert not one["patch"] and one["pattern"] == "need_distinct_instructions"
+    (root / "b.py").write_text('depot("east", box, "east")\n')
+    two = cli(root, "--file", "b.py", *flags, "--describe-edit", "ship leave via depot east",
+              "--lesson", str(one["lesson_ids"][0]), "--load-session", tmp_path / "one",
+              "--save-session", tmp_path / "two")
+    assert two["pattern"] == "supported"
+    assert two["word_roles"][-1] == dict(index=4, inputs=[], outputs=[3, 11])
+    opts = ["--file", "more.py", "--load-session", tmp_path / "two"]
+    unknown = cli(root, *opts, "--ask-edit", "move local via warehouse west", code=2)
+    assert unknown["pattern"] == "unknown_instruction" and not unknown["patch"]
+    answer = cli(root, *opts, "--ask-edit", "ship local via warehouse west")
+    assert answer["lesson_ids"] == one["lesson_ids"] and answer["changed"] == [4]
+    generated = apply(tmp_path, answer, code)
+
+    def run(source):
+        return subprocess.check_output([sys.executable, "-I", "-c", source], timeout=5, text=True)
+
+    assert run(code) == "local 17\n"
+    assert run(generated) == "west 17 west\n"
+    assert (root / "more.py").read_text() == code
+
+
+@pytest.mark.parametrize("local", ["example", "proposed"])
+def test_instruction_keeps_local_meanings_when_a_replacement_is_longer(world, local):
+    lesson = None
+    for old, new, item in [("send", "post", "x"), ("fetch", "read", "y")]:
+        scope = f"def f({old if local == 'example' else ''}):\n    "
+        response = world.preview_working_edits(
+            "app.py", f"{scope}{new}(0, {item})\n", parent=f"{scope}{old}({item})\n",
+            unit="call/*", instruction=f"prepend 0 to {old} through {new}", lesson_id=lesson)
+        lesson, = response["lesson_ids"]
+    code = f"def f({'add' if local == 'proposed' else ''}):\n    add(item)\n"
+    reply = world.preview_working_edits("app.py", code, instruction="prepend 0 to add through emit")
+    assert not reply["patch"] and reply["questions"][0]["exception"] == "reserved"
+
+
+def test_instruction_preserves_opaque_argument_lists_and_the_taught_kind_of_a_word(world):
+    teach_route(world, "sample.py", "call")
+    code = "add(val*2+1, x, f(b))\n"
+    reply = world.preview_working_edits("app.py", code, instruction="route add through emit")
+    assert "+emit(val*2+1, x, f(b))" in reply["patch"]
+    for word in ("service.emit", "other()"):
+        with pytest.raises(ValueError, match="syntax boundary|named group"):
+            world.preview_working_edits("app.py", code, instruction=f"route add through {word}")
+    changed_kind = world.preview_working_edits("app.py", "table.add(n)\n",
+                                               instruction="route table.add through emit")
+    assert not changed_kind["patch"]
