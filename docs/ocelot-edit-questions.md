@@ -116,3 +116,58 @@ group must still have independent support from the original
 demonstrations. Withdrawing evidence must prevent its silent reuse.
 Repeat all three instructions against the same inputs and check
 ambiguous groups, wrong answers and removal of evidence.
+
+
+## Replays after inspecting the answers
+
+At `1dc64f41` the [linked examples](../evaluation/reports/ocelot_native_20261229/edit-fixed-linked.json)
+restored all 18 fixed answers and transferred to 17 other sites.
+Six prior suggestions disappeared. The lesson was treating a value
+deliberately dropped by the teacher as a new reason to require common
+spelling across the arguments. Graph `a4505ada` accounts for the
+specific positions reviewed in the fixed answer. An unexplained
+discard still requires its own evidence.
+
+| Instruction | Complete before | Complete after transfer | Last edit from teacher | Partial | Withheld | Other new edits | Lost prior edits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Carry](../evaluation/reports/ocelot_native_20261229/edit-carry-replay.json) | 28 | 38 | 4 | 6 | 3 | 28 | 0 |
+| [Fixed](../evaluation/reports/ocelot_native_20261229/edit-fixed-replay.json) | 28 | 38 | 4 | 6 | 3 | 28 | 0 |
+| [Keep](../evaluation/reports/ocelot_native_20261229/edit-keep-replay.json) | 35 | 33 | 0 | 2 | 16 | 0 | 2 |
+
+Each row covers the same 51 files with a different desired result.
+Each has 18 answers. The complete count after transfer includes
+files that were already complete and excludes files with only the
+teacher's last edit. A file receiving no patch is withheld, including
+controls and cases where the requested result is the original input.
+There were no incorrect edits. All 51 conflicting controls still
+received no patch under each instruction. The two partial matches
+to an exception remain open. These replays measure literal source
+changes. No claim is made that a constructed call would type check
+or meet an actual requirement.
+
+### Reproduction
+
+Use the [history environment](ocelot-native-learning.md) with
+`a4505ada`. Start with a private copy of the original
+[rotation exercise](ocelot-related-examples.md#reproduce-the-comparisons)
+including the `after` submissions at `1d887052`. Set `original` to
+that triples directory. The answer process checks that it can repeat
+the first reply, saves and reloads the world and passes the teacher's
+choice for one observed site. Only review and grading read the
+expected changes. Grading verifies the applied bytes with Git.
+
+```bash
+work="$(mktemp -d)"
+trial=evaluation.repository_coding.edit_questions
+cp -r "$original"/{selection.json,*.rotate,*.conflict,*.held,after} "$work/"
+python -m "$trial" ask "$work"
+for teacher in carry fixed keep
+do
+    d="$work/$teacher"
+    mkdir "$d"
+    cp -r "$work"/{selection.json,*.rotate,*.conflict,*.held,after,ask} "$d/"
+    python -m "$trial" review "$d" --teacher "$teacher"
+    python -m "$trial" respond "$d"
+    python -m "$trial" grade "$d" --teacher "$teacher"
+done
+```
