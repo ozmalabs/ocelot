@@ -17,11 +17,11 @@ from ..run import require
 from . import cases
 
 
-def snapshot(repo, revision, dest):
+def snapshot(repo, revision, dest, *paths):
     """Extract regular files from one Git tree without checkout hooks."""
     size = 0
     with tempfile.TemporaryFile(dir=dest) as stream:
-        subprocess.run(["git", "--no-replace-objects", "-C", repo, "archive", "--format=tar", revision],
+        subprocess.run(["git", "--no-replace-objects", "-C", repo, "archive", "--format=tar", revision, "--", *paths],
                        stdout=stream, check=True, timeout=120)
         stream.seek(0)
         with tarfile.open(fileobj=stream, mode="r|") as archive:
@@ -52,8 +52,12 @@ def guest(root, cargo, lock, library, overlay):
     return command
 
 
-def build(command, manifest, library, *, locked):
+def build(command, manifest, library, *, locked, target=None, no_default_features=False):
     args = ["cargo", "check", "--offline", "--lib", "--manifest-path", "/src/" + manifest, "--message-format=json"]
+    if target:
+        args.extend(["--target", target])
+    if no_default_features:
+        args.append("--no-default-features")
     run = subprocess.run([*command, *args, *(["--locked"] if locked else [])], stdin=subprocess.DEVNULL,
                          capture_output=True, timeout=240)
     records = [json.loads(line) for line in run.stdout.splitlines() if line.startswith(b"{")]
@@ -70,6 +74,8 @@ def build(command, manifest, library, *, locked):
     require(all(path.startswith("/build/") and ".." not in PurePosixPath(path).parts for path in [metadata, *dirs]),
             "unexpected build path")
     flags = ["--extern=interface=" + metadata, *("-Ldependency=" + d for d in dirs)]
+    if target:
+        flags.extend(["--target", target])
     return flags, dict(status="checked", cargo_artifacts=len(output))
 
 
@@ -88,7 +94,19 @@ def consumer(command, flags, root, names):
     return dict(status=status, codes=errors, client_sha256=sha(program.encode()))
 
 
-def inspect(repo, row, variants):
+def sdk_protocol(repo, revision, src):
+    """Materialize just the schema tree used by the crate's build script."""
+    link = cases.git(repo, "ls-tree", revision, "--", "sdk")
+    match = re.fullmatch(r"160000 commit ([a-f0-9]{40})\tsdk\n", link)
+    if not match:
+        raise ValueError("expected an SDK gitlink")
+    sdk = src / "sdk"
+    sdk.mkdir()
+    snapshot(repo.parent / "ozma-sdk", match[1], sdk, "spec/proto")
+    return match[1]
+
+
+def inspect(repo, row, variants, *, target=None, no_default_features=False, with_sdk_proto=False):
     """Reuse dependencies within a case only. Never reuse the measured crate itself."""
     path = row["path"]
     published = cases.version(repo, row["id"], path)
@@ -109,6 +127,7 @@ def inspect(repo, row, variants):
             folder.mkdir()
         snapshot(repo, row["id"], src)
         require((src / path).read_bytes() == published.encode(), "archive changed the library")
+        sdk = sdk_protocol(repo, row["id"], src) if with_sdk_proto else None
         lock = next((str(folder / "Cargo.lock") for folder in [pkg, *pkg.parents]
                      if (src / folder / "Cargo.lock").is_file()), None)
         if not lock:
@@ -121,7 +140,8 @@ def inspect(repo, row, variants):
             overlay = root / "overlay.rs"
             overlay.write_bytes(content.encode())
             command = guest(root, cargo, lock, path, overlay)
-            flags, record = build(command, manifest, path, locked=locked is not None)
+            flags, record = build(command, manifest, path, locked=locked is not None,
+                                  target=target, no_default_features=no_default_features)
             if locked is None:
                 locked = sha(private.read_bytes())
             require(sha(private.read_bytes()) == locked, "different dependency lock for the same library")
@@ -130,4 +150,4 @@ def inspect(repo, row, variants):
                 record["existing"] = consumer(command, flags, root, old)
                 record["added"] = {item: consumer(command, flags, root, [item]) for item in added}
             results[name] = record
-    return dict(status="observed", lock_before=sha(original), lock_used=locked, outcomes=results)
+    return dict(status="observed", lock_before=sha(original), lock_used=locked, sdk=sdk, outcomes=results)

@@ -37,7 +37,7 @@ def frozen(selection, submissions, editor):
         yield row, case, entry["names"]
 
 
-def compare(row, case, record, siblings, editor):
+def compare(row, case, record, siblings, editor, **options):
     repo = siblings / row["project"]
     path = row["path"]
     target = version(repo, row["id"], path)
@@ -55,7 +55,7 @@ def compare(row, case, record, siblings, editor):
     if simple:
         variants["append"] = simple
     try:
-        data = client.inspect(repo, row, variants)
+        data = client.inspect(repo, row, variants, **options)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         data = dict(status="setup_error", reason=type(exc).__name__)
     return dict(label, builds=data)
@@ -92,11 +92,17 @@ def run(args):
         key = submit.SELECTION
     rows = []
     for row, case, record in inputs:
-        rows.append(compare(row, case, record, args.siblings, args.editor))
+        if ((args.project and row["project"] != args.project)
+                or (args.library and row["path"] != args.library)):
+            continue
+        rows.append(compare(row, case, record, args.siblings, args.editor,
+                            target=args.target, no_default_features=args.no_default_features,
+                            with_sdk_proto=args.with_sdk_proto))
         print(len(rows), row["project"], row["id"][:8], rows[-1]["result"]["status"],
               summary(rows[-1:]), flush=True)
-    require(sha(args.editor.read_bytes()) == binary, "editor changed while compiling consumers")
+    require(rows and sha(args.editor.read_bytes()) == binary, "empty run or editor changed while compiling consumers")
     return dict(schema="ocelot.rust.exports.consumer.v1", selection_sha256=key, editor_sha256=binary,
+                target=args.target or "host", no_default_features=args.no_default_features,
                 rustc=subprocess.check_output(["rustc", "--version"], text=True).strip(),
                 cargo=subprocess.check_output(["cargo", "--version"], text=True).strip(),
                 totals=summary(rows), cases=rows)
@@ -104,6 +110,12 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", choices=cases.TIPS)
+    parser.add_argument("--library", help="only this exact library path within the selected inputs")
+    parser.add_argument("--target", choices=["x86_64-pc-windows-gnu"])
+    parser.add_argument("--no-default-features", action="store_true")
+    parser.add_argument("--with-sdk-proto", action="store_true",
+                        help="read spec/proto at the recorded sdk submodule commit in the sibling ozma-sdk")
     which = parser.add_mutually_exclusive_group(required=True)
     which.add_argument("--earlier", type=Path)
     which.add_argument("--selection", type=Path)
