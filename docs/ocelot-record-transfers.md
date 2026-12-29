@@ -108,3 +108,23 @@ second can generalise to all non-overlapping matches in a new observation.
 Block overlap, a previously written target and unexplained differences.
 Compare the finer view before and after trying to learn multiplicity.
 Keep the direct and single-answer comparisons on the original view.
+
+## Where does a repeated replacement end?
+
+Two [development attempts](../evaluation/reports/ocelot_native_20261229/scoped-repetition-trials.json)
+point in opposite directions.
+
+* With the smallest changed span, a demonstrated replacement of
+  `legacy(a)` with `fresh(a)` in a nested expression also changes
+  `legacy(b)`, which the test wanted left alone. This policy completed
+  an Ozma dictionary with three replacements left inside a single unit.
+* Keeping every shared neighbour protects `legacy(b)`. In the Ozma case,
+  the examples all followed the same conditional keyword. This policy
+  changed two of the three calls but missed the one under a conjunction.
+  A partly edited unit is a wrong result.
+
+Give the graph the observed group boundaries. Look for the smallest
+complete group enclosing each occurrence that was shared across input
+and output, inside the observed constant surroundings. Hold onto the
+other neighbours when such a boundary is missing. Verify this separately
+with grouped signals, without a parser or any code vocabulary.
