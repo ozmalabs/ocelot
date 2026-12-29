@@ -998,8 +998,8 @@ def main(argv=None):
                 if joint := result.get("joint"):
                     print(f"Tested {len(joint['tested'])} combinations · {result['pattern']}", file=sys.stderr)
                 if summary := result.get("comparison"):
-                    print(f"Confirmed {len(summary['fixed'])} repaired checks and {summary['preserved']} "
-                          "preserved checks.", file=sys.stderr)
+                    print(f"Confirmed checks · {len(summary['fixed'])} repaired · {summary['preserved']} preserved",
+                          file=sys.stderr)
             for site in result.get("call_review", {}).get("sites", ()):
                 print(f"No original test trace includes line {site['line']} in {site['caller']}(). "
                       f"What should this call to {site['target']}() return after the change?", file=sys.stderr)

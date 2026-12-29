@@ -184,6 +184,8 @@ then one confirmation, up to 449 runs in the given order. For
 [optional reordering](ocelot-edit-order.md#try-changing-the-order)
 the bound rises to 2,017. For one step see
 [testing placements](ocelot-select-by-checks.md#try-a-trusted-suite).
+If neither step can make progress on its own, [check two
+changes together](ocelot-joint-edits.md#try-a-joint-change).
 
 The [rules](../scripts/practice_sequences.py) decide when to
 measure, withhold and confirm. The [adapter](../domains/practice_sequence.py)

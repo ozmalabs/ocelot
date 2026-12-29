@@ -64,6 +64,11 @@ information. Merely observing the call does not expose the
 requirement. All six trials that ignored its return value missed
 this risk.
 
+When the reviewer did want to keep the partner price, a [joint
+experiment](ocelot-joint-edits.md#results) found a solution by
+adding a lesson about redirecting calls and changing the task
+to deal with those two instructions together.
+
 The first measurement found no line records for *any* single-line
 function on system Python 3.14.10. The [monitoring API](https://docs.python.org/3.14/library/sys.monitoring.html)
 separates function entry from line transitions. The disposable
