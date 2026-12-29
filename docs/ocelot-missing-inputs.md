@@ -43,3 +43,35 @@ flowchart LR
    restart, amended evidence, missing rules and multiple candidate
    lessons. Measure the start and end of a two-step change and
    repeat the historical inputs as a diagnostic.
+
+## Checking advice on the historical calls
+
+In the [replay](../evaluation/repository_coding/prerequisite_checks.py)
+of 18 closed cases, the graph identified a missing value in 15
+files. There were 16 matching calls because one file had two
+possible sites. Each question named the requested value.
+The agent had two candidate declaration lessons, one from
+[Ozagia](ocelot-instructed-insertions.md#ozagia) and one from
+[the SDK](ocelot-learning-instructions.md#guided-lines-in-two-inspected-files).
+
+* [Before checking](../evaluation/reports/ocelot_native_20261229/prerequisites-before.json),
+  `b0c73068` offered both lessons at every one of those calls.
+  Of the 32 suggestions, just one gave a preview when tried.
+* [After checking](../evaluation/reports/ocelot_native_20261229/prerequisites-filtered.json),
+  `ff48b293` kept all 16 questions and only that one suggestion.
+  The adapter supplies the declaration at the compiler's position.
+  The graph rechecks the opening, aligned end, named ranges, local
+  bindings, exceptions and scope against current evidence.
+* The diagnostic used `Any` for an open type. The remaining option
+  added a parameter and made the second preview possible. This
+  measures applicability. The human change used a more specific
+  type. No points are added to the first history score.
+
+At `ff48b293` teach both declarations using their parameter lists
+alone and the result is `unexplained_word` for each. The name of
+the function is outside those fields. Next, let the graph learn
+when a varying word identifies the enclosing record. Check that
+it selects the right list when two are otherwise interchangeable.
+Repeat with two receiver functions at different sites and with
+records that have no programming language. Preserve the original
+test of both complete-declaration lessons.
