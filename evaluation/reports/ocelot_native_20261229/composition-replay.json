@@ -1,0 +1,1024 @@
+{
+  "counts": {
+    "binary": {
+      "empty": {
+        "column_cells": 1128,
+        "gains": 0,
+        "losses": 0,
+        "multiple_calls": 0,
+        "passed": 3,
+        "projected": 94,
+        "retained": 17,
+        "screened": 94,
+        "tested": 20545,
+        "unresolved": 3
+      },
+      "forward": {
+        "column_cells": 2616,
+        "gains": 3,
+        "losses": 0,
+        "multiple_calls": 0,
+        "passed": 6,
+        "projected": 218,
+        "retained": 32,
+        "screened": 218,
+        "tested": 3301
+      },
+      "reverse": {
+        "column_cells": 2616,
+        "gains": 3,
+        "losses": 0,
+        "multiple_calls": 0,
+        "passed": 6,
+        "projected": 218,
+        "retained": 32,
+        "screened": 218,
+        "tested": 3301
+      }
+    },
+    "control": {
+      "empty": {
+        "column_cells": 1296,
+        "gains": 0,
+        "losses": 0,
+        "multiple_calls": 0,
+        "passed": 6,
+        "projected": 108,
+        "retained": 14,
+        "screened": 86,
+        "tested": 1600
+      },
+      "forward": {
+        "column_cells": 2952,
+        "gains": 0,
+        "losses": 0,
+        "multiple_calls": 0,
+        "passed": 6,
+        "projected": 246,
+        "retained": 31,
+        "screened": 192,
+        "tested": 3083
+      },
+      "reverse": {
+        "column_cells": 2952,
+        "gains": 0,
+        "losses": 0,
+        "multiple_calls": 0,
+        "passed": 6,
+        "projected": 246,
+        "retained": 31,
+        "screened": 192,
+        "tested": 3083
+      }
+    },
+    "two": {
+      "empty": {
+        "column_cells": 1032,
+        "gains": 0,
+        "losses": 0,
+        "multiple_calls": 0,
+        "passed": 1,
+        "projected": 86,
+        "retained": 11,
+        "screened": 86,
+        "tested": 37668,
+        "unresolved": 5
+      },
+      "forward": {
+        "column_cells": 2400,
+        "gains": 5,
+        "losses": 0,
+        "multiple_calls": 5,
+        "passed": 6,
+        "projected": 200,
+        "retained": 20,
+        "screened": 164,
+        "tested": 2360
+      },
+      "reverse": {
+        "column_cells": 2400,
+        "gains": 5,
+        "losses": 0,
+        "multiple_calls": 5,
+        "passed": 6,
+        "projected": 200,
+        "retained": 20,
+        "screened": 164,
+        "tested": 2256
+      }
+    },
+    "unary": {
+      "empty": {
+        "column_cells": 1584,
+        "gains": 0,
+        "losses": 0,
+        "multiple_calls": 0,
+        "passed": 7,
+        "projected": 132,
+        "retained": 38,
+        "screened": 132,
+        "tested": 36563,
+        "unresolved": 5
+      },
+      "forward": {
+        "column_cells": 3888,
+        "gains": 5,
+        "losses": 0,
+        "multiple_calls": 0,
+        "passed": 12,
+        "projected": 324,
+        "retained": 45,
+        "screened": 162,
+        "tested": 5741
+      },
+      "reverse": {
+        "column_cells": 3888,
+        "gains": 5,
+        "losses": 0,
+        "multiple_calls": 0,
+        "passed": 12,
+        "projected": 324,
+        "retained": 45,
+        "screened": 162,
+        "tested": 5663
+      }
+    }
+  },
+  "orders": {
+    "empty": [],
+    "forward": [
+      "rise",
+      "ramp",
+      "reflect",
+      "triple",
+      "extend",
+      "surplus"
+    ],
+    "reverse": [
+      "surplus",
+      "extend",
+      "triple",
+      "reflect",
+      "ramp",
+      "rise"
+    ]
+  },
+  "outcomes_sha256": "3c33b8d28282a72fdac0f65975297a0329d414d454b8e3dd3b2d6b6d93af3614",
+  "preparation": {
+    "empty": {},
+    "forward": {
+      "extend": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 228,
+          "projected": 19,
+          "retained": 2,
+          "screened": 19,
+          "tested": 168,
+          "verified": 0
+        },
+        "status": "confirmed"
+      },
+      "ramp": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 48,
+          "projected": 4,
+          "retained": 3,
+          "screened": 4,
+          "tested": 437,
+          "verified": 0
+        },
+        "status": "confirmed"
+      },
+      "reflect": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 60,
+          "projected": 5,
+          "retained": 4,
+          "screened": 5,
+          "tested": 4603,
+          "verified": 0
+        },
+        "status": "confirmed"
+      },
+      "rise": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 36,
+          "projected": 3,
+          "retained": 3,
+          "screened": 3,
+          "tested": 24,
+          "verified": 0
+        },
+        "status": "confirmed"
+      },
+      "surplus": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 276,
+          "projected": 23,
+          "retained": 0,
+          "screened": 0,
+          "tested": 67,
+          "verified": 0
+        },
+        "status": "confirmed"
+      },
+      "triple": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 72,
+          "projected": 6,
+          "retained": 2,
+          "screened": 6,
+          "tested": 90,
+          "verified": 0
+        },
+        "status": "confirmed"
+      }
+    },
+    "reverse": {
+      "extend": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 180,
+          "projected": 15,
+          "retained": 1,
+          "screened": 15,
+          "tested": 43,
+          "verified": 0
+        },
+        "status": "confirmed"
+      },
+      "ramp": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 84,
+          "projected": 7,
+          "retained": 5,
+          "screened": 7,
+          "tested": 541,
+          "verified": 0
+        },
+        "status": "confirmed"
+      },
+      "reflect": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 72,
+          "projected": 6,
+          "retained": 4,
+          "screened": 6,
+          "tested": 4487,
+          "verified": 0
+        },
+        "status": "confirmed"
+      },
+      "rise": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 96,
+          "projected": 8,
+          "retained": 0,
+          "screened": 0,
+          "tested": 5,
+          "verified": 0
+        },
+        "status": "confirmed"
+      },
+      "surplus": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 132,
+          "projected": 11,
+          "retained": 5,
+          "screened": 11,
+          "tested": 158,
+          "verified": 0
+        },
+        "status": "confirmed"
+      },
+      "triple": {
+        "admitted": true,
+        "check": {
+          "column_cells": 0,
+          "projected": 0,
+          "retained": 0,
+          "screened": 0,
+          "tested": 0,
+          "verified": 16
+        },
+        "draft": {
+          "column_cells": 60,
+          "projected": 5,
+          "retained": 1,
+          "screened": 5,
+          "tested": 34,
+          "verified": 0
+        },
+        "status": "confirmed"
+      }
+    }
+  },
+  "results": {
+    "addend": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [],
+        0
+      ]
+    },
+    "double": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [],
+        0
+      ]
+    },
+    "extend-both": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "extend"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "extend"
+        ],
+        0
+      ]
+    },
+    "extend-reverse": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [],
+        0
+      ]
+    },
+    "extend-third": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "extend"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "extend"
+        ],
+        0
+      ]
+    },
+    "least": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [],
+        0
+      ]
+    },
+    "middle": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [],
+        0
+      ]
+    },
+    "nested": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [
+          "reflect",
+          "extend"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "extend",
+          "reflect"
+        ],
+        0
+      ]
+    },
+    "penalty": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "triple",
+          "surplus"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "surplus",
+          "triple"
+        ],
+        0
+      ]
+    },
+    "product": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [],
+        0
+      ]
+    },
+    "ramp-either": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [
+          "ramp"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "ramp"
+        ],
+        0
+      ]
+    },
+    "ramp-product": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [
+          "ramp"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "ramp"
+        ],
+        0
+      ]
+    },
+    "ramp-reverse": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [
+          "ramp"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "ramp"
+        ],
+        0
+      ]
+    },
+    "ratio-free": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "extend"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "extend"
+        ],
+        0
+      ]
+    },
+    "reflect-either": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "reflect"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "reflect"
+        ],
+        0
+      ]
+    },
+    "reflect-product": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "reflect"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "reflect"
+        ],
+        0
+      ]
+    },
+    "reflect-reverse": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [
+          "reflect"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "reflect"
+        ],
+        0
+      ]
+    },
+    "rise-either": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "extend"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "extend"
+        ],
+        0
+      ]
+    },
+    "rise-product": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "rise"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "rise"
+        ],
+        0
+      ]
+    },
+    "rise-reverse": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [
+          "extend"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "extend"
+        ],
+        0
+      ]
+    },
+    "separate": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "extend",
+          "surplus"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "surplus",
+          "extend"
+        ],
+        0
+      ]
+    },
+    "spread": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "reflect",
+          "triple"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "triple",
+          "reflect"
+        ],
+        0
+      ]
+    },
+    "subtract": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [],
+        0
+      ]
+    },
+    "surcharge": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "ramp",
+          "extend"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "extend",
+          "ramp"
+        ],
+        0
+      ]
+    },
+    "surplus-both": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [
+          "surplus"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "surplus"
+        ],
+        0
+      ]
+    },
+    "surplus-reverse": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [],
+        0
+      ]
+    },
+    "surplus-third": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "surplus"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "surplus"
+        ],
+        0
+      ]
+    },
+    "triple-either": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [
+          "triple"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "triple"
+        ],
+        0
+      ]
+    },
+    "triple-product": {
+      "empty": [
+        "unresolved",
+        [],
+        null
+      ],
+      "forward": [
+        "passed",
+        [
+          "triple"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "triple"
+        ],
+        0
+      ]
+    },
+    "triple-reverse": {
+      "empty": [
+        "passed",
+        [],
+        0
+      ],
+      "forward": [
+        "passed",
+        [
+          "triple"
+        ],
+        0
+      ],
+      "reverse": [
+        "passed",
+        [
+          "triple"
+        ],
+        0
+      ]
+    }
+  }
+}

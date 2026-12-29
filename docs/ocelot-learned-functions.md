@@ -201,3 +201,45 @@ Both losses were ternary controls. More available operators and input
 columns make it harder to reach simple expressions. In the next replay,
 try pruning intermediate values using constraints imposed by the
 requested outputs. Keep the first results above separate.
+
+### Replaying the two inspected sets
+
+Graph at `9d263f41`. A call or arithmetic expression gives a vector
+of values on the given examples. Check individual calls first. For
+addition, the required complement must occur as one available vector,
+including its value on every example. The same idea works for subtraction
+in either direction. For multiplication check divisibility, including
+zero. For minimum and maximum use the direction of the bound. The
+ordinary native enumerator still has to find a program for every row.
+
+The graph now reserves space for 64 computed columns and six constraint
+checks per column. It tries up to 1,000 candidates for direct calls,
+then 3,500 pair candidates. If those tries consumed at most 2,000,
+the final arithmetic reserve is 5,552. Otherwise the reserve is
+3,052. Every request fits under the same 8,000 allowance. These counts
+do not measure wall time. One vector comparison can inspect many rows.
+
+The first replay restored both controls but left two misses in the
+forward order. Duplicated arithmetic expressions filled all 64 slots
+before the last lesson could contribute a column. Sharing a slot for
+`x * y` and `y * x` and omitting identities left room for the last
+lesson. A larger library can still run into this limit.
+
+* [First set replay](../evaluation/reports/ocelot_native_20261229/functions-replay.json)
+  gave 7/30 without training, 7/30 with one different lesson and
+  30/30 with one related lesson or all six. All six controls passed.
+  With all six lessons, 87 of 414 screened columns remained. Search
+  tried 9,121 candidates in addition to 606 projected columns.
+* [Second set replay](../evaluation/reports/ocelot_native_20261229/composition-replay.json)
+  gave 17/30 without training and 30/30 in each order. Of 736 screened
+  columns, 128 remained. Five answers called two distinct helpers.
+  Both orders used 988 columns, costing 11,856 individual values.
+  The forward search tried 14,485 candidates and the reverse tried
+  14,303. The empty condition tried 96,376 plus 420 columns.
+
+Repeat both comparisons with fresh output paths.
+
+```sh
+python -m evaluation.repository_coding.function_practice /tmp/ocelot-functions.json
+python -m evaluation.repository_coding.function_composition /tmp/ocelot-composition.json
+```
