@@ -1049,6 +1049,53 @@ instruction. Respond to the question using `--detail 'Batch requires action plan
 to require `plan`. A different class may use other state and field names.
 The preview does not run the selected jobs.
 
+### Rank work after checking dependencies
+
+On the [Ozagia scheduler](ocelot-guided-transfer.md#choosing-one-job-per-project)
+use `--repair --repair-records --python-root src` with the subject and
+`--repair-pytest tests/test_project_runner.py`. Use parent `8947400b`
+and `--tests-at b05aea0b`. When the two missing imports and the row
+example agree, the question gives the available fields. The first
+answer to `--detail` was
+
+```text
+Rank by priority urgent high normal low default normal then project_id work_id intent_id for kind task state queued when dependencies_ready unless blocked
+```
+
+This skips invalid rows and returns shallow copies in a tuple. For
+the published ordering, stricter checks and lists of original rows,
+use the following answer on the original source.
+
+```text
+Rank by priority urgent high normal low default normal then earliest due_date missing last then project_id intent_id work_id for kind task state queued when dependencies_ready unless blocked reject invalid and duplicate rows return originals as list
+```
+
+The field after `earliest` is supplied explicitly. Eligible rows can
+carry a calendar date in `YYYY-MM-DD` format. The other fields come
+from the demonstrated schema. Review the field order, limits, pin
+format, handling of invalid data and ownership of returned records.
+The graph records missing import sites separately from executed lines.
+
+### Collect changed rectangles in a Rust buffer
+
+Point the planner at the owning Rust module. These are alternative
+instructions for the [same parent](ocelot-guided-transfer.md#which-pixels-changed).
+
+```text
+Collect up to 16 regions from changed tiles in LocalTiles.update
+Collect up to 16 regions from changed pixels and clear on error in LocalTiles.update
+```
+
+The first uses clipped tile boundaries. The second uses the first and
+last differing pixels in each copied row to tighten each tile. Both
+merge compatible runs. Choose a capacity between 1 and 256. Adding
+`and clear on error` clears the exposed regions at entry. Omitting it
+keeps the last successful result on invalid input. Ocelot requires a
+single initializer, the clipped traversal, a full initial seed and a
+matching union of changed tiles. Pixel mode also needs a direct comparison
+and copy over the same row span. Review the generated Rust and run tests
+before applying a preview.
+
 ### Summarize a loop on a frozen record
 
 If a caller needs a count and sum, look for a factory that selects a
