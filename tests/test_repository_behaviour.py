@@ -243,3 +243,37 @@ def test_only_a_held_out_pytest_date_label_can_change():
     ]:
         with pytest.raises(RuntimeError):
             grade.validate_ids(facts, before, after, dated=True)
+
+
+def test_reordered_confirmation_is_bound_to_the_submitted_file_and_suite():
+    from evaluation.repository_coding.behaviour.submit import confirmed_order
+
+    sample = dict(type="CodeFailureOrder", id=2,
+                  attrs=dict(status="repeated", parent_sha256="p", suite_sha256="s", order_sha256="d"*64))
+    confirmed = dict(type="CodeRepairObservation", id=3,
+                     attrs=dict(phase="confirmation", status="improved", suite_sha256="s", sha256="c"))
+    edge = dict(type="repeats_order", src=3, tgt=2)
+    answer = dict(trials=3, corpus_sha256="p", revisions=[{"after": "c"}],
+                  native_graph=dict(nodes=[sample, confirmed], edges=[edge]))
+    confirmed_order(answer, "s")
+    for bad in [dict(answer, corpus_sha256="wrong"), dict(answer, trials=2), dict(answer, revisions=[{"after": "x"}])]:
+        with pytest.raises(RuntimeError):
+            confirmed_order(bad, "s")
+    edge["src"] = 1
+    with pytest.raises(RuntimeError):
+        confirmed_order(answer, "s")
+
+
+def test_report_order_sensitivity_even_when_no_candidate_was_measured():
+    from evaluation.repository_coding.behaviour import grade, submit
+
+    rows = []
+    for status, lines in [("changed", 0), ("repeated", 9), ("repeated", 0)]:
+        result = dict(status="needs_clarification", trials=1, milliseconds=9, rank=2)
+        rows.append(dict(group="one", results=dict(order_public=result,
+                                                  order_failures_first=dict(result, repeat=status, additional_lines=lines))))
+    totals = grade.summarize(rows, {"order": submit.STUDIES["order"]})["one"]
+    assert totals["order_failures_first"]["coverage_gains"] == 1
+    assert totals["order_failures_first"]["additional_lines"] == 9
+    assert totals["order_failures_first"]["repeat"] == {"changed": 1, "repeated": 2}
+    assert "repeat" not in totals["order_public"]

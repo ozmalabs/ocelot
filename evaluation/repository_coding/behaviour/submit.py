@@ -23,6 +23,7 @@ CALIBRATION = "0b7ae43d515e19c74ee5373b3517489ee4562b7401c8f9dcfc877030cab02cf5"
 BUDGET = 128
 SECONDS = 300
 MODES = {"baseline": ("ticket", "public"), "revised": ("ticket", "public", "conditions")}
+STUDIES = {**MODES, "order": ("public", "failures_first")}
 
 
 def selection(path, calibration):
@@ -46,8 +47,12 @@ def attempt(editor, case, public, mode):
     suite = None
     start = time.monotonic()
     try:
-        observer = (nullcontext() if mode == "ticket" else
-                    case.observer(public, conditions=mode == "conditions"))
+        if mode == "ticket":
+            observer = nullcontext()
+        elif mode == "failures_first":
+            observer = case.observer(public, failures_first=True)
+        else:
+            observer = case.observer(public, conditions=mode == "conditions")
         with observer as checks:
             if checks:
                 suite = checks.suite_sha256
@@ -61,6 +66,22 @@ def attempt(editor, case, public, mode):
     if elapsed > SECONDS * 1000:
         result = {"status": "timeout"}
     return dict(milliseconds=elapsed, answer=result, suite_sha256=suite)
+
+
+def confirmed_order(answer, suite):
+    """The reordered parent and confirmation must refer to the released revision."""
+    graph = answer["native_graph"]
+    sample, = [n for n in graph["nodes"] if n["type"] == "CodeFailureOrder"]
+    revision, = answer["revisions"]
+    facts = sample["attrs"]
+    require(answer["trials"] >= 3 and facts["status"] == "repeated"
+            and facts["suite_sha256"] == suite and facts["parent_sha256"] == answer["corpus_sha256"]
+            and re.fullmatch(r"[0-9a-f]{64}", facts["order_sha256"]), "missing repeat of the parent")
+    checks = {n["id"] for n in graph["nodes"] if n["type"] == "CodeRepairObservation"
+              and n["attrs"]["phase"] == "confirmation" and n["attrs"]["status"] == "improved"
+              and n["attrs"]["suite_sha256"] == suite and n["attrs"]["sha256"] == revision["after"]}
+    require(any(e["type"] == "repeats_order" and e["src"] in checks and e["tgt"] == sample["id"]
+                for e in graph["edges"]), "missing confirmation in the second order")
 
 
 def check(record, row, mode, role):
@@ -79,6 +100,7 @@ def check(record, row, mode, role):
     goal, = goals
     require(goal["suite_sha256"] == (record["suite_sha256"] or "")
             and (mode == "conditions") == (goal.get("conditions") == "observed"), "different observation channel")
+    require((mode == "failures_first") == (goal.get("order") == "failures_first"), "different test order")
     require((mode == "ticket") == (record["suite_sha256"] is None)
             and int(goal["budget"]) == (0 if mode == "ticket" else BUDGET), "wrong budget")
     if mode == "ticket":
@@ -86,12 +108,15 @@ def check(record, row, mode, role):
     elif answer["status"] == "proposed":
         require(answer["trials"] >= 2 and answer["public_checks"] == "improved_twice",
                 "missing confirmation")
+        if mode == "failures_first":
+            confirmed_order(answer, record["suite_sha256"])
 
 
 def collect(libraries, path, calibration, editor, revision, role, output, jobs):
     require(re.fullmatch(r"[0-9a-f]{40}", revision) and (role != "baseline" or revision == cases.BASE),
             "specify the complete editor revision")
     data, key = selection(path, calibration)
+    require(role != "order" or key in (GENERAL, CROSS, LARGE), "reordering requires batched pytest cases")
     digest = sha(editor.read_bytes())
     require(not output.exists(), "choose a new output file")
     directory = output.with_suffix(".private")
@@ -102,7 +127,7 @@ def collect(libraries, path, calibration, editor, revision, role, output, jobs):
         case = load(libraries, row)
         public = case.public(row["public"])
         attempts = {}
-        for mode in MODES[role]:
+        for mode in STUDIES[role]:
             record = dict(id=row["id"], role=role, mode=mode,
                           **{k: row[k] for k in ("corpus_sha256", "ticket_sha256", "public_sha256")},
                           **attempt(editor, case, public, mode))
@@ -124,7 +149,7 @@ def main():
     parser.add_argument("--selection", type=Path, required=True)
     parser.add_argument("--editor", type=Path, required=True)
     parser.add_argument("--revision", required=True)
-    parser.add_argument("--role", choices=MODES, required=True)
+    parser.add_argument("--role", choices=STUDIES, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--jobs", type=int, choices=[1, 2, 3, 4], default=1)
     parser.add_argument("--calibration", action="store_true")

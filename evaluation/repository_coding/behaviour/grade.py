@@ -60,9 +60,9 @@ def verify(path, rows, role, selection_sha256, *, repeat=None):
             and (role != "baseline" or data["revision"] == cases.BASE), "wrong editor, inputs or trial limits")
     entries = data.pop("submissions")
     for row, entry in zip(rows, entries, strict=True):
-        require(entry["id"] == row["id"] and set(entry["attempts"]) == set(submit.MODES[role]),
+        require(entry["id"] == row["id"] and set(entry["attempts"]) == set(submit.STUDIES[role]),
                 "missing or mismatched submissions")
-        for mode in submit.MODES[role]:
+        for mode in submit.STUDIES[role]:
             read(path, entry, row, mode, role)
     if repeat is not None:
         replay, metadata = verify(repeat, rows, role, selection_sha256)
@@ -79,10 +79,11 @@ def verify(path, rows, role, selection_sha256, *, repeat=None):
     return entries, dict(**data, submissions_sha256=sha(raw))
 
 
-def suites(case, public):
+def suites(case, public, *, order=False):
     ids = {"ticket": None}
-    for mode in ("public", "conditions"):
-        with case.observer(public, conditions=mode == "conditions") as checks:
+    for mode in submit.STUDIES["order"] if order else ("public", "conditions"):
+        options = {"failures_first": True} if mode == "failures_first" else {"conditions": mode == "conditions"}
+        with case.observer(public, **options) as checks:
             ids[mode] = checks.suite_sha256
     return ids
 
@@ -115,17 +116,17 @@ def validate_ids(row, parent, target, *, dated=False):
     return {"dated_id": {"selection": prior, "replay": actual}}
 
 
-def grade_case(libraries, row, files, entries, index, *, dated=False):
+def grade_case(libraries, row, files, entries, index, *, dated=False, channels=submit.MODES):
     case = submit.load(libraries, row)
     reference = cases.reference(libraries, row, case)
     require(reference is not None, "missing reference code")
     parent = case.check()
     target = case.check(reference)
     labels = validate_ids(row, parent, target, dated=dated)
-    ids = suites(case, case.public(row["public"]))
+    ids = suites(case, case.public(row["public"]), order="order" in channels)
     results = {}
     cache = {}
-    for role, modes in submit.MODES.items():
+    for role, modes in channels.items():
         for mode in modes:
             record = read(files[role], entries[role][index], row, mode, role)
             answer = record["answer"]
@@ -133,6 +134,12 @@ def grade_case(libraries, row, files, entries, index, *, dated=False):
                 require(record["suite_sha256"] == ids[mode], "wrong public suite")
             result = dict(status=answer["status"], milliseconds=record["milliseconds"],
                           trials=answer.get("trials"), rank=rank(answer, [row["module"]]))
+            if mode == "failures_first":
+                samples = [n["attrs"] for n in answer.get("native_graph", {}).get("nodes", [])
+                           if n["type"] == "CodeFailureOrder"]
+                require(len(samples) <= 1, "more than one reordered parent")
+                if samples:
+                    result.update(repeat=samples[0]["status"], additional_lines=int(samples[0]["additional_lines"]))
             results[role + "_" + mode] = result
             revision = patch(case.files, answer)
             if not revision:
@@ -162,12 +169,12 @@ def grade_case(libraries, row, files, entries, index, *, dated=False):
                 public_failed=len(row["public"])-sum(row["public"].values()), results=results, **labels)
 
 
-def summarize(rows):
+def summarize(rows, channels=submit.MODES):
     summary = {}
     for group in cases.GROUPS:
         group_cases = [row for row in rows if row["group"] == group]
         totals = {}
-        for role, modes in submit.MODES.items():
+        for role, modes in channels.items():
             for mode in modes:
                 key = role + "_" + mode
                 runs = [row["results"][key] for row in group_cases]
@@ -182,6 +189,10 @@ def summarize(rows):
                     milliseconds=sum(r["milliseconds"] for r in runs),
                     reported_trials=sum(r["trials"] or 0 for r in runs),
                     top_file=sum(r["rank"] == 1 for r in runs))
+                if mode == "failures_first":
+                    totals[key].update(repeat=dict(Counter(r.get("repeat", "absent") for r in runs)),
+                                       coverage_gains=sum(r.get("additional_lines", 0) > 0 for r in runs),
+                                       additional_lines=sum(r.get("additional_lines", 0) for r in runs))
         summary[group] = totals
     return summary
 
