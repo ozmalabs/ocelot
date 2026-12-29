@@ -1,0 +1,64 @@
+# Which changes carry over to different packages?
+
+29 December 2026
+
+The [last closed test](ocelot-cross-package-repair.md) gave both editors
+one accepted repair in twenty. A large improvement on the same examples
+after study cannot establish general coding ability. Try a separate set
+of packages. Include an intermediate editor to distinguish changes from
+the last review from improvements already in place.
+
+## Decisions before screening
+
+Use [the previous selection and grading rules](ocelot-cross-package-repair.md#sampling-fixed-before-setup).
+Draw together from the first-parent histories below, in digest order.
+Take up to ten single-line and ten broader examples. Keep a short group
+if there are too few qualifying cases. Preserve the counts including
+setup failures. Use the current isolated observer with return events
+and a pinned copy of `typing_extensions` in each guest.
+
+| Project | Git tip |
+| --- | --- |
+| [tinydb](https://github.com/msiemens/tinydb) | `378f4af53c4f02fa70228fc21e2658fc2ec7c2db` |
+| [sortedcontainers](https://github.com/grantjenks/python-sortedcontainers) | `3ac358631f58c1347f1d6d2d92784117db0f38ed` |
+| [jmespath](https://github.com/jmespath/jmespath.py) | `2812594e69d43098ef60f81f4efc404c071b0418` |
+| [lark](https://github.com/lark-parser/lark) | `68c8727e1ed13d07c267cd08b780c256b3fee63f` |
+| [markdown](https://github.com/Python-Markdown/markdown) | `b0c93672fa16296f6b88c875f878eae93d981b20` |
+| [pyparsing](https://github.com/pyparsing/pyparsing) | `0c614e2d8a1d0d15e7b88b577dc71d0280210b0e` |
+| [dotenv](https://github.com/theskumar/python-dotenv) | `3343253353f8a1a3acef6b2563c8f9a5d3206a4c` |
+| [parso](https://github.com/davidhalter/parso) | `eb39be03008100a707df6c361ced685c955fe154` |
+| [pygments](https://github.com/pygments/pygments) | `20a546bcd3567d637bac057203fc156a9e5823a6` |
+| [tqdm](https://github.com/tqdm/tqdm) | `58cfdc637a73d96aa9b0869438727e6eb1e47585` |
+| [jsonpath](https://github.com/jg-rp/python-jsonpath) | `3ec9eadd13bb43f2a309b580b1acaa0d2260e68a` |
+
+Only inspect aggregate setup and collection status until all answers
+are frozen. Do not look at individual cases, changes, traces, scores or
+tests. Use `a58ee2b8` as the original baseline and `3b0ee08a` as the
+intermediate editor, followed by a revision developed on open examples.
+Hold the guest and inputs fixed. Grade each revised editor separately
+against the same baseline submissions.
+
+## Work order
+
+```mermaid
+flowchart TD
+  A[Lock the sample design] --> B[Observe parent and reference in disposable copies]
+  A --> C[Study failing and ambiguous edits from earlier trials]
+  C --> D[Test whether the proposed operation can satisfy the local contract]
+  C --> E[Recover missing checks and argument roles from nearby uses]
+  D --> F[Repeat previous tasks and record lost repairs]
+  E --> F
+  B --> G[Seal baseline and intermediate answers]
+  B --> H[Seal new answers]
+  F --> H
+  G --> I[Compare each first proposal with the full module and published code]
+  H --> I
+  I --> J[Check shortcuts on additional examples]
+```
+
+The primary condition gives a ticket, one failing test function and
+two passing functions. A first proposal earns credit if it passes the
+full inventory and matches published executable syntax. Count passing
+alternatives separately. Report ticket-only and instrumented runs too.
+The target remains five accepted first proposals per ten with no lost
+passes. All subsequent experiments on these examples are development.

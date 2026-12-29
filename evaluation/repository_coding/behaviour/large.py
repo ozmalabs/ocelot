@@ -25,6 +25,19 @@ CROSS = {
     "marshmallow": "3af05df9846b2727047b40b90df4c7e4e0b01095",
     "networkx": "48267e703e31b320b032213ee0a3ccc893a6e2d0",
 }
+GENERAL = {
+    "tinydb": "378f4af53c4f02fa70228fc21e2658fc2ec7c2db",
+    "sortedcontainers": "3ac358631f58c1347f1d6d2d92784117db0f38ed",
+    "jmespath": "2812594e69d43098ef60f81f4efc404c071b0418",
+    "lark": "68c8727e1ed13d07c267cd08b780c256b3fee63f",
+    "markdown": "b0c93672fa16296f6b88c875f878eae93d981b20",
+    "pyparsing": "0c614e2d8a1d0d15e7b88b577dc71d0280210b0e",
+    "dotenv": "3343253353f8a1a3acef6b2563c8f9a5d3206a4c",
+    "parso": "eb39be03008100a707df6c361ced685c955fe154",
+    "pygments": "20a546bcd3567d637bac057203fc156a9e5823a6",
+    "tqdm": "58cfdc637a73d96aa9b0869438727e6eb1e47585",
+    "jsonpath": "3ec9eadd13bb43f2a309b580b1acaa0d2260e68a",
+}
 BATCH = 8
 
 
@@ -88,7 +101,7 @@ def supported(repo, row, case):
         raise ValueError("unexpected test name")
     support = {"typing_extensions.py": installed()}
     if row.get("profile") == "cross-batches":
-        require(row["project"] in CROSS, "unexpected new project")
+        require(row["project"] in CROSS or row["project"] in GENERAL, "unexpected new project")
         return Batched(case.ticket, case.files, case.tests, case.root, support)
     require(row["project"] == "pydash", "unexpected support project")
     # Only the explicitly declared helper may accompany the tests. No
@@ -104,15 +117,16 @@ def supported(repo, row, case):
 def qualify(item):
     root, row = item
     try:
-        profile = "cross-batches" if row["project"] in CROSS else "pydash-batches"
+        profile = "cross-batches" if row["project"] in CROSS or row["project"] in GENERAL else "pydash-batches"
         return cases.qualify(root, dict(row, profile=profile))
     except (ValueError, SyntaxError, OSError, subprocess.SubprocessError, RecursionError):
         return "setup"
 
 
-def prepare(root, jobs, *, cross=False):
+def prepare(root, jobs, *, cross=False, general=False):
     installed()
-    tips = CROSS if cross else TIPS
+    require(not (general and cross), "choose one comparison")
+    tips = GENERAL if general else CROSS if cross else TIPS
     rows, inventory = cases.ordered(root, tips)
     counts = Counter()
     chosen, screening = [], []
@@ -143,10 +157,12 @@ def main():
     parser.add_argument("--libraries", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--jobs", type=int, choices=range(1, 5), default=1)
-    parser.add_argument("--cross", action="store_true", help="use the three new packages")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--cross", action="store_true", help="use the three packages from the first transfer trial")
+    group.add_argument("--general", action="store_true", help="try a separate set of package histories")
     args = parser.parse_args()
     require(not args.output.exists(), "choose a new file")
-    answer = prepare(args.libraries, args.jobs, cross=args.cross)
+    answer = prepare(args.libraries, args.jobs, cross=args.cross, general=args.general)
     print(write(args.output, answer), json.dumps(select.summary(answer), sort_keys=True))
 
 
