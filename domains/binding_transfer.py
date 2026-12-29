@@ -1,6 +1,8 @@
 """Typed observations in, BindingRequest nodes out. Decisions live in the seed."""
 from __future__ import annotations
 
+import json
+
 from substrate.boot_core import ensure_native_seeds
 
 SEED = "binding_transfer"
@@ -201,9 +203,48 @@ def unkeep(world, lesson, observation):
     return world.s.remove_edge(lesson, "binding_keep", observation)
 
 
+def _runs(runs, size, site_index):
+    """Translate bounded, ordered readings. Preserve JSON type and missing values."""
+    def scalar(value):
+        if ((value is not None and type(value) not in (bool, str, int))
+                or (type(value) is int and abs(value) >= 2**63)
+                or (isinstance(value, str) and len(value.encode()) > 256)):
+            raise ValueError("expected null, boolean, bounded integer or short text reading")
+        return json.dumps(value, ensure_ascii=True)
+
+    if not isinstance(runs, list) or not 1 <= len(runs) <= 32:
+        raise ValueError("supply one to 32 observed runs")
+    encoded, names = [], set()
+    for run in runs:
+        if not isinstance(run, dict) or set(run) != {"name", "steps"}:
+            raise ValueError("each run needs a name and steps")
+        name, steps = run["name"], run["steps"]
+        if (not isinstance(name, str) or not name.strip() or not name.isprintable()
+                or len(name) > 128 or name in names):
+            raise ValueError("each run needs a distinct short printable name")
+        names.add(name)
+        if not isinstance(steps, list) or not 1 <= len(steps) <= 64:
+            raise ValueError("supply one to 64 steps for each run")
+        points = []
+        for item in steps:
+            if not isinstance(item, dict) or set(item) not in ({"site"}, {"site", "expected", "actual"}):
+                raise ValueError("supply a site with both readings or neither")
+            index = item["site"] if site_index is None else site_index(item["site"])
+            if type(index) is not int or not 0 <= index < size:
+                raise ValueError("a step must identify an input record")
+            point = dict(index=index)
+            if "actual" in item:
+                point.update(actual=scalar(item["actual"]), expected=scalar(item["expected"]))
+            points.append(point)
+        if "actual" not in points[-1]:
+            raise ValueError("the last step needs observed and expected values")
+        encoded.append(dict(name=name, steps=points))
+    return encoded
+
+
 def request(world, lesson, cases, *, contexts=None, groups=None, document=None, introduced=(),
             reserved=None, trigger=None, changes=None, unit=None, within=False, answer_to=None, choice=None,
-            instruction=None, subjects=None, readback=None, material=None, steps=1024):
+            instruction=None, subjects=None, readback=None, material=None, runs=None, site_index=None, steps=1024):
     """Send fresh cases and return the request ID, including on budget exhaustion."""
     rows = [_fields(case) for case in cases]
     roles = [()] * len(rows) if contexts is None else [_context(c) for c in contexts]
@@ -241,6 +282,10 @@ def request(world, lesson, cases, *, contexts=None, groups=None, document=None, 
     shared = dict(cases=rows, contexts=roles, groups=spans, document=document, reservations=list(catalog),
                   instruction=words,
                   environments=indexes, trigger=_change(trigger))
+    if runs is not None:
+        if not words or introductions or answer_to is not None or (document and "targets" in document):
+            raise ValueError("use observations with an instruction on untargeted records")
+        shared.update(traced=True, runs=_runs(runs, len(rows), site_index))
     if material is not None:
         if not words or not isinstance(material, str) or len(material.encode()) > 5 * 1024 * 1024:
             raise ValueError("supply bounded source material with one instruction")

@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
+from scripts import practice_observations as observations
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
@@ -3832,6 +3833,7 @@ def rules():
     yield plan_rule()
     yield unit_rule()
     yield projection_rule()
+    yield observations.rule()
     yield frame_rule()
     yield from answer_rules()
     training = IfThenElse(FOCUSED, get(A("pattern", "focus"), "members"), OBSERVED)
@@ -3907,7 +3909,8 @@ def rules():
     yield {
         "name": "binding_predict",
         "match": [PRACTICE, MEMORY, ["practice", "binding_request", "request"]],
-        "where": And(OWNER, Or(Eq(A("request", "status"), L("pending")), reviewing_sites()), APPLICABLE, Not(UNTESTED)),
+        "where": And(OWNER, Or(Eq(A("request", "status"), L("pending")), reviewing_sites()),
+                     observations.READY, APPLICABLE, Not(UNTESTED)),
         "effects": [
             ["set_attr", "request", "review_sites", T(reviewing_sites())],
             ["set_attr", "request", "status", T(IfThenElse(VERIFIED, A("pattern", "status"), L("stale_pattern")))],
@@ -3939,7 +3942,11 @@ def rules():
             ["set_attr", "request", "answers", T(IfThenElse(Gt(Count(A("request", "possible_results")), L(0)),
                 MapList(A("request", "answers"), "a", IfThenElse(Eq(get(V("a"), "status"), L("prediction")),
                         record(status=L("select_site")), V("a"))), A("request", "answers")))],
-            ["set_attr", "request", "option", T(IfThenElse(instructed, site_options(), A("request", "option")))],
+            ["set_attr", "request", "answers", T(IfThenElse(observations.OBSERVING, observations.select(),
+                                                              A("request", "answers")))],
+            ["set_attr", "request", "basis", T(L(None))],
+            ["set_attr", "request", "option", T(choose((observations.OBSERVING, L(None)),
+                (instructed, site_options()), default=A("request", "option")))],
             ["set_attr", "request", "answered_indices", T(IfThenElse(reviewing, approved_sites(), Vec()))],
             ["set_attr", "request", "answered", T(IfThenElse(reviewing, accepted, A("request", "answered")))],
             ["set_attr", "request", "answers", T(IfThenElse(reviewing, IfThenElse(accepted, subset, Vec()),
@@ -3993,6 +4000,8 @@ def rules():
              T(IfThenElse(Eq(A("request", "question"), L(None)), demonstration_question(), L(None)))],
             ["set_attr", "request", "outcome", T(choose(
                 (Gt(Count(A("request", "predictions")), L(0)), L("preview")),
+                (observations.OBSERVING, IfThenElse(Eq(get(observations.FINDING, "status"), L("all_pass")),
+                                                    L("no_change"), L("needs_clarification"))),
                 (Gt(Count(A("request", "contrasts")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "conflicts")), L(0)), L("needs_clarification")),
                 (Gt(Count(A("request", "uncertain")), L(0)), L("needs_clarification")),
@@ -4046,7 +4055,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.61.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.62.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

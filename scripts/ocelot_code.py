@@ -276,6 +276,7 @@ def _practice(args, agent):
     if args.ask_edit is not None:
         return agent.preview_working_files(working, instruction=args.ask_edit, unit=args.unit,
                                            lesson_id=args.lesson[0] if args.lesson else None,
+                                           observations=_load_examples(args.observations) if args.observations else None,
                                            keep_lines=args.keep_line, target_sites=args.target_site)
     if args.answer_edit:
         request, choice = args.answer_edit
@@ -670,7 +671,8 @@ def main(argv=None):
     action.add_argument("--clarify", type=int, metavar="ID", help="answer a previous search on the same corpus")
     action.add_argument("--replay", type=int, metavar="ID", help="rebind a saved plan to named files")
     action.add_argument("--record-checks", type=int, metavar="ID", help="compare reported checks for a proposal")
-    parser.add_argument("--observations", type=Path, help="JSON parent and candidate results for --record-checks")
+    parser.add_argument("--observations", type=Path,
+                        help="JSON sources and runs for --ask-edit or parent and candidate results for --record-checks")
     parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
@@ -820,6 +822,9 @@ def main(argv=None):
             parser.error("--proposal-json needs --record-checks and one form of local verification")
     elif verify_checks:
         parser.error("local verification needs --proposal-json")
+    elif args.ask_edit is not None and args.observations is not None:
+        if args.target_site or args.supply_edit is not None:
+            parser.error("use --observations with --ask-edit without --target-site or --supply-edit")
     elif (args.observations is not None) != (args.record_checks is not None):
         parser.error("use --record-checks with --observations or a reviewed --proposal-json")
     if args.record_checks is not None:
@@ -931,6 +936,19 @@ def main(argv=None):
                   f"suggested lines {result['changed']}", file=sys.stderr)
             if result.get("calculations"):
                 print("Confirmed functions that explain the edits", *result["calculations"], file=sys.stderr)
+            if finding := result.get("finding"):
+                reasons = {
+                    "repeated_site": "A run visits the same site more than once.",
+                    "recovered": "An observed mismatch is followed by a match.",
+                    "all_pass": "No observed reading differs from its expected value.",
+                    "incompatible_runs": "The failing runs share no possible site.",
+                    "protected_site": "A passing run also visits the suspected site.",
+                    "need_reading": "The observations allow several sites.",
+                    "located": "The observations identify one site.",
+                }
+                print(reasons[finding["status"]], *map(_edit_site, finding["sites"]), file=sys.stderr)
+                if finding["status"] == "located" and not result["patch"]:
+                    print("The lesson has no supported edit here.", file=sys.stderr)
             if result.get("method") == "dependent":
                 if result.get("steps"):
                     for step in result["steps"]:
@@ -1038,6 +1056,10 @@ def main(argv=None):
                           f"the intended positions among {choices}.", file=sys.stderr)
                     continue
                 point = _edit_site(question)
+                if "run" in question:
+                    print(f"Supply expected and actual values at {point} for {question['run']!r}, "
+                          f"step {question['step']}.", file=sys.stderr)
+                    continue
                 if "options" in question:
                     if question.get("trial"):
                         if question.get("described"):

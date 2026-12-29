@@ -551,13 +551,13 @@ def _observe_declarations(world, request, advice, sources, paths, current, input
 
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
             unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
-            follow_keys=False, within=False, instruction=None, answer=None):
+            follow_keys=False, within=False, instruction=None, answer=None, observations=None):
     """Ingest a named working file and optional original. Return a preview only."""
     return preview_files(world, {path: working}, parents=None if parent is None else {path: parent},
                          lesson_id=lesson_id, lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit,
                          teach_sites=teach_sites, target_sites=target_sites, teach_pairs=teach_pairs,
                          follow_site=follow_site, follow_keys=follow_keys, within=within,
-                         instruction=instruction, answer=answer)
+                         instruction=instruction, answer=answer, observations=observations)
 
 
 def preview_dependent(world, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
@@ -616,7 +616,8 @@ def preview_dependent(world, path, working, *, instruction, supply, lesson_id=No
 
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
-                  follow_keys=False, within=False, instruction=None, answer=None, _staged=None, _targets=None):
+                  follow_keys=False, within=False, instruction=None, answer=None, observations=None,
+                  _staged=None, _targets=None):
     """Ingest independent source snapshots as one ordered observation set."""
     if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
         raise ValueError("supply one to sixteen named files")
@@ -646,6 +647,16 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     snapshot = {"files": files} if multi else files[0]
     utterance = None
     instructed = instruction is not None
+    runs = None
+    if observations is not None:
+        if not instructed or parents is not None or target_sites or _targets is not None or _staged is not None:
+            raise ValueError("observations need one learned instruction without supplied targets")
+        if (not isinstance(observations, dict) or set(observations) != {"sources", "runs"}
+                or not isinstance(observations["runs"], list)):
+            raise ValueError("supply source digests and a list of runs")
+        if observations["sources"] != {f["path"]: f["sha256"] for f in files}:
+            raise ValueError("observations must match every working file exactly")
+        runs = observations["runs"]
     if instructed:
         if answer is not None or within or linked or lesson_ids:
             raise ValueError("teach or request one instructed edit at a time")
@@ -788,6 +799,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     def address(i):
         return f"{paths[i]}:{current[i].line}" if multi else current[i].line
 
+    def site_index(point):
+        index, = _positions(current, inputs, [point], "observed", addresses)
+        return inputs.index(index)
+
     keep = list(keep_lines)
     eligible = {address(i) for i in inputs} - {address(i) for i in edits}
     line_type = str if multi else int
@@ -902,6 +917,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                        introduced=shown if unit and not linked and not within and not instructed else (),
                                        instruction=instruction if parents is None else None,
                                        material="\0".join(sources.values()) if instructed and parents is None else None,
+                                       runs=runs, site_index=site_index,
                                        answer_to=answer_to, choice=choice, readback=readback)
     reply = world.s.node(request)["attrs"]
     if reply.get("advice"):
@@ -1110,6 +1126,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         metadata.update(teach_pairs=document["pairs"], follow_site=document["trigger"])
     if reply.get("calculations"):
         metadata["calculations"] = reply["calculations"]
+    if finding := reply.get("finding"):
+        metadata["finding"] = dict(status=finding["status"], failed=finding["failed"],
+                                   sites=[position(inputs[j]) for j in finding["sites"]])
+        if gap := finding.get("question"):
+            questions.append(dict(**position(inputs[gap["index"]]), run=gap["run"], step=gap["step"]))
     if scope_options:
         metadata["scope_options"] = scope_options
     if reply.get("answered_indices"):
