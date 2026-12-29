@@ -483,9 +483,63 @@ def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
                          instruction=instruction, answer=answer)
 
 
+def preview_dependent(world, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
+    """Answer the graph's requests using in-memory versions of a single file."""
+    from substrate_rs import NodeID
+
+    binding_transfer.instruction_words(instruction)
+    binding_transfer.instruction_words(supply)
+    initial = preview_files(world, {path: working}, instruction=instruction, lesson_id=lesson_id,
+                            target_sites=target_sites, _staged={})
+    first = NodeID(initial["request_id"])
+    plan = binding_transfer.compose(world, first, supply)
+
+    def decision():
+        record = world.s.node(plan)["attrs"]
+        if record["pending"] or not record.get("decision"):
+            raise ValueError("the graph did not finish checking the dependent edit")
+        return record["decision"]
+
+    def observe(command, text):
+        staged = {}
+        result = preview_files(world, {path: text}, lesson_id=command["lesson"].value,
+                               instruction=" ".join(command["words"]), _staged=staged,
+                               _targets=command.get("targets"))
+        binding_transfer.report_step(world, plan, NodeID(result["request_id"]), result["after"])
+        return result, staged[path]
+
+    answer = decision()
+    if answer["status"] == "supply":
+        declaration, intermediate = observe(answer, working)
+        answer = decision()
+        if answer["status"] == "retry":
+            retry, revised = observe(answer, intermediate)
+            answer = decision()
+
+    base = dict(request_id=plan.value, initial_request=first.value, instruction=instruction, supply=supply,
+                method="dependent", given=[], kept=[], path=path, before=initial["before"])
+    if answer["status"] != "preview":
+        return dict(**base, status="needs_clarification", pattern=answer["status"],
+                    lesson_ids=initial["lesson_ids"], questions=initial["questions"],
+                    changed=[], patch="", after=initial["before"])
+    document = world.s.node(first)["attrs"]["document"]
+    index = answer["index"]
+    use = dict(line=document["lines"][index])
+    if "columns" in document:
+        use["column"] = document["columns"][index]
+    sites = declaration.get("changed_sites") or [dict(line=line) for line in declaration["changed"]]
+    steps = [{key: r[key] for key in ("request_id", "lesson_ids", "before", "after", "instruction", "changed")}
+             for r in (declaration, retry)]
+    return dict(**base, status="preview", pattern="supported", steps=steps, questions=[],
+                lesson_ids=declaration["lesson_ids"] + retry["lesson_ids"],
+                supplied=answer["value"], subject=answer["subject"],
+                changed_sites=[*sites, use], changed=sorted(set([*declaration["changed"], use["line"]])),
+                after=retry["after"], patch=_patch(path, working, revised))
+
+
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
-                  follow_keys=False, within=False, instruction=None, answer=None):
+                  follow_keys=False, within=False, instruction=None, answer=None, _staged=None, _targets=None):
     """Ingest independent source snapshots as one ordered observation set."""
     if not isinstance(sources, dict) or not 1 <= len(sources) <= 16:
         raise ValueError("supply one to sixteen named files")
@@ -633,7 +687,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         pairs, trigger, examples = _pair_positions(current, edits, teach_pairs, follow_site, addresses)
     else:
         examples = _positions(current, edits, teach_sites, "teaching", addresses) if teach_sites else edits
-    targets = None
+    targets = _targets
     if target_sites:
         selected = set(_positions(current, inputs, target_sites, "target", addresses))
         targets = [j for j, i in enumerate(inputs) if i in selected]
@@ -692,6 +746,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         targets = saved.get("targets")
     document = {**snapshot, "given": list(dict.fromkeys(address(i) for i in examples)), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
+    if _staged is not None:
+        document["origins"] = [current[i].origin for i in inputs]
     if within:
         document["within"] = True
     if multi:
@@ -847,6 +903,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     boundaries = [(inputs[item["index"]], item["boundary"]) for item in reply.get("boundaries", ())]
     for info, path in zip(files, ranges, strict=True):
         updated = render_checked(path, predicted, boundaries)
+        if _staged is not None:
+            _staged[path] = updated
         patches.append(_patch(path, sources[path], updated))
         versions.append(dict(path=path, before=info["sha256"],
                              after=hashlib.sha256(updated.encode()).hexdigest()))

@@ -413,7 +413,7 @@ def probe_prerequisite(world):
             old = f"def act({key}):\n    result = {name}({content})\n    return result\n"
             taught = world.preview_working_edits(
                 "demo.py", old.replace(f"{content})", f"{content}, {key}={key})"), parent=old,
-                instruction=f"{cue} {key} to {name}", unit="call/argument_list/keyword_argument", lesson_id=lesson)
+                instruction=f"{cue} {key} to {name}", unit="auto" if lesson is None else None, lesson_id=lesson)
             lesson, = taught["lesson_ids"]
         supplier = None
         for name, args, key, default in [("shop", "item", "cost", "None"), ("visit", "x, y, z", "fast", "True")]:
@@ -429,12 +429,15 @@ def probe_prerequisite(world):
         # The same world may know other ways to introduce this name.
         if blocked["patch"] or question.get("missing") != "rows" or option not in question.get("suggestions", []):
             return False
-        first = world.preview_working_edits("service.py", source, instruction=f"{cue} send key rows default False")
+        offer = f"{cue} send key rows default False"
+        first = world.preview_working_edits("service.py", source, instruction=offer)
         second = world.preview_working_edits("service.py", declaration, instruction=words)
+        together = world.preview_dependent_edit("service.py", source, instruction=words, supply=offer)
     except ValueError:
         return False
     return (first["after"] == hashlib.sha256(declaration.encode()).hexdigest()
-            and second["after"] == hashlib.sha256(expected.encode()).hexdigest())
+            and second["after"] == together["after"] == hashlib.sha256(expected.encode()).hexdigest()
+            and together["steps"][0]["after"] == first["after"])
 
 
 def checked_values(world, request, points):

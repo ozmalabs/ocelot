@@ -389,7 +389,8 @@ def test_coding_probe_needs_live_unit_selection_and_extraction():
                                     ("binding_interpret", "learned_instruction", "inferred_label"),
                                     ("binding_prerequisites", "prerequisite", "learned_instruction"),
                                     ("binding_check_prerequisites", "prerequisite", "learned_instruction"),
-                                    ("binding_choose_projection", "prerequisite", "learned_instruction")]:
+                                    ("binding_choose_projection", "prerequisite", "learned_instruction"),
+                                    ("binding_compose", "prerequisite", "learned_instruction")]:
         with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
             assert world.inner.remove_rule(world.inner.rule_names().index(rule))
             result = measure.probe_coding(world)

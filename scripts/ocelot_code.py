@@ -268,6 +268,11 @@ def _repeat_edit(args, scope):
 
 def _practice(args, agent):
     working = _read_sources(args.root, args.files)
+    if args.supply_edit is not None:
+        path, = working
+        return agent.preview_dependent_edit(path, working[path], instruction=args.ask_edit, supply=args.supply_edit,
+                                            lesson_id=args.lesson[0] if args.lesson else None,
+                                            target_sites=args.target_site)
     if args.ask_edit is not None:
         return agent.preview_working_files(working, instruction=args.ask_edit, unit=args.unit,
                                            lesson_id=args.lesson[0] if args.lesson else None,
@@ -626,6 +631,8 @@ def main(argv=None):
                         help="teach the graph from working replacements in 1 to 16 files, optionally extending --lesson")
     action.add_argument("--ask-edit", metavar="WORDS",
                         help="preview a learned instruction from --load-session, optionally naming --lesson")
+    parser.add_argument("--supply-edit", metavar="WORDS",
+                        help="preview a learned prerequisite and the blocked --ask-edit together on one file")
     parser.add_argument("--describe-edit", metavar="WORDS",
                         help="teach an instruction alongside --learn-edits in a saved practice")
     action.add_argument("--answer-edit", nargs=2, metavar=("REQUEST", "CHOICE"),
@@ -720,6 +727,9 @@ def main(argv=None):
                 or args.ask_edit is not None)
     if args.describe_edit is not None and not args.learn_edits:
         parser.error("--describe-edit needs --learn-edits")
+    if args.supply_edit is not None and (args.ask_edit is None or len(args.files or ()) != 1
+                                         or args.keep_line or args.unit is not None):
+        parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
     if args.ask_edit is not None and not args.load_session:
         parser.error("--ask-edit needs --load-session")
     function = args.learn_function or args.answer_function
@@ -890,6 +900,19 @@ def main(argv=None):
         if args.explain or not args.json:
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
+            if result.get("method") == "dependent":
+                if result.get("steps"):
+                    for step in result["steps"]:
+                        print(f"Checked {step['instruction']!r} on lines {step['changed']}.", file=sys.stderr)
+                else:
+                    reasons = {
+                        "need_single_gap": "The first instruction must identify one missing value at one site.",
+                        "unsupported_supply": "Use a suggested instruction and fill its missing words.",
+                        "ambiguous_supply": "More than one lesson could supply this value.",
+                        "supplier_mismatch": "The supplied edit did not identify the required declaration.",
+                        "effect_mismatch": "The new scope or use does not match the original request.",
+                    }
+                    print(reasons.get(result["pattern"], "Review both instructions."), file=sys.stderr)
             if result["pattern"] == "need_distinct_instructions":
                 print("Teach the same lesson with another instruction and a different example.", file=sys.stderr)
             if result["pattern"] == "unknown_instruction":
@@ -1004,6 +1027,9 @@ def main(argv=None):
                                          for i, w in enumerate(suggestion["words"], 1))
                         print(f"Lesson {suggestion['lesson']} introduced a name in its examples. "
                               f"Consider {words!r}.", file=sys.stderr)
+                    if question["suggestions"] and not result.get("files"):
+                        print("To preview both edits, fill any open words and add --supply-edit with that "
+                              "instruction.", file=sys.stderr)
                     continue
                 if question.get("exception") == "reserved":
                     print(f"At {point} a local binding differs. Check the intended meaning.", file=sys.stderr)

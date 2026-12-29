@@ -76,6 +76,31 @@ def interpret(world, instruction, *, steps=1024):
     return node
 
 
+def compose(world, initial, offer, *, steps=1024):
+    """Present an explicit way to meet the need reported by one request."""
+    words = instruction_words(offer)
+    ensure_native_seeds(world.s, world.agent, (SEED,))
+    plan = _add(world, world.agent, "plans_binding", "BindingPlan", initial=initial, offer=words, pending=True)
+    world.s.tick(max_steps=steps)
+    return plan
+
+
+def report_step(world, plan, request, version, *, steps=1024):
+    """Return a requested observation and the version it produced."""
+    if not world.inner.has_edge(world.agent, "plans_binding", plan):
+        raise ValueError("unknown plan for this agent")
+    attrs = world.s.node(plan)["attrs"]
+    event = (attrs.get("decision") or {}).get("status")
+    if event not in ("supply", "retry") or attrs["pending"]:
+        raise ValueError("the plan has no outstanding request")
+    if not isinstance(version, str) or not version:
+        raise ValueError("expected a version for the observed result")
+    world.s.set_attr(plan, event, request)
+    world.s.set_attr(plan, "intermediate" if event == "supply" else "result", version)
+    world.s.set_attr(plan, "pending", True)
+    world.s.tick(max_steps=steps)
+
+
 def practice(world, label="", *, unit=None, linked=False, instructed=False):
     """Name a record unit when copied fields represent whole values."""
     if unit is not None and (not isinstance(unit, str) or not unit):

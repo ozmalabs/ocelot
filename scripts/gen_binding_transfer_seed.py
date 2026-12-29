@@ -3078,6 +3078,129 @@ def check_prerequisites_rule():
     }
 
 
+def step_observation():
+    # Archive only the relevant row of a participating request. The
+    # position of the surrounding object can differ from the row's.
+    origins = get(A("request", "document"), "origins")
+    index = V("position")
+
+    def cell(key):
+        return at(A("request", key), index)
+
+    items = concat(A("request", "needs"), A("request", "predictions"))
+    site = record(index=index, size=Count(A("request", "cases")), context=cell("contexts"),
+                  fields=cell("cases"), groups=cell("groups"), subject=cell("subjects"), origin=at(origins, index))
+    result = record(site=site, available=reserved_at(index))
+    observe = Let("position", get(at(V("items"), 0), "index"), result)
+    return IfThenElse(Eq(origins, L(None)), L(None),
+                      Let("items", items, IfThenElse(Eq(Count(V("items")), L(1)), observe, L(None))))
+
+
+def live_step(step):
+    used = N(step, "used_binding_pattern")
+    document = A(step, "document")
+    active = And(OWNER, INSTRUCTED, In(V("practice"), N("agent", "practises_binding")),
+                 In(V(step), N("practice", "binding_request")), In(V("pattern"), N("practice", "has_binding_pattern")),
+                 Eq(A("pattern", "unit"), get(document, "unit")), verified_instruction(),
+                 understands(A(step, "instruction")))
+    return And(Eq(A(step, "owner"), V("agent")), Eq(Count(used), L(1)),
+               Eq(A(step, "status"), L("supported")), Eq(A(step, "method"), L("instruction")),
+               Not(Eq(A(step, "step"), L(None))), Not(Eq(get(document, "path"), L(None))),
+               Not(Eq(get(document, "sha256"), L(None))), Eq(Count(get(document, "kept")), L(0)),
+               Eq(Count(A(step, "locations")), L(0)), Eq(A(step, "question"), L(None)),
+               bind(("practice", A(step, "lesson")), ("pattern", Pick(used)), active))
+
+
+def accepted_offer():
+    option = V("option")
+    actual = A("plan", "offer")
+    words = get(option, "words")
+    match = ZipWith(words, actual, "slot", "word", Or(Eq(V("slot"), L(None)), Eq(V("slot"), at(V("word"), 1))))
+    ready = And(OWNER, INSTRUCTED, In(V("practice"), N("agent", "practises_binding")),
+                In(V("pattern"), N("practice", "has_binding_pattern")), verified_instruction(),
+                Eq(suggested_words(), option), understands(actual))
+    return And(Eq(Count(words), Count(actual)), Not(In(L(False), match)),
+               bind(("practice", get(option, "lesson")), ("pattern", get(option, "pattern")), ready))
+
+
+def binding_plan():
+    # The user chooses how to supply a missing value. Re-evaluate the
+    # entire justification each time another observation arrives.
+    def decision(status, **fields):
+        return record(status=L(status), **fields)
+
+    def document(step, key):
+        return get(A(step, "document"), key)
+
+    def site(step):
+        return get(A(step, "step"), "site")
+
+    def at_site(step, key):
+        return get(site(step), key)
+
+    def available(step):
+        return get(A(step, "step"), "available")
+
+    def preview(step):
+        return And(live_step(step), Eq(A(step, "outcome"), L("preview")),
+                   Eq(Count(A(step, "exceptions")), L(0)), Eq(Count(A(step, "predictions")), L(1)),
+                   Eq(at_site(step, "index"), get(at(A(step, "predictions"), 0), "index")),
+                   Eq(document(step, "path"), document("initial", "path")))
+
+    observation = at(A("initial", "needs"), 0)
+    gap = get(V("need"), "value")
+    checked = at(A("initial", "checked"), 0)
+    index = at_site("initial", "index")
+    blocked = And(live_step("initial"), Eq(A("initial", "outcome"), L("needs_clarification")),
+                  Eq(Count(A("initial", "predictions")), L(0)), Eq(Count(A("initial", "exceptions")), L(1)),
+                  Eq(Count(A("initial", "needs")), L(1)), Eq(index, get(observation, "index")),
+                  Not(Eq(at_site("initial", "origin"), L(None))), Not(In(gap, available("initial"))),
+                  Eq(at_site("initial", "subject"), get(V("need"), "subject")))
+    options = IfThenElse(Eq(get(checked, "index"), index),
+                         FilterList(get(checked, "options"), "option", accepted_offer()), Vec())
+    selected = get(V("offer"), "lesson")
+    supplied = And(preview("supplier"), Eq(A("supplier", "lesson"), selected),
+                   Eq(A("supplier", "instruction"), A("plan", "offer")),
+                   In(get(V("offer"), "pattern"), N("supplier", "used_binding_pattern")),
+                   Eq(document("initial", "sha256"), document("supplier", "sha256")),
+                   Eq(available("supplier"), available("initial")),
+                   Eq(at_site("supplier", "subject"), at_site("initial", "subject")),
+                   Eq(at_site("supplier", "origin"), at_site("initial", "origin")),
+                   Not(Eq(A("plan", "intermediate"), document("initial", "sha256"))))
+    completed = And(preview("retry"), Eq(A("retry", "lesson"), A("initial", "lesson")),
+                    Eq(N("retry", "used_binding_pattern"), N("initial", "used_binding_pattern")),
+                    Eq(A("retry", "instruction"), A("initial", "instruction")),
+                    Eq(document("retry", "sha256"), A("plan", "intermediate")),
+                    Not(Eq(A("plan", "result"), A("plan", "intermediate"))),
+                    Not(Eq(A("plan", "result"), document("initial", "sha256"))),
+                    Eq(document("retry", "targets"), document("initial", "targets")),
+                    Eq(site("retry"), site("initial")),
+                    Eq(available("retry"), Union(available("initial"), SetT(gap))))
+    advance = choose(
+        (Eq(V("supplier"), L(None)), decision("supply", lesson=selected, words=values(A("plan", "offer")))),
+        (Not(supplied), decision("supplier_mismatch")),
+        (Eq(V("retry"), L(None)), decision("retry", lesson=A("initial", "lesson"),
+                                            words=values(A("initial", "instruction")),
+                                            targets=document("initial", "targets"))),
+        (completed, decision("preview", value=gap, subject=at_site("initial", "subject"), index=index)),
+        default=decision("effect_mismatch"))
+    verify = bind(("choices", options), ("offer", at(V("choices"), 0)), choose(
+        (Eq(Count(V("choices")), L(0)), decision("unsupported_supply")),
+        (Gt(Count(V("choices")), L(1)), decision("ambiguous_supply")), default=advance))
+    return bind(("initial", A("plan", "initial")), ("supplier", A("plan", "supply")), ("retry", A("plan", "retry")),
+                ("need", get(observation, "missing")),
+                IfThenElse(blocked, verify, decision("need_single_gap")))
+
+
+def plan_rule():
+    return {
+        "name": "binding_compose", "match": [["agent", "plans_binding", "plan"]],
+        "where": And(Eq(A("plan", "owner"), V("agent")), Eq(A("plan", "pending"), L(True))),
+        "effects": [["set_attr", "plan", "decision", T(binding_plan())],
+                    ["set_attr", "plan", "pending", False]],
+    }
+
+
 def instruction_rule():
     # Wait for the latest evidence to be replayed. A stale, unsealed
     # or foreign decision cannot be used to route a new request.
@@ -3280,6 +3403,7 @@ def rules():
     yield instruction_rule()
     yield prerequisite_rule()
     yield check_prerequisites_rule()
+    yield plan_rule()
     yield unit_rule()
     yield projection_rule()
     yield frame_rule()
@@ -3391,6 +3515,7 @@ def rules():
             ["set_attr", "request", "needs", T(IfThenElse(Eq(A("pattern", "method"), L("instruction")),
                 FilterList(messages("uncertain_exception", "missing"), "gap",
                            Not(Eq(get(V("gap"), "missing"), L(None)))), Vec()))],
+            ["set_attr", "request", "step", T(step_observation())],
             ["set_attr", "request", "uncertain", T(context_prompts())],
             ["set_attr", "request", "question", T(IfThenElse(within, inside_question(), edit_question()))],
             ["set_attr", "request", "question_reserved",
@@ -3439,6 +3564,7 @@ def build_seed():
         ("Agent", "reviews_bindings", "BindingReview"),
         ("BindingReview", "considers_binding", "BindingRequest"),
         ("Agent", "issues_instruction", "BindingUtterance"),
+        ("Agent", "plans_binding", "BindingPlan"),
         ("Agent", "compares_ranges", "BindingView"),
         ("BindingPractice", "uses_ranges", "BindingView"),
         ("Agent", "practises_binding", "BindingPractice"),
@@ -3453,7 +3579,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.52.0", "depends_on": [],
+        "id": SEED, "version": "1.53.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

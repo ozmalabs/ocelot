@@ -9161,6 +9161,17 @@ class WorldAdapter:
                        target_sites=target_sites, teach_pairs=teach_pairs, follow_site=follow_site,
                        follow_keys=follow_keys, within=within, instruction=instruction)
 
+    def preview_dependent_edit(self, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
+        """Try an explicit prerequisite and the blocked instruction as one preview.
+
+        Both instructions must be learned. Supply is an answer to a missing
+        value in the first request. The graph checks the intermediate file.
+        """
+        from domains.code_practice import preview_dependent
+
+        return preview_dependent(self, path, working, instruction=instruction, supply=supply,
+                                 lesson_id=lesson_id, target_sites=target_sites)
+
     def answer_working_edit(self, path, working, request_id, choice):
         """Choose a displayed edit or keep the original and preview again."""
         from domains.code_practice import preview

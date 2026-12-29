@@ -2492,3 +2492,73 @@ def test_infer_a_nested_parameter_role_from_one_description_in_the_cli(tmp_path)
     assert given["unit"] == "parameters/default_parameter" and given["selection"]["words"] == 3
     assert not given["patch"] and given["pattern"] == "need_distinct_instructions"
     assert (repo / "app.py").read_text() == changed
+
+
+def test_cli_previews_a_dependent_edit_as_one_patch_and_exercises_the_result(world, tmp_path):
+    teach_forward(world)
+    teach_keyword(world)
+    lesson = tmp_path / "learned"
+    world.save(lesson)
+    code = ("def send(value, add):\n    result = service.write(value + add)\n    return result\n")
+    target = tmp_path / "app.py"
+    target.write_text(code)
+    request = ["--file", "app.py", "--load-session", lesson, "--ask-edit", "forward trace to service.write"]
+    supply = ["--supply-edit", "give send keyword trace default False"]
+    answer = cli(tmp_path, *request, *supply)
+    assert answer["changed"] == [1, 2] and target.read_text() == code
+    assert answer["subject"] == ["function_definition", "send"] and answer["supplied"] == "trace"
+    first, second = answer["steps"]
+    assert first["instruction"] == supply[1] and second["instruction"] == request[-1]
+    assert answer["before"] == first["before"] and first["after"] == second["before"]
+    assert answer["after"] == second["after"]
+    expected = code.replace("add):", "add, *, trace=False):").replace("add)\n", "add, trace=trace)\n")
+    actual = apply(tmp_path, answer, code)
+    assert actual == expected
+    other = cli(tmp_path, *request, *supply, code=2)
+    assert other["pattern"] == "need_single_gap" and not other["patch"]
+    helper = "from types import SimpleNamespace\nservice = SimpleNamespace(write=lambda x, **k: (x, k))\n"
+    tests = ("assert send(3, 2) == (5, {'trace': False})\n"
+             "assert send(1, 2, trace=True) == (3, {'trace': True})\n"
+             "try: send(1, 2, True)\nexcept TypeError: pass\nelse: raise AssertionError\n")
+    subprocess.run([sys.executable, "-I", "-S", "-c", helper + actual + tests], check=True, timeout=5)
+
+
+def test_a_dependent_edit_retains_an_explicit_call_site_and_never_returns_a_partial_result(world, tmp_path):
+    teach_forward(world)
+    teach_keyword(world)
+    source = ("def run(a, b):\n    x = client.record(a)\n    y = client.record(b)\n    return x, y\n")
+    wanted = "forward color to client.record"
+    offer = "give run keyword color default None"
+
+    def request(words=offer, data=source, positions=("3",)):
+        return world.preview_dependent_edit("case.py", data, instruction=wanted, supply=words, target_sites=positions)
+
+    held = request(positions=())
+    assert held["pattern"] == "need_single_gap" and not held["patch"] and len(held["questions"]) == 2
+    selected = request()
+    assert selected["changed"] == [1, 3]
+    assert apply(tmp_path, selected, source) == source.replace("b):", "b, *, color=None):").replace(
+        "record(b)", "record(b, color=color)")
+    for supply in (offer.replace("run", "other"), offer.replace("color", "cost"), "unknown result",
+                   "give run keyword color", "load run keyword color default None"):
+        refusal = request(supply)
+        assert not refusal["patch"] and refusal["before"] == refusal["after"]
+        assert refusal["pattern"] == "unsupported_supply"
+    duplicate = source + "\ndef run(x):\n    return x\n"
+    ambiguous = request(data=duplicate)
+    assert ambiguous["pattern"] == "supplier_mismatch" and not ambiguous["patch"]
+    changed = request(offer.replace("None", "get(a)"))
+    assert changed["pattern"] == "effect_mismatch" and not changed["patch"]
+
+
+def test_a_dependent_edit_needs_a_unique_supported_offer_and_the_native_rule(world):
+    teach_forward(world)
+    teach_keyword(world)
+    teach_keyword(world)
+    code = "def store(x):\n    result = client.save(x)\n    return result\n"
+    options = dict(instruction="forward loud to client.save", supply="give store keyword loud default None")
+    reply = world.preview_dependent_edit("app.py", code, **options)
+    assert reply["pattern"] == "ambiguous_supply" and not reply["patch"]
+    assert world.inner.remove_rule(world.inner.rule_names().index("binding_compose"))
+    with pytest.raises(ValueError, match="graph did not finish"):
+        world.preview_dependent_edit("app.py", code, **options)

@@ -48,7 +48,7 @@ def test_seed_is_reproducible_and_contains_no_domain_answers():
     assert seed == build_seed()
     assert seed["depends_on"] == [] and not seed.get("nodes")
     assert {r["name"] for r in seed["rules"]} == {
-        "binding_check_prerequisites", "binding_prerequisites", "binding_interpret",
+        "binding_check_prerequisites", "binding_prerequisites", "binding_interpret", "binding_compose",
         "binding_choose_unit", "binding_choose_projection", "binding_isolate",
         "binding_induce", "binding_replay", "binding_predict", "binding_report",
         "binding_agree", "binding_archive",
@@ -2706,3 +2706,69 @@ def test_words_select_an_observation_without_needing_a_peer(world, tmp_path, dis
             assert result["status"] == "ambiguous_unit" and "unit" not in result
         else:
             assert result["unit"] == "items" and result["words"] == 2 and result["size"] == 1
+
+
+def packing_request(world, lesson, *, supply=False, version="starting", names=("base",),
+                    place=(1, 2), path="market", parcel="kit"):
+    document = dict(path=path, sha256=version, origins=[place], unit="bin" if supply else "pack")
+    return learn.request(world, lesson, [row("west" if supply else parcel)], document=document,
+                         instruction="load west with milk" if supply else "pack milk for kit",
+                         subjects=[("stall", "west")], reserved=[names])
+
+
+def propose_loading(world):
+    consumer = packing(world)
+    provider, observations = provisioning(world)
+    blocked = packing_request(world, consumer)
+    seen = dict(unit="bin", fields=row("west"), groups=[], subject=("stall", "west"), context=[], reserved={"base"})
+    world.s.set_attr(blocked, "observations", [[[seen]]])
+    world.s.tick(10)
+    plan = learn.compose(world, blocked, "load west with milk")
+    command = world.s.node(plan)["attrs"]["decision"]
+    assert command == dict(status="supply", words=["load", "west", "with", "milk"], lesson=provider)
+    return plan, consumer, provider, observations
+
+
+def test_the_graph_asks_for_a_retry_and_checks_the_observed_effect_after_restart(world, tmp_path):
+    plan, consumer, provider, _ = propose_loading(world)
+    world.save(tmp_path / "first")
+    with closing(WorldAdapter.load(tmp_path / "first")) as agent:
+        supplier = packing_request(agent, provider, supply=True)
+        learn.report_step(agent, plan, supplier, "loaded")
+        reply = agent.s.node(plan)["attrs"]["decision"]
+        assert reply == dict(status="retry", lesson=consumer, words=["pack", "milk", "for", "kit"], targets=None)
+        agent.save(tmp_path / "second")
+    with closing(WorldAdapter.load(tmp_path / "second")) as agent:
+        retry = packing_request(agent, consumer, names=("milk", "base"), version="loaded")
+        learn.report_step(agent, plan, retry, "packed")
+        assert agent.s.node(plan)["attrs"]["decision"] == dict(status="preview", subject=("stall", "west"),
+                                                                  index=0, value="milk")
+        with pytest.raises(ValueError, match="no outstanding"):
+            learn.report_step(agent, plan, retry, "another")
+
+
+@pytest.mark.parametrize("fault", ["source", "place", "stale", "unchanged", "withdrawn", "retry_place", "path",
+                                   "missing", "extra", "lost", "version", "other_input", "foreign", "no_change"])
+def test_a_matching_two_step_plan_still_needs_current_evidence_and_exact_effects(world, fault):
+    plan, consumer, provider, examples = propose_loading(world)
+    supplier = packing_request(world, provider, supply=True, version="new" if fault == "source" else "starting",
+                               place=(1, 3) if fault == "place" else (1, 2))
+    if fault == "stale":
+        world.s.set_attr(examples[0], "result_reserved", frozenset())
+    if fault == "foreign":
+        world.s.set_attr(supplier, "owner", world.inner.add_node("Agent", {}))
+    learn.report_step(world, plan, supplier, "starting" if fault == "unchanged" else "loaded")
+    if fault in ("source", "place", "stale", "unchanged", "foreign"):
+        assert world.s.node(plan)["attrs"]["decision"]["status"] not in ("retry", "preview")
+        return
+    assert world.s.node(plan)["attrs"]["decision"]["status"] == "retry"
+    if fault == "withdrawn":
+        assert learn.withdraw(world, provider, examples[0])
+    names = {"missing": ["base"], "extra": ["milk", "base", "rice"], "lost": ["milk"]}
+    retry = packing_request(world, consumer, names=names.get(fault, ["milk", "base"]),
+                            version="again" if fault == "version" else "loaded",
+                            path="other" if fault == "path" else "market",
+                            parcel="basket" if fault == "other_input" else "kit",
+                            place=(1, 3) if fault == "retry_place" else (1, 2))
+    learn.report_step(world, plan, retry, "loaded" if fault == "no_change" else "packed")
+    assert world.s.node(plan)["attrs"]["decision"]["status"] not in ("retry", "preview")
