@@ -923,6 +923,11 @@ def main(argv=None):
                                   file=sys.stderr)
                         sites = " ".join(map(_edit_site, question["covers"]))
                         print(f"Choosing use limits this preview to {sites}.", file=sys.stderr)
+                    elif question.get("word"):
+                        sites = " ".join(map(_edit_site, question["covers"]))
+                        print("One example so far. Carry the name into the text or keep the text fixed?",
+                              file=sys.stderr)
+                        print(f"Choosing carry or fixed limits this preview to {sites}.", file=sys.stderr)
                     elif "use" in question["options"]:
                         roles = question.get("new_roles") or question["missing_roles"]
                         print(f"The context differs at {roles}.", file=sys.stderr)

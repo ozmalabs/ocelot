@@ -2137,3 +2137,106 @@ def test_graph_isolates_whole_groups_before_induction_or_declines(world, damage)
     else:
         assert response["status"] == "need_complete_sequence" and not data["frame"]["valid"]
         assert data["before"] == old and data["after"] == new and not response["question"]
+
+
+def shipment(to):
+    return row("ship", to, "now")
+
+
+def shipping_label(to, destination=None):
+    return row("ship", "via", f"deliver  {destination or to} now", to, "now")
+
+
+@pytest.mark.parametrize("choice", ["carry", "fixed", "keep"])
+def test_one_label_needs_an_answer_before_another_word_can_be_inserted(world, tmp_path, choice):
+    lesson = learn.practice(world, unit="dispatch")
+    example = learn.observe(world, lesson, shipment("Hull"), shipping_label("Hull"), site="A")
+    cases = [shipment(n) for n in ("Leeds", "York", "Paris", "Lima", "now", "via")]
+    settings = dict(document={"sites": list("BCDEFG"), "targets": [0, 1, 2, 4, 5]},
+                    reserved=[(), ("via",), (), (), (), ()])
+    first = learn.request(world, lesson, cases, **settings)
+    initial = world.s.node(first)["attrs"]
+    prompt = initial["question"]
+    assert prompt["word"] and prompt["covers"] == [0, 2] and not initial["predictions"]
+    assert prompt["carry"] == shipping_label("Leeds")
+    assert prompt["fixed"] == shipping_label("Leeds", "Hull")
+    assert initial["exceptions"] == [dict(index=1, reasons="reserved")]
+    world.save(tmp_path / "asked")
+    with closing(WorldAdapter.load(tmp_path / "asked")) as reviewer:
+        def submit(value):
+            reply = learn.request(reviewer, lesson, cases, **settings, answer_to=first, choice=value)
+            return reviewer.s.node(reply)["attrs"]
+
+        assert submit("use")["status"] == "stale_question"
+        result = submit(choice)
+        assert submit(choice)["status"] == "stale_question"
+        reviewer.save(tmp_path / "answered")
+    with closing(WorldAdapter.load(tmp_path / "answered")) as agent:
+        if choice == "keep":
+            assert not result["predictions"] and result["question"]["covers"] == [2]
+            assert ask(agent, lesson, cases[0])["answers"] == [{"status": "preserved"}]
+            return
+        fixed = "Hull" if choice == "fixed" else None
+        assert result["method"] == ("record" if fixed else "word")
+        assert result["predictions"] == [dict(index=0, output=shipping_label("Leeds", fixed)),
+                                         dict(index=2, output=shipping_label("Paris", fixed))]
+        later = learn.request(agent, lesson, [shipment("Oslo"), *cases[:2]], reserved=[(), (), ("via",)])
+        answer = agent.s.node(later)["attrs"]
+        assert answer["predictions"] == [dict(index=0, output=shipping_label("Oslo", fixed)),
+                                         dict(index=1, output=shipping_label("Leeds", fixed))]
+        assert answer["exceptions"] == [dict(index=2, reasons="reserved")]
+        assert learn.withdraw(agent, lesson, example)
+        assert not ask(agent, lesson, shipment("Oslo"))["predictions"]
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_word_insertion_is_checked_against_every_pair_and_its_surroundings(world, reverse):
+    lesson = learn.practice(world, unit="dispatch")
+    for name in sorted(("Lima", "Hull", "Paris"), reverse=reverse):
+        learn.observe(world, lesson, shipment(name), shipping_label(name), context=["express"])
+    samples = ["York", "York", "deliver", "ship", "via", "New York", "now", "x\0y", "é", 3]
+    contexts = [("express",), (), *[("express",)] * (len(samples) - 2)]
+    query = learn.request(world, lesson, list(map(shipment, samples)), contexts=contexts)
+    result = world.s.node(query)["attrs"]
+    assert result["method"] == "word" and result["status"] == "supported"
+    assert result["predictions"] == [dict(index=0, output=shipping_label("York"))]
+    assert result["uncertain"][0]["index"] == 1
+    assert all(x["status"] == "outside_pattern" for x in result["answers"][2:])
+    wrong = learn.observe(world, lesson, shipment("Paris"), shipping_label("Paris", "Hull"))
+    rejected = ask(world, lesson, shipment("York"))
+    assert rejected["status"] == "contradictory_examples" and not rejected["predictions"]
+    assert learn.withdraw(world, lesson, wrong)
+    learn.observe(world, lesson, shipment("Rome"), shipping_label("Rome", "Hull"))
+    query = learn.request(world, lesson, [shipment("York")], contexts=[("express",)])
+    assert not world.s.node(query)["attrs"]["predictions"]
+
+
+@pytest.mark.parametrize("extras", [
+    ("carton orange",), ("cart.",), ("cart",), ("load cart cart",), ("load cart", "cart"),
+    ("load cart", "check cart"), ("load cart\0",), ("load Cart",), ("load\tcart",),
+])
+def test_word_must_be_a_unique_complete_part_of_one_new_field(world, extras):
+    lesson, _ = one_dispatch(world, ("send", "cart"), ("send", "cart", *extras))
+    query = learn.request(world, lesson, [row("send", "box")], document={"sites": ["two"]})
+    assert not world.s.node(query)["attrs"]["question"]
+
+
+@pytest.mark.parametrize("reason", ["two fields", "repeated", "unit", "stale", "withdrawn"])
+def test_single_word_offer_depends_on_its_exact_input_and_observation(world, reason):
+    lesson = learn.practice(world, unit=None if reason == "unit" else "parcel")
+    name = "handle" if reason == "repeated" else "cart"
+    observation = learn.observe(world, lesson, row("handle", name), row("handle", name, f"load {name}"), site="A")
+    cases = [row("ship" if reason == "two fields" else "handle", "box")]
+    document = {"sites": ["B"]}
+    offer = learn.request(world, lesson, cases, document=document)
+    q = world.s.node(offer)["attrs"]["question"]
+    if reason in ("stale", "withdrawn"):
+        assert q["word"]
+        if reason == "stale":
+            world.s.set_attr(offer, "question", dict(q, carry=row("other")))
+        else:
+            assert learn.withdraw(world, lesson, observation)
+        result = learn.request(world, lesson, cases, document=document, answer_to=offer, choice="carry")
+        assert world.s.node(result)["attrs"]["status"] == "stale_question"
+    else:
+        assert not q

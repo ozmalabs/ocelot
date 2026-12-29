@@ -225,7 +225,11 @@ def respect_reservations(proposal):
 
     capture = And(grouped, Exists(parts, "part", Or(changed(reserved),
                                                    Exists(OBSERVED, "ex", changed(A("ex", "reserved"))))))
-    prediction = And(Eq(status, L("prediction")), conflict(reserved, V("case"), output))
+    # A teacher can also choose to add the same fixed wording. Apply
+    # the same capture check to additions learned by column.
+    longer = And(Eq(A("pattern", "method"), L("record")), Gt(Count(output), Count(V("case"))),
+                 captures_added(V("case"), output))
+    prediction = And(Eq(status, L("prediction")), Or(conflict(reserved, V("case"), output), longer))
     return bind(
         ("proposal", proposal), ("reserved", reserved_at(V("case_index"))),
         IfThenElse(Or(question, prediction, capture), record(status=L("uncertain_exception"), reasons=L("reserved")),
@@ -243,7 +247,7 @@ def respect_exclusions(proposal):
         (match, record(status=L("preserved"))),
         (And(In(get(V("answer"), "status"), SetT(L("prediction"), L("uncertain_constant"), L("select_site"),
                                                   L("displaced_field"), L("same_field"), L("named_part"), L("uncertain_scope"),
-                                                  L("new_context"))), partial),
+                                                  L("new_context"), L("word_offer"))), partial),
          record(status=L("uncertain_exception"), reasons=L("partial_match"))),
         default=V("answer"))
     current = facts(V("case"), at(A("request", "contexts"), V("case_index")))
@@ -1354,6 +1358,93 @@ def choice_prediction():
         default=record(status=L("prediction"), output=V("output"))))
 
 
+def word_name(fields, offset):
+    # Only a single, unambiguous word may flow into a piece of text.
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_0123456789"
+    alphabetic = {"type": "StrCount", "text": L(alphabet), "sub": V("char")}
+    name = V("word")
+    ok = And(text_part(name), Lte(Count(name), L(128)),
+             Not(Exists(characters(name), "char", Eq(alphabetic, L(0)))),
+             Eq(Count(FilterList(fields, "field", Eq(at(V("field"), 1), name))), L(1)))
+    return Let("word", payload(fields, offset), IfThenElse(ok, name, L(None)))
+
+
+def word_pattern(fields, delta, position):
+    # Look for exactly one space-delimited occurrence inside the new
+    # fields. Keep the surrounding words, including empty separators.
+    added, field = get(delta, "new"), at(V("piece"), 1)
+    words = {"type": "Split", "text": field, "sep": L(" ")}
+    found = Exists(V("words"), "w", Eq(V("w"), V("word")))
+    occurrence = IfThenElse(text_part(field), Let("words", words, IfThenElse(
+        found, record(offset=V("i"), words=V("words")), L(None))), L(None))
+    hits = FilterList(IndexedMap(added, "piece", "i", occurrence), "hit", Not(Eq(V("hit"), L(None))))
+    selected = Pick(V("hits"))
+    once = Eq(Count(FilterList(get(selected, "words"), "piece", Eq(V("piece"), V("word")))), L(1))
+    label = record(position=position, start=Count(get(delta, "left")), extra=added, origin=V("word"),
+                   offset=get(selected, "offset"), words=get(selected, "words"))
+    eligible = And(Not(Eq(V("word"), L(None))), Eq(Count(get(delta, "old")), L(0)),
+                   Gt(Count(added), L(0)), Lte(Count(added), L(128)))
+    unique = And(Eq(Count(V("hits")), L(1)), Gt(Count(get(selected, "words")), L(1)), once)
+    candidate = Let("hits", hits, IfThenElse(unique, label, L(None)))
+    return Let("word", word_name(fields, position), IfThenElse(eligible, candidate, L(None)))
+
+
+def word_insert(fields, *, fixed=False):
+    label = V("label")
+    start, extra = get(label, "start"), get(label, "extra")
+    if not fixed:
+        name = word_name(fields, get(label, "position"))
+        source = get(label, "origin")
+        words = MapList(get(label, "words"), "w", IfThenElse(Eq(V("w"), source), V("replacement"), V("w")))
+        text = {"type": "Join", "separator": L(" "), "items": words}
+        marked = Vec(at(V("pair"), 0), V("text"))
+        extra = IndexedMap(extra, "pair", "i", IfThenElse(Eq(V("i"), get(label, "offset")), marked, V("pair")))
+    output = concat(concat(Slice(fields, L(0), start), extra), Slice(fields, start, L(None)))
+    if fixed:
+        return output
+    # A fresh name that already occurs elsewhere in the addition
+    # would leave two plausible sources on the next observation.
+    field = at(V("piece"), 1)
+    parts = {"type": "Split", "text": field, "sep": L(" ")}
+    collision = And(text_part(field), Exists(parts, "w", Eq(V("w"), V("replacement"))))
+    safe = And(Not(Eq(V("replacement"), L(None))),
+               Or(Eq(source, V("replacement")), Not(Exists(get(label, "extra"), "piece", collision))))
+    return Let("replacement", name, IfThenElse(safe, Let("text", text, output), L(None)))
+
+
+def word_relation():
+    # Try only after direct column correspondence has failed. One
+    # varying input must explain an insertion in every demonstration.
+    before = get(V("positional"), "before")
+    indices = FilterList(IndexedMap(before, "f", "i", IfThenElse(constant(V("f")), L(None), V("i"))),
+                         "index", Not(Eq(V("index"), L(None))))
+    same = same_fields(word_insert(A("ex", "before")), A("ex", "after"))
+    valid = And(Not(Eq(V("label"), L(None))), Not(Exists(EXAMPLES, "ex", Not(same))))
+    relation = record(method=L("word"), before=before, label=V("label"), scope=shared_containers())
+    test = bind(("ex", Pick(EXAMPLES)), ("delta", residual()),
+                ("label", word_pattern(A("ex", "before"), V("delta"), Pick(V("origins")))),
+                IfThenElse(valid, relation, L(None)))
+    allowed = And(Not(Eq(A("practice", "unit"), L(None))), Eq(Count(V("origins")), L(1)),
+                  Lte(Count(before), L(128)), Lte(Count(EXAMPLES), L(64)))
+    return Let("origins", indices, IfThenElse(allowed, test, L(None)))
+
+
+def word_prediction():
+    fields = V("case")
+    outside = record(status=L("outside_pattern"))
+    eligible = And(Covers(learned("before"), fields), recognized(fields))
+    result = bind(
+        ("label", learned("label")), ("proposed", word_insert(fields)),
+        choose((Eq(V("proposed"), L(None)), outside),
+               (captures_added(fields, V("proposed")), record(status=L("uncertain_exception"), reasons=L("reserved"))),
+               default=within_scope(V("proposed"))))
+    return IfThenElse(eligible, result, outside)
+
+
+def captures_added(fields, proposed):
+    return bind(("start", L(0)), ("end", Count(fields)), changes_bindings(fields, proposed))
+
+
 def unbound(relation):
     return Exists(IndexedMap(get(relation, "after"), "cell", "pos",
                          And(Not(constant(V("cell"))),
@@ -1452,8 +1543,10 @@ def relation():
     fallback = Let("local", local_relation(),
                    IfThenElse(Eq(V("local"), L(None)), routes, V("local")))
     same = Eq(Count(MapSet(EXAMPLES, "ex", A("ex", "before"))), L(1))
-    ordinary = Let("positional", IfThenElse(aligned, induce(), L(None)),
-                   IfThenElse(And(aligned, Not(unbound(V("positional")))), V("positional"), fallback))
+    preferred = IfThenElse(unbound(V("positional")), word_relation(), V("positional"))
+    ordinary = bind(("positional", IfThenElse(aligned, induce(), L(None))),
+                    ("primary", IfThenElse(aligned, preferred, L(None))),
+                    IfThenElse(Eq(V("primary"), L(None)), fallback, V("primary")))
     grouped = And(Not(Eq(A("practice", "unit"), L(None))),
                   Not(Exists(EXAMPLES, "ex", Or(Eq(Count(A("ex", "groups")), L(0)),
                                                 Eq(Count(A("ex", "result_groups")), L(0))))))
@@ -1492,6 +1585,7 @@ def replay():
         (Eq(A("pattern", "method"), L("repeat")),
          IfThenElse(repeat_fits(learned("before"), learned("after")), L("supported"), L("replay_failed"))),
         (Eq(A("pattern", "method"), L("frame")), frame_replay()),
+        (Eq(A("pattern", "method"), L("word")), L("supported")),
         (Eq(A("pattern", "method"), L("choice")),
          IfThenElse(Exists(EXAMPLES, "ex", Not(Eq(select_output(A("ex", "before")), A("ex", "after")))),
                     L("replay_failed"), L("supported"))),
@@ -1695,6 +1789,43 @@ def displaced_field(fields):
                       outside)
 
 
+def word_offer():
+    before, fields = learned("before"), V("case")
+    delta = V("word_delta")
+    outside = record(status=L("outside_pattern"))
+    eligible = And(Not(Eq(delta, L(None))), Eq(Count(fields), Count(before)), Eq(layout(fields), layout(before)))
+    # Only one position varies in the proposed second observation.
+    different = IndexedMap(before, "f", "i", IfThenElse(Eq(V("f"), at(fields, V("i"))), L(None), V("i")))
+    indices = FilterList(different, "i", Not(Eq(V("i"), L(None))))
+    option = record(position=get(V("label"), "position"), carry=V("carry"), fixed=V("fixed"))
+    offers = bind(
+        ("carry", word_insert(fields)), ("fixed", word_insert(fields, fixed=True)),
+        choose((Eq(V("carry"), L(None)), outside),
+               (Or(captures_added(fields, V("carry")), captures_added(fields, V("fixed"))),
+                record(status=L("uncertain_exception"), reasons=L("reserved"))),
+               default=record(status=L("word_offer"), option=option)))
+    trial = Let("label", word_pattern(before, delta, at(V("indices"), 0)),
+                IfThenElse(Eq(V("label"), L(None)), outside, offers))
+    result = Let("indices", indices, IfThenElse(Eq(Count(V("indices")), L(1)), trial, outside))
+    return IfThenElse(eligible, result, outside)
+
+
+def word_question():
+    # The first comparable observation can teach a second example.
+    # Only show sites that vary in that same position.
+    option = get(at(V("offers"), 0), "option")
+    related = FilterList(V("offers"), "o", Eq(get(get(V("o"), "option"), "position"), get(option, "position")))
+    index = get(at(V("offers"), 0), "index")
+    prompt = record(index=index, word=L(True), positions=Vec(get(option, "position")),
+                    before=at(A("request", "cases"), index),
+                    context=at(A("request", "contexts"), index),
+                    groups=at(A("request", "groups"), index),
+                    covers=MapList(related, "o", get(V("o"), "index")),
+                    carry=get(option, "carry"), fixed=get(option, "fixed"))
+    return Let("offers", messages("word_offer", "option"),
+               IfThenElse(Gt(Count(V("offers")), L(0)), prompt, L(None)))
+
+
 def second_observation():
     site = request_site(V("case_index"))
     distinct = And(Gt(Count(site), L(0)), Not(Exists(OBSERVED, "prior", Eq(A("prior", "site"), site))))
@@ -1707,7 +1838,9 @@ def second_observation():
                (outside, record(status=L("named_part"), parts=V("pieces"))),
                default=record(status=L("uncertain_constant"), parts=V("pieces"),
                               positions=get(V("same_order"), "positions"))))
-    return IfThenElse(distinct, question, record(status=L("outside_pattern")))
+    trial = Let("trial", question, IfThenElse(Eq(get(V("trial"), "status"), L("outside_pattern")),
+                                               word_offer(), V("trial")))
+    return IfThenElse(distinct, trial, record(status=L("outside_pattern")))
 
 
 def field_question():
@@ -1787,7 +1920,8 @@ def constant_question():
         ("items", messages("uncertain_constant", "positions")), ("options", votes),
         ("usual", ordinary),
         IfThenElse(Eq(A("request", "status"), L("need_distinct_examples")),
-                   part_question(V("usual")), V("usual")))
+                   Let("first", part_question(V("usual")),
+                       IfThenElse(Eq(V("first"), L(None)), word_question(), V("first"))), V("usual")))
 
 
 def context_prompts():
@@ -2417,6 +2551,8 @@ def accepts_answer():
     binding_choice = And(Eq(get(q, "use"), L(None)), In(choice, SetT(L("carry"), L("fixed"), L("keep"))))
     trial = And(single_example(), Eq(A("previous", "status"), L("need_distinct_examples")),
                 In(choice, SetT(L("use"), L("keep"))), Not(Eq(get(q, "use"), L(None))))
+    word = And(Eq(get(q, "word"), L(True)), single_example(), binding_choice,
+               Eq(A("previous", "status"), L("need_distinct_examples")))
     supported = And(Eq(A("pattern", "status"), L("supported")),
                     IfThenElse(Eq(A("pattern", "method"), L("recall")), recall_choice, binding_choice))
     fresh = And(Eq(get(q, "trial"), L(True)), Not(Eq(get(q, "new_context"), L(True))))
@@ -2441,7 +2577,7 @@ def accepts_answer():
                            Eq(get(q, "use"), get(displaced_field(get(q, "before")), "use")))),
                    Or(And(Eq(get(q, "part"), L(None)), recognized(example)),
                       And(Eq(get(q, "trial"), L(True)), Not(Eq(get(q, "part"), L(None)))))),
-        IfThenElse(fresh, trial, supported),
+        Or(word, IfThenElse(fresh, trial, supported)),
         Not(Exists(InN("previous", "answers_binding"), "reply", Eq(A("reply", "answered"), L(True)))))
     return bind(("previous", Pick(prior)), ("pattern", Pick(used)), checked)
 
@@ -2497,7 +2633,8 @@ def answer_rules():
                 ["add_node", "label", kind, observation],
                 ["add_edge", "practice", edge, "label", {}],
                 ["set_attr", "request", "answer_scope",
-                 T(IfThenElse(And(Eq(choice, L("use")), Eq(item("trial"), L(True))),
+                 T(IfThenElse(Or(And(Eq(choice, L("use")), Eq(item("trial"), L(True))),
+                                 Eq(item("word"), L(True))),
                               MapSet(item("covers"), "i", V("i")), L(None)))],
                 ["set_attr", "request", "answered", True],
                 ["set_attr", "request", "answered_index", T(item("index"))],
@@ -2516,6 +2653,7 @@ def rules():
                         (Eq(A("pattern", "method"), L("span")), local_prediction()),
                         (Eq(A("pattern", "method"), L("repeat")), repeat_prediction()),
                         (Eq(A("pattern", "method"), L("insert")), insertion_prediction()),
+                        (Eq(A("pattern", "method"), L("word")), word_prediction()),
                         (Eq(A("pattern", "method"), L("lead")), leading_prediction()),
                         (Eq(A("pattern", "method"), L("choice")), choice_prediction()),
                         (Eq(A("pattern", "method"), L("recall")), recall()), default=predict())
@@ -2554,6 +2692,8 @@ def rules():
     guarded = within_answer(respect_exclusions(respect_reservations(proposal)))
     within = Eq(A("request", "within"), L(True))
     guarded = IfThenElse(within, within_answer(inside_prediction()), guarded)
+    adding = And(Not(supported), Not(within), Not(Eq(A("pattern", "unit"), L(None))),
+                 Gt(Count(learned("after")), Count(learned("before"))))
     cases = IndexedMap(A("request", "cases"), "case", "case_index",
                        IfThenElse(addressed(V("case_index")), guarded, record(status=L("outside_pattern"))))
     yield {
@@ -2573,6 +2713,7 @@ def rules():
              T(IfThenElse(Or(supported, possible),
                           bind(("exchange", IfThenElse(supported, L(None), replaced_field())),
                                ("parts", IfThenElse(supported, Vec(), Let("sample", Pick(OBSERVED), named_parts()))),
+                               ("word_delta", IfThenElse(adding, residual(learned("before"), learned("after")), L(None))),
                                ("addition", A("request", "addition")), cases), Vec()))],
             ["set_attr", "request", "grouping", T(group_report())],
             ["set_attr", "request", "method", T(IfThenElse(within, L("within"), A("pattern", "method")))],
@@ -2654,7 +2795,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.42.0", "depends_on": [],
+        "id": SEED, "version": "1.43.0", "depends_on": [],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

@@ -587,6 +587,10 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         options["keep"] = current[i].body(current[i].fields)
         prompt = {**position(i), "options": options,
                   "covers": [position(inputs[j]) for j in question["covers"]]}
+        if question.get("word"):
+            for label in labels:
+                render_checked(paths[i], {i: question[label]}, [])
+            prompt["word"] = True
         if question.get("trial"):
             prompt["trial"] = True
             if fragment := question.get("fragment"):

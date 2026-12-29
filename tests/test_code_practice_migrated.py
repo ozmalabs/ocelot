@@ -1867,3 +1867,81 @@ def test_confirm_an_identical_fragment_again_in_an_unfamiliar_context(tmp_path):
     last = cli(root, *recall, "--load-session", tmp_path / "third", "--target-site", "14")
     assert last["changed"] == [14]
     assert apply(tmp_path, last, working) == "valid()".join(working.rsplit("ready()", 1))
+
+
+def test_one_word_question_on_disk_and_a_fresh_file_after_another_restart(tmp_path):
+    from evaluation.repository_coding.guided_ozma import original
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    name = "readings.py"
+    before = ("def open_file(item, label=''):\n    print(item, label)\n"
+              "book, memo, sheet = 'A', 'B', 'C'\n"
+              "open_file(book)\nopen_file(memo)\nopen_file(sheet)\n")
+    original(root, {name: before})
+    current = before.replace("book)", 'book, "read book")')
+    (root / name).write_text(current)
+    asked, saved = tmp_path / "asked", tmp_path / "saved"
+    args = ["--file", name]
+    first = cli(root, *args, "--learn-edits", "--unit", "call/*", "--save-session", asked, code=2)
+    assert not first["patch"] and first["pattern"] == "need_distinct_examples"
+    ask, = first["questions"]
+    assert ask["word"] and ask["covers"] == [dict(line=n, column=1) for n in (5, 6)]
+    assert ask["options"] == dict(carry='open_file(memo, "read memo")',
+                                  fixed='open_file(memo, "read book")', keep='open_file(memo)')
+    answer = [*args, "--load-session", asked, "--answer-edit", str(first["request_id"])]
+    fixed = cli(root, *answer, "fixed")
+    assert '+open_file(sheet, "read book")' in fixed["patch"]
+    assert not cli(root, *answer, "keep", code=2)["patch"]
+    accepted = cli(root, *answer, "carry", "--save-session", saved)
+    assert accepted["method"] == "word" and accepted["changed"] == [5, 6]
+    updated = apply(tmp_path, accepted, current)
+    assert (root / name).read_text() == current
+
+    def run(source):
+        return subprocess.check_output([sys.executable, "-I", "-c", source], timeout=5, text=True).splitlines()
+
+    assert run(current) == ["A read book", "B ", "C "]
+    assert run(updated) == ["A read book", "B read memo", "C read sheet"]
+    future = "open_file(index)\r\nclose_file(index)\r\nopen_file(book.title)\r\nopen_file(read)"
+    (root / "other.py").write_bytes(future.encode())
+    fresh = cli(root, "--file", "other.py", "--load-session", saved, "--recall-edits", str(first["lesson_ids"][0]))
+    assert fresh["changed"] == [1]
+    assert apply(tmp_path, fresh, future) == future.replace("index)", 'index, "read index")', 1)
+
+
+@pytest.mark.parametrize(("path", "unit", "end"), [
+    ("read.py", "call/*", "\n"),
+    ("read.js", "call_expression/*", ";\n"),
+])
+def test_word_learned_from_two_edited_calls_is_confined_to_the_same_syntax(world, tmp_path, path, unit, end):
+    names = ("north", "south", "west", "east")
+    before = "".join(f"show({n}){end}" for n in names)
+    changed = "".join(f"show({n}, 'wind  {n} 🌬'){end}" for n in names)
+    working = "".join(changed.splitlines(True)[:2] + before.splitlines(True)[2:])
+    preview = world.preview_working_edits(path, working, parent=before, unit=unit, target_sites=["4"])
+    assert preview["method"] == "word" and preview["changed"] == [4]
+    assert apply(tmp_path, preview, working) == working.replace("east)", "east, 'wind  east 🌬')")
+    lesson, = preview["lesson_ids"]
+    more = world.preview_working_edits(path, before, lesson_id=lesson)
+    assert apply(tmp_path, more, before) == changed
+    altered = world.preview_working_edits(path, "say(up)" + end, lesson_id=lesson)
+    assert not altered["patch"]
+
+
+@pytest.mark.parametrize("choice", ["carry", "fixed"])
+def test_a_new_call_in_a_label_obeys_the_local_environment_before_and_after_review(world, choice):
+    def body(arg, shadow=False):
+        return f"def f_{arg}({arg}{', log' if shadow else ''}):\n    show({arg})\n"
+
+    original = body("book") + body("sheet", True) + body("memo")
+    current = original.replace("show(book)", 'show(book, log("read book"))')
+    start = world.preview_working_edits("file.py", current, parent=original, unit="call/*")
+    assert start["questions"][0]["covers"] == [dict(line=6, column=5)]
+    assert start["questions"][1]["exception"] == "reserved"
+    after = world.answer_working_edit("file.py", current, start["request_id"], choice)
+    assert after["changed"] == [6]
+    lesson, = after["lesson_ids"]
+    more = world.preview_working_edits("more.py", body("notes", True) + body("index"), lesson_id=lesson)
+    assert more["changed"] == [4]
+    assert more["questions"][0]["exception"] == "reserved"
