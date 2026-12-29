@@ -13,6 +13,7 @@ mod generator;
 mod index;
 pub(super) mod iteration;
 mod mapping;
+mod padding;
 mod paired;
 mod positions;
 mod projection;
@@ -124,7 +125,7 @@ pub(super) fn derive(s: &Source<'_>, stmt: Node<'_>) -> Option<Rewrite> {
         "assignment" => {
             let (_, value) = plain_assignment(stmt)?;
             if value.kind() == "binary_operator" {
-                return mapping::average(s, stmt);
+                return mapping::average(s, stmt).or_else(|| padding::excess(s, stmt));
             }
             if value.kind() == "conditional_expression" {
                 return positions::slice_stop(s, stmt);
@@ -237,6 +238,7 @@ pub(super) fn requested(rule: &Rewrite, ticket: &str) -> bool {
     match rule.rule {
         "require_previous_predicate" => branch::requested(&rule.value, ticket),
         "defer_duplicate_traversal" => branch::remove_duplicate(ticket),
+        "exclude_counted_padding" => padding::requested(ticket),
         _ => authorized(rule.rule, ticket),
     }
 }
@@ -257,6 +259,12 @@ fn supported(rule: &Rewrite, path: &str, reading: &Reading, words: &Vocabulary) 
             };
             let assertion = msg.starts_with("AssertionError:");
             match rule.rule {
+                "exclude_counted_padding" => {
+                    assertion
+                        && rule.supports.windows(2).any(|w|matches!(w,[("stored groups",a),("excess group check",b)] if t.lines.contains(a)&&t.lines.contains(b)))
+                        && seen("aligned return")
+                        && seen("add real group")
+                }
                 "require_previous_predicate" => assertion && seen("next level"),
                 "defer_duplicate_traversal" => {
                     assertion

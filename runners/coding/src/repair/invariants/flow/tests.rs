@@ -675,3 +675,58 @@ fn only_remove_a_duplicate_before_shared_iterator_dispatch() {
         "Do not remove premature iteration"
     ));
 }
+
+#[test]
+fn ignore_empty_padding_only_for_an_unindexed_counted_result() {
+    let source = "class Labels:
+    def collect(self, pairs, labels):
+        self.groups, self.bins, self.matched = self.parts(pairs, labels)
+
+    def parts(self, rows, labels):
+        groups = list(rows)
+        bins = list(rows)
+        matched = len(groups)
+        if matched < len(labels):
+            extras = [name for name in labels[matched:]]
+            bins = list(bins) + extras
+            groups = list(groups) + [()] * len(extras)
+        return groups, bins, matched
+
+    def permitted(self):
+        if len(self.groups) > self.matched:
+            return False
+        return True
+";
+    assert_eq!(
+        proposals(source),
+        [source.replace(
+            "            groups = list(groups) + [()] * len(extras)\n",
+            ""
+        )]
+    );
+    for other in [
+        source.replace("groups = list(rows)", "groups = rows"),
+        source.replace("[()]", "[('k',)]"),
+        source.replace("len(extras)", "len(rows)"),
+        source.replace("return groups, bins", "return bins, groups"),
+        source.replace("self.matched:", "self.count:"),
+        source.replace(
+            "groups = list(rows)",
+            "groups = list(rows)\n        alias = groups",
+        ),
+        source.replace("return True", "return self.groups[-1]"),
+        source.replace("return True", "return len(self.bins) > self.matched"),
+        source.replace("len(self.groups)", "len(self.other)"),
+        source.replace(
+            "extras\n",
+            "extras\n            groups = transform(groups)\n",
+        ),
+    ] {
+        assert!(proposals(&other).is_empty(), "{other}")
+    }
+    assert!(padding::requested("Ignore empty padding whenever possible"));
+    assert!(!padding::requested("Never ignore empty padding"));
+    assert!(!padding::requested(
+        "Keep the empty padding. Ignore empty padding"
+    ));
+}

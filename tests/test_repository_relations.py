@@ -265,3 +265,47 @@ def test_defer_the_duplicate_consumer_until_after_the_dispatch(tmp_path):
     answer = repair(tmp_path, CONSUME, CONSUME_TEST, "Remove the premature consumption of labels")
     changed(answer, CONSUME.replace("        for item in labels:\n            result.append(item)\n", "", 1))
     assert attrs(answer, "CodeRepairInvariant")[0]["rule"] == "defer_duplicate_traversal"
+
+
+PADDING = """class Matches:
+    def __init__(self, values, more):
+        parts = self.align(values, more)
+        self.left, self.right, self.n = parts
+
+    def align(self, values, more):
+        left = list(values)
+        right = list(values)
+        n = len(left)
+        if n < len(more):
+            extra = [item for item in more[n:]]
+            right = list(right) + extra
+            left = list(left) + [set()] * len(extra)
+        return left, right, n
+
+    def ready(self):
+        if len(self.left) > self.n:
+            return False
+        return True
+"""
+PADDING_TEST = """from demo.menu import Matches
+
+def test_more():
+    result = Matches([{'a'}], [{'a'}, {'b'}])
+    assert result.ready()
+    assert result.right == [{'a'}, {'b'}]
+
+def test_empty():
+    assert Matches([], []).ready()
+"""
+
+
+def test_unpacked_count_guard_points_back_to_the_padding_producer(tmp_path):
+    result = repair(tmp_path, PADDING, PADDING_TEST, "Ignore empty padding in the count")
+    changed(result, PADDING.replace("            left = list(left) + [set()] * len(extra)\n", ""))
+    assert attrs(result, "CodeRepairInvariant")[0]["rule"] == "exclude_counted_padding"
+
+
+def test_retain_padding_when_an_indexed_access_needs_the_tail(tmp_path):
+    program = PADDING + "\n    def at(self, index):\n        return self.left[index]\n"
+    result = repair(tmp_path, program, PADDING_TEST, "Ignore empty padding in the count")
+    assert all(n["rule"] != "exclude_counted_padding" for n in attrs(result, "CodeRepairInvariant"))
