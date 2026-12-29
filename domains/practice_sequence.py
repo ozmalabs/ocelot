@@ -34,13 +34,16 @@ def _lines(original, revised):
             for i in range(start, max(end, start + 1))]
 
 
-def preview(world, path, working, steps, checker):
+def preview(world, path, working, steps, checker, *, reorder=False):
+    if type(reorder) is not bool:
+        raise ValueError("reorder must be a boolean")
     if not isinstance(path, str) or not isinstance(working, str) or not callable(checker):
         raise ValueError("use one file and a trusted checker")
     script = list(_steps(world, steps))
     ensure_native_seeds(world.s, world.agent, (binding_transfer.SEED,))
     series = binding_transfer._add(world, world.agent, "checks_sequence", "BindingSequence",
-                                   path=path, before=_digest(working), inputs=script, history=[], pending=True)
+                                   path=path, before=_digest(working), inputs=script, history=[], pending=True,
+                                   reorder=reorder)
 
     def receive():
         world.s.tick(max_steps=1024)
@@ -50,9 +53,10 @@ def preview(world, path, working, steps, checker):
         return attrs["command"]
 
     current, observed = working, []
-    # At most one file observation per supplied step and one confirmation.
+    # At most one attempt per unused step per version and one confirmation.
+    limit = len(script) * (len(script) + 1) // 2 if reorder else len(script)
     command = receive()
-    for _ in range(len(script) + 1):
+    for _ in range(limit + 1):
         if command["op"] == "measure":
             spec = command["step"]
             words = spec.get("instruction")
@@ -65,6 +69,7 @@ def preview(world, path, working, steps, checker):
             observed.append({k: v for k, v in result.items() if k in {
                 "request_id", "lesson_ids", "instruction", "before", "after", "changed", "changed_sites",
                 "checks", "refutations", "questions"}})
+            observed[-1]["index"] = spec["index"]
             world.s.set_attr(series, "reply", dict(request=NodeID(result["request_id"]), after=_digest(current)))
         elif command["op"] == "confirm":
             world.s.set_attr(series, "confirmation", practice_checks.read(checker, path, current))
@@ -94,5 +99,6 @@ def preview(world, path, working, steps, checker):
     return dict(request_id=series.value, lesson_ids=[s["lesson"].value for s in assigned if s["lesson"] is not None],
                 path=path, before=_digest(working), after=_digest(final),
                 status=status, pattern=state, method="sequence", steps=observed, unresolved=missing,
+                order=list(command["order"]) if patch else [],
                 given=[], changed=_lines(working, final), questions=[], comparison=command.get("comparison") if patch else None,
                 refutations=rejected, patch=patch)

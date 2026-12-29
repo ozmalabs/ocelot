@@ -9167,16 +9167,17 @@ class WorldAdapter:
                        follow_keys=follow_keys, within=within, instruction=instruction, observations=observations,
                        checker=checker)
 
-    def preview_edit_sequence(self, path, working, steps, *, checker):
+    def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False):
         """Preview ordered saved lessons against one trusted checker(path, text).
 
         Each step is a taught phrase or a lesson_id with optional instruction.
         Every step must preserve passing checks and repair at least one failure.
+        Pass reorder=True to let the graph retry blocked steps after progress.
         The final preview needs a fresh clean run. No files are written.
         """
         from domains.practice_sequence import preview
 
-        return preview(self, path, working, steps, checker)
+        return preview(self, path, working, steps, checker, reorder=reorder)
 
     def preview_dependent_edit(self, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
         """Try an explicit prerequisite and the blocked instruction as one preview.

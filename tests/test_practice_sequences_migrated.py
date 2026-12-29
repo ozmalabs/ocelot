@@ -337,3 +337,120 @@ def test_cli_review_is_linked_to_the_original_sequence(agent, tmp_path):
     with closing(WorldAdapter.load(tmp_path / "closed")) as restored:
         denied = preview(restored)
         assert not denied["patch"] and denied["refutations"][0]["comparison_id"] == answer["comparison_id"]
+
+
+def test_reorder_is_explicit_and_a_failed_review_follows_the_order_that_ran(agent, tmp_path):
+    def gated(path, text):
+        return report(path, text, a="a = 6" in text, b="b = 3" in text, c=text == FINAL)
+
+    reverse = ["swap 7 for 8", "swap 3 for 6"]
+    strict = preview(agent, gated, steps=reverse)
+    assert strict["pattern"] == "no_progress" and len(strict["steps"]) == 1
+    agent.save(tmp_path / "strict")
+    with closing(WorldAdapter.load(tmp_path / "strict")) as restored:
+        result = restored.preview_edit_sequence("p.py", ORIGINAL, reverse, checker=gated, reorder=True)
+        assert result["after"] == digest(FINAL) and result["order"] == [1, 0]
+        assert [r["index"] for r in result["steps"]] == [0, 1, 0]
+        assert [r["before"] for r in result["steps"]] == [digest(ORIGINAL), digest(ORIGINAL), digest(FIRST)]
+        bad = restored.record_code_checks(result["request_id"], **decisions(result))
+        held = preview(restored, gated)
+        assert not held["patch"] and not held["order"] and held["refutations"][0]["comparison_id"] == bad["comparison_id"]
+
+
+@pytest.mark.parametrize("size", [2, 4, 8])
+def test_reversed_chain_never_tries_an_instruction_twice_on_the_same_bytes(agent, size):
+    source = "".join(f"v{i} = {100+i}\n" for i in range(size))
+    commands = [f"swap {100+i} for {200+i}" for i in reversed(range(size))]
+    observed = []
+
+    def observe(path, text):
+        observed.append(text)
+        totals = {}
+        for i in range(size):
+            totals[str(i)] = f"v{i} = {200+i}\n" in text and all(totals.values())
+        return report(path, text, **totals)
+
+    edit = agent.preview_edit_sequence("p.py", source, commands, checker=observe, reorder=True)
+    assert edit["order"] == list(reversed(range(size)))
+    assert len(edit["steps"]) == len({(s["before"], s["index"]) for s in edit["steps"]}) == size * (size + 1) // 2
+    assert len(observed) == len(edit["steps"]) * 2 + 1
+    assert observed[-1] == "".join(f"v{i} = {200+i}\n" for i in range(size))
+
+
+def test_no_measurements_after_a_round_with_no_progress(agent):
+    def cyclic(path, text):
+        return report(path, text, both=text == FINAL)
+
+    result = agent.preview_edit_sequence("p.py", ORIGINAL, instructions(agent), checker=cyclic, reorder=True)
+    assert not result["patch"] and not result["order"] and result["pattern"] == "blocked"
+    assert [s["index"] for s in result["steps"]] == [0, 1]
+    assert all(s["before"] == s["after"] == digest(ORIGINAL) for s in result["steps"])
+
+
+def test_a_tie_can_be_revisited_after_the_tests_begin_to_distinguish_the_choices(agent):
+    def observe(path, text):
+        a, b, c = "a = 6" in text, "b = 6" in text, "c = 8" in text
+        return report(path, text, need=a or b, next=c, keep=not (b and c))
+
+    result = agent.preview_edit_sequence("p.py", ORIGINAL, instructions(agent), checker=observe, reorder=True)
+    assert result["steps"][0]["checks"]["status"] == "ambiguous"
+    assert result["order"] == [1, 0] and result["after"] == digest(FINAL)
+
+
+def test_a_later_instruction_can_make_a_missing_input_available(agent):
+    def observe(path, text):
+        return report(path, text, first="3" not in text, last="9" in text)
+
+    result = agent.preview_edit_sequence("p.py", "a = 3\n", ["swap 6 for 9", "swap 3 for 6"],
+                                         checker=observe, reorder=True)
+    assert result["steps"][0]["checks"]["status"] == "no_alternative"
+    assert result["order"] == [1, 0] and result["after"] == digest("a = 9\n")
+
+
+def test_observations_cannot_change_during_a_postponement(agent):
+    calls = []
+
+    def unstable(path, text):
+        calls.append(text)
+        return report(path, text, both=text == FINAL, shifted=len(calls) == 1)
+
+    result = agent.preview_edit_sequence("p.py", ORIGINAL, instructions(agent), checker=unstable, reorder=True)
+    assert result["pattern"] == "changed_observations" and not result["patch"]
+
+
+def test_reordering_cannot_convert_an_existing_refutation_to_a_postponement(agent):
+    edit = agent.preview_working_edits("p.py", ORIGINAL, instruction="swap 3 for 6", target_sites=["1:5"])
+    agent.record_code_checks(edit["request_id"], **decisions(edit))
+    result = agent.preview_edit_sequence("p.py", ORIGINAL, instructions(agent), checker=check, reorder=True)
+    assert not result["patch"] and result["pattern"] == "refuted" and len(result["steps"]) == 1
+    with pytest.raises(ValueError):
+        agent.preview_edit_sequence("p.py", ORIGINAL, instructions(agent), checker=check, reorder="no")
+
+
+@pytest.mark.skipif(not shutil.which("bwrap"), reason="local Python checks need bubblewrap")
+def test_cli_only_changes_order_when_passed_the_flag(agent, tmp_path):
+    root = tmp_path / "deposit"
+    root.mkdir()
+    (root / "p.py").write_text("a = 3\n")
+    tests = tmp_path / "test_deposit.py"
+    tests.write_text("import unittest, p\nclass Rate(unittest.TestCase):\n"
+                     "    def test_lower(self): self.assertGreaterEqual(p.a, 6)\n"
+                     "    def test_upper(self): self.assertEqual(p.a, 9)\n")
+    script = tmp_path / "requests.json"
+    script.write_text(json.dumps(["swap 6 for 9", "swap 3 for 6"]))
+    agent.save(tmp_path / "session")
+
+    def ask(*args):
+        return subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--root", root, "--file", "p.py",
+                               "--load-session", tmp_path / "session", "--sequence-edits", script,
+                               "--test-edits", tests, "--json", "--explain", *args],
+                              capture_output=True, text=True, timeout=90)
+
+    first = ask()
+    assert first.returncode == 2 and not json.loads(first.stdout)["patch"]
+    next_try = ask("--allow-reordering")
+    assert next_try.returncode == 0, next_try.stderr
+    data = json.loads(next_try.stdout)
+    assert data["order"] == [1, 0] and data["after"] == digest("a = 9\n")
+    assert next_try.stderr.count("Step 1") == 2 and next_try.stderr.count("Step 2") == 1
+    assert (root / "p.py").read_text() == "a = 3\n"

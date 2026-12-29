@@ -636,6 +636,22 @@ def probe_checked_edit(world):
                 or retry["refutations"][0]["comparison_id"] != challenge["comparison_id"]):
             return False
 
+        # The second value must exist before the first instruction
+        # can use it. Check two predicates of the running program.
+        def threshold(path, text):
+            term = code_reading.read_function(world, text, "due").get("term")
+            value = world.inner.evaluate(term, {"n": 7})
+            results = {"lower": value >= 13, "upper": value == 15}
+            return dict(suite_sha256=hashlib.sha256(b"due(7)>=13, due(7)==15").hexdigest(),
+                        sources={path: hashlib.sha256(text.encode()).hexdigest()},
+                        passed=[k for k in results if results[k]], failed=[k for k in results if not results[k]])
+
+        stages = [f"{cue} 6 for 8", f"{cue} 3 for 6"]
+        deferred = world.preview_edit_sequence(path, "def due(n): return n + 3\n", stages,
+                                               checker=threshold, reorder=True)
+        if deferred["order"] != [1, 0] or "+def due(n): return n + 8" not in deferred["patch"]:
+            return False
+
         # Reuse the lesson with no location at all. At n=1 the two
         # changes are indistinguishable. Ask for a useful new label.
         formula = "def fee(n): return n * 3 + 3\n"

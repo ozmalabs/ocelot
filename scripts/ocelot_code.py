@@ -281,7 +281,7 @@ def _practice(args, agent):
             steps = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
             if not isinstance(steps, list):
                 raise ValueError("supply an array of ordered lessons")
-            return tested_preview(agent, working, args.test_edits, steps=steps)
+            return tested_preview(agent, working, args.test_edits, steps=steps, reorder=args.allow_reordering)
         lessons = args.recall_edits or args.lesson
         return tested_preview(agent, working, args.test_edits, instruction=args.ask_edit,
                               lesson_id=lessons[0] if lessons else None,
@@ -695,6 +695,8 @@ def main(argv=None):
                         help="run this trusted unittest file on one Python file and up to 55 versions per step")
     action.add_argument("--sequence-edits", type=Path, metavar="FILE",
                         help="preview ordered lessons in a JSON array against one --test-edits suite")
+    parser.add_argument("--allow-reordering", action="store_true",
+                        help="retry blocked steps in --sequence-edits after progress, up to 36 attempts")
     parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
@@ -761,6 +763,8 @@ def main(argv=None):
         parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
     if args.ask_edit is not None and not args.load_session:
         parser.error("--ask-edit needs --load-session")
+    if args.allow_reordering and args.sequence_edits is None:
+        parser.error("--allow-reordering needs --sequence-edits")
     if args.sequence_edits is not None and (not args.load_session or not args.test_edits
                                             or args.lesson or args.keep_line or args.unit):
         parser.error("--sequence-edits needs --load-session and --test-edits without --lesson, --keep-line or --unit")
@@ -979,9 +983,9 @@ def main(argv=None):
                 for issue in result["unresolved"]:
                     print(f"Step {issue['index'] + 1} · {issue['status']} · matching lessons {issue['choices']}",
                           file=sys.stderr)
-                for i, step in enumerate(result["steps"], 1):
+                for step in result["steps"]:
                     checks = step.get("checks", {})
-                    print(f"Step {i} · lesson {step['lesson_ids'][0]} · {len(checks.get('tested', []))} "
+                    print(f"Step {step['index'] + 1} · lesson {step['lesson_ids'][0]} · {len(checks.get('tested', []))} "
                           f"versions tested · {checks.get('status', 'refuted')}", file=sys.stderr)
                 if summary := result.get("comparison"):
                     print(f"Confirmed {len(summary['fixed'])} repaired checks and {summary['preserved']} "

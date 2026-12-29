@@ -38,7 +38,7 @@ def strip(code):
     return re.sub(r"if\((\w+)\?\.id!==e\.pointerId\)return;", r"if(!\1)return;", code)
 
 
-def attempt(session, ids, order, parent):
+def attempt(session, ids, order, parent, *, reorder=False):
     observed = []
 
     def observe(path, source):
@@ -49,10 +49,11 @@ def attempt(session, ids, order, parent):
 
     with closing(WorldAdapter.load(session)) as agent:
         steps = [dict(lesson_id=ids[name]) for name in order]
-        preview = agent.preview_edit_sequence(TARGET, parent, steps, checker=observe)
+        preview = agent.preview_edit_sequence(TARGET, parent, steps, checker=observe, reorder=reorder)
     actual = study.apply(dict(path=TARGET, working=parent), preview)
     progress = []
-    for name, step in zip(order, preview["steps"]):
+    for step in preview["steps"]:
+        name = order[step["index"]]
         report = step["checks"]
         progress.append(dict(lesson=name, before=step["before"], after=step["after"],
                              failed=report["failed"], status=report["status"],
@@ -66,15 +67,20 @@ def attempt(session, ids, order, parent):
                         patch_sha256=study.sha(preview["patch"].encode()), final=preview["after"])
 
 
-def experiment(studio, session):
-    parent = study.version(studio, PARENT, TARGET)
-    lessons = teaching()
+def teach(lessons, session):
     ids = {}
     with closing(WorldAdapter(seeds=())) as agent:
         for name, (unit, old, new) in lessons.items():
             taught = agent.preview_working_edits(name + ".mjs", new, parent=old, unit=unit)
             ids[name], = taught["lesson_ids"]
         agent.save(session)
+    return ids
+
+
+def experiment(studio, session):
+    parent = study.version(studio, PARENT, TARGET)
+    lessons = teaching()
+    ids = teach(lessons, session)
     actual, result = attempt(session, ids, PLAN, parent)
     other = {}
     for name, order in CONTROLS.items():

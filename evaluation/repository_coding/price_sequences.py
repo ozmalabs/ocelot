@@ -63,13 +63,13 @@ def layouts():
         yield [next(first) if j in positions else next(second) for j in range(4)]
 
 
-def exercise(folder, session, order, name):
+def exercise(folder, session, order, name, *, reorder=False):
     initial = dict(rush=3, basic=3, heavy=7, light=7)
     text = program(order, initial)
     tests = suite(folder / "test_prices.py", TASKS[name])
     instructions = list(reversed(WORDS)) if name == "reversed" else WORDS
     with closing(WorldAdapter.load(session)) as agent:
-        edit = preview(agent, {FILE: text}, [tests], steps=instructions)
+        edit = preview(agent, {FILE: text}, [tests], steps=instructions, reorder=reorder)
     candidate = study.apply(dict(path=FILE, working=text), edit)
     results = Counter(cases=1, runs=sum(1 + len(r["checks"]["tested"]) for r in edit["steps"])
                       + int(bool(edit["comparison"])))
