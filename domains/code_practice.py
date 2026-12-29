@@ -219,6 +219,20 @@ def _views(source, language, stage, catalog=None):
     return fields, {key: [(positions[a], positions[b]) for a, b in spans] for key, spans in ranges.items()}
 
 
+def _document_views(sources, order, language, stage):
+    # Keep both snapshots in the same order. File boundaries have no
+    # grammar range. No one selected span can straddle two documents.
+    fields, ranges = [], {}
+    for path in order:
+        fields.append(("source document", path))
+        items, catalog = _views(sources[path], language, stage)
+        offset = len(fields)
+        fields.extend(items)
+        for key, spans in catalog.items():
+            ranges.setdefault(key, []).extend((i + offset, j + offset) for i, j in spans)
+    return fields, ranges
+
+
 def _children(raw, node, chain):
     # Open only the grammar levels requested by the observer. The text
     # of every other named subtree is one opaque field in its parent.
@@ -685,15 +699,22 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
     view = selection = None
     if unit == "auto":
-        if (multi or parents is None or answer is not None or linked or lessons or within or teach_sites):
-            raise ValueError("choose a unit from one edited file without a saved lesson, paired or partial examples")
-        path, = sources
-        language = LANGUAGE[Path(path).suffix]
+        if (parents is None or answer is not None or linked or lessons or within or teach_sites):
+            raise ValueError("choose a unit from working edits without a saved lesson, paired or partial examples")
+        languages = {LANGUAGE[Path(path).suffix] for path in sources}
+        if multi and (instructed or len(languages) != 1):
+            raise ValueError("multiple files with auto need one language and no description")
+        language, = languages
         catalogs = ({}, {}) if instructed else (None, None)
-        before, original = _views(parents[path], language, "original input", catalogs[0])
-        after, revised = _views(sources[path], language, "working input", catalogs[1])
+        if multi:
+            before, original = _document_views(parents, sources, language, "original input")
+            after, revised = _document_views(sources, sources, language, "working input")
+        else:
+            path, = sources
+            before, original = _views(parents[path], language, "original input", catalogs[0])
+            after, revised = _views(sources[path], language, "working input", catalogs[1])
         view = binding_transfer.compare_ranges(world, before, after, original=original, revised=revised,
-                                               instruction=instruction)
+                                               instruction=instruction, separate=multi)
         selection = world.s.node(view)["attrs"].get("selection")
         if selection and selection["status"] == "inspect":
             selection = _observe_views(world, view, selection["options"], language,
@@ -702,8 +723,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("the graph did not finish comparing units")
         unit = selection.get("unit")
         if unit is None:
-            return dict(path=path, before=snapshot["sha256"], after=snapshot["sha256"],
-                        status="needs_clarification", pattern=selection["status"], method="unit",
+            versions = [dict(path=f["path"], before=f["sha256"], after=f["sha256"]) for f in files]
+            return dict(**({"files": versions} if multi else versions[0]), status="needs_clarification",
+                        pattern=selection["status"], method="unit",
                         selection=selection, request_id=view.value, lesson_ids=[], given=[], kept=[],
                         changed=[], questions=[], patch="")
 
@@ -743,8 +765,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             edits.append(index)
         elif new.fields:
             inputs.append(index)
-    if selection and (len(edits) != 1 or len(current) != selection["size"]):
-        raise ValueError("the selected syntax ranges do not preserve a single working example")
+    if selection and (len(edits) != selection.get("examples", 1)
+                      or sum(bool(row.fields) for row in current) != selection["size"]):
+        raise ValueError("the selected syntax ranges do not preserve the working examples")
     if len(edits) > 64 or (parents is not None and not edits):
         raise ValueError("supply between 1 and 64 working replacements")
     if parents is None and not lessons:

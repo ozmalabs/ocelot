@@ -2021,8 +2021,10 @@ def test_auto_unit_requires_the_native_rule_and_one_new_demonstration(world):
     for extra in (dict(within=True), dict(teach_sites=["1"])):
         with pytest.raises(ValueError):
             world.preview_working_edits("x.py", changed, parent=old, unit="auto", **extra)
-    with pytest.raises(ValueError):
-        world.preview_working_files({"x.py": changed, "y.py": old}, parents={"x.py": old, "y.py": old}, unit="auto")
+    unresolved = world.preview_working_files({"x.py": changed, "y.py": old},
+                                              parents={"x.py": old, "y.py": old}, unit="auto")
+    assert unresolved["pattern"] == "need_unit" and not unresolved["lesson_ids"] and not unresolved["patch"]
+    assert len(unresolved["files"]) == 2 and all(f["before"] == f["after"] for f in unresolved["files"])
     with pytest.raises(ValueError):
         world.preview_working_edits("x.py", old, lesson_id=first["lesson_ids"][0], unit="auto")
     assert world.inner.remove_rule(world.inner.rule_names().index("binding_choose_unit"))
@@ -2959,3 +2961,38 @@ def test_computed_edit_needs_a_target_when_only_the_number_is_observed(world):
     assert reply["questions"] == [{"candidates": [{"line": 3, "column": 3}]}]
     selected = world.preview_working_edits("a.py", working, lesson_id=reply["lesson_ids"][0], target_sites=["3:3"])
     assert selected["changed"] == [3] and "+c(14)" in selected["patch"]
+
+
+@pytest.mark.parametrize("suffix,unit,first,second,third", [
+    (".py", "integer/*", "put(3)", "b = 7", "take(12)"),
+    (".js", "number/*", "put(3);", "let b = 7;", "take(12);"),
+    (".rs", "integer_literal/*", "fn a(){put(3);}", "fn b(){let b = 7;}", "fn c(){take(12);}"),
+])
+def test_auto_calculation_chooses_a_single_field_across_files(world, suffix, unit, first, second, third):
+    teach_arithmetic(world, "rotate", lambda n: n + 1)
+    a, b, c, d = (letter + suffix for letter in "abcd")
+    sources = {a: first.replace("3", "4"), b: second.replace("7", "8"), c: third, d: ""}
+    parents = {d: "", c: third, b: second, a: first}
+    reply = world.preview_working_files(sources, parents=parents, unit="auto")
+    assert reply["unit"] == unit and reply["calculations"] == ["rotate"]
+    assert reply["selection"]["size"] == 3 and reply["selection"]["examples"] == 2
+    assert reply["questions"][0]["candidates"][0]["path"] == c and not reply["patch"]
+    selected = world.preview_working_files(sources, parents=parents, unit="auto", target_sites=[c + ":1"])
+    assert selected["changed"] == [c + ":1"] and "+" + third.replace("12", "13") in selected["patch"]
+
+
+def test_auto_calculation_preserves_the_common_context_and_file_boundaries(world):
+    teach_arithmetic(world, "advance", lambda n: n + 1)
+    working = {"a.py": "read(4)\n", "b.py": "get(8)\n", "c.py": "z=12\n", "d.py": "leave(x)\n"}
+    original = working | {"a.py": "read(3)\n", "b.py": "get(7)\n"}
+    reply = world.preview_working_files(working, parents=original, unit="auto", target_sites=["c.py:1"])
+    assert reply["method"] == "computed" and not reply["patch"]
+    assert reply["questions"][0]["missing_roles"] == ["argument_list", "call"]
+    for parents in ({"a.py": "a(3)\nb(7)\n", "b.py": ""}, {"a.py": "a(3)\n", "b.py": "b(7)\n"}):
+        moved = {"a.py": "a(4)\n", "b.py": "b(9)\n"}
+        declined = world.preview_working_files(moved, parents=parents, unit="auto")
+        assert not declined["patch"] and declined["pattern"] == "need_unit"
+    for files, extra in [({"a.py": "a(4)", "b.js": "b(8)"}, {}),
+                         (working, {"instruction": "advance each"})]:
+        with pytest.raises(ValueError, match="one language"):
+            world.preview_working_files(files, parents=files, unit="auto", **extra)

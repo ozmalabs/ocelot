@@ -2356,7 +2356,8 @@ def questions(status="uncertain_scope"):
                  "var_name": "part", "body": Union(V("used"), V("part"))}
     number = get(at(equal, 0), "index")
     covered = MapList(related, "item", get(V("item"), "index"))
-    prompt = IfThenElse(In(A("pattern", "method"), SetT(L("recall"), L("span"), L("repeat"), L("insert"), L("lead"), L("instruction"))),
+    scoped = SetT(L("recall"), L("span"), L("repeat"), L("insert"), L("lead"), L("instruction"), L("computed"))
+    prompt = IfThenElse(In(A("pattern", "method"), scoped),
                         record(index=number, roles=Sort(MapList(at(V("need"), 0), "r", V("r"))), covers=covered),
                         record(index=number, positions=Sort(MapList(positions, "pos", V("pos"))),
                                covers=covered))
@@ -3752,12 +3753,53 @@ def unit_ranking():
                    record(status=L("ambiguous_unit"), alternatives=V("names"))))
 
 
+def calculated_unit(entries):
+    # A collection of different edits may share a smaller unit than
+    # any surrounding record. Require one stable role, an exact cover
+    # by named one-field ranges and a live explanation of every edit.
+    prior, current = at(V("entry"), 1), {"type": "DictGet", "dict": A("view", "revised"),
+                                        "key": at(V("entry"), 0)}
+    first = at(V("range"), 0)
+    whole = Eq(at(V("range"), 1), Plus(first, L(1)))
+    covers = In(Vec(at(V("delta"), 0), Plus(at(V("delta"), 0), L(1))), prior)
+    valid = And(Lte(Count(prior), L(8192)), Eq(prior, current),
+                Not(Exists(V("changes"), "delta", Not(covers))), Not(Exists(prior, "range", Not(whole))))
+    offered = FilterList(entries, "entry", valid)
+    views = MapList(offered, "entry", record(unit=at(V("entry"), 0), spans=prior, size=Count(prior)))
+    names = Sort(MapList(V("best"), "item", get(V("item"), "unit")))
+    distinct = MapSet(V("best"), "item", get(V("item"), "spans"))
+    chosen = record(status=L("selected"), unit=at(V("names"), 0), alternatives=V("names"),
+                    width=L(1), examples=Count(V("changes")), size=get(at(V("best"), 0), "size"))
+    ranked = bind(("best", best(V("views"), "size")), ("names", names),
+                  IfThenElse(Eq(Count(distinct), L(1)), chosen,
+                             record(status=L("ambiguous_unit"), alternatives=V("names"))))
+    result = Let("views", views, IfThenElse(Gt(Count(V("views")), L(0)), ranked, L(None)))
+
+    old, new = at(V("delta"), 1), at(V("delta"), 2)
+    left, right = at(old, 1), at(new, 1)
+    text = functions.present({"type": "ParseInt", "text": left})
+    explains = Eq(evaluated_input(left, V("text")), right)
+    consistent = Exists(unary_library(), "op", Not(Exists(V("changes"), "delta", Not(explains))))
+    sides = [MapSet(V("changes"), "delta", at(side, 0)) for side in (old, new)]
+    different = [Gt(Count(MapSet(V("changes"), "delta", value)), L(1)) for value in (left, right)]
+    supported = And(Gt(Count(V("changes")), L(1)), Lte(Count(V("changes")), L(64)),
+                    Eq(Count(Union(*sides)), L(1)), *different,
+                    Let("delta", at(V("changes"), 0), Let("text", text, consistent)))
+    paired = ZipWith(V("before"), V("after"), "a", "b",
+                     IfThenElse(Eq(V("a"), V("b")), L(None), Vec(V("a"), V("b"))))
+    positions = IndexedMap(paired, "p", "i", IfThenElse(functions.present(V("p")),
+                           Vec(V("i"), at(V("p"), 0), at(V("p"), 1)), L(None)))
+    changes = FilterList(positions, "delta", functions.present(V("delta")))
+    eligible = And(Eq(A("view", "instruction"), L(None)), Eq(V("n"), V("m")),
+                   Gt(Count(functions.STUDIES), L(0)))
+    return IfThenElse(eligible, Let("changes", changes, IfThenElse(supported, result, L(None))), L(None))
+
+
 def unit_rule():
     before, after = A("view", "before"), A("view", "after")
     entries = {"type": "DictItems", "seq": A("view", "original")}
     candidates = FilterList(MapList(entries, "entry", evaluate_unit()), "choice", Not(Eq(V("choice"), L(None))))
-    infer = bind(
-        ("before", before), ("after", after), ("n", Count(V("before"))), ("m", Count(V("after"))),
+    ordinary = bind(
         ("shift", Minus(V("m"), V("n"))),
         ("prefix", prefix_size(V("before"), V("after"))),
         ("suffix", prefix_size(reverse(V("before")), reverse(V("after")))),
@@ -3766,6 +3808,12 @@ def unit_rule():
                    record(status=L("need_unit"), alternatives=Vec()),
                    IfThenElse(Eq(A("view", "instruction"), L(None)), unit_ranking(),
                               record(status=L("inspect"), options=V("candidates")))))
+    infer = bind(
+        ("before", before), ("after", after), ("n", Count(V("before"))), ("m", Count(V("after"))),
+        ("computed", calculated_unit(entries)),
+        choose((functions.present(V("computed")), V("computed")),
+               (Eq(A("view", "separate"), L(True)), record(status=L("need_unit"), alternatives=Vec())),
+               default=ordinary))
     return {
         "name": "binding_choose_unit", "match": [["agent", "compares_ranges", "view"]],
         "where": And(Eq(A("view", "owner"), V("agent")), Eq(A("view", "selection"), L(None))),
@@ -3998,7 +4046,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.60.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.61.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

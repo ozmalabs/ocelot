@@ -3209,3 +3209,44 @@ def test_computed_field_retires_with_a_changed_prerequisite(world):
     assert ask(world, lesson, test)["answers"] == [prediction("boxes", 100)]
     world.s.remove_edge(world.agent, "practises_function", NodeID(helper["lesson_ids"][0]))
     assert not ask(world, lesson, test)["predictions"]
+
+
+@pytest.mark.parametrize("convert", [str, int])
+@pytest.mark.parametrize("fault", ["none", "no operator", "contradiction", "uncovered", "extra",
+                                   "moved", "retag", "second role", "repeated", "tie"])
+def test_auto_single_field_replays_all_evidence_and_checks_the_named_ranges(world, convert, fault):
+    if fault != "no operator":
+        confirm_numeric(world, "square", lambda x: x * x)
+    before = [("load", convert(3)), ("origin", "Hub"), ("load", convert(5)),
+              ("load", convert(4)), ("load", convert(6))]
+    after = [("load", convert(9)), before[1], ("load", convert(25)), before[3], before[4]]
+    # Two names for identical positions are equivalent. A wider view
+    # does not displace one with the smaller set of affected records.
+    spans = [(0, 1), (2, 3), (3, 4)]
+    old = {"shipment": [(0, 2), (2, 5)], "crates": spans, "loads": spans, "all": spans + [(4, 5)]}
+    new = old.copy()
+    if fault == "contradiction":
+        after[2] = ("load", convert(24))
+    if fault == "uncovered":
+        old = new = {"one": spans[:1] + spans[-1:]}
+    if fault == "extra":
+        after[1] = ("origin", "Depot")
+    if fault == "moved":
+        new = {"loads": [(0, 1), (2, 3), (4, 5)]}
+    if fault == "retag":
+        after[0] = ("charge", convert(9))
+    if fault == "second role":
+        before[0], after[0] = ("charge", convert(3)), ("charge", convert(9))
+    if fault == "repeated":
+        before[2], after[2] = before[0], after[0]
+    if fault == "tie":
+        old["also"] = new["also"] = [(0, 1), (2, 3), (4, 5)]
+    view = learn.compare_ranges(world, before, after, original=old, revised=new)
+    result = world.s.node(view)["attrs"]["selection"]
+    if fault == "none":
+        assert result == dict(status="selected", unit="crates", width=1, examples=2, size=3,
+                              alternatives=["crates", "loads"])
+    elif fault == "tie":
+        assert result == dict(status="ambiguous_unit", alternatives=["also", "crates", "loads"])
+    else:
+        assert result["status"] == "need_unit"
