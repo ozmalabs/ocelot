@@ -248,3 +248,48 @@ def test_review_pins_file_bytes_once_for_both_runs_and_rejects_inventory_drift(m
         monkeypatch.setattr(SuiteChecks, "measure", replace_file)
         report = verify_proposal(*args, **options)
         assert report["status"] == "improved" and report["preserved"] == 2
+
+
+@guest
+def test_return_after_a_loop_with_and_without_break(tmp_path):
+    source = """\
+def collect(items):
+    for other in [1]:
+        items = list(reversed(items))
+        if not items:
+            break
+    return items
+"""
+    tests = tmp_path / "test_return.py"
+    tests.write_text("""\
+from unittest import TestCase
+from seq import collect
+
+class Results(TestCase):
+    def test_break(self):
+        self.assertEqual(collect([]), [])
+
+    def test_done(self):
+        self.assertEqual(collect([1, 2]), [2, 1])
+
+    def test_repeat(self):
+        self.assertEqual(collect([3]), [3])
+
+    def test_throw(self):
+        with self.assertRaises(TypeError):
+            collect(None)
+""")
+    files = {"seq.py": source}
+    expected = {"test_break": [2, 3, 4, 5, 6], "test_done": [2, 3, 4, 6],
+                "test_repeat": [2, 3, 4, 6], "test_throw": [2, 3]}
+    names = ["test_return.Results." + case for case in expected]
+
+    def visits(checks):
+        row = checks.run(None)
+        assert not row["failed"]
+        return {v["check"].rsplit(".", 1)[-1]: v["lines"] for v in row["traces"] if v["path"] == "seq.py"}
+
+    with suite_checks(files, [tests]) as monitored:
+        assert visits(monitored) == expected
+    with unittest_checks(files, names, test_files=[tests]) as named:
+        assert visits(named) == expected

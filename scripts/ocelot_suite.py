@@ -53,6 +53,10 @@ def coverage(trace):
             trace.lines.setdefault(name[len(trace.prefix):], set()).add(number)
         return monitor.DISABLE
 
+    def returned(code, offset, _result):
+        trace.returned(code, offset)
+        return monitor.DISABLE
+
     tool = monitor.COVERAGE_ID
     monitor.use_tool_id(tool, "ocelot")
     try:
@@ -60,11 +64,13 @@ def coverage(trace):
         # may have disabled exactly the locations this method will visit.
         monitor.restart_events()
         monitor.register_callback(tool, monitor.events.LINE, line)
-        monitor.set_events(tool, monitor.events.LINE)
+        monitor.register_callback(tool, monitor.events.PY_RETURN, returned)
+        monitor.set_events(tool, monitor.events.LINE | monitor.events.PY_RETURN)
         yield
     finally:
         monitor.set_events(tool, 0)
         monitor.register_callback(tool, monitor.events.LINE, None)
+        monitor.register_callback(tool, monitor.events.PY_RETURN, None)
         monitor.free_tool_id(tool)
 
 

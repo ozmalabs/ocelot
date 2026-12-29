@@ -3,10 +3,13 @@
 import contextlib
 import io
 import json
+import opcode
 from pathlib import Path
 import resource
 import sys
 import unittest
+
+RETURN = {opcode.opmap[key] for key in ("RETURN_VALUE", "RETURN_CONST") if key in opcode.opmap}
 
 
 class Trace:
@@ -16,6 +19,27 @@ class Trace:
         self.prefix = str(root) + "/"
         self.lines = {}
         self.frames = {}
+        self.seen_returns = {}
+
+    def returned(self, code, offset):
+        """A loop exit may jump straight to a return without a line event."""
+        filename = code.co_filename
+        if not filename.startswith(self.prefix) or offset < 0:
+            return None
+        key = (id(code), offset)
+        if key in self.seen_returns:
+            return self.seen_returns[key][1]
+        # A trace return event can also be a yield or a propagating
+        # exception. Only record an actual return instruction.
+        if offset >= len(code.co_code) or code.co_code[offset] not in RETURN:
+            return None
+        number = next((n for start, stop, n in code.co_lines() if start <= offset < stop), None)
+        if number and number > 0:
+            self.lines.setdefault(filename[len(self.prefix):], set()).add(number)
+            if len(self.seen_returns) < 4096:
+                self.seen_returns[key] = (code, number)
+            return number
+        return None
 
     def __call__(self, frame, event, arg):
         name = frame.f_code.co_filename
@@ -24,6 +48,8 @@ class Trace:
         if event == "line":
             path = name[len(self.prefix):]
             self.lines.setdefault(path, set()).add(frame.f_lineno)
+        elif event == "return":
+            self.returned(frame.f_code, frame.f_lasti)
         return self
 
     def traceback(self, exc):

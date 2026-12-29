@@ -75,7 +75,12 @@ class Trace(base["Trace"]):
                     row = sample(frame.f_locals, names, line)
                     visits.append(row)
                     self.pending[id(frame)] = row
-        elif event in ("exception", "return"):
+        elif event == "return":
+            line = self.returned(frame.f_code, frame.f_lasti)
+            previous = self.pending.pop(id(frame), None)
+            if line and previous is not None and line != previous["line"]:
+                previous["after"] = line
+        elif event == "exception":
             self.pending.pop(id(frame), None)
         return self
 
