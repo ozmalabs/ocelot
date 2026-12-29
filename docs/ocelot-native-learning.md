@@ -242,3 +242,23 @@ Omit the entire shown path from both scores. Restore independently
 for each remaining path. Record submissions before grading them,
 counting both the cost of instruction and mistakes on controls. This
 simulates a helpful reviewer with access to the actual outcome.
+
+[One-answer results](../evaluation/reports/ocelot_native_20261229/one-answer.json)
+at `50289d95`. Five lessons had questions. Three answers supplied
+an edited line and two protected a line. One lesson had no remaining
+path. On 27 remaining changed files, complete matches rose from three
+to 14. Both conditions had two partial matches, no wrong changes and
+no changes to the four remaining controls. Correct edits rose from
+seven to 18 of 195 lines. Ten extra completions came from a single
+Ozma commit and one came from Ozagia. This measures the value of
+review in those cases. It does not justify extrapolating to other
+commits or to all 673 files.
+
+After generating the other-path submissions, reproduce the comparison
+with fresh directories. `$inputs` holds the two demonstrations per
+lesson, and `$other` holds the `other_paths` submissions.
+
+```sh
+python -m evaluation.repository_coding.one_answer "$inputs" "$other" --output "$answers"
+python -m evaluation.repository_coding.one_answer "$inputs" "$other" --output "$answers" --grade
+```
