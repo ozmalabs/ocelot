@@ -92,3 +92,46 @@ The two Ozagia revisions include assertions seen earlier.
   single comparisons with and without addresses. All three answers
   have been seen during earlier studies. Report any incorrect or
   unrelated changes even when the required edit was predicted.
+
+## First result
+
+[Full lines at cf0d4ff6](../evaluation/reports/ocelot_native_20261229/computed-first.json)
+gave **zero of 14** remaining changes, even with target lines.
+Three had inputs different from both examples. Three revisions
+had no common line layout. One had a matching subtraction which
+did not apply to the remaining site. In the other revision no
+function fit. Copying the first answer at the exact positions
+would give four right and ten wrong. Repeating the first
+difference would give 11 right and three wrong.
+
+The separate comparison exercise exposes another problem.
+Learning the addition led to proposals at the six remaining
+assertion lines and **59 other lines**. Applying the lesson to
+the SDK found the right assertion and two unintended changes.
+The other Ozagia file got the wrong answer and 16 unintended
+changes. The remaining comparison used a different operator
+and was left alone. With addresses the two unintended batches
+went away. The wrong answer remained. Teaching that a value
+usually increases cannot supply the intended result for a
+particular assertion.
+
+When we supplied a token view and precise byte positions in a
+follow-up, eight of 14 were correct. Seven repeated inputs.
+Without the addresses there were 103 extra lines and one wrong
+target. Keep this as a diagnostic for the next replay.
+
+## Revision to try
+
+* Separate agreement on the function from agreement on its use.
+  Ask for scope when there are several live candidates in a
+  document, or when the only field is the number itself.
+  Explicitly selected positions must still pass ordinary checks.
+  A batch of raw records has no application sites.
+* Try `--unit auto`. Let the graph choose a single shared leaf
+  when different values of that role change to different results
+  in the same way. Require typed alignment on every input. Check
+  the same operation on ordinary records with abstract role names.
+  Do not hardcode language-specific token names.
+* Repeat every comparison, retaining the controls, with and
+  without byte addresses. Keep cases with missing scope, mixed
+  results and no solution in the count.
