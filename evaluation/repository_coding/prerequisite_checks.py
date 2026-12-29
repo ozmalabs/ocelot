@@ -130,6 +130,20 @@ def changes(source, words, world, path):
     return counts, trials
 
 
+def compare_copies(folder, manifest, details):
+    # Selection deduplicated exact bytes. A different generated comment
+    # or whitespace is enough to conceal a shared implementation.
+    families = {}
+    for revision, entry in manifest["cases"].items():
+        source = forward_history.read(folder, revision + ".json", entry["task"])
+        held = forward_history.read(folder, revision + ".held", entry["reference"])
+        key = digest([ast.dump(tree(t)) for t in (source["working"], held["isolated"], held["complete"])])
+        families.setdefault(key, []).append(revision)
+    return dict(distinct_triples=len(families), copies=[ids for ids in families.values() if len(ids) > 1],
+                distinct_matching_both=sum(any(details[i]["matching_both"] for i in ids)
+                                           for ids in families.values()))
+
+
 def measure(folder, temp, parameters=False):
     manifest = json.loads((folder / "selection.json").read_bytes())
     saved = library(temp, parameters)
@@ -146,8 +160,12 @@ def measure(folder, temp, parameters=False):
         if result["missing"]:
             counts["files_with_missing"] += 1
         details[revision] = result
+    report = dict(selection=digest(manifest), files=len(details), totals=counts, cases=details)
+    if parameters:
+        report["syntax"] = compare_copies(folder, manifest, details)
+        print(report["syntax"])
     print(counts)
-    return dict(selection=digest(manifest), files=len(details), totals=counts, cases=details)
+    return report
 
 
 if __name__ == "__main__":

@@ -67,11 +67,74 @@ The agent had two candidate declaration lessons, one from
   measures applicability. The human change used a more specific
   type. No points are added to the first history score.
 
-At `ff48b293` teach both declarations using their parameter lists
-alone and the result is `unexplained_word` for each. The name of
-the function is outside those fields. Next, let the graph learn
-when a varying word identifies the enclosing record. Check that
-it selects the right list when two are otherwise interchangeable.
-Repeat with two receiver functions at different sites and with
-records that have no programming language. Preserve the original
-test of both complete-declaration lessons.
+## Learning which record a word names
+
+At `ff48b293` two demonstrations of the parameter list alone
+returned `unexplained_word`. The name of the function lay outside
+the list. At `87020442` a changing word can identify the enclosing
+record. The value must vary and match the same word position in
+every example. Both observations must name the same owner.
+The same rule picks a shelf in a particular store, a parameter list
+in a particular function, or one of two calls in different functions.
+A second eligible site in the same function still needs review.
+
+For example, teach both of the following with
+`--unit function_definition.parameters/default_parameter` in one
+[described lesson](ocelot-learning-instructions.md).
+
+| Instruction | Original parameters | Revised parameters |
+| --- | --- | --- |
+| `give sample keyword quality default None` | `(data)` | `(data, *, quality=None)` |
+| `give count keyword trim default False` | `(catalog, label, size)` | `(catalog, label, size, *, trim=False)` |
+
+With a separate lesson for [forwarding](ocelot-instructed-insertions.md),
+ask `forward trace to service.process` in a function called `batch`.
+If `trace` is absent the agent can show
+`give batch keyword trace default <word 6>`. The default remains
+a question. The JSON `suggestions` contain lesson IDs and arrays
+of words. A `null` needs input. If a parameter is appropriate,
+request `--ask-edit 'give batch keyword trace default False'` with
+the chosen lesson. Review the patch, apply it to a copy and repeat
+the first request. The agent checks the changed source again.
+It cannot decide whether a local assignment, module reference
+or interface change is appropriate.
+
+## Comparing two changes with the recorded edits
+
+The narrower lessons use the lists above and a typed example that
+also names the function. On each suggestion the evaluation supplied
+`None` for an open default and `Any` for an open type. It compared
+parameters inside the same chain of functions and classes. To
+test the call separately it restored the original parameter list
+and compared the **entire** syntax tree with the isolated call edit.
+
+| Closed replay | Suggestions | Parameter previews | Follow-up previews | Call matches | Both match | Complete files |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Enclosing names](../evaluation/reports/ocelot_native_20261229/prerequisites-fields.json) | 11 | 11 | 9 | 8 | 2 | 0 |
+| [Shared markers](../evaluation/reports/ocelot_native_20261229/prerequisites-markers.json) | 10 | 10 | 8 | 7 | 2 | 0 |
+
+At `ab22c667` the graph remembers a named, single-field marker
+that occurred exactly once in each example, even if its position
+varied. That removed the proposal for a positional parameter when
+every typed example included a keyword separator. An incidental
+shared value can also narrow the lesson. Vary such values when
+teaching. The earlier full-declaration check still gave one preview.
+
+There were nine files with suggestions. Two sites in one file
+received the same advice and needed a choice before the call
+could be edited. The two matching pairs introduced `fmt=None`
+and forwarded `fmt` to `resolve` in the same constructor.
+**This is one distinct change.** Ozagia `aeaedf76` is a generated
+copy of SDK `bae5705c`. Byte comparisons missed the generated
+comment. Grouping the parent, isolated change and recorded file
+by their syntax trees leaves 17 distinct triples across 18 files.
+The registry edits and the new helper in this change are still
+missing. The original independent results stand.
+
+After [preparing the history](ocelot-instructed-insertions.md#historical-results)
+run the following from the same environment.
+
+```bash
+python -m evaluation.repository_coding.prerequisite_checks "$out" "$out/whole.json"
+python -m evaluation.repository_coding.prerequisite_checks --parameters "$out" "$out/fields.json"
+```

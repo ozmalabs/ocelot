@@ -415,3 +415,43 @@ def test_three_help_surfaces_stay_distinct_from_the_first_unsolved_subject():
         assert omitted["upstream_passed"] == task["methods"] - (route == "standalone")
         assert omitted["failed_extra"] == [f"{checks.EXTRA}::test_{route}"]
         assert omitted["production_sha256"] != report["production_sha256"]
+
+
+def test_comparing_signatures_keeps_the_enclosing_class_and_checks_the_whole_call_change():
+    from collections import Counter
+    from evaluation.repository_coding.prerequisite_checks import declaration, grade
+
+    first = "class A:\n    def send(self):\n        return deliver(x)\n"
+    both = first + first.replace("class A", "class B")
+    header = both.replace("send(self)", "send(self, *, tag=None)", 1)
+    trial = declaration(both, header)
+    call = "deliver(x, tag=tag)"
+    actual = header.replace("deliver(x)", call, 1)
+    reference = both.replace("deliver(x)", call, 1)
+    for changed, score in [(actual, 1), (header.replace("deliver(x)", call), 0)]:
+        counts = Counter()
+        grade(counts, [(*trial, changed)], dict(isolated=reference, complete=actual))
+        assert counts["matching_parameters"] == 1
+        assert counts["matching_both"] == counts["matching_call"] == counts["exact_file"] == score
+    counts = Counter()
+    grade(counts, [(*trial, actual)], dict(isolated=reference, complete=reference.replace(
+        "class B:\n    def send(self)", "class B:\n    def send(self, *, tag=None)")))
+    assert counts["matching_call"] == 1 and not counts["matching_parameters"] and not counts["matching_both"]
+
+
+def test_generated_header_does_not_make_a_distinct_historical_change(tmp_path):
+    from collections import Counter
+    from evaluation.repository_coding.prerequisite_checks import compare_copies, digest, write
+
+    cases, details = {}, {}
+    for name, comment, extra in [("original", "", ""), ("mirror", "# generated\n", ""),
+                                 ("later", "", "done()\n")]:
+        parent, after = comment + "send(a)\n", comment + "send(a, tag=tag)\n"
+        task = dict(working=parent, path=name + ".py", words="add tag")
+        held = dict(isolated=after, complete=after + extra)
+        write(tmp_path / (name + ".json"), task)
+        write(tmp_path / (name + ".held"), held)
+        cases[name] = dict(task=digest(task), reference=digest(held))
+        details[name] = Counter(matching_both=int(not extra))
+    report = compare_copies(tmp_path, dict(cases=cases), details)
+    assert report == dict(distinct_triples=2, copies=[["original", "mirror"]], distinct_matching_both=1)

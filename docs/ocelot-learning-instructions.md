@@ -94,16 +94,18 @@ start with the same file on disk.
 * To use it, give `--ask-edit` with the saved session. A different
   connecting word gives `unknown_instruction`. If several lessons
   fit, inspect them and supply one `--lesson` ID. A word has to
-  identify an input and only one eligible site may match before
+  identify an input or the [enclosing record](ocelot-missing-inputs.md#learning-which-record-a-word-names).
+  Only one eligible site may match before
   the graph will propose an edit without explicit locations.
   Otherwise select sites with `--target-site`. The usual
   [address and protection options](ocelot-coding-ability.md#specify-the-evidence)
   still apply.
 * Text must fit in 1,024 bytes and 1 to 64 words on one printable
   line. Whitespace separates words. Case and punctuation matter.
-  Use one word order and at least one fixed word. At this stage
-  the input layouts must agree across the examples and so must
-  the result layouts. The sizes on opposite sides may differ.
+  Use one word order and at least one fixed word. The input layouts
+  and result layouts each need to agree across the examples, except
+  when an [insertion](ocelot-instructed-insertions.md) retains an
+  unchanged list of variable length. The two sides may differ.
   The graph considers up to 64 examples and 128 fields per side.
 * The CLI numbers words and fields from 1. In JSON the arrays
   `inputs` and `outputs` under `word_roles` and the word `index`

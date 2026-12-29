@@ -172,9 +172,12 @@ local it needed. Twelve of the 18 reference changes introduced
 a parameter in the enclosing function. Four assigned a local.
 One referred to a function outside this scope. The more varied
 demonstrations produced a reservation question in 15 cases.
-The next experiment will ask whether a blocked operation can
-identify which value it lacks and another activity that might
-supply it. These 18 cases are now development examples.
+The [follow-up](ocelot-missing-inputs.md) tests which instructions
+can supply the missing value. These 18 cases are now development
+examples. Two files were later found to have identical Python
+syntax trees, including the initial and isolated versions. One
+is a generated copy of the other. Both were withheld in this
+first comparison.
 
 To repeat, keep the same Ocelot history and the five pinned Git
 objects available. The output includes private source. Run
