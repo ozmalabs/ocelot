@@ -1,0 +1,480 @@
+{
+  "actual": "3a26fcdcb2ef0075cd411f4e62c576b855e9a0760c27ac88102efd07e15adf1e",
+  "broad": {
+    "failed": [
+      "owner",
+      "second down",
+      "onpointercancel other",
+      "onpointercancel owner",
+      "onpointerup other",
+      "onpointerup owner",
+      "onlostpointercapture other",
+      "onlostpointercapture owner"
+    ],
+    "passed": [
+      "onpointercancel idle",
+      "onpointerup idle",
+      "onlostpointercapture idle"
+    ],
+    "sources": {
+      "graph/studio/studio.mjs": "d4fa51dfa611cad1be72a4e3b58ffeb713658aadb1c285d39606f0edf5b9408a"
+    },
+    "suite_sha256": "7a947b7ef755e95a2fa48afd5789eee95129250653856be58f31af673d291217"
+  },
+  "calls": 16,
+  "chosen": [
+    {
+      "column": 52,
+      "line": 922
+    },
+    {
+      "column": 20,
+      "line": 933
+    }
+  ],
+  "comparison": {
+    "comparison_id": 60,
+    "fixed": [
+      "onlostpointercapture idle",
+      "onlostpointercapture other",
+      "onpointercancel idle",
+      "onpointercancel other",
+      "onpointerup idle",
+      "onpointerup other"
+    ],
+    "patch_sha256": "bcc7ce71944aa0f976304779c5b963387d2113044d3db4d4a783f93d7eeefb0e",
+    "preserved": 5,
+    "regressed": [],
+    "source": "reported_observations",
+    "status": "improved",
+    "still_failing": []
+  },
+  "file": "graph/studio/studio.mjs",
+  "independent": {
+    "additional_test": "3cc0d5c93e569b1c6bfa8d6d26a83751126ae50f3d344cdf57bd932612f4314b",
+    "generated": {
+      "desktop": true,
+      "mobile": true,
+      "multiple_workers": true,
+      "second_down": {
+        "desktop": true,
+        "mobile": true,
+        "multiple_workers": true,
+        "separate_display": true,
+        "subscription": true
+      },
+      "separate_display": true,
+      "subscription": true,
+      "unit_fail": 0,
+      "unit_pass": 141,
+      "unit_skipped": 5,
+      "webgl": {
+        "desktop": true,
+        "mobile": true,
+        "multiple_workers": true,
+        "separate_display": true,
+        "subscription": true
+      }
+    },
+    "parent_failed_at": "graph/tests/browser.mjs:45:46",
+    "test": "949893039c85fc96cdecd42ec4d30d971326575d6a8717ba6daf30edd1d80515",
+    "without_capture_failed_at": "graph/tests/browser.mjs:192:14",
+    "without_down": "second pointer captured"
+  },
+  "initial": [
+    {
+      "candidates": [
+        {
+          "column": 90,
+          "line": 309
+        },
+        {
+          "column": 25,
+          "line": 511
+        },
+        {
+          "column": 19,
+          "line": 524
+        },
+        {
+          "column": 54,
+          "line": 662
+        },
+        {
+          "column": 43,
+          "line": 725
+        },
+        {
+          "column": 137,
+          "line": 729
+        },
+        {
+          "column": 22,
+          "line": 900
+        },
+        {
+          "column": 52,
+          "line": 922
+        },
+        {
+          "column": 20,
+          "line": 933
+        }
+      ]
+    }
+  ],
+  "lessons": "0090bc4a7ea13dbc64052d19b06ba1f0249fcefd971116f3a9cc73973384321d",
+  "observations": {
+    "count": 5,
+    "failed": [
+      "onlostpointercapture idle",
+      "onlostpointercapture other",
+      "onpointercancel idle",
+      "onpointercancel other",
+      "onpointerup idle",
+      "onpointerup other"
+    ],
+    "matches": [
+      [
+        {
+          "column": 52,
+          "line": 922
+        },
+        {
+          "column": 20,
+          "line": 933
+        }
+      ]
+    ],
+    "passed": [
+      "onlostpointercapture owner",
+      "onpointercancel owner",
+      "onpointerup owner",
+      "owner",
+      "second down"
+    ],
+    "status": "selected",
+    "suite_sha256": "7a947b7ef755e95a2fa48afd5789eee95129250653856be58f31af673d291217",
+    "tested": [
+      {
+        "failed": [
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onpointercancel idle",
+          "onpointercancel other",
+          "onpointerup idle",
+          "onpointerup other"
+        ],
+        "sha256": "f875571d8e30430c28b07526f1e8f9ad3e33ab6d80334f4f3629ddb3656e7086",
+        "sites": [
+          {
+            "column": 25,
+            "line": 511
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onpointercancel idle",
+          "onpointercancel other",
+          "onpointerup idle",
+          "onpointerup other"
+        ],
+        "sha256": "5b930926f2f03300c8a21915e2e421e5f77cc9cfa4252a310f5cb32b335330b0",
+        "sites": [
+          {
+            "column": 19,
+            "line": 524
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onlostpointercapture owner",
+          "onpointercancel idle",
+          "onpointercancel other",
+          "onpointercancel owner",
+          "onpointerup idle",
+          "onpointerup other",
+          "onpointerup owner",
+          "owner",
+          "second down"
+        ],
+        "sha256": "905fe1abc9fa493f5bd81eaebff93ad232b49d125255bb18a71ffb4245161709",
+        "sites": [
+          {
+            "column": 22,
+            "line": 900
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onpointerup idle",
+          "onpointerup other"
+        ],
+        "sha256": "63f61f0d86979500f1144658b9346ca2b4088f146ceb1a53af2c6384f6984fdf",
+        "sites": [
+          {
+            "column": 52,
+            "line": 922
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onpointercancel idle",
+          "onpointercancel other"
+        ],
+        "sha256": "78cf286e4fffa6f93c97801d845c2ba8257678074da2b4b5751a6d82403ff476",
+        "sites": [
+          {
+            "column": 20,
+            "line": 933
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onpointercancel idle",
+          "onpointercancel other",
+          "onpointerup idle",
+          "onpointerup other"
+        ],
+        "sha256": "84d499e64883a130bf3f318b8719c51726d7df392c1febd2bfd028528d1ba69b",
+        "sites": [
+          {
+            "column": 25,
+            "line": 511
+          },
+          {
+            "column": 19,
+            "line": 524
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onlostpointercapture owner",
+          "onpointercancel idle",
+          "onpointercancel other",
+          "onpointercancel owner",
+          "onpointerup idle",
+          "onpointerup other",
+          "onpointerup owner",
+          "owner",
+          "second down"
+        ],
+        "sha256": "4c8ad12beb10ab394569a5e24dd66067591a0c159917b3519daa3c785c58d48e",
+        "sites": [
+          {
+            "column": 25,
+            "line": 511
+          },
+          {
+            "column": 22,
+            "line": 900
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onpointerup idle",
+          "onpointerup other"
+        ],
+        "sha256": "dc8e7702f6c625c33829aded0dc9638b4bce78b32918d6a60807eef9914e5184",
+        "sites": [
+          {
+            "column": 25,
+            "line": 511
+          },
+          {
+            "column": 52,
+            "line": 922
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onpointercancel idle",
+          "onpointercancel other"
+        ],
+        "sha256": "6f0b3740b7b22d976e26a6399ec0d190ee1355b256aee628177ebfc6827b37ea",
+        "sites": [
+          {
+            "column": 25,
+            "line": 511
+          },
+          {
+            "column": 20,
+            "line": 933
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onlostpointercapture owner",
+          "onpointercancel idle",
+          "onpointercancel other",
+          "onpointercancel owner",
+          "onpointerup idle",
+          "onpointerup other",
+          "onpointerup owner",
+          "owner",
+          "second down"
+        ],
+        "sha256": "5fc95911cf592f561762dcc05c7e746153839b35157c764dd071e39da7dafb16",
+        "sites": [
+          {
+            "column": 19,
+            "line": 524
+          },
+          {
+            "column": 22,
+            "line": 900
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onpointerup idle",
+          "onpointerup other"
+        ],
+        "sha256": "50d774d06ee0dd7649a9080b25c3988b36c6f729e8043c76f133467d8d78847e",
+        "sites": [
+          {
+            "column": 19,
+            "line": 524
+          },
+          {
+            "column": 52,
+            "line": 922
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onpointercancel idle",
+          "onpointercancel other"
+        ],
+        "sha256": "3f03ab2eda8f59a43a849cfb9d6cdc9beb536afb672bb9c0c18af1b0b7b700d6",
+        "sites": [
+          {
+            "column": 19,
+            "line": 524
+          },
+          {
+            "column": 20,
+            "line": 933
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onlostpointercapture other",
+          "onlostpointercapture owner",
+          "onpointercancel other",
+          "onpointercancel owner",
+          "onpointerup idle",
+          "onpointerup other",
+          "onpointerup owner",
+          "owner",
+          "second down"
+        ],
+        "sha256": "c0fc385f2ccf87df6d175df5e15c6d3fd7d8bfa9fb0e0e44a3a9a611fe15da98",
+        "sites": [
+          {
+            "column": 22,
+            "line": 900
+          },
+          {
+            "column": 52,
+            "line": 922
+          }
+        ]
+      },
+      {
+        "failed": [
+          "onlostpointercapture idle",
+          "onlostpointercapture other",
+          "onlostpointercapture owner",
+          "onpointercancel idle",
+          "onpointercancel other",
+          "onpointercancel owner",
+          "onpointerup other",
+          "onpointerup owner",
+          "owner",
+          "second down"
+        ],
+        "sha256": "a9a810777fd05837a4618e505893d3897428c197d29016c0334f5df3f8e46445",
+        "sites": [
+          {
+            "column": 22,
+            "line": 900
+          },
+          {
+            "column": 20,
+            "line": 933
+          }
+        ]
+      },
+      {
+        "failed": [],
+        "sha256": "3a26fcdcb2ef0075cd411f4e62c576b855e9a0760c27ac88102efd07e15adf1e",
+        "sites": [
+          {
+            "column": 52,
+            "line": 922
+          },
+          {
+            "column": 20,
+            "line": 933
+          }
+        ]
+      }
+    ]
+  },
+  "parent": "d95aa38a6561f064ea1bacdba1b0de3108298541",
+  "revision": "ad76155ce4cff44302fac5e2946ccce6b2e59b67",
+  "supplied": {
+    "access": [
+      "922:6",
+      "933:6"
+    ],
+    "arg": [
+      "921:24"
+    ],
+    "down": [
+      "900:22"
+    ],
+    "loss": [
+      "921:1"
+    ],
+    "move": [
+      "908:3"
+    ],
+    "remember": [
+      "901:58"
+    ],
+    "test": [
+      "934:6"
+    ]
+  },
+  "working": "c062364e45f4b81841af584ea89810e6d73b8ac60c625bf3f21907fa6c576975"
+}

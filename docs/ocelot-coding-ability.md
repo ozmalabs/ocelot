@@ -9,8 +9,8 @@ in your own words](ocelot-learning-instructions.md) and use those
 words with new values. Try [one edit and a question](ocelot-confirm-an-instruction.md#try-a-question),
 [learning the scope](ocelot-teaching-scope.md) or
 [previewing a prerequisite and its use together](ocelot-dependent-edits.md#try-one-combined-preview).
-If several sites match, [supply observations of a missing
-value](ocelot-observed-transfers.md#ask-for-an-observation)
+If several sites match, [run trusted checks of single edits and pairs](ocelot-select-by-checks.md#try-a-trusted-suite),
+[supply observations of a missing value](ocelot-observed-transfers.md#ask-for-an-observation)
 or [give examples of an integer function's expected results](ocelot-edit-examples.md#try-a-function-example).
 It can learn [which second
 edit follows a first one](ocelot-linked-edits.md) from paired examples.

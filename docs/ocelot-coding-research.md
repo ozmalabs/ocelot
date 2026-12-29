@@ -358,3 +358,9 @@ let the agent compute the effects of individual edits and ask
 where they disagreed. This eliminated position hints on generated
 examples. The function grammar was too restrictive for a direct
 comparison on the five histories.
+
+The [Studio trial](ocelot-select-by-checks.md#result) used
+outside measurements where the expression grammar could not
+describe the program. The graph requested individual changes
+and pairs. Only one pair passed. Changing every matching callback
+lost previously passing behaviour.

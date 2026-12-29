@@ -59,3 +59,103 @@ human information and the behaviour of the smaller alternatives.
 Compare against choosing all offered sites. This is a guided
 replay of a known solution. None of the remaining seven operations
 count as independent successes.
+
+## Result
+
+At `b7fb422c` only one of 15 versions passed all eleven checks.
+Ocelot chose lines 922 and 933. It repaired all six failures
+and kept five passing checks. The combined file matched the
+recorded implementation byte for byte. The
+[broad change](../evaluation/reports/ocelot_native_20261229/studio-placements.json)
+failed eight checks. Loading another saved session reproduced the
+tested versions, their outcomes and the selected bytes.
+
+| What the observer ran | Versions | All checks passed |
+| --- | ---: | ---: |
+| Original partial implementation | 1 | 0 |
+| One guard | 5 | 0 |
+| Two guards | 10 | 1 |
+| All five guards, measured afterwards | 1 | 0 |
+
+The [observer](../evaluation/repository_coding/studio_placements.py)
+uses a small Node harness around the pointer handlers. It tests
+ownership, repeated presses and idle, matching and unrelated
+pointer events on release, cancellation and capture loss. It
+does not execute the entire application. A person chose these
+checks after studying the issue and taught all eight edits.
+
+Studio's separate checks rejected the original unmodified
+implementation. The selected file passed the five standard browser
+checks and their WebGL variants, the second press control and
+141 unit tests with five skips. The first browser attempt timed
+out interacting with a checkbox. The same suite passed on rerun.
+Removing either the extra capture handler or the second press
+guard broke a separate control. This is evidence for the two
+placements on one inspected task. It leaves open whether the
+agent can choose the lessons and the order of changes itself.
+
+## Try a trusted suite
+
+Use Linux with `bwrap` and the [practice dependencies](ocelot-coding-ability.md#learn-from-a-working-edit).
+Use only code and tests you trust. Start with the saved lesson
+from [the function example](ocelot-edit-examples.md#try-a-function-example)
+in the same shell. Create a separate source and test file.
+
+```bash
+cat > "$work/repo/fees.py" <<'PY'
+def rush(): return 3
+def standard(): return 3
+def holiday(): return 3
+PY
+cat > "$work/test_fees.py" <<'PY'
+import unittest
+import fees
+
+class Prices(unittest.TestCase):
+    def test_rush(self): self.assertEqual(fees.rush(), 6)
+    def test_standard(self): self.assertEqual(fees.standard(), 3)
+    def test_holiday(self): self.assertEqual(fees.holiday(), 6)
+PY
+python -m scripts.ocelot_code --root "$work/repo" --file fees.py \
+    --load-session "$work/taught" --save-session "$work/fees" \
+    --ask-edit 'swap 3 for 6' --test-edits "$work/test_fees.py" --explain
+```
+
+Expect a preview changing `rush` and `holiday`. The working file
+stays unchanged. There are six trials, three individual edits and
+three pairs, in addition to the original run. Add `--json` for
+the full record. To try one saved lesson without words, use
+`--recall-edits ID` in place of `--ask-edit`.
+
+## Bounds and trust
+
+* [The graph](../scripts/practice_placements.py) requests at most
+  ten single edits and 45 pairs. A single winner ends the search.
+  If several single edits pass it reports the tie. It tries pairs
+  only if all single edits failed. It cannot guarantee that a
+  passing version satisfies any requirement outside the checks.
+* [The adapter](../domains/practice_checks.py) stages one source
+  file and explicit Python unittest files. Each run must report
+  one to 128 distinct checks. Ordinary previews run no tests.
+  The API accepts a trusted `checker(path, text)` returning
+  [one observation](ocelot-check-feedback.md#record-a-check) per
+  request. A digest ties a report to a version. A caller can
+  still supply false measurements.
+* The graph checks the version, names, suite and teaching evidence
+  before using a full batch. It checks the rendered digest again
+  and honours prior counterexamples. It stores the selected
+  comparison with the session. A pass gives no authority to apply
+  a patch or skip checks on another file.
+* [Regression cases](../tests/test_practice_placements_migrated.py)
+  include a pair that breaks a control, an interrupted run, changed
+  evidence, missing rules and both entry points after a restart.
+
+## Replay
+
+Using a trusted checkout and the [Studio test environment](ocelot-coding-transfer.md#m-check-whether-the-instructions-affect-the-result),
+run from Ocelot. Omitting `--browser` still runs the Node observer.
+
+```bash
+python -m evaluation.repository_coding.studio_placements \
+    ../ozmastudio "$work/placements.json" --browser
+```
