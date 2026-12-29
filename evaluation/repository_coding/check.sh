@@ -30,6 +30,7 @@ practice=(
     tests/test_practice_effects_migrated.py
     tests/test_practice_placements_migrated.py
     tests/test_practice_sequences_migrated.py
+    tests/test_practice_order_migrated.py
     tests/test_code_practice_migrated.py
     tests/test_function_practice_migrated.py
     tests/test_function_site_migrated.py

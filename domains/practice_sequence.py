@@ -93,12 +93,16 @@ def preview(world, path, working, steps, checker, *, reorder=False):
             state, patch = "refuted", ""
     final = current if patch else working
     status = {"preview": "preview", "already_satisfied": "no_change"}.get(state, "needs_clarification")
-    assigned = world.s.node(series)["attrs"]["steps"]
+    attrs = world.s.node(series)["attrs"]
+    assigned = attrs["steps"]
+    evidence = [dict(sequence_id=cue["sequence"].value, first=cue["first"].value, second=cue["second"].value,
+                     outcome=cue["outcome"], attempt=cue["attempt"])
+                for cue in attrs.get("preferences") or ()]
     missing = [dict(index=s["index"], status=s["status"], choices=sorted(n.value for n in s["choices"]))
                for s in assigned if s["lesson"] is None]
     return dict(request_id=series.value, lesson_ids=[s["lesson"].value for s in assigned if s["lesson"] is not None],
                 path=path, before=_digest(working), after=_digest(final),
                 status=status, pattern=state, method="sequence", steps=observed, unresolved=missing,
-                order=list(command["order"]) if patch else [],
+                order=list(command["order"]) if patch else [], order_evidence=evidence,
                 given=[], changed=_lines(working, final), questions=[], comparison=command.get("comparison") if patch else None,
                 refutations=rejected, patch=patch)

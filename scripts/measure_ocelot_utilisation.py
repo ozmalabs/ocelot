@@ -646,10 +646,19 @@ def probe_checked_edit(world):
                         sources={path: hashlib.sha256(text.encode()).hexdigest()},
                         passed=[k for k in results if results[k]], failed=[k for k in results if not results[k]])
 
-        stages = [f"{cue} 6 for 8", f"{cue} 3 for 6"]
+        second = f"var{len(world.s.nodes('BindingPractice'))}"
+        another = world.preview_working_edits("a.py", "x = 4\n", parent="x = 1\n", unit="integer",
+                                              instruction=f"{second} 1 for 4")
+        world.preview_working_edits("b.py", "def f(): return 5\n", parent="def f(): return 2\n",
+                                    lesson_id=another["lesson_ids"][0], instruction=f"{second} 2 for 5")
+        stages = [f"{second} 6 for 8", f"{cue} 3 for 6"]
         deferred = world.preview_edit_sequence(path, "def due(n): return n + 3\n", stages,
                                                checker=threshold, reorder=True)
-        if deferred["order"] != [1, 0] or "+def due(n): return n + 8" not in deferred["patch"]:
+        retry = world.preview_edit_sequence("due.py", "def due(n): return n + 3\n", stages,
+                                             checker=threshold, reorder=True)
+        if (deferred["order"] != [1, 0] or len(deferred["steps"]) != 3 or retry["order"] != [1, 0]
+                or len(retry["steps"]) != 2 or "+def due(n): return n + 8" not in retry["patch"]
+                or [cue["sequence_id"] for cue in retry["order_evidence"]] != [deferred["request_id"]]):
             return False
 
         # Reuse the lesson with no location at all. At n=1 the two

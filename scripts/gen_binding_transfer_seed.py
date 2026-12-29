@@ -2828,7 +2828,6 @@ def answer_rules():
             default = item(field) if fallback is None else fallback
             return IfThenElse(Eq(item("fragment"), L(None)), default, get(item("fragment"), field))
 
-        doc = A("request", "document")
         # The address belongs to the selected observation. A set of
         # working files still presents only one choice to the teacher.
         path = request_path(item("index"))
@@ -4078,7 +4077,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.69.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.70.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

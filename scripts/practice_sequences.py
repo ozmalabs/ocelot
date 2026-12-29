@@ -1,11 +1,12 @@
 """Author a graph experiment over a supplied order of lessons and one suite."""
-from scripts import practice_checks as feedback
+from scripts import practice_checks as feedback, practice_order
 from scripts.practice_effects import DOC, EFFECT, present
+from scripts.practice_order import PREFERENCES, RECALLED
 from scripts.practice_placements import PARENT, SEQUENCE
 from scripts.practice_seed_lib import at, bind, choose, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Count, Eq, FilterList, Gt, IfThenElse, In, IndexedMap, L,
-    Let, Lt, MapList, MapSet, Minus, N, Not, Pick, Slice, T, V, Vec,
+    Let, Lt, MapList, MapSet, Minus, N, Not, Or, Pick, Slice, T, V, Vec,
 )
 
 
@@ -19,7 +20,7 @@ COMMAND = A("series", "command")
 REPLY = A("series", "reply")
 FINAL = A("series", "confirmation")
 REORDER = Eq(A("series", "reorder"), L(True))
-SPEC = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS, REORDER)
+SPEC = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS, REORDER, PREFERENCES)
 CONFIRMED = Vec(SPEC, HISTORY, FINAL, COMMAND)
 MATCH = [["agent", "checks_sequence", "series"]]
 PENDING = And(Eq(A("series", "owner"), V("agent")), Eq(A("series", "pending"), L(True)))
@@ -56,7 +57,7 @@ def schedule(history, current):
     remaining = FilterList(STEPS, "item", Not(In(index, V("used"))))
     ready = FilterList(V("remaining"), "item", Not(In(index, V("blocked"))))
     return bind(("used", used), ("blocked", blocked), ("remaining", remaining),
-                record(step=at(ready, 0), more=Gt(Count(V("remaining")), L(0))))
+                record(step=practice_order.prefer(ready), more=Gt(Count(V("remaining")), L(0))))
 
 
 def next_step(history, current):
@@ -143,16 +144,21 @@ def next_command(live):
 def rules(live, understood, ready):
     # Commands are graph data. The adapter sends back only version
     # observations and request references, never scores or choices.
+    meanings, rejected = reviews_of_sequence()
+    yield from practice_order.rules(MATCH, PENDING, ready, resolve(understood), CONFIRMED, next_command(live), rejected)
     observation = Let("attempt", get(REPLY, "request"),
                       record(request=V("attempt"), index=get(get(COMMAND, "step"), "index"),
                              status=get(A("attempt", "effect"), "status"), after=get(REPLY, "after")))
     yield {
         "name": "binding_advance_sequence", "match": MATCH,
-        "where": And(PENDING, ready, Not(present(FINAL)), IfThenElse(present(COMMAND),
+        "where": And(PENDING, ready, Not(present(FINAL)), Or(Not(REORDER), present(COMMAND), present(RECALLED)),
+                     IfThenElse(present(COMMAND),
                      And(Eq(get(COMMAND, "op"), L("measure")), present(REPLY)),
                      And(Not(present(REPLY)), Eq(TOTAL, L(0)), Not(present(A("series", "spec")))))),
         "effects": [
             ["set_attr", "series", "steps", T(resolve(understood))],
+            ["set_attr", "series", "preferences", T(IfThenElse(present(COMMAND), PREFERENCES, RECALLED))],
+            ["set_attr", "series", "recalled_order", T(L(None))],
             ["set_attr", "series", "spec", T(IfThenElse(present(COMMAND), A("series", "spec"), SPEC))],
             ["set_attr", "series", "history", T(IfThenElse(present(REPLY), Append(HISTORY, observation), HISTORY))],
             ["set_attr", "series", "reply", T(L(None))],
@@ -160,7 +166,7 @@ def rules(live, understood, ready):
             ["set_attr", "series", "pending", False],
         ],
     }
-    valid = And(Eq(COMMAND, next_command(live)), Eq(STEPS, resolve(understood)),
+    valid = And(Eq(COMMAND, next_command(live)), Eq(STEPS, resolve(understood)), Eq(PREFERENCES, RECALLED),
                 Eq(FINAL, get(A("last", "effect"), "candidate")),
                 Eq(Count(get(FINAL, "failed")), L(0)))
     order = MapList(completed(HISTORY), "entry", get(V("entry"), "index"))
@@ -170,7 +176,8 @@ def rules(live, understood, ready):
                    IfThenElse(valid, confirmed, op("unconfirmed")))
     yield {
         "name": "binding_confirm_sequence", "match": MATCH,
-        "where": And(PENDING, present(FINAL), Eq(get(COMMAND, "op"), L("confirm")), Not(present(REPLY))),
+        "where": And(PENDING, present(FINAL), Eq(get(COMMAND, "op"), L("confirm")), Not(present(REPLY)),
+                     Or(Not(REORDER), present(RECALLED))),
         "effects": [
             ["set_attr", "series", "command", T(verdict)],
             ["set_attr", "series", "confirmed", T(IfThenElse(Eq(get(COMMAND, "op"), L("preview")),
@@ -178,10 +185,18 @@ def rules(live, understood, ready):
             ["set_attr", "series", "pending", False],
         ],
     }
-    yield from review()
+    yield from review(meanings, rejected)
 
 
-def review():
+def reviews_of_sequence():
+    step = at(A("request", "steps"), V("position"))
+    meanings = MapList(get(A("request", "command"), "order"), "position",
+                       Vec(get(step, "lesson"), get(step, "instruction")))
+    memory = N("agent", "remembers_sequence")
+    return meanings, feedback.refutations(memory, Eq(A("prior", "meanings"), meanings))
+
+
+def review(meanings, known):
     # A check of the combined file need not identify the faulty step.
     # Keep this memory separate from judgements about each lesson.
     match = [["agent", "checks_sequence", "request"]]
@@ -194,11 +209,6 @@ def review():
                  matches(feedback.AFTER, get(COMMAND, "after")))
     current = Let("series", V("request"), actual)
     receipt = Vec(A("request", "confirmed"), feedback.RENDER)
-    step = at(A("request", "steps"), V("position"))
-    meanings = MapList(get(A("request", "command"), "order"), "position",
-                       Vec(get(step, "lesson"), get(step, "instruction")))
-    memory = N("agent", "remembers_sequence")
-    known = feedback.refutations(memory, Eq(A("prior", "meanings"), meanings))
     yield {
         "name": "binding_sequence_readback", "match": match,
         "where": And(present(feedback.RENDER), Not(present(A("request", "receipt"))), current,

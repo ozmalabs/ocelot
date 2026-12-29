@@ -696,7 +696,7 @@ def main(argv=None):
     action.add_argument("--sequence-edits", type=Path, metavar="FILE",
                         help="preview ordered lessons in a JSON array against one --test-edits suite")
     parser.add_argument("--allow-reordering", action="store_true",
-                        help="retry blocked steps in --sequence-edits after progress, up to 36 attempts")
+                        help="use observed order and retry blocked steps in --sequence-edits, up to 36 attempts")
     parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
@@ -980,6 +980,9 @@ def main(argv=None):
                 print(f"{len(checks['tested'])} versions tested · {len(checks['matches'])} matched · "
                       f"{checks['status']}", file=sys.stderr)
             if result.get("method") == "sequence":
+                for cue in result["order_evidence"]:
+                    print(f"Sequence {cue['sequence_id']} suggests trying lesson {cue['first']} "
+                          f"before {cue['second']} after {cue['outcome']}.", file=sys.stderr)
                 for issue in result["unresolved"]:
                     print(f"Step {issue['index'] + 1} · {issue['status']} · matching lessons {issue['choices']}",
                           file=sys.stderr)
