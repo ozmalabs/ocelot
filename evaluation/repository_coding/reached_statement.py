@@ -31,14 +31,16 @@ def teach(agent):
 class Observer:
     """Return all names, outcomes, and visits from the supplied pytest suite."""
 
-    def __init__(self, package, tests):
+    def __init__(self, package, tests, *, extra_checks=0):
         self.package, self.tests = package, tests
+        self.extra_checks = extra_checks
         self.suite = digest([package, tests, TRACE])
         self.runs = []
 
     def run(self, path, source, trace):
         require(path == IMPLEMENTATION, "wrong measurement path")
-        tested, failed, visits = run_tests({**self.package, path: source}, self.tests, trace=trace)
+        tested, failed, visits = run_tests({**self.package, path: source}, self.tests, trace=trace,
+                                           extra_checks=self.extra_checks)
         names = {item.attrib["name"] for item in tested}
         result = dict(suite_sha256=self.suite, sources={path: sha(source.encode())},
                       passed=sorted(names - failed.keys()), failed=sorted(failed))

@@ -1,0 +1,235 @@
+"""Let a reproducible test outcome identify a taught operation."""
+from contextlib import closing
+from hashlib import sha256
+import json
+import subprocess
+import sys
+
+import pytest
+from substrate_rs import NodeID
+
+from domains import binding_transfer
+from evaluation.repository_coding.compare_lessons import teach, teach_call, teach_guard
+from substrate.world_adapter import WorldAdapter
+
+FILE = "announce.py"
+SOURCE = "def send(entry):\n    begin()\n    entry.badge.flash()\n    finish()\n"
+GUARD = SOURCE.replace("entry.badge.flash()", "if entry.badge:\n        entry.badge.flash()")
+CLEAR = SOURCE.replace("entry.badge.flash()", "entry.badge = None")
+RETURN = SOURCE.replace("entry.badge.flash()", "if entry.badge is None:\n        return\n    entry.badge.flash()")
+
+
+def pin(text):
+    return sha256(text.encode()).hexdigest()
+
+
+@pytest.fixture
+def agent():
+    with closing(WorldAdapter(seeds=())) as w:
+        teach(w)
+        yield w
+
+
+def run(w, works, *, source=SOURCE, lines=(3,), budget=18, intervene=None):
+    calls, traces = [], []
+
+    def check(path, candidate):
+        assert path == FILE
+        calls.append(candidate)
+        ok = candidate in works
+        row = dict(sources={path: pin(candidate)}, suite_sha256="4" * 64,
+                   passed=["preserve", "change"] if ok else ["preserve"], failed=[] if ok else ["change"])
+        if intervene:
+            intervene(len(calls), row)
+        return row
+
+    def trace(path, original):
+        assert original == source
+        traces.append(original)
+        return check(path, original), [dict(path=path, lines=list(lines), check="change")]
+
+    result = w.compare_working_lessons(FILE, source, checker=check, coverage=trace, trial_budget=budget)
+    assert len(calls) == result["lesson_comparison"]["runs"] <= budget
+    assert len(traces) == (2 if calls else 0)
+    return result, calls
+
+
+@pytest.mark.parametrize("target", [GUARD, CLEAR, RETURN])
+def test_only_the_distinguishing_check_decides_which_operation_to_use(agent, target):
+    result, calls = run(agent, [target])
+    assert len(calls) == 14 and all(calls.count(text) == 2 for text in (GUARD, CLEAR, RETURN))
+    assert result["patch"] and result["after"] == pin(target)
+    report = result["lesson_comparison"]
+    assert report["eligible"] == report["total"] == 4 and report["distinct"] == 1
+    assert report["alternatives"][report["chosen"]]["instruction"] == result["instruction"]
+    assert result["completion"]["status"] == "selected"
+    assert result["comparison"]["fixed"] and "eligible" not in result["comparison"]
+
+
+def test_ambiguity_survives_a_restart_and_an_unrelated_preview(agent, tmp_path):
+    pending, calls = run(agent, [GUARD, CLEAR])
+    assert pending["pattern"] == "ambiguous" and not pending["patch"]
+    assert pending["lesson_comparison"]["distinct"] == 2
+    agent.save(tmp_path / "first")
+    with closing(WorldAdapter.load(tmp_path / "first")) as w:
+        selected, _ = run(w, [GUARD])
+        assert selected["after"] == pin(GUARD)
+        still, again = run(w, [GUARD, CLEAR])
+        assert not still["patch"] and still["pattern"] == "ambiguous" and again == calls
+
+
+@pytest.mark.parametrize("works,reason", [([], "no_match"), ([SOURCE], "already_satisfied")])
+def test_no_supported_change_or_already_passing(agent, works, reason):
+    result, _ = run(agent, works)
+    assert not result["patch"] and result["pattern"] == reason
+
+
+def test_do_not_begin_a_partial_comparison(agent):
+    refused, calls = run(agent, [GUARD], budget=17)
+    assert not calls and refused["pattern"] == "over_budget" and not refused["patch"]
+    assert refused["lesson_comparison"]["upper_bound"] == 18
+    for invalid in (True, -1, 1, 257):
+        with pytest.raises(ValueError, match="budget"):
+            run(agent, [], budget=invalid)
+
+
+def test_a_theory_with_no_supported_regions_is_not_a_repair():
+    with closing(WorldAdapter(seeds=())) as w:
+        for first in (True, False):
+            if not first:
+                # The output word cannot be determined from the input.
+                lesson = None
+                for before, after in (("book", "stamp"), ("table", "drink")):
+                    text = f"def do_{before}(x):\n    greet()\n    {before}(x)\n    finish()\n"
+                    demo = w.preview_working_edits(
+                        FILE, text.replace(f"    {before}", f"    {after}"), parent=text, lesson_id=lesson,
+                        unit="function_definition.body/*", within=True, instruction=f"call {after} for {before}")
+                    lesson, = demo["lesson_ids"]
+            result, calls = run(w, [GUARD])
+            assert result["pattern"] == "no_lessons" and not calls and not result["patch"]
+            assert result["lesson_comparison"]["total"] == int(not first)
+            if not first:
+                assert result["lesson_comparison"]["excluded"][0]["reason"] == "missing_input"
+
+
+def test_evidence_is_about_distinct_patches_not_the_number_of_lessons():
+    with closing(WorldAdapter(seeds=())) as w:
+        teach_guard(w)
+        teach_call(w, "condition", "if {obj}.{field}:\n        {call}")
+        reply, calls = run(w, [GUARD], budget=10)
+        assert reply["after"] == pin(GUARD) and reply["lesson_comparison"]["distinct"] == 1
+        assert len(calls) == 10 and calls.count(GUARD) == 4
+
+
+def test_two_different_operations_with_the_same_words_need_a_distinct_instruction():
+    with closing(WorldAdapter(seeds=())) as w:
+        teach_guard(w)
+        teach_call(w, "guard", "{obj}.{field} = None")
+        reply, calls = run(w, [GUARD])
+        assert reply["pattern"] == "ambiguous_instruction" and not calls and not reply["patch"]
+
+
+def test_unresolved_checks_cannot_turn_into_negative_votes(agent):
+    def interfere(turn, report):
+        if turn == 2:
+            report["suite_sha256"] = "8" * 64
+
+    blocked, measured = run(agent, [GUARD], intervene=interfere)
+    assert not blocked["patch"] and blocked["pattern"] == "inconsistent"
+    assert measured == [SOURCE, SOURCE]
+
+
+@pytest.mark.parametrize("change", ["receipt", "render", "baseline", "instruction", "root", "withdraw"])
+def test_a_later_measurement_cannot_use_an_amended_first_comparison(agent, change):
+    def interfere(turn, _):
+        if turn != 8:
+            return
+        earlier = next(n for n in agent.s.nodes("BindingUtterance")
+                       if (agent.s.node(n)["attrs"].get("completion") or {}).get("status") == "selected")
+        attrs = agent.s.node(earlier)["attrs"]
+        if change == "receipt":
+            agent.s.set_attr(attrs["attempts"][0], "receipt", ["amended"])
+        elif change == "render":
+            agent.s.set_attr(attrs["attempts"][0], "rendered", {"after": []})
+        elif change == "baseline":
+            trial, = agent.inner.neighbours(attrs["attempts"][0], "checks_effect")
+            original = agent.s.node(trial)["attrs"]["original"]
+            agent.s.set_attr(trial, "original", dict(original, failed=["different"]))
+        elif change == "instruction":
+            agent.s.set_attr(earlier, "completion", dict(attrs["completion"], chosen=None))
+        elif change == "root":
+            agent.s.set_attr(attrs["comparison"], "budget", 5)
+        else:
+            practice, = attrs["matches"]
+            example = next(n for n in agent.s.nodes("BindingExample")
+                           if agent.inner.has_edge(practice, "binding_example", n))
+            assert binding_transfer.withdraw(agent, practice, example)
+
+    blocked, _ = run(agent, [CLEAR], intervene=interfere)
+    assert not blocked["patch"] and blocked["pattern"] in ("stale", "inconsistent")
+
+
+def test_cli_selects_a_different_operation_with_no_source_address_or_instruction(tmp_path, agent):
+    root = tmp_path / "work"
+    root.mkdir()
+    source = root / FILE
+    code = """events = []
+
+
+def join(worker, job):
+    events.append((worker, job))
+
+
+def assign(job, worker):
+    events.clear()
+    join(job, worker)
+    return events[-1]
+"""
+    source.write_text(code)
+    lesson, outcome = tmp_path / "taught", tmp_path / "result"
+    agent.save(lesson)
+    suite = tmp_path / "test_job.py"
+    suite.write_text("""import unittest
+from announce import assign
+
+
+class Order(unittest.TestCase):
+    def test_operation(self):
+        self.assertEqual(assign("open", "mika"), ("mika", "open"))
+
+    def test_same(self):
+        self.assertEqual(assign("check", "check"), ("check", "check"))
+""")
+    common = [sys.executable, "-m", "scripts.ocelot_code", "--root", root, "--file", source.name,
+              "--compare-lessons", "--load-session", lesson, "--explain", "--json"]
+    rejected = subprocess.run(common, capture_output=True, text=True, timeout=60)
+    assert rejected.returncode == 2 and "--test-edits" in rejected.stderr
+    cmd = [*common, "--save-session", outcome, "--test-edits", suite, "--trial-budget", "18"]
+    completed = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+    assert completed.returncode == 0, completed.stderr
+    reply = json.loads(completed.stdout)
+    assert reply["after"] == pin(code.replace("    join(job, worker)", "    join(worker, job)"))
+    assert reply["lesson_comparison"]["runs"] == 6 and reply["instruction"] == "lead with worker before job"
+    assert "Eligible lessons 4 of 4" in completed.stderr
+    assert "Confirmed checks" in completed.stderr and len(reply["comparison"]["fixed"]) == 1
+    assert source.read_text() == code
+    with closing(WorldAdapter.load(outcome)) as again:
+        survey = NodeID(reply["lesson_comparison"]["request_id"])
+        assert again.s.node(survey)["attrs"]["outcome"]["status"] == "selected"
+
+
+def test_after_loss_the_same_receipt_can_be_reconstructed_from_intact_inputs(agent):
+    saved = []
+
+    def clear(turn, _):
+        if turn == 8:
+            first = next(n for n in agent.s.nodes("BindingUtterance")
+                         if (agent.s.node(n)["attrs"].get("completion") or {}).get("status") == "selected")
+            request = agent.s.node(first)["attrs"]["attempts"][0]
+            saved.append((request, agent.s.node(request)["attrs"]["receipt"]))
+            agent.s.set_attr(request, "receipt", None)
+
+    answer, _ = run(agent, [CLEAR], intervene=clear)
+    (request, expected), = saved
+    assert agent.s.node(request)["attrs"]["receipt"] == expected
+    assert answer["patch"] and answer["after"] == pin(CLEAR)

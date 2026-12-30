@@ -282,6 +282,11 @@ def _practice(args, agent):
     if args.test_edits:
         from domains.practice_checks import _confirm, _observe, preview as tested_preview
 
+        if args.compare_lessons:
+            path, = working
+            with _observe(working, args.test_edits) as checker:
+                return agent.compare_working_lessons(path, working[path], checker=checker, coverage=checker.coverage,
+                                                     trial_budget=args.trial_budget or 32)
         if args.infer_word:
             path, = working
             with _observe(working, args.test_edits) as checker:
@@ -448,7 +453,8 @@ def _session_preview(args, instructions, *, working=None):
             request, phrase = args.teach_sequence
             result = agent.teach_edit_sequence(int(request), phrase, routine_id=args.routine)
         elif (args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
-              or args.ask_edit is not None or args.sequence_edits is not None or args.ask_sequence is not None):
+              or args.ask_edit is not None or args.compare_lessons or args.sequence_edits is not None
+              or args.ask_sequence is not None):
             result = _practice(args, agent)
         elif args.proposal_json is not None:
             result = _verify(args, agent)
@@ -746,6 +752,9 @@ def main(argv=None):
     action.add_argument("--learn-edits", action="store_true",
                         help=f"teach the graph from working replacements in 1 to {MAX_PRACTICE_FILES} files, "
                              "optionally extending --lesson")
+    action.add_argument("--compare-lessons", action="store_true",
+                        help="compare learned changes within one file using trusted --test-edits checks "
+                             "without supplying the operation or words (32 suite runs by default)")
     action.add_argument("--ask-edit", metavar="WORDS",
                         help="ask for a learned edit or sequence (sequences need --test-edits), "
                              "or name --lesson after one example to ask for a second")
@@ -887,7 +896,7 @@ def main(argv=None):
     search = args.ticket is not None or args.clarify is not None
     sequence = args.sequence_edits is not None or args.ask_sequence is not None
     practice = (args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
-                or args.ask_edit is not None or sequence)
+                or args.ask_edit is not None or args.compare_lessons or sequence)
     if args.heredoc is not None and (not practice or sequence or args.test_edits or args.answer_edit
                                      or args.supply_edit is not None or args.observations):
         parser.error("--heredoc needs --learn-edits, --recall-edits or --ask-edit without tests or observations")
@@ -910,6 +919,9 @@ def main(argv=None):
     if args.supply_edit is not None and (args.ask_edit is None or len(args.files or ()) != 1
                                          or args.keep_line or args.unit is not None):
         parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
+    if args.compare_lessons and (not args.load_session or not args.test_edits or len(args.files or ()) != 1
+                                 or args.unit or args.target_site or args.keep_line or args.lesson):
+        parser.error("--compare-lessons needs --load-session, one --file and --test-edits without sites or a lesson")
     if args.same_context and not args.infer_word:
         parser.error("--same-context needs --infer-word")
     if args.infer_word and (not args.ask_edit or not args.test_edits or len(args.files or ()) != 1
@@ -931,10 +943,10 @@ def main(argv=None):
             parser.error("--test-edits with --learn-function needs one --file and a fresh lesson")
     elif args.test_edits and (not args.files or args.observations or args.supply_edit is not None
                             or (args.target_site and not sequence and (args.ask_edit is None or args.lesson))
-                            or (args.ask_edit is None and not args.answer_edit and not sequence
+                            or (args.ask_edit is None and not args.answer_edit and not args.compare_lessons and not sequence
                             and len(args.recall_edits or ()) != 1)):
         parser.error("--test-edits needs --file and --ask-edit, --recall-edits ID, --answer-edit REQUEST use, "
-                     "--sequence-edits or --ask-sequence")
+                     "--sequence-edits, --ask-sequence or --compare-lessons")
     function = args.learn_function or args.answer_function or args.recall_function is not None
     if args.omit_site and (not args.answer_edit or not args.answer_edit[1].startswith("group-")):
         parser.error("--omit-site needs --answer-edit REQUEST group-N")
@@ -946,7 +958,8 @@ def main(argv=None):
         parser.error("--answer-function REQUEST VALUE needs --load-session and no --lesson")
     if args.unit is not None and not practice:
         parser.error("--unit needs --learn-edits, --ask-edit or --recall-edits")
-    if args.within and ((not args.learn_edits and args.ask_edit is None and len(args.recall_edits or ()) != 1)
+    if args.within and ((not args.learn_edits and args.ask_edit is None and not args.compare_lessons
+                         and len(args.recall_edits or ()) != 1)
                         or args.keep_line or args.observations or args.supply_edit):
         parser.error("--within needs --learn-edits, --ask-edit or a single --recall-edits ID and no --keep-line")
     if args.follow_rows and (not args.learn_edits or len(args.files or ()) != 1 or args.teach_pair
@@ -999,7 +1012,8 @@ def main(argv=None):
         parser.error("--repair-test-file needs at least one --repair-test")
     if args.repair_control and not args.repair_test:
         parser.error("--repair-control needs at least one --repair-test")
-    if args.trial_budget is not None and (not (checks or args.infer_word) or not 2 <= args.trial_budget <= 256):
+    if (args.trial_budget is not None and
+            (not (checks or args.infer_word or args.compare_lessons) or not 2 <= args.trial_budget <= 256)):
         parser.error("--trial-budget needs a trusted check and a value from 2 to 256")
     if (args.prepare or args.apply) and (search or session):
         parser.error("repository searches and sessions cannot prepare or apply writes")
@@ -1180,7 +1194,22 @@ def main(argv=None):
         if args.explain or not args.json:
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
-            if completion := result.get("completion"):
+            if report := result.get("lesson_comparison"):
+                print(f"Eligible lessons {report['eligible']} of {report['total']} · {report['runs']} suite runs · "
+                      f"{report['status']}", file=sys.stderr)
+                if report["status"] == "over_budget":
+                    print(f"Full comparison needs a budget of {report['upper_bound']} suite runs.", file=sys.stderr)
+                if report["status"] == "ambiguous":
+                    print("Several changes passed. Supply a check that distinguishes them.", file=sys.stderr)
+                if args.explain:
+                    for skipped in report["excluded"]:
+                        print(f"  Lesson {skipped['lesson_id']} excluded · {skipped['reason']}", file=sys.stderr)
+                    for alternative in report["alternatives"]:
+                        name = alternative["instruction"] or alternative["request"]
+                        print(f"  {name} · {alternative['status']} · {alternative['runs']} runs", file=sys.stderr)
+                if report.get("chosen") is not None:
+                    print(f"Selected instruction · {result['instruction']}", file=sys.stderr)
+            elif completion := result.get("completion"):
                 if shared := completion.get("shared"):
                     position = shared["index"] + 1
                     if shared["selected"] is not None:
@@ -1323,9 +1352,9 @@ def main(argv=None):
                                 continue
                             print(f"  Lines {_joint_lines(trial)} · still failed {', '.join(trial['failed'])}",
                                   file=sys.stderr)
-                if summary := result.get("comparison"):
-                    print(f"Confirmed checks · {len(summary['fixed'])} repaired · {summary['preserved']} preserved",
-                          file=sys.stderr)
+            if summary := result.get("comparison"):
+                print(f"Confirmed checks · {len(summary['fixed'])} repaired · {summary['preserved']} preserved",
+                      file=sys.stderr)
             for site in result.get("call_review", {}).get("sites", ()):
                 print(f"No original test trace includes line {site['line']} in {site['caller']}(). "
                       f"What should this call to {site['target']}() return after the change?", file=sys.stderr)

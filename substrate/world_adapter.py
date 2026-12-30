@@ -9193,6 +9193,12 @@ class WorldAdapter:
                        instruction=instruction, observations=observations,
                        checker=checker, scope_answer=scope_answer, heredoc=heredoc)
 
+    def compare_working_lessons(self, path, working, *, checker, coverage, trial_budget=32):
+        """Compare taught operations on one failing file, without naming an operation."""
+        from domains.practice_completion import compare
+
+        return compare(self, path, working, checker=checker, coverage=coverage, trial_budget=trial_budget)
+
     def complete_working_edit(self, path, working, instruction, *, checker, coverage=None, trial_budget=None,
                               same_context=False, within=False):
         """Supply coverage for two or three gaps and a test budget for ambiguous inputs.

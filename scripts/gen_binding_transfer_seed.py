@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
-from scripts import practice_completion, practice_local_names
+from scripts import practice_comparison, practice_completion, practice_local_names
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
 from scripts import practice_extensions, practice_members, practice_neighbours, practice_rows, practice_two_changes
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
@@ -4502,6 +4502,8 @@ def rules():
     yield instruction_rule(experiment[1])
     yield from practice_completion.rules(verified_instruction, instruction_roles, learned, instruction_fits,
                                          characters, understood_practices, missing_roles, contained_layout)
+    yield from practice_comparison.rules(lessons_ready, instruction_lessons, verified_instruction, instruction_roles,
+                                         learned, constant)
     yield prerequisite_rule()
     yield check_prerequisites_rule()
     yield plan_rule()
@@ -4773,6 +4775,7 @@ def build_seed():
         ("Agent", "reviews_bindings", "BindingReview"),
         ("BindingReview", "considers_binding", "BindingRequest"),
         ("Agent", "issues_instruction", "BindingUtterance"),
+        ("Agent", "compares_lessons", "BindingComparison"),
         ("Agent", "plans_binding", "BindingPlan"),
         ("Agent", "checks_sequence", "BindingSequence"),
         ("Agent", "practises_sequence", "BindingRoutine"),
@@ -4802,7 +4805,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.131.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.132.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

@@ -132,7 +132,22 @@ def plan(roles, learned, fits, characters, missing_roles):
                 IfThenElse(aligned, scan, record(status=L("unsupported_word"))))
 
 
-EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, SAME_CONTEXT, reached.WITHIN, PLAN)
+COMPARISON = A("utterance", "comparison")
+
+
+def shared_observations():
+    return Let("survey", COMPARISON, IfThenElse(present(V("survey")), A("survey", "coverage_readings"), L(None)))
+
+
+def certificate():
+    # Recheck each original, proposed version and render receipt at
+    # the end, after any later lessons have issued their own tests.
+    proof = IfThenElse(Eq(get(PLAN, "status"), L("compare")), observed(), L(None))
+    return Vec(EVIDENCE, A("utterance", "completion"), ATTEMPTS, proof)
+
+
+EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, SAME_CONTEXT, reached.WITHIN,
+               COMPARISON, shared_observations(), PLAN)
 CUE = A("trial", "word_cue")
 
 
@@ -194,7 +209,7 @@ def on_object():
 
 
 def localize():
-    observations = A("utterance", "coverage_readings")
+    observations = IfThenElse(present(COMPARISON), shared_observations(), A("utterance", "coverage_readings"))
     name = get(V("trace"), "check")
     foreign = Or(Not(Eq(get(V("trace"), "path"), get(SOURCE, "path"))),
                  Not(Or(In(name, V("failed")), In(name, get(V("parent"), "passed")))))
@@ -385,4 +400,5 @@ def rules(verified, roles, learned, fits, characters, understood, missing_roles,
                ("coverage_readings", L(None)))
     decision = IfThenElse(Eq(get(PLAN, "status"), L("compare")), choose_word(), record(status=get(PLAN, "status")))
     yield rule("binding_check_words", "measured", "complete",
-               ("completion", with_pattern(IfThenElse(current, decision, stale))), ("word_evidence", L(None)))
+               ("completion", with_pattern(IfThenElse(current, decision, stale))),
+               ("certificate", IfThenElse(present(COMPARISON), with_pattern(certificate()), L(None))), ("word_evidence", L(None)))

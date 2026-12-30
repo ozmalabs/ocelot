@@ -36,6 +36,7 @@ practice=(
     tests/test_practice_placements_migrated.py
     tests/test_practice_completion_migrated.py
     tests/test_practice_reached_migrated.py
+    tests/test_practice_comparison_migrated.py
     tests/test_practice_files_migrated.py
     tests/test_practice_sequences_migrated.py
     tests/test_practice_file_sequences_migrated.py
