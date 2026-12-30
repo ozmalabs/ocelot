@@ -717,3 +717,45 @@ def test_two_explanations_for_a_repeated_change_still_need_an_answer(agent):
     answer, repeated = partials(agent, **opts, targets=["4"])
     assert repeated == [*calls, "a = 6\nb = 7\nc = 6\nd = 8\n"]
     assert answer["after"] == digest(repeated[-1]) and answer["joint"]["repeat"]["persisted"] == ["both"]
+
+
+def test_possible_existing_results_require_exact_addresses_for_both_lessons(agent, tmp_path):
+    code = "é = 3\nb = 7\nc = 6\nd = 8\n"
+    wanted = "é = 6\nb = 8\nc = 6\nd = 8\n"
+    for targets in ([], ["1"], ["3:5"], ["1:5"], ["2:5"]):
+        result, calls = ask(agent, code=code, accept=wanted.__eq__, targets=targets)
+        assert calls == [code] and result["pattern"] == "review_scope" and not result["patch"]
+        assert result["steps"][0]["questions"] == [
+            dict(candidates=[dict(line=1, column=6)], possible_results=[dict(line=3, column=5)])]
+    first, calls = ask(agent, code=code, accept=wanted.__eq__, targets=["1:6"])
+    assert first["pattern"] == "review_scope" and len(calls) == 3 and not first["patch"]
+    assert first["steps"][1]["questions"] == [
+        dict(candidates=[dict(line=2, column=5)], possible_results=[dict(line=4, column=5)])]
+    agent.save(tmp_path / "two_locations")
+
+    with closing(WorldAdapter.load(tmp_path / "two_locations")) as world:
+        targets = ["1:6", "2:5"]
+        answer, calls = ask(world, code=code, accept=wanted.__eq__, targets=targets)
+        assert answer["after"] == digest(wanted) and calls[-2:] == [wanted, wanted] and len(calls) == 6
+        repeated, calls = ask(world, code=wanted, accept=wanted.__eq__, targets=targets)
+        assert not repeated["patch"] and repeated["pattern"] == "already_satisfied" and calls == [wanted]
+        failed, calls = ask(world, code=code, accept=lambda _: False, targets=targets)
+        assert not failed["patch"] and failed["pattern"] == "no_match" and len(calls) == 5
+        again, _ = ask(world, code=code, accept=wanted.__eq__)
+        assert again["pattern"] == "review_scope" and not again["patch"]
+
+
+def test_conflicting_target_answer_cannot_displace_an_existing_guard(agent):
+    code = "a = 3\nb = 7\nc = 6\n"
+    for together in (True, False):
+        held, calls = ask(agent, code=code, together=together)
+        assert held["pattern"] == "review_scope" and not held["patch"] and calls == [code]
+    answer, calls = ask(agent, code=code, targets=["1:5"], accept=lambda t: t.startswith("a = 6\n"))
+    assert answer["pattern"] == "unnecessary" and not answer["patch"] and len(calls) == 4
+
+    def change(n, report):
+        if n == 2:
+            agent.s.set_attr(agent.s.nodes("BindingSequence")[-1], "required_sites", None)
+
+    with pytest.raises(ValueError, match="incomplete test batch"):
+        ask(agent, code=code, targets=["1:5"], on_run=change)

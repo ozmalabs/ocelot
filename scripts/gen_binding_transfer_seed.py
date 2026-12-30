@@ -3653,6 +3653,14 @@ def instruction_prediction():
                IfThenElse(aligned, proposed, outside))
 
 
+def possible_location(answer):
+    # Keep the single proposal available for a checked question. The
+    # placement rule still has to establish scope before requesting a test.
+    eligible = And(Eq(A("request", "testing"), L(True)), Eq(get(answer, "rename"), L(None)))
+    return IfThenElse(eligible, record(status=L("select_site"), proposal=answer, possible=L(True)),
+                      record(status=L("select_site")))
+
+
 def possible_results():
     # A unique remaining source need not be the desired occurrence.
     # The proposed record may already exist, or the same destination
@@ -4479,7 +4487,7 @@ def rules():
             ["set_attr", "request", "possible_results", T(IfThenElse(instructed, possible_results(), Vec()))],
             ["set_attr", "request", "answers", T(IfThenElse(Gt(Count(A("request", "possible_results")), L(0)),
                 MapList(A("request", "answers"), "a", IfThenElse(Eq(get(V("a"), "status"), L("prediction")),
-                        record(status=L("select_site")), V("a"))), A("request", "answers")))],
+                        possible_location(V("a")), V("a"))), A("request", "answers")))],
             ["set_attr", "request", "answers", T(IfThenElse(observations.OBSERVING, observations.select(),
                                                               A("request", "answers")))],
             ["set_attr", "request", "basis", T(L(None))],
@@ -4610,7 +4618,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.117.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.118.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

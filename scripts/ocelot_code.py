@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from contextlib import closing, contextmanager
 import json
 import os
+import shlex
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -1169,6 +1170,13 @@ def main(argv=None):
                     print(f"Step {step['index'] + 1} · lesson {step['lesson_ids'][0]} · {len(checks.get('tested', []))} "
                           f"versions tested · {checks.get('status', 'refuted')}", file=sys.stderr)
                     for problem in step.get("questions", ()):
+                        if result.get("joint") and (peers := problem.get("possible_results")):
+                            existing = ", ".join(map(_edit_site, peers))
+                            print(f"  The requested result may already be present at {existing}.", file=sys.stderr)
+                            for candidate in problem["candidates"]:
+                                point = shlex.quote(_edit_site(candidate))
+                                print(f"  Should this occurrence also change? To test it repeat the request "
+                                      f"including --target-site {point}", file=sys.stderr)
                         if hint := _scope_hint(problem):
                             print(f"  In the temporary file at step {step['index'] + 1} · {hint}", file=sys.stderr)
                 if joint := result.get("joint"):
@@ -1179,7 +1187,7 @@ def main(argv=None):
                             print(f"Which locations must change? {total} combinations passed. "
                                   "Repeat the request with the required --target-site options.", file=sys.stderr)
                             for site in question["sites"]:
-                                print(f"  --target-site {_edit_site(site)} · in {site['support']} of {total}",
+                                print(f"  --target-site {shlex.quote(_edit_site(site))} · in {site['support']} of {total}",
                                       file=sys.stderr)
                         else:
                             print(f"All {total} passing combinations use the same locations. "

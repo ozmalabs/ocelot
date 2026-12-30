@@ -429,3 +429,20 @@ def test_one_change_in_each_of_two_identical_files_can_repair_one_failure(agent,
     assert edit["joint"]["repeat"]["step"] == int(reverse)
     assert seen[-2:] == [TARGET, TARGET] and len(seen) == 12
     assert {s["path"] for s in edit["joint"]["tested"][-2]["sites"]} == {A, C}
+
+
+def test_a_possible_result_in_a_different_file_needs_the_original_candidate_path(agent):
+    sources = {A: SOURCE[A], B: SOURCE[B], C: TARGET[C]}
+    wanted = {A: TARGET[A], B: TARGET[B], C: TARGET[C]}
+
+    def run(points):
+        return agent.preview_file_sequence(sources, STEPS, together=True, target_sites=points,
+                                           check_files=lambda files: report(files, goal=files == wanted))
+
+    for points in ([], [A + ":1"], [C + ":1:5"], [B + ":1:5"]):
+        reply = run(points)
+        assert reply["pattern"] == "review_scope" and not reply["patch"]
+        assert reply["steps"][0]["questions"] == [
+            dict(candidates=[dict(path=A, line=1, column=5)], possible_results=[dict(path=C, line=1, column=5)])]
+    answer = run([A + ":1:5"])
+    assert_files(answer, sources, wanted)

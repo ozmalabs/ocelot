@@ -570,4 +570,28 @@ if (edit["after"] != sha256(b"a = 72\nb = 79\nc = 72\n").hexdigest()
     raise SystemExit("One requirement needed both occurrences")
 print("Two occurrences of one lesson repaired a single requirement together.")
 PY
+
+# A matching output elsewhere does not approve the only remaining input.
+printf 'a = 46\nb = 52\nc = 72\nd = 79\n' >"$repo/pair.py"
+existing=("${cli[@]}" --load-session /tmp/steps --file pair.py --explain --test-edits /tmp/test_inline.py \
+    --ask-edit "replace 46 52 with 72 79")
+if "${existing[@]}" >/tmp/hold 2>/tmp/also; then exit 1; fi
+grep -F 'already be present at 3:5' /tmp/also
+grep -F -- '--target-site 1:5' /tmp/also
+if "${existing[@]}" --target-site 1:5 >/tmp/hold-next 2>/tmp/also-next; then exit 1; fi
+grep -F 'already be present at 4:5' /tmp/also-next
+grep -F -- '--target-site 2:5' /tmp/also-next
+"${existing[@]}" --target-site 1:5 --target-site 2:5 >/tmp/confirmed-both 2>/tmp/also-both
+python - <<'PY'
+from hashlib import sha256
+import json
+from pathlib import Path
+
+a, b, edit = (json.loads(Path("/tmp", name).read_text()) for name in ("hold", "hold-next", "confirmed-both"))
+if (a["patch"] or b["patch"] or a["pattern"] != "review_scope" or b["pattern"] != "review_scope"
+        or edit["after"] != sha256(b"a = 72\nb = 79\nc = 72\nd = 79\n").hexdigest()
+        or Path("/tmp/project/pair.py").read_bytes() != b"a = 46\nb = 52\nc = 72\nd = 79\n"):
+    raise SystemExit("Each question needs a separate address on the current input")
+print("Two reviewed occurrences could be tested together without editing existing results.")
+PY
 BASH

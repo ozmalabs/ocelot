@@ -40,12 +40,25 @@ def first_answer(question, locations):
     return []
 
 
+def review_answer(row, sites):
+    # Confirm only a specific candidate, never a location where the
+    # proposed result already exists. The study uses one input file.
+    holds = row.get("review", ())
+    if len(holds) != 1 or len(holds[0]["candidates"]) != 1:
+        return
+    candidate, = holds[0]["candidates"]
+    if set(candidate) != {"line", "column"}:
+        return
+    site = f"{candidate['line']}:{candidate['column']}"
+    return site if site in sites else None
+
+
 def compare(batch, previous, selection):
     require(batch["selection"] == previous["selection"] == digest(selection)
             and set(batch["cases"]) == set(selection["cases"]) == set(previous["cases"])
             and batch["training"] == digest(previous["training"]), "different questions or training")
     for key, row in batch["cases"].items():
-        base = {k: v for k, v in row.items() if k not in ("question", "positions")}
+        base = {k: v for k, v in row.items() if k not in ("question", "positions", "review")}
         require(base == previous["cases"][key]["phrase"], "initial measurements changed")
         question = row.get("question")
         require(bool(question) == (row["status"] == "ambiguous"), "missing or unexpected question")
@@ -60,7 +73,7 @@ def score(row, parent, desired, expected):
     outcome = two.result(parent, desired, row["after"])
     require((outcome == "exact") == (missing == extra == 0), "bytes and changed positions disagree")
     return dict(status=row["status"], runs=row["runs"], outcome=outcome, missing=missing, extra=extra,
-                question=row.get("question"))
+                question=row.get("question"), **({"review": row["review"]} if row.get("review") else {}))
 
 
 def answer(folder, previous):
@@ -92,13 +105,27 @@ def answer(folder, previous):
             for mode, batch in batches.items():
                 before = batch["cases"][key]
                 condition = row[mode] = dict(initial=score(before, parent, desired, expected))
+                args = sessions, lang, data, counts if mode == "guided" else None
+                if before.get("review"):
+                    points, replies = [], []
+                    current = before
+                    # Up to one existing-result question per step.
+                    for _ in range(2):
+                        point = review_answer(current, expected)
+                        if point is None or point in points:
+                            break
+                        points.append(point)
+                        current = two.try_edits(*args, phrase=True, target_sites=points, trace=True)
+                        repeat = two.try_edits(*args, phrase=True, target_sites=points, completed=target)
+                        replies.append(dict(given=list(points), repeat=repeat["after"] != desired,
+                                            **score(current, parent, desired, expected)))
+                    condition["reviewed"] = replies
                 if not (question := before.get("question")):
                     continue
                 offered = dict(one=first_answer(question, sites), all=sites if len(sites) <= 6 else [])
                 for label, points in offered.items():
                     if not points:
                         continue
-                    args = sessions, lang, data, counts if mode == "guided" else None
                     reply = two.try_edits(*args, phrase=True, target_sites=points, trace=True)
                     require(reply.get("probes", reply["observations"]) == before["observations"],
                             "answer changed the measured alternatives")

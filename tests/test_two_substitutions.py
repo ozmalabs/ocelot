@@ -84,3 +84,16 @@ def test_a_correct_but_incomplete_choice_is_a_different_file():
     assert (result["outcome"], result["missing"], result["extra"]) == ("different", 1, 0)
     with pytest.raises(RuntimeError):
         placement.score(dict(row, after="new"), *args)
+
+
+def test_only_confirm_an_offered_change_at_an_intended_address():
+    candidate = dict(line=8, column=11)
+    peers = [dict(line=9, column=11)]
+    row = dict(review=[dict(candidates=[candidate], possible_results=peers)])
+    assert placement.review_answer(row, {"8:11"}) == "8:11"
+    assert placement.review_answer(row, {"9:11"}) is None
+    assert placement.review_answer(row, {"8:12"}) is None
+    assert placement.review_answer(row, {"8"}) is None
+    row["review"][0]["candidates"].append(dict(line=8, column=22))
+    assert placement.review_answer(row, {"8:11"}) is None
+    assert placement.review_answer({}, {"8:11"}) is None

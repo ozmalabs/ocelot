@@ -289,6 +289,11 @@ def try_edits(sessions, language, data, contexts, *, phrase, completed=None, tar
                questions=len(joint.get("unchanged_outcomes", ())))
     if trace:
         row["question"] = joint.get("question")
+        if result["pattern"] == "review_scope":
+            holds = [q for step in result.get("steps", ()) for q in step.get("questions", ())
+                     if q.get("possible_results")]
+            if holds:
+                row["review"] = holds
         if result["patch"]:
             edits = one.changes(text, latest, language)
             require(study.sha(latest.encode()) == selected and edits

@@ -5,7 +5,7 @@ from scripts.practice_effects import DOC, EFFECT, READINGS, alternatives, presen
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lt,
-    MapList, MapSet, Not, Or, SetT, T, Union, V, Vec, ZipWith,
+    MapList, MapSet, Minus, Not, Or, SetT, T, Union, V, Vec, ZipWith,
 )
 
 
@@ -155,6 +155,20 @@ def contrast(match, ready, request_path):
     }
 
 
+def confirmation_site(request_path):
+    # A replacement already occurs elsewhere. Only one precise syntax
+    # location can enter a joint test in response to this question.
+    i = V("position")
+    line, column = (at(get(DOC, key), i) for key in ("lines", "columns"))
+    point = record(path=IfThenElse(practice_joint.MULTI, request_path(i), L(None)),
+                   line=Minus(line, L(1)), column=Minus(column, L(1)))
+    exact = And(present(SEQUENCE), practice_joint.TOGETHER, Not(A("request", "overlap")),
+                Eq(Count(OPTIONS), L(1)), Eq(get(at(A("request", "answers"), i), "possible"), L(True)),
+                present(at(get(DOC, "extents"), i)), present(line), present(column))
+    return bind(("position", get(at(OPTIONS, 0), "index")), ("series", SEQUENCE),
+                IfThenElse(exact, point, L(None)))
+
+
 def rules(match, ready, authorised, request_path):
     yield contrast(match, ready, request_path)
     sources = get(PARENT, "sources")
@@ -167,11 +181,14 @@ def rules(match, ready, authorised, request_path):
                 Eq(get(get(V("answer"), "option"), "check"), record(test=V("trial"), parent=PARENT)))
     ask = And(Eq(A("request", "status"), L("need_distinct_examples")),
               Eq(Count(FilterList(A("request", "answers"), "answer", offer)), L(1)))
+    site = A("trial", "confirmation_site")
+    confirmed = And(present(site), Let("series", SEQUENCE, In(site, practice_joint.TARGETS)))
+    possible = Gt(Count(A("request", "possible_results")), L(0))
     phase = choose(
         (Eq(Count(get(PARENT, "failed")), L(0)), L("already_satisfied")),
         (ask, L("needs_confirmation")),
         (Not(Eq(A("request", "status"), L("supported"))), L("unsupported")),
-        (Or(A("request", "overlap"), Gt(Count(A("request", "possible_results")), L(0))), L("review_scope")),
+        (Or(A("request", "overlap"), And(possible, Not(confirmed))), L("review_scope")),
         (And(CONFIRMING, Not(offered())), L("approval_unavailable")),
         (Eq(Count(OPTIONS), L(0)), L("no_alternative")),
         (Gt(Count(OPTIONS), L(10)), L("too_many")),
@@ -183,6 +200,7 @@ def rules(match, ready, authorised, request_path):
         "where": And(Not(present(PHASE)), eligible, Not(present(READINGS))),
         "effects": [
             ["set_attr", "trial", "options", T(alternatives(inside=False))],
+            ["set_attr", "trial", "confirmation_site", T(IfThenElse(possible, confirmation_site(request_path), L(None)))],
             ["set_attr", "trial", "phase", T(phase)],
             ["set_attr", "trial", "groups", T(IfThenElse(In(PHASE, Vec(L("single"), L("sample"))), singles, Vec()))],
             ["set_attr", "trial", "singles", T(Vec())],
@@ -202,6 +220,8 @@ def rules(match, ready, authorised, request_path):
                      SetT(L("uncertain_scope"), L("multiple_sites"), L("uncertain_exception"))))
     selected = IndexedMap(A("request", "answers"), "answer", "i", choose(
         (In(V("i"), get(EFFECT, "selected")), proposal),
+        (And(Eq(PHASE, L("review_scope")), present(site), Eq(get(V("answer"), "possible"), L(True))),
+         record(status=L("select_site"))),
         (And(Eq(PHASE, L("needs_confirmation")), offer), V("answer")), (explain, V("answer")),
         default=record(status=L("outside_pattern"))))
     yield {
