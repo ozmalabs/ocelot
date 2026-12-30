@@ -4155,6 +4155,20 @@ def best(source, key, rank=Argmin):
     return Let("winner", winner, FilterList(source, "item", Eq(value, get(V("winner"), key))))
 
 
+def copied_values(before):
+    # The new field was absent from the replaced span. A single
+    # occurrence with the same type outside it could supply its value.
+    # This only selects what to observe. Further demonstrations must
+    # still distinguish a copy from a constant or a word in the request.
+    field = V("field")
+    kind, value = at(field, 0), at(field, 1)
+    unique = Eq(Count(FilterList(before, "source", Eq(V("source"), field))), L(1))
+    data = And(Not(Eq(kind, value)), Not(Eq(kind, L("gap"))), Not(Eq(kind, L("relative_gap"))))
+    unspoken = And(data, Not(In(value, containers(V("words")))),
+                   Not(In(field, containers(get(V("delta"), "old")))), unique)
+    return Count(MapSet(FilterList(get(V("delta"), "new"), "field", unspoken), "field", value))
+
+
 def projection_rating():
     # The view determines which individual values the learner can see.
     # A cue must identify something already present. At least one other
@@ -4171,28 +4185,30 @@ def projection_rating():
     uses = FilterList(values(after), "value", In(V("value"), V("added")))
     rating = record(unit=get(view, "unit"), width=get(V("range"), "width"), size=get(V("range"), "size"),
                     seen=Count(Union(containers(V("inputs")), containers(V("added")))),
-                    uses=Count(uses),
+                    uses=Count(uses), copies=copied_values(before),
                     fields=Plus(Count(before), Count(after)), terminals=get(view, "terminals"),
                     depth=get(view, "depth"), field=get(view, "field"),
                     evidence=Vec(get(V("range"), "occurrences"), before, after, get(view, "groups")))
     valid = And(Not(Eq(V("range"), L(None))), Lte(Count(before), L(128)), Lte(Count(after), L(128)))
     assess = bind(("prior", containers(values(before))), ("owner", owner),
-                  ("new", containers(values(get(residual(before, after), "new")))),
+                  ("delta", residual(before, after)), ("new", containers(values(get(V("delta"), "new")))),
                   ("inputs", inputs), ("added", added), IfThenElse(support, rating, L(None)))
     return Let("range", root, IfThenElse(valid, assess, L(None)))
 
 
 def projection_rule():
-    # Among equally narrow observations with the same word coverage,
-    # prefer the one that exposes more uses of the supplied values.
-    # A whole subtree can otherwise hide one end of a binding.
+    # Preserve the words first, then the evidence for values copied
+    # from the surrounding record. Among equally informative readings
+    # prefer narrow ones that expose more uses of the supplied values.
     ratings = MapList(A("view", "observations"), "observation", projection_rating())
     names = Sort(MapList(V("finalists"), "item", get(V("item"), "unit")))
     distinct = MapSet(V("finalists"), "item", get(V("item"), "evidence"))
     selected = record(status=L("selected"), unit=at(V("names"), 0), alternatives=V("names"),
-                      words=get(V("top"), "seen"), width=get(V("top"), "width"), size=get(V("top"), "size"))
+                      words=get(V("top"), "seen"), copies=get(V("top"), "copies"),
+                      width=get(V("top"), "width"), size=get(V("top"), "size"))
     ranking = bind(
-        ("visible", best(V("rated"), "seen", Argmax)), ("small", best(V("visible"), "width")),
+        ("visible", best(V("rated"), "seen", Argmax)),
+        ("sources", best(V("visible"), "copies", Argmax)), ("small", best(V("sources"), "width")),
         ("uses", best(V("small"), "uses", Argmax)), ("opaque", best(V("uses"), "terminals")),
         ("compact", best(V("opaque"), "fields")),
         ("direct", best(V("compact"), "depth")), ("finalists", best(V("direct"), "field")),

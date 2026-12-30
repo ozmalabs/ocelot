@@ -1320,6 +1320,8 @@ def main(argv=None):
                         evidence = f"A learned calculation explains all {view['examples']} changed fields."
                     elif "words" in view:
                         evidence = f"{view['words']} distinct words refer to observed fields or the enclosing name."
+                        if view.get("copies"):
+                            evidence += " A value in the change could come from the surrounding code."
                     else:
                         evidence = f"Nearest match differs in {view['nearest']} fields."
                     scope = "at one site" if view["size"] == 1 else f"among {view['size']} occurrences"

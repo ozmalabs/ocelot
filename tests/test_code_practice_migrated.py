@@ -2466,6 +2466,53 @@ def test_learn_the_unit_from_words_and_retain_a_whole_argument_list(world, tmp_p
         assert agent.s.node(view)["attrs"]["selection"] == first["selection"]
 
 
+def test_auto_observes_a_source_outside_the_changed_names_then_copies_after_restart(world, tmp_path):
+    sample = "def describe(view, entry):\n    return api.count(entry, view.options)\n"
+    first = world.preview_working_edits("start.py", sample.replace("api.count", "view.measure"), parent=sample,
+                                        unit="auto", instruction="call api count as measure")
+    lesson, = first["lesson_ids"]
+    assert first["pattern"] == "need_distinct_instructions" and not first["patch"]
+    assert first["unit"] == "call/*" and first["selection"]["copies"] == 1
+    other = "result = catalog.find(query, store.keys)\n"
+    second = world.preview_working_edits("next.py", other.replace("catalog.find", "store.match"), parent=other,
+                                         instruction="call catalog find as match", lesson_id=lesson)
+    assert second["pattern"] == "supported" and not second["patch"]
+    world.save(tmp_path / "trained")
+    with closing(WorldAdapter.load(tmp_path / "trained")) as restored:
+        item = "cost = pricing.rate(order, buyer.level)  # fixed\n"
+        query = "call pricing rate as quote"
+        result = restored.preview_working_edits("task.py", item, instruction=query)
+        updated = apply(tmp_path, result, item)
+        assert updated == item.replace("pricing.rate", "buyer.quote")
+        assert not restored.preview_working_edits("task.py", updated, instruction=query)["patch"]
+        assert not restored.preview_working_edits("task.py", item.replace("buyer.level", "level"),
+                                                  instruction=query)["patch"]
+
+
+@pytest.mark.parametrize("case", ["consistent", "conflict", "repeated"])
+def test_instruction_can_copy_an_unspoken_index_only_with_consistent_sources(world, tmp_path, case):
+    def sample(table, key, service, old, new, output, lesson=None):
+        target = f"{table}[{key}]" + (f"[{key}]" if case == "repeated" else "")
+        source = f"{target} = {service}.{old};\n"
+        result = source.replace(old, f"{new}({output})")
+        return world.preview_working_edits("list.js", result, parent=source, lesson_id=lesson,
+                                           instruction=f"index {old} with {new}", unit=None if lesson else "auto")
+
+    first = sample("items", "idx", "api", "total", "compute", "idx")
+    lesson, = first["lesson_ids"]
+    assert first["selection"]["copies"] == int(case != "repeated")
+    if case != "repeated":
+        assert first["unit"] == "assignment_expression/*"
+    second = sample("tasks", "t", "tools", "sum", "settle", "tasks" if case == "conflict" else "t", lesson)
+    current = "drafts[key] = storage.length;\n"
+    reply = world.preview_working_edits("other.js", current, instruction="index length with register")
+    if case == "consistent":
+        assert second["pattern"] == "supported"
+        assert apply(tmp_path, reply, current) == "drafts[key] = storage.register(key);\n"
+    else:
+        assert second["pattern"] == "unbound_output" and not reply["patch"] and not reply["lesson_ids"]
+
+
 @pytest.mark.parametrize("words", ["route write through unknown", "route absent through post",
                                     "through missing", "route write through write"])
 def test_selecting_a_unit_requires_both_an_input_and_a_new_field(world, words):
