@@ -1,5 +1,5 @@
 """Offline graph terms for distinguishing an extension from a replacement."""
-from scripts.practice_seed_lib import at, bind, get, record
+from scripts.practice_seed_lib import at, bind, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, Lte, MapList,
     MapSet, Not, Or, PAntiUnifyWitness, Plus, T, V, Vec, ZipWith,
@@ -9,7 +9,7 @@ from scripts.track_i_seed_lib import (
 def repeated(roles, row):
     role = V("role")
     peers = FilterList(row, "item", Eq(at(V("item"), 0), role))
-    return MapSet(FilterList(roles, "role", Gt(Count(peers), L(1))), "role", role)
+    return MapSet(FilterList(roles, "role", Gt(Count(peers), L(0))), "role", role)
 
 
 def insertion(before, after, residual):
@@ -97,11 +97,13 @@ def extension(layout, residual):
     inserted = FilterList(get(example, "result_named"), "slot", And(Lte(pos, slot), Gt(Plus(pos, Count(new)), slot)))
     added = at(at(after, at(V("extra"), 0)), 0)
     previous = FilterList(get(example, "named"), "slot", Eq(at(at(before, slot), 0), added))
-    # The new reading exposes a single additional member among peers.
-    # All other text has to be retained literally, including delimiters.
+    # One existing member and one or more new members can expose a
+    # repeated role. A mixture of different roles does not identify
+    # which fields an answer about the inputs should be allowed to vary.
+    additions = MapSet(V("extra"), "slot", at(at(after, slot), 0))
     exact = And(Eq(spelling(at(V("coarse"), 0)), spelling(before)),
                 Eq(spelling(at(V("coarse"), 1)), spelling(after)),
-                Eq(Count(old), L(0)), Eq(Count(V("extra")), L(1)), Gt(Count(previous), L(1)))
+                Eq(Count(old), L(0)), Eq(Count(additions), L(1)), Gt(Count(previous), L(0)))
     body = record(position=pos, extra=new, roles=layout(before),
                   names=get(example, "named"), result_names=get(example, "result_named"), role=added)
     small = And(Gt(Count(after), Count(before)), Lte(Count(after), L(128)))
@@ -115,7 +117,12 @@ def extension(layout, residual):
     fixed = Not(Exists(pairs, "example", Not(Eq(at(before, slot), at(first, slot)))))
     label = Exists(get(at(pairs, 0), "named"), "slot",
                    And(Not(Eq(at(at(first, slot), 0), get(at(V("checks"), 0), "role"))), fixed))
-    support = And(Gt(get(trial, "depth"), L(0)), Eq(Count(pairs), Count(V("checks"))),
+    requested = A("view", "selection")
+    root = get(get(requested, "fallback"), "unit")
+    path = {"type": "Join", "separator": L("/"), "items": concat(Vec(root), get(trial, "opened"))}
+    within = And(Gt(get(trial, "depth"), L(0)), Lte(get(trial, "depth"), get(requested, "depth")),
+                 Eq(get(trial, "unit"), path))
+    support = And(within, Eq(Count(pairs), Count(V("checks"))),
                   Not(In(L(None), V("checks"))), Eq(Count(MapSet(V("checks"), "check", V("check"))), L(1)),
                   label)
     size = Plus(Count(first), Count(get(at(pairs, 0), "after")))

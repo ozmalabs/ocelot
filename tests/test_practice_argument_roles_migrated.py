@@ -188,3 +188,102 @@ def test_a_signal_extension_leaves_another_channel_alone(world):
     assert answer["question"]["covers"] == [1]
     pattern, = world.s.neighbours(practice, "has_binding_pattern")
     assert world.s.node(pattern)["attrs"]["relation"]["extension"]["roles"] == {"light"}
+
+
+def declaration(name, value, *, revised=False, parameter="self"):
+    addition = ", *, verbose=False" if revised else ""
+    return f"def {name}({parameter}{addition}):\n    return {value}\n"
+
+
+def test_an_answer_about_an_input_cannot_change_which_operation_the_lesson_matches(world, tmp_path):
+    def sources(state):
+        return {f"{label}.py": declaration("inspect", value, revised=state)
+                for label, value in [("one", 1), ("two", 2)]}
+
+    lesson = world.preview_working_files(sources(True), parents=sources(False), unit="auto")
+    args = dict(lesson_ids=lesson["lesson_ids"])
+    other = {"other.py": declaration("reserve", 3)}
+    skipped = world.preview_working_files(other, **args)
+    assert not skipped["patch"] and not skipped["questions"]
+    assert lesson["unit"] == "function_definition/parameters"
+    candidate = {"input.py": declaration("inspect", 4, parameter="item"), **other}
+    prompt = world.preview_working_files(candidate, **args)
+    question, = prompt["questions"]
+    assert [p["path"] for p in question["covers"]] == ["input.py"]
+    accepted = world.answer_working_files(candidate, prompt["request_id"], "carry")
+    assert accepted["changed"] == ["input.py:1"] and "inspect(item, *, verbose=False)" in accepted["patch"]
+    world.save(tmp_path / "lesson")
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as restarted:
+        new = {"x.py": declaration("inspect", 9, parameter="record"),
+               "y.py": declaration("deliver", 5, parameter="record"), **other}
+        result = restarted.preview_working_files(new, **args)
+        assert result["changed"] == ["x.py:1"] and not result["questions"]
+        assert "inspect(record, *, verbose=False)" in result["patch"]
+
+
+def test_demonstrations_can_show_that_the_operand_changes_across_operations(world):
+    def sources(revised):
+        return {name + ".py": declaration(name, i, revised=revised) for i, name in enumerate(("empty", "ready"))}
+
+    lesson = world.preview_working_files(sources(True), parents=sources(False), unit="auto")
+    result = world.preview_working_files({"third.py": declaration("present", 3)}, lesson_ids=lesson["lesson_ids"])
+    assert result["changed"] == [1] and "present(self, *, verbose=False)" in result["patch"]
+
+
+@pytest.mark.parametrize("extra", ["b", "b, c", "okay=True, key=data"])
+def test_extend_one_operand_without_making_the_operator_variable(world, extra):
+    def sources(after):
+        tail = ", " + extra if after else ""
+        return {k + ".py": f"{k} = emit(a{tail})\n" for k in ("slow", "fast")}
+
+    taught = world.preview_working_files(sources(True), parents=sources(False), unit="auto")
+    inputs = {"a.py": "one = send(a)\n", "b.py": "two = emit(a)\n", "c.py": "three = emit(task)\n"}
+    reply = world.preview_working_files(inputs, lesson_ids=taught["lesson_ids"])
+    assert reply["changed"] == ["b.py:1"]
+    prompt, = reply["questions"]
+    assert [i["path"] for i in prompt["covers"]] == ["c.py"]
+    result = world.answer_working_files(inputs, reply["request_id"], "carry")
+    assert sorted(result["changed"]) == ["b.py:1", "c.py:1"] and f"emit(task, {extra})" in result["patch"]
+
+
+@pytest.mark.parametrize("fault", [None, "mixture", "no_peer", "omitted", "no_cue", "indices", "tie", "depth", "path"])
+def test_refine_a_board_reading_only_if_the_evidence_stays_intact(world, fault):
+    def board(name, pattern):
+        return [("location", name), ("route", "west"), ("lights", pattern)]
+
+    old = [board(n, "A") for n in ("F", "G")]
+    new = [board(n, "ABC") for n in ("F", "G")]
+    spans = {"board/*": [(0, 3), (3, 6)]}
+    view = learn.compare_ranges(world, old[0] + old[1], new[0] + new[1], original=spans, revised=spans,
+                                structures=True)
+
+    def read(variants):
+        world.s.set_attr(view, "observations", [dict(unit="board/*", variants=variants)])
+        world.s.tick()
+        return world.s.node(view)["attrs"]["selection"]
+
+    root = [dict(index=i, before=left, after=right, named=[0, 1, 2]) for i, (left, right) in enumerate(zip(old, new))]
+    question = read([dict(unit="board", depth=0, pairs=root, opened=[])])
+    assert question["status"] == "inspect_children"
+    pairs = []
+    for i, row in enumerate(old):
+        before = row[:2] + [("lamp", "A")]
+        after = before + [("lamp", "B"), ("lamp", "C")]
+        if fault == "mixture":
+            after[-1] = ("gate", "C")
+        if fault == "no_peer":
+            before[-1] = after[2] = ("signal", "A")
+        if fault == "omitted":
+            after.pop()
+        names = [0, 2] if fault == "no_cue" else [0, 1, 2]
+        pairs.append(dict(index=i + int(fault == "indices"), before=before, after=after,
+                          named=names, result_named=names + list(range(3, len(after)))))
+    path = ["lights"] * (3 if fault == "depth" else 1)
+    cases = [dict(unit="board/" + "/".join(path), pairs=pairs, depth=len(path), opened=path)]
+    if fault == "path":
+        cases[0]["unit"] = "route/field"
+    if fault == "tie":
+        cases.append(dict(cases[0], unit="board/bulbs", opened=["bulbs"]))
+    result = read(cases)
+    assert result["status"] == "selected"
+    assert result["unit"] == ("board" if fault else "board/lights")
