@@ -46,7 +46,8 @@ def replace(text, name, expression):
     return text.replace(current, f"    return {expression}\n")
 
 
-def restore(root, module):
+def restore(root, module, *, schema, observations, teaching):
+    root.mkdir()
     work = root / "work"
     target = work / MODULE
     target.parent.mkdir(parents=True)
@@ -59,11 +60,12 @@ def restore(root, module):
     records = {}
     for name, expected in [(SEQUENCE, blank_lookup), (LOOKUP, module)]:
         before = target.read_bytes()
+        rows = observations[name]
         teach = root / f"{name}.json"
-        teach.write_text(json.dumps(dict(name=name, parameters=["tasks"], collection=SCHEMA,
-                                         examples=examples(name, TEACH))))
+        teach.write_text(json.dumps(dict(name=name, parameters=["tasks"], collection=schema,
+                                         examples=rows[:teaching])))
         more = root / f"{name}.checks.json"
-        more.write_text(json.dumps(dict(examples=examples(name, CHECKS))))
+        more.write_text(json.dumps(dict(examples=rows[teaching:])))
         first = root / f"{name}.first"
         checked = root / f"{name}.checked"
         draft = cli(work, "--file", MODULE, *session, "--learn-function", teach, "--save-session", first)
@@ -73,21 +75,52 @@ def restore(root, module):
         lesson, = draft["lesson_ids"]
         challenge = cli(work, "--file", MODULE, "--load-session", first, "--lesson", lesson,
                         "--learn-function", more, "--save-session", checked)
-        count = len(TEACH) + len(CHECKS)
+        count = len(rows)
         require(challenge["status"] == "confirmed" and challenge["verification"]["count"] == count
                 and not challenge["verification"]["failed"], f"{name} failed on new records")
         session = ("--load-session", checked)
         result = cli(work, "--file", MODULE, *session, "--recall-function", lesson)
+        require(result["collection"] == draft["collection"] == challenge["collection"], "schema changed on recall")
         require(result["status"] == "recalled" and result["patch"] == draft["patch"] == challenge["patch"]
                 and result["site"]["sha256"] == digest(before) and before == target.read_bytes(),
                 f"{name} preview changed across processes")
         execute(work, env, ["git", "apply", "--no-index", "--whitespace=nowarn", "-"], data=result["patch"].encode())
         require(target.read_bytes() == expected.encode(), f"{name} changed the wrong bytes")
         records[name] = dict(tested=draft["search"]["tested"], matches=draft["search"]["matches"],
-                             examples=len(TEACH), further_checks=len(CHECKS), matched_after_reload=True,
+                             examples=teaching, further_checks=len(rows) - teaching, matched_after_reload=True,
                              patch_sha256=digest(result["patch"].encode()))
+        if "fields" not in schema:
+            records[name]["observed_fields"] = result["collection"]["fields"]
     return records, dict(both_empty=start, sequence_empty=blank_sequence, lookup_empty=blank_lookup,
                          restored=target.read_bytes().decode())
+
+
+# The labels for this second exercise come from running the reference
+# helpers on a real decompose_roadmap result. Only their JSON inputs and
+# outputs reach the learner. Neither helper body is supplied as an example.
+ROADMAP = """\
+import json
+from runpy import run_path
+
+api = run_path("tests/test_outcomes_project_workspace.py")
+row, tasks = api["_roadmap_outcome"], api["_decompose"]
+start = tasks([row("start")])
+chain = tasks([row("a"), row("b", depends_on=("a",))])
+joined = tasks([row("one"), row("two"), row("three", project="beta", depends_on=("one", "two"))])
+repeat = (*joined, dict(joined[0], description="revised", project="beta"))
+samples = [start, chain, joined, (), repeat, repeat[::-1]]
+print(json.dumps({name: [dict(inputs=dict(tasks=rows), output=api[name](rows)) for rows in samples]
+                  for name in ("_task_ids", "_tasks_by_id")}))
+"""
+
+
+def roadmap(repo, root):
+    root.mkdir()
+    unpack(repo, root, COMMIT, ["src/ozagia", "tests/agent_harness.py", MODULE])
+    env = environment(root)
+    env.update(PYTHONPATH=str(root / "src"))
+    _, log = execute(root, env, [sys.executable, "-B", "-c", ROADMAP])
+    return json.loads(log)
 
 
 # In the project the records have two further fields. Deliberately keep
@@ -166,12 +199,24 @@ def main():
     module = version(repo, COMMIT, MODULE)
     with TemporaryDirectory() as folder:
         root = Path(folder)
-        records, variants = restore(root, module)
+        labels = {name: examples(name, TEACH + CHECKS) for name in TARGETS}
+        records, variants = restore(root / "declared", module, schema=SCHEMA, observations=labels, teaching=len(TEACH))
         report = dict(commit=COMMIT, file=MODULE, exercise="two guided expressions in inspected code",
                       schema=SCHEMA, learned=records, exact=variants["restored"] == module,
                       file_sha256=digest(module.encode()), independent_issue=False)
         if args.check:
-            report["checks"] = project(repo, root, module, variants)
+            observed = roadmap(repo, root / "producer")
+            inferred, full = restore(root / "inferred", module, schema=dict(record="task"),
+                                     observations=observed, teaching=2)
+            lengths = [len(row["inputs"]["tasks"]) for row in observed[SEQUENCE]]
+            require(full == variants and lengths == [3, 6, 9, 0, 10, 10], "unexpected observations or patch")
+            for name in TARGETS:
+                require(inferred[name]["patch_sha256"] == records[name]["patch_sha256"],
+                        f"{name} patch differs between full observations and explicit fields")
+                require(len(inferred[name]["observed_fields"]) == 5, f"{name} did not infer the full record")
+            report["roadmap"] = dict(supplied=dict(record="task"), learned=inferred, rows=lengths,
+                                     same_patches=True, labels="observed in the complete reference module")
+            report["checks"] = project(repo, root, module, full)
         print(write(args.output, report))
 
 
