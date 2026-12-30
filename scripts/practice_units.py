@@ -1,8 +1,8 @@
 """Select a record type for repeated edits or a question about one example."""
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
-    A, And, Append, Argmax, Count, Eq, Exists, FilterList, Gt, IfThenElse, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, Not, Or, Plus, Slice, Sort, StringConcat, Sum, T, V, Vec, ZipWith,
+    A, And, Append, Argmax, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
+    MapList, MapSet, Minus, N, Not, Or, Plus, Slice, Sort, StringConcat, Sum, T, V, Vec, ZipWith,
 )
 
 NEED = record(status=L("need_unit"), alternatives=Vec())
@@ -83,6 +83,78 @@ def field_rule():
         "effects": [["set_attr", "view", "field_choice", T(find)],
                     ["set_attr", "view", "field_readings", T(L(None))]],
     }
+
+
+def nested_edit(predictions, verified):
+    # An old spelling may contain another occurrence of this same
+    # grammatical unit. Permit a *specific* removal only for a named
+    # replacement at an explicit address with a matching demonstration.
+    position, readings = V("position"), A("ex", "field_shape")
+    roles, target = A("request", "word_roles"), get(A("request", "document"), "targets")
+    index = get(at(V("rows"), 0), "index")
+    source, result = at(A("request", "cases"), index), get(at(V("rows"), 0), "output")
+
+    def role(side, absent):
+        places = get(V("role"), side)
+        test = And(Eq(Count(places), L(1)), Eq(Count(get(V("role"), absent)), L(0)))
+        return FilterList(roles, "role", test)
+
+    def explains(before, after, words):
+        # Bind each whole field to its explicit word. Position equality
+        # alone would also cover unrelated replacements and renames.
+        def named(fields, key):
+            word = get(at(V(key), 0), "index")
+            return Eq(at(at(fields, position), 1), at(at(words, word), 1))
+
+        earlier, later = at(before, position), at(after, position)
+        return And(Eq(Count(before), Count(after)), Eq(at(earlier, 0), at(later, 0)),
+                   Not(Eq(earlier, later)), named(before, "removed"), named(after, "added"),
+                   Eq(Slice(before, L(0), position), Slice(after, L(0), position)),
+                   Eq(Slice(before, Plus(position, L(1)), L(None)),
+                      Slice(after, Plus(position, L(1)), L(None))))
+
+    example = A("ex", "before")
+    original, revised = (at(at(at(readings, side), position), 1) for side in (0, 1))
+    same = And(Eq(at(original, 1), L(1)),
+               Eq(at(at(example, position), 0), at(at(source, position), 0)),
+               explains(example, A("ex", "after"), A("ex", "instruction")))
+    witnesses = FilterList(N("practice", "binding_example"), "ex", And(Not(Eq(readings, L(None))), same))
+    signatures = MapSet(witnesses, "ex", Vec(position, original, revised))
+    # The prior tree must match the example. The new tree will be
+    # measured independently on readback. Resolve the disappearing
+    # occurrence here, including coincident outer and inner starts.
+    document = A("request", "document")
+    observations = get(document, "target_fields")
+    evidence = V("reading")
+    field = at(evidence, 2)
+    qualifies = And(Eq(at(evidence, 0), index), Eq(at(evidence, 1), at(V("form"), 0)),
+                    Eq(at(evidence, 3), at(V("form"), 1)))
+    candidates = FilterList(observations, "reading", qualifies)
+    matches = FilterList(V("forms"), "form", Eq(Count(candidates), L(1)))
+    inside = And(Gt(V("j"), index), Lte(at(field, 0), at(V("span"), 0)),
+                 Lte(at(V("span"), 1), at(field, 1)))
+    ranges = IndexedMap(get(document, "extents"), "span", "j", IfThenElse(inside, V("j"), L(None)))
+    contained = FilterList(ranges, "j", Not(Eq(V("j"), L(None))))
+    receipt = record(index=index, field=field, column=at(evidence, 1),
+                     removed=at(V("inside"), 0), original=at(V("form"), 1), result=at(V("form"), 2))
+    resolve = bind(("form", at(V("matches"), 0)), ("reading", at(candidates, 0)), ("inside", contained),
+                   IfThenElse(And(Eq(Count(V("inside")), L(1)), Eq(at(at(V("form"), 2), 1), L(0))),
+                              receipt, L(None)))
+    offered = bind(("forms", signatures), ("matches", matches),
+                   IfThenElse(Eq(Count(V("matches")), L(1)), resolve, L(None)))
+    allowed = And(Eq(Count(V("rows")), L(1)), In(index, target), verified,
+                  Eq(Count(A("pattern", "exclusions")), L(0)),
+                  Eq(Count(V("removed")), L(1)), Eq(Count(V("added")), L(1)),
+                  Eq(position, at(get(at(V("added"), 0), "outputs"), 0)),
+                  explains(source, result, A("request", "instruction")))
+    current = bind(("agent", A("request", "owner")), ("practice", A("request", "lesson")), ("rows", predictions),
+                   ("removed", role("inputs", "outputs")), ("added", role("outputs", "inputs")),
+                   ("position", at(get(at(V("removed"), 0), "inputs"), 0)),
+                   IfThenElse(allowed, offered, L(None)))
+    direct = And(Eq(A("pattern", "method"), L("instruction")), Eq(A("request", "within"), L(False)),
+                 Not(Eq(observations, L(None))), Eq(Count(get(document, "kept")), L(0)),
+                 Eq(A("request", "testing"), L(None)), Eq(Count(roles), L(2)))
+    return IfThenElse(direct, current, L(None))
 
 
 def gaps(fields, spans):

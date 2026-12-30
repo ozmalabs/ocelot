@@ -54,8 +54,11 @@ def proof():
                       A("ex", "separators"), A("ex", "value_kinds"), A("ex", "members"),
                       A("ex", "isolate"), A("ex", "frame"), A("ex", "chain"), A("ex", "neighbours"),
                       A("ex", "predecessor"), A("ex", "spellings"), A("ex", "field_names")))))
-    words = MapSet(OBSERVED, "ex", Vec(V("ex"), ToJsonString(A("ex", "instruction")),
-                                       A("ex", "subject"), A("ex", "result_subject"), A("ex", "result_reserved")))
+    content = Vec(V("ex"), ToJsonString(A("ex", "instruction")),
+                  A("ex", "subject"), A("ex", "result_subject"), A("ex", "result_reserved"))
+    field = A("ex", "field_shape")
+    words = MapSet(OBSERVED, "ex", Let("data", content,
+                   IfThenElse(functions.present(field), Append(V("data"), field), V("data"))))
     return Let("facts", facts, IfThenElse(INSTRUCTED, Vec(V("facts"), words), V("facts")))
 
 
@@ -4721,6 +4724,8 @@ def rules():
         "where": And(Eq(A("request", "outcome"), L(None)), effects.READY),
         "effects": [
             ["set_attr", "request", "predictions", T(messages("prediction", "output"))],
+            ["set_attr", "request", "nested_edit",
+             T(practice_units.nested_edit(messages("prediction", "output"), And(VERIFIED, APPLICABLE)))],
             ["set_attr", "request", "result_groups", T(IfThenElse(
                 Eq(A("pattern", "method"), L("instruction")), messages("prediction", "result_groups"), Vec()))],
             ["set_attr", "request", "insertions", T(IfThenElse(
@@ -4829,7 +4834,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.148.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.149.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

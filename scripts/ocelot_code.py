@@ -1607,6 +1607,9 @@ def main(argv=None):
                     print("Check --unit or teach at least two related changes with --teach-pair.", file=sys.stderr)
                 if result["pattern"] == "too_many_linked_lessons":
                     print("More than sixteen lessons match. Select one with --lesson.", file=sys.stderr)
+            if removed := result.get("removed_occurrence"):
+                print(f"Removes the nested {removed['unit']} at {_edit_site(removed)}. "
+                      "Check whether it should still run.", file=sys.stderr)
             if result.get("other_sites"):
                 print(f"Other working edits excluded from the lesson {result['other_sites']}", file=sys.stderr)
             if omitted := result.get("omitted_sites"):

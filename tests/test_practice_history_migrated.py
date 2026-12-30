@@ -221,3 +221,129 @@ def test_cli_can_infer_the_field_of_a_moved_declaration(tmp_path):
     denied = subprocess.run([*args, "use new"], capture_output=True, text=True, timeout=60)
     assert denied.returncode == 2 and "both spellings" in denied.stderr
     assert json.loads(denied.stdout)["pattern"] == "no_matching_field"
+
+
+def nested_history(root, ext):
+    template = ("def %s(%s):\n    return %s(%s)\n" if ext == "py" else
+                "function %s(%s) { return %s(%s); }\n")
+    examples = [("first", "u", "panel.load().show", "panel.render"),
+                ("second", "a, b", "box.fetch().print", "box.view")]
+    path, state = "module." + ext, root / "learned"
+    snapshots(root, path, *("".join(template % (name, args, pair[i], args) for name, args, *pair in examples)
+                             for i in range(2)))
+    lesson = None
+    for name, _, old, new in examples:
+        with closing(WorldAdapter.load(state) if lesson else WorldAdapter(seeds=())) as world:
+            result = world.learn_committed_edit(root, "HEAD", path, name, f"change {old} into {new}",
+                                                infer_unit=True, lesson_id=lesson)
+            assert result["pattern"] == ("supported" if lesson else "need_distinct_instructions")
+            lesson, = result["lesson_ids"]
+            world.save(state)
+    return state
+
+
+@pytest.mark.parametrize("ext,unit", [("py", "call"), ("js", "call_expression")])
+def test_only_one_coincident_occurrence_may_disappear_from_a_named_field(tmp_path, ext, unit):
+    path = "other." + ext
+    prefix = ("def more(u): " if ext == "py" else "function more(u){ ") + "return record('π', "
+    site = f"1:{len(prefix.encode()) + 1}"
+    suffix = "(wrap(u), next(u)), keep(u))" + ("" if ext == "py" else "; }") + "\nreport()\n"
+    old, new = "deck.open().flush", "deck.send"
+    with closing(WorldAdapter.load(nested_history(tmp_path, ext))) as world:
+        def ask(a=old, b=new, sites=(site,)):
+            return world.preview_working_edits(path, prefix + a + suffix, instruction=f"change {a} into {b}",
+                                               target_sites=sites)
+
+        answer = ask()
+        assert answer["after"] == sha256((prefix + new + suffix).encode()).hexdigest()
+        assert answer["removed_occurrence"] == dict(line=1, column=len(prefix.encode()) + 1, unit=unit)
+        decision = world.s.node(world.s.nodes("BindingRequest")[-1])["attrs"]["nested_edit"]
+        assert (decision["index"], decision["removed"], decision["column"]) == (1, 2, 0)
+        assert decision["field"] == (len(prefix.encode()), len((prefix + old).encode()))
+        from domains import code_practice as code
+
+        def parse(text):
+            return code.units(text, "python" if ext == "py" else "javascript", unit,
+                              typed_children=True, nested=True, read_shapes=True)
+
+        text = prefix + old + suffix
+        rows = parse(text)
+        proposed = parse(prefix + new + suffix)[1].fields
+        # The next call is inside the same parent, outside its renamed field.
+        with pytest.raises(ValueError, match="outside the demonstrated field"):
+            code._render_occurrences(text, rows, {1: proposed}, parse, removal=dict(decision, removed=3))
+        tampered = parse(prefix + new + suffix.replace("next(u)", "next(v)"))[1].fields
+        with pytest.raises(ValueError, match="more than the demonstrated field"):
+            code._render_occurrences(text, rows, {1: tampered}, parse, removal=decision)
+        with pytest.raises(ValueError, match="syntax boundary"):
+            ask(sites=())
+        with pytest.raises(ValueError, match="syntax boundary"):
+            ask("deck.open(payload).flush")
+        with pytest.raises(ValueError, match="field structure"):
+            ask(b="deck.api.send")
+        with pytest.raises(ValueError, match="syntax boundary"):
+            ask(b="deck.send(x)")
+        # Example shapes are part of the evidence. Forgetting one
+        # cannot leave permission to consume the other occurrence.
+        for example in world.s.nodes("BindingExample"):
+            world.s.set_attr(example, "field_shape", None)
+        with pytest.raises(ValueError, match="syntax boundary"):
+            ask()
+
+
+def test_cli_names_the_removed_occurrence_before_showing_a_preview(tmp_path):
+    state = nested_history(tmp_path, "py")
+    file = tmp_path / "main.py"
+    source = "def run(x):\n    return stream.connect().write(queue(x))\n"
+    file.write_text(source)
+    call = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--root", tmp_path, "--file", file.name,
+                           "--ask-edit", "change stream.connect().write into stream.send", "--target-site", "2:12",
+                           "--load-session", state, "--json", "--explain"], capture_output=True, text=True, timeout=60)
+    assert call.returncode == 0, call.stderr
+    assert "Removes the nested call at 2:12" in call.stderr
+    assert "stream.send(queue(x))" in json.loads(call.stdout)["patch"]
+    assert file.read_text() == source
+
+
+@pytest.mark.parametrize("ext,unit,prefix,suffix", [
+    ("py", "call", "def display(x):\n    return ", "\n"),
+    ("js", "call_expression", "function display(x) { return ", "; }\n"),
+])
+def test_teaching_from_the_working_copy_can_remove_a_call_in_an_argument(tmp_path, ext, unit, prefix, suffix):
+    path = "module." + ext
+    state = tmp_path / "learned"
+    lesson = None
+    for function, old, new in [("first", "(read(x))", "(x)"), ("next", "(show(data))", "(data)")]:
+        with closing(WorldAdapter.load(state) if lesson else WorldAdapter(seeds=())) as world:
+            before = prefix + function + old + suffix
+            after = prefix + function + new + suffix
+            answer = world.preview_working_edits(path, after, parent=before, unit=unit, lesson_id=lesson,
+                                                 instruction=f"replace {old} by {new}")
+            lesson, = answer["lesson_ids"]
+            world.save(state)
+    line = 2 if ext == "py" else 1
+    column = len(prefix.splitlines()[-1]) + 1
+    with closing(WorldAdapter.load(state)) as world:
+        source = prefix + "send(pass_through(token))" + suffix
+        result = world.preview_working_edits("other." + ext, source, target_sites=[f"{line}:{column}"],
+                                             instruction="replace (pass_through(token)) by (token)")
+        assert result["removed_occurrence"] == dict(unit=unit, line=line, column=column + len("send("))
+        assert result["after"] == sha256((prefix + "send(token)" + suffix).encode()).hexdigest()
+        protected = world.preview_working_edits("other." + ext, source, target_sites=[f"{line}:{column}"],
+                                                instruction="replace (pass_through(token)) by (token)", keep_lines=[line])
+        assert protected["status"] == "no_change" and not protected["patch"] and "removed_occurrence" not in protected
+
+
+@pytest.mark.parametrize("destination", ["finish", "packet.last().finish"])
+def test_conflicting_results_for_the_same_structure_do_not_support_removal(tmp_path, destination):
+    with closing(WorldAdapter.load(nested_history(tmp_path, "py"))) as world:
+        lesson, = world.s.nodes("BindingPractice")
+        old = "packet.flush().end"
+        parent = f"def third(x):\n    return {old}(x)\n"
+        result = world.preview_working_edits("third.py", parent.replace(old, destination), parent=parent,
+                                             instruction=f"change {old} into {destination}",
+                                             lesson_id=lesson.value, unit="call")
+        assert result["pattern"] == "supported"
+        with pytest.raises(ValueError, match="syntax boundary"):
+            world.preview_working_edits("fourth.py", "def process(x):\n    return device.start().copy(x)\n",
+                                        target_sites=["2:12"], instruction="change device.start().copy into device.write")

@@ -43,6 +43,7 @@ class Line:
     field_names: tuple = ()
     enclosed_spans: tuple = ()
     local_scope: tuple = ()
+    child_shapes: tuple = ()
 
     def body(self, fields):
         if self.padding:
@@ -620,7 +621,7 @@ def _value_kinds(parts, indices, families):
     return tuple(readings)
 
 
-def _reading(raw, node, chain, *, categories, field_names=None, inner_instruction=False):
+def _reading(raw, node, chain, *, categories, field_names=None, inner_instruction=False, child_shapes=None):
     """Expose the same fields for a proposed view and an explicit one."""
     if chain is None:
         leading = raw[node.start_byte - node.start_point.column:node.start_byte]
@@ -634,6 +635,9 @@ def _reading(raw, node, chain, *, categories, field_names=None, inner_instructio
             names = _item_names("python", child)
             if names:
                 field_names.append((len(fields), names))
+        if child_shapes is not None:
+            child_shapes.append(None if child is None or child.is_extra else
+                                ((child.start_byte, child.end_byte), _field_shape(child, node.type)))
         # Expose the precise symbol and broader structural facts.
         # The graph retains only groups shared by the demonstrations.
         if categories is not None and child is not None:
@@ -648,7 +652,7 @@ def _reading(raw, node, chain, *, categories, field_names=None, inner_instructio
 
 
 def units(source, language, unit, stage="source", *, typed_children=False, nested=False, memberships=False,
-          separated=False, read_names=False, named_extras=False):
+          separated=False, read_names=False, named_extras=False, read_shapes=False):
     """Partition a document or expose all occurrences as overlapping byte ranges."""
     if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\|\w+)*(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
         raise ValueError("supply a syntax kind, alternatives such as string|identifier or a field such as call.function")
@@ -677,6 +681,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
             raise ValueError("the nested syntax ranges exceed the observation budget")
         padding, separators, kinds = (), (), ()
         field_names = [] if read_names and language == "python" else None
+        shapes = [] if read_shapes else None
         if separated:
             parts = list(_children(raw, node, chain))
             named, separators, padding = _separators(parts)
@@ -685,7 +690,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
             groups, indent = (), ""
         else:
             fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories,
-                                              field_names=field_names, inner_instruction=named_extras)
+                                              field_names=field_names, inner_instruction=named_extras, child_shapes=shapes)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts, ancestor = [], node
         while ancestor:
@@ -704,7 +709,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
                          indent, groups, *_environment(node, symbols), extent, padding, separators, kinds,
                          enclosed=_intersecting(expressions, node.start_point, node.end_point),
                          members=None if terminals or separated else _members(node, fields, language),
-                         field_names=tuple(field_names or ())))
+                         field_names=tuple(field_names or ()), child_shapes=tuple(shapes or ())))
         if offsets and not separated and rows[-1].enclosed:
             spans = tuple(_expression_fields(rows[-1], node, offsets, expressions))
             rows[-1] = replace(rows[-1], enclosed_spans=spans)
@@ -762,7 +767,25 @@ def _outside_children(row, children):
     return outside, groups
 
 
-def _render_occurrences(source, rows, replacements, parse, *, within=False):
+def _read_removal(source, rows, updated, checked, change, delta):
+    """Verify the graph's one omitted occurrence and the two exact field ranges."""
+    i, j, slot = change["index"], change["removed"], change["column"]
+    left, right = change["field"]
+    old = (left, right), change["original"]
+    new = (left, right + delta), change["result"]
+    if not (i < j < len(rows) and rows[j].context[0] == rows[i].context[0]
+            and left <= rows[j].extent[0] < rows[j].extent[1] <= right
+            and change["original"][1] == 1 and rows[i].child_shapes[slot] == old):
+        raise ValueError("the omitted occurrence is outside the demonstrated field")
+    if change["result"][1] != 0 or checked[i].child_shapes[slot:slot + 1] != (new,):
+        raise ValueError("the result does not have the demonstrated field structure")
+    a, b = source.encode(), updated.encode()
+    if a[:left] != b[:left] or a[right:] != b[right + delta:]:
+        raise ValueError("the replacement changed more than the demonstrated field")
+    return left, right, delta
+
+
+def _render_occurrences(source, rows, replacements, parse, *, within=False, removal=None):
     """Splice disjoint byte ranges. Verify every enclosing and enclosed reading."""
     if not replacements:
         return source, rows
@@ -780,10 +803,19 @@ def _render_occurrences(source, rows, replacements, parse, *, within=False):
     updated = b"".join(chunks).decode()
     checked = parse(updated)
     error = "the rendered proposal changed a syntax boundary"
-    if len(rows) != len(checked):
+    if removal is not None:
+        if within or set(replacements) != {removal["index"]} or len(rows) != len(checked) + 1:
+            raise ValueError(error)
+        changes = [_read_removal(source, rows, updated, checked, removal, changes[0][2])]
+        # Preserve old indices for every check, including the caller's
+        # verification of predicted group boundaries.
+        checked.insert(removal["removed"], None)
+    elif len(rows) != len(checked):
         raise ValueError(f"{error}. Expected {len(rows)} occurrences of the selected named group, "
                          f"found {len(checked)}")
     for i, (old, new) in enumerate(zip(rows, checked, strict=True)):
+        if removal is not None and i == removal["removed"]:
+            continue
         start, end = old.extent
         # A surrounding node includes the changed bytes. A nested
         # node may move within a rewritten parent but must be intact.
@@ -1193,6 +1225,14 @@ def _declared_ranges(source, language):
     return entries
 
 
+def _field_shape(child, unit):
+    """Read the named syntax and the count of same-kind occurrences in this child."""
+    shape = str(child)
+    if len(shape) > 8192:
+        return None
+    return shape, sum(1 for _ in _selected(child, unit, nested=True))
+
+
 def _field_readings(source, language, selected):
     """Report named children, byte extents and Unicode offsets inside one selected declaration."""
     raw, root = _tree(source, language, "source revision")
@@ -1503,6 +1543,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("use lessons with the same syntax representation")
         separated = bool(attrs.get("separators"))
     nested = bool(instructed and unit and (parents is None or _declaration))
+    single_target = target_sites and len(target_sites) == 1 and _staged is None
+    read_shapes = bool(instructed and unit and not multi and not within and not heredoc
+                       and (parents is not None or single_target) and re.fullmatch(r"\w+", unit, re.ASCII))
 
     edges = {}
 
@@ -1521,7 +1564,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if unit is None:
             rows = lines(text, language, stage)
         elif instructed:
-            rows = units(text, language, unit, stage, typed_children=True, nested=nested, named_extras=within)
+            rows = units(text, language, unit, stage, typed_children=True, nested=nested, named_extras=within,
+                         read_shapes=read_shapes)
         else:
             rows = units(text, language, unit, stage, memberships=bool(shared), separated=separated,
                          read_names=read_names)
@@ -1619,6 +1663,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         shown = [binding_transfer.observe(world, lesson, *change(i),
                                           members=(original[i].members, current[i].members),
                                           field_names=current[i].field_names,
+                                          field_shape=(original[i].child_shapes, current[i].child_shapes) if read_shapes else None,
                                           spellings=_spellings(original[i], current[i]),
                                           separators=original[i].separators, value_kinds=original[i].value_kinds,
                                           groups=original[i].groups, result_groups=current[i].groups,
@@ -1682,6 +1727,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         document["targets"] = targets
     if nested:
         document["extents"] = [current[i].extent for i in inputs]
+        if targets and read_shapes and parents is None:
+            document["target_fields"] = [(j, pos, *child) for j in targets
+                                         for pos, child in enumerate(current[inputs[j]].child_shapes) if child]
     if others:
         document["other"] = [site(i) for i in others]
     if unit:
@@ -1696,12 +1744,12 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         document.update(pairs=[(site(i), site(j)) for i, j in pairs],
                         trigger=site(trigger) if trigger is not None else None)
 
-    def read_proposal(path, replacements):
+    def read_proposal(path, replacements, removal=None):
         span = ranges[path]
         if nested:
             changes = {i - span.start: value for i, value in replacements.items() if span.start <= i < span.stop}
             return _render_occurrences(sources[path], current[span], changes,
-                                       lambda text: split(path, text, "proposal"), within=within)
+                                       lambda text: split(path, text, "proposal"), within=within, removal=removal)
         updated = "".join(current[i].render(replacements.get(i, current[i].fields))
                           for i in range(span.start, span.stop))
         if unit or updated != sources[path]:
@@ -1768,9 +1816,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
     required = {inputs[item["index"]]: item["result_groups"] for item in reply.get("result_groups", ())}
 
-    def render_checked(path, replacements, boundaries, *, required_groups=required):
+    def render_checked(path, replacements, boundaries, *, required_groups=required, removal=None):
         span = ranges[path]
-        updated, checked = read_proposal(path, replacements)
+        updated, checked = read_proposal(path, replacements, removal)
         if checked is not None:
             for i, expected in boundaries:
                 if i in replacements and span.start <= i < span.stop:
@@ -1932,8 +1980,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         raise ValueError("the preview contradicts a protected line")
     patches, versions = [], []
     boundaries = [(inputs[item["index"]], item["boundary"]) for item in reply.get("boundaries", ())]
+    removal = reply.get("nested_edit")
+    if removal is not None:
+        removal = {**removal, "index": inputs[removal["index"]], "removed": inputs[removal["removed"]]}
     for info, path in zip(files, ranges, strict=True):
-        updated = render_checked(path, predicted, boundaries)
+        updated = render_checked(path, predicted, boundaries, removal=removal)
         if _staged is not None:
             _staged[path] = updated
         patches.append(_patch(path, sources[path], updated))
@@ -1951,6 +2002,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                         given=document["given"], kept=keep, changed=[], questions=[], patch="",
                         refutations=binding_transfer.refutations(reply))
     metadata = {"files": versions} if multi else versions[0]
+    if removal is not None:
+        metadata["removed_occurrence"] = dict(unit=unit, **position(removal["removed"]))
     if utterance is not None:
         metadata["utterance_id"] = utterance.value
     if instructed:
