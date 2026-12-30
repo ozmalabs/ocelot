@@ -82,7 +82,28 @@ MORE = (
 )
 
 
-def teach(state, *, lessons=BASIC):
+FACTORIES = (("supply", "False", True), ("equip", "True", True), ("carry", "None", False))
+
+
+def factory_examples(verb, default, named):
+    for owner, item, field, word, factory, inner, receiver, extra in (
+            ("zone", "brush", "wet", "shade", "paint", "prepare", "wash", ""),
+            ("city", "parcel", "live", "budget", "dispatch", "route", "pack", "team, ")):
+        def argument(name):
+            return f"{name}={name}" if named else name
+
+        def example(changed):
+            addition = f", {word}=None" if changed else ""
+            use = f", {argument(word)}" if changed else ""
+            return (f"def {factory}({extra}{owner}, {field}={default}{addition}):\n"
+                    f"    def {inner}({item}):\n"
+                    f"        return {receiver}({item}, {extra}{owner}, {argument(field)}{use})\n"
+                    f"    return {inner}\n")
+
+        yield example(False), example(True), f"{verb} {word}"
+
+
+def teach(state, *, lessons=BASIC, factories=()):
     with closing(WorldAdapter(seeds=())) as w:
         for verb, formal, actual, extra, use in lessons:
             lesson = None
@@ -102,6 +123,13 @@ def teach(state, *, lessons=BASIC):
                 lesson, = reply["lesson_ids"]
             if reply["pattern"] != "supported":
                 raise ValueError(f"could not teach {verb}")
+        for lesson_spec in factories:
+            lesson = None
+            for before, after, instruction in factory_examples(*lesson_spec):
+                reply = w.preview_working_edits("short.py", after, parent=before, unit="function_definition/*",
+                                                lesson_id=lesson, instruction=instruction, within=True)
+                lesson, = reply["lesson_ids"]
+            print(lesson_spec[0], reply["pattern"], flush=True)
         w.save(state)
 
 
@@ -138,11 +166,11 @@ def probe(w, module, parent, name, keyword):
     return dict(attempts=candidates, runs=len(observations), eligible=report["eligible"], status=report["status"])
 
 
-def collect(siblings, selection, output, *, expanded=False):
+def collect(siblings, selection, output, *, expanded=False, factories=False):
     records = []
     with TemporaryDirectory() as tmp:
         state = Path(tmp) / "teacher"
-        teach(state, lessons=BASIC + MORE if expanded else BASIC)
+        teach(state, lessons=BASIC + MORE if expanded else BASIC, factories=FACTORIES if factories else ())
         for row in json.loads(selection.read_bytes())["cases"]:
             path = row["path"]
             parent = version(siblings / row["project"], row["parent"], path)
@@ -184,10 +212,11 @@ if __name__ == "__main__":
     parser.add_argument("answers", type=Path, nargs="?")
     parser.add_argument("grade", type=Path, nargs="?")
     parser.add_argument("--expanded", action="store_true", help="give all five lessons before probing")
+    parser.add_argument("--factories", action="store_true", help="also teach the three nested examples in pairs")
     args = parser.parse_args()
     if not args.answers:
         select(args.siblings, args.selection)
     elif args.grade:
         assess(args.siblings, args.selection, args.answers, args.grade)
     else:
-        collect(args.siblings, args.selection, args.answers, expanded=args.expanded)
+        collect(args.siblings, args.selection, args.answers, expanded=args.expanded, factories=args.factories)

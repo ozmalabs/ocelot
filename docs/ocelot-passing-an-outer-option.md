@@ -42,3 +42,19 @@ function, an accepted isolated edit and a working file are three
 different outcomes. Do not award a decorator credit for an unmade
 change to the constructor it calls. Keep missing inputs, failed tests
 and omitted changes in the account.
+
+## Baseline
+
+The [three additional lessons](../evaluation/repository_coding/transfer/keyword_history.py)
+show a parameter with a `None` default forwarded through a
+nested function. Two lessons place a named argument after a
+Boolean option. The third places a positional argument after
+another optional input. Each lesson uses two short examples with
+different variable names, receivers and numbers of parameters.
+
+All three gave `inconsistent_layout` on the starting graph.
+Adding these six demonstrations to the five earlier lessons
+reproduced the earlier [answers](../evaluation/reports/ocelot_native_20261229/argument-placement/16-after.json)
+and [grades](../evaluation/reports/ocelot_native_20261229/argument-placement/16-after-grade.json)
+byte for byte. Eight attempts in 78 cases. No exact functions.
+No attempt on the three nested functions.
