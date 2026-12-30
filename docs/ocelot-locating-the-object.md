@@ -62,3 +62,61 @@ flowchart TD
   another object. List refusals, wrong patches and total runs, and
   count an exact repair only after applying the proposed patch to a
   fresh copy. Keep the first comparison, including any regressions.
+
+## Results
+
+**No repair on the 18 files when all three words were missing.**
+The [reports](../evaluation/reports/ocelot_native_20261229/field-transfer/unnamed)
+record 36 suite runs across the altered files and another 26
+across the 13 clean controls. Every detected error had several
+possible objects. The other eight files passed unchanged. No
+candidate patch reached the grader in this condition.
+
+| Project | Detected errors | Candidate counts on those errors | Exact with object supplied |
+| --- | ---: | --- | ---: |
+| Ozma | 1 | 2 | 1 |
+| OzmaOS | 2 | 3, 3 | 2 |
+| SDK | 3 | 6, 4, 4 | 3 |
+| Studio | 3 | 6, 5, 6 | 2 |
+| Ozagia | 1 | 17 | 0 |
+
+In Ozma the failing test reached both `ir` and `reserved`.
+No increase in the trial budget can distinguish them at this step.
+The correct object appeared among the displayed possibilities in
+nine of ten requests. The list shows up to eight sorted names.
+Inspecting the original graph observations for Ozagia put
+`omissions` at position 12 of 17. The list is a prompt for the
+instructor. It does not restrict the next instruction.
+
+[Supplying the object](ocelot-words-in-context.md#results)
+recovered eight files at a cost of 964 suite runs. This comparison
+shows a cost of removing guidance. All these examples have been
+inspected. The [driver](../evaluation/repository_coding/field_transfer.py)
+only allows a change to the intended object in a temporary copy.
+It would reject a trial on another object before testing it.
+
+## Try the same operation with function arguments
+
+In the [executable example](../tests/test_practice_completion_migrated.py)
+the teacher changes `join(rows)` to `keys(rows)` and
+`height(tree)` to `width(tree)`. After restart, the instruction
+`route ? via ? to ?` leaves the carried argument open too.
+One test reaches `min(xs)` and expects 8 for `[8, 3]`. The source
+also uses `max(xs)` elsewhere. Six runs give a preview of
+`max(xs)` at the intended call. Adding `sum(ys)` to the same
+path leaves two arguments. Ocelot asks for word four after two
+runs. Supplying `route ? via xs to ?` restores the preview.
+
+```bash
+python -m pytest -q tests/test_practice_completion_migrated.py \
+    -k 'three_gaps or third_gap or same_trace or common_object or misleading_coverage'
+```
+
+The test uses `--ask-edit`, `--infer-word`, `--test-edits`,
+`--trial-budget 6` and `--explain`. Only use trusted code and
+tests. The general command still needs a taught operation, a
+specific file and a suite. The adapter supplies readings and
+runs requested checks. Removing each of `binding_find_words`,
+`binding_locate_word` and `binding_check_words` separately
+stopped completion. There is no fallback in this path when a
+rule is missing. [Repeat the project comparison](ocelot-field-transfer.md#repeat-a-run).

@@ -1,0 +1,334 @@
+{
+  "cases": [
+    {
+      "both": {
+        "after": "9eec655110e7e81cb2048d376de419432b4f0e2ae372a115b02c2bd0e3072939",
+        "before": "98fb34eec555168422b037b38319691a6925ffb283775dbc2eb39932ca875c84",
+        "budget": 256,
+        "completed": "read contract source as maturity",
+        "distinct": 46,
+        "exact": true,
+        "inputs": [
+          "id",
+          "id",
+          "id",
+          "source",
+          "source",
+          "source",
+          "version",
+          "version",
+          "version"
+        ],
+        "instruction": "read contract ? as ?",
+        "lines": [
+          56
+        ],
+        "location": {
+          "failed": 3,
+          "lines": [
+            56
+          ],
+          "word": "source"
+        },
+        "outcomes": [
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "selected",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 4,
+          "eligible": 4
+        },
+        "runs": 110,
+        "status": "selected",
+        "upper_bound": 122,
+        "words": [
+          "maturity",
+          "source",
+          "version",
+          "id",
+          "maturity",
+          "version",
+          "id",
+          "maturity",
+          "source"
+        ]
+      },
+      "case": {
+        "column": 15,
+        "id": "0dc202884fdfb8e55f8501c72e981fe26e5e286287f3bac6be95c5db9a0f20bf",
+        "kind": "index",
+        "line": 56,
+        "receiver": "contract",
+        "start": 3313,
+        "word": "maturity",
+        "wrong": "source"
+      },
+      "failed": [
+        "test_current_matrix_has_development_and_draft_pins_without_qualification",
+        "test_rejects_abi_pin_that_drifts_from_public_header",
+        "test_rejects_upstream_draft_pin_without_exact_revision"
+      ],
+      "named": {
+        "after": "9eec655110e7e81cb2048d376de419432b4f0e2ae372a115b02c2bd0e3072939",
+        "before": "98fb34eec555168422b037b38319691a6925ffb283775dbc2eb39932ca875c84",
+        "budget": 256,
+        "completed": "read contract source as maturity",
+        "distinct": 25,
+        "exact": true,
+        "inputs": null,
+        "instruction": "read contract source as ?",
+        "lines": [
+          56
+        ],
+        "location": null,
+        "outcomes": [
+          "no_match",
+          "selected",
+          "no_match"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 3,
+          "eligible": 3
+        },
+        "runs": 54,
+        "status": "selected",
+        "upper_bound": 66,
+        "words": [
+          "id",
+          "maturity",
+          "version"
+        ]
+      }
+    },
+    {
+      "both": {
+        "after": "d90857e65e7229a72d79f2d6a42a8b7f0c6cf4a192ef4404ba7099e35f1d94f6",
+        "before": "d90857e65e7229a72d79f2d6a42a8b7f0c6cf4a192ef4404ba7099e35f1d94f6",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": [],
+        "instruction": "read contract ? as ?",
+        "lines": [],
+        "location": {
+          "candidates": [],
+          "failed": 0
+        },
+        "outcomes": [],
+        "patch": false,
+        "pool": {
+          "available": 4,
+          "eligible": 4
+        },
+        "runs": 2,
+        "status": "already_satisfied",
+        "upper_bound": 2,
+        "words": []
+      },
+      "case": {
+        "column": 30,
+        "id": "1cdb6cc340661f0bf2ece6587cc08f51830c9dc693f42a72d9e2d1aef615d9fa",
+        "kind": "index",
+        "line": 54,
+        "receiver": "contract",
+        "start": 3108,
+        "word": "version",
+        "wrong": "source"
+      },
+      "failed": [],
+      "named": {
+        "after": "d90857e65e7229a72d79f2d6a42a8b7f0c6cf4a192ef4404ba7099e35f1d94f6",
+        "before": "d90857e65e7229a72d79f2d6a42a8b7f0c6cf4a192ef4404ba7099e35f1d94f6",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": null,
+        "instruction": "read contract source as ?",
+        "lines": [],
+        "location": null,
+        "outcomes": [
+          "already_satisfied",
+          "already_satisfied",
+          "already_satisfied"
+        ],
+        "patch": false,
+        "pool": {
+          "available": 3,
+          "eligible": 3
+        },
+        "runs": 6,
+        "status": "already_satisfied",
+        "upper_bound": 66,
+        "words": [
+          "id",
+          "maturity",
+          "version"
+        ]
+      }
+    },
+    {
+      "both": {
+        "after": "9eec655110e7e81cb2048d376de419432b4f0e2ae372a115b02c2bd0e3072939",
+        "before": "c8512804e3fbacfb144d36527d9eda8f181f7c3d9366577b90620d0f2bcf5f87",
+        "budget": 256,
+        "completed": "read contract maturity as source",
+        "distinct": 55,
+        "exact": true,
+        "inputs": [
+          "id",
+          "id",
+          "id",
+          "maturity",
+          "maturity",
+          "maturity",
+          "source",
+          "source",
+          "source",
+          "version",
+          "version",
+          "version"
+        ],
+        "instruction": "read contract ? as ?",
+        "lines": [
+          64
+        ],
+        "location": {
+          "failed": 1,
+          "lines": [
+            56,
+            61,
+            64
+          ],
+          "word": "maturity"
+        },
+        "outcomes": [
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "selected",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 4,
+          "eligible": 4
+        },
+        "runs": 134,
+        "status": "selected",
+        "upper_bound": 146,
+        "words": [
+          "maturity",
+          "source",
+          "version",
+          "id",
+          "source",
+          "version",
+          "id",
+          "maturity",
+          "version",
+          "id",
+          "maturity",
+          "source"
+        ]
+      },
+      "case": {
+        "column": 112,
+        "id": "6f5f6967e8349544f5e99540c9041fb58ed893d754f017f9f5970b6d9fd6c602",
+        "kind": "index",
+        "line": 64,
+        "receiver": "contract",
+        "start": 4075,
+        "word": "source",
+        "wrong": "maturity"
+      },
+      "failed": [
+        "test_current_matrix_has_development_and_draft_pins_without_qualification"
+      ],
+      "named": {
+        "after": "9eec655110e7e81cb2048d376de419432b4f0e2ae372a115b02c2bd0e3072939",
+        "before": "c8512804e3fbacfb144d36527d9eda8f181f7c3d9366577b90620d0f2bcf5f87",
+        "budget": 256,
+        "completed": "read contract maturity as source",
+        "distinct": 25,
+        "exact": true,
+        "inputs": null,
+        "instruction": "read contract maturity as ?",
+        "lines": [
+          64
+        ],
+        "location": null,
+        "outcomes": [
+          "no_match",
+          "selected",
+          "no_match"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 3,
+          "eligible": 3
+        },
+        "runs": 54,
+        "status": "selected",
+        "upper_bound": 66,
+        "words": [
+          "id",
+          "source",
+          "version"
+        ]
+      }
+    }
+  ],
+  "control": {
+    "names": "5d152f5675208a51fb1b6cf31de7616620750448a95a12c9a0271de1f5a69c59",
+    "observed": 4,
+    "passed": 4,
+    "sha256": "9eec655110e7e81cb2048d376de419432b4f0e2ae372a115b02c2bd0e3072939"
+  },
+  "file": "scripts/validate-build-family-matrix.py",
+  "original": {
+    "index contract": {
+      "after": "9eec655110e7e81cb2048d376de419432b4f0e2ae372a115b02c2bd0e3072939",
+      "before": "9eec655110e7e81cb2048d376de419432b4f0e2ae372a115b02c2bd0e3072939",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read contract ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": {
+        "available": 4,
+        "eligible": 4
+      },
+      "runs": 2,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    }
+  },
+  "revision": "79a23f6cc4f7800079b5ab4be22eba131f2309a5",
+  "tests": "scripts/test_validate_build_family_matrix.py"
+}

@@ -1,0 +1,555 @@
+{
+  "cases": [
+    {
+      "both": {
+        "after": "d6cf44ad1449ab0bae431a65d1ab4d89c9ead9b4c5b5456eed4cf3a2e2087855",
+        "before": "d6cf44ad1449ab0bae431a65d1ab4d89c9ead9b4c5b5456eed4cf3a2e2087855",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": [],
+        "instruction": "choose ? over ? on pin",
+        "lines": [],
+        "location": {
+          "candidates": [],
+          "failed": 0
+        },
+        "outcomes": [],
+        "patch": false,
+        "pool": {
+          "available": 4,
+          "eligible": 4
+        },
+        "runs": 2,
+        "status": "already_satisfied",
+        "upper_bound": 2,
+        "words": []
+      },
+      "case": {
+        "column": 18,
+        "id": "0099994c4a8c09a129c20ff32e8b4b2d3de0c224c9d5cdef03c4036767b6ec59",
+        "kind": "attribute",
+        "line": 45,
+        "receiver": "pin",
+        "start": 1402,
+        "word": "resource",
+        "wrong": "generation"
+      },
+      "failed": [],
+      "named": {
+        "after": "d6cf44ad1449ab0bae431a65d1ab4d89c9ead9b4c5b5456eed4cf3a2e2087855",
+        "before": "d6cf44ad1449ab0bae431a65d1ab4d89c9ead9b4c5b5456eed4cf3a2e2087855",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": null,
+        "instruction": "choose ? over generation on pin",
+        "lines": [],
+        "location": null,
+        "outcomes": [
+          "already_satisfied",
+          "already_satisfied",
+          "already_satisfied"
+        ],
+        "patch": false,
+        "pool": {
+          "available": 3,
+          "eligible": 3
+        },
+        "runs": 6,
+        "status": "already_satisfied",
+        "upper_bound": 42,
+        "words": [
+          "representation",
+          "resource",
+          "revision"
+        ]
+      }
+    },
+    {
+      "both": {
+        "after": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+        "before": "4cf7e7b16daad074c8c04f6dc602caab216aef989b3289c2790d89c054749167",
+        "budget": 256,
+        "completed": "choose size over root on source",
+        "distinct": 60,
+        "exact": true,
+        "inputs": [
+          "kind",
+          "kind",
+          "kind",
+          "kind",
+          "revision",
+          "revision",
+          "revision",
+          "revision",
+          "root",
+          "root",
+          "root",
+          "root",
+          "size",
+          "size",
+          "size",
+          "size"
+        ],
+        "instruction": "choose ? over ? on source",
+        "lines": [
+          79
+        ],
+        "location": {
+          "failed": 3,
+          "lines": [
+            79
+          ],
+          "word": "root"
+        },
+        "outcomes": [
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "selected",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 5,
+          "eligible": 5
+        },
+        "runs": 152,
+        "status": "selected",
+        "upper_bound": 154,
+        "words": [
+          "height",
+          "revision",
+          "root",
+          "size",
+          "height",
+          "kind",
+          "root",
+          "size",
+          "height",
+          "kind",
+          "revision",
+          "size",
+          "height",
+          "kind",
+          "revision",
+          "root"
+        ]
+      },
+      "case": {
+        "column": 69,
+        "id": "03df26ae1a8e1fc53b4b6df3ffb009b54dcc0ac05bfa07ebff5186fb6655bea6",
+        "kind": "attribute",
+        "line": 79,
+        "receiver": "source",
+        "start": 3465,
+        "word": "size",
+        "wrong": "root"
+      },
+      "failed": [
+        "test_aggregate_limits_and_order",
+        "test_historical_alias_zero_cost_and_read_only",
+        "test_preflight_and_incomplete_evaluation"
+      ],
+      "named": {
+        "after": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+        "before": "4cf7e7b16daad074c8c04f6dc602caab216aef989b3289c2790d89c054749167",
+        "budget": 256,
+        "completed": "choose size over root on source",
+        "distinct": 12,
+        "exact": true,
+        "inputs": null,
+        "instruction": "choose ? over root on source",
+        "lines": [
+          79
+        ],
+        "location": null,
+        "outcomes": [
+          "no_match",
+          "no_match",
+          "no_match",
+          "selected"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 4,
+          "eligible": 4
+        },
+        "runs": 30,
+        "status": "selected",
+        "upper_bound": 32,
+        "words": [
+          "height",
+          "kind",
+          "revision",
+          "size"
+        ]
+      }
+    },
+    {
+      "both": {
+        "after": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+        "before": "3e4ddad941b5a70795ba806e8680980d9a9fd3955e4b76bf5f5c59061d9c79b9",
+        "budget": 256,
+        "completed": "choose db over id on pack",
+        "distinct": 42,
+        "exact": true,
+        "inputs": [
+          "blocks",
+          "blocks",
+          "blocks",
+          "blocks",
+          "db",
+          "db",
+          "db",
+          "db",
+          "id",
+          "id",
+          "id",
+          "id",
+          "volume",
+          "volume",
+          "volume",
+          "volume"
+        ],
+        "instruction": "choose ? over ? on pack",
+        "lines": [
+          55
+        ],
+        "location": {
+          "failed": 4,
+          "lines": [
+            40,
+            55
+          ],
+          "word": "id"
+        },
+        "outcomes": [
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "selected",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 6,
+          "eligible": 5
+        },
+        "runs": 116,
+        "status": "selected",
+        "upper_bound": 122,
+        "words": [
+          "db",
+          "head",
+          "id",
+          "volume",
+          "blocks",
+          "head",
+          "id",
+          "volume",
+          "blocks",
+          "db",
+          "head",
+          "volume",
+          "blocks",
+          "db",
+          "head",
+          "id"
+        ]
+      },
+      "case": {
+        "column": 17,
+        "id": "0ca4a7d14d415fbe2c2e6126360c2660c0d31a0ca377ee614e19e63a1ca28cc3",
+        "kind": "attribute",
+        "line": 55,
+        "receiver": "pack",
+        "start": 2036,
+        "word": "db",
+        "wrong": "id"
+      },
+      "failed": [
+        "test_aggregate_limits_and_order",
+        "test_between_estimates_and_after_last",
+        "test_historical_alias_zero_cost_and_read_only",
+        "test_preflight_and_incomplete_evaluation"
+      ],
+      "named": {
+        "after": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+        "before": "3e4ddad941b5a70795ba806e8680980d9a9fd3955e4b76bf5f5c59061d9c79b9",
+        "budget": 256,
+        "completed": "choose db over id on pack",
+        "distinct": 22,
+        "exact": true,
+        "inputs": null,
+        "instruction": "choose ? over id on pack",
+        "lines": [
+          55
+        ],
+        "location": null,
+        "outcomes": [
+          "no_match",
+          "selected",
+          "no_match",
+          "no_match"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 5,
+          "eligible": 4
+        },
+        "runs": 50,
+        "status": "selected",
+        "upper_bound": 56,
+        "words": [
+          "blocks",
+          "db",
+          "head",
+          "volume"
+        ]
+      }
+    },
+    {
+      "both": {
+        "after": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+        "before": "72d529ec6674b2503e31409e2457167604ee1bd73b4399676fdc65358b316111",
+        "budget": 256,
+        "completed": "choose volume over db on pack",
+        "distinct": 42,
+        "exact": true,
+        "inputs": [
+          "blocks",
+          "blocks",
+          "blocks",
+          "blocks",
+          "db",
+          "db",
+          "db",
+          "db",
+          "id",
+          "id",
+          "id",
+          "id",
+          "volume",
+          "volume",
+          "volume",
+          "volume"
+        ],
+        "instruction": "choose ? over ? on pack",
+        "lines": [
+          58
+        ],
+        "location": {
+          "failed": 4,
+          "lines": [
+            55,
+            58
+          ],
+          "word": "db"
+        },
+        "outcomes": [
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "selected",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match",
+          "no_match"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 6,
+          "eligible": 5
+        },
+        "runs": 116,
+        "status": "selected",
+        "upper_bound": 122,
+        "words": [
+          "db",
+          "head",
+          "id",
+          "volume",
+          "blocks",
+          "head",
+          "id",
+          "volume",
+          "blocks",
+          "db",
+          "head",
+          "volume",
+          "blocks",
+          "db",
+          "head",
+          "id"
+        ]
+      },
+      "case": {
+        "column": 35,
+        "id": "0dc43d78db15e7e3b6d6ca9a4b3f0ed65018aada0fe82ff2e1d0ff965a276988",
+        "kind": "attribute",
+        "line": 58,
+        "receiver": "pack",
+        "start": 2113,
+        "word": "volume",
+        "wrong": "db"
+      },
+      "failed": [
+        "test_aggregate_limits_and_order",
+        "test_between_estimates_and_after_last",
+        "test_historical_alias_zero_cost_and_read_only",
+        "test_preflight_and_incomplete_evaluation"
+      ],
+      "named": {
+        "after": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+        "before": "72d529ec6674b2503e31409e2457167604ee1bd73b4399676fdc65358b316111",
+        "budget": 256,
+        "completed": "choose volume over db on pack",
+        "distinct": 22,
+        "exact": true,
+        "inputs": null,
+        "instruction": "choose ? over db on pack",
+        "lines": [
+          58
+        ],
+        "location": null,
+        "outcomes": [
+          "no_match",
+          "no_match",
+          "no_match",
+          "selected"
+        ],
+        "patch": true,
+        "pool": {
+          "available": 5,
+          "eligible": 4
+        },
+        "runs": 50,
+        "status": "selected",
+        "upper_bound": 56,
+        "words": [
+          "blocks",
+          "head",
+          "id",
+          "volume"
+        ]
+      }
+    }
+  ],
+  "control": {
+    "names": "8ed4470aa5f5314156b22c1208b2340c5218cef2b75f234ad0ef1a6a25f28230",
+    "observed": 4,
+    "passed": 4,
+    "sha256": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3"
+  },
+  "file": "python/ozma_sdk/ozmapack_layout_comparison.py",
+  "original": {
+    "attribute pack": {
+      "after": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+      "before": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "choose ? over ? on pack",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": {
+        "available": 6,
+        "eligible": 5
+      },
+      "runs": 2,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    },
+    "attribute pin": {
+      "after": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+      "before": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "choose ? over ? on pin",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": {
+        "available": 4,
+        "eligible": 4
+      },
+      "runs": 2,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    },
+    "attribute source": {
+      "after": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+      "before": "682e5a2bced4b7c2a7b224e57dca5cbe7f21251393c1649e02e0379bf6e9e9e3",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "choose ? over ? on source",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": {
+        "available": 5,
+        "eligible": 5
+      },
+      "runs": 2,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    }
+  },
+  "revision": "f2a1d5615802fe67c6188db119092d7d4c4ddb9c",
+  "tests": "conformance/suites/python/test_ozmapack_layout_comparison.py"
+}

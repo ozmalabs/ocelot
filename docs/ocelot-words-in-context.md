@@ -54,3 +54,51 @@ flowchart LR
    demonstrated role. Keep that loss visible. Test whether two
    answers can both pass weak checks after narrowing and what a
    stronger check changes.
+
+## Results
+
+With the extra instruction off, the [scoped reports](../evaluation/reports/ocelot_native_20261229/field-transfer/scoped)
+repeated byte for byte at `d7f6da1d`. The new option admitted more
+requests. That cost **216 extra suite runs** with two gaps and
+initially recovered no more files.
+
+| Condition | Exact files out of 18 | Other detected mistakes | Runs with two gaps | Runs with wrong field supplied |
+| --- | ---: | --- | ---: | ---: |
+| All words | 6 | 3 too large, 1 ambiguous | 602 | 240 |
+| [Same context](../evaluation/reports/ocelot_native_20261229/field-transfer/context) | 6 | 2 incomplete, 2 ambiguous | 818 | 308 |
+| [Same context and corrected attribute bindings](../evaluation/reports/ocelot_native_20261229/field-transfer/attributes) | 8 | 2 ambiguous | 964 | 380 |
+
+Supplying the incorrect field gave the same exact files in each
+row. The table excludes clean controls. All thirteen produced no
+patch. Two were over the limit without the added constraint.
+With the constraint, all thirteen passed unchanged in 26 suite
+runs. Eight of the 18 deliberately changed files also passed
+unchanged. Every proposed repair matched the original bytes.
+These totals include the eight undetected mistakes.
+
+In the SDK, a name such as `db` could also be a local. In
+`pack.db` the member name has no such binding. The graph now uses
+the observed attribute group when comparing visible names. It
+still checks `pack`. That fixed both incomplete trials. The
+Studio tests accepted both `active` and `finished` in place of
+`samples`. The Ozagia tests accepted both `omitted_runs` and
+`reason` in place of `truncated`. Ocelot withheld both.
+
+## When to ask for the same context
+
+Add `--same-context` to a [tested request with gaps](ocelot-locating-words.md).
+This applies the roles shared by the demonstrations to the words
+available to fill a gap. In the Python API pass `same_context=True`
+to `complete_working_edit`. Inspect `completion.pool` for counts
+before and after filtering.
+
+For example, when reading a value, excluding assignments and calls
+cut the [small exercise](../tests/test_practice_completion_migrated.py)
+from 14 runs to six and gave the same edit. But if `item["price"] = 0`
+is the only mention of `price`, the option withholds the right word.
+It returns `no_word` without running the suite. The default can
+use this spelling. Filtering also cannot resolve two surviving
+reads that both pass. An additional check can.
+
+[Repeat all five comparisons](ocelot-field-transfer.md#repeat-a-run)
+or [try withholding the object too](ocelot-locating-the-object.md).

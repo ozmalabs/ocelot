@@ -146,7 +146,13 @@ git worktree remove "$out/ocelot"
 | both | `999a84ec` | `--trial-budget 256 --vary-quotes` |
 | quoted | `18016bbd` | Same as both. Repeat separately with `--project ozmastudio` and `--project ozma`. |
 | scoped | `b1e64240` | `--trial-budget 256 --vary-quotes` |
+| context | `d7f6da1d` | `--trial-budget 256 --vary-quotes --same-context` |
+| attributes | `103afef5` | `--trial-budget 256 --vary-quotes --same-context` |
+| unnamed | `836a78df` | `--trial-budget 256 --vary-quotes --same-context --omit-receiver` |
 
 Use a new output directory for each condition. See the
 [results and costs](ocelot-testing-ambiguous-words.md#four-runs-on-the-same-18-mistakes)
-before choosing a budget.
+before choosing a budget. The [context comparison](ocelot-words-in-context.md#results)
+measures the extra work from admitting more cases. The [last run](ocelot-locating-the-object.md#results)
+also withholds the object name. The [history comparison](ocelot-field-history.md)
+switches to real changes and supplies all the words.

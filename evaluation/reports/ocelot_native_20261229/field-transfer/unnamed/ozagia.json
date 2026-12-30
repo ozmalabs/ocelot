@@ -1,0 +1,263 @@
+{
+  "cases": [
+    {
+      "case": {
+        "column": 48,
+        "id": "00216d354921b5c66c2ae879c2e888b8f872da893f9cfe2816bacb6b41802e84",
+        "kind": "index",
+        "line": 2151,
+        "receiver": "issue",
+        "start": 87701,
+        "word": "dimension",
+        "wrong": "scope"
+      },
+      "failed": [],
+      "three": {
+        "after": "048f325f1251886217651d52e8cab55d6d550d0f11c3da16d91834153971017e",
+        "before": "048f325f1251886217651d52e8cab55d6d550d0f11c3da16d91834153971017e",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": [],
+        "instruction": "read ? ? as ?",
+        "lines": [],
+        "location": {
+          "candidates": [],
+          "failed": 0
+        },
+        "outcomes": [],
+        "patch": false,
+        "pool": null,
+        "runs": 2,
+        "shared": null,
+        "status": "already_satisfied",
+        "upper_bound": 2,
+        "words": []
+      }
+    },
+    {
+      "case": {
+        "column": 25,
+        "id": "0278a5c2f2d469193aea5409feb78ad07f08646091e3f6787112a70146d3ceac",
+        "kind": "index",
+        "line": 1638,
+        "receiver": "thresholds",
+        "start": 65700,
+        "word": "max_success_drop_per_mille",
+        "wrong": "min_verified_runs"
+      },
+      "failed": [],
+      "three": {
+        "after": "56de4f643e0141bbd0a88f555e42ed8db75c28f8802e7d76c44cade447758b60",
+        "before": "56de4f643e0141bbd0a88f555e42ed8db75c28f8802e7d76c44cade447758b60",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": [],
+        "instruction": "read ? ? as ?",
+        "lines": [],
+        "location": {
+          "candidates": [],
+          "failed": 0
+        },
+        "outcomes": [],
+        "patch": false,
+        "pool": null,
+        "runs": 2,
+        "shared": null,
+        "status": "already_satisfied",
+        "upper_bound": 2,
+        "words": []
+      }
+    },
+    {
+      "case": {
+        "column": 34,
+        "id": "04586147f8b41cb7bf7bfafe2844449353863090ae19cae88a0c66efc024030f",
+        "kind": "index",
+        "line": 1748,
+        "receiver": "omissions",
+        "start": 70114,
+        "word": "reason",
+        "wrong": "truncated"
+      },
+      "failed": [
+        "test_byte_trimming_drops_detail_rows_deterministically"
+      ],
+      "three": {
+        "after": "0c4cafadd3ce381536877ee35950934bc01bdb8af6172409ef2c4f420615f877",
+        "before": "0c4cafadd3ce381536877ee35950934bc01bdb8af6172409ef2c4f420615f877",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": [],
+        "instruction": "read ? ? as ?",
+        "lines": [],
+        "location": {
+          "candidates": [],
+          "failed": 1
+        },
+        "outcomes": [],
+        "patch": false,
+        "pool": null,
+        "runs": 2,
+        "shared": {
+          "candidates": [
+            "COMPARISON_SCHEMA",
+            "accumulated",
+            "attempts",
+            "cell",
+            "data",
+            "document",
+            "failures",
+            "fallbacks"
+          ],
+          "count": 17,
+          "index": 1,
+          "selected": null
+        },
+        "status": "ambiguous_context",
+        "upper_bound": 2,
+        "words": []
+      }
+    },
+    {
+      "case": {
+        "column": 11,
+        "id": "04db6f533ab6c258f5bd885ec8d0e0f52b99ca9b6a5a459dbff5bfa153511050",
+        "kind": "index",
+        "line": 1093,
+        "receiver": "tool_calls",
+        "start": 43378,
+        "word": "total",
+        "wrong": "known_runs"
+      },
+      "failed": [],
+      "three": {
+        "after": "8ddba70183d4dda7a7c40f3328a1fb5927aeb84fa721366c5386a422dee6bee2",
+        "before": "8ddba70183d4dda7a7c40f3328a1fb5927aeb84fa721366c5386a422dee6bee2",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": [],
+        "instruction": "read ? ? as ?",
+        "lines": [],
+        "location": {
+          "candidates": [],
+          "failed": 0
+        },
+        "outcomes": [],
+        "patch": false,
+        "pool": null,
+        "runs": 2,
+        "shared": null,
+        "status": "already_satisfied",
+        "upper_bound": 2,
+        "words": []
+      }
+    }
+  ],
+  "control": {
+    "names": "9115facba499e5f6bd6a5a9c9e4a6deb03ee3a1d8299c099b9b241c6ef03c62c",
+    "observed": 27,
+    "passed": 27,
+    "sha256": "2bb413bf64a2985dc2481021ba0fa3f479f56ef5e7cc126ace70b3aa3693ac8b"
+  },
+  "file": "src/ozagia/eval/compare.py",
+  "original": {
+    "index issue": {
+      "after": "2bb413bf64a2985dc2481021ba0fa3f479f56ef5e7cc126ace70b3aa3693ac8b",
+      "before": "2bb413bf64a2985dc2481021ba0fa3f479f56ef5e7cc126ace70b3aa3693ac8b",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read ? ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": null,
+      "runs": 2,
+      "shared": null,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    },
+    "index omissions": {
+      "after": "2bb413bf64a2985dc2481021ba0fa3f479f56ef5e7cc126ace70b3aa3693ac8b",
+      "before": "2bb413bf64a2985dc2481021ba0fa3f479f56ef5e7cc126ace70b3aa3693ac8b",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read ? ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": null,
+      "runs": 2,
+      "shared": null,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    },
+    "index thresholds": {
+      "after": "2bb413bf64a2985dc2481021ba0fa3f479f56ef5e7cc126ace70b3aa3693ac8b",
+      "before": "2bb413bf64a2985dc2481021ba0fa3f479f56ef5e7cc126ace70b3aa3693ac8b",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read ? ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": null,
+      "runs": 2,
+      "shared": null,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    },
+    "index tool_calls": {
+      "after": "2bb413bf64a2985dc2481021ba0fa3f479f56ef5e7cc126ace70b3aa3693ac8b",
+      "before": "2bb413bf64a2985dc2481021ba0fa3f479f56ef5e7cc126ace70b3aa3693ac8b",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read ? ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": null,
+      "runs": 2,
+      "shared": null,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    }
+  },
+  "revision": "1b954697225837a25aee27239e46eceafc8d1e99",
+  "tests": "tests/test_eval_compare.py"
+}
