@@ -13,6 +13,7 @@ mkdir -- "$1"
 out="$(cd "$1" && pwd -P)"
 root="$(cd "$(dirname "$0")/../.." && pwd -P)"
 cd "$root"
+bash evaluation/repository_coding/check_runtime.sh
 userbase="$(python -m site --user-base)"
 browsers="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
 

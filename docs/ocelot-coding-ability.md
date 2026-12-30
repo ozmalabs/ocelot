@@ -50,7 +50,9 @@ check this path. The graph uses the
 [binding](../scripts/gen_binding_transfer_seed.py) and
 [function](../scripts/gen_function_practice_seed.py) rules. The CLI
 reads source, exposes observations and prints a patch. These commands
-use the existing engine directly. They leave the source files alone
+use the existing engine directly. On Linux you can [check a minimal
+runtime](ocelot-integration-review.md#check-the-runtime-in-isolation).
+The practice commands leave the source files alone
 and never execute the code in them.
 
 Run the following Bash blocks in order. The first makes a temporary

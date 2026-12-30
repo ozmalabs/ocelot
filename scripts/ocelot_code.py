@@ -16,7 +16,6 @@ if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     sys.path[:0] = [str(root), str(root / "runners/dsl/python")]
 
-from domains.repository_coding import discover, line_example, plan_text, propose, repair
 from domains.repository_snapshot import EDITOR_SUFFIXES, MAX_BYTES, read_commit
 
 
@@ -50,11 +49,14 @@ def _read_sources(root: Path, files: list[str]) -> dict[str, str]:
 
 
 def preview(root: Path, files: list[str], instructions: str) -> dict:
+    from domains.repository_coding import propose
+
     return propose(instructions, _read_sources(root, files))
 
 
 def edit(root, script, *, write=False):
     """Ozagia adapter callback. Only the dispatcher may authorize a write."""
+    from domains.repository_coding import propose
     from ozagia.edit import txn
     from ozagia.edit.code_edit import CodeEditError
     from ozagia.edit.native_graph import owned
@@ -187,6 +189,8 @@ def _suite_inputs(args, sources, selected):
 
 
 def _repair(args, sources, agent=None):
+    from domains.repository_coding import repair
+
     def run(inventory=sources, **kwargs):
         if args.repair_from is not None:
             kwargs["repair_from"] = args.repair_from
@@ -253,6 +257,8 @@ def _verify(args, agent):
 
 def _repeat_edit(args, scope):
     """Bind the preview to the same working bytes that supplied the example."""
+    from domains.repository_coding import line_example, propose
+
     path, = args.files
     commit, original, _ = read_commit(args.root, args.revision or "HEAD", args.files)
     working = _read_sources(args.root, args.files)
@@ -913,6 +919,8 @@ def main(argv=None):
         if args.instructions_file:
             instructions = args.instructions_file.read_text(encoding="utf-8")
         if args.plan:
+            from domains.repository_coding import plan_text
+
             with args.plan.open("rb") as stream:
                 raw = stream.read(65537)
             if len(raw) > 65536:
@@ -923,6 +931,8 @@ def main(argv=None):
         elif session or practice or function:
             result = _session_preview(args, instructions)
         elif args.ticket is not None:
+            from domains.repository_coding import discover
+
             commit, sources, omitted = read_commit(args.root, args.revision or "HEAD", args.files, include_html=True)
             result = _repair(args, sources) if args.repair else discover(args.ticket, sources, instructions=instructions)
             result.update(commit=commit, omitted=omitted)

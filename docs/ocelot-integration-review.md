@@ -28,6 +28,33 @@ from the lessons. We held the ten demonstrations and seven
 confirmations fixed. The graph recovered the same five patches.
 This comparison includes the Studio fixture change below.
 
+## Check the runtime in isolation
+
+On Linux with Bubblewrap and the local practice dependencies,
+run this from the Ocelot checkout.
+
+```bash
+bash evaluation/repository_coding/check_runtime.sh
+```
+
+The [check](../evaluation/repository_coding/check_runtime.sh) overlays the checkout
+with the substrate, its existing native module, the CLI, four
+domain modules, the package markers and the `binding_transfer`
+and `function_practice` seeds. The repository editor and its
+Python bridge, rule authors, tests, Git history and evaluation
+drivers are absent from that checkout. The host Python packages
+and tools are still available. The private network and temporary
+home match the history replays below.
+
+The first trial found an unconditional import of the bridge.
+The CLI now imports it in the commands that use it. A new process
+learns two changes, another restores the graph and asks about the
+method, and a third previews the confirmed change. The check
+compares the original bytes before applying the patch in a
+temporary project, checks the whole result and asks again to
+catch a repeat. This covers the specified practice commands.
+Older repository commands still use the editor.
+
 ## Repeat the five checks
 
 Use a Linux checkout with the [native module and parsers](ocelot-native-learning.md#environment-for-the-history-exercises).

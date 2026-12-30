@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Exercise only the checkout's graph runtime, the CLI and four adapters.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../.." && pwd -P)"
+userbase="$(python -m site --user-base)"
+visible=(
+    runners/dsl/python substrate
+    domains/{__init__,binding_transfer,code_practice,repository_snapshot,ts_ingest}.py
+    scripts/{__init__,ocelot_code}.py
+    seeds/{binding_transfer,function_practice}.json
+)
+mounts=()
+for file in "${visible[@]}"; do
+    mounts+=(--ro-bind "$root/$file" "$root/$file")
+done
+
+# Mount only the files above over the checkout. No alternate checkout
+# on PYTHONPATH, no evaluation helpers, editor or offline rule authors.
+env -i PATH="$PATH" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+    PYTHONUSERBASE="$userbase" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root:$root/runners/dsl/python" \
+    HOME=/tmp/home XDG_CACHE_HOME=/tmp/home/cache XDG_STATE_HOME=/tmp/home/state \
+    OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 OZAGIA_EVAL_LIVE=0 OCELOT_TEST_LIVE_STATE=0 \
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 RAYON_NUM_THREADS=2 \
+    bwrap --new-session --die-with-parent --unshare-net --unshare-pid --unshare-ipc \
+        --ro-bind / / --dev /dev --proc /proc --tmpfs /run --tmpfs /tmp --dir /tmp/home \
+        --tmpfs "$root" "${mounts[@]}" --remount-ro "$root" --chdir "$root" bash -s <<'BASH'
+set -euo pipefail
+test ! -e runners/coding
+test ! -e domains/repository_coding.py
+test ! -e scripts/gen_binding_transfer_seed.py
+test ! -e evaluation
+repo=/tmp/code
+git init -q "$repo"
+printf 'def start(p):\n    setup()\n    run(p)\ndef process(q):\n    setup()\n    run(q)\n' > "$repo/show.py"
+git -C "$repo" add show.py
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm before
+printf 'def start(p):\n    send(p)\n    setup()\n    run(p)\ndef process(q):\n    send(q)\n    setup()\n    run(q)\n' > "$repo/show.py"
+cli=(python -m scripts.ocelot_code --root "$repo" --within --json)
+"${cli[@]}" --file show.py --learn-edits --save-session /tmp/state > /tmp/lesson
+lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < /tmp/lesson)
+
+printf 'class Work:\n    def do(self, item):\n        prepare()\n        setup()\n        run(item)\n' > "$repo/use.py"
+cp "$repo/use.py" /tmp/original
+recall=("${cli[@]}" --load-session /tmp/state --file use.py --recall-edits "$lesson")
+"${recall[@]}" > /tmp/question || test "$?" -eq 2
+"${recall[@]}" --target-site 3:9 > /tmp/answer
+cmp /tmp/original "$repo/use.py"
+python - <<'PY'
+import json
+from pathlib import Path
+
+lesson, question, answer = (json.loads(Path("/tmp", name).read_bytes()) for name in ("lesson", "question", "answer"))
+if lesson["selection"]["examples"] != 2 or lesson["pattern"] != "supported" or lesson["patch"]:
+    raise SystemExit("Expected a learned rule from two changes")
+if question["patch"] or question["windows"] != [dict(line=3, column=9, first=4, last=5)]:
+    raise SystemExit("Expected one unconfirmed site")
+if answer["changed"] != [3] or not answer["patch"]:
+    raise SystemExit("Expected one confirmed change")
+Path("/tmp/proposal").write_bytes(answer["patch"].encode())
+PY
+git -C "$repo" apply /tmp/proposal
+printf 'class Work:\n    def do(self, item):\n        prepare()\n        send(item)\n        setup()\n        run(item)\n' | cmp - "$repo/use.py"
+"${recall[@]}" --target-site 3:9 > /tmp/repeat || test "$?" -eq 2
+python -c 'import json,sys; sys.exit(bool(json.load(sys.stdin)["patch"]))' < /tmp/repeat
+echo "The saved graph produced the expected method after confirmation."
+BASH
