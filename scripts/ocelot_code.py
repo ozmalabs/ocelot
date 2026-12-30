@@ -856,6 +856,7 @@ def main(argv=None):
                         help="JSON sources and runs or a function for --ask-edit, or both runs for --record-checks")
     parser.add_argument("--test-edits", action="append", type=Path, metavar="TEST_FILE",
                         help="check up to 55 versions per step with a trusted Python unittest file. "
+                             "JavaScript and TypeScript previews also accept self-contained Node test files. "
                              "With --learn-function, compare up to eight collection programs twice. "
                              "With --within, ask about an exact insertion on a failing file. "
                              "Add --infer-word to read missing inputs from a region reached by the failures. "

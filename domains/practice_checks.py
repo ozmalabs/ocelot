@@ -83,23 +83,32 @@ def _observe(sources, tests, *, positions=False, calls=False):
             yield SuiteObserver(suite, next(iter(sources.values())))
 
 
+def _edit_observer(sources, tests):
+    from contextlib import nullcontext
+    from domains import node_checks
+
+    if sources and all(path.endswith(node_checks.EXTENSIONS) for path in sources):
+        return nullcontext(node_checks.observer(sources, tests))
+    return _observe(sources, tests)
+
+
 def _confirm(staged, sources, tests, answer):
     """Only for a private CLI load. A failed trial must discard its temporary teaching."""
     from domains.code_practice import preview_files
 
-    with _observe(sources, tests) as observe:
+    with _edit_observer(sources, tests) as observe:
         if len(sources) > 1:
             return preview_files(staged, sources, answer=answer, check_files=observe)
         return preview_files(staged, sources, answer=answer, checker=observe)
 
 
 def preview(agent, sources, tests, *, steps=None, reorder=False, together=False, ask_sequence=None, **options):
-    """Run only test files explicitly supplied for this Python preview."""
+    """Use the supplied trusted tests with the graph's requested source versions."""
     if steps is not None and ask_sequence is not None:
         raise ValueError("choose explicit steps or a learned instruction")
     if steps is None and (together or reorder):
         raise ValueError("supply a sequence before requesting joint checks or reordering")
-    with _observe(sources, tests) as observe:
+    with _edit_observer(sources, tests) as observe:
         if len(sources) > 1:
             if steps is not None or ask_sequence is not None:
                 return agent.preview_file_sequence(sources, steps, check_files=observe, instruction=ask_sequence,

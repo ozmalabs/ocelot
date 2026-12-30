@@ -61,7 +61,7 @@ def sources(repo, base):
 
 
 @contextmanager
-def checkout(repo, base, work):
+def checkout(repo, base, work, *, roots=("django", "tests")):
     """No checkout filters, links, repository metadata, hooks or working tree."""
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         folder = Path(tmp).resolve()
@@ -69,12 +69,12 @@ def checkout(repo, base, work):
         tree.mkdir()
         with tempfile.TemporaryFile(dir=folder) as stream:
             subprocess.run(["git", "--no-replace-objects", "-C", repo, "archive", "--format=tar",
-                            base, "--", "django", "tests"], stdout=stream, check=True, timeout=90)
+                            base, "--", *roots], stdout=stream, check=True, timeout=90)
             stream.seek(0)
             with tarfile.open(fileobj=stream, mode="r|") as archive:
                 for item in archive:
                     if item.isfile():
-                        if item.name.split("/")[0] not in {"django", "tests"} or ".." in Path(item.name).parts:
+                        if item.name.split("/")[0] not in roots or ".." in Path(item.name).parts:
                             raise ValueError("unexpected archive path")
                         archive.extract(item, path=tree, filter="data")
         yield tree

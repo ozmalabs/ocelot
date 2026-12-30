@@ -67,3 +67,70 @@ These experiments used Node 26.13.1 and TypeScript 5.9.3.
    needs dependencies, schemas, compilation and other project files.
    Repeat with the competing comparison, the earlier tests alone and
    the completed file. Keep the checks for ordinary Python lessons.
+
+## Results after restart
+
+The [experiment](../evaluation/repository_coding/transfer/typed_history.py)
+shows the two functions used as lessons. They supplied the entire
+normalization algorithm. The graph had to identify the common unit,
+carry the new inputs through it, decide which variants to try and
+compare the observations. Neither the SDK function nor a position
+in it was given as instruction. Each row began with a fresh load.
+
+| Source and tests | Suite results in order | Decision |
+| --- | --- | --- |
+| Parent with no test files supplied | No runs | Ask about line 87, column 13 |
+| Parent with its own tests | 87 pass | Leave alone |
+| Parent with the new regression test | 87 pass, 1 fail → 88 pass | Edit line 87 |
+| Same, add a similar function below | 87/1 → 88/0 → 87/1 | Edit line 87 |
+| Same, add that function above | 87/1 → 87/1 → 88/0 | Edit line 92 |
+| Completed file with the new test | 88 pass | Leave alone |
+
+All ten tested versions compiled. The three selected patches
+applied independently in empty directories. Each gave the
+historical implementation bytes with the extra function, if
+present, unchanged. The [record](../evaluation/reports/ocelot_native_20261229/typescript-sdk.json)
+includes a fingerprint of every version and its test identities.
+We first read the implementation blob from the new revision in the
+scoring step of this replay. The instructor had already seen it.
+The new test is supplied, so this reproduces one implementation
+file of a two-file change.
+
+To reproduce, use a trusted local SDK clone. The commands install
+its locked dependencies outside the checkout. The experiment runs
+the SDK compiler and test code, so use a disposable environment.
+
+```sh
+out=$(mktemp -d)
+git -C ../ozma-sdk archive 2b97c357 typescript | tar -xf - -C "$out"
+(cd "$out/typescript" && npm ci --ignore-scripts --no-audit --no-fund)
+OZMA_NO_LLM=1 python -m evaluation.repository_coding.transfer.typed_history \
+  ../ozma-sdk "$out/typescript/node_modules" "$out/result.json"
+```
+
+## Test a preview at the command line
+
+The [CLI exercise](../tests/test_practice_node_migrated.py)
+teaches the same examples from a Git diff, saves the graph and
+requests an edit to a file with two candidates. Switching just the
+expectations in the three trusted tests selects line 3 and then
+line 7. The source stays untouched.
+
+Use `--test-edits constraints.mjs` with an edit preview. Repeat
+the flag for extra test files. Supply test files with distinct
+basenames and import the selected sources relative to the root.
+The [reader](../domains/node_checks.py) uses Node installed under
+`/usr` and Bubblewrap on Linux. It mounts the supplied files read-only
+without network access or project dependencies. Choose trusted,
+self-contained tests that take less than 15 seconds per run.
+[Node's type stripping](https://nodejs.org/api/typescript.html#type-stripping)
+does no type checking and excludes TSX. Use the separate project
+build above for the compiler check. Coverage-based word inference
+and lesson comparison still require Python.
+
+Use a runner with JUnit file names and final counts. Checks with
+repeated names in the same file use occurrence order. Keep those
+tests in a stable order. Skips, pending cases, file-level fallback
+results, incomplete counts and nested checks without individual
+outcomes invalidate the run. An observed pass is evidence only
+for the behavior the tests cover.

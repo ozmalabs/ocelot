@@ -1,0 +1,151 @@
+{
+  "demonstration": "157fc3382ec4d6446e8c3c710f2bcba57b1361422482c195bed215dd58344e97",
+  "file": "typescript/src/web-service.ts",
+  "inspected_change": "e7dc8c0c83f744c512c823c8f3a519941e3bdbb2",
+  "parent": "2b97c3575f8ebf10377fc5006d989c2f6bc345b7",
+  "parent_tests": {
+    "after": "93308b6e07963c9c3305060e164346d1b1af04f003500a3a4d5c45be79d93985",
+    "before": "93308b6e07963c9c3305060e164346d1b1af04f003500a3a4d5c45be79d93985",
+    "changed": [],
+    "checks": "already_satisfied",
+    "status": "no_change",
+    "suite": "cf17aeea59a4092f7b33208a97eee6284081159a9504fee3286d0b99c1184883",
+    "trials": [
+      {
+        "cases": "59d7a42f09208707686aad18a8119f9cfc22fc5d4d10e97372701a36f6b38cb6",
+        "failed": [],
+        "passed": 87,
+        "source": "93308b6e07963c9c3305060e164346d1b1af04f003500a3a4d5c45be79d93985"
+      }
+    ]
+  },
+  "plain": "need_unit",
+  "repeat": {
+    "after": "8dfe06dd6f6d257ad01c3a56d12071923a86c14c5a1e54b08aa76bc845d7bfed",
+    "before": "8dfe06dd6f6d257ad01c3a56d12071923a86c14c5a1e54b08aa76bc845d7bfed",
+    "changed": [],
+    "checks": "already_satisfied",
+    "status": "no_change",
+    "suite": "d9c00b7cd4ca24472d28415fa9d406d05ce2e9a74c15ed36eb1fe27c5ce4f0d0",
+    "trials": [
+      {
+        "cases": "431072fd17720edc091ed22741424d78b33fcf829d6b4f11e48ed96805171707",
+        "failed": [],
+        "passed": 88,
+        "source": "8dfe06dd6f6d257ad01c3a56d12071923a86c14c5a1e54b08aa76bc845d7bfed"
+      }
+    ]
+  },
+  "supplied_test": "typescript/test/web-service.test.ts",
+  "tools": {
+    "node": "v26.13.1",
+    "tsx": "tsx v4.23.15\nnode v26.13.1",
+    "typescript": "Version 5.9.3"
+  },
+  "with_regression": {
+    "extra_first": {
+      "after": "906c529cafbef9a54fd270a248af27b1969b8cffe615cd309bdd8091c3ddf85e",
+      "before": "5d67d0a53674252c6bd7a8bb68af2a2e39e320cc958602e035403272a6551654",
+      "changed": [
+        92
+      ],
+      "checks": "selected",
+      "status": "preview",
+      "suite": "d9c00b7cd4ca24472d28415fa9d406d05ce2e9a74c15ed36eb1fe27c5ce4f0d0",
+      "trials": [
+        {
+          "cases": "431072fd17720edc091ed22741424d78b33fcf829d6b4f11e48ed96805171707",
+          "failed": [
+            "test/web-service.test.ts::JSON media type matching preserves successful replies without retrying writes #1"
+          ],
+          "passed": 87,
+          "source": "5d67d0a53674252c6bd7a8bb68af2a2e39e320cc958602e035403272a6551654"
+        },
+        {
+          "cases": "431072fd17720edc091ed22741424d78b33fcf829d6b4f11e48ed96805171707",
+          "failed": [
+            "test/web-service.test.ts::JSON media type matching preserves successful replies without retrying writes #1"
+          ],
+          "passed": 87,
+          "source": "ebb8aaad89ca4d3712ceed8c262ba321bd82deb946060a8f8647d01af99fd295"
+        },
+        {
+          "cases": "431072fd17720edc091ed22741424d78b33fcf829d6b4f11e48ed96805171707",
+          "failed": [],
+          "passed": 88,
+          "source": "906c529cafbef9a54fd270a248af27b1969b8cffe615cd309bdd8091c3ddf85e"
+        }
+      ]
+    },
+    "extra_last": {
+      "after": "2d5f86d45f63a9b0e8891281545d1635a10e4ebe60050fc53ec844b28db9a4e8",
+      "before": "37629eb4fa16fab75fd8163b0688c90ba9b7f68aa1ef8abf637c4074470607ca",
+      "changed": [
+        87
+      ],
+      "checks": "selected",
+      "status": "preview",
+      "suite": "d9c00b7cd4ca24472d28415fa9d406d05ce2e9a74c15ed36eb1fe27c5ce4f0d0",
+      "trials": [
+        {
+          "cases": "431072fd17720edc091ed22741424d78b33fcf829d6b4f11e48ed96805171707",
+          "failed": [
+            "test/web-service.test.ts::JSON media type matching preserves successful replies without retrying writes #1"
+          ],
+          "passed": 87,
+          "source": "37629eb4fa16fab75fd8163b0688c90ba9b7f68aa1ef8abf637c4074470607ca"
+        },
+        {
+          "cases": "431072fd17720edc091ed22741424d78b33fcf829d6b4f11e48ed96805171707",
+          "failed": [],
+          "passed": 88,
+          "source": "2d5f86d45f63a9b0e8891281545d1635a10e4ebe60050fc53ec844b28db9a4e8"
+        },
+        {
+          "cases": "431072fd17720edc091ed22741424d78b33fcf829d6b4f11e48ed96805171707",
+          "failed": [
+            "test/web-service.test.ts::JSON media type matching preserves successful replies without retrying writes #1"
+          ],
+          "passed": 87,
+          "source": "c2d63005a2b82de0de8366cf7282d107e9b1a1a000e84c6a13bea3145cab7a38"
+        }
+      ]
+    },
+    "original": {
+      "after": "8dfe06dd6f6d257ad01c3a56d12071923a86c14c5a1e54b08aa76bc845d7bfed",
+      "before": "93308b6e07963c9c3305060e164346d1b1af04f003500a3a4d5c45be79d93985",
+      "changed": [
+        87
+      ],
+      "checks": "selected",
+      "status": "preview",
+      "suite": "d9c00b7cd4ca24472d28415fa9d406d05ce2e9a74c15ed36eb1fe27c5ce4f0d0",
+      "trials": [
+        {
+          "cases": "431072fd17720edc091ed22741424d78b33fcf829d6b4f11e48ed96805171707",
+          "failed": [
+            "test/web-service.test.ts::JSON media type matching preserves successful replies without retrying writes #1"
+          ],
+          "passed": 87,
+          "source": "93308b6e07963c9c3305060e164346d1b1af04f003500a3a4d5c45be79d93985"
+        },
+        {
+          "cases": "431072fd17720edc091ed22741424d78b33fcf829d6b4f11e48ed96805171707",
+          "failed": [],
+          "passed": 88,
+          "source": "8dfe06dd6f6d257ad01c3a56d12071923a86c14c5a1e54b08aa76bc845d7bfed"
+        }
+      ]
+    }
+  },
+  "without_tests": [
+    {
+      "candidates": [
+        {
+          "column": 13,
+          "line": 87
+        }
+      ]
+    }
+  ]
+}
