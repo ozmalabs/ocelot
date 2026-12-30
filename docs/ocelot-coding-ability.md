@@ -2,54 +2,34 @@
 
 30 December 2026
 
-Start with **a change you can demonstrate**. Ocelot can learn a
-repeated edit, ask about a decision the examples leave open, then
-reuse the answer on a different file. It can also [keep the target’s own
-spacing and separators](ocelot-keep-layout.md#try-two-layouts). You can [describe an edit
-in your own words](ocelot-learning-instructions.md) and use those
-words with new values. Try [one edit and a question](ocelot-confirm-an-instruction.md#try-a-question),
-[learning the scope](ocelot-teaching-scope.md) or
-[previewing a prerequisite and its use together](ocelot-dependent-edits.md#try-one-combined-preview).
-If several sites match, [run trusted checks of single edits and pairs](ocelot-select-by-checks.md#try-a-trusted-suite)
-[in one or more files](ocelot-select-by-checks.md#one-lesson-across-files),
-[supply observations of a missing value](ocelot-observed-transfers.md#ask-for-an-observation)
-or [give examples of an integer function's expected results](ocelot-edit-examples.md#try-a-function-example).
-For several changes, [give an ordered list of taught phrases and
-one trusted test suite](ocelot-checked-sequences.md#try-two-instructions).
-Each step must repair at least one failure and preserve every pass.
-If neither change helps alone, [test two taught edits together](ocelot-joint-edits.md#try-a-joint-change).
-After two approved demonstrations, [give one instruction for the
-whole change](ocelot-learned-sequences.md#try-a-single-instruction).
-Check [which callers the suite missed](ocelot-unmeasured-calls.md#use-the-question)
-or [ask which input would reveal a difference](ocelot-question-a-test.md#try-the-question).
-If the order is flexible, [let Ocelot retry a blocked edit](ocelot-edit-order.md#try-changing-the-order)
-and [reuse an earlier observation](ocelot-learning-order.md#reuse).
-It can learn [which second
-edit follows a first one](ocelot-linked-edits.md) from paired examples.
-Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch),
-[a sequence inside a larger function](ocelot-contained-edits.md#ask-about-a-sequence),
-[an insertion after a stable neighbour](ocelot-insertion-context.md#vm-result),
-[a new argument across several shell scripts](ocelot-command-arguments.md#try-two-examples),
-[a review of tracked files with two exceptions](ocelot-locating-edits.md#try-one-review),
-[a Python edit inside a Bash script](ocelot-embedded-source.md#try-a-literal-body),
-[an edit inside repeated operations](ocelot-repeated-groups.md#try-the-right-operand),
-[a question about moving a whole value](ocelot-moving-a-value.md#try-a-question),
-[testing alternatives inside an expression](ocelot-check-a-group.md#try-a-checked-group)
-or [adding checks around a call with new arguments](ocelot-surrounding-edits.md#try-a-different-argument-list).
-Ocelot can also draft small Python functions from integer examples,
-[learn which items to keep from complete outputs](ocelot-collection-examples.md#try-a-question),
-[fill a missing expression in a larger edit](ocelot-in-context.md#try-a-marked-expression),
-[reuse a confirmed calculation on another caller](ocelot-recall-function.md#try-a-second-caller),
-[learn a comparison from a measured value](ocelot-measured-comparisons.md)
-or [use a confirmed function to change another file](ocelot-computed-edits.md#try-a-calculation).
-See [five worked changes](ocelot-integration-review.md#five-supervised-changes)
-for examples from each project and the instructions they required.
-These are supervised previews. You choose the examples, check the patch and run appropriate tests.
-You can [report what passed and failed](ocelot-check-feedback.md#record-a-check)
-to prevent a repeat of the same unsuccessful change.
-It still struggles with independent tickets. On the
-[earlier ten library tasks](ocelot-coding-transfer.md#results-on-the-next-ten)
-neither tested editor earned credit.
+Start with **a change you can demonstrate**. Show Ocelot what you
+edited, check which other places it proposes, then answer any
+question about your intent. It can reuse the answer on new code
+after a restart. The [first exercise](#learn-from-a-working-edit)
+uses a temporary Git repository. The [runtime check](ocelot-integration-review.md#check-the-runtime-in-isolation)
+runs with the separate repository editor and the offline rule
+generators absent.
+
+**Review every patch.** An answer about one file can affect files
+you haven't shown yet. [One mistaken answer](ocelot-directory-history.md#an-answer-that-makes-a-lesson-worse)
+led to fourteen unwanted edits on later pages in a history replay.
+[Five worked changes](ocelot-integration-review.md#five-supervised-changes)
+show how much guidance the instructor supplied. The older repository
+editors earned no credit on [ten independent tickets](ocelot-coding-transfer.md#results-on-the-next-ten).
+There is no corresponding independent success rate for this learner.
+
+Choose a lesson from the [worked examples](#worked-examples-and-limits).
+Each one lists its inputs and the limits of the result.
+
+* **One edit** — [Describe it in your words](ocelot-learning-instructions.md)
+  and [answer a question](ocelot-confirm-an-instruction.md#try-a-question).
+* **Several sites** — Teach [a sequence inside a function](ocelot-contained-edits.md#ask-about-a-sequence),
+  [preserve each site's layout](ocelot-keep-layout.md#try-two-layouts)
+  or [match edits by key](ocelot-instructed-values.md#try-a-batch).
+* **Several steps** — [Retry a blocked edit](ocelot-edit-order.md#try-changing-the-order)
+  and [reuse what the earlier attempt established](ocelot-learning-order.md#reuse).
+* **Trusted tests** — [Compare sites across files](ocelot-select-by-checks.md#one-lesson-across-files)
+  and [find callers the suite missed](ocelot-unmeasured-calls.md#use-the-question).
 
 ## Learn from a working edit
 
@@ -316,6 +296,73 @@ below `2**31` and a single eligible return expression are the current
 scope. Omit `--file` to request source alone. Omit `choices` for
 arithmetic search. Read the [conditional comparison](ocelot-conditional-functions.md)
 for the number of labels needed and the limits of these exercises.
+
+## Worked examples and limits
+
+Each row concerns a particular exercise. Some start with the correct
+location or most of a solution. Keep those costs in mind when
+[comparing to a ticket](ocelot-integration-review.md#five-supervised-changes).
+The numbers in different rows do not add up to a benchmark.
+
+### Show the change
+
+| Start with | What to try | Limit |
+| --- | --- | --- |
+| One described edit | [Let the graph choose a grammar unit](ocelot-teaching-scope.md) and review a second example | All eight small exercises worked after approval. |
+| Two edits without a grammar name | [Teach the change and keep the values it needs](ocelot-choose-a-unit.md#teach-two-edits-without-a-syntax-name) | Five guided steps kept the same sites and patches. Seven sites still needed approval. |
+| Two repeated replacements | [Infer the fields](ocelot-select-structure.md), [ask about an occurrence](ocelot-scope-question.md#try-the-question) or [keep both roles](ocelot-agree-on-scope.md#try-a-separate-operation) | [With the argument checks](ocelot-keep-layout.md#five-withheld-sites) it completed 38 of 60 constructed files. With 21 answers it completed 55. |
+| Both ends of a field change | [Keep a value in the middle](ocelot-choose-a-frame.md) | Recovered one historical file with an unseen value in a nested call. Five other files were withheld. |
+| A call with new arguments | [Learn what to insert on each side](ocelot-surrounding-edits.md#try-a-different-argument-list) | Two examples and one approval restored two missing Ozagia checks. Both misplaced variants passed upstream tests. |
+| A call that needs a missing input | [Approve a parameter and call together](ocelot-dependent-edits.md#try-one-combined-preview) | The instructor chooses how to supply the input. |
+| The same call in several places | [Locate a missing transfer](ocelot-observed-transfers.md#ask-for-an-observation) | The teacher supplies the order of execution and readings. An incorrect location can mislead the graph. |
+| An edit inside a repeated operation | [Teach the inner change](ocelot-repeated-groups.md#try-the-right-operand) or [answer a question about a variable](ocelot-moving-a-value.md#try-a-question) | Two site selections and one answer recovered an Ozagia file using only the original examples. The five existing tests also passed on the broken version. |
+| Calls with arguments of different lengths | [Preserve an expression and change its use](ocelot-surrounding-edits.md#teaching-the-graph) | The teacher chose three of six candidate writes. Only the complete proposal passed a delayed write to the second feed. |
+| Two records | [Show a new member](ocelot-directory-history.md#try-two-examples) | The names and their order must agree. Matching type spelling alone cannot establish where a name is defined. |
+| A change to an argument list | [Keep the arguments](ocelot-paired-changes.md#keep-the-arguments) | One answer reproduced one inspected Ozagia file. Check what the answer will affect on future files. |
+
+### Check possible sites
+
+| Start with | What to try | Limit |
+| --- | --- | --- |
+| A preview that broke a test | [Report the observed results](ocelot-check-feedback.md#record-a-check) | The same lesson withholds that exact change. Correcting the diagnosis still needs new evidence. |
+| A learned edit that could go in several places | [Run trusted checks on the alternatives](ocelot-select-by-checks.md#try-a-trusted-suite) | [Studio worked without positions](ocelot-studio-without-positions.md#result). A teacher supplied six lessons, their order and the checks. |
+| A caller absent from the tests | [Review unobserved calls](ocelot-unmeasured-calls.md#results) | [Ask about passing tests too](ocelot-unmeasured-calls.md#new-evidence). A separate failure in the same method can still hide a missed check. |
+| Choose sites from tests | [Check sites inside an expression](ocelot-check-a-group.md#try-a-checked-group) | Three checks located both Ozagia edits. Two checks missed one and flagged it. On simple integer returns the graph can [suggest a distinguishing input](ocelot-question-a-test.md#try-the-question). |
+| A proposed second example | [Test the confirmation](ocelot-select-by-checks.md#checking-a-proposed-second-example) | With one kernel edit and an approved VM change, a VM test prevented an extra appliance edit. Eleven other checks still failed. |
+| One change across files | [Choose a pair with project checks](ocelot-select-by-checks.md#what-the-checks-missed) | Sixteen upstream tests missed a version change. After one extra check Ocelot found both versions and kept a third unchanged. |
+| A concurrent file update | [Teach the reader as well](ocelot-concurrent-update.md) | The first Studio writer preview still lost the trend in one order of events. The combined preview passed all three. |
+
+### Combine changes
+
+| Start with | What to try | Limit |
+| --- | --- | --- |
+| Two verified changes with the same steps | [Teach a single instruction](ocelot-learned-sequences.md#try-a-single-instruction) | One phrase recovered five Studio lessons after a restart. It still took 79 test runs. |
+| Several changes with one test suite | [Try two instructions](ocelot-checked-sequences.md#try-two-instructions) | Five ordered lessons solved the same Studio exercise. Omitting a caller's guarantee led to six wrong Python previews. |
+| Two changes that only work together | [Check two placements at once](ocelot-joint-edits.md#try-a-joint-change) | 12 of 12 intended price proposals passed. All 12 that omitted a second customer's guarantee broke it. |
+| Instructions that depend on each other | [Try a different order](ocelot-edit-order.md#results) and [reuse a previous success](ocelot-learning-order.md#results) | 80 of 120 orders worked on one Studio task. Recalling the order helped similar problems and wasted checks on the opposite ones. |
+| Two kinds of edit with a shared value | [Teach the follow-up from pairs](ocelot-linked-edits.md) | The examples must distinguish the target. |
+| A declaration and its use | [Teach both in two files](ocelot-paired-changes.md#change-both-places) | One of four remaining Ozagia edits matched. The graph changed no other files. |
+
+### Work across scripts
+
+| Start with | What to try | Limit |
+| --- | --- | --- |
+| A short option shared by unrelated programs | [Teach two edits and review a group](ocelot-command-arguments.md#try-two-examples) | Two real edits located ten more in OzmaOS. One approval produced nine byte matches and one indentation difference. A similar `echo` still got a question. |
+| Two edits and a directory | [Review the tracked files](ocelot-locating-edits.md#try-one-review) | Twelve candidates across 23 scripts. Two used the wrong expression. The reviewer can leave them out of one preview. |
+| Python inside a Bash script | [Reuse a standalone lesson](ocelot-embedded-source.md#try-a-literal-body) or [recall six steps](ocelot-embedded-source.md#sequence-results) | The phrase, a named section and seven supplied checks recovered one historical script. Bad examples passed the first six checks. |
+| An insertion in a longer file | [Compare both sides of the change](ocelot-insertion-context.md#vm-result) | Seven demonstrations and five approvals restored the VM module. [One taught phrase](ocelot-insertion-context.md#from-six-lessons-to-one-instruction) repeated six edits after a restart. The separate recorder needed a contrasting example. |
+
+### Teach a calculation
+
+| Start with | What to try | Limit |
+| --- | --- | --- |
+| Several plausible edits in a return expression | [Give an example of the desired result](ocelot-edit-examples.md#try-a-function-example) | One more answer resolved 35 generated cases. No changed function in the history sample fit this grammar. |
+| A new test with a missing calculation | [Fill a marked expression](ocelot-in-context.md#try-a-marked-expression) | Six examples and guidance reproduced the SDK file’s syntax tree. The suite also passes without the new loop. |
+| Examples of a list or tuple | [Teach which items to keep](ocelot-collection-examples.md#try-a-question) | One comparison and one projected field. The SDK example supplies the rest of the test. |
+| A confirmed calculation | [Reuse it at another site](ocelot-recall-function.md#try-a-second-caller) | All 2,720 generated transfers worked with search removed. The teacher must still choose the right comparison for the caller. |
+| Examples of a condition | [Answer a question about a distinguishing input](ocelot-guard-examples.md) | The graph searches a bounded family of expressions. |
+| Integer readings of a call | [Learn a comparison without changing the call](ocelot-measured-comparisons.md) | The teacher supplies the readings and intended outcomes. |
+| A confirmed function and two changes of value | [Try an edit with a calculation](ocelot-computed-edits.md#try-a-calculation) | Eight of 14 changes matched with exact positions. Seven reused an input. |
 
 ## Existing repository editor
 
