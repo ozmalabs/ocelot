@@ -132,3 +132,33 @@ compare=(python -m evaluation.repository_coding.transfer.role_history "$librarie
 "${compare[@]}" --grade initial
 "${compare[@]}" --grade initial-reverse
 ```
+
+## Two methods called `_run`
+
+The sibling example `621a2768` contains two implementations of
+`_run` in `tests/test_audio_outputs.py`. The instructor supplied
+two unrelated classes in [a short local history](../evaluation/repository_coding/method_demo.sh).
+In each example a call on an intermediate result becomes a direct
+call on an attribute of the original object. Both the function
+and argument names differ. The intended effect in Ozma is to call
+`asyncio.run(coro)` in place of
+`asyncio.get_event_loop().run_until_complete(coro)`.
+
+At `71f5bd4b` the graph identified each method. The reader rejected
+the location-free preview because the number of calls fell from
+118 to 117. With `--target-site 89:16` and `--target-site 239:16`
+the graph could explain both losses and reproduced the entire
+historical file. On Python 3.14.10 the old file had 13 errors
+in 26 tests, the first change left one error and both passed all
+26. This was a separate development exercise after viewing the
+target. Keep that distinction.
+
+Test a stronger address. Require a unique qualified member as
+established by the demonstrations, the input and output words,
+one surviving candidate and the [same proof for dropping one nested call](ocelot-changing-nested-calls.md).
+Withhold on a missing owner, a second candidate, an unobserved
+shape, a changed binding or another occurrence inside the selected
+field. Do not change the rule for ordinary unqualified requests.
+Exercise either change alone and both orders on the real module
+without giving the coordinates. Require exact file equality
+before awarding the combined result.
