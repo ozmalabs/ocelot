@@ -14,6 +14,7 @@ ORDER = get(PLAN, "order")
 MEASURED = A("comparison", "results")
 SAMPLES = A("comparison", "coverage_readings")
 CATALOG = A("comparison", "catalog")
+REQUIRE_FRAME = Eq(A("comparison", "require_frame"), L(True))
 
 
 def catalog(practices, verified, roles, learned, constant):
@@ -62,7 +63,7 @@ def offer():
 
 def identity():
     return Vec(V("comparison"), V("agent"), SOURCE, A("comparison", "budget"), A("comparison", "language"),
-               CATALOG, PLAN)
+               REQUIRE_FRAME, CATALOG, PLAN)
 
 
 def scope():
@@ -70,10 +71,13 @@ def scope():
     path = get(V("pin"), "path")
     reached = And(Eq(get(V("visit"), "path"), path), Gt(Count(get(V("visit"), "lines")), L(0)))
     common = Eq(Count(FilterList(V("failures"), "visit", reached)), Count(V("failed")))
-    candidates = FilterList(words.sources(SOURCE), "pin", common)
+    frame = And(Eq(get(V("visit"), "path"), path), Gt(Count(get(V("visit"), "frames")), L(0)))
+    eligible = And(common, Or(Not(REQUIRE_FRAME), Exists(V("failures"), "visit", frame)))
+    candidates = FilterList(words.sources(SOURCE), "pin", eligible)
     paths = MapList(candidates, "pin", path)
     status = choose((Not(V("stable")), L("inconsistent")),
                     (Eq(Count(V("failed")), L(0)), L("already_satisfied")),
+                    (And(REQUIRE_FRAME, Not(words.has_frame())), L("no_frame")),
                     (Or(Not(V("complete")), Eq(Count(V("paths")), L(0))), L("no_coverage")),
                     default=L("compare"))
     active = Eq(V("state"), L("compare"))
@@ -95,6 +99,7 @@ def assess():
                 Eq(A("utterance", "owner"), V("agent")), Eq(words.COMPARISON, V("comparison")),
                 Eq(A("utterance", "word_phase"), L("complete")), Eq(words.WORDS, V("phrase")),
                 Eq(A("utterance", "read_paths"), get(A("comparison", "scope"), "paths")),
+                Eq(words.reached.REQUIRE_FRAME, REQUIRE_FRAME),
                 Eq(words.SOURCE, SOURCE), Eq(Count(words.MATCHES), L(1)), Exists(CATALOG, "entry", And(belongs, live)))
     entry = record(valid=valid, status=get(result, "status"), after=IfThenElse(present(selected), after, L(None)))
     return ZipWith(ORDER, MEASURED, "phrase", "utterance", entry)

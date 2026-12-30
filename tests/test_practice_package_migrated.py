@@ -34,7 +34,7 @@ def student():
         yield w
 
 
-def compare(w, *, sources=FILES, visits=VISITS, expected="notify.py", disturb=None, budget=18):
+def compare(w, *, sources=FILES, visits=VISITS, expected="notify.py", disturb=None, budget=18, require_frame=False):
     calls = []
 
     def check(snapshot):
@@ -56,7 +56,8 @@ def compare(w, *, sources=FILES, visits=VISITS, expected="notify.py", disturb=No
             disturb(len(calls), report, rows)
         return report, rows
 
-    result = w.compare_file_lessons(sources, check_files=check, coverage=trace, trial_budget=budget)
+    result = w.compare_file_lessons(sources, check_files=check, coverage=trace, trial_budget=budget,
+                                    require_frame=require_frame)
     assert len(calls) == result["lesson_comparison"]["runs"] <= budget
     return result, calls
 
@@ -230,3 +231,101 @@ class Schedule(unittest.TestCase):
     subprocess.run(["git", "add", "scratch.py"], cwd=root, check=True)
     refused = cli("--tracked", "*.py")
     assert refused.returncode == 2 and "at most 32" in refused.stderr
+
+
+@pytest.mark.parametrize("target", ["notify.py", "access.py"])
+def test_a_traceback_must_identify_the_file_and_the_exact_statement(student, target):
+    def append(turn, report, rows):
+        if rows is not None:
+            for row in rows:
+                if row["check"] == "absent":
+                    row["frames"] = [3] if row["path"] == target else list(row["lines"][:1])
+
+    visits = {**VISITS, "access.py": [[2, 3], [2, 3]], "notify.py": [[2, 3], [2, 3]]}
+    selected, calls = compare(student, visits=visits, expected=target, disturb=append, require_frame=True)
+    assert selected["patch"].startswith(f"--- a/{target}\n") and len(calls) == 14
+    assert selected["lesson_comparison"]["paths"] == ["access.py", "notify.py"]
+    assert selected["completion"]["location"]["path"] == target and selected["completion"]["require_frame"]
+    assert all(all(text == FILES[name] for name, text in snapshot.items() if name != target) for snapshot in calls)
+
+
+def test_request_for_a_traceback_cannot_use_empty_traces_or_an_altered_scope(student):
+    absent, calls = compare(student, require_frame=True)
+    assert absent["pattern"] == "no_frame" and calls == [FILES, FILES]
+
+    def alter(turn, report, rows):
+        if rows is not None:
+            for row in rows:
+                if row["path"] == "notify.py":
+                    row["frames"] = [3]
+        if turn == 8:
+            survey, = (n for n in student.s.nodes("BindingComparison")
+                       if student.s.node(n)["attrs"]["phase"] == "located")
+            student.s.set_attr(survey, "require_frame", False)
+
+    stale, _ = compare(student, require_frame=True, disturb=alter)
+    assert not stale["patch"] and stale["pattern"] == "stale"
+
+
+def test_a_real_failure_trace_disambiguates_two_reached_calls_after_restart(tmp_path, student):
+    work = tmp_path / "project"
+    work.mkdir()
+    state = tmp_path / "session"
+    student.save(state)
+    history = """events = []
+
+
+def join(key, job):
+    events.append((key, job))
+
+
+def record(key, job):
+    events.clear()
+    join(key, job)
+    return events[-1]
+"""
+    task = """def join(worker, job):
+    worker.append(job)
+
+
+def send(job, worker):
+    worker.clear()
+    join(job, worker)
+    return len(worker)
+"""
+    (work / "history.py").write_text(history)
+    (work / "task.py").write_text(task)
+    suite = tmp_path / "test_jobs.py"
+    suite.write_text("""import unittest
+import history
+import task
+
+
+class Assign(unittest.TestCase):
+    def test_delivery(self):
+        self.assertEqual(history.record("a", "task"), ("a", "task"))
+        worker = []
+        self.assertEqual(task.send("task", worker), 1)
+        self.assertEqual(worker, ["task"])
+
+    def test_history(self):
+        self.assertEqual(history.record("z", "log"), ("z", "log"))
+""")
+    common = [sys.executable, "-m", "scripts.ocelot_code", "--root", work, "--file", "history.py",
+              "--file", "task.py", "--load-session", state, "--test-edits", suite, "--explain", "--json"]
+    invalid = subprocess.run([*common, "--require-frame"], capture_output=True, text=True, timeout=90)
+    assert invalid.returncode == 2 and "--require-frame needs" in invalid.stderr
+
+    def run(*args):
+        result = subprocess.run([*common, "--compare-lessons", *args], capture_output=True, text=True, timeout=90)
+        assert result.returncode in (0, 2) and result.stdout, result.stderr
+        return result, json.loads(result.stdout)
+
+    blocked, first = run()
+    assert blocked.returncode == 2 and not first["patch"] and first["pattern"] == "incomplete"
+    assert first["lesson_comparison"]["paths"] == ["history.py", "task.py"]
+    resolved, latter = run("--require-frame")
+    assert resolved.returncode == 0 and "Reached statement · task.py:7" in resolved.stderr
+    assert latter["lesson_comparison"]["paths"] == ["task.py"] and latter["lesson_comparison"]["runs"] == 6
+    assert latter["instruction"] == "lead with worker before job" and "+    join(worker, job)" in latter["patch"]
+    assert (work / "history.py").read_text() == history and (work / "task.py").read_text() == task

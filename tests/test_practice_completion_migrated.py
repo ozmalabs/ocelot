@@ -230,7 +230,7 @@ BOTH = "show item ? via ?"
 
 
 def locate(world, source, target, visits, *, change=None, phrase=BOTH, budget=None, same_context=False,
-           compare_bindings=False):
+           compare_bindings=False, require_frame=False):
     tests, runs = [], []
 
     def check(path, code):
@@ -255,7 +255,8 @@ def locate(world, source, target, visits, *, change=None, phrase=BOTH, budget=No
         return parent, traces
 
     answer = world.complete_working_edit(FILE, source, phrase, checker=check, coverage=coverage, trial_budget=budget,
-                                         same_context=same_context, compare_bindings=compare_bindings)
+                                         same_context=same_context, compare_bindings=compare_bindings,
+                                         require_frame=require_frame)
     assert answer["completion"]["runs"] == len(tests)
     return answer, tests
 
@@ -854,3 +855,80 @@ def test_each_context_must_be_rechecked_against_intact_evidence(world, disturban
     result = world.complete_working_edit(FILE, PAIR, THREE, checker=measure, coverage=visits,
                                          trial_budget=10, compare_bindings=True)
     assert len(calls) <= 10 and not result["patch"] and result["pattern"] in ("stale", "inconsistent")
+
+
+def stack_frames(**readings):
+    def attach(i, parent, rows):
+        for row in rows:
+            if row["check"] in readings:
+                row["frames"] = list(readings[row["check"]])
+    return attach
+
+
+def test_traceback_is_a_separate_constraint_on_one_failed_check(world):
+    args = PAIR, LEFT_EDIT, {"one": [1, 2], "two": [1, 2]}
+    frames = stack_frames(two=[1, 1])
+    normal, calls = locate(world, *args, change=frames, phrase=THREE, budget=10)
+    assert normal["pattern"] == "ambiguous_context" and len(calls) == 2
+    result, calls = locate(world, *args, change=frames, phrase=THREE, budget=6, require_frame=True)
+    assert result["instruction"] == "show first old via new" and result["completion"]["require_frame"]
+    assert len(calls) == 6 and set(calls) == {PAIR, LEFT_EDIT}
+
+
+@pytest.mark.parametrize("frames,expected", [({}, "no_frame"), ({"existing": [2]}, "no_frame"),
+                                                ({"one": [3]}, "inconsistent_trace"),
+                                                ({"one": [1, 2]}, "ambiguous_context")])
+def test_no_fallback_from_missing_foreign_or_tied_frames(world, frames, expected):
+    answer, calls = locate(world, PAIR, LEFT_EDIT, {"one": [1, 2]}, phrase=THREE, budget=256,
+                           change=stack_frames(**frames), require_frame=True)
+    assert answer["pattern"] == expected and not answer["patch"] and calls == [PAIR, PAIR]
+
+
+def test_traceback_is_insufficient_without_a_common_reached_input(world):
+    answer, calls = locate(world, PAIR, LEFT_EDIT, {"one": [1, 2], "two": [2]}, phrase=THREE, budget=256,
+                           change=stack_frames(one=[1]), require_frame=True)
+    assert answer["pattern"] == "no_coverage" and not answer["patch"] and calls == [PAIR, PAIR]
+
+
+def test_one_frame_cannot_pay_for_a_different_location_on_the_same_object(world):
+    initial = catalog("previous", "previous", words=("price",))
+    first = catalog("price", "previous", words=("price",))
+    second = catalog("previous", "price", words=("price",))
+    both = catalog("price", "price", words=("price",))
+    args = dict(phrase=BOTH, change=stack_frames(bad=[2]), require_frame=True, budget=10)
+    refused, calls = locate(world, initial, second, {"bad": [2, 4]}, **args)
+    assert not refused["patch"] and refused["pattern"] == "no_match"
+    assert second not in calls and calls.count(first) == calls.count(both) == 2
+    selected, calls = locate(world, initial, both, {"bad": [2, 4]}, **args)
+    assert selected["changed"] == [2, 4] and second not in calls and len(calls) <= 10
+
+
+@pytest.mark.parametrize("frames", [1, [False], [0], [8], ["1"], [1] * 65537])
+def test_bounded_traceback_lines(world, frames):
+    def attach(i, parent, rows):
+        rows[0]["frames"] = frames
+
+    with pytest.raises(ValueError, match="traceback"):
+        locate(world, PAIR, RIGHT_EDIT, {"one": [1, 2]}, phrase=THREE, change=attach, require_frame=True)
+
+
+def test_traces_must_repeat_including_frame_order(world):
+    def attach(turn, parent, rows):
+        stack_frames(one=[1, 2] if turn == 1 else [2, 1])(turn, parent, rows)
+
+    answer, calls = locate(world, PAIR, LEFT_EDIT, {"one": [1, 2]}, phrase=THREE, budget=10,
+                           compare_bindings=True, change=attach, require_frame=True)
+    assert answer["pattern"] == "inconsistent_trace" and not answer["patch"] and len(calls) == 2
+
+
+def test_an_intervening_change_to_the_frame_restriction_invalidates_the_reading(world):
+    def alter(turn, parent, rows):
+        stack_frames(bad=[1])(turn, parent, rows)
+        if turn == 2:
+            cue = next(n for n in world.s.nodes("BindingUtterance")
+                       if world.s.node(n)["attrs"].get("word_phase") == "planned")
+            world.s.set_attr(cue, "word_frame", False)
+
+    result, calls = locate(world, PAIR, LEFT_EDIT, {"bad": [1, 2]}, phrase=THREE, budget=10,
+                           change=alter, require_frame=True)
+    assert not result["patch"] and result["pattern"] == "stale" and calls == [PAIR, PAIR]

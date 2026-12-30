@@ -7,7 +7,7 @@ from domains import binding_transfer, code_practice
 from domains.repository_snapshot import MAX_COMPARISON_FILES
 
 
-def _sample(coverage, sources):
+def _sample(coverage, sources, *, require_frame=False):
     """Decode one test run. The graph checks labels, source and agreement."""
     if len(sources) == 1:
         path, = sources
@@ -30,7 +30,15 @@ def _sample(coverage, sources):
                 or any(type(i) is not int or not 1 <= i <= lengths.get(row["path"], limit) for i in row["lines"])):
             raise ValueError("give check names, paths and bounded source lines for coverage")
         budget -= len(row["lines"])
-        traces.append(dict(check=row["check"], path=row["path"], lines=sorted(set(row["lines"]))))
+        item = dict(check=row["check"], path=row["path"], lines=sorted(set(row["lines"])))
+        if require_frame:
+            frames = row.get("frames", [])
+            if (not isinstance(frames, list) or len(frames) > budget or
+                    any(type(i) is not int or not 1 <= i <= lengths.get(row["path"], limit) for i in frames)):
+                raise ValueError("give bounded source lines for traceback frames")
+            budget -= len(frames)
+            item["frames"] = list(frames)
+        traces.append(item)
     return dict(parent=parent, traces=sorted(traces, key=lambda t: (t["check"], t["path"])))
 
 
@@ -41,14 +49,14 @@ def _versions(source):
 
 
 def preview(world, path, working, instruction, checker, coverage=None, trial_budget=None, same_context=False,
-            within=False, compare_bindings=False):
+            within=False, compare_bindings=False, require_frame=False):
     source, = code_practice.source_files({path: working}, None, 1)
     return _preview(world, {path: working}, source, [path], instruction, checker, coverage,
-                    trial_budget, same_context, within, compare_bindings=compare_bindings)
+                    trial_budget, same_context, within, compare_bindings=compare_bindings, require_frame=require_frame)
 
 
 def _preview(world, sources, source, paths, instruction, checker, coverage, trial_budget, same_context, within,
-             comparison=None, compare_bindings=False):
+             comparison=None, compare_bindings=False, require_frame=False):
     if type(within) is not bool or (within and not callable(coverage)):
         raise ValueError("provide coverage when filling words inside a record")
     if type(same_context) is not bool:
@@ -58,6 +66,8 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
     if not callable(checker):
         raise ValueError("give a trusted checker for a missing word")
     markers = binding_transfer.instruction_words(instruction).count(("word", "?"))
+    if type(require_frame) is not bool or (require_frame and not (within or markers >= 2)):
+        raise ValueError("require a frame with two or three gaps or a --within instruction")
     if type(compare_bindings) is not bool or (compare_bindings and (markers != 3 or within or trial_budget is None)):
         raise ValueError("compare bindings with three gaps, a trial budget and no --within")
     if markers not in (1, 2, 3) or markers >= 2 and not callable(coverage):
@@ -87,6 +97,7 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
     world.s.set_attr(cue, "word_budget", trial_budget)
     world.s.set_attr(cue, "word_context", same_context)
     world.s.set_attr(cue, "word_bindings", compare_bindings)
+    world.s.set_attr(cue, "word_frame", require_frame)
     world.s.set_attr(cue, "word_within", within)
     if comparison is not None:
         world.s.set_attr(cue, "comparison", comparison)
@@ -100,7 +111,7 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
     observations = []
     if plan.get("coverage"):
         if comparison is None:
-            observations = [_sample(coverage, sources) for _ in plan["coverage"]]
+            observations = [_sample(coverage, sources, require_frame=require_frame) for _ in plan["coverage"]]
             world.s.set_attr(cue, "coverage_readings", observations)
         world.s.set_attr(cue, "word_phase", "traced")
         world.s.tick(max_steps=1024)
@@ -140,17 +151,21 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
         summary.pop("location", None)
     if trial_budget is not None or result["status"] == "ambiguous_input":
         summary.update(budget=trial_budget, upper_bound=plan.get("cost"))
+    if require_frame:
+        summary["require_frame"] = True
     if result.get("chosen") is not None:
         return dict(trials[result["chosen"]], completion=summary)
     return dict(metadata, status="needs_clarification", pattern=result["status"], completion=summary)
 
 
-def compare(world, sources, *, checker, coverage, trial_budget=32):
+def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame=False):
     """Read the checks requested by the graph and render its chosen result."""
     if type(trial_budget) is not int or not 2 <= trial_budget <= 256:
         raise ValueError("choose a trial budget from 2 to 256 suite runs")
     if not callable(checker) or not callable(coverage):
         raise ValueError("provide both a trusted checker and coverage")
+    if type(require_frame) is not bool:
+        raise ValueError("require_frame must be a boolean")
     files = code_practice.source_files(sources, None, MAX_COMPARISON_FILES)
     files.sort(key=lambda row: row["path"])
     sources = dict(sorted(sources.items()))
@@ -161,13 +176,14 @@ def compare(world, sources, *, checker, coverage, trial_budget=32):
     source = dict(files=files) if len(files) > 1 else files[0]
     binding_transfer.ensure_native_seeds(world.s, world.agent, (binding_transfer.SEED,))
     survey = binding_transfer._add(world, world.agent, "compares_lessons", "BindingComparison",
-                                   phase="requested", language=language, source=source, budget=trial_budget)
+                                   phase="requested", language=language, source=source, budget=trial_budget,
+                                   require_frame=require_frame)
     world.s.tick(max_steps=1024)
     initial = world.s.node(survey)["attrs"]
     if initial["phase"] != "planned":
         raise ValueError("the graph did not finish looking up the learned instructions")
     plan = initial["plan"]
-    readings = [_sample(coverage, sources) for _ in plan["coverage"]]
+    readings = [_sample(coverage, sources, require_frame=require_frame) for _ in plan["coverage"]]
     world.s.set_attr(survey, "coverage_readings", readings)
     world.s.set_attr(survey, "phase", "sampled")
     world.s.tick(max_steps=1024)
@@ -177,7 +193,8 @@ def compare(world, sources, *, checker, coverage, trial_budget=32):
     scope = mapped["scope"]
     phrases = [" ".join(value for _, value in words) for words in scope["order"]]
     answers = [_preview(world, sources, source, scope["paths"], phrase, checker, coverage,
-                        trial_budget=6, same_context=False, within=True, comparison=survey) for phrase in phrases]
+                        trial_budget=6, same_context=False, within=True, comparison=survey, require_frame=require_frame)
+               for phrase in phrases]
     results = [NodeID(item.get("completion", item)["request_id"]) for item in answers]
     world.s.set_attr(survey, "results", results)
     world.s.set_attr(survey, "phase", "measured")
@@ -199,6 +216,8 @@ def compare(world, sources, *, checker, coverage, trial_budget=32):
                   excluded=[dict(lesson_id=row["lesson"].value, reason=row["reason"])
                             for row in initial["catalog"] if "reason" in row],
                   runs=len(readings) + sum(row["runs"] for row in comparisons))
+    if require_frame:
+        report["require_frame"] = True
     if outcome.get("chosen") is not None:
         return dict(answers[outcome["chosen"]], lesson_comparison=report)
     return dict(_versions(source), method="compare",

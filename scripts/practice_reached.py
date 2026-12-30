@@ -8,6 +8,15 @@ from scripts.track_i_seed_lib import (
 
 
 WITHIN = Eq(A("utterance", "word_within"), L(True))
+REQUIRE_FRAME = Eq(A("utterance", "word_frame"), L(True))
+
+
+def framed(region, failures):
+    # Frame numbers are relative to a source file. Another failure
+    # may reach this statement without raising an exception here.
+    hit = And(Eq(get(region, "path"), get(V("visit"), "path")),
+              In(get(region, "line"), get(V("visit"), "frames")))
+    return Or(Not(REQUIRE_FRAME), Exists(failures, "visit", hit))
 
 
 def read(words, source, roles, learned, fits, plain, missing_roles, contained_layout):
@@ -67,7 +76,8 @@ def locate(plan, over):
     # (failure, file). A visit to the same line elsewhere cannot count.
     visit = And(Eq(get(V("region"), "path"), get(V("failure"), "path")),
                 In(get(V("region"), "line"), get(V("failure"), "lines")))
-    heard = Eq(Count(FilterList(V("failures"), "failure", visit)), Count(V("failed")))
+    heard = And(Eq(Count(FilterList(V("failures"), "failure", visit)), Count(V("failed"))),
+                framed(V("region"), V("failures")))
     supported = FilterList(get(plan, "regions"), "region", heard)
     n, region = Count(V("matches")), at(V("matches"), 0)
     phrase, line = get(region, "phrase"), get(region, "line")
@@ -112,4 +122,5 @@ def grounded(plan, selected):
     windows = A("request", "windows")
     item = at(windows, 0)
     return And(Eq(Count(windows), L(1)), Eq(selected, Vec(get(item, "index"))),
+               framed(get(plan, "region"), get(plan, "failures")),
                same_region(plan, item, get(item, "window")))

@@ -148,7 +148,8 @@ def certificate():
 
 
 EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, SAME_CONTEXT,
-               COMPARE_BINDINGS, reached.WITHIN, COMPARISON, A("utterance", "read_paths"), shared_observations(), PLAN)
+               COMPARE_BINDINGS, reached.WITHIN, reached.REQUIRE_FRAME, COMPARISON, A("utterance", "read_paths"),
+               shared_observations(), PLAN)
 CUE = A("trial", "word_cue")
 
 
@@ -171,11 +172,32 @@ def proposed_peer(options, same_fields):
     return And(present(CUE), Let("utterance", CUE, approval))
 
 
+def has_frame():
+    return Exists(V("failures"), "visit", Gt(Count(get(V("visit"), "frames")), L(0)))
+
+
+def framed(sites, lines, failures):
+    # Whole-record instruction completion has exactly one source.
+    frame = In(at(lines, V("site")), get(V("visit"), "frames"))
+    return Exists(failures, "visit", Exists(sites, "site", frame))
+
+
+def groups_to_test(groups):
+    # A pair may include a companion site but must still change a
+    # traceback line. Inside a region the exact window is checked instead.
+    restricted = And(reached.REQUIRE_FRAME, Not(reached.WITHIN))
+    hit = framed(V("group"), get(PLAN, "lines"), get(PLAN, "failures"))
+    selected = Let("utterance", CUE, FilterList(V("offered"), "group", hit))
+    return Let("offered", groups, IfThenElse(And(present(CUE), Let("utterance", CUE, restricted)),
+                                             selected, V("offered")))
+
+
 def witnessed(sites, lines, failures):
     # Different occurrences may account for different checks. Even
     # after testing, each failure needs a witness in the selected group.
     reaches = Exists(sites, "site", In(at(lines, V("site")), get(V("failure"), "lines")))
-    return Not(Exists(failures, "failure", Not(reaches)))
+    return And(Not(Exists(failures, "failure", Not(reaches))),
+               Or(Not(reached.REQUIRE_FRAME), framed(sites, lines, failures)))
 
 
 def copied_word():
@@ -184,11 +206,15 @@ def copied_word():
     # both appear to support a common edit.
     pairs = IfThenElse(SAME_CONTEXT, get(PLAN, "eligible"), get(PLAN, "pairs"))
     here = In(V("line"), get(V("failure"), "lines"))
-    reached = ZipWith(pairs, get(PLAN, "lines"), "row", "line",
+    visits = ZipWith(pairs, get(PLAN, "lines"), "row", "line",
                       IfThenElse(And(present(V("row")), here), V("row"), L(None)))
-    evidence = MapSet(FilterList(reached, "r", present(V("r"))), "r", V("r"))
+    evidence = MapSet(FilterList(visits, "r", present(V("r"))), "r", V("r"))
     common = AntiUnify(MapList(V("failures"), "failure", evidence))
-    choices = MapSet(common, "r", at(V("r"), 0))
+    on_stack = Exists(V("failures"), "visit", In(V("line"), get(V("visit"), "frames")))
+    stack = ZipWith(pairs, get(PLAN, "lines"), "row", "line", IfThenElse(on_stack, V("row"), L(None)))
+    shared = {"type": "Intersect", "a": V("common"), "b": MapSet(stack, "row", V("row"))}
+    choices = Let("common", common, MapSet(IfThenElse(reached.REQUIRE_FRAME, shared, V("common")),
+                                          "r", at(V("r"), 0)))
     count = Count(V("choices"))
     return Let("choices", choices,
                record(index=get(PLAN, "copy"), count=count,
@@ -220,7 +246,9 @@ def agreement(source, observations):
     path = get(V("trace"), "path")
     pins = sources(source)
     paths = MapSet(pins, "pin", get(V("pin"), "path"))
-    foreign = Or(Not(In(path, paths)),
+    frames = get(V("trace"), "frames")
+    unobserved = Exists(frames, "frame", Not(In(V("frame"), get(V("trace"), "lines"))))
+    foreign = Or(Not(In(path, paths)), And(present(frames), unobserved),
                  Not(Or(In(name, V("failed")), In(name, get(V("parent"), "passed")))))
     unique = MapSet(V("traces"), "trace", Vec(name, path))
     return And(Eq(Count(observations), L(2)), Eq(V("reading"), at(observations, 1)),
@@ -248,6 +276,7 @@ def localize():
     status = choose((Not(V("stable")), L("inconsistent_trace")),
                     (Eq(count, L(0)), L("already_satisfied")),
                     (Not(V("complete")), L("no_coverage")),
+                    (And(reached.REQUIRE_FRAME, Not(has_frame())), L("no_frame")),
                     (And(copied, Gt(get(V("shared"), "count"), L(1))), L("ambiguous_context")),
                     (And(copied, Not(selected)), L("no_coverage")),
                     default=get(V("scan"), "status"))
@@ -383,8 +412,10 @@ def within_estimate(options):
     valid = And(In(words, ORDER), Eq(EVIDENCE, A("utterance", "word_evidence")),
                 Let("positions", get(origin(words), "positions"),
                     And(Lte(Count(options), Count(V("positions"))), Not(invalid))))
-    permitted = IfThenElse(reached.WITHIN, And(valid, reached.permitted(PLAN, options)),
-                           Or(Not(present(BUDGET)), valid))
+    offered = MapList(options, "o", get(V("o"), "index"))
+    frame = framed(offered, get(PLAN, "lines"), get(PLAN, "failures"))
+    ordinary = IfThenElse(reached.REQUIRE_FRAME, And(valid, frame), Or(Not(present(BUDGET)), valid))
+    permitted = IfThenElse(reached.WITHIN, And(valid, reached.permitted(PLAN, options)), ordinary)
     return Or(Not(present(CUE)), Let("utterance", CUE, permitted))
 
 

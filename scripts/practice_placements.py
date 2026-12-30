@@ -209,7 +209,7 @@ def rules(match, ready, authorised, request_path, same_fields):
         (Gt(Count(OPTIONS), L(10)), L("too_many")),
         (JOINT, L("sample")),
         default=L("single"))
-    singles = MapList(OPTIONS, "o", Vec(get(V("o"), "index")))
+    singles = practice_completion.groups_to_test(MapList(OPTIONS, "o", Vec(get(V("o"), "index"))))
     yield {
         "name": "binding_plan_placements", "match": match,
         "where": And(Not(present(PHASE)), eligible, Not(present(READINGS))),
@@ -249,7 +249,7 @@ def rules(match, ready, authorised, request_path, same_fields):
             ["set_attr", "request", "answers", T(IfThenElse(expand, A("request", "answers"), selected))],
             ["set_attr", "trial", "singles", T(IfThenElse(expand, READINGS, L(None)))],
             ["set_attr", "trial", "phase", T(IfThenElse(expand, L("pair"), L("done")))],
-            ["set_attr", "trial", "groups", T(IfThenElse(expand, pairs(), Vec()))],
+            ["set_attr", "trial", "groups", T(IfThenElse(expand, practice_completion.groups_to_test(pairs()), Vec()))],
             ["set_attr", "trial", "options", T(IfThenElse(expand, OPTIONS, L(None)))],
             ["set_attr", "trial", "proof", T(IfThenElse(expand, PROOF, L(None)))],
             ["set_attr", "trial", "readings", T(L(None))],

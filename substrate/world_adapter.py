@@ -9193,16 +9193,18 @@ class WorldAdapter:
                        instruction=instruction, observations=observations,
                        checker=checker, scope_answer=scope_answer, heredoc=heredoc)
 
-    def compare_working_lessons(self, path, working, *, checker, coverage, trial_budget=32):
+    def compare_working_lessons(self, path, working, *, checker, coverage, trial_budget=32, require_frame=False):
         """Compare taught operations on one failing file, without naming an operation."""
         from domains.practice_completion import compare
 
-        return compare(self, {path: working}, checker=checker, coverage=coverage, trial_budget=trial_budget)
+        return compare(self, {path: working}, checker=checker, coverage=coverage, trial_budget=trial_budget,
+                       require_frame=require_frame)
 
-    def compare_file_lessons(self, sources, *, check_files, coverage, trial_budget=32):
+    def compare_file_lessons(self, sources, *, check_files, coverage, trial_budget=32, require_frame=False):
         """Compare lessons across a package with both observers taking a full snapshot.
 
         Include a coverage record for every failed check in each file, even with no visits.
+        With require_frame, include traceback line numbers in the frames list of each reading.
         """
         from domains.practice_completion import compare
 
@@ -9210,11 +9212,13 @@ class WorldAdapter:
             raise ValueError("provide both a trusted checker and coverage")
         if isinstance(sources, dict) and len(sources) == 1:
             return compare(self, sources, checker=lambda path, text: check_files({path: text}),
-                           coverage=lambda path, text: coverage({path: text}), trial_budget=trial_budget)
-        return compare(self, sources, checker=check_files, coverage=coverage, trial_budget=trial_budget)
+                           coverage=lambda path, text: coverage({path: text}), trial_budget=trial_budget,
+                           require_frame=require_frame)
+        return compare(self, sources, checker=check_files, coverage=coverage, trial_budget=trial_budget,
+                       require_frame=require_frame)
 
     def complete_working_edit(self, path, working, instruction, *, checker, coverage=None, trial_budget=None,
-                              same_context=False, within=False, compare_bindings=False):
+                              same_context=False, within=False, compare_bindings=False, require_frame=False):
         """Supply coverage for two or three gaps and a test budget for ambiguous inputs.
 
         A third gap stands for a word carried unchanged through the demonstrated edit.
@@ -9222,11 +9226,12 @@ class WorldAdapter:
 
         With same_context, require a use in the demonstrated context for each missing word.
         With within, read missing inputs from one complete region reached by all failures.
+        With require_frame, require at least one changed site on a failing test's traceback.
         """
         from domains.practice_completion import preview
 
         return preview(self, path, working, instruction, checker, coverage, trial_budget, same_context, within,
-                       compare_bindings)
+                       compare_bindings, require_frame)
 
     def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False, together=False, heredoc=None,
                               target_sites=()):

@@ -286,17 +286,20 @@ def _practice(args, agent):
             with _observe(working, args.test_edits) as checker:
                 if len(working) > 1:
                     return agent.compare_file_lessons(working, check_files=checker, coverage=checker.coverage,
-                                                      trial_budget=args.trial_budget or 32)
+                                                      trial_budget=args.trial_budget or 32,
+                                                      require_frame=args.require_frame)
                 path, = working
                 return agent.compare_working_lessons(path, working[path], checker=checker, coverage=checker.coverage,
-                                                     trial_budget=args.trial_budget or 32)
+                                                     trial_budget=args.trial_budget or 32,
+                                                     require_frame=args.require_frame)
         if args.infer_word:
             path, = working
             with _observe(working, args.test_edits) as checker:
                 return agent.complete_working_edit(path, working[path], args.ask_edit, checker=checker,
                                                    coverage=checker.coverage, trial_budget=args.trial_budget,
                                                    same_context=args.same_context, within=args.within,
-                                                   compare_bindings=args.compare_bindings)
+                                                   compare_bindings=args.compare_bindings,
+                                                   require_frame=args.require_frame)
         if args.answer_edit:
             request, choice = args.answer_edit
             return _confirm(agent, working, args.test_edits, (int(request), choice))
@@ -767,6 +770,8 @@ def main(argv=None):
                              "With --within, require one complete region reached by every failing test")
     parser.add_argument("--same-context", action="store_true",
                         help="with --infer-word, require each word to occur in the demonstrated syntax context")
+    parser.add_argument("--require-frame", action="store_true",
+                        help="require a changed site in a failing traceback with --compare-lessons or --infer-word")
     parser.add_argument("--compare-bindings", action="store_true",
                         help="with --infer-word and --trial-budget, compare all possible values of a shared word "
                              "in a three-gap instruction")
@@ -932,6 +937,8 @@ def main(argv=None):
         parser.error("--compare-lessons needs --load-session, --file or --tracked and --test-edits without sites or a lesson")
     if args.same_context and not args.infer_word:
         parser.error("--same-context needs --infer-word")
+    if args.require_frame and not (args.infer_word or args.compare_lessons):
+        parser.error("--require-frame needs --infer-word or --compare-lessons")
     if args.compare_bindings and (not args.infer_word or args.trial_budget is None or args.within):
         parser.error("--compare-bindings needs --infer-word and --trial-budget without --within")
     if args.infer_word and (not args.ask_edit or not args.test_edits or len(args.files or ()) != 1
@@ -1204,6 +1211,10 @@ def main(argv=None):
         if args.explain or not args.json:
             print(f"Pattern {result['pattern']} · given lines {result['given']} · "
                   f"suggested lines {result['changed']}", file=sys.stderr)
+            if args.require_frame:
+                print("Requiring a changed site in a failing test's traceback.", file=sys.stderr)
+                if result["pattern"] == "no_frame":
+                    print("No failing traceback entered the supplied source files.", file=sys.stderr)
             if report := result.get("lesson_comparison"):
                 print(f"Eligible lessons {report['eligible']} of {report['total']} · {report['runs']} suite runs · "
                       f"{report['status']}", file=sys.stderr)
