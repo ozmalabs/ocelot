@@ -182,3 +182,10 @@ precise instruction. They give no success rate on new tickets.
 out="$(mktemp -d)"
 python -m evaluation.repository_coding.taught_words .. "$out/words.json"
 ```
+
+## What if one word is unknown?
+
+With [`--infer-word`](ocelot-completing-instructions.md#try-a-missing-word)
+and trusted tests, `--ask-edit 'route min to ?'` can use other calls
+in the file as candidates. Ocelot needs demonstrations that teach
+both changing words and their roles.

@@ -30,7 +30,8 @@ Each one lists its inputs and the limits of the result.
   and [reuse what the earlier attempt established](ocelot-learning-order.md#reuse).
 * **Function examples** — [Teach a calculation](#teach-a-small-function)
   or [test two return expressions together](ocelot-joint-functions.md#try-two-functions).
-* **Trusted tests** — [Compare sites across files](ocelot-select-by-checks.md#one-lesson-across-files)
+* **Trusted tests** — [Complete a missing word](ocelot-completing-instructions.md#try-a-missing-word),
+  [compare sites across files](ocelot-select-by-checks.md#one-lesson-across-files)
   and [find callers the suite missed](ocelot-unmeasured-calls.md#use-the-question).
 
 ## Learn from a working edit
@@ -324,6 +325,7 @@ The numbers in different rows do not add up to a benchmark.
 
 | Start with | What to try | Limit |
 | --- | --- | --- |
+| One missing word in a taught instruction | [Use `--infer-word` with trusted tests](ocelot-completing-instructions.md#try-a-missing-word) | Four alternatives in Ozagia and 32 suite runs. Without the object name the learner found 102 alternatives and stopped. |
 | One described edit | [Let the graph choose a grammar unit](ocelot-teaching-scope.md) and review a second example | All eight small exercises worked after approval. |
 | One working edit | [Ask about its use in a new file](ocelot-choose-a-unit.md#an-example-without-a-grammar-name) | After a confirmation, five complete matches across 98 named targets outside marked batches. |
 | An insertion into a list | [Ask whether a second list needs the corresponding rows](ocelot-corresponding-rows.md#try-a-lookup-table) | A second approval completed two inspected examples. Similar order alone does not prove intent. |

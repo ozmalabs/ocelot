@@ -60,3 +60,113 @@ flowchart TD
    apply the patch, check every byte and keep the repeated-ID tests
    out of selection. Include an unrelated kind of edit and a
    counterexample where the correct word is absent from the source.
+
+## Try a missing word
+
+Here the caller knows the score should use the highest value.
+Ocelot sees the expected score only through a test. Teach it how
+to redirect a call on two small snippets, then ask which operation
+could replace `min`. The examples teach form, so only `scores.py`
+has to run. Use [the native CLI environment](ocelot-integration-review.md#check-the-runtime-in-isolation)
+on Linux with a local test you trust.
+
+```bash
+set -eu
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+work="$(mktemp -d)"
+repo="$work/app"
+git init -q "$repo"
+printf 'first = read(item)\n' > "$repo/one.py"
+printf 'def main(x):\n    return store(x)\n' > "$repo/two.py"
+cat > "$repo/scores.py" <<'PY'
+def score(xs):
+    return min(xs)
+
+
+def profile(xs):
+    return max(xs), sum(xs)
+PY
+git -C "$repo" add --all
+git -C "$repo" -c user.name=Guide -c user.email=demo@example.org \
+  -c commit.gpgSign=false -c core.hooksPath=/dev/null commit -qm original
+printf 'first = filter(item)\n' > "$repo/one.py"
+python -m scripts.ocelot_code --root "$repo" --file one.py \
+  --learn-edits --unit auto --describe-edit 'route read to filter' \
+  --save-session "$work/first" --json > "$work/record" || test "$?" -eq 2
+lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/record")
+printf 'def main(x):\n    return report(x)\n' > "$repo/two.py"
+python -m scripts.ocelot_code --root "$repo" --file two.py \
+  --learn-edits --lesson "$lesson" --describe-edit 'route store to report' \
+  --load-session "$work/first" --save-session "$work/taught"
+cat > "$work/test_scores.py" <<'PY'
+import unittest
+from scores import profile, score
+
+
+class Scores(unittest.TestCase):
+    def test_winner(self):
+        self.assertEqual(score([8, 3]), 8)
+
+    def test_other(self):
+        self.assertEqual(profile([6, 7]), (7, 13))
+PY
+python -m scripts.ocelot_code --root "$repo" --file scores.py \
+  --ask-edit 'route min to ?' --infer-word --test-edits "$work/test_scores.py" \
+  --load-session "$work/taught" --explain
+git -C "$repo" diff --exit-code -- scores.py
+```
+
+Ocelot finds `max` and `sum` in the other function. It asks the
+runner to compare them against the original, then repeats the
+instructions in reverse order. That costs eight suite runs. It
+prints `route min to max` and a one-line patch. Changing the
+expected score to 6 leaves no passing answer. Supply the full
+phrase without `--infer-word` to keep complete control over the
+spelling. In an ordinary instruction `?` retains its literal meaning.
+
+## Ozagia comparison
+
+The [evaluator](../evaluation/repository_coding/record_functions.py)
+constructs the same fault in the two helpers as before. It
+allows only field changes in those two expressions to reach the
+test runner. Touching any assertion would fail the exercise.
+It runs the 36 original tests on each permitted proposal.
+The teaching examples now use `--unit auto`.
+
+| Supplied after restart | What happened | Suite runs for selection |
+| --- | --- | ---: |
+| `read phase as ?` after omitting object names in training too | 102 possible words in strings. Withheld. | 0 |
+| `read task phase as id` | Both places changed. | 4 |
+| `read task phase as ?` | Same two changes. Only `id` worked. | 32 |
+| The [function group](ocelot-joint-functions.md) with signatures and labelled examples | Same patch. One passing combination. | 10 |
+
+The named examples led to `subscript/string`. That restriction
+mattered. The new [rules](../scripts/practice_completion.py)
+used the learned input role to find four other words on `task`.
+With the wrong key still in both helpers there were 13 distinct
+versions to test, including the original. Using `description`,
+`project` or `depends_on` left failures. The chosen patch
+reproduced the file exactly. Both additional repeated-ID checks
+passed. No patch appeared on the correct file or under the weak
+suite, which also passed on the broken file.
+[The report](../evaluation/reports/ocelot_native_20261229/record-functions.json)
+records the comparisons under `instruction`.
+[The same replay](ocelot-record-expressions.md#two-expressions-restored)
+checks them against the earlier teaching methods.
+
+A missing word must fill one output position that replaced a
+known input position. The graph considers up to four distinct
+words made of ASCII letters, digits and underscores, up to 128
+characters each. The [placement rules](../scripts/practice_placements.py)
+try up to ten eligible sites individually and compare pairs when
+no single placement works. If another site already has the
+proposed result, a single change can be measured only when
+every such site supplied that word and matches the whole proposed
+unit. A conflicting context, a tie or unstable evidence can
+withhold every change. The [tests](../tests/test_practice_completion_migrated.py)
+also cover unrelated objects, withdrawn examples, invalidated
+checks and new evidence after restart.
+
+The project, file, object, incorrect word, taught command and
+tests are supplied. This is a supervised repair of an inspected
+module. Passing the tests only distinguishes the observed choices.

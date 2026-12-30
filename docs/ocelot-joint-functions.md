@@ -152,3 +152,7 @@ meeting the labels and suite keeps its spelling. Limits are two
 to four fresh collection functions with one return site each,
 one file and at most eight combinations. A change to any
 observation being checked can block the entire patch.
+
+The [next comparison](ocelot-completing-instructions.md#ozagia-comparison)
+withholds both signatures and the correct key. Two examples of
+redirecting an unrelated read teach the operation instead.
