@@ -149,7 +149,29 @@ def test_lookup():
 """
 
 
-def project_cases(repo, root, text, selectors, count):
+# Only the two instrumented parent runs need this pytest hook. Use
+# the same trace collector as the ordinary unittest observer.
+TRACE_PLUGIN = """import json
+from pathlib import Path
+import sys
+import pytest
+from line_observer import Trace
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_call(item):
+    event = Trace(Path.cwd())
+    prior = sys.gettrace()
+    try:
+        sys.settrace(event)
+        yield
+    finally:
+        sys.settrace(prior)
+        with open("trace.jsonl", "a") as handle:
+            print(json.dumps(event.records(item.name)), file=handle)
+"""
+
+
+def project_cases(repo, root, text, selectors, count, *, traces=None):
     root.mkdir()
     unpack(repo, root, COMMIT, ["src/ozagia", "tests/conftest.py", "tests/agent_harness.py", MODULE])
     (root / MODULE).write_bytes(text.encode())
@@ -158,12 +180,22 @@ def project_cases(repo, root, text, selectors, count):
     env = environment(root)
     env.update(PYTHONPATH=str(root / "src"), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
     xml = root / "report.xml"
-    status, log = execute(root, env, [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+    plugins = []
+    if traces is not None:
+        observer = Path(__file__).resolve().parents[2] / "scripts" / "ocelot_unittest.py"
+        (root / "line_observer.py").write_bytes(observer.read_bytes())
+        (root / "observe.py").write_text(TRACE_PLUGIN)
+        plugins = ["-p", "observe"]
+    status, log = execute(root, env, [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", *plugins,
                                      "--tb=short", "--junitxml", str(xml), *selectors], allow_failure=True)
     cases = list(ElementTree.parse(xml).iter("testcase"))
     require(status in (0, 1) and len(cases) == count
             and all(c.find("error") is None and c.find("skipped") is None for c in cases), log[-800:])
     require(bool(status) == any(c.find("failure") is not None for c in cases), "unexpected test result")
+    if traces is not None:
+        events = (root / "trace.jsonl").read_text().splitlines()
+        require(len(events) == count, "lost test observations")
+        traces.extend(t for event in events for t in json.loads(event) if t["path"] == MODULE)
     return cases
 
 
@@ -204,9 +236,9 @@ WEAK = [MODULE + "::test_decompose_rejects_cycles", MODULE + "::test_decompose_r
 def project_runner(repo, root, names, selectors, count, allowed, calls):
     signature = digest(json.dumps([COMMIT, names, selectors]).encode())
 
-    def check(path, source):
+    def check(path, source, *, traces=None):
         require(path == MODULE and source in allowed, "candidate outside the trusted inputs")
-        cases = project_cases(repo, root / str(len(calls)), source, selectors, count)
+        cases = project_cases(repo, root / str(len(calls)), source, selectors, count, traces=traces)
         calls.append(digest(source.encode()))
         passed = sorted(c.get("name") for c in cases if c.find("failure") is None)
         failed = sorted(c.get("name") for c in cases if c.find("failure") is not None)
@@ -358,10 +390,15 @@ def complete_instruction(repo, root, module):
             teacher.save(root / filename)
             return given["unit"]
 
-    def solve(check, text, lesson="named"):
+    def solve(check, text, lesson="named", *, locate=False):
+        def coverage(path, source):
+            traces = []
+            return check(path, source, traces=traces), traces
+
         phrase = "read task phase as ?" if lesson == "named" else "read phase as ?"
         with closing(WorldAdapter.load(root / lesson)) as student:
-            return student.complete_working_edit(MODULE, text, phrase, checker=check)
+            return student.complete_working_edit(MODULE, text, "read task ? as ?" if locate else phrase,
+                                                 checker=check, coverage=coverage if locate else None)
 
     broad_unit = demonstrate("broad", False)
     broad = solve(full, damaged, "broad")
@@ -388,11 +425,26 @@ def complete_instruction(repo, root, module):
     again = solve(full, fixed)
     require(all(r["pattern"] == "already_satisfied" and not r["patch"] for r in (again, weak_answer)),
             "a passing parent cannot justify another change")
+    start = len(calls)
+    found = solve(full, damaged, locate=True)
+    detail = found["completion"]
+    require(found["patch"] == answer["patch"] and found["instruction"] == answer["instruction"],
+            "the two-word request did not find the same change")
+    require(detail["location"] == dict(word="phase", failed=6, lines=[450, 465, 468])
+            and found["changed"] == [450, 454], f"unexpected evidence or edit {detail['location']}, {found['changed']}")
+    require(detail["runs"] == len(calls) - start == 34 and calls[start:] == [digest(damaged.encode())] * 2 + attempts,
+            "coverage should add two original runs and preserve the comparison")
+    controls = [solve(weak, damaged, locate=True), solve(full, fixed, locate=True)]
+    require(all(r["pattern"] == "already_satisfied" and r["completion"]["runs"] == 2
+                and not r["patch"] for r in controls), "changed a passing parent after collecting coverage")
+    location = dict(instruction=detail["instruction"], evidence=detail["location"], calls=detail["runs"],
+                    completed=found["instruction"], lines=found["changed"], same_comparison=True,
+                    exact=True, weak=controls[0]["pattern"], repeat=controls[1]["pattern"])
     return dict(unit=unit, broader_unit=broad_unit, broader_candidates=broad["completion"]["count"],
                 broader_status=broad["pattern"], explicit_calls=first, comparison_calls=len(attempts),
                 instruction=summary["instruction"], words=summary["words"], outcomes=summary["outcomes"],
                 completed=answer["instruction"], lines=answer["changed"], tests=36, distinct_sources=len(allowed),
-                repeated_ids_passed=True, weak=weak_answer["pattern"], repeat=again["pattern"],
+                location=location, repeated_ids_passed=True, weak=weak_answer["pattern"], repeat=again["pattern"],
                 exact=True, patch_sha256=digest(answer["patch"].encode()))
 
 

@@ -124,6 +124,9 @@ expected score to 6 leaves no passing answer. Supply the full
 phrase without `--infer-word` to keep complete control over the
 spelling. In an ordinary instruction `?` retains its literal meaning.
 
+[Try leaving the input blank as well](ocelot-locating-words.md#try-two-missing-words).
+The graph then asks for per-test line observations of the original.
+
 ## Ozagia comparison
 
 The [evaluator](../evaluation/repository_coding/record_functions.py)

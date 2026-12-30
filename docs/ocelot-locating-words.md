@@ -60,3 +60,78 @@ flowchart LR
   and the old single-gap path. Check a fresh CLI example with an
   ordinary Python test. Repeat the Ozagia measurement without
   giving either field name or any line number.
+
+## Try two missing words
+
+Run [the one-word example](ocelot-completing-instructions.md#try-a-missing-word)
+through the end of its shell block. It teaches `route read to filter`
+and `route store to report`. The working file contains `min`, `max`
+and `sum`. Keep the saved lesson, original file and trusted tests.
+In the same shell, leave the input blank too.
+
+```bash
+python -m scripts.ocelot_code --root "$repo" --file scores.py \
+  --ask-edit 'route ? to ?' --infer-word --test-edits "$work/test_scores.py" \
+  --load-session "$work/taught" --explain
+git -C "$repo" diff --exit-code -- scores.py
+```
+
+The failing check for `score` reached the call to `min` on line 2.
+The other check calls `profile`. The graph tests `max` and `sum` in
+both orders. It suggests `route min to max` and leaves `profile`
+untouched. The two original observations bring the total from eight
+to ten suite runs. The [isolated example](../evaluation/repository_coding/check_runtime.sh)
+also runs with both offline rule generators and the separate repository
+editor hidden.
+
+The [seed rules](../scripts/practice_completion.py) request the
+observations and identify the roles, alternatives and required evidence.
+The [adapter](../domains/practice_completion.py) supplies source
+units and reports the requested measurements. The
+[reverse-order exercise](../scripts/measure_ocelot_utilisation.py)
+asks for the replacement first. Removing any one of the three rules
+stops completion while an ordinary learned instruction still works.
+
+## Ozagia result
+
+The [comparison](../evaluation/repository_coding/record_functions.py)
+with graph `21dc91b3` starts with an inspected module from `1b954697`. Two
+expressions have been deliberately changed. The teacher shows how
+to look up a different field on two unrelated objects. The student
+restarts before each request.
+
+| What the instructor supplied | Tests of the original | Total suite runs | Result |
+| --- | ---: | ---: | --- |
+| `read task phase as id` | 1 | 4 | Exact |
+| `read task phase as ?` | 8 | 32 | Exact |
+| `read task ? as ?` | 10 | 34 | Exact |
+| Two gaps, already correct or only the two weak tests | 2 each | 2 each | No patch |
+
+The last full comparison used the same four alternatives, thirteen
+distinct file versions and thirty-two runs as the one-gap comparison.
+It added two observations of the original. See `instruction.location`
+in [the saved report](../evaluation/reports/ocelot_native_20261229/record-functions.json).
+Two runs produced identical reports. Earlier results in the file were unchanged.
+
+The three observed lines (450, 465 and 468) differed from the two
+changed lines (450 and 454). The first evaluation mistakenly required
+the evidence to include only line 450. It rejected the right patch.
+We corrected that assertion to include both other observations. It
+still requires exactly the two edits, the full original file and all
+36 tests, followed by two extra checks for repeated IDs. The runner
+allows only the inspected field changes in those two expressions.
+This limits what the experiment can establish.
+
+A test can visit an unrelated line on its way to a failure. These
+[checks](../tests/test_practice_completion_migrated.py) distinguish
+repeated observations from proof. They exercise a misleading passing
+change elsewhere, tied input words, missing evidence, different
+failures at different uses of one word, withdrawal and inconsistent
+suites. The graph withholds a suggested edit if a failure cannot be
+connected to a **selected** site. It can still miss a bug or pick a
+wrong repair under weak tests. Review each patch.
+
+The teacher still provides the file, the object name, trusted tests
+and examples of the operation. The observed source must have at most
+five distinct words in this role, including the input. These are
+bounded supervised repairs. No fresh ticket was attempted here.

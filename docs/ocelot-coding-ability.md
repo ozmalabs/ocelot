@@ -31,6 +31,7 @@ Each one lists its inputs and the limits of the result.
 * **Function examples** — [Teach a calculation](#teach-a-small-function)
   or [test two return expressions together](ocelot-joint-functions.md#try-two-functions).
 * **Trusted tests** — [Complete a missing word](ocelot-completing-instructions.md#try-a-missing-word),
+  [locate the wrong word too](ocelot-locating-words.md#try-two-missing-words),
   [compare sites across files](ocelot-select-by-checks.md#one-lesson-across-files)
   and [find callers the suite missed](ocelot-unmeasured-calls.md#use-the-question).
 
@@ -325,6 +326,7 @@ The numbers in different rows do not add up to a benchmark.
 
 | Start with | What to try | Limit |
 | --- | --- | --- |
+| Two missing words in a taught instruction | [Use failing checks to locate the input](ocelot-locating-words.md#try-two-missing-words) | The file, object, operation and tests are supplied. Three observed lines led to two changes, only one on an observed line. |
 | One missing word in a taught instruction | [Use `--infer-word` with trusted tests](ocelot-completing-instructions.md#try-a-missing-word) | Four alternatives in Ozagia and 32 suite runs. Without the object name the learner found 102 alternatives and stopped. |
 | One described edit | [Let the graph choose a grammar unit](ocelot-teaching-scope.md) and review a second example | All eight small exercises worked after approval. |
 | One working edit | [Ask about its use in a new file](ocelot-choose-a-unit.md#an-example-without-a-grammar-name) | After a confirmation, five complete matches across 98 named targets outside marked batches. |
