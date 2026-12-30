@@ -170,6 +170,9 @@ def stage(siblings, name, project, root, *, require_frame=False):
         unpack(siblings / "ozma-sdk", root / "sdk", SCHEMA, ["spec/schemas/display"])
     (root / "observe.py").write_text(FRAME_PLUGIN if require_frame else TRACE_PLUGIN)
     observer = Path(__file__).resolve().parents[2] / "scripts" / "ocelot_unittest.py"
+    if require_frame:
+        shutil.copyfile(observer, root / observer.name)
+        observer = observer.with_name("ocelot_positions.py")
     shutil.copyfile(observer, root / "line_observer.py")
 
 
@@ -286,7 +289,9 @@ def trial(root, state, project, baseline, raw, kind, receiver, old, *, budget=No
         report, events = run_suite(root, project, source, trace=trace)
         if trace and require_frame:
             frames = {item["check"]: item["frames"] for item in events if item["check"] in report["failed"]}
+            positions = {item["check"]: item["positions"] for item in events if item["check"] in report["failed"]}
             record.setdefault("tracebacks", []).append(frames)
+            record.setdefault("positions", []).append(positions)
         names = sorted(report["passed"] + report["failed"])
         require(digest(json.dumps(names).encode()) == baseline["names"], "changed test names")
         return (report, events) if trace else report
