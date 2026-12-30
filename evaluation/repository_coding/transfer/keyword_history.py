@@ -53,12 +53,13 @@ def changes(left, right):
             yield dict(name=name, keyword=key, line=before.lineno, forwarding=forwarding(before, after, key))
 
 
-def select(siblings, output):
+def select(siblings, output, *, tips=mixed_history.TIPS, include=None):
     cases, counts = [], Counter()
-    for project, tip in sorted(mixed_history.TIPS.items()):
+    for project, tip in sorted(tips.items()):
+        counts[project] = 0
         repo = siblings / project
         for entry in syntax_units.inventory(repo, tip, "history"):
-            if not entry["path"].endswith(".py"):
+            if not entry["path"].endswith(".py") or (include is not None and not include(entry)):
                 continue
             counts[project] += 1
             try:
@@ -67,26 +68,40 @@ def select(siblings, output):
                     cases.append(dict(**entry, project=project, **case))
             except (ValueError, SyntaxError, RecursionError):
                 continue
-    print(write(output, dict(tips=mixed_history.TIPS, inspected=counts, cases=cases)))
+    print(write(output, dict(tips=tips, inspected=counts, cases=cases)))
 
 
-def teach(state):
+BASIC = (
+    ("send", "*, {old}=None", "{old}={old}", "{name}=None", "{name}={name}"),
+    ("relay", "*, {old}: str | None = None", "{old}={old}", "{name}: str | None = None", "{name}={name}"),
+)
+MORE = (
+    ("attach", "{old}", "{old}", "{name}=None", "{name}"),
+    ("adapt", "{old}", "{label}={old}", "*, {name}=None", "{name}={name}"),
+    ("limit", "{old}=None", "{old}", "*, {name}=128", "{name}={name}"),
+)
+
+
+def teach(state, *, lessons=BASIC):
     with closing(WorldAdapter(seeds=())) as w:
-        for verb, shape in (("send", "=None"), ("relay", ": str | None = None")):
+        for verb, formal, actual, extra, use in lessons:
             lesson = None
-            for name, obj, field, word, func in [("produce", "offer", "price", "units", "square"),
-                                                  ("publish", "name", "team", "badge", "show")]:
+            for name, obj, field, word, func, label in [
+                    ("produce", "offer", "price", "units", "square", "cost"),
+                    ("publish", "name", "team", "badge", "show", "group")]:
                 def example(changed):
-                    params = f"{obj}, *, {field}{shape}" + (f", {word}{shape}" if changed else "")
-                    args = f"{obj}, {field}={field}" + (f", {word}={word}" if changed else "")
-                    return f"def {name}({params}):\n    return {func}({args})\n"
+                    slots = dict(old=field, name=word, label=label)
+                    params = formal + (", " + extra if changed else "")
+                    args = actual + (", " + use if changed else "")
+                    return (f"def {name}({obj}, {params.format(**slots)}):\n"
+                            f"    return {func}({obj}, {args.format(**slots)})\n")
 
                 reply = w.preview_working_edits("first.py", example(True), parent=example(False),
                                                 lesson_id=lesson, unit="function_definition/*", within=True,
                                                 instruction=f"{verb} {word}")
                 lesson, = reply["lesson_ids"]
             if reply["pattern"] != "supported":
-                raise ValueError("expected two demonstrated operations")
+                raise ValueError(f"could not teach {verb}")
         w.save(state)
 
 
@@ -102,7 +117,7 @@ def probe(w, module, parent, name, keyword):
     observations = []
 
     def check(path, source):
-        if path != module or len(observations) >= 10:
+        if path != module or len(observations) >= 22:
             raise ValueError("unexpected scope or cost")
         observations.append(sha(source.encode()))
         return dict(sources={path: observations[-1]}, suite_sha256=digest(visits), passed=[], failed=["example"])
@@ -113,7 +128,7 @@ def probe(w, module, parent, name, keyword):
         return check(path, source), visits
 
     reply = w.compare_working_lessons(module, parent, checker=check, coverage=trace,
-                                      trial_budget=10, rejected_keyword=True)
+                                      trial_budget=22, rejected_keyword=True)
     report = reply["lesson_comparison"]
     if reply["patch"] or len(observations) != report["runs"]:
         raise AssertionError("a constant failure cannot justify a patch")
@@ -123,11 +138,11 @@ def probe(w, module, parent, name, keyword):
     return dict(attempts=candidates, runs=len(observations), eligible=report["eligible"], status=report["status"])
 
 
-def collect(siblings, selection, output):
+def collect(siblings, selection, output, *, expanded=False):
     records = []
     with TemporaryDirectory() as tmp:
         state = Path(tmp) / "teacher"
-        teach(state)
+        teach(state, lessons=BASIC + MORE if expanded else BASIC)
         for row in json.loads(selection.read_bytes())["cases"]:
             path = row["path"]
             parent = version(siblings / row["project"], row["parent"], path)
@@ -168,10 +183,11 @@ if __name__ == "__main__":
     parser.add_argument("selection", type=Path)
     parser.add_argument("answers", type=Path, nargs="?")
     parser.add_argument("grade", type=Path, nargs="?")
+    parser.add_argument("--expanded", action="store_true", help="give all five lessons before probing")
     args = parser.parse_args()
     if not args.answers:
         select(args.siblings, args.selection)
     elif args.grade:
         assess(args.siblings, args.selection, args.answers, args.grade)
     else:
-        collect(args.siblings, args.selection, args.answers)
+        collect(args.siblings, args.selection, args.answers, expanded=args.expanded)
