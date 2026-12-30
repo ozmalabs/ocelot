@@ -415,3 +415,24 @@ cp -r "$experiment/partial/counts" "$questions/"
 run_questions --ask guided
 run_questions --answer "$experiment/partial"
 ```
+
+## A result that may already be present
+
+Start at `ecd7090b`. Three of the 19 requests stop at
+`review_scope`. In each case the graph identified a possible
+result elsewhere in the source. It gave no candidate address to
+the instructor when the request used checks. Confirming that one
+other occurrence also needs to change should allow a measurement.
+
+1. Retain the proposed address and locations of possible results
+   in the checked question. Continue to withhold the patch.
+2. For a joint request only, allow the exact original file, line
+   and UTF-8 byte of one unambiguous syntax unit to unlock a test.
+   A whole line, an address of a possible result or an address
+   from the other lesson is insufficient. Keep all the original
+   safeguards for overlap, scope, local bindings and disagreements.
+3. Check successful and failing measurements, two questions in
+   sequence, reload and already completed files. Use the
+   original 19 inputs. Simulate an instructor answering one
+   question at a time, giving an address only when the revision
+   changes it. Compare the same replay without these answers.
