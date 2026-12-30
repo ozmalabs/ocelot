@@ -59,6 +59,7 @@ practice=(
     tests/test_practice_surround_migrated.py
     tests/test_practice_subtree_migrated.py
     tests/test_practice_units_migrated.py
+    tests/test_practice_history_migrated.py
     tests/test_practice_rows_migrated.py
     tests/test_practice_structure_migrated.py
     tests/test_practice_scope_migrated.py

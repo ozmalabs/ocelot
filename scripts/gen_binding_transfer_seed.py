@@ -4499,12 +4499,13 @@ def unit_rule():
     infer = bind(
         ("before", before), ("after", after), ("n", Count(V("before"))), ("m", Count(V("after"))),
         IfThenElse(Eq(A("view", "within"), L(True)), practice_units.inspect(entries), fallback))
+    chosen = IfThenElse(functions.present(A("view", "declaration")), practice_units.declaration(),
+                        IfThenElse(Eq(before, after), record(status=L("unchanged"), alternatives=Vec()), infer))
     return {
         "name": "binding_choose_unit", "match": [["agent", "compares_ranges", "view"]],
         "where": And(Eq(A("view", "owner"), V("agent")), Eq(A("view", "selection"), L(None))),
         "effects": [
-            ["set_attr", "view", "selection", T(IfThenElse(Eq(before, after),
-                record(status=L("unchanged"), alternatives=Vec()), infer))],
+            ["set_attr", "view", "selection", T(chosen)],
             *[["set_attr", "view", field, T(L(None))] for field in ("before", "after", "original", "revised")],
         ],
     }
@@ -4827,7 +4828,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.146.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.147.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

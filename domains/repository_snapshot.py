@@ -118,3 +118,14 @@ def read_commit(root: Path, revision: str = "HEAD", files: list[str] | None = No
     if not sources:
         raise ValueError("no eligible text at the requested commit")
     return commit, sources, omitted
+
+
+def read_change(root: Path, revision: str, path: str):
+    """Read an existing path in a commit and its single available parent."""
+    commit, child, _ = read_commit(root, revision, [path], practice=True)
+    # Resolve HEAD exactly once. Both reads use the immutable object IDs.
+    row = _git(root, "rev-list", "--parents", "-n", "1", commit).decode("ascii").split()
+    if len(row) != 2 or row[0] != commit:
+        raise ValueError("choose a commit with a single available parent")
+    parent, previous, _ = read_commit(root, row[1], [path], practice=True)
+    return parent, commit, previous[path], child[path]

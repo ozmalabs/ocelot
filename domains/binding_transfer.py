@@ -87,6 +87,15 @@ def compare_ranges(world, before, after, *, original, revised, instruction=None,
     return node
 
 
+def compare_declarations(world, name, canonical, original, revised, *, snapshot, steps=1024):
+    """Report the requested name and the two syntax inventories to the graph."""
+    ensure_native_seeds(world.s, world.agent, (SEED,))
+    node = _add(world, world.agent, "compares_ranges", "BindingView",
+                declaration=name, canonical=canonical, original=original, revised=revised, snapshot=snapshot)
+    world.s.tick(max_steps=steps)
+    return node
+
+
 def _row_data(rows):
     def layout(value, depth=0):
         if isinstance(value, str) or type(value) is int:

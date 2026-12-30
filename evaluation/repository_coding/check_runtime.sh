@@ -693,24 +693,43 @@ class Job(unittest.TestCase):
     def test_outer(self):
         self.assertEqual(batch(" a ", width=2, count=2), " a a")
 PY
-python - <<'PY'
-from contextlib import closing
-from substrate.world_adapter import WorldAdapter
+cat > "$repo/teaching.py" <<'PY'
+def a(item, *, x=None):
+    return b(item, x=x)
 
-examples = [("a", "b", "x", "y", "=None", ""), ("c", "d", "u", "v", ": str | None = None", "    ready()\n")]
-lesson = None
-with closing(WorldAdapter(seeds=())) as teacher:
-    for name, receiver, old, new, suffix, body in examples:
-        before = f"def {name}(item, *, {old}{suffix}):\n{body}    return {receiver}(item, {old}={old})\n"
-        after = before.replace(f"{old}{suffix}", f"{old}{suffix}, {new}{suffix}")
-        after = after.replace(f"{old}={old}", f"{old}={old}, {new}={new}")
-        result = teacher.preview_working_edits("one.py", after, parent=before, within=True,
-                                               instruction=f"extend {new}", unit="function_definition/*",
-                                               lesson_id=lesson)
-        lesson, = result["lesson_ids"]
-    assert result["pattern"] == "supported"
-    teacher.save("/tmp/transfer")
+
+def c(item, *, u: str | None = None):
+    ready()
+    return d(item, u=u)
 PY
+record_example() {
+    git -C "$repo" add teaching.py
+    git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org \
+        -c core.hooksPath=/dev/null -c commit.gpgSign=false commit -qm sample
+}
+record_example
+cat > "$repo/teaching.py" <<'PY'
+def c(item, *, u: str | None = None, v: str | None = None):
+    ready()
+    return d(item, u=u, v=v)
+
+
+def ignore():
+    pass
+
+
+def a(item, *, x=None, y=None):
+    return b(item, x=x, y=y)
+PY
+record_example
+printf 'working text is deliberately different\n' > "$repo/teaching.py"
+teach=(python -m scripts.ocelot_code --root "$repo" --file teaching.py --learn-edits --json)
+"${teach[@]}" --from-commit HEAD a --describe-edit 'extend y' --save-session /tmp/start \
+    > /tmp/start.json || test "$?" -eq 2
+lesson="$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < /tmp/start.json)"
+"${teach[@]}" --from-commit HEAD c --describe-edit 'extend v' --load-session /tmp/start \
+    --lesson "$lesson" --save-session /tmp/transfer > /tmp/teach.json
+test "$(cat "$repo/teaching.py")" = 'working text is deliberately different'
 python -m scripts.ocelot_code --root "$repo" --file labels.py \
     --test-edits /tmp/test_job.py --load-session /tmp/transfer \
     --compare-lessons --joint-keyword --trial-budget 10 --json > /tmp/transfer.json

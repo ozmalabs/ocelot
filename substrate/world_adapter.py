@@ -9148,6 +9148,17 @@ class WorldAdapter:
 
         return answer_question(self, request_id, output, path=path, working=working, target_site=target_site)
 
+    def learn_committed_edit(self, root, revision, path, name, instruction, *, lesson_id=None):
+        """Teach from a named declaration in a commit and its single parent.
+
+        Use two complete local blobs without reading or editing working files.
+        Neither version is executed. A teacher supplies the file, declaration
+        name and phrase. The graph selects the two ranges or declines.
+        """
+        from domains.code_practice import learn_committed
+
+        return learn_committed(self, root, revision, path, name, instruction, lesson_id=lesson_id)
+
     def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None, teach_sites=(), target_sites=(),
                               teach_pairs=(), follow_site=None, follow_keys=False, follow_rows=False, within=False,

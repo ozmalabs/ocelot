@@ -1,11 +1,35 @@
 """Select a record type for repeated edits or a question about one example."""
-from scripts.practice_seed_lib import at, bind, get, record
+from scripts.practice_seed_lib import at, bind, choose, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmax, Count, Eq, Exists, FilterList, Gt, IfThenElse, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, Not, Or, Plus, Slice, Sort, Sum, V, Vec, ZipWith,
+    MapList, MapSet, Minus, Not, Or, Plus, Slice, Sort, StringConcat, Sum, V, Vec, ZipWith,
 )
 
 NEED = record(status=L("need_unit"), alternatives=Vec())
+
+
+def declaration():
+    # Pair by the requested identity, never by ordinal or nearest line.
+    # See all equal spellings, including nested and wrapped declarations.
+    def matches(key):
+        return FilterList(A("view", key), "entry",
+                          Eq(get(V("entry"), "canonical"), A("view", "canonical")))
+
+    old, new = V("left"), V("right")
+    repeated = Or(Gt(Count(old), L(1)), Gt(Count(new), L(1)))
+    missing = Or(Eq(Count(old), L(0)), Eq(Count(new), L(0)))
+    first, second = at(old, 0), at(new, 0)
+    kind = get(first, "kind")
+    valid = And(Eq(kind, get(second, "kind")),
+                *(And(Eq(get(item, "direct"), L(True)), Eq(get(item, "name"), A("view", "declaration")))
+                  for item in (first, second)))
+    same = Eq(get(first, "sha256"), get(second, "sha256"))
+    choice = choose((repeated, L("ambiguous_declaration")), (missing, L("missing_declaration")),
+                    (Not(valid), L("different_scope")), (same, L("unchanged")), default=L("selected"))
+    selected = record(status=V("status"), unit=StringConcat(kind, L("/*")), original=first, revised=second)
+    return bind(("left", matches("original")), ("right", matches("revised")), ("status", choice),
+                IfThenElse(Eq(V("status"), L("selected")), selected,
+                           record(status=V("status"), original_count=Count(old), revised_count=Count(new))))
 
 
 def gaps(fields, spans):

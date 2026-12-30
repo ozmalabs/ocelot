@@ -1167,11 +1167,77 @@ def source_files(sources, parents, limit):
     return files
 
 
+def _canonical_name(language, name):
+    import unicodedata
+
+    return unicodedata.normalize("NFKC", name) if language == "python" else name
+
+
+def _declared_ranges(source, language):
+    """Expose all name fields, including repeated names and indirect declarations."""
+    raw, root = _tree(source, language, "source revision")
+    entries, stack, observed = [], [root], 0
+    while stack:
+        node = stack.pop()
+        stack.extend(reversed(node.named_children))
+        for child in node.children_by_field_name("name"):
+            left, right = node.start_byte, node.end_byte
+            observed += right - left
+            if len(entries) >= 8192 or observed > 2 * 1024 * 1024:
+                raise ValueError("the named syntax ranges exceed the observation budget")
+            line, col = node.start_point
+            name = raw[child.start_byte:child.end_byte].decode()
+            entries.append(dict(name=name, canonical=_canonical_name(language, name), kind=node.type,
+                                direct=node.parent == root, extent=(left, right), line=line + 1, column=col + 1,
+                                sha256=hashlib.sha256(raw[left:right]).hexdigest()))
+    return entries
+
+
+def learn_committed(world, root, revision, path, name, instruction, *, lesson_id=None):
+    """Observe one instructed change in two complete snapshots, without a checkout."""
+    from domains.repository_snapshot import read_change
+
+    if not isinstance(name, str) or not name.isprintable() or not name.strip() or len(name.encode()) > 256:
+        raise ValueError("supply a declaration name of at most 256 bytes")
+    binding_transfer.instruction_words(instruction)
+    parent, commit, before, after = read_change(root, revision, path)
+    sources, parents = {path: after}, {path: before}
+    file, = source_files(sources, parents, 1)
+    language = LANGUAGE[Path(path).suffix]
+    snapshot = dict(path=path, parent=parent, commit=commit,
+                    before=hashlib.sha256(before.encode()).hexdigest(), after=file["sha256"])
+    view = binding_transfer.compare_declarations(
+        world, name, _canonical_name(language, name), _declared_ranges(before, language),
+        _declared_ranges(after, language), snapshot=snapshot)
+    selection = world.s.node(view)["attrs"].get("selection")
+    if not selection:
+        raise ValueError("the graph did not finish comparing declarations")
+    evidence = dict(**snapshot, name=name, view_id=view.value, **selection)
+    if selection["status"] != "selected":
+        return dict(path=path, before=file["sha256"], after=file["sha256"], status="needs_clarification",
+                    pattern=selection["status"], method="unit", request_id=view.value, lesson_ids=[],
+                    given=[], kept=[], changed=[], questions=[], patch="", example=evidence)
+    result = preview_files(world, sources, parents=parents, unit=selection["unit"], within=True,
+                           lesson_id=lesson_id, instruction=instruction, _declaration=(view, selection))
+    return dict(result, example=evidence)
+
+
+def _declared_unit(rows, record):
+    """Read back the exact byte range and digest the graph requested."""
+    found = [row for row in rows if row.extent == tuple(record["extent"])]
+    if len(found) != 1:
+        raise ValueError("the selected declaration no longer has one source range")
+    row, = found
+    if hashlib.sha256(row.render(row.fields).encode()).hexdigest() != record["sha256"]:
+        raise ValueError("the selected declaration no longer matches its source")
+    return found
+
+
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
                   follow_keys=False, follow_rows=False, within=False, instruction=None, answer=None, observations=None,
                   checker=None, check_files=None, scope_answer=None, omit_sites=(), heredoc=None,
-                  _staged=None, _targets=None, _sequence=None, _container=None, _word_cue=None):
+                  _staged=None, _targets=None, _sequence=None, _container=None, _word_cue=None, _declaration=None):
     """Ingest independent source snapshots as one ordered observation set."""
     limit = 16 if check_files is not None or checker is not None else MAX_PRACTICE_FILES
     if _word_cue is not None:
@@ -1328,7 +1394,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if unit == "auto" or observations is not None or linked or (measuring and _sequence is None):
             raise ValueError("read a literal body with ordinary lines or an explicit unit and no execution")
 
-    view = selection = None
+    view = _declaration[0] if _declaration else None
+    selection = None
     if unit == "auto":
         if parents is None or answer is not None or linked or lessons or teach_sites:
             raise ValueError("choose a unit from working edits without a saved lesson, paired or partial examples")
@@ -1390,7 +1457,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         if lesson != lessons[0] and separated != bool(attrs.get("separators")):
             raise ValueError("use lessons with the same syntax representation")
         separated = bool(attrs.get("separators"))
-    nested = bool(instructed and unit and parents is None)
+    nested = bool(instructed and unit and (parents is None or _declaration))
 
     edges = {}
 
@@ -1423,6 +1490,9 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         # Unrequested files remain part of every test and render receipt.
         rows = split(path, text, "working input", read_names=parents is not None) if path in requested else []
         old = split(path, parents[path], "original input") if parents is not None else rows
+        if _declaration:
+            old = _declared_unit(old, _declaration[1]["original"])
+            rows = _declared_unit(rows, _declaration[1]["revised"])
         if len(old) != len(rows):
             if unit:
                 raise ValueError("preserve the number of syntax units")
@@ -1486,6 +1556,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
 
     def site(index):
         path = paths[index]
+        if _declaration:
+            return f"{path}:{unit}:@{_declaration[1]['revised']['name']}"
         ordinal = index - ranges[path].start + 1
         if heredoc:
             path += f":{heredoc[0]}@{heredoc[1]}"
