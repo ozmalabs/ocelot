@@ -35,14 +35,16 @@ def _lines(original, revised):
             for i in range(start, max(end, start + 1))]
 
 
-def preview(world, path, working, steps, checker, *, reorder=False, together=False, query=None, heredoc=None):
+def preview(world, path, working, steps, checker, *, reorder=False, together=False, query=None, heredoc=None,
+            target_sites=()):
     if not isinstance(path, str) or not isinstance(working, str) or not callable(checker):
         raise ValueError("use one file and a trusted checker")
     return preview_files(world, {path: working}, steps, checker, reorder=reorder, together=together,
-                         query=query, heredoc=heredoc)
+                         query=query, heredoc=heredoc, target_sites=target_sites)
 
 
-def preview_files(world, sources, steps, checker, *, reorder=False, together=False, query=None, heredoc=None):
+def preview_files(world, sources, steps, checker, *, reorder=False, together=False, query=None, heredoc=None,
+                  target_sites=()):
     if type(reorder) is not bool:
         raise ValueError("reorder must be a boolean")
     code_practice.source_files(sources, None, 16)
@@ -56,6 +58,9 @@ def preview_files(world, sources, steps, checker, *, reorder=False, together=Fal
     script = list(_steps(world, steps)) if query is None else []
     if type(together) is not bool or (together and (reorder or len(script) != 2)):
         raise ValueError("joint checks need exactly two lessons without reordering")
+    sites = practice_joint.required_sites(target_sites, working)
+    if sites and query is None and not together:
+        raise ValueError("only joint checks accept required target sites")
     languages = {code_practice.LANGUAGE[Path(name).suffix] for name in working}
     if len(languages) != 1:
         raise ValueError("a sequence needs a common source language")
@@ -74,7 +79,7 @@ def preview_files(world, sources, steps, checker, *, reorder=False, together=Fal
     ensure_native_seeds(world.s, world.agent, (binding_transfer.SEED,))
     series = binding_transfer._add(world, world.agent, "checks_sequence", "BindingSequence",
                                    path=path, before=practice_joint.snapshot(working), inputs=script, history=[], pending=True,
-                                   reorder=reorder, together=together, query=query, views=views)
+                                   reorder=reorder, together=together, query=query, views=views, required_sites=sites)
 
     def receive():
         world.s.tick(max_steps=1024)
@@ -86,6 +91,8 @@ def preview_files(world, sources, steps, checker, *, reorder=False, together=Fal
     current, observed = working, []
     command = receive()
     state = world.s.node(series)["attrs"]
+    if sites and command["op"] == "measure" and state.get("received_sites") != sites:
+        raise ValueError("the saved session did not acknowledge the required target sites")
     together = state["together"]
 
     def check_pair(*args):

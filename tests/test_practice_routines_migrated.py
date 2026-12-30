@@ -365,3 +365,15 @@ def test_a_phrase_demonstrated_on_one_file_can_change_two_after_restart(agent, t
     assert result["comparison"]["status"] == "improved"
     assert calls[-2:] == [after, after] and len(calls) == (6 if joint else 5)
     assert {v["path"]: v["after"] for v in result["files"]} == {p: digest(t) for p, t in after.items()}
+
+
+def test_only_a_learned_joint_step_can_use_a_location(agent):
+    library(agent, joint=False)
+    source = "a = 65\nb = 66\n"
+
+    def never(*args):
+        pytest.fail("an ordered step should not accept a target")
+
+    for request in (agent.preview_taught_edits, agent.preview_working_edits):
+        held = request("code.py", source, instruction=phrase(65), checker=never, target_sites=["1"])
+        assert held["pattern"] == "joint_required" and not held["patch"]

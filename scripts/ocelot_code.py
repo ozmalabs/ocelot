@@ -286,7 +286,7 @@ def _practice(args, agent):
             return _confirm(agent, working, args.test_edits, (int(request), choice))
         if args.ask_sequence is not None:
             return tested_preview(agent, working, args.test_edits, ask_sequence=args.ask_sequence,
-                                  routine_id=args.routine)
+                                  routine_id=args.routine, target_sites=args.target_site)
         if args.sequence_edits is not None:
             if not args.sequence_edits.is_file() or args.sequence_edits.is_symlink():
                 raise ValueError("use a regular file for the ordered lessons")
@@ -298,11 +298,12 @@ def _practice(args, agent):
             if not isinstance(steps, list):
                 raise ValueError("supply an array of ordered lessons")
             return tested_preview(agent, working, args.test_edits, steps=steps, reorder=args.allow_reordering,
-                                  together=args.check_together)
+                                  together=args.check_together, target_sites=args.target_site)
         lessons = args.recall_edits or args.lesson
         return tested_preview(agent, working, args.test_edits, instruction=args.ask_edit,
                               lesson_id=lessons[0] if lessons else None,
-                              unit=args.unit, keep_lines=args.keep_line, within=args.within)
+                              unit=args.unit, keep_lines=args.keep_line, within=args.within,
+                              target_sites=args.target_site)
     if args.supply_edit is not None:
         path, = working
         return agent.preview_dependent_edit(path, working[path], instruction=args.ask_edit, supply=args.supply_edit,
@@ -769,7 +770,7 @@ def main(argv=None):
     parser.add_argument("--follow-site", metavar="[PATH:]LINE[:BYTE]",
                         help="infer a follow-up edit from paired examples or matching lessons in --load-session")
     parser.add_argument("--target-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
-                        help="limit predictions to these unchanged working positions (repeatable)")
+                        help="limit predictions or require these positions in a passing joint change (repeatable)")
     parser.add_argument("--omit-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="leave this site out of one group approval without teaching an exception (repeatable)")
     parser.add_argument("--keep-line", type=lambda v: v if ":" in v else int(v), action="append",
@@ -891,7 +892,8 @@ def main(argv=None):
     if args.test_edits and args.answer_edit and args.answer_edit[1] != "use":
         parser.error("--test-edits needs use to check a suggested second example")
     if args.test_edits and (not args.files or args.observations or args.supply_edit is not None
-                            or args.target_site or (args.ask_edit is None and not args.answer_edit and not sequence
+                            or (args.target_site and not sequence and (args.ask_edit is None or args.lesson))
+                            or (args.ask_edit is None and not args.answer_edit and not sequence
                             and len(args.recall_edits or ()) != 1)):
         parser.error("--test-edits needs --file and --ask-edit, --recall-edits ID, --answer-edit REQUEST use, "
                      "--sequence-edits or --ask-sequence")
@@ -928,8 +930,9 @@ def main(argv=None):
     if args.target_site and function:
         if len(args.target_site) != 1 or not args.files:
             parser.error("a condition or placeholder needs one --target-site and one --file")
-    elif args.target_site and not (args.learn_edits or args.recall_edits is not None or args.ask_edit is not None):
-        parser.error("--target-site needs --learn-edits, --ask-edit, --recall-edits or a function")
+    elif args.target_site and not (sequence or args.learn_edits or args.recall_edits is not None
+                                   or args.ask_edit is not None):
+        parser.error("--target-site needs --learn-edits, --ask-edit, --recall-edits, joint checks or a function")
     if args.keep_line and not practice:
         parser.error("--keep-line needs --learn-edits, --ask-edit or --recall-edits")
     session = args.load_session or args.save_session
@@ -1170,6 +1173,19 @@ def main(argv=None):
                             print(f"  In the temporary file at step {step['index'] + 1} · {hint}", file=sys.stderr)
                 if joint := result.get("joint"):
                     print(f"Tested {len(joint['tested'])} combinations · {result['pattern']}", file=sys.stderr)
+                    if question := joint.get("question"):
+                        total = question["total"]
+                        if question["sites"]:
+                            print(f"Which locations must change? {total} combinations passed. "
+                                  "Repeat the request with the required --target-site options.", file=sys.stderr)
+                            for site in question["sites"]:
+                                print(f"  --target-site {_edit_site(site)} · in {site['support']} of {total}",
+                                      file=sys.stderr)
+                        else:
+                            print(f"All {total} passing combinations use the same locations. "
+                                  "Add a check that distinguishes the intended change.", file=sys.stderr)
+                    if result["pattern"] == "target_mismatch":
+                        print("No passing combination includes all requested locations.", file=sys.stderr)
                     if any("column" in item for item in joint["selected"]):
                         positions = ", ".join(map(_joint_line, joint["selected"]))
                         print(f"Selected locations (byte columns on shared lines) · {positions}", file=sys.stderr)

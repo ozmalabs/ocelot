@@ -521,4 +521,28 @@ if (copy / "pair.py").read_bytes() != b"a, b = (72, 79)\n":
     raise SystemExit("The two replacements on one line did not survive application")
 print("Two separate syntax ranges on the same line were learned on different lines.")
 PY
+
+# Two versions pass. A location can distinguish them after a fresh
+# load. A whole-line hint cannot separate positions on that same line.
+printf 'a, b, c = (46, 52, 52)\n' >"$repo/pair.py"
+sed 's/pair.a + pair.b/pair.a + max(pair.b, pair.c)/' /tmp/test_inline.py >/tmp/test_choice.py
+choice=("${cli[@]}" --load-session /tmp/steps --file pair.py --explain --test-edits /tmp/test_choice.py)
+if "${choice[@]}" --ask-edit "replace 46 52 with 72 79" >/tmp/tie 2>/tmp/positions; then exit 1; fi
+grep -F -- '--target-site 1:16 · in 1 of 2' /tmp/positions
+grep -F -- '--target-site 1:20 · in 1 of 2' /tmp/positions
+if "${choice[@]}" --ask-sequence "replace 46 52 with 72 79" --target-site 1 >/tmp/line 2>/tmp/still; then exit 1; fi
+"${choice[@]}" --ask-edit "replace 46 52 with 72 79" --target-site 1:20 >/tmp/guided 2>/tmp/guided-explain
+python - <<'PY'
+from hashlib import sha256
+import json
+from pathlib import Path
+
+tied, line, guided = (json.loads(Path("/tmp", name).read_text()) for name in ("tie", "line", "guided"))
+if (tied["patch"] or line["patch"] or tied["joint"]["question"] != line["joint"]["question"]
+        or tied["joint"]["tested"] != guided["joint"]["tested"]
+        or guided["after"] != sha256(b"a, b, c = (72, 52, 79)\n").hexdigest()
+        or Path("/tmp/project/pair.py").read_bytes() != b"a, b, c = (46, 52, 52)\n"):
+    raise SystemExit("The location did not distinguish the two successful versions")
+print("One byte position distinguished two passing versions after reload.")
+PY
 BASH

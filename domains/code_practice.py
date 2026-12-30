@@ -875,22 +875,28 @@ def _lesson(world, lesson_id):
     return lesson
 
 
+def _site_address(site, role, multi):
+    path = None
+    if multi:
+        if not isinstance(site, str) or ":" not in site:
+            raise ValueError(f"supply PATH:LINE or PATH:LINE:BYTE for a {role} site across files")
+        path, _, site = site.partition(":")
+    if not isinstance(site, str) or not re.fullmatch(r"[1-9][0-9]{0,6}(:[1-9][0-9]{0,6})?", site):
+        raise ValueError(f"use LINE or LINE:BYTE as the {role} site")
+    line, _, column = site.partition(":")
+    return path, int(line), int(column) if column else None
+
+
 def _positions(current, candidates, sites, role, paths=None, *, coincident=False):
     """An explicit byte may expose several nested readings of that exact address."""
     if isinstance(sites, str) or len(sites) > 64:
         raise ValueError(f"supply up to 64 {role} sites")
     selected = set()
     for site in sites:
-        if paths is not None:
-            if not isinstance(site, str) or ":" not in site:
-                raise ValueError(f"supply PATH:LINE or PATH:LINE:BYTE for a {role} site across files")
-            path, _, site = site.partition(":")
-        if not isinstance(site, str) or not re.fullmatch(r"[1-9][0-9]{0,6}(:[1-9][0-9]{0,6})?", site):
-            raise ValueError(f"use LINE or LINE:BYTE as the {role} site")
-        line, _, column = site.partition(":")
-        matches = [i for i in candidates if current[i].line == int(line)
+        path, line, column = _site_address(site, role, paths is not None)
+        matches = [i for i in candidates if current[i].line == line
                    and (paths is None or paths[i] == path)
-                   and (not column or current[i].column == int(column))]
+                   and (column is None or current[i].column == column)]
         if not matches or (len(matches) > 1 and not (coincident and column)) or selected.intersection(matches):
             raise ValueError(f"each {role} site must identify one distinct eligible occurrence")
         selected.update(matches)
@@ -1136,7 +1142,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     elif checker is not None and multi:
         raise ValueError("use check_files to measure a complete set of files")
     if checker is not None and (not callable(checker) or observations is not None or parents is not None
-                                or linked or target_sites
+                                or linked or (target_sites and (not instructed or lesson_id is not None
+                                                               or _staged is not None or _sequence is not None))
                                 or (within and instructed)
                                 or (_staged is not None and _sequence is None)
                                 or _targets is not None or teach_sites or len(lesson_ids) > 1
@@ -1171,18 +1178,21 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             utterance = binding_transfer.interpret(world, instruction, checker=checker is not None)
             heard = world.s.node(utterance)["attrs"]
             if heard["status"] == "sequence":
-                if (unit is not None or keep_lines or target_sites or teach_sites or observations is not None
+                if (unit is not None or keep_lines or teach_sites or observations is not None
+                        or (target_sites and checker is None)
                         or _staged is not None or _sequence is not None or _targets is not None or _container is not None):
                     raise ValueError("a learned sequence needs its own steps and locations")
                 routine, = heard["routines"]
                 if multi:
                     result = world.preview_file_sequence(sources, instruction=instruction, check_files=checker,
-                                                         routine_id=routine.value, heredoc=heredoc)
+                                                         routine_id=routine.value, heredoc=heredoc, target_sites=target_sites)
                 else:
                     path, = sources
                     result = world.preview_taught_edits(path, sources[path], instruction, checker=checker,
-                                                        routine_id=routine.value, heredoc=heredoc)
+                                                        routine_id=routine.value, heredoc=heredoc, target_sites=target_sites)
                 return dict(result, utterance_id=utterance.value)
+            if checker is not None and target_sites:
+                raise ValueError("test one saved edit lesson without supplied locations or observations")
             if heard["status"] != "selected":
                 choices = sorted(n.value for n in heard.get("matches", ()))
                 untouched = [dict(path=f["path"], before=f["sha256"], after=f["sha256"]) for f in files]

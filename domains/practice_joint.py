@@ -71,6 +71,23 @@ class Versions:
         return result.decode()
 
 
+def required_sites(sites, files):
+    """Translate CLI addresses into the original zero-based byte coordinates."""
+    if not isinstance(sites, (tuple, list)) or len(sites) > 6:
+        raise ValueError("supply up to six target sites for joint checks")
+    points, seen = [], {}
+    for site in sites:
+        path, line, column = code_practice._site_address(site, "target", len(files) > 1)
+        if path is not None and path not in files:
+            raise ValueError("use a supplied source path for each target site")
+        columns = seen.setdefault((path, line), set())
+        if column in columns or None in columns or (columns and column is None):
+            raise ValueError("supply distinct target sites without repeating a whole line")
+        columns.add(column)
+        points.append(dict(path=path, line=line - 1, column=column - 1 if column else None))
+    return points or None
+
+
 def snapshot(files):
     if len(files) == 1:
         return hashlib.sha256(next(iter(files.values())).encode()).hexdigest()
@@ -135,6 +152,17 @@ def describe(attrs, command):
             for key in ("joint_readings", "additional_readings") for r in attrs.get(key) or ()]
     choice = command.get("pair")
     result = dict(tested=rows, selected=sites(choice) if choice else [])
+    if question := attrs.get("joint_question"):
+        sites = []
+        for vote in question["sites"]:
+            address = vote["point"]
+            item = dict(line=address["line"] + 1, support=vote["support"])
+            if address["path"] is not None:
+                item["path"] = address["path"]
+            if address["column"] is not None:
+                item["column"] = address["column"] + 1
+            sites.append(item)
+        result["question"] = dict(total=question["total"], sites=sites)
     if questions := command.get("unchanged_outcomes"):
         result["unchanged_outcomes"] = [dict(location(q["site"]), comparisons=q["comparisons"]) for q in questions]
     if choice and "reasons" in choice:

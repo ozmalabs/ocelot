@@ -9185,25 +9185,27 @@ class WorldAdapter:
                        instruction=instruction, observations=observations,
                        checker=checker, scope_answer=scope_answer, heredoc=heredoc)
 
-    def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False, together=False, heredoc=None):
+    def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False, together=False, heredoc=None,
+                              target_sites=()):
         """Preview ordered saved lessons against one trusted checker(path, text).
 
         Each step is a taught phrase or a lesson_id with optional instruction.
         A lesson taught inside a larger unit keeps that scope in the sequence.
         By default every step must preserve passing checks and repair at least
         one failure. Pass reorder=True to let the graph retry blocked steps.
-        Alternatively use together=True to check two lessons on disjoint
-        lines as one change, including a possible repeat of one lesson.
+        Use together=True to combine two lessons at disjoint locations.
+        Optional target_sites require these positions in a passing version.
         With heredoc=("TAG", "python"), offer both the script and a
         literal section. The checker always receives the whole script.
         The final preview needs a fresh clean run. No files are written.
         """
         from domains.practice_sequence import preview
 
-        return preview(self, path, working, steps, checker, reorder=reorder, together=together, heredoc=heredoc)
+        return preview(self, path, working, steps, checker, reorder=reorder, together=together,
+                       heredoc=heredoc, target_sites=target_sites)
 
     def preview_file_sequence(self, sources, steps=None, *, check_files, instruction=None, routine_id=None,
-                              reorder=False, together=False, heredoc=None):
+                              reorder=False, together=False, heredoc=None, target_sites=()):
         """Preview a taught sequence with one checker receiving every file.
 
         Supply explicit steps or a learned instruction. The checker must
@@ -9225,7 +9227,7 @@ class WorldAdapter:
                 return check_files({name: text})
 
         return preview_files(self, sources, steps, checker, reorder=reorder, together=together,
-                             query=named, heredoc=heredoc)
+                             query=named, heredoc=heredoc, target_sites=target_sites)
 
     def teach_edit_sequence(self, request_id, instruction, *, routine_id=None):
         """Give a checked sequence a name. Use its routine ID for further examples."""
@@ -9233,12 +9235,14 @@ class WorldAdapter:
 
         return teach(self, request_id, instruction, routine_id=routine_id)
 
-    def preview_taught_edits(self, path, working, instruction, *, checker, routine_id=None, heredoc=None):
+    def preview_taught_edits(self, path, working, instruction, *, checker, routine_id=None, heredoc=None,
+                             target_sites=()):
         """Ask for a learned sequence and test its edits on this version."""
         from domains.practice_routines import query
         from domains.practice_sequence import preview
 
-        return preview(self, path, working, None, checker, query=query(self, instruction, routine_id), heredoc=heredoc)
+        return preview(self, path, working, None, checker, query=query(self, instruction, routine_id),
+                       heredoc=heredoc, target_sites=target_sites)
 
     def preview_dependent_edit(self, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
         """Try an explicit prerequisite and the blocked instruction as one preview.

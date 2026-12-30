@@ -43,7 +43,7 @@ def exact(code):
     return code == TARGET
 
 
-def ask(world, *, code=BASE, steps=STEPS, accept=exact, together=True, on_run=None, reorder=False):
+def ask(world, *, code=BASE, steps=STEPS, accept=exact, together=True, on_run=None, reorder=False, targets=()):
     calls = []
 
     def check(path, text):
@@ -53,7 +53,8 @@ def ask(world, *, code=BASE, steps=STEPS, accept=exact, together=True, on_run=No
             on_run(len(calls), row)
         return row
 
-    return world.preview_edit_sequence("source.py", code, steps, checker=check, together=together, reorder=reorder), calls
+    return world.preview_edit_sequence("source.py", code, steps, checker=check, together=together,
+                                       reorder=reorder, target_sites=targets), calls
 
 
 @pytest.mark.parametrize("reverse", [True, False])
@@ -224,6 +225,12 @@ def test_joint_cli_uses_real_tests_and_keeps_both_sources_on_disk_unchanged(agen
     assert not reply["call_review"]["sites"]
     assert source.read_text() == BASE and tests.read_text() == text
 
+    rejected = subprocess.run([*args, "--target-site", "3"], capture_output=True, text=True, timeout=90)
+    assert rejected.returncode == 2 and "No passing combination includes" in rejected.stderr
+    assert json.loads(rejected.stdout)["pattern"] == "target_mismatch"
+    narrowed = subprocess.run([*args, "--target-site", "1:5"], capture_output=True, text=True, timeout=90)
+    assert narrowed.returncode == 0 and json.loads(narrowed.stdout)["patch"] == reply["patch"]
+
     text = text.replace("source.c, 3", "source.b + source.c, 14")
     tests.write_text(text)
     repeated = subprocess.run(args, capture_output=True, text=True, timeout=90)
@@ -241,7 +248,7 @@ def test_joint_cli_uses_real_tests_and_keeps_both_sources_on_disk_unchanged(agen
 TRIPLE = "a = 6\nb = 8\nc = 6\n"
 
 
-def partials(world, *, code=BASE, steps=STEPS, requirements=None, on_run=None):
+def partials(world, *, code=BASE, steps=STEPS, requirements=None, on_run=None, targets=()):
     calls = []
 
     def check(path, text):
@@ -255,7 +262,8 @@ def partials(world, *, code=BASE, steps=STEPS, requirements=None, on_run=None):
             on_run(len(calls), row)
         return row
 
-    return world.preview_edit_sequence("source.py", code, steps, checker=check, together=True), calls
+    return world.preview_edit_sequence("source.py", code, steps, checker=check, together=True,
+                                       target_sites=targets), calls
 
 
 @pytest.mark.parametrize("reverse", [True, False])
@@ -540,3 +548,101 @@ def test_never_shorten_the_observed_range_to_a_character_difference():
         part(source.replace("blue", "bowl"), (15, 16))
     with pytest.raises(ValueError, match="range changed"):
         versions.render(dict(left=dict(left, span=left["span"][:2]), right=right))
+
+
+def either(text):
+    return "6" in text and "8" in text
+
+
+def test_ask_only_about_positions_that_distinguish_checked_versions(agent, tmp_path):
+    tied, runs = ask(agent, accept=either)
+    assert tied["pattern"] == "ambiguous" and not tied["patch"]
+    assert tied["joint"]["question"] == dict(total=2, sites=[
+        dict(line=line, column=5, support=1) for line in (1, 3)])
+    agent.save(tmp_path / "asked")
+    with closing(WorldAdapter.load(tmp_path / "asked")) as world:
+        reply, rerun = ask(world, accept=either, targets=["1"])
+        assert reply["after"] == digest(TARGET) and reply["patch"]
+        assert rerun == [*runs, TARGET]
+        assert "question" not in reply["joint"]
+        # A location provided for one request proves no general rule.
+        label = world.teach_edit_sequence(reply["request_id"], "remember that choice")
+        assert label["status"] == "unconfirmed" and not label["examples"]
+        again, _ = ask(world, accept=either)
+        assert again["joint"] == tied["joint"] and not again["patch"]
+
+        rejected = world.record_code_checks(reply["request_id"], parent=report("source.py", digest(BASE), False),
+                                            candidate=report("source.py", digest(TARGET), True, False))
+        assert rejected["regressed"] == ["control"]
+        world.save(tmp_path / "reviewed")
+    with closing(WorldAdapter.load(tmp_path / "reviewed")) as world:
+        for accept, targets in ((exact, ()), (either, ["1:5"])):
+            refused, _ = ask(world, accept=accept, steps=STEPS[::-1], targets=targets)
+            assert refused["pattern"] == "refuted" and not refused["patch"]
+        different, _ = ask(world, accept=either, targets=["3"])
+        assert different["patch"] and different["after"] == digest("a = 3\nb = 8\nc = 6\n")
+
+
+def test_columns_distinguish_syntax_units_in_utf8(agent):
+    code = "é = 3 + 7 + 3\r\n"
+    tied, _ = ask(agent, code=code, accept=either, targets=["1"])
+    assert tied["joint"]["question"] == dict(total=2, sites=[
+        dict(line=1, column=c, support=1) for c in (6, 14)])
+    selected, _ = ask(agent, code=code, accept=either, targets=["1:10", "1:14"])
+    assert selected["after"] == digest("é = 3 + 8 + 6\r\n")
+    for points in (["1:5"], ["1:6", "1:14"]):
+        held, _ = ask(agent, code=code, accept=either, targets=points)
+        assert held["pattern"] == "target_mismatch" and not held["patch"]
+
+
+def test_required_sites_cannot_override_the_checker(agent):
+    for goal, points, state in ((exact, ["3"], "target_mismatch"), (either, ["99"], "target_mismatch"),
+                                (either, ["2"], "ambiguous"), (lambda s: "6" in s, ["2"], "unnecessary"),
+                                (lambda s: False, ["1"], "no_match")):
+        result, _ = ask(agent, accept=goal, targets=points)
+        assert result["pattern"] == state and not result["patch"] and not result["joint"]["selected"]
+    smaller, _ = partials(agent, requirements=lambda a, b, c, _: dict(first=a, last=c), targets=["2"])
+    assert smaller["pattern"] == "unnecessary" and not smaller["patch"]
+
+
+def test_three_site_tie_requires_one_new_fact(agent):
+    def requirements(a, b, c, text):
+        return dict(first=a and b, last=b and (c or "d = 6" in text))
+
+    opts = dict(code=BASE + "d = 3\n", requirements=requirements)
+    tied, calls = partials(agent, **opts)
+    assert tied["joint"]["question"] == dict(total=2, sites=[
+        dict(line=n, column=5, support=1) for n in (3, 4)])
+    selected, rerun = partials(agent, **opts, targets=["4"])
+    assert selected["after"] == digest(TARGET + "d = 6\n")
+    assert rerun == [*calls, TARGET + "d = 6\n"] and len(calls) == 13
+
+
+@pytest.mark.parametrize("at_run", [1, 6, 8])
+def test_recheck_the_target_positions_on_every_round(agent, at_run):
+    def tamper(n, row):
+        if n == at_run:
+            request = agent.s.nodes("BindingSequence")[-1]
+            agent.s.set_attr(request, "required_sites", [dict(path=None, line=2, column=None)])
+
+    if at_run == 1:
+        # The first placement rule already requires the original request.
+        with pytest.raises(ValueError, match="did not finish checking the placements"):
+            ask(agent, targets=["1"], accept=either, on_run=tamper)
+        return
+    held, _ = ask(agent, targets=["1"], accept=either, on_run=tamper)
+    assert held["pattern"] in ("stale", "unconfirmed") and not held["patch"]
+
+
+def test_invalid_or_unavailable_targets_are_refused_before_any_measurement(agent):
+    def never(*args):
+        pytest.fail("unexpected test execution")
+
+    for invalid in ("1", None, [4], ["0"], ["source.py:1"], ["1:0"], ["2:3", "2"], ["3", "3"],
+                    ["5:1", "5:1"], ["1", "2", "3", "4", "5", "6", "7"]):
+        with pytest.raises(ValueError, match="target site"):
+            ask(agent, targets=invalid, on_run=never)
+    with pytest.raises(ValueError, match="only joint checks"):
+        ask(agent, together=False, targets=["1"], on_run=never)
+    with pytest.raises(ValueError, match="without supplied locations"):
+        agent.preview_working_edits("source.py", BASE, instruction=STEPS[0], checker=never, target_sites=["1"])

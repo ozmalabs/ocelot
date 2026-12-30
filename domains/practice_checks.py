@@ -84,7 +84,7 @@ def preview(agent, sources, tests, *, steps=None, reorder=False, together=False,
             return agent.preview_taught_edits(path, sources[path], ask_sequence, checker=observe, **options)
         if steps is not None:
             return agent.preview_edit_sequence(path, sources[path], steps, checker=observe,
-                                               reorder=reorder, together=together)
+                                               reorder=reorder, together=together, **options)
         return agent.preview_working_edits(path, sources[path], checker=observe, **options)
 
 

@@ -24,7 +24,8 @@ QUERY = A("series", "query")
 EXPANSION = A("series", "expansion")
 RECALLED_ROUTINE = A("series", "recalled_routine")
 VIEWS = A("series", "views")
-BASE = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS, REORDER, PREFERENCES, joint.TOGETHER)
+REQUEST = Vec(V("series"), V("agent"), PATH, BEFORE, INPUTS, STEPS, REORDER, PREFERENCES, joint.TOGETHER)
+BASE = IfThenElse(present(joint.TARGETS), Append(REQUEST, joint.TARGETS), REQUEST)
 ORDERED = IfThenElse(present(VIEWS), Append(BASE, VIEWS), BASE)
 SPEC = IfThenElse(present(QUERY), Vec(ORDERED, QUERY, EXPANSION), ORDERED)
 CONFIRMED = Vec(SPEC, HISTORY, FINAL, COMMAND, joint.evidence())
@@ -186,6 +187,7 @@ def next_command(live):
                 ("unknown", at(unresolved, 0)),
                 ("errors", FilterList(tested, "state", Not(Eq(V("state"), L("ok"))))),
                 choose((Not(Eq(A("series", "spec"), SPEC)), op("stale")),
+                       (And(present(joint.TARGETS), Not(joint.TOGETHER)), op("joint_required")),
                        (present(V("unknown")), record(op=get(V("unknown"), "status"), step=V("unknown"))),
                        (Gt(Count(V("errors")), L(0)), record(op=at(V("errors"), 0))),
                        (And(done, more), op("unused_lessons")), (present(step), measure),
@@ -201,7 +203,8 @@ def applied_order():
 
 def supported(live, rejected):
     # Share the evidence check between learning an order and naming a routine.
-    return And(Eq(A("series", "owner"), V("agent")), Eq(A("series", "outcome"), L("preview")),
+    return And(Not(present(joint.TARGETS)), Eq(A("series", "owner"), V("agent")),
+               Eq(A("series", "outcome"), L("preview")),
                Eq(A("series", "confirmed"), CONFIRMED), Eq(get(COMMAND, "order"), applied_order()),
                Eq(A("series", "receipt"), Vec(CONFIRMED, A("series", "rendered"))),
                Eq(Count(rejected), L(0)), Eq(get(next_command(live), "op"), L("confirm")))
@@ -229,6 +232,7 @@ def rules(live, understood, ready):
                      And(Not(present(REPLY)), Eq(TOTAL, L(0)), Not(present(A("series", "spec")))))),
         "effects": [
             ["set_attr", "series", "steps", T(resolve(understood))],
+            ["set_attr", "series", "received_sites", T(joint.TARGETS)],
             ["set_attr", "series", "preferences", T(IfThenElse(present(COMMAND), PREFERENCES, RECALLED))],
             ["set_attr", "series", "recalled_order", T(L(None))],
             ["set_attr", "series", "spec", T(IfThenElse(present(COMMAND), A("series", "spec"), SPEC))],

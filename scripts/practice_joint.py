@@ -4,11 +4,12 @@ from scripts.practice_effects import DOC, present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, Lt, Lte, MapList, MapSet, N, Not, Or,
-    Pick, Plus, Sort, T, V, Vec, ZipWith,
+    Pick, Plus, SetT, Sort, T, Union, V, Vec, ZipWith,
 )
 
 
 TOGETHER = Eq(A("series", "together"), L(True))
+TARGETS = A("series", "required_sites")
 READINGS = A("series", "joint_readings")
 MORE = A("series", "additional_readings")
 REQUESTED = A("series", "additional_request")
@@ -141,6 +142,35 @@ def complete_snapshot(pair, after, original):
         Not(Exists(changed, "file", Not(agrees)))))
 
 
+def address(site):
+    span = get(site, "span")
+    # Older sessions display whole lines. A missing column is distinct
+    # from a measured syntax unit starting at byte zero.
+    line = IfThenElse(Gt(Count(span), L(2)), at(span, 2), at(span, 0))
+    return record(path=get(site, "path"), line=line, column=at(span, 4))
+
+
+def narrow():
+    # Require every supplied location in the same successful version.
+    # Guidance cannot change the experiments or suppress a smaller fix.
+    asked, point = V("asked"), V("point")
+    covers = And(Eq(get(asked, "path"), get(point, "path")), Eq(get(asked, "line"), get(point, "line")),
+                 Or(Not(present(get(asked, "column"))), Eq(get(asked, "column"), get(point, "column"))))
+    sites = MapSet(locations(get(V("r"), "pair")), "site", address(V("site")))
+    agrees = Let("sites", sites, Not(Exists(TARGETS, "asked", Not(Exists(V("sites"), "point", covers)))))
+    return IfThenElse(present(TARGETS), FilterList(V("passing"), "r", agrees), V("passing"))
+
+
+def question(options):
+    groups = MapList(options, "combo", MapSet(locations(V("combo")), "site", address(V("site"))))
+    points = {"type": "Fold", "source": V("groups"), "var_name": "group", "acc_name": "points",
+              "init": SetT(), "body": Union(V("points"), V("group"))}
+    support = Count(FilterList(V("groups"), "group", In(V("point"), V("group"))))
+    votes = MapList(Sort(points), "point", record(point=V("point"), support=support))
+    total = Count(V("groups"))
+    return Let("groups", groups, record(total=total, sites=FilterList(votes, "vote", Lt(get(V("vote"), "support"), total))))
+
+
 def select(requested, observations, *, extended):
     row, pair = V("reading"), V("pair")
     report = get(row, "report")
@@ -160,12 +190,14 @@ def select(requested, observations, *, extended):
                     candidate=get(V("winner"), "report"))
     choice = get(V("r"), "pair")
     full = Or(present(get(choice, "extra")), present(get(choice, "reasons")))
-    redundant = Exists(V("matches"), "r", Not(full)) if extended else L(False)
-    return bind(("matches", wins), ("winner", at(V("matches"), 0)),
+    redundant = Exists(V("passing"), "r", Not(full)) if extended else L(False)
+    tied = record(op=L("ambiguous"), options=MapList(V("matches"), "r", choice))
+    return bind(("passing", wins), ("matches", narrow()), ("winner", at(V("matches"), 0)),
                 choose((Not(complete), record(op=L("changed_observations"))),
                        (redundant, record(op=L("unnecessary"))),
-                       (Gt(Count(V("matches")), L(1)), record(op=L("ambiguous"))),
+                       (Gt(Count(V("matches")), L(1)), tied),
                        (present(V("winner")), single),
+                       (Gt(Count(V("passing")), L(0)), record(op=L("target_mismatch"))),
                        default=record(op=L("no_match")) if extended else follow_up()))
 
 
@@ -266,6 +298,8 @@ def rule(match, pending, next_command):
         "effects": [
             ["set_attr", "series", "additional_request", T(IfThenElse(present(MORE), COMMAND, L(None)))],
             ["set_attr", "series", "command", T(IfThenElse(same, next_command, record(op=L("stale"))))],
+            ["set_attr", "series", "joint_question", T(IfThenElse(Eq(get(COMMAND, "op"), L("ambiguous")),
+                                                                 question(get(COMMAND, "options")), L(None)))],
             ["set_attr", "series", "checked_together", T(evidence())],
             ["set_attr", "series", "pending", False],
         ],

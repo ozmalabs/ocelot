@@ -386,3 +386,26 @@ def test_two_files_with_identical_lines_and_both_steps_per_line(agent, tmp_path)
     with closing(WorldAdapter.load(tmp_path / "checked")) as restored:
         review = ask(restored, STEPS[::-1])
     assert review["pattern"] == "refuted" and not review["patch"]
+
+
+def test_disambiguate_repeated_files_by_path_and_position(agent, tmp_path):
+    def checks(files):
+        ok = files[B] == TARGET[B] and "v = 6\n" in files.values()
+        return report(files, goal=ok)
+
+    def trial(world, targets):
+        return world.preview_file_sequence(SOURCE, STEPS, check_files=checks, together=True, target_sites=targets)
+
+    question = trial(agent, [B + ":1"])["joint"]["question"]
+    assert question["total"] == 3
+    assert sorted(question["sites"], key=lambda p: p["path"]) == [
+        dict(line=1, column=5, path=name, support=1) for name in sorted((A, C, D))]
+    agent.save(tmp_path / "one_of_three")
+    with closing(WorldAdapter.load(tmp_path / "one_of_three")) as world:
+        answer = trial(world, [C + ":1:5"])
+        assert_files(answer, SOURCE, {**SOURCE, C: TARGET[C], B: TARGET[B]})
+        for invalid in (["1:5"], ["rate.py:1"], ["./" + C + ":1"]):
+            with pytest.raises(ValueError, match="target site"):
+                trial(world, invalid)
+        conflict = trial(world, [C + ":1", D + ":1"])
+        assert conflict["pattern"] == "target_mismatch" and not conflict["patch"]
