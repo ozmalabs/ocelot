@@ -296,7 +296,7 @@ BASH
 # Add the source readers, sequence and check adapters and isolated unittest driver.
 for file in domains/{ast_to_term,function_practice,function_site,practice_checks,repository_checks}.py \
             domains/{practice_callers,practice_completion,practice_joint,practice_routines,practice_sequence}.py \
-            scripts/{ocelot_suite,ocelot_unittest}.py; do
+            scripts/{ocelot_suite,ocelot_unittest,ocelot_positions}.py; do
     mounts+=(--ro-bind "$root/$file" "$root/$file")
 done
 run_isolated_graph <<'BASH'

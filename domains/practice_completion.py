@@ -7,6 +7,39 @@ from domains import binding_transfer, code_practice
 from domains.repository_snapshot import MAX_COMPARISON_FILES
 
 
+def _ranges(data, frames, positions):
+    """Translate CPython's line-relative UTF-8 offsets to parser byte offsets."""
+    if not isinstance(positions, list) or len(positions) != len(frames) or data is None:
+        raise ValueError("give one traceback position per frame in a supplied file")
+    if not frames:
+        return []
+    rows = data.encode().split(b"\n")
+    starts = [0]
+    for row in rows:
+        starts.append(starts[-1] + len(row) + 1)
+
+    def offset(line, col):
+        if 1 <= line <= len(rows):
+            raw = rows[line - 1].removesuffix(b"\r")
+            if 0 <= col <= len(raw) and (col == len(raw) or raw[col] & 0xC0 != 0x80):
+                return starts[line - 1] + col
+        raise ValueError("traceback position outside the source or inside a UTF-8 character")
+
+    result = []
+    for line, span in zip(frames, positions):
+        if span is None:
+            result.append(None)
+            continue
+        if (not isinstance(span, list) or len(span) != 4 or any(type(v) is not int for v in span)
+                or span[0] != line):
+            raise ValueError("give a traceback position starting on the reported line")
+        start, end = offset(line, span[2]), offset(span[1], span[3])
+        if start >= end:
+            raise ValueError("give a nonempty traceback position")
+        result.append((start, end))
+    return result
+
+
 def _sample(coverage, sources, *, require_frame=False):
     """Decode one test run. The graph checks labels, source and agreement."""
     if len(sources) == 1:
@@ -38,6 +71,8 @@ def _sample(coverage, sources, *, require_frame=False):
                 raise ValueError("give bounded source lines for traceback frames")
             budget -= len(frames)
             item["frames"] = list(frames)
+            if "positions" in row:
+                item["ranges"] = _ranges(sources.get(row["path"]), frames, row["positions"])
         traces.append(item)
     return dict(parent=parent, traces=sorted(traces, key=lambda t: (t["check"], t["path"])))
 
@@ -84,6 +119,7 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
     lesson, = binding["matches"]
     unit = world.s.node(lesson)["attrs"].get("unit")
     readings = []
+    extents = []
     for path in paths:
         working = sources[path]
         language = code_practice.LANGUAGE[Path(path).suffix]
@@ -91,6 +127,10 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
                 if unit else code_practice.lines(working, language))
         readings.extend(dict(path=path, fields=row.fields, groups=row.groups, subject=row.subject, line=row.line,
                              context=row.context if same_context or within else ()) for row in rows if row.fields)
+        if require_frame and unit and not within:
+            extents.extend(row.extent for row in rows if row.fields)
+    if extents:
+        world.s.set_attr(cue, "word_extents", extents)
     world.s.set_attr(cue, "source", source)
     world.s.set_attr(cue, "read_paths", paths)
     world.s.set_attr(cue, "unit", unit)

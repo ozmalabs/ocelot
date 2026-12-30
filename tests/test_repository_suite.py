@@ -107,6 +107,24 @@ def test_line_and_exception_locations_are_independent_for_each_method(modules, f
 
 
 @guest
+def test_positioned_observer_pins_its_code_and_reports_one_range_for_each_frame(modules):
+    source = ('def within(n, limit):\n    return check(n) > limit\n'
+              'def check(n):\n    label = "é"\n    return label and {}[n]\n')
+    with suite_checks({"gate.py": source}, modules) as plain:
+        before = plain.suite_sha256
+        original = plain.run(None)
+        assert all("positions" not in row for row in original["traces"])
+    with suite_checks({"gate.py": source}, modules, positions=True) as checks:
+        assert before != checks.suite_sha256
+        result = checks.run(None)
+        assert result == checks.run(None)
+        for row in result["traces"]:
+            assert row["frames"] == [2, 5]
+            assert row.pop("positions") == [[2, 2, 11, 19], [5, 5, 21, 26]]
+        assert result == original
+
+
+@guest
 def test_module_and_class_fixtures_run_once_and_subtests_belong_to_the_method(modules):
     modules[0].write_text("""import unittest
 from gate import within

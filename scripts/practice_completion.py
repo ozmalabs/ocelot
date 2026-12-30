@@ -17,6 +17,7 @@ ATTEMPTS = A("utterance", "attempts")
 BUDGET = A("utterance", "word_budget")
 SAME_CONTEXT = A("utterance", "word_context")
 COMPARE_BINDINGS = Eq(A("utterance", "word_bindings"), L(True))
+EXTENTS = A("utterance", "word_extents")
 
 
 def substitute(index, text, *, words=WORDS):
@@ -149,7 +150,7 @@ def certificate():
 
 EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, SAME_CONTEXT,
                COMPARE_BINDINGS, reached.WITHIN, reached.REQUIRE_FRAME, COMPARISON, A("utterance", "read_paths"),
-               shared_observations(), PLAN)
+               shared_observations(), EXTENTS, PLAN)
 CUE = A("trial", "word_cue")
 
 
@@ -176,10 +177,19 @@ def has_frame():
     return Exists(V("failures"), "visit", Gt(Count(get(V("visit"), "frames")), L(0)))
 
 
+def on_stack(lines):
+    # A whole-record comparison has one source. When positions are
+    # available require containment of the entire grammatical unit.
+    # Missing coordinates in a positioned trace cannot grant a match.
+    ranges = get(V("visit"), "ranges")
+    unit, span = at(EXTENTS, V("site")), V("span")
+    inside = And(present(span), present(unit), Lte(at(span, 0), at(unit, 0)), Lte(at(unit, 1), at(span, 1)))
+    return IfThenElse(And(present(EXTENTS), present(ranges)), Exists(ranges, "span", inside),
+                      In(at(lines, V("site")), get(V("visit"), "frames")))
+
+
 def framed(sites, lines, failures):
-    # Whole-record instruction completion has exactly one source.
-    frame = In(at(lines, V("site")), get(V("visit"), "frames"))
-    return Exists(failures, "visit", Exists(sites, "site", frame))
+    return Exists(failures, "visit", Exists(sites, "site", on_stack(lines)))
 
 
 def groups_to_test(groups):
@@ -210,8 +220,8 @@ def copied_word():
                       IfThenElse(And(present(V("row")), here), V("row"), L(None)))
     evidence = MapSet(FilterList(visits, "r", present(V("r"))), "r", V("r"))
     common = AntiUnify(MapList(V("failures"), "failure", evidence))
-    on_stack = Exists(V("failures"), "visit", In(V("line"), get(V("visit"), "frames")))
-    stack = ZipWith(pairs, get(PLAN, "lines"), "row", "line", IfThenElse(on_stack, V("row"), L(None)))
+    hit = Exists(V("failures"), "visit", on_stack(get(PLAN, "lines")))
+    stack = IndexedMap(pairs, "row", "site", IfThenElse(hit, V("row"), L(None)))
     shared = {"type": "Intersect", "a": V("common"), "b": MapSet(stack, "row", V("row"))}
     choices = Let("common", common, MapSet(IfThenElse(reached.REQUIRE_FRAME, shared, V("common")),
                                           "r", at(V("r"), 0)))
@@ -414,15 +424,19 @@ def within_estimate(options):
                     And(Lte(Count(options), Count(V("positions"))), Not(invalid))))
     offered = MapList(options, "o", get(V("o"), "index"))
     frame = framed(offered, get(PLAN, "lines"), get(PLAN, "failures"))
-    ordinary = IfThenElse(reached.REQUIRE_FRAME, And(valid, frame), Or(Not(present(BUDGET)), valid))
+    ordinary = IfThenElse(reached.REQUIRE_FRAME, And(valid, same_extents(), frame), Or(Not(present(BUDGET)), valid))
     permitted = IfThenElse(reached.WITHIN, And(valid, reached.permitted(PLAN, options)), ordinary)
     return Or(Not(present(CUE)), Let("utterance", CUE, permitted))
+
+
+def same_extents():
+    return Or(Not(present(EXTENTS)), Eq(EXTENTS, get(A("request", "document"), "extents")))
 
 
 def grounded():
     selected = get(EFFECT, "selected")
     return Let("positions", get(origin(V("phrase")), "positions"),
-               And(Eq(get(A("request", "document"), "lines"), get(PLAN, "lines")),
+               And(Eq(get(A("request", "document"), "lines"), get(PLAN, "lines")), same_extents(),
                    Not(Exists(selected, "i", Not(In(V("i"), V("positions"))))),
                    IfThenElse(reached.WITHIN, reached.grounded(PLAN, selected),
                               witnessed(selected, get(PLAN, "lines"), get(PLAN, "failures")))))

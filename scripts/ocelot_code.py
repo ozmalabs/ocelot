@@ -294,7 +294,7 @@ def _practice(args, agent):
                                                      require_frame=args.require_frame)
         if args.infer_word:
             path, = working
-            with _observe(working, args.test_edits) as checker:
+            with _observe(working, args.test_edits, positions=args.require_frame and not args.within) as checker:
                 return agent.complete_working_edit(path, working[path], args.ask_edit, checker=checker,
                                                    coverage=checker.coverage, trial_budget=args.trial_budget,
                                                    same_context=args.same_context, within=args.within,
@@ -771,7 +771,8 @@ def main(argv=None):
     parser.add_argument("--same-context", action="store_true",
                         help="with --infer-word, require each word to occur in the demonstrated syntax context")
     parser.add_argument("--require-frame", action="store_true",
-                        help="require a changed site in a failing traceback with --compare-lessons or --infer-word")
+                        help="require a site in a failing traceback with --compare-lessons or --infer-word. "
+                             "For whole expressions require a reported range containing the expression")
     parser.add_argument("--compare-bindings", action="store_true",
                         help="with --infer-word and --trial-budget, compare all possible values of a shared word "
                              "in a three-gap instruction")

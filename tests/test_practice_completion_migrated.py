@@ -932,3 +932,133 @@ def test_an_intervening_change_to_the_frame_restriction_invalidates_the_reading(
     result, calls = locate(world, PAIR, LEFT_EDIT, {"bad": [1, 2]}, phrase=THREE, budget=10,
                            change=alter, require_frame=True)
     assert not result["patch"] and result["pattern"] == "stale" and calls == [PAIR, PAIR]
+
+
+# Both accesses occupy one physical line. Both can yield a passing
+# change. Only a position inside the frame distinguishes them.
+CROWDED = ('tag = "é"; value = first["old"], second["old"]\r\n'
+           'spare = first["new"], second["new"]\r\n')
+LEFT = CROWDED.replace('first["old"]', 'first["new"]')
+RIGHT = CROWDED.replace('second["old"]', 'second["new"]')
+
+
+def position(text, token):
+    start = text.encode().index(token.encode())
+    return [1, 1, start, start + len(token.encode())]
+
+
+def positions(*sets):
+    def attach(turn, parent, rows):
+        for row in rows:
+            if row["check"] == "bad":
+                spans = sets[(turn - 1) % len(sets)]
+                row.update(frames=[1] * len(spans), positions=spans)
+    return attach
+
+
+def framed_preview(world, *spans):
+    return locate(world, CROWDED, {LEFT, RIGHT}, {"bad": [1]}, phrase=THREE, budget=10,
+                  change=positions(*spans), compare_bindings=True, require_frame=True)
+
+
+@pytest.mark.parametrize("name,expected", [("first", LEFT), ("second", RIGHT)])
+def test_frame_position_disambiguates_two_passing_changes_after_restart(world, tmp_path, name, expected):
+    world.save(tmp_path / "state")
+    with closing(WorldAdapter.load(tmp_path / "state")) as loaded:
+        line = [1, 1, 0, len(CROWDED.encode().splitlines()[0])]
+        broad, calls = framed_preview(loaded, [line])
+        assert not broad["patch"] and broad["pattern"] == "ambiguous" and len(calls) == 10
+        answer, calls = framed_preview(loaded, [position(CROWDED, f'{name}["old"]')])
+        assert answer["instruction"] == f"show {name} old via new"
+        assert answer["patch"] and len(calls) == 6 and set(calls) == {CROWDED, expected}
+
+
+def test_frame_position_does_not_grant_a_matching_line_or_part_of_an_expression(world):
+    partial = position(CROWDED, 'first["old"]')
+    partial[3] -= 1
+    for span in (None, partial, position(CROWDED, '["old"]'), [1, 1, 0, 3]):
+        answer, calls = framed_preview(world, [span])
+        assert not answer["patch"] and answer["pattern"] == "no_coverage" and calls == [CROWDED] * 2
+
+
+def test_a_different_frame_position_with_the_same_line_is_not_a_repeat(world):
+    left, right = [position(CROWDED, f'{name}["old"]') for name in ("first", "second")]
+    answer, calls = framed_preview(world, [left, right], [right, left])
+    assert not answer["patch"] and answer["pattern"] == "inconsistent_trace" and calls == [CROWDED] * 2
+
+
+def test_frame_position_with_two_lines_measures_byte_offsets_in_the_original_document(world):
+    source = 'tag = "é"; pair = (\r\n    first["old"])\r\nnext_value = first["new"]\r\n'
+    expected = source.replace('["old"]', '["new"]')
+    answer, calls = locate(world, source, expected, {"bad": [1, 2]}, phrase=THREE, budget=6,
+                           change=positions([[1, 2, 19, 17]]), require_frame=True)
+    assert answer["patch"] and answer["changed"] == [2] and set(calls) == {source, expected}
+
+
+def test_frame_position_must_reach_a_measured_site_for_that_same_word(world):
+    initial = 'pair = item["old"], item["old"]\nspare = item["new"]\n'
+    first = initial.replace('["old"]', '["new"]', 1)
+    second = initial.replace(', item["old"]', ', item["new"]')
+    both = initial.replace('["old"]', '["new"]')
+    args = dict(budget=10, change=positions([position(initial, 'item["old"]')]), require_frame=True)
+    missed, calls = locate(world, initial, second, {"bad": [1]}, **args)
+    assert not missed["patch"] and second not in calls and first in calls and both in calls
+    approved, calls = locate(world, initial, both, {"bad": [1]}, **args)
+    assert approved["patch"] and calls.count(both) == 2 and second not in calls
+
+
+@pytest.mark.parametrize("span", [True, [], [1, 2, 3], [True, 1, 2, 3], [2, 2, 1, 4], [1, 1, 1, 0],
+                                  [1, 1, 0, 0], [1, 1, -1, 2], [1, 99, 1, 2], [1, 1, 1, 512], [1, 1, 0, 8]])
+def test_frame_position_must_use_valid_coordinates(world, span):
+    with pytest.raises(ValueError, match="traceback position"):
+        framed_preview(world, [span])
+
+
+def test_real_traceback_position_excludes_a_passing_short_circuit_after_restart(tmp_path, world):
+    # A change on the left would make the test skip the missing key on the right.
+    state = tmp_path / "lesson"
+    world.save(state)
+    root = tmp_path / "project"
+    root.mkdir()
+    program = ('def choose(first, second):\n'
+               '    return first["old"] or second["old"]\n'
+               'def spare(first, second):\n'
+               '    return first["new"], second["next"]\n')
+    (root / FILE).write_text(program)
+    trial = tmp_path / "test_keys.py"
+    trial.write_text("""import unittest
+from catalog import choose
+
+class Keys(unittest.TestCase):
+    def test_choose(self):
+        self.assertEqual(choose({"old": 0, "new": 2}, {"next": 2}), 2)
+""")
+
+    def check(*flags):
+        args = ["--root", root, "--file", FILE, "--load-session", state, "--ask-edit", THREE,
+                "--test-edits", trial, "--infer-word", "--trial-budget", "10", "--compare-bindings", "--json"]
+        result = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", *args, *flags],
+                                capture_output=True, text=True, timeout=90)
+        assert result.returncode in (0, 2) and result.stdout, result.stderr
+        assert (root / FILE).read_text() == program
+        return json.loads(result.stdout)
+
+    broad = check()
+    assert not broad["patch"] and broad["pattern"] == "ambiguous" and broad["completion"]["runs"] == 10
+    result = check("--require-frame")
+    assert result["instruction"] == "show second old via next" and result["completion"]["runs"] == 6
+    assert '+    return first["old"] or second["next"]' in result["patch"]
+
+
+def test_changing_the_occurrence_coordinates_invalidates_the_comparison(world):
+    def alter(turn, parent, rows):
+        positions([position(CROWDED, 'first["old"]')])(turn, parent, rows)
+        if turn == 2:
+            cue = next(n for n in world.s.nodes("BindingUtterance")
+                       if world.s.node(n)["attrs"].get("word_phase") == "planned")
+            extents = world.s.node(cue)["attrs"]["word_extents"]
+            world.s.set_attr(cue, "word_extents", [extents[1], extents[0], *extents[2:]])
+
+    result, calls = locate(world, CROWDED, RIGHT, {"bad": [1]}, phrase=THREE, budget=10,
+                           change=alter, require_frame=True, compare_bindings=True)
+    assert result["pattern"] == "stale" and not result["patch"] and calls == [CROWDED, CROWDED]

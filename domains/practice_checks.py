@@ -71,12 +71,12 @@ class SuiteFiles:
 
 
 @contextmanager
-def _observe(sources, tests):
+def _observe(sources, tests, *, positions=False):
     from domains.repository_checks import suite_checks
 
     if not sources or not all(path.endswith(".py") for path in sources):
         raise ValueError("use --test-edits with Python source files")
-    with suite_checks(sources, tests) as suite:
+    with suite_checks(sources, tests, positions=positions) as suite:
         if len(sources) > 1:
             yield SuiteFiles(suite, sources)
         else:
