@@ -6,6 +6,7 @@ written. The graph decides which fields to keep, move or replace.
 """
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass, replace
 import difflib
@@ -40,6 +41,7 @@ class Line:
     enclosed: frozenset[str] = frozenset()
     members: dict | None = None
     field_names: tuple = ()
+    enclosed_spans: tuple = ()
 
     def body(self, fields):
         if self.padding:
@@ -194,6 +196,22 @@ def _intersecting(spans, start, end):
     return frozenset(name for row in range(start[0], end[0] + 1) for a, b, names in spans.get(row, ())
                      if (row < end[0] or a < end[1]) and (row > start[0] or b is None or b > start[1])
                      for name in names)
+
+
+def _expression_fields(row, node, offsets, spans):
+    """Convert Python's byte columns to half-open ranges of terminal fields."""
+    ends, pos = [], node.start_byte
+    for field in row.fields:
+        pos += len(row.body([field]).encode())
+        ends.append(pos)
+    if pos != node.end_byte:
+        raise ValueError("the terminal fields do not cover the source expression")
+    for line in range(node.start_point.row, node.end_point.row + 1):
+        for a, b, names in spans.get(line, ()):
+            start = max(node.start_byte, offsets[line] + a)
+            end = min(node.end_byte, offsets[line + 1] if b is None else offsets[line] + b)
+            if start < end and names:
+                yield bisect_right(ends, start), bisect_left(ends, end) + 1, names
 
 
 def _environment(node, symbols):
@@ -617,6 +635,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
     raw, root = _tree(source, language, stage)
     symbols = _local_symbols(source, language)
     expressions = _expression_names(source, language)
+    offsets = [0, *(m.end() for m in re.finditer(b"\n", raw)), len(raw)] if terminals and expressions else []
     rows, last = [], 0
     categories = _categories(grammar) if typed_children and not terminals else None
     families = _families(grammar) if separated else None
@@ -655,6 +674,9 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
                          enclosed=_intersecting(expressions, node.start_point, node.end_point),
                          members=None if terminals or separated else _members(node, fields, language),
                          field_names=tuple(field_names or ())))
+        if offsets and not separated and rows[-1].enclosed:
+            spans = tuple(_expression_fields(rows[-1], node, offsets, expressions))
+            rows[-1] = replace(rows[-1], enclosed_spans=spans)
         last = node.end_byte
     if nested:
         return rows
@@ -1379,6 +1401,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         document["members"] = [current[i].members for i in inputs]
     if any(current[i].enclosed for i in inputs):
         document["enclosed"] = [sorted(current[i].enclosed) for i in inputs]
+        if within and any(current[i].enclosed_spans for i in inputs):
+            document["enclosed_spans"] = [current[i].enclosed_spans for i in inputs]
     if heredoc:
         document.update(heredoc=heredoc, examples=[site(i) for i in examples])
     if _sequence is not None:

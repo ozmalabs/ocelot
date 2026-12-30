@@ -205,10 +205,20 @@ def reserved_at(index):
     return IfThenElse(Eq(group, L(None)), SetT(), at(A("request", "reservations"), group))
 
 
-def enclosed_changes(before, after):
+def enclosed_changes(before, after, *, contained=False):
     # Narrower bindings restrict a substitution. They cannot supply
     # free inputs to a larger change. Count repeated uses separately.
     names = at(get(A("request", "document"), "enclosed"), V("case_index"))
+    if contained:
+        # Whole records and older observations can lack positions. Keep
+        # their full protection. Only a disjoint span can exclude a name.
+        spans = at(get(A("request", "document"), "enclosed_spans"), V("case_index"))
+        binds = In(V("inner_name"), at(V("scope"), 2))
+        overlap = And(Gt(V("end"), at(V("scope"), 0)), Gt(at(V("scope"), 1), V("start")))
+        in_scope = Or(Not(Exists(V("spans"), "scope", binds)),
+                      Exists(V("spans"), "scope", And(binds, overlap)))
+        names = Let("spans", spans, IfThenElse(And(Gt(Count(V("spans")), L(0)), Gt(V("end"), V("start"))),
+                                             FilterList(names, "inner_name", in_scope), names))
 
     def hits(fields):
         return Count(FilterList(fields, "slot", Eq(at(V("slot"), 1), V("inner_name"))))
@@ -2490,7 +2500,7 @@ def conflicting_bindings(fields, replacement, *, contained=True):
     lost = local(local(difference(V("old"), V("new")), visible), later)
     different = Not(Eq(In(V("name"), A("ex", "reserved")), In(V("name"), visible)))
     conflict = FilterList(difference(V("new"), V("old")), "name", Exists(OBSERVED, "ex", different))
-    inner = enclosed_changes(Slice(fields, V("start"), V("end")), replacement)
+    inner = enclosed_changes(Slice(fields, V("start"), V("end")), replacement, contained=contained)
     names = Union(inner, Union(lost, MapSet(conflict, "name", V("name"))))
     if contained:
         # A copied statement can rebind one of the two added names.
@@ -4503,7 +4513,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.106.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.107.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

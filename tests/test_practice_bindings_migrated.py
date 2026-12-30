@@ -160,3 +160,35 @@ def test_an_inner_replacement_obeys_the_same_bindings_even_with_an_address(unit,
         result = world.preview_working_edits("use.py", "maker = lambda yellow: Brush(c)\n",
                                              target_sites=address, **opts)
         assert "+maker = lambda yellow: Pen(c)" in result["patch"]
+
+
+@pytest.mark.parametrize("later", [
+    "lambda Pen: Pen",
+    "lambda Brush: Brush",
+    "tuple(Pen for Pen in values)",
+    "[Brush() for Brush in values]",
+    "(\n        Pen\n        for Pen in values)",
+])
+def test_an_unrelated_expression_in_the_same_body_does_not_block_a_replacement(later):
+    before = "def a():\n    x = Brush(a)\ndef b():\n    y = Brush(b)\n"
+    source = f"def café():\n    result = Brush(c)\n    later = {later}\n"
+    with closing(WorldAdapter(seeds=())) as world:
+        lesson = world.preview_working_edits("show.py", before.replace("Brush", "Pen"), parent=before,
+                                             unit="function_definition.body/*", within=True)
+        result = world.preview_working_edits("use.py", source, lesson_ids=lesson["lesson_ids"],
+                                             within=True, target_sites=["2:5"])
+        assert not result["questions"] and result["changed"] == [2]
+        assert "-    result = Brush(c)\n+    result = Pen(c)\n" in result["patch"]
+
+
+def test_terminal_expression_ranges_account_for_relative_gaps_and_utf8_columns():
+    from domains import code_practice
+
+    source = ("def café():\r\n"
+              "    source = 'δ', (lambda Pen: (\r\n"
+              "        Paint(Brush()))), [Brush(q) for q in Brush()]\r\n")
+    row, = code_practice.units(source, "python", "function_definition.body/*")
+    selected = [(row.body(row.fields[a:b]), names) for a, b, names in row.enclosed_spans]
+    # The first iterable is evaluated outside the comprehension.
+    assert selected == [("Pen", ("Pen",)), ("Paint(Brush())", ("Pen",)),
+                        ("Brush(q)", ("q",)), ("q", ("q",))]
