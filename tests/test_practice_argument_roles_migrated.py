@@ -287,3 +287,34 @@ def test_refine_a_board_reading_only_if_the_evidence_stays_intact(world, fault):
     result = read(cases)
     assert result["status"] == "selected"
     assert result["unit"] == ("board" if fault else "board/lights")
+
+
+@pytest.mark.parametrize("local", [True, False])
+def test_cli_names_covered_sites_and_can_preview_without_changing_memory(world, tmp_path, capsys, local):
+    import json
+    from scripts import ocelot_code
+
+    taught = lesson(world, "auto", parameter="origin, sample" if local else "origin")
+    root = tmp_path / "files"
+    root.mkdir()
+    for p in ("blue", "green"):
+        (root / f"{p}.py").write_text(example(p + "1", p, parameter="origin"))
+    saved, pending = tmp_path / "agent", tmp_path / "review"
+    world.save(saved)
+    common = ["--root", str(root), "--file", "blue.py", "--file", "green.py", "--json"]
+    args = common + ["--load-session", str(saved), "--save-session", str(pending), "--explain",
+                     "--recall-edits", str(taught["lesson_ids"][0])]
+    assert ocelot_code.main(args) == 2
+    stdout, text = capsys.readouterr()
+    prompt = json.loads(stdout)
+    assert not prompt["patch"] and len(prompt["questions"]) == 1
+    assert "blue.py:2:5 green.py:2:5" in text and "other files" in text
+    assert ("fixed copies" in text) is (not local)
+    initial = pending.read_bytes()
+    args = common + ["--load-session", str(pending), "--answer-edit", str(prompt["request_id"]), "carry"]
+    assert ocelot_code.main(args) == 0
+    reply = json.loads(capsys.readouterr().out)
+    assert reply["changed"] == ["blue.py:2", "green.py:2"]
+    assert pending.read_bytes() == initial
+    assert ocelot_code.main(args) == 0
+    assert json.loads(capsys.readouterr().out)["patch"] == reply["patch"]

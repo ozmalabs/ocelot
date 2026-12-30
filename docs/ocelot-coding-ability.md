@@ -77,17 +77,24 @@ printf 'send(customer, 1)\nsend(batch, 2)\nlog(c)\n' > "$repo/next.py"
 python -m scripts.ocelot_code --root "$repo" --file next.py --load-session "$work/lesson" \
   --recall-edits "$lesson" --save-session "$work/asked" --json --explain > "$work/query.json" || test "$?" -eq 2
 request=$(python -c 'import json,sys; print(json.load(sys.stdin)["request_id"])' < "$work/query.json")
+# Inspect the effect of keeping each call's arguments without saving that answer.
+python -m scripts.ocelot_code --root "$repo" --file next.py --load-session "$work/asked" \
+  --answer-edit "$request" carry
+# Now teach the alternative from the same saved question.
 python -m scripts.ocelot_code --root "$repo" --file next.py --load-session "$work/asked" \
   --answer-edit "$request" fixed --save-session "$work/answered"
 ```
 
 The question at line 1, byte 1 offers `post(1, customer)`,
 `post(0, customer)` and the original `send(customer, 1)`.
-Here `fixed` teaches the second result. The patch also changes the
-next call to `post(0, batch)` and leaves `log(c)` alone.
-To see a different answer, reload `$work/asked`, choose `carry`
-or `keep` and use a fresh save path. Keep the question's original
-working file unmodified. An answer is addressed to a **request ID**.
+The first preview (`carry`) keeps 1 and 2 in the calls. It leaves
+the saved question unchanged. The second command saves `fixed`.
+It also changes the next call to `post(0, batch)` and leaves
+`log(c)` alone. A saved answer can affect other files. Check the
+sites in `covers` and the patch before keeping the lesson. For
+[an argument that needs a local name](ocelot-paired-changes.md#keep-the-arguments),
+`fixed` can be withheld. Keep the question's original working file
+unmodified. An answer is addressed to a **request ID**.
 Use the **lesson ID** for the next file.
 
 ```bash

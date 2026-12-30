@@ -1343,6 +1343,14 @@ def main(argv=None):
                         print("One example so far. Carry the name into the text or keep the text fixed?",
                               file=sys.stderr)
                         print(f"Choosing carry or fixed limits this preview to {sites}.", file=sys.stderr)
+                    elif "carry" in question["options"]:
+                        sites = " ".join(map(_edit_site, question["covers"]))
+                        print(f"Review these sites before answering — {sites}", file=sys.stderr)
+                        print("carry keeps the differing values at each site.", file=sys.stderr)
+                        if "fixed" in question["options"]:
+                            print("fixed copies those values from the examples.", file=sys.stderr)
+                        print("A saved answer can affect other files. "
+                              "Preview the answer without --save-session first.", file=sys.stderr)
                     elif "use" in question["options"]:
                         roles = question.get("new_roles") or question["missing_roles"]
                         print(f"The context differs at {roles}.", file=sys.stderr)
