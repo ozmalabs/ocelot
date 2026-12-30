@@ -392,6 +392,20 @@ def _member_key(language, node):
     return None
 
 
+def _spellings(*rows):
+    """Report Python identifier spellings that differ from the compiler's names."""
+    import unicodedata
+
+    pairs = {}
+    for row in rows:
+        for kind, text in row.fields:
+            if kind.startswith("python/") and kind.endswith("/identifier") and not text.isascii():
+                name = unicodedata.normalize("NFKC", text)
+                if text != name:
+                    pairs[text] = name
+    return pairs
+
+
 def _item_names(language, node):
     """Visible spelling of identifier leaves, including opaque value expressions."""
     if language != "python":
@@ -1305,6 +1319,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     else:
         shown = [binding_transfer.observe(world, lesson, *change(i),
                                           members=(original[i].members, current[i].members),
+                                          spellings=_spellings(original[i], current[i]) if within else None,
                                           separators=original[i].separators, value_kinds=original[i].value_kinds,
                                           groups=original[i].groups, result_groups=current[i].groups,
                                           reserved=original[i].reserved, site=site(i), instruction=instruction,
@@ -1331,6 +1346,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     omit = [inputs.index(i) for i in _positions(current, inputs, omit_sites, "omitted", addresses)] if omit_sites else []
     document = {**snapshot, "given": list(dict.fromkeys(address(i) for i in examples)), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
+    if within and any(not source.isascii() for source in sources.values()):
+        document["spellings"] = [_spellings(current[i]) for i in inputs]
     if any(current[i].members for i in inputs):
         document["members"] = [current[i].members for i in inputs]
     if any(current[i].enclosed for i in inputs):

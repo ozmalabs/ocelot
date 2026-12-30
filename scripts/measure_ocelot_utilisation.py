@@ -518,6 +518,32 @@ def probe_context(world):
             and not missing["patch"] and not missing.get("windows"))
 
 
+def probe_two_changes(world):
+    """The inserted declaration and its later use must travel together."""
+    def source(name, variable, gap):
+        return (f"from __future__ import annotations\n\nimport {name}\n\n{gap}"
+                f"def emit(q, path):\n    {variable} = q.add([path, {name}])\n    return {variable}\n")
+
+    def revised(text):
+        return text.replace("\n\nimport ", "\n\nfrom ui import post\nimport ").replace("q.add(", "post(q, ")
+
+    examples = {"a.py": source("math", "i", ""), "b.py": source("os", "reply", "level = 0\n\n")}
+    new = source("sys", "job", "def first(): return 1\n\n")
+    try:
+        taught = world.preview_working_files({k: revised(v) for k, v in examples.items()},
+                                             parents=examples, within=True)
+        if taught.get("pattern") != "supported" or len(taught["lesson_ids"]) != 1 or taught["patch"]:
+            return False
+        args = dict(lesson_id=taught["lesson_ids"][0], within=True)
+        done = world.preview_working_edits("c.py", new, **args)
+        unrelated = world.preview_working_edits("d.py", new.replace("q.add", "q.sign"), **args)
+        repeated = world.preview_working_edits("e.py", revised(new), **args)
+    except ValueError:
+        return False
+    return (done["changed"] == [1] and done["after"] == hashlib.sha256(revised(new).encode()).hexdigest()
+            and not unrelated["patch"] and not repeated["patch"])
+
+
 def probe_members(world):
     """Learn an additional member and retain a fresh record's values and delimiters."""
     before = "a = {'x': one, 'y': 2}\nb = {'x': two, 'y': 5}\n"
@@ -1039,6 +1065,7 @@ def probe_coding(world):
     layout = probe_layout(world)
     frame = probe_frame(world)
     copied_context = probe_context(world)
+    together = probe_two_changes(world)
     members = probe_members(world)
     neighbours = probe_neighbours(world)
     sequence = probe_working_sequence(world)
@@ -1058,14 +1085,14 @@ def probe_coding(world):
             "relocation": relocation,
             "clarification": clarification,
             "inferred_structure": structure, "scope_answer": scope_answer, "shared_scope": shared_scope,
-            "inferred_frame": frame, "layout": layout, "members": members,
+            "inferred_frame": frame, "layout": layout, "members": members, "paired_changes": together,
             "copied_context": copied_context, "neighbours": neighbours, "working_sequence": sequence,
             "inferred_label": label, "condition": condition, "collection": collection,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and chain
-            and relocation and copied_context and members and neighbours
+            and relocation and copied_context and members and together and neighbours
             and sequence and label and instruction and declaration and prerequisite and condition and collection and function
             and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout
             and attempt.get("status") == "accepted" and verified == len(held_out)}

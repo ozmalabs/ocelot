@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
-from scripts import practice_members, practice_neighbours
+from scripts import practice_members, practice_neighbours, practice_two_changes
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
 from scripts import practice_chain, practice_layout, practice_relocation, practice_subtree, practice_surround, practice_units
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
@@ -51,7 +51,8 @@ def proof():
                       A("ex", "site"), A("ex", "context"), A("ex", "source"), A("ex", "part"),
                       A("ex", "groups"), A("ex", "result_groups"), A("ex", "follow"), A("ex", "follow_site"),
                       A("ex", "separators"), A("ex", "value_kinds"), A("ex", "members"),
-                      A("ex", "isolate"), A("ex", "frame"), A("ex", "chain"), A("ex", "neighbours")))))
+                      A("ex", "isolate"), A("ex", "frame"), A("ex", "chain"), A("ex", "neighbours"),
+                      A("ex", "predecessor"), A("ex", "spellings")))))
     words = MapSet(OBSERVED, "ex", Vec(V("ex"), ToJsonString(A("ex", "instruction")),
                                        A("ex", "subject"), A("ex", "result_subject"), A("ex", "result_reserved")))
     return Let("facts", facts, IfThenElse(INSTRUCTED, Vec(V("facts"), words), V("facts")))
@@ -2314,6 +2315,7 @@ def frame_rule():
                                               edit_frame(limits=get(plan, "limits"))))
     effects = [["set_attr", "practice", "frame_plan", T(context_plan())],
                ["set_attr", "ex", "frame", T(measure)],
+               ["set_attr", "ex", "predecessor", T(practice_two_changes.observe())],
                ["set_attr", "ex", "chain", T(practice_chain.observe())],
                ["set_attr", "ex", "neighbours", T(practice_neighbours.observe())]]
     for name, key in (("before", "groups"), ("after", "result_groups")):
@@ -4225,13 +4227,16 @@ def rules():
     surround = Eq(learned("method"), L("surround"))
     subtree = Eq(learned("method"), L("subtree"))
     relocating = Eq(learned("method"), L("relocate"))
-    contained = Or(surround, subtree, relocating)
+    paired = Eq(learned("method"), L("paired_span"))
+    contained = Or(surround, subtree, relocating, paired)
     clear = And(Not(Or(INSTRUCTED, linked, FOCUSED)), Eq(Count(KEPT), L(0)),
                 Not(Eq(A("practice", "unit"), L(None))))
     available = And(clear, Eq(A("pattern", "status"), L("inconsistent_layout")))
     mismatch = And(Eq(A("pattern", "status"), L("supported")), Eq(A("pattern", "method"), L("span")))
     try_move = And(Or(available, And(clear, mismatch)), Not(contained))
     move = practice_relocation.learn(shifted_groups, located, root_span, shared_containers())
+    pair = practice_two_changes.learn(residual, root_span, common_prefix, reverse, located,
+                                      shifted_groups, shared_containers())
     wrap = practice_surround.learn(located, root_span, shifted_groups, layout, shared_containers(), constant)
     rewrite = practice_subtree.learn(layout, shared_containers(), constant, root_span, shifted_groups)
     trial = Let("wrap", wrap, IfThenElse(Eq(V("wrap"), L(None)), rewrite, V("wrap")))
@@ -4285,6 +4290,9 @@ def rules():
             ["set_attr", "pattern", "relation", T(IfThenElse(try_move, Let("training", training,
                 Let("trial", move, IfThenElse(functions.present(V("trial")), V("trial"), A("pattern", "relation")))),
                 A("pattern", "relation")))],
+            ["set_attr", "pattern", "relation", T(IfThenElse(And(available, Not(contained)), Let("training", training,
+                Let("trial", pair, IfThenElse(functions.present(V("trial")), V("trial"), A("pattern", "relation")))),
+                A("pattern", "relation")))],
             ["set_attr", "pattern", "method", T(IfThenElse(contained, learned("method"), A("pattern", "method")))],
             ["set_attr", "pattern", "signature", T(IfThenElse(Or(subtree, relocating), signature(learned("before")),
                                                                A("pattern", "signature")))],
@@ -4302,7 +4310,9 @@ def rules():
     proposal = IfThenElse(supported, focused(prediction), second_observation())
     guarded = within_answer(respect_exclusions(respect_reservations(proposal)))
     within = Eq(A("request", "within"), L(True))
-    guarded = IfThenElse(within, within_answer(inside_prediction()), guarded)
+    context = containers(at(A("request", "contexts"), V("case_index")))
+    together = practice_two_changes.predict(located, shifted_groups, context, reserved_at(V("case_index")))
+    guarded = IfThenElse(within, within_answer(IfThenElse(paired, together, inside_prediction())), guarded)
     adding = And(Not(supported), Not(within), Not(Eq(A("pattern", "unit"), L(None))),
                  Gt(Count(learned("after")), Count(learned("before"))))
     cases = IndexedMap(A("request", "cases"), "case", "case_index",
@@ -4327,7 +4337,8 @@ def rules():
                 Exists(OBSERVED, "ex", functions.present(get(A("ex", "frame"), "closing")))),
                 L("need_grouped_record"), A("request", "status")))],
             ["set_attr", "request", "template", T(IfThenElse(And(within, Or(supported, possible)),
-                choose((surround, learned("wrap")), (Or(subtree, relocating), learned("slot")),
+                choose((paired, A("pattern", "relation")), (surround, learned("wrap")),
+                       (Or(subtree, relocating), learned("slot")),
                        default=inside_template()), L(None)))],
             ["set_attr", "request", "status", T(IfThenElse(And(within, Or(supported, possible), Eq(A("request", "template"), L(None))),
                 L("need_grouped_record"), A("request", "status")))],
@@ -4482,7 +4493,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.103.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.104.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
