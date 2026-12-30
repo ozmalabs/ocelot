@@ -79,3 +79,19 @@ flowchart TD
   the combined change. Preserve the distinction between accepting
   an argument and passing its value on. A structural match cannot
   substitute for an exercise of the actual worker.
+
+## Baseline at `6f9efab2`
+
+The [selection](../evaluation/reports/ocelot_native_20261229/keyword-history/forward.json)
+retains both sides of each revision and the 52 function names.
+The [baseline](../evaluation/reports/ocelot_native_20261229/keyword-history/base-grade.json)
+tried no changes. Only the unannotated lesson qualified. Both lessons
+were learned as exact instructions. On the [worker](../evaluation/reports/ocelot_native_20261229/keyword-history/worker-base.json)
+the first request identified `dispatch_once` on line 17 without a
+candidate. The second saw two different failures, so the graph
+could not supply a unique declaration. Three of the four checks
+failed on the parent and all four passed on the upstream change.
+
+Use the [same collector and examples](../evaluation/repository_coding/transfer/keyword_history.py)
+and [the same trusted checks](../evaluation/repository_coding/transfer/keyword_worker.py)
+for both measurements.

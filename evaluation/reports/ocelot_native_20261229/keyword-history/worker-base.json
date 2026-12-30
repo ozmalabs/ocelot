@@ -1,0 +1,75 @@
+{
+  "candidate": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307",
+  "files": [
+    "src/ozagia/core/outcomes/worker.py"
+  ],
+  "identical": false,
+  "input": "4c9c0f6f3543499bb088360f0b3875b6af1fdaa4b075e3f3a9d00ce2d98fc537",
+  "outcomes": {
+    "candidate": {
+      "failed": [
+        "test_worker.Job.test_dispatch",
+        "test_worker.Job.test_forward_once",
+        "test_worker.Job.test_run"
+      ],
+      "passed": [
+        "test_worker.Job.test_original"
+      ]
+    },
+    "parent": {
+      "failed": [
+        "test_worker.Job.test_dispatch",
+        "test_worker.Job.test_forward_once",
+        "test_worker.Job.test_run"
+      ],
+      "passed": [
+        "test_worker.Job.test_original"
+      ]
+    },
+    "reference": {
+      "failed": [],
+      "passed": [
+        "test_worker.Job.test_dispatch",
+        "test_worker.Job.test_forward_once",
+        "test_worker.Job.test_original",
+        "test_worker.Job.test_run"
+      ]
+    }
+  },
+  "parent": "ae7477aa39571a7ef290e56d20e6837cdec2cdaa",
+  "reference": "6b2de0ba4ce12316049889eeddcbe5acfed6376325d4f7db2a883bd32135ae8a",
+  "revision": "c9107397baca653caf16b34174ec5190136ec56a",
+  "steps": [
+    {
+      "after": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307",
+      "before": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307",
+      "failures": [
+        1,
+        1
+      ],
+      "instruction": null,
+      "keyword": {
+        "keyword": "baseline_ref",
+        "line": 17,
+        "name": "dispatch_once",
+        "path": "ozagia/core/outcomes/worker.py"
+      },
+      "readings": "e28472919cb7c1b1ffb731d76ed18c42a70f4f63af612d8a768c1ab65065007b",
+      "runs": 2,
+      "status": "no_match"
+    },
+    {
+      "after": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307",
+      "before": "243c02b2cf82fc112aebeb441d0b1c7f25291dd067ab681e979f030380d71307",
+      "failures": [
+        2,
+        2
+      ],
+      "instruction": null,
+      "keyword": null,
+      "readings": "194b19b2b94f307c6fb6d1779a5546300384fd9c7d4b61a6dab98aabfaeb9da7",
+      "runs": 2,
+      "status": "no_rejected_keyword"
+    }
+  ]
+}
