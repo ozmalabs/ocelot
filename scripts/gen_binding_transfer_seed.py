@@ -3743,7 +3743,9 @@ def instruction_roles():
     role = bind(("inputs", present(inputs)), ("outputs", present(outputs)), IfThenElse(from_scope, named, plain))
     fixed = present(IndexedMap(Slice(learned("before"), L(0), width), "word", "i",
                                IfThenElse(constant(V("word")), L(None), role)))
-    carried = record(index=learned("slot"), inputs=Vec(), outputs=Vec(), forwarding=L(True))
+    position = dict(index=learned("slot"), inputs=Vec(), outputs=Vec())
+    parameter = functions.present(get(learned("forwarding"), "parameter"))
+    carried = IfThenElse(parameter, record(**position, parameter=L(True)), record(**position, forwarding=L(True)))
     return IfThenElse(functions.present(learned("forwarding")), Vec(carried), fixed)
 
 

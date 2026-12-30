@@ -86,6 +86,8 @@ def test_only_the_comparison_in_the_implicated_function_after_restart(course):
         assert readings == [before, before, before, after, before, after]
         assert apply(dict(path=FILE, working=before), response) == after
         assert response["instruction"] == "adjust ceiling"
+        role, = response["word_roles"]
+        assert role["parameter"] and not role.get("forwarding")
         assert response["completion"]["location"]["parameter"]["default"] == "128"
 
 
