@@ -22,6 +22,27 @@ def declarations(root, language):
     return {key.text.decode(): node for key, node in nodes if key is not None and names[key.text] == 1}
 
 
+def methods(root, language):
+    """Inventory direct class members, excluding ambiguous names for this comparison."""
+    outer, inner = {"python": ("class_definition", "function_definition"),
+                    "javascript": ("class_declaration", "method_definition")}[language]
+
+    def unique(parent, kind):
+        pairs = [(n.child_by_field_name("name"), n) for n in parent.named_children if n.type == kind]
+        names = Counter(key.text for key, _ in pairs if key is not None)
+        for key, node in pairs:
+            if key and names[key.text] == 1 and key.text.decode().isidentifier():
+                yield key.text.decode(), node
+
+    pairs = {}
+    for owner, entry in unique(root, outer):
+        body = entry.child_by_field_name("body")
+        if body:
+            for name, method in unique(body, inner):
+                pairs[f"{owner}.{name}"] = method
+    return pairs
+
+
 def roles(node):
     stack = [node]
     while stack:
@@ -36,9 +57,10 @@ def roles(node):
                     yield key, (word, item.start_point, current.start_point)
 
 
-def changes(path, old, new):
+def changes(path, old, new, *, members=False):
     language = code.LANGUAGE[Path(path).suffix]
-    left, right = (declarations(code._tree(source, language, "history")[1], language) for source in (old, new))
+    read = methods if members else declarations
+    left, right = (read(code._tree(source, language, "history")[1], language) for source in (old, new))
     for name in sorted(left.keys() & right.keys()):
         before, after = left[name], right[name]
         if before.text == after.text:
@@ -85,7 +107,7 @@ def split(rows):
         yield dict(language=language, role=role, teaching=teaching, testing=testing, excluded=excluded)
 
 
-def select(root, folder, *, libraries=False, pins=None):
+def select(root, folder, *, libraries=False, pins=None, members=False):
     folder.mkdir(mode=0o700, exist_ok=False)
     if pins and not libraries:
         raise ValueError("alternate library pins require --libraries")
@@ -110,7 +132,7 @@ def select(root, folder, *, libraries=False, pins=None):
                 def order(change):
                     return digest({k: v for k, v in change.items() if k not in {"unit_site", "declaration_site"}})
 
-                choices = sorted(changes(path, a, b), key=order)
+                choices = sorted(changes(path, a, b, members=members), key=order)
             except (ValueError, SyntaxError, RecursionError):
                 count["unavailable"] += 1
                 continue
@@ -260,6 +282,7 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--libraries", action="store_true")
     parser.add_argument("--pins", type=Path, help="an alternate map for --libraries")
+    parser.add_argument("--members", action="store_true", help="select direct class members by qualified name")
     parser.add_argument("--run")
     parser.add_argument("--grade")
     parser.add_argument("--auto", action="store_true")
@@ -272,4 +295,4 @@ if __name__ == "__main__":
     elif args.run:
         run(args.root, args.folder, args.run, auto=args.auto, reverse=args.reverse, teachers=args.teachers, named=args.named)
     else:
-        select(args.root, args.folder, libraries=args.libraries, pins=args.pins)
+        select(args.root, args.folder, libraries=args.libraries, pins=args.pins, members=args.members)
