@@ -59,3 +59,20 @@ first answers, repeat in reversed teaching order, and identify any
 subsequent change as development. This replay reuses familiar
 histories and supplies the right address by name. It tests
 instruction following. It says little about bug finding.
+
+## The sibling sample did not leave a test case
+
+The first [sibling selection](../evaluation/reports/ocelot_native_20261229/named-methods/first.json)
+at `d1008ada` yielded only four eligible changes among
+3,034 file pairs considered. All four were already exposed.
+Two changed the target of a call. Each of the other roles occurred
+once. Applying the two-example split leaves **zero** targets.
+There is no success rate on these projects under this protocol.
+
+Before changing the graph, repeat the same sampling and grading
+on the original [sixteen development libraries](ocelot-learning-argument-placement.md#additional-library-check)
+using their previous exclusions for test paths and prior references.
+Preserve the first answers. Report teacher failures alongside the
+number of resulting misses. Keep the four sibling cases available
+for separate exercises with explicitly supplied examples. Do not
+mix these cases with the [new library comparison](ocelot-separate-library-check.md).
