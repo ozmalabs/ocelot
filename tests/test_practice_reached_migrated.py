@@ -39,16 +39,18 @@ def world():
         yield w
 
 
-def complete(w, before=BEFORE, expected=AFTER, phrase=ASK, *, lines=((4,),), budget=None, disturb=None):
+def complete(w, before=BEFORE, expected=AFTER, phrase=ASK, *, lines=((4,),), budget=None, disturb=None,
+             bindings=False):
     calls = []
+    allowed = expected if isinstance(expected, set) else {expected}
     names = [f"example {i}" for i in range(len(lines))]
 
     def check(path, source):
         assert path == FILE
         calls.append(source)
         report = dict(sources={path: sha256(source.encode()).hexdigest()}, suite_sha256="1" * 64,
-                      passed=["old", *names] if source == expected else ["old"],
-                      failed=[] if source == expected else names.copy())
+                      passed=["old", *names] if source in allowed else ["old"],
+                      failed=[] if source in allowed else names.copy())
         if disturb:
             disturb(len(calls), report)
         return report
@@ -59,7 +61,7 @@ def complete(w, before=BEFORE, expected=AFTER, phrase=ASK, *, lines=((4,),), bud
                                      for name, row in zip(names, lines, strict=True)]
 
     result = w.complete_working_edit(FILE, before, phrase, checker=check, coverage=sample, within=True,
-                                     trial_budget=budget)
+                                     trial_budget=budget, compare_bindings=bindings)
     assert result["completion"]["runs"] == len(calls)
     return result, calls
 
@@ -373,3 +375,100 @@ class Read(unittest.TestCase):
     tests.write_text(prefix + ", False))\n")
     refused, _ = run("--compare-lessons")
     assert refused["pattern"] == "no_match" and refused["lesson_comparison"]["runs"] == 6
+
+
+OTHER = BEFORE.replace("post", "ship").replace("entry", "item").replace("badge", "tag")
+CHANGED = AFTER.replace("post", "ship").replace("entry", "item").replace("badge", "tag")
+BOTH = BEFORE + OTHER
+FIRST, SECOND = AFTER + OTHER, BEFORE + CHANGED
+
+
+def test_reached_instructions_that_start_the_same_can_be_compared_after_reload(world, tmp_path):
+    world.save(tmp_path / "taught")
+    with closing(WorldAdapter.load(tmp_path / "taught")) as w:
+        reply, calls = complete(w, BOTH, SECOND, lines=((4, 9), (9, 4)), budget=10, bindings=True)
+        assert reply["instruction"] == "only flash if tag on item" and reply["patch"]
+        assert reply["completion"]["upper_bound"] == 10
+        assert list(reply["completion"]["location"]["lines"]) == [9]
+        assert calls == [BOTH, BOTH, BOTH, FIRST, BOTH, SECOND, BOTH, SECOND, BOTH, FIRST]
+
+
+def test_reached_instructions_share_a_budget_and_do_not_break_ties(world):
+    args = dict(before=BOTH, lines=((4, 9),), bindings=True)
+    with pytest.raises(ValueError, match="trial budget"):
+        complete(world, expected=FIRST, **args)
+    reply, calls = complete(world, expected=FIRST, budget=9, **args)
+    assert reply["pattern"] == "over_budget" and not reply["patch"] and calls == [BOTH, BOTH]
+    assert reply["completion"]["upper_bound"] == 10
+    tied, calls = complete(world, expected={FIRST, SECOND}, budget=10, **args)
+    assert tied["pattern"] == "ambiguous" and not tied["patch"]
+    assert len(calls) == 10 and calls.count(FIRST) == calls.count(SECOND) == 2
+
+
+def test_reached_instructions_must_be_distinct_and_fit_every_failure(world):
+    text = BEFORE + BEFORE.replace("post", "ship")
+    for visits, status in [(((4, 9),), "ambiguous_region"), (((4,), (9,)), "no_coverage")]:
+        result, calls = complete(world, text, lines=visits, budget=10, bindings=True)
+        assert result["pattern"] == status and not result["patch"] and calls == [text, text]
+    reply, calls = complete(world, text, AFTER + text[len(BEFORE):], lines=((4, 9), (4,)), budget=6, bindings=True)
+    assert reply["patch"] and len(calls) == 6
+    assert all(candidate.endswith(text[len(BEFORE):]) for candidate in calls)
+
+
+def test_reached_instructions_cannot_leak_into_an_unvisited_statement(world):
+    extra = OTHER.replace("ship", "skip")
+    result, calls = complete(world, BOTH + extra, SECOND + extra, lines=((4, 9),), budget=10, bindings=True)
+    assert result["patch"] and result["windows"] == [dict(line=7, column=5, first=9, last=9)]
+    assert len(calls) == 10 and all(s.endswith(extra) for s in calls)
+    assert calls.count(FIRST + extra) == calls.count(SECOND + extra) == 2
+
+
+def test_reached_instructions_must_all_fit_before_testing_any(world):
+    before = "".join(BEFORE.replace("post", f"send{i}").replace("badge", f"field{i}") for i in range(9))
+    reply, calls = complete(world, before, lines=(range(4, 45, 5),), budget=256, bindings=True)
+    assert reply["pattern"] == "too_many_regions" and not reply["patch"] and calls == [before, before]
+
+
+def test_changed_window_on_the_second_instruction_blocks_selection(world):
+    def disturb(i, report):
+        if i == 10:
+            chosen = next(n for n in world.s.nodes("BindingRequest")
+                          if (world.s.node(n)["attrs"].get("effect") or {}).get("status") == "selected")
+            world.s.set_attr(chosen, "windows", [])
+
+    result, calls = complete(world, BOTH, SECOND, lines=((4, 9),), budget=10, bindings=True, disturb=disturb)
+    assert result["pattern"] == "inconsistent" and not result["patch"] and len(calls) == 10
+
+
+def test_cli_uses_a_budget_to_compare_observed_calls_without_editing_either_file(world, tmp_path):
+    root = tmp_path / "work"
+    root.mkdir()
+    file, tests, state = root / FILE, tmp_path / "check.py", tmp_path / "state"
+    world.save(state)
+    first = BEFORE.replace("greet()", "pass").replace("done()", "return True")
+    text = first + first.replace("post", "ship").replace("badge", "tag")
+    file.write_text(text)
+    tests.write_text("""import unittest
+from types import SimpleNamespace
+from notify import post, ship
+
+
+class Example(unittest.TestCase):
+    def test_optional(self):
+        events = []
+        post(SimpleNamespace(badge=SimpleNamespace(flash=lambda: events.append(1))))
+        self.assertTrue(ship(SimpleNamespace(tag=None)))
+        self.assertEqual(events, [1])
+""")
+    args = [sys.executable, "-m", "scripts.ocelot_code", "--root", root, "--file", FILE,
+            "--load-session", state, "--test-edits", tests, "--json", "--explain", "--trial-budget", "10"]
+    for method in (["--within", "--ask-edit", ASK, "--infer-word"], ["--compare-lessons"]):
+        completed = subprocess.run([*args, *method, "--compare-bindings"], capture_output=True, text=True, timeout=90)
+        assert completed.returncode == 0, completed.stderr
+        proposal = json.loads(completed.stdout)
+        assert proposal["instruction"] == "only flash if tag on entry"
+        assert proposal.get("lesson_comparison", proposal["completion"])["runs"] == 10
+        assert proposal["changed"] == [7]  # start of the containing body
+        assert proposal["windows"] == [dict(line=7, column=5, first=9, last=9)]
+        assert proposal["completion"]["location"]["lines"] == [9]
+        assert "if entry.tag:" in proposal["patch"] and file.read_text() == text

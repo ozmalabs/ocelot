@@ -782,8 +782,8 @@ def main(argv=None):
                         help="require a site in a failing traceback with --compare-lessons or --infer-word. "
                              "For whole expressions require a reported range containing the expression")
     parser.add_argument("--compare-bindings", action="store_true",
-                        help="with --trial-budget, compare shared words in a three-gap instruction or include "
-                             "whole-record substitutions in context with --compare-lessons on one file")
+                        help="with --trial-budget on one file, compare reached instructions with --within, "
+                             "shared words for three gaps, or both kinds of lesson with --compare-lessons")
     parser.add_argument("--supply-edit", metavar="WORDS",
                         help="preview a learned prerequisite and the blocked --ask-edit together on one file")
     parser.add_argument("--describe-edit", metavar="WORDS",
@@ -949,9 +949,8 @@ def main(argv=None):
     if args.require_frame and not (args.infer_word or args.compare_lessons):
         parser.error("--require-frame needs --infer-word or --compare-lessons")
     if args.compare_bindings and (not (args.infer_word or args.compare_lessons) or args.trial_budget is None
-                                  or args.within or len(args.files or ()) != 1):
-        parser.error("--compare-bindings needs --infer-word or --compare-lessons, --trial-budget and one file "
-                     "without --within")
+                                  or len(args.files or ()) != 1):
+        parser.error("--compare-bindings needs --infer-word or --compare-lessons, --trial-budget and one file")
     if args.infer_word and (not args.ask_edit or not args.test_edits or len(args.files or ()) != 1
                             or args.unit or args.target_site or args.keep_line or args.lesson):
         parser.error("--infer-word needs --ask-edit, one --file and --test-edits without a unit, sites or lessons")
@@ -1278,6 +1277,14 @@ def main(argv=None):
                 label = f"Possible words {options}" if options else "Word search"
                 if args.within:
                     label = f"Candidate regions {completion['count']}"
+                    if completion["status"] == "too_many_regions":
+                        print("More than eight reached regions. Supply another word or check.", file=sys.stderr)
+                    elif completion["status"] == "ambiguous_region":
+                        if args.compare_bindings:
+                            print("Several reached regions give the same instruction.", file=sys.stderr)
+                        else:
+                            print("Use --compare-bindings with --trial-budget to try distinct reached instructions.",
+                                  file=sys.stderr)
                 elif completion.get("inputs"):
                     label = f"Word pairs {len(completion['inputs'])}"
                 print(f"{label} · {completion['runs']} suite runs · {completion['status']}", file=sys.stderr)

@@ -37,3 +37,26 @@ budget. Exercise words with a common first operand, omissions,
 different failures, multiple passing alternatives and a restart.
 Use one real history from the development set. Do not inspect the
 [new cases](ocelot-native-library-transfer.md) until the freeze.
+
+## Outcome
+
+With `--within --infer-word`, the earlier command still stops at
+two candidates. Adding `--compare-bindings --trial-budget 10`
+lets the graph reserve two trace measurements plus four test runs
+for each distinct instruction. The same rule applies when
+`--compare-lessons --compare-bindings` leaves the operation open.
+A combined budget of 25 refused three applicable operations at
+two sites each. A budget of 26 tested all six changes.
+
+On the exposed iterator example the learner tried both reached
+sites in both orders, choosing `nonempty it` at 1394 in ten runs
+of the three public checks. Only the synthetic teaching uses
+`yield from filter(None, [list(values)])`. The graph knows how
+to read the missing operand, check its exact window and compare
+the outcomes. It does not invent the filter or infer what an
+empty batch means.
+
+A saved session with eleven lessons made the same choice. Even if
+all the tests accept that implementation, it differs from upstream
+and must be reviewed. The [library study](ocelot-native-library-transfer.md)
+records it as development work.

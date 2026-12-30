@@ -296,7 +296,7 @@ def localize():
                     default=get(V("scan"), "status"))
     blocked = record(status=V("reason"), location=record(candidates=Vec(), failed=count), cost=L(2),
                      shared=V("shared"), pool=get(V("scan"), "pool"), count=get(V("scan"), "count"))
-    located = IfThenElse(reached.WITHIN, reached.locate(PLAN, over), directions_for_input())
+    located = IfThenElse(reached.WITHIN, reached.locate(PLAN, over, twice, COMPARE_BINDINGS), directions_for_input())
     compare = And(COMPARE_BINDINGS, Eq(V("reason"), L("ambiguous_context")))
     decision = bind(
         ("shared", IfThenElse(And(enough, copied), copied_word(), L(None))),
@@ -415,7 +415,18 @@ def origin(phrase):
     carried = at(at(phrase, get(get(PLAN, "shared"), "index")), 1)
     matches = And(Eq(get(V("o"), "word"), word),
                   Or(Not(present(get(PLAN, "bindings"))), Eq(get(V("o"), "carried"), carried)))
+    matches = IfThenElse(reached.WITHIN, Eq(get(get(V("o"), "region"), "phrase"), phrase), matches)
     return at(FilterList(get(PLAN, "origins"), "o", matches), 0)
+
+
+def regional_options(options):
+    # A completed instruction may also fit an unvisited function.
+    # Compare only the exact window from which we read the words.
+    narrow = And(present(CUE), Let("utterance", CUE, And(reached.WITHIN, COMPARE_BINDINGS)))
+    same = reached.same_region(V("entry"), V("opt"), get(get(V("opt"), "proposal"), "window"))
+    scoped = bind(("utterance", CUE), ("entry", origin(A("request", "instruction"))),
+                  FilterList(V("offered"), "opt", same))
+    return Let("offered", options, IfThenElse(narrow, scoped, V("offered")))
 
 
 def within_estimate(options):
@@ -429,7 +440,7 @@ def within_estimate(options):
     offered = MapList(options, "o", get(V("o"), "index"))
     frame = framed(offered, get(PLAN, "lines"), get(PLAN, "failures"))
     ordinary = IfThenElse(reached.REQUIRE_FRAME, And(valid, same_extents(), frame), Or(Not(present(BUDGET)), valid))
-    permitted = IfThenElse(reached.WITHIN, And(valid, reached.permitted(PLAN, options)), ordinary)
+    permitted = IfThenElse(reached.WITHIN, And(valid, reached.permitted(origin(words), options)), ordinary)
     return Or(Not(present(CUE)), Let("utterance", CUE, permitted))
 
 
@@ -442,7 +453,7 @@ def grounded():
     return Let("positions", get(origin(V("phrase")), "positions"),
                And(Eq(get(A("request", "document"), "lines"), get(PLAN, "lines")), same_extents(),
                    Not(Exists(selected, "i", Not(In(V("i"), V("positions"))))),
-                   IfThenElse(reached.WITHIN, reached.grounded(PLAN, selected),
+                   IfThenElse(reached.WITHIN, reached.grounded(PLAN, selected, origin(V("phrase"))),
                               witnessed(selected, get(PLAN, "lines"), get(PLAN, "failures")))))
 
 

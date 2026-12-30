@@ -9197,7 +9197,7 @@ class WorldAdapter:
                                 compare_bindings=False):
         """Compare taught operations on one failing file, without naming an operation.
 
-        With compare_bindings also try whole-record substitutions with
+        With compare_bindings also try distinct reached instructions and whole-record substitutions with
         values observed in the demonstrated context. Positions, when
         reported, use one UTF-8 byte range per traceback frame.
         """
@@ -9232,6 +9232,7 @@ class WorldAdapter:
 
         With same_context, require a use in the demonstrated context for each missing word.
         With within, read missing inputs from one complete region reached by all failures.
+        Combine with compare_bindings and a budget to try distinct reached instructions.
         With require_frame, require at least one changed site on a failing test's traceback.
         """
         from domains.practice_completion import preview

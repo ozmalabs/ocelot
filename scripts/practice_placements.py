@@ -214,7 +214,7 @@ def rules(match, ready, authorised, request_path, same_fields):
         "name": "binding_plan_placements", "match": match,
         "where": And(Not(present(PHASE)), eligible, Not(present(READINGS))),
         "effects": [
-            ["set_attr", "trial", "options", T(alternatives(inside=False))],
+            ["set_attr", "trial", "options", T(practice_completion.regional_options(alternatives(inside=False)))],
             ["set_attr", "trial", "confirmation_sites", T(confirmation_sites(request_path, possible))],
             ["set_attr", "trial", "phase", T(phase)],
             ["set_attr", "trial", "groups", T(IfThenElse(In(PHASE, Vec(L("single"), L("sample"))), singles, Vec()))],

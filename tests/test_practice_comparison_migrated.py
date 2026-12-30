@@ -425,3 +425,20 @@ class TestNotification(unittest.TestCase):
     changed, why = ask("self.assertEqual(events, ['card'])", 10, "--require-frame")
     assert changed["instruction"] == "pick card over badge on entry" and "+    entry.card.flash()" in changed["patch"]
     assert "Reached statement · announce.py:5" in why and changed["lesson_comparison"]["runs"] == 10
+
+
+def test_full_cost_of_several_reached_instructions_on_each_lesson(agent):
+    extra = SOURCE.replace("send", "deliver").replace("badge", "letter")
+    source, target = SOURCE + extra, GUARD + extra
+    # The three treatments of a call each have two eligible sites.
+    # The argument reversal has none.
+    def compare(budget):
+        return run(agent, [target], source=source, lines=(3, 7), budget=budget, bindings=True)
+
+    low, checks = compare(25)
+    assert low["pattern"] == "over_budget" and not low["patch"] and checks == [source, source]
+    assert low["lesson_comparison"]["upper_bound"] == 26
+    chosen, checks = compare(26)
+    assert chosen["instruction"] == "guard entry badge flash" and chosen["patch"]
+    assert len(checks) == 26 and checks.count(target) == 2
+    assert sorted(a["runs"] for a in chosen["lesson_comparison"]["planned"]) == [0, 8, 8, 8]

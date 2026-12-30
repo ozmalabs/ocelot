@@ -121,8 +121,8 @@ def _prepare(world, sources, source, paths, instruction, checker, coverage, tria
     markers = binding_transfer.instruction_words(instruction).count(("word", "?"))
     if type(require_frame) is not bool or (require_frame and not (within or markers >= 2)):
         raise ValueError("require a frame with two or three gaps or a --within instruction")
-    if type(compare_bindings) is not bool or (compare_bindings and (markers != 3 or within or trial_budget is None)):
-        raise ValueError("compare bindings with three gaps, a trial budget and no --within")
+    if type(compare_bindings) is not bool or (compare_bindings and (trial_budget is None or not within and markers != 3)):
+        raise ValueError("compare bindings with a trial budget and either three gaps or --within")
     if markers not in (1, 2, 3) or markers >= 2 and not callable(coverage):
         raise ValueError("mark one to three missing words with separate ? and supply coverage for multiple words")
     cue = binding_transfer.interpret(world, instruction, checker=True)

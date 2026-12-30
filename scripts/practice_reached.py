@@ -3,7 +3,7 @@ from scripts.practice_checks import present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, Sum, ToJsonString, V, Vec,
+    MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, Sum, Times, ToJsonString, V, Vec,
 )
 
 
@@ -89,30 +89,42 @@ def heard_at(region, failures, count):
     return And(Eq(Count(FilterList(failures, "failure", visit)), count), framed(region, failures))
 
 
-def locate(plan, over):
-    # A single occurrence must account for every failing observation.
+def locate(plan, over, twice, compare_bindings):
+    # Multiple regions need explicit permission, separate completed
+    # instructions and a reservation covering every alternative.
     heard = heard_at(V("region"), V("failures"), Count(V("failed")))
     supported = FilterList(get(plan, "regions"), "region", heard)
-    n, region = Count(V("matches")), at(V("matches"), 0)
+    n, region = Count(V("matches")), V("region")
     phrase, line = get(region, "phrase"), get(region, "line")
     index = get(plan, "index")
     label = {"type": "Join", "separator": L(" "), "items": MapList(phrase, "word", at(V("word"), 1))}
     lines = MapList(V("matches"), "hit", get(V("hit"), "line"))
+    summary = record(candidates=Slice(lines, L(0), L(8)), failed=Count(V("failed")))
     where = dict(word=V("label"), path=get(region, "path"), lines=Vec(line), failed=Count(V("failed")))
     location = IfThenElse(present(get(region, "owner")),
                           record(**where, owner=get(region, "owner")), record(**where))
-    origin = record(word=at(at(phrase, index), 1), positions=Vec(get(region, "index")), location=location)
-    # Two coverage readings plus two runs each of the unchanged
-    # file and the single candidate. Never expand into pairs here.
-    cost = L(6)
-    blocked = record(status=V("reason"), count=n, cost=IfThenElse(Eq(n, L(1)), cost, L(2)),
-                     location=record(candidates=Slice(lines, L(0), L(8)), failed=Count(V("failed"))))
-    status = choose((Eq(n, L(0)), L("no_coverage")), (Gt(n, L(1)), L("ambiguous_region")),
+    origin = Let("label", label,
+                 record(word=at(at(phrase, index), 1), positions=Vec(get(region, "index")), location=location,
+                        region=region))
+    # Two shared readings. Each region keeps one baseline and one
+    # changed snapshot in both passes. There is no pair expansion.
+    cost = Plus(L(2), Times(L(4), n))
+    distinct = Eq(Count(MapSet(V("matches"), "region", phrase)), n)
+    status = choose((Eq(n, L(0)), L("no_coverage")),
+                    (And(Gt(n, L(1)), Not(compare_bindings)), L("ambiguous_region")),
+                    (Gt(n, L(8)), L("too_many_regions")),
+                    (Not(distinct), L("ambiguous_region")),
                     (over(cost), L("over_budget")), default=L("compare"))
-    compare = Let("label", label,
-                  record(status=L("compare"), words=Vec(V("label")), index=index, input=index, count=n,
-                         cost=cost, order=Vec(phrase, phrase), parent=V("parent"), failures=V("failures"),
-                         lines=get(plan, "lines"), origins=Vec(origin), location=location, region=region))
+    blocked = record(status=V("reason"), count=n, cost=IfThenElse(Eq(V("reason"), L("over_budget")), cost, L(2)),
+                     location=summary)
+    labels = MapList(V("origins"), "o", get(get(V("o"), "location"), "word"))
+    first = at(V("origins"), 0)
+    compare = Let("origins", MapList(V("matches"), "region", origin),
+                  record(status=L("compare"), words=labels, index=index, input=index, count=n,
+                         cost=cost, order=twice(MapList(V("matches"), "region", phrase)),
+                         parent=V("parent"), failures=V("failures"), lines=get(plan, "lines"), origins=V("origins"),
+                         location=IfThenElse(Eq(n, L(1)), get(first, "location"), summary),
+                         region=IfThenElse(Eq(n, L(1)), get(first, "region"), L(None))))
     return bind(("matches", supported), ("reason", status), IfThenElse(Eq(V("reason"), L("compare")), compare, blocked))
 
 
@@ -135,9 +147,9 @@ def permitted(plan, options):
     return Or(Eq(Count(options), L(0)), And(Eq(Count(options), L(1)), check))
 
 
-def grounded(plan, selected):
+def grounded(plan, selected, entry):
     windows = A("request", "windows")
     item = at(windows, 0)
     return And(Eq(Count(windows), L(1)), Eq(selected, Vec(get(item, "index"))),
-               heard_at(get(plan, "region"), get(plan, "failures"), Count(get(get(plan, "parent"), "failed"))),
-               same_region(plan, item, get(item, "window")))
+               heard_at(get(entry, "region"), get(plan, "failures"), Count(get(get(plan, "parent"), "failed"))),
+               same_region(entry, item, get(item, "window")))

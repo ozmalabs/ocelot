@@ -54,8 +54,8 @@ def catalog(practices, verified, roles, learned, constant):
         (Or(Eq(count, L(0)), Gt(count, L(3))), L("word_count")),
         (Exists(V("roles"), "role", Eq(Count(get(V("role"), "inputs")), L(0))), L("missing_input")),
         default=L(None))
-    mode = record(within=Not(V("whole")), context=V("whole"), bindings=And(V("whole"), Eq(count, L(3))),
-                  budget=IfThenElse(V("whole"), L(256), L(6)))
+    mode = record(within=Not(V("whole")), context=V("whole"), bindings=IfThenElse(V("whole"), Eq(count, L(3)), EXPANDED),
+                  budget=IfThenElse(EXPANDED, L(256), L(6)))
     eligible = record(lesson=V("practice"), pattern=V("pattern"), seal=A("pattern", "seal"), words=named, mode=mode)
     skip = record(lesson=V("practice"), reason=V("problem"))
     active = bind(("roles", roles()), ("whole", whole), ("problem", problem),
