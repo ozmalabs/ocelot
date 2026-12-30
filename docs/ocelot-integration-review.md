@@ -41,9 +41,10 @@ out="$(mktemp -d)"
 bash evaluation/repository_coding/replay_native.sh "$out/reports"
 ```
 
-The script compares four reports byte for byte with the
+The script also checks the [live update exercise](ocelot-surrounding-edits.md#studio-result)
+below. It compares five reports byte for byte with the
 [recorded results](../evaluation/reports/ocelot_native_20261229).
-For Studio it requires the same report apart from the optional
+For Studio’s pointer exercise it requires the same report apart from the optional
 unit test counts. It requires the same total and at least as many
 passes. Software rendering exercised four more tests here, giving
 145 passes and one skip. The ordinary, WebGL and second pointer
@@ -60,6 +61,11 @@ the failure on both versions. Writing normally or renaming a complete
 file into place passed on both. The dashboard polls every 100 ms
 and clears selection on invalid input. The first failure had no
 file timing trace. This experiment shows one possible cause.
+
+In the [follow-up](ocelot-surrounding-edits.md#studio-result), Ocelot
+learned to write a temporary file and rename it. The teacher chose
+which three writes to change. With a 220 ms delay, the original test
+and a partial proposal both failed. The full proposal passed.
 
 ## Earlier editor checks
 

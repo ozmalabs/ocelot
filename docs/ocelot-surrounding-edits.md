@@ -193,3 +193,101 @@ browser with the original assertions. Hold the second file open
 empty for 220 ms during its update. Compare an unchanged test,
 the partial edit and the full change. This tests one failure
 mode. It cannot promise reliable timing for general writers.
+
+### Teaching the graph
+
+Use the [usual environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+Give two demonstrations in which the same inner operation has
+arguments of different lengths. Vary the destination independently
+of those arguments. Use `--within` when teaching and recalling.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1
+work="$(mktemp -d)"
+repo="$work/work"
+git init -q "$repo"
+printf 'send(x, pack(key))\nsend(y, pack(7, urgent=True))\n' > "$repo/show.py"
+git -C "$repo" add show.py
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm before
+printf 'notify(x, pack(key), x)\nnotify(y, pack(7, urgent=True), y)\n' > "$repo/show.py"
+run=(python -m scripts.ocelot_code --root "$repo")
+"${run[@]}" --file show.py --learn-edits --unit 'expression_statement/*' \
+  --within --save-session "$work/shown" --json > "$work/first.json"
+lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/first.json")
+printf 'send(archive, pack(initial))\nsend(client, pack(rows[k], *extra))\n' > "$repo/use.py"
+recall=("${run[@]}" --file use.py --load-session "$work/shown" --recall-edits "$lesson" --within)
+"${recall[@]}" || test "$?" -eq 2
+"${recall[@]}" --target-site 2:1
+```
+
+The first recall lists `1:1` and `2:1` and proposes nothing. After
+you select the second statement it keeps the archive call intact
+and previews `notify(client, pack(rows[k], *extra), client)`.
+
+The [graph](../scripts/practice_subtree.py) looks for a complete
+subtree on each side of every example. It requires one unique
+smallest group that leaves the surrounding field types and group
+boundaries aligned. It learns where to reuse one other field.
+At least one example must show that field is independent of the
+group. A shared literal of the same kind anchors the match.
+Every example must replay exactly. The graph checks the new
+surrounding fields against its stored shape, puts the actual
+subtree and its descendants in the new place and supplies the
+expected structure for a fresh parse.
+
+The [tests](../tests/test_practice_subtree_migrated.py) include
+changing a routing note around a list of items. They remove
+individual rules, reverse the examples and change the evidence
+after a successful trial. A new target with two matches inside
+one unit still needs a narrower lesson. A position restricts the
+proposal to eligible matches. Always check the actual changed
+sites. The learner does not enforce semantic equivalence or
+understand filesystem operations.
+
+### Studio result
+
+The [earlier attempt](../evaluation/reports/ocelot_native_20261229/studio-updates-first.json)
+and [replay](../evaluation/reports/ocelot_native_20261229/studio-updates.json)
+use the same source, units and examples. The two import examples
+cost 268 bytes across both versions. The simple write examples
+cost 280 bytes. The alternative pair with a call in the second
+example cost 296 bytes. The instructor chose the syntax units,
+the temporary file convention, the rename and all three updates.
+This is a guided change to a test fixture.
+
+With the rules at `77ba1516`, Ocelot identified all six writes
+for review. It changed the three confirmed updates on lines 531,
+536 and 549 and kept the three initial writes intact. Repeating
+the request made no further change. We checked the whole module
+against the instructor’s expected file before running any tests.
+
+| Copy of Studio `ad76155c` | With the second update delayed |
+| --- | --- |
+| Unchanged | Failed at the empty trend on line 533 |
+| Import and the two simple writes | Same failure |
+| Import and all three writes | Passed, including both screen sizes, both feeds and display checks |
+
+The full proposal also passed under normal timing. Our first
+timing probe used the displayed revision number to identify an
+input. The source counter starts at eight. The probe detected
+that it had introduced no delay, so we discarded that run and
+counted publications to the second file instead. The
+[driver](../evaluation/repository_coding/studio_updates.py)
+requires a pause on the live path for each control and on the
+temporary path for the full proposal. It changes no assertions.
+A concurrent writer or a reader opening a file during replacement
+could behave differently. The test covers this one interruption.
+
+The first six-exercise replay stopped in the partial control
+while waiting five seconds for a browser download at line 235.
+That precedes the delayed writes. We reduced the number of
+concurrent background test processes and reran all six exercises
+with the original timeout and assertions. The rerun reproduced
+the recorded controls and passes. We did not establish the cause
+of the timeout.
+
+```bash
+out="$(mktemp -d)"
+python -m evaluation.repository_coding.studio_updates ../ozmastudio "$out/report.json" --check
+cmp "$out/report.json" evaluation/reports/ocelot_native_20261229/studio-updates.json
+```

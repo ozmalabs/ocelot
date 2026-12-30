@@ -34,6 +34,7 @@ outside this line of work.
 | Two kinds of edit with a shared value | [Teach the follow-up from pairs](ocelot-linked-edits.md) | The examples must distinguish the target. |
 | A new test with a missing calculation | [Fill a marked expression](ocelot-in-context.md#try-a-marked-expression) | Six examples and guidance reproduced the SDK file’s syntax tree. The suite also passes without the new loop. |
 | Examples of a list or tuple | [Teach which items to keep](ocelot-collection-examples.md#try-a-question) | One comparison and one projected field. The SDK example supplies the rest of the test. |
+| Calls with arguments of different lengths | [Preserve an expression and change its use](ocelot-surrounding-edits.md#teaching-the-graph) | The teacher chose three of six candidate writes. Only the complete proposal passed a delayed write to the second feed. |
 | A confirmed calculation | [Reuse it at another site](ocelot-recall-function.md#try-a-second-caller) | All 2,720 generated transfers worked with search removed. The teacher must still choose the right comparison for the caller. |
 | Examples of a condition | [Answer a question about a distinguishing input](ocelot-guard-examples.md) | The graph searches a bounded family of expressions. |
 | Integer readings of a call | [Learn a comparison without changing the call](ocelot-measured-comparisons.md) | The teacher supplies the readings and intended outcomes. |

@@ -151,7 +151,9 @@ both a patch and unresolved questions.
   inside a larger syntax unit. Check `windows` in the JSON, then
   pass `--target-site` for the enclosing unit. The
   [OzmaOS example](ocelot-contained-edits.md#guided-ozmaos-replay)
-  combines this with two ordinary lessons.
+  combines this with two ordinary lessons. To [keep an expression
+  whose arguments can vary](ocelot-surrounding-edits.md#teaching-the-graph),
+  use `--within` on both the demonstrations and the new request.
 * `--answer-edit` applies to questions with `options`. After just
   [one demonstration](ocelot-one-example.md), a question marked
   `trial` offers a possible second example. Choose `use` to teach

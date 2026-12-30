@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recheck five supervised exercises without access to the separate editor.
+# Recheck the five histories without access to the separate editor.
 # Run only on trusted local histories. The exercises execute project tests.
 set -euo pipefail
 
@@ -71,4 +71,5 @@ replay_example ozmaos guided_ozmaos
 replay_example surrounding-edits surrounding_edits ../ozagia
 replay_example sdk-sketch sdk_sketch ../ozma-sdk
 replay_example learned-sequences learned_sequences ../ozmastudio
-echo "All five supervised examples passed."
+replay_example studio-updates studio_updates ../ozmastudio
+echo "All six exercises across five projects passed."

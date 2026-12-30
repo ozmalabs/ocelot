@@ -108,9 +108,10 @@ PAUSE = """import fs from 'node:fs/promises';
 import {syncBuiltinESMExports} from 'node:module';
 import {basename} from 'node:path';
 const write=fs.writeFile;
+let publications=0;
 fs.writeFile=async function(path,data,...options){
   if(typeof path==='string' && ['second.json','second.json.part'].includes(basename(path)) &&
-     typeof data==='string' && JSON.parse(data).revision===2){
+     ++publications===2){
     await write(path,'',...options);
     console.log('Paused during write to',basename(path));
     await new Promise(resolve=>setTimeout(resolve,220));
