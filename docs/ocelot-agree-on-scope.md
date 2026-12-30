@@ -55,3 +55,90 @@ flowchart LR
    restart. Exercise both the CLI and the coding profiles. Check
    the effect of removing the relevant rule. A joint match can
    still be wrong about intent and behaviour.
+
+## Result
+
+The [graph](../scripts/practice_scope.py) keeps both names when
+the same demonstrations and child readings explain the same change.
+If a matching occurrence actually separates the readings, it still
+asks [the original question](ocelot-scope-question.md#try-the-question).
+If an unrelated occurrence is the only difference, the graph
+requires **both roles on the same node**. It also remembers the
+pair when the ranges coincide throughout the teaching file.
+
+The [reader](../domains/code_practice.py) exposes outermost roles
+for each node. The first name in sorted order supplies a coordinate
+system for reading and rendering the patch. Both roles constrain
+the predictions, including at a site named explicitly by the teacher.
+The graph checks the link to the original comparison and the roles
+on the teaching evidence. The reader checks the roles again after
+rendering. To teach a wider lesson, supply examples that make the
+wider intent clear.
+
+One early check exposed two gaps in reading the observations.
+A false child depth could discard a contender before the tie.
+Two copies of a name could look like two different interpretations.
+We now check the supplied expansion length before ranking and
+require two distinct names. The [tests](../tests/test_practice_scope_migrated.py)
+include a parcel inventory, missing evidence and removal of the rule
+that keeps the two roles.
+
+### Repeating the comparison
+
+We froze the learner at `1add080e`. The
+[first submission](../evaluation/reports/ocelot_native_20261229/shared-auto.json)
+used the same 135 workspaces. The
+[second submission](../evaluation/reports/ocelot_native_20261229/shared-answers.json)
+used the earlier scope teacher and its opposite, starting each
+from the original observation. The separate editor was hidden.
+
+| Selection | Complete | Partial | Withheld | Wrong | Exact sites | Controls changed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Recorded, all three runs | 1 | 0 | 5 | 0 | 1/10 | 0/9 |
+| Constructed, automatic | 32 | 10 | 18 | 0 | 171/331 | 0/60 |
+| Constructed, eight yes and two no | 38 | 14 | 8 | 0 | 249/331 | 0/60 |
+| Constructed, each answer reversed | 32 | 15 | 10 | 3 | 192/331 | 0/60 |
+
+Compared with the [previous version](ocelot-choose-a-frame.md#repeat-on-the-same-files),
+all 15 recorded and 96 constructed responses were unchanged.
+Twenty-four responses now identify the two shared roles. Eight
+gained a patch, five complete and three partial, worth 35 exact
+sites. Three responses gained a question about a possibly fixed
+value. We left these unanswered. No previous patch changed.
+After the ten expected scope answers, **all 135 patches**,
+including the empty ones, matched the [supplied view](../evaluation/reports/ocelot_native_20261229/structure-fields.json)
+byte for byte. This is an inspected set with simulated answers.
+
+### Try a separate operation
+
+From an Ocelot checkout with the [practice dependencies](ocelot-native-learning.md#environment-for-the-history-exercises)
+run the following in Bash. The two edits add a comparison threshold.
+The call in the assignment is a control.
+
+```bash
+set -eu
+work="$(mktemp -d)"
+repo="$work/repo"
+git init -q "$repo"
+printf 'if ready(a): log(a)\nif ready(b): log(b)\n' > "$repo/before.py"
+git -C "$repo" add before.py
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org \
+  -c commit.gpgSign=false -c core.hooksPath=/dev/null commit -qm original
+printf 'if above(a, 2): log(a)\nif above(b, 2): log(b)\n' > "$repo/before.py"
+cli=(python -m scripts.ocelot_code --root "$repo")
+"${cli[@]}" --file before.py --learn-edits --unit auto \
+  --save-session "$work/agent" --json > "$work/shown"
+lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/shown")
+printf 'if ready(row[i]): show(i)\nx = ready(m)\nif bool(ready(p)): show(p)\n' > "$repo/next.py"
+"${cli[@]}" --file next.py --load-session "$work/agent" --recall-edits "$lesson"
+```
+
+After restart only the first line changes. The conditional test
+and the outermost call both have to be the same expression.
+In the [subsequent exercise](../tests/test_practice_scope_migrated.py)
+at `6647a40f` we ran an exact, known function before and after
+applying that proposal to a temporary copy. The number of accepted
+items in `[1, 2, 3]` fell from three to one. A compound guard,
+a nested call, a separate assignment and the result on `[0, -1, 5]`
+all stayed the same. The teacher supplied the comparison and its
+threshold. The graph learned where to use them.

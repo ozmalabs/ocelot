@@ -107,6 +107,9 @@ exercises give no measure of developer time or independent repair.
 In a [follow-up](ocelot-choose-a-frame.md#repeat-on-the-same-files)
 the graph also considered a varying field with an intact middle.
 This recovered one of the six historical files.
+It can now [preserve both requirements](ocelot-agree-on-scope.md)
+on the eight remaining ties. That recovered the other 35 constructed
+sites in the comparison with the supplied unit.
 
 ## Try the question
 

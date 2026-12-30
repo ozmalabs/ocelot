@@ -28,11 +28,11 @@ from the lessons. We held the ten demonstrations and seven
 confirmations fixed. The graph recovered the same five patches.
 This comparison includes the Studio fixture change below.
 
-In a separate [comparison across the five histories](ocelot-choose-a-frame.md#repeat-on-the-same-files)
+In a separate [comparison across the five histories](ocelot-agree-on-scope.md#repeating-the-comparison)
 the teacher showed two edits and gave no grammar name. Ocelot
 finished one of six historical files with work remaining. On 60
-constructed tasks in real files it finished 27. Answering ten
-questions about the intended scope raised that to 33. These
+constructed tasks in real files it finished 32. Answering ten
+questions about the intended scope raised that to 38. These
 counts compare patches with expected files. The six exercises
 above and below also ran project tests.
 
@@ -65,7 +65,9 @@ two lists. A new process moves and repeats a field in another file
 without a syntax name. The test checks both unchanged lists and
 a second application. In a separate pair of processes we
 [answered a scope question](ocelot-scope-question.md#try-the-question)
-both ways and checked the resulting patches. This covers the
+both ways and checked the resulting patches. A further example
+[kept both roles on the lesson](ocelot-agree-on-scope.md#try-a-separate-operation)
+when there was no distinguishing occurrence. This covers the
 specified practice commands.
 Older repository commands still use the editor.
 
@@ -113,6 +115,15 @@ In the [follow-up](ocelot-surrounding-edits.md#studio-result), Ocelot
 learned to write a temporary file and rename it. The teacher chose
 which three writes to change. With a 220 ms delay, the original test
 and a partial proposal both failed. The full proposal passed.
+
+At `203ead90`, 1,437 practice tests passed with the separate editor
+hidden. The next project replay passed the five history exercises
+and the delayed-write checks. The ordinary Studio fixture run
+timed out after five seconds at `browser.mjs:510` while waiting for
+the first pixels on an independent display. This precedes the
+file updates. We paused new batches of other tests and repeated
+the same revision with the original timeouts. All six exercises
+passed. The cause of the timeout is unknown.
 
 ## Earlier editor checks
 

@@ -135,6 +135,10 @@ both a patch and unresolved questions.
   [ask about one occurrence](ocelot-scope-question.md#try-the-question).
   Repeat the comparison with the saved session and `--scope-answer ID yes`
   or `--scope-answer ID no`, using the displayed request ID.
+  When both scopes explain the same changes and no suitable site
+  separates them, a [shared lesson](ocelot-agree-on-scope.md#try-a-separate-operation)
+  restricts later edits to occurrences with both roles. These
+  appear in `shared_units` in the JSON response.
   Review the order and number of times any expression would be evaluated.
 * For ordinary line edits omit `--unit` and `--within`. Choose `call/argument_list` for
   Python calls with whole arguments, `call_expression/arguments`

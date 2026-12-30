@@ -98,3 +98,6 @@ questions. This also held for each of the [two answer runs](../evaluation/report
 No historical file had a scope question. We have only one example
 of recovering an actual historical file this way. The graph did
 not discover which argument the project needed or check its effect.
+
+The [next study](ocelot-agree-on-scope.md) revisits the cases
+where the same evidence supports two scopes.
