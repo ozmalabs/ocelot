@@ -98,3 +98,42 @@ Both extra changes were plausible applications of the examples.
 The constructed task covered outermost calls only. No such scope
 was supplied to the confirmation arm. Keep both errors and inspect
 the evidence for scope separately from the bindings in the edit.
+
+## Which fields can explain both changes?
+
+At `7d59b1b3`, the only changes to the learner are in the
+[graph](../seeds/binding_transfer.json). The existing terms for
+[aligning observations](../scripts/practice_units.py) first check
+that all gaps, including file boundaries, agree exactly. Each
+candidate needs two to 64 distinct changed positions. The
+[reader](../domains/code_practice.py) shows the direct children
+and all one-level expansions of those positions on both sides.
+It reports which children are named. It has no rule for what a
+call, a callee or an argument should become.
+
+The [new terms](../scripts/practice_structure.py) require aligned
+examples, one common layout per side, a stable named field on
+the input and a route for every variable. Each such route has to
+carry the same typed value in **every** demonstration. The
+graph favours the most separately observed changes, then the
+smallest total span, fewest fields and least opening. It only
+collapses ties with the same evidence. The selected observation
+still goes through ordinary learning, exception checks and a
+fresh parse of any proposal. Selecting a view alone grants no
+permission to write a file.
+
+### Test another operation
+
+Fix the rule at `7d59b1b3`. Give two examples in which a
+three-element sequence becomes a four-element sequence. The
+middle marker changes, two fields move and one is reused.
+Try Python lists, JavaScript arrays and Rust arrays in separate
+worlds. Save and reopen each lesson on a new file. Include
+a nested value, a different marker, an already migrated record
+and a different length. Check exact files and a second application.
+Then contradict one of the output positions in the teaching set.
+Require no automatic edit for that case.
+
+These are generated expressions. The tests do not run them or
+verify the effect of evaluating an expression twice. Never treat
+a copied expression as evidence that repetition has no side effects.

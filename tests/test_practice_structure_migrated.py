@@ -136,3 +136,37 @@ def test_no_host_choice_when_the_native_rule_is_absent(world, name):
     with pytest.raises(ValueError, match="graph did not finish"):
         world.preview_working_edits("edit.py", "draw(b, a)\ndraw(y, x)\n",
                                     parent="show(a, b)\nshow(x, y)\n", unit="auto")
+
+
+@pytest.mark.parametrize(("file", "header", "end", "footer"), [
+    ("rows.py", "", "\r\n", ""),
+    ("rows.mjs", "", ";\n", ""),
+    ("rows.rs", "fn main() {\n", ";\n", "}\n"),
+])
+def test_reuse_a_field_in_a_longer_sequence(world, tmp_path, file, header, end, footer):
+    def body(*rows):
+        return header + "".join(row + end for row in rows) + footer
+
+    old = body("[a, 0, b]", "[record.item, 0, weights[k]]")
+    new = body("[b, 1, a, b]", "[weights[k], 1, record.item, weights[k]]")
+    lesson = world.preview_working_edits(file, new, parent=old, unit="auto")
+    assert lesson["pattern"] == "supported" and not lesson["patch"], lesson
+    assert lesson["selection"]["structures"] and lesson["selection"]["examples"] == 2
+    lesson_id, = lesson["lesson_ids"]
+    world.save(tmp_path / "rows")
+
+    path = "remaining_" + file
+    controls = ["[n, 2, table[j]]", "[m, 1, n, m]", "[short, 0]"]
+    original = body("[x + y, 0, items[i].amount]", *controls, "[z, 0, delta]")
+    expected = body("[items[i].amount, 1, x + y, items[i].amount]", *controls, "[delta, 1, z, delta]")
+    with closing(WorldAdapter.load(tmp_path / "rows")) as saved:
+        proposal = saved.preview_working_edits(path, original, lesson_id=lesson_id)
+        assert apply(dict(path=path, working=original), proposal) == expected, proposal
+        assert not saved.preview_working_edits(path, expected, lesson_id=lesson_id)["patch"]
+        assert not saved.preview_working_edits(path, body(*controls), lesson_id=lesson_id)["patch"]
+
+    extra = "[u, 0, v]"
+    conflicting = new.replace("record.item, weights[k]", "record.item, record.item")
+    refuse = world.preview_working_edits(file, conflicting.removesuffix(footer) + body(extra).removeprefix(header),
+                                        parent=old.removesuffix(footer) + body(extra).removeprefix(header), unit="auto")
+    assert not refuse["patch"] and not refuse["lesson_ids"], refuse
