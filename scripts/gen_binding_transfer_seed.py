@@ -2461,10 +2461,13 @@ def repeated_addition(fields, groups, replacement):
                 IfThenElse(And(Gt(size, n), Lte(size, L(256)), root_span(tree, size)), compare, L(False)))
 
 
-def local_review():
+def local_evidence():
     within = Eq(A("request", "within"), L(True))
-    evidence = IfThenElse(within, get(A("request", "template"), "neighbours"), learned("neighbours"))
-    return And(functions.present(evidence), Not(effects.TESTING),
+    return IfThenElse(within, get(A("request", "template"), "neighbours"), learned("neighbours"))
+
+
+def local_review():
+    return And(functions.present(local_evidence()), Not(effects.TESTING),
                Eq(get(A("request", "document"), "targets"), L(None)))
 
 
@@ -3578,7 +3581,12 @@ def site_options():
                   subject=at(A("request", "subjects"), i), context=at(A("request", "contexts"), i),
                   groups=at(A("request", "groups"), i), reserved=reserved_at(i),
                   proposal=get(at(answers, i), "proposal"))
-    question = record(described=INSTRUCTED, instruction=A("request", "instruction"), index=at(indexes, 0),
+    # Expose only what stayed fixed, including the observed separators.
+    sides = V("sides")
+    middle = concat(concat(at(sides, 1), learned("before")), at(sides, 2))
+    cue = Let("sides", local_evidence(), IfThenElse(functions.present(sides),
+              Vec(at(sides, 0), middle, at(sides, 3)), L(None)))
+    question = record(described=INSTRUCTED, instruction=A("request", "instruction"), index=at(indexes, 0), cue=cue,
                       site_items=MapList(indexes, "i", item), site_sets=choices)
     first = at(indexes, 0)
     selected = at(answers, first)
@@ -4409,7 +4417,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.97.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.98.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

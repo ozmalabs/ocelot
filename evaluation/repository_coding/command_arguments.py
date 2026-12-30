@@ -45,7 +45,8 @@ def review(folder, demo, examples, sources, *reading):
     require(again["status"] == "no_change" and not again["patch"] and not again["questions"],
             "repeated the same addition")
     evidence = dict(arguments=reading, method=q["method"], demonstrations=lesson["given"],
-                    automatic=q["changed"], choices=[len(g["sites"]) for g in groups],
+                    automatic=q["changed"], fixed=q["scope_options"]["fixed"],
+                    choices=[len(g["sites"]) for g in groups],
                     approved=groups[0]["choice"], changed=approved["changed"], repeat=again["status"],
                     preview_sha256=digest(patch))
     return evidence, result, (taught, recall)

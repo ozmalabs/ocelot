@@ -149,6 +149,12 @@ python -m scripts.ocelot_code --root "$repo" --file more.sh \
     --save-session "$base/asked"
 ```
 
+The review shows the pieces that stayed fixed in both examples.
+
+```text
+'--from ' [one item] ' -f ' [one item] ' --limit'
+```
+
 Review `group-1`. It should list lines 2 and 3, leaving the
 `install` on line 1 alone. Use your request ID in place of `16`.
 

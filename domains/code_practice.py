@@ -1275,6 +1275,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         for path in ranges:
             render_checked(path, proposed, [], required_groups=expected)
         scope_options = dict(groups=choices, changes=changes)
+        if cue := question.get("cue"):
+            scope_options["fixed"] = ["".join(text for _, text in fields) for fields in cue]
         if question.get("rename"):
             scope_options["rename"] = True
     elif question and (question.get("trial") or "use" not in question):

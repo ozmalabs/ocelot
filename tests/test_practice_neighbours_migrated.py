@@ -69,7 +69,7 @@ def test_two_sides_vary_but_their_outer_neighbours_support_one_group_review(worl
 
 
 @pytest.mark.parametrize("fault", ["contents", "additional", "different_site", "old_lesson", "neighbours",
-                                   "question", "choice", "different_group"])
+                                   "cue", "question", "choice", "different_group"])
 def test_review_rechecks_documents_examples_and_proposals(world, fault):
     options = sample(world)
     code = {"run.sh": SOURCE, "other.sh": NESTED}
@@ -86,9 +86,12 @@ def test_review_rechecks_documents_examples_and_proposals(world, fault):
         assert binding_transfer.withdraw(world, NodeID(options["lesson_id"]), example)
     if fault == "neighbours":
         world.s.set_attr(example, "neighbours", None)
-    if fault == "question":
+    if fault in ("cue", "question"):
         q = world.s.node(NodeID(number))["attrs"]["question"]
-        q["site_sets"][0]["covers"] = [0]
+        if fault == "cue":
+            q["cue"] = None
+        else:
+            q["site_sets"][0]["covers"] = [0]
         world.s.set_attr(NodeID(number), "question", q)
     choice = {"choice": "use", "different_group": "group-99"}.get(fault, "group-1")
     with pytest.raises(ValueError, match="same working|no longer current"):
@@ -144,6 +147,7 @@ def test_an_unchanged_short_word_cannot_authorise_unrelated_commands(world, with
               "tool --from a -f 30 --status 4\n")
     q = world.preview_working_edits("source.bash", inputs, **options)
     assert not q["patch"] and len(q["scope_options"]["changes"]) == 2
+    assert q["scope_options"]["fixed"] == ["--from ", " -f ", " --limit"]
     answer = world.answer_working_edit("source.bash", inputs, q["request_id"], "group-1")
     actual = apply(dict(path="source.bash", working=inputs), answer)
     expected = inputs.replace(SOURCE, END).replace(" -f $(", ' --fill "${VALUE:-safe}" -f $(')
@@ -226,6 +230,11 @@ def test_cli_can_review_across_sessions_but_never_executes_a_shell_file(tmp_path
     test.write_text(f"open({str(sentinel)!r}, 'w').close()\n")
     cmd = [sys.executable, "-m", "scripts.ocelot_code", "--root", work, "--file", "other.bash",
            "--load-session", state, "--recall-edits", str(lesson), "--within"]
+    pending = subprocess.run([*cmd, "--save-session", tmp_path / "shown"], text=True,
+                             capture_output=True, timeout=60)
+    assert pending.returncode == 2 and not pending.stdout
+    assert "'--from ' [one item] ' -f ' [one item] ' --limit'" in pending.stderr
+    assert " group-1 for one preview" in pending.stderr and "--target-site" not in pending.stderr
     for option in (["--test-edits", test], ["--apply"]):
         outcome = subprocess.run([*cmd, *option], text=True, capture_output=True, timeout=60)
         assert outcome.returncode and "Traceback" not in outcome.stderr

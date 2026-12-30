@@ -1225,6 +1225,11 @@ def main(argv=None):
                 if scope.get("rename"):
                     print("This changes a local declaration. Check for external callers and dynamic uses.",
                           file=sys.stderr)
+                elif fixed := scope.get("fixed"):
+                    pattern = " [one item] ".join(repr(text) for text in fixed)
+                    print(f"Both items varied in the examples. The surrounding text stayed fixed.\n  {pattern}",
+                          file=sys.stderr)
+                    print("Check that the change makes sense at each site before choosing a group.", file=sys.stderr)
                 else:
                     print("Review the proposed changes before choosing a group.", file=sys.stderr)
                 for change in scope["changes"]:
@@ -1232,7 +1237,7 @@ def main(argv=None):
                 for item in scope["groups"]:
                     print(f"  {item['choice']} ", *map(_edit_site, item["sites"]), file=sys.stderr)
                 if args.save_session:
-                    choice = "use" if scope.get("rename") else "group-N"
+                    choice = scope["groups"][0]["choice"] if len(scope["groups"]) == 1 else "group-N"
                     print(f"Load the saved session with --answer-edit {result['request_id']} {choice} "
                           "for one preview.", file=sys.stderr)
                 else:
@@ -1255,7 +1260,7 @@ def main(argv=None):
                     print("Add the expected output to the function examples and repeat the request.", file=sys.stderr)
                     continue
                 if "candidates" in question:
-                    if result.get("scope_options", {}).get("rename"):
+                    if result.get("scope_options"):
                         continue
                     choices = " ".join(map(_edit_site, question["candidates"]))
                     if question.get("overlap"):
@@ -1364,6 +1369,8 @@ def main(argv=None):
                 print(f"Line {point} needs an example that distinguishes {values}.", file=sys.stderr)
         if args.json:
             print(json.dumps(result, ensure_ascii=False))
+        elif result.get("scope_options") and not result["patch"]:
+            print("A group needs review before Ocelot can preview a patch.", file=sys.stderr)
         else:
             print(result["patch"] or "No additional changes proposed.", end="\n")
         return 0 if result["status"] in ("preview", "no_change") else 2
