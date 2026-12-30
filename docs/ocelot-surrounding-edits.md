@@ -246,6 +246,11 @@ understand filesystem operations.
 
 ### Studio result
 
+**Follow-up.** A later run lost the trend even with the complete
+writer change. A [controlled replay](ocelot-concurrent-update.md)
+reproduced the failure by changing the file between two reader
+operations. A second lesson taught Ocelot to handle this case.
+
 The [earlier attempt](../evaluation/reports/ocelot_native_20261229/studio-updates-first.json)
 and [replay](../evaluation/reports/ocelot_native_20261229/studio-updates.json)
 use the same source, units and examples. The two import examples

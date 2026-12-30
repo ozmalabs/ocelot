@@ -77,7 +77,7 @@ def grade(text, sites):
     return "".join(rows)
 
 
-def attempt(studio, folder, *, check):
+def previews(studio, folder):
     parent = study.version(studio, REVISION, BROWSER)
     record, apply_import = teach(folder / "imports", "named_imports/*", imports())
     before, record["proposal"] = apply_import(parent)
@@ -96,6 +96,11 @@ def attempt(studio, folder, *, check):
         require(lesson["unspecified"]["offered"] == list(ALL), "different candidates")
         again, lesson["repeated"] = recall(full, UPDATES)
         require(again == full, "reapplied an update")
+    return result, parent, partial, full
+
+
+def attempt(studio, folder, *, check):
+    result, parent, partial, full = previews(studio, folder)
     if check:
         require(result["exact"], "review the proposal before running the suite")
         result["checks"] = browser(studio, parent, partial, full)
@@ -122,13 +127,15 @@ syncBuiltinESMExports();
 """
 
 
-def browser(studio, parent, partial, full):
+def browser(studio, parent, partial, full, *, reader=None):
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         env = environment(root)
         unpack(studio, root, REVISION, ["graph"])
         graph = root / "graph"
         require((root / BROWSER).read_bytes() == parent.encode(), "test version changed")
+        if reader is not None:
+            (graph / "multi-live.mjs").write_text(reader)
         execute(graph, env, ["tsc", "-p", "tsconfig.json"])
         (graph / "delay.mjs").write_text(PAUSE)
         results = {}

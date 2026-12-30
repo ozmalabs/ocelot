@@ -1,0 +1,150 @@
+{
+  "checks": {
+    "ordinary": {
+      "desktop": true,
+      "mobile": true,
+      "multiple_workers": true,
+      "paused": null,
+      "separate_display": true,
+      "subscription": true
+    },
+    "parent": {
+      "failed_at": 533,
+      "paused": "second.json"
+    },
+    "partial": {
+      "failed_at": 533,
+      "paused": "second.json"
+    },
+    "updated": {
+      "desktop": true,
+      "mobile": true,
+      "multiple_workers": true,
+      "paused": "second.json.part",
+      "separate_display": true,
+      "subscription": true
+    }
+  },
+  "order": {
+    "original": {
+      "publication": {
+        "after": "passed",
+        "before": "passed",
+        "between": "empty trend at 533"
+      },
+      "recovery": "passed"
+    },
+    "updated": {
+      "publication": {
+        "after": "passed",
+        "before": "passed",
+        "between": "passed"
+      },
+      "recovery": "passed"
+    }
+  },
+  "reader": {
+    "after": "5ee208dccce5cb369d7d868c8bce44e1c5be1d4d37035293ad87e5595abd2bdd",
+    "approved": "29:9",
+    "bytes": 762,
+    "examples": 2,
+    "offered": {
+      "column": 9,
+      "first": 34,
+      "last": 34,
+      "line": 29
+    },
+    "repeated": [],
+    "source": "08b274a0070e6a4d37dcbbedd8c4f9c3deda9642dfff60d0cc067fd021f12381",
+    "unit": "try_statement.body/*"
+  },
+  "writer": {
+    "confirmed": [
+      531,
+      536,
+      549
+    ],
+    "exact": true,
+    "import_lesson": {
+      "bytes": 268,
+      "count": 2,
+      "pattern": "supported",
+      "proposal": {
+        "after": "d6d6dd68907167e8e474681319c93971d0a3f8c86392fbbe2a71f3243d79a664",
+        "changed": [
+          3
+        ],
+        "offered": [],
+        "status": "preview"
+      },
+      "unit": "named_imports/*"
+    },
+    "revision": "ad76155ce4cff44302fac5e2946ccce6b2e59b67",
+    "simple": {
+      "bytes": 280,
+      "count": 2,
+      "pattern": "supported",
+      "selected": {
+        "after": "cb9d4f97e99dfe2274254e470127fe623b3a4bb182d8554670ab412bac1d13e8",
+        "changed": [
+          536,
+          549
+        ],
+        "offered": [],
+        "status": "preview"
+      },
+      "unit": "expression_statement/*",
+      "unspecified": {
+        "after": "bde38ba13a16c7817e6aa171d619a353ab930b062ba47776d2d30bd8bf28ac5c",
+        "changed": [
+          522,
+          536,
+          542,
+          549
+        ],
+        "offered": [],
+        "status": "preview"
+      }
+    },
+    "source": "949893039c85fc96cdecd42ec4d30d971326575d6a8717ba6daf30edd1d80515",
+    "varying": {
+      "bytes": 296,
+      "count": 2,
+      "pattern": "supported",
+      "repeated": {
+        "after": "5cb549c4d966ecc22066d06ed98b7c9edeb63419ea09305985ed03b3726da561",
+        "changed": [],
+        "offered": [],
+        "status": "no_change"
+      },
+      "selected": {
+        "after": "5cb549c4d966ecc22066d06ed98b7c9edeb63419ea09305985ed03b3726da561",
+        "changed": [
+          531,
+          536,
+          549
+        ],
+        "offered": [
+          531,
+          536,
+          549
+        ],
+        "status": "preview"
+      },
+      "unit": "expression_statement/*",
+      "unspecified": {
+        "after": "d6d6dd68907167e8e474681319c93971d0a3f8c86392fbbe2a71f3243d79a664",
+        "changed": [],
+        "offered": [
+          522,
+          523,
+          531,
+          536,
+          542,
+          549
+        ],
+        "status": "needs_clarification"
+      }
+    }
+  }
+}
