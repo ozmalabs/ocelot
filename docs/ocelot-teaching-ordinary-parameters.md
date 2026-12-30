@@ -41,3 +41,29 @@ arm before grading. As the new teaching reflects an inspection of
 the later cases, keep these as development results. If an exact
 function needs another edit in the same project, check both with
 and without that supplied dependency before claiming a usable edit.
+
+## First observations
+
+The three eight-lesson controls matched their saved responses
+byte for byte at `1f4ab11d`. The equal and varied ten-lesson
+conditions gave identical submissions for the
+[52 sibling cases](../evaluation/reports/ocelot_native_20261229/ordinary-parameters/siblings-initial.json)
+and [72 later cases](../evaluation/reports/ocelot_native_20261229/ordinary-parameters/later-initial.json).
+
+**Both ten-lesson runs stopped on the earlier 78.** On case 33,
+Markdown `2e0962ef`, `slugify` forwarded its last parameter in the
+middle of a call. Another positional argument followed. The graph
+inserted a new keyword between them. The compiler refused that
+ordering. Another candidate had already been measured, so the
+examiner refused to hide this as an unreadable input. There is no
+score on the first full 78 in either condition.
+
+In an isolated regression test the new keyword interrupted a
+comparison that should still have measured the other positional
+candidate. In two other tests the inserted keyword preceded
+unpacking. The compiler permitted this, but the contents of the
+unpacking were unknown. Keep both kinds of ambiguity out of the
+comparison. Verify a trailing comma, a subsequent keyword with a
+nested value, both possible lesson orders, the compilation checks
+and every prior response. Repeat the complete comparison from the
+beginning. Keep these repeats separate.
