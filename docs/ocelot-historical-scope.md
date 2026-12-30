@@ -153,3 +153,28 @@ function study still matched their original file byte for byte.
   of the comparisons runs the historical program. The alternative
   [teacher set](ocelot-finding-a-role.md#additional-teaching-after-a-compiler-refusal)
   remains a separate experiment.
+
+## Results on the other histories
+
+The [selection](../evaluation/reports/ocelot_native_20261229/historical-scope/separate-selection.json)
+retained 248 changes from 8,848 file pairs across the sixteen histories.
+It assigned 50 to teaching, excluded three and left 195 requests.
+Of all 248 changes, 28 shared a commit with a prior selection in
+these libraries, including 24 target requests. The questions and
+first answers were fixed at `777b5203` before grading.
+
+| Method | Exact isolated edit | Of those, entire file | Different edit | Withheld |
+| --- | ---: | ---: | ---: | ---: |
+| [Name and spellings](../evaluation/reports/ocelot_native_20261229/historical-scope/separate-named-grade.json) | 79 | 7 | 0 | 116 |
+| Also locate the unit | 81 | 7 | 0 | 114 |
+| Replace every matching string | 75 | 22 | 120 | 0 |
+| Leave the file alone | 0 | 0 | 0 | 195 |
+
+All 195 outcomes agreed when I [reversed the examples](../evaluation/reports/ocelot_native_20261229/historical-scope/separate-reverse-grade.json).
+No repeated edit on a completed file. Without positions, 44 needed
+clarification, 48 returned no change and 24 were refused. Ten of the
+79 matches were on commits shared with earlier samples. That leaves
+69 matches in the other 171. Rich accounted for 31 of all 79,
+APScheduler for 16 and Joblib for 12. The selection required each
+instructor's question to specify both spellings inside one named
+method. It says little about generating a fix from an issue.
