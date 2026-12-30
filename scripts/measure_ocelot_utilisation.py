@@ -353,6 +353,25 @@ def probe_subtree(world):
             and answer["changed"] == [2] and answer["after"] == hashlib.sha256(expected.encode()).hexdigest())
 
 
+def probe_structure(world):
+    """Infer a view that explains both the move and the repeated value."""
+    old = "[p, 3, q]\n[entry.tag, 3, steps[i]]\n"
+    new = "[q, 5, p, q]\n[steps[i], 5, entry.tag, steps[i]]\n"
+    current = "[names[k], 3, box.size]\n[n, 4, key]\n[n, 3]\n"
+    expected = "[box.size, 5, names[k], box.size]\n[n, 4, key]\n[n, 3]\n"
+    try:
+        shown = world.preview_working_edits("show.py", new, parent=old, unit="auto")
+        if not shown.get("selection", {}).get("structures") or not shown["lesson_ids"] or shown["patch"]:
+            return False
+        args = dict(lesson_id=shown["lesson_ids"][0])
+        proposed = world.preview_working_edits("orders.py", current, **args)
+        repeat = world.preview_working_edits("orders.py", expected, **args)
+    except ValueError:
+        return False
+    return (proposed["changed"] == [1] and proposed["after"] == hashlib.sha256(expected.encode()).hexdigest()
+            and not repeat["patch"])
+
+
 def probe_context(world):
     """A value for an insertion comes from an unchanged neighbouring statement."""
     old = "def a(p):\n    begin()\n    run(p)\ndef b(q):\n    begin()\n    run(q)\n"
@@ -845,6 +864,7 @@ def probe_coding(world):
     keyed = probe_keyed_changes(world)
     contained = probe_contained_edit(world)
     subtree = probe_subtree(world)
+    structure = probe_structure(world)
     copied_context = probe_context(world)
     sequence = probe_working_sequence(world)
     label = probe_new_label(world)
@@ -860,13 +880,14 @@ def probe_coding(world):
     return {"function_transfer": function, "computed_edit": calculation, "probe": "coding", "area_round_trip": round_trip,
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "checked_edit": checked_edit,
             "keyed_edits": keyed, "contained_edit": contained, "subtree": subtree, "clarification": clarification,
+            "inferred_structure": structure,
             "copied_context": copied_context, "working_sequence": sequence, "inferred_label": label, "condition": condition, "collection": collection,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and copied_context
             and sequence and label and instruction and declaration and prerequisite and condition and collection and function
-            and calculation and clarification and checked_edit
+            and calculation and clarification and checked_edit and structure
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 
 

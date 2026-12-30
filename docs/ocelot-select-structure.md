@@ -137,3 +137,12 @@ Require no automatic edit for that case.
 These are generated expressions. The tests do not run them or
 verify the effect of evaluating an expression twice. Never treat
 a copied expression as evidence that repetition has no side effects.
+
+All three [fresh tests](../tests/test_practice_structure_migrated.py)
+passed on the first run at `2ec5859c`. The
+[isolated runtime check](../evaluation/repository_coding/check_runtime.sh)
+teaches a second version to an agent that already has a different
+lesson. A fresh process restored it and proposed exactly one
+additional change. A further process proposed none after the patch
+was applied to the temporary copy. The coding profile now checks this
+form of transfer and fails if either selection rule is removed.

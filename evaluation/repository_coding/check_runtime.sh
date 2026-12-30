@@ -32,7 +32,8 @@ test ! -e evaluation
 repo=/tmp/code
 git init -q "$repo"
 printf 'def start(p):\n    setup()\n    run(p)\ndef process(q):\n    setup()\n    run(q)\n' > "$repo/show.py"
-git -C "$repo" add show.py
+printf '[x, 0, y]\n[item.ref, 0, cost[i]]\n' > "$repo/rows.py"
+git -C "$repo" add show.py rows.py
 git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm before
 printf 'def start(p):\n    send(p)\n    setup()\n    run(p)\ndef process(q):\n    send(q)\n    setup()\n    run(q)\n' > "$repo/show.py"
 cli=(python -m scripts.ocelot_code --root "$repo" --within --json)
@@ -63,4 +64,30 @@ printf 'class Work:\n    def do(self, item):\n        prepare()\n        send(it
 "${recall[@]}" --target-site 3:9 > /tmp/repeat || test "$?" -eq 2
 python -c 'import json,sys; sys.exit(bool(json.load(sys.stdin)["patch"]))' < /tmp/repeat
 echo "The saved graph produced the expected method after confirmation."
+
+# With the first lesson still in memory, infer a different structure.
+printf '[y, 1, x, y]\n[cost[i], 1, item.ref, cost[i]]\n' > "$repo/rows.py"
+rows=(python -m scripts.ocelot_code --root "$repo")
+"${rows[@]}" --load-session /tmp/state --file rows.py --learn-edits --unit auto \
+    --save-session /tmp/second --json > /tmp/rows
+second=$(python - <<'PY'
+import json
+with open("/tmp/rows") as src:
+    reply = json.load(src)
+if not reply["selection"].get("structures") or reply["selection"]["examples"] != 2 or reply["patch"]:
+    raise SystemExit("Expected a second, independent lesson")
+print(reply["lesson_ids"][0])
+PY
+)
+test "$second" != "$lesson"
+printf '[a + b, 0, orders[j].amount]\n[c, 2, d]\n[e, 0]\n' > "$repo/more.py"
+cp "$repo/more.py" /tmp/untouched
+reuse=("${rows[@]}" --load-session /tmp/second --file more.py --recall-edits "$second")
+"${reuse[@]}" > /tmp/next
+cmp /tmp/untouched "$repo/more.py"
+git -C "$repo" apply /tmp/next
+printf '[orders[j].amount, 1, a + b, orders[j].amount]\n[c, 2, d]\n[e, 0]\n' | cmp - "$repo/more.py"
+"${reuse[@]}" --json > /tmp/again || test "$?" -eq 2
+python -c 'import json,sys; sys.exit(bool(json.load(sys.stdin)["patch"]))' < /tmp/again
+echo "The same graph learned to move and repeat an element without a named unit."
 BASH
