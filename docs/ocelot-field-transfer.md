@@ -105,3 +105,47 @@ The two changed examples on Ozma line 463 both passed. So did a
 wrong version field in the OzmaOS file. Results from the supplied
 checks alone would have missed all three. Keep the distinction between
 a test passing and the requested code being restored.
+
+## Repeat a run
+
+Use the [history exercise environment](ocelot-native-learning.md#environment-for-the-history-exercises).
+The [driver](../evaluation/repository_coding/field_transfer.py)
+reads Git objects from five checkouts. The SDK must also contain
+`549db9be` for Ozma's display schemas. No sibling needs to switch
+branches. Omit `--check` to see the sample without running project
+code. Run only suites you trust. The driver copies files into
+temporary directories and runs tests on the host.
+
+From the Ocelot project root with sibling clones one directory up,
+choose a revision and flags from the table. Use a clean checkout
+with an available current engine. The following runs the first
+comparison in an additional worktree. It reuses the existing
+engine from the original checkout if the engine sources agree.
+
+```bash
+set -eu
+git diff --exit-code --quiet 16f36d13 -- runners/dsl
+engine="$PWD/runners/dsl/python"
+siblings=$(cd .. && pwd)
+out=$(mktemp -d)
+git worktree add --detach "$out/ocelot" 16f36d13
+(
+    cd "$out/ocelot" || exit 1
+    export PYTHONPATH="$PWD:$engine:$siblings/ozagia/src"
+    python -m evaluation.repository_coding.field_transfer "$siblings" "$out/first" --check
+)
+diff -r evaluation/reports/ocelot_native_20261229/field-transfer/first "$out/first"
+git worktree remove "$out/ocelot"
+```
+
+| Saved run | Revision | Extra flags |
+| --- | --- | --- |
+| first | `16f36d13` | none |
+| contrast | `16f36d13` | `--vary-quotes` |
+| budget | `999a84ec` | `--trial-budget 256` |
+| both | `999a84ec` | `--trial-budget 256 --vary-quotes` |
+| quoted | `18016bbd` | Same as both. Repeat separately with `--project ozmastudio` and `--project ozma`. |
+
+Use a new output directory for each condition. See the
+[results and costs](ocelot-testing-ambiguous-words.md#four-runs-on-the-same-18-mistakes)
+before choosing a budget.

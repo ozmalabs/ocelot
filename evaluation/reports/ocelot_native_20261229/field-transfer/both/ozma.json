@@ -1,0 +1,317 @@
+{
+  "cases": [
+    {
+      "both": {
+        "after": "043b1af9bb92dc5afc3ecf82af021b4e62141a62f7331c1eb89e164d3f04e11b",
+        "before": "043b1af9bb92dc5afc3ecf82af021b4e62141a62f7331c1eb89e164d3f04e11b",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": [],
+        "instruction": "read domain ? as ?",
+        "lines": [],
+        "location": {
+          "candidates": [],
+          "failed": 0
+        },
+        "outcomes": [],
+        "patch": false,
+        "runs": 2,
+        "status": "already_satisfied",
+        "upper_bound": 2,
+        "words": []
+      },
+      "case": {
+        "column": 41,
+        "id": "06f9bfade227ec061a4ab6e6869a91c1d9f28edfd49c19427358161b111e692c",
+        "kind": "index",
+        "line": 463,
+        "receiver": "domain",
+        "start": 11870,
+        "word": "max",
+        "wrong": "min"
+      },
+      "failed": [],
+      "named": {
+        "after": "043b1af9bb92dc5afc3ecf82af021b4e62141a62f7331c1eb89e164d3f04e11b",
+        "before": "043b1af9bb92dc5afc3ecf82af021b4e62141a62f7331c1eb89e164d3f04e11b",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": null,
+        "instruction": "read domain min as ?",
+        "lines": [],
+        "location": null,
+        "outcomes": [
+          "already_satisfied"
+        ],
+        "patch": false,
+        "runs": 2,
+        "status": "already_satisfied",
+        "upper_bound": 14,
+        "words": [
+          "max"
+        ]
+      }
+    },
+    {
+      "both": {
+        "after": "8fad0da0f097da5961e1cd50dfa5c5212a3acaf31ff8ab7062d64ac74b25fb0c",
+        "before": "8fad0da0f097da5961e1cd50dfa5c5212a3acaf31ff8ab7062d64ac74b25fb0c",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": [],
+        "instruction": "read domain ? as ?",
+        "lines": [],
+        "location": {
+          "candidates": [],
+          "failed": 0
+        },
+        "outcomes": [],
+        "patch": false,
+        "runs": 2,
+        "status": "already_satisfied",
+        "upper_bound": 2,
+        "words": []
+      },
+      "case": {
+        "column": 18,
+        "id": "0c7064a56d73c241eedb40b6213e9d9f1bc469bb41cff88ebc967e9523928661",
+        "kind": "index",
+        "line": 463,
+        "receiver": "domain",
+        "start": 11847,
+        "word": "min",
+        "wrong": "max"
+      },
+      "failed": [],
+      "named": {
+        "after": "8fad0da0f097da5961e1cd50dfa5c5212a3acaf31ff8ab7062d64ac74b25fb0c",
+        "before": "8fad0da0f097da5961e1cd50dfa5c5212a3acaf31ff8ab7062d64ac74b25fb0c",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": null,
+        "instruction": "read domain max as ?",
+        "lines": [],
+        "location": null,
+        "outcomes": [
+          "already_satisfied"
+        ],
+        "patch": false,
+        "runs": 2,
+        "status": "already_satisfied",
+        "upper_bound": 14,
+        "words": [
+          "min"
+        ]
+      }
+    },
+    {
+      "both": {
+        "after": "9f2613939ae73deba32e47268e255e7c79848095c84d88c65065cb2fe23e521e",
+        "before": "9f2613939ae73deba32e47268e255e7c79848095c84d88c65065cb2fe23e521e",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": [
+          "layout",
+          "widget"
+        ],
+        "instruction": "read reserved ? as ?",
+        "lines": [],
+        "location": {
+          "candidates": [
+            "layout",
+            "widget"
+          ],
+          "failed": 1
+        },
+        "outcomes": [
+          "no_alternative",
+          "no_alternative"
+        ],
+        "patch": false,
+        "runs": 6,
+        "status": "incomplete",
+        "upper_bound": 24,
+        "words": [
+          "widget",
+          "layout"
+        ]
+      },
+      "case": {
+        "column": 30,
+        "id": "1b3b70b9a13c6953c7b09a15522e40c2f984ccbee9d74965847beaa65b74f1cd",
+        "kind": "index",
+        "line": 1163,
+        "receiver": "reserved",
+        "start": 38648,
+        "word": "layout",
+        "wrong": "widget"
+      },
+      "failed": [
+        "test_from_screen_layout_preserves_unknown_fields"
+      ],
+      "named": {
+        "after": "9f2613939ae73deba32e47268e255e7c79848095c84d88c65065cb2fe23e521e",
+        "before": "9f2613939ae73deba32e47268e255e7c79848095c84d88c65065cb2fe23e521e",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": null,
+        "instruction": "read reserved widget as ?",
+        "lines": [],
+        "location": null,
+        "outcomes": [
+          "no_alternative"
+        ],
+        "patch": false,
+        "runs": 2,
+        "status": "incomplete",
+        "upper_bound": 14,
+        "words": [
+          "layout"
+        ]
+      }
+    },
+    {
+      "both": {
+        "after": "76f3e43f861d7c5b3e492bd0e21adbc1ea5b16431ba6c48cc3f04aacc11a2691",
+        "before": "76f3e43f861d7c5b3e492bd0e21adbc1ea5b16431ba6c48cc3f04aacc11a2691",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": [],
+        "instruction": "read binding ? as ?",
+        "lines": [],
+        "location": {
+          "candidates": [],
+          "failed": 0
+        },
+        "outcomes": [],
+        "patch": false,
+        "runs": 2,
+        "status": "already_satisfied",
+        "upper_bound": 2,
+        "words": []
+      },
+      "case": {
+        "column": 33,
+        "id": "36209ded70de4408d3226dd3a2fabf770cabc09c05ebdcd1190bc93be912b2fe",
+        "kind": "index",
+        "line": 1257,
+        "receiver": "binding",
+        "start": 42066,
+        "word": "unit",
+        "wrong": "format"
+      },
+      "failed": [],
+      "named": {
+        "after": "76f3e43f861d7c5b3e492bd0e21adbc1ea5b16431ba6c48cc3f04aacc11a2691",
+        "before": "76f3e43f861d7c5b3e492bd0e21adbc1ea5b16431ba6c48cc3f04aacc11a2691",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": null,
+        "instruction": "read binding format as ?",
+        "lines": [],
+        "location": null,
+        "outcomes": [
+          "already_satisfied",
+          "already_satisfied",
+          "already_satisfied"
+        ],
+        "patch": false,
+        "runs": 6,
+        "status": "already_satisfied",
+        "upper_bound": 42,
+        "words": [
+          "field_id",
+          "scale",
+          "unit"
+        ]
+      }
+    }
+  ],
+  "control": {
+    "names": "687d1d324497e68ea4f478b97dd8708798abbdb31c313f55c8b824586554a109",
+    "observed": 10,
+    "passed": 17,
+    "sha256": "3ebbf198786e4f710a5cc3df1335fec202b7372797f6ed6bd86734a86f72c5a2"
+  },
+  "file": "controller/display_ir.py",
+  "original": {
+    "index binding": {
+      "after": "3ebbf198786e4f710a5cc3df1335fec202b7372797f6ed6bd86734a86f72c5a2",
+      "before": "3ebbf198786e4f710a5cc3df1335fec202b7372797f6ed6bd86734a86f72c5a2",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read binding ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "runs": 2,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    },
+    "index domain": {
+      "after": "3ebbf198786e4f710a5cc3df1335fec202b7372797f6ed6bd86734a86f72c5a2",
+      "before": "3ebbf198786e4f710a5cc3df1335fec202b7372797f6ed6bd86734a86f72c5a2",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read domain ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "runs": 2,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    },
+    "index reserved": {
+      "after": "3ebbf198786e4f710a5cc3df1335fec202b7372797f6ed6bd86734a86f72c5a2",
+      "before": "3ebbf198786e4f710a5cc3df1335fec202b7372797f6ed6bd86734a86f72c5a2",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read reserved ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "runs": 2,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    }
+  },
+  "revision": "da1aafca3ea072a372aea0c44c4f9b3bc1e7163e",
+  "tests": "tests/unit/controller/test_display_ir.py"
+}

@@ -57,3 +57,51 @@ evidence, interruption, alternatives that work equally well, a
 later result contradicting an earlier one and a change at an
 unobserved site. Remove a necessary rule to check where the
 decision is made.
+
+## Four runs on the same 18 mistakes
+
+Each row includes every mistake, even when none of the tests detected
+it. The first run and its repeat produced identical JSON for all five
+projects. All other rows are follow-ups on these same examples.
+
+| Demonstrations | Allow a complete comparison of competing inputs | Exact, two gaps | Runs | Exact, given the incorrect word | Runs | Extra runs on 13 originals |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [Both examples double-quoted](../evaluation/reports/ocelot_native_20261229/field-transfer/first) | No | 0 | 22 | 3 | 176 | 16 |
+| [Vary quotes](../evaluation/reports/ocelot_native_20261229/field-transfer/contrast) | No | 0 | 32 | 3 | 204 | 22 |
+| [Both examples double-quoted](../evaluation/reports/ocelot_native_20261229/field-transfer/budget) | Yes | 3 | 416 | 3 | 176 | 16 |
+| [Vary quotes](../evaluation/reports/ocelot_native_20261229/field-transfer/both) | Yes | 3 | 534 | 3 | 204 | 22 |
+
+Every patch in these four runs restored the original bytes. No
+control produced a patch. Some controls stopped before testing. A
+zero test count gives no evidence that a file is correct.
+
+The three repairs were the same in all the successful conditions.
+With both gaps, OzmaOS needed 110 and 134 suite runs and the SDK
+needed 152 for those repairs. When the incorrect word is known,
+give it. The comparison can be expensive and a larger budget alone
+did nothing for the three Studio failures.
+
+## Why a quotation mark and an assignment matter
+
+The Studio lessons could use either kind of quote after seeing one
+example of each. But changing a quoted key named `seconds` still
+raised the same concern as changing a reference to a parameter named
+`seconds`. The binding rules now use the existing string boundaries
+when checking for a conflicting name. A real variable on the same
+line still counts.
+
+A [repeat on Studio and Ozma](../evaluation/reports/ocelot_native_20261229/field-transfer/quoted)
+at `18016bbd` recovered two Studio files. Two different repairs passed
+the third suite. The graph withheld that answer. The evaluator also
+stopped a trial that would edit an assignment in Ozma. It permits
+changes to reads only.
+
+At `b1e64240` the Python reader exposes the compiler's `Load`,
+`Store` and `Del` roles on attributes and subscripts. The graph can
+retain a shared role by the same intersection it already uses for
+enclosing syntax. Demonstrate two reads and it can distinguish
+`a = obj.key` from `obj.key = a`. Demonstrate two writes and it
+can make the opposite choice. Mix the two and it can lose that
+distinction. This observation is syntactic. Python marks an
+augmented assignment as `Store` even though it also reads the value.
+Old lessons do not gain this evidence until shown again.

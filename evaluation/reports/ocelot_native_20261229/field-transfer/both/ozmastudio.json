@@ -1,0 +1,341 @@
+{
+  "cases": [
+    {
+      "both": {
+        "after": "c0fb215d5a29a126bd63750212903eccc35bdb92d2ac00c8c935a4a840fa6a81",
+        "before": "c0fb215d5a29a126bd63750212903eccc35bdb92d2ac00c8c935a4a840fa6a81",
+        "budget": 256,
+        "completed": null,
+        "distinct": 17,
+        "exact": false,
+        "inputs": [
+          "active",
+          "active",
+          "active",
+          "finished",
+          "finished",
+          "finished",
+          "samples",
+          "samples",
+          "samples",
+          "seconds",
+          "seconds",
+          "seconds"
+        ],
+        "instruction": "read journals ? as ?",
+        "lines": [],
+        "location": {
+          "candidates": [
+            "active",
+            "finished",
+            "samples",
+            "seconds"
+          ],
+          "failed": 3
+        },
+        "outcomes": [
+          "no_match",
+          "no_match",
+          "no_alternative",
+          "no_match",
+          "no_match",
+          "no_alternative",
+          "no_match",
+          "no_match",
+          "no_alternative",
+          "no_alternative",
+          "no_alternative",
+          "no_alternative"
+        ],
+        "patch": false,
+        "runs": 58,
+        "status": "incomplete",
+        "upper_bound": 92,
+        "words": [
+          "finished",
+          "samples",
+          "seconds",
+          "active",
+          "samples",
+          "seconds",
+          "active",
+          "finished",
+          "seconds",
+          "active",
+          "finished",
+          "samples"
+        ]
+      },
+      "case": {
+        "column": 65,
+        "id": "03902e855c2c467cd4fb58bd9f50ca73033eddb212e1374e52c0b47583fe6d35",
+        "kind": "index",
+        "line": 100,
+        "receiver": "journals",
+        "start": 5597,
+        "word": "samples",
+        "wrong": "seconds"
+      },
+      "failed": [
+        "test_existing_file_preserved",
+        "test_irregular_time_flat_heap_and_decreasing_memory",
+        "test_offline_report_includes_only_selected_metrics"
+      ],
+      "named": {
+        "after": "c0fb215d5a29a126bd63750212903eccc35bdb92d2ac00c8c935a4a840fa6a81",
+        "before": "c0fb215d5a29a126bd63750212903eccc35bdb92d2ac00c8c935a4a840fa6a81",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": null,
+        "instruction": "read journals seconds as ?",
+        "lines": [],
+        "location": null,
+        "outcomes": [
+          "no_alternative",
+          "no_alternative",
+          "no_alternative"
+        ],
+        "patch": false,
+        "runs": 6,
+        "status": "incomplete",
+        "upper_bound": 24,
+        "words": [
+          "active",
+          "finished",
+          "samples"
+        ]
+      }
+    },
+    {
+      "both": {
+        "after": "e898e973897b123ec1ffcef8146d1219a52c4ccf2307f35af77378a7b5e113b7",
+        "before": "e898e973897b123ec1ffcef8146d1219a52c4ccf2307f35af77378a7b5e113b7",
+        "budget": 256,
+        "completed": null,
+        "distinct": 15,
+        "exact": false,
+        "inputs": [
+          "active",
+          "active",
+          "active",
+          "finished",
+          "finished",
+          "finished",
+          "samples",
+          "samples",
+          "samples",
+          "seconds",
+          "seconds",
+          "seconds"
+        ],
+        "instruction": "read journals ? as ?",
+        "lines": [],
+        "location": {
+          "candidates": [
+            "active",
+            "finished",
+            "samples",
+            "seconds"
+          ],
+          "failed": 3
+        },
+        "outcomes": [
+          "no_match",
+          "no_match",
+          "no_alternative",
+          "no_match",
+          "no_match",
+          "no_alternative",
+          "selected",
+          "selected",
+          "no_alternative",
+          "no_alternative",
+          "no_alternative",
+          "no_alternative"
+        ],
+        "patch": false,
+        "runs": 54,
+        "status": "incomplete",
+        "upper_bound": 92,
+        "words": [
+          "finished",
+          "samples",
+          "seconds",
+          "active",
+          "samples",
+          "seconds",
+          "active",
+          "finished",
+          "seconds",
+          "active",
+          "finished",
+          "samples"
+        ]
+      },
+      "case": {
+        "column": 28,
+        "id": "0c14b2d3ebe01e3d40395082972b598d44c7a877af41622d952ce28fc09c8b29",
+        "kind": "index",
+        "line": 87,
+        "receiver": "journals",
+        "start": 4607,
+        "word": "finished",
+        "wrong": "samples"
+      },
+      "failed": [
+        "test_existing_file_preserved",
+        "test_irregular_time_flat_heap_and_decreasing_memory",
+        "test_offline_report_includes_only_selected_metrics"
+      ],
+      "named": {
+        "after": "e898e973897b123ec1ffcef8146d1219a52c4ccf2307f35af77378a7b5e113b7",
+        "before": "e898e973897b123ec1ffcef8146d1219a52c4ccf2307f35af77378a7b5e113b7",
+        "budget": 256,
+        "completed": null,
+        "distinct": 7,
+        "exact": false,
+        "inputs": null,
+        "instruction": "read journals samples as ?",
+        "lines": [],
+        "location": null,
+        "outcomes": [
+          "selected",
+          "selected",
+          "no_alternative"
+        ],
+        "patch": false,
+        "runs": 18,
+        "status": "incomplete",
+        "upper_bound": 42,
+        "words": [
+          "active",
+          "finished",
+          "seconds"
+        ]
+      }
+    },
+    {
+      "both": {
+        "after": "819346660297687066ec3c8bce49695e94bb3f643b9d0e5eac9479c556e37fb7",
+        "before": "819346660297687066ec3c8bce49695e94bb3f643b9d0e5eac9479c556e37fb7",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": [
+          "seconds"
+        ],
+        "instruction": "read studio ? as ?",
+        "lines": [],
+        "location": {
+          "failed": 3,
+          "lines": [
+            78,
+            91
+          ],
+          "word": "seconds"
+        },
+        "outcomes": [
+          "no_alternative"
+        ],
+        "patch": false,
+        "runs": 4,
+        "status": "incomplete",
+        "upper_bound": 10,
+        "words": [
+          "samples"
+        ]
+      },
+      "case": {
+        "column": 57,
+        "id": "89ba163fda5a2dd31d232f8e81fcee08982db898946e19771ac6b3b66c470fbe",
+        "kind": "index",
+        "line": 91,
+        "receiver": "studio",
+        "start": 4932,
+        "word": "samples",
+        "wrong": "seconds"
+      },
+      "failed": [
+        "test_existing_file_preserved",
+        "test_irregular_time_flat_heap_and_decreasing_memory",
+        "test_offline_report_includes_only_selected_metrics"
+      ],
+      "named": {
+        "after": "819346660297687066ec3c8bce49695e94bb3f643b9d0e5eac9479c556e37fb7",
+        "before": "819346660297687066ec3c8bce49695e94bb3f643b9d0e5eac9479c556e37fb7",
+        "budget": 256,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": null,
+        "instruction": "read studio seconds as ?",
+        "lines": [],
+        "location": null,
+        "outcomes": [
+          "no_alternative"
+        ],
+        "patch": false,
+        "runs": 2,
+        "status": "incomplete",
+        "upper_bound": 8,
+        "words": [
+          "samples"
+        ]
+      }
+    }
+  ],
+  "control": {
+    "names": "53eb3f90a4f7015e30c6eea8ef171a01ff55417e50ee82208c02f8a631baec71",
+    "observed": 4,
+    "passed": 4,
+    "sha256": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444"
+  },
+  "file": "tools/endurance_report.py",
+  "original": {
+    "index journals": {
+      "after": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "before": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read journals ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "runs": 2,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    },
+    "index studio": {
+      "after": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "before": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "budget": 256,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read studio ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "runs": 2,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    }
+  },
+  "revision": "ad76155ce4cff44302fac5e2946ccce6b2e59b67",
+  "tests": "tools/test_endurance_report.py"
+}
