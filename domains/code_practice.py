@@ -32,8 +32,15 @@ class Line:
     subject: tuple[str, str] | None = None
     origin: tuple[int, int] | None = None
     extent: tuple[int, int] | None = None
+    padding: tuple[str, ...] = ()
+    separators: tuple = ()
 
     def body(self, fields):
+        if self.padding:
+            if len(fields) + 1 != len(self.padding):
+                raise ValueError("the replacement changed the number of named children")
+            return self.padding[0] + "".join(value + following for (_, value), following in
+                                             zip(fields, self.padding[1:], strict=True))
         return "".join(text.replace("\n", "\n" + self.indent) if kind.endswith("/relative_gap") else text
                        for kind, text in fields)
 
@@ -260,6 +267,25 @@ def _children(raw, node, chain):
         yield node.type, raw[offset:node.end_byte].decode(), None
 
 
+def _separators(parts):
+    """Measure the exact slices between named children and the tokens in each slice."""
+    named, extras = [], []
+    tokens, fragments = [[]], [[]]
+    for i, (role, text, child) in enumerate(parts):
+        if child is not None and not child.is_extra:
+            named.append(i)
+            tokens.append([])
+            fragments.append([])
+        else:
+            fragments[-1].append(text)
+            if role == "gap" and not text.strip(" \t\r\n"):
+                continue
+            tokens[-1].append((role, text))
+            if child is not None or role == "gap":
+                extras.append(i)
+    return named, ([tuple(run) for run in tokens], tuple(extras)), tuple("".join(group) for group in fragments)
+
+
 def _terminals(raw, node, indent):
     # Indent only gaps that round-trip relative to the opening line.
     # Never normalise the contents of a token, even on a continuation.
@@ -318,7 +344,8 @@ def _reading(raw, node, chain, *, categories):
     return fields, tuple(parts), ""
 
 
-def units(source, language, unit, stage="source", *, typed_children=False, nested=False, memberships=False):
+def units(source, language, unit, stage="source", *, typed_children=False, nested=False, memberships=False,
+          separated=False):
     """Partition a document or expose all occurrences as overlapping byte ranges."""
     if not isinstance(unit, str) or not re.fullmatch(r"\w+(?:\.\w+)?(?:(?:/\w+)*|/\*)", unit, re.ASCII):
         raise ValueError("supply a syntax kind or kind.field with optional child kinds or a final /*")
@@ -339,7 +366,14 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         observed += node.end_byte - node.start_byte
         if nested and (len(rows) >= 8192 or observed > 2 * 1024 * 1024):
             raise ValueError("the nested syntax ranges exceed the observation budget")
-        fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories)
+        padding, separators = (), ()
+        if separated:
+            parts = list(_children(raw, node, chain))
+            named, separators, padding = _separators(parts)
+            fields = [parts[i][:2] for i in named]
+            groups, indent = (), ""
+        else:
+            fields, groups, indent = _reading(raw, node, None if terminals else chain, categories=categories)
         cells = [(f"{language}/{unit}/{role}", text) for role, text in fields]
         contexts, ancestor = [], node
         while ancestor:
@@ -354,7 +388,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         prefix = "" if nested else raw[last:node.start_byte].decode()
         extent = (node.start_byte, node.end_byte) if nested else None
         rows.append(Line(prefix, cells, "", tuple(contexts), line + 1, col + 1,
-                         indent, groups, *_environment(node, symbols), extent))
+                         indent, groups, *_environment(node, symbols), extent, padding, separators))
         last = node.end_byte
     if nested:
         return rows
@@ -438,10 +472,12 @@ def _observe_pairs(world, view, options, catalogs, *, structures=False):
                     a, b = (_reading(*pair, None, categories=None) for pair in (old, new))
                     pairs.append(dict(index=i, before=a[0], after=b[0], groups=a[1], result_groups=b[1]))
                 else:
-                    parts = list(_children(*old, chain))
-                    named = [j for j, (_, _, child) in enumerate(parts) if child is not None and not child.is_extra]
-                    pairs.append(dict(index=i, before=[(role, text) for role, text, _ in parts],
-                                      after=[(role, text) for role, text, _ in _children(*new, chain)], named=named))
+                    left, right = (list(_children(*entry, chain)) for entry in (old, new))
+                    named, separators, _ = _separators(left)
+                    result_named, result_separators, _ = _separators(right)
+                    pairs.append(dict(index=i, before=[part[:2] for part in left], after=[part[:2] for part in right],
+                                      named=named, result_named=result_named, separators=separators,
+                                      result_separators=result_separators))
             if chain is None:
                 samples.append(dict(unit=key, pairs=pairs, parent_field="." in key))
             else:
@@ -471,8 +507,10 @@ def _observe_scope(world, view, scopes, catalog):
             point = dict(line=line + 1, column=column + 1)
             if path is not None:
                 point["path"] = path
-            fields = [(role, text) for role, text, _ in _children(raw, node, chain)]
-            rows.append(dict(position=position, fields=fields, point=point))
+            parts = list(_children(raw, node, chain))
+            named, separators, _ = _separators(parts)
+            rows.append(dict(position=position, fields=[part[:2] for part in parts], point=point,
+                             named=named, separators=separators))
         samples.append(dict(unit=unit, rows=rows))
     world.s.set_attr(view, "observations", samples)
     world.s.tick(max_steps=1024)
@@ -502,6 +540,16 @@ def _observe_views(world, view, options, language, sources, catalogs):
     world.s.set_attr(view, "observations", samples)
     world.s.tick(max_steps=1024)
     return world.s.node(view)["attrs"].get("selection")
+
+
+def _reported_selection(selection):
+    """Keep the reader's token tuples internal to the saved graph."""
+    def summary(item):
+        return dict(item, separators=True) if item.get("separators") else item
+
+    if contrast := selection.get("contrast"):
+        return dict(selection, contrast=dict(contrast, yes=summary(contrast["yes"]), no=summary(contrast["no"])))
+    return summary(selection)
 
 
 def _patch(path, working, updated):
@@ -870,12 +918,17 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                 questions.append(dict(**contrast["point"], unit_scope={s: contrast[s]["unit"] for s in ("yes", "no")}))
             return dict(**({"files": versions} if multi else versions[0]), status="needs_clarification",
                         pattern=selection["status"], method="unit",
-                        selection=selection, request_id=view.value, lesson_ids=[], given=[], kept=[],
+                        selection=_reported_selection(selection), request_id=view.value, lesson_ids=[], given=[], kept=[],
                         changed=[], questions=questions, patch="")
 
     shared = (selection or {}).get("shared_units", [])
+    separated = bool((selection or {}).get("separators"))
     for lesson in lessons:
-        shared = sorted(set(shared).union(world.s.node(lesson)["attrs"].get("shared_units", ())))
+        attrs = world.s.node(lesson)["attrs"]
+        shared = sorted(set(shared).union(attrs.get("shared_units", ())))
+        if lesson != lessons[0] and separated != bool(attrs.get("separators")):
+            raise ValueError("use lessons with the same syntax representation")
+        separated = bool(attrs.get("separators"))
     nested = bool(instructed and unit and parents is None)
 
     def split(path, text, stage):
@@ -884,7 +937,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             return lines(text, language, stage)
         if instructed:
             return units(text, language, unit, stage, typed_children=True, nested=nested)
-        return units(text, language, unit, stage, memberships=bool(shared))
+        return units(text, language, unit, stage, memberships=bool(shared), separated=separated)
 
     # Never allow a line, neighbouring context or syntax unit to
     # straddle a file boundary, even if the total count is preserved.
@@ -902,7 +955,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         current.extend(rows)
     edits, inputs = [], []
     for index, (old, new) in enumerate(zip(original, current, strict=True)):
-        if (old.prefix, old.ending) != (new.prefix, new.ending):
+        if (old.prefix, old.ending, old.padding, old.separators) != (new.prefix, new.ending, new.padding, new.separators):
             if unit:
                 raise ValueError("leave the bytes outside the selected syntax units unchanged")
             raise ValueError("keep indentation and line endings unchanged in demonstrations")
@@ -915,7 +968,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         elif new.fields:
             inputs.append(index)
     if selection and (len(edits) != selection.get("examples", 1)
-                      or sum(bool(row.fields) for row in current) != selection["size"]):
+                      or sum(bool(row.fields or row.padding) for row in current) != selection["size"]):
         raise ValueError("the selected syntax ranges do not preserve the working examples")
     if len(edits) > 64 or (parents is not None and not edits):
         raise ValueError("supply between 1 and 64 working replacements")
@@ -967,6 +1020,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                                           follow_site=site(j)) for i, j in pairs]
     else:
         shown = [binding_transfer.observe(world, lesson, *change(i),
+                                          separators=original[i].separators,
                                           groups=original[i].groups, result_groups=current[i].groups,
                                           reserved=original[i].reserved, site=site(i), instruction=instruction,
                                           subject=original[i].subject, result_subject=current[i].subject,
@@ -1007,6 +1061,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     if unit:
         document.update(unit=unit, columns=[current[i].column for i in inputs],
                         examples=[site(i) for i in examples], sites=[site(i) for i in inputs])
+    if separated:
+        document["separators"] = [current[i].separators for i in inputs]
     if follow_keys:
         document["changes"] = [site(i) for i in examples]
     elif linked:
@@ -1025,6 +1081,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             checked = split(path, updated, "proposal")
             if len(checked) != span.stop - span.start or any(
                     (shared and current[i].context != row.context) or
+                    (current[i].padding, current[i].separators) != (row.padding, row.separators) or
                     (current[i].prefix, current[i].ending, list(map(tuple, replacements.get(i, current[i].fields)))) !=
                     (row.prefix, row.ending, row.fields) for i, row in enumerate(checked, span.start)):
                 raise ValueError("the rendered proposal changed a syntax boundary")
@@ -1251,9 +1308,11 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
                 {**position(inputs[item["index"]]), **item["insertion"]} for item in reply.get("insertions", ())
             ])
     if selection:
-        metadata.update(selection=selection)
+        metadata.update(selection=_reported_selection(selection))
     if shared:
         metadata.update(shared_units=shared)
+    if separated:
+        metadata.update(kept_layout=True)
     if unit:
         metadata.update(unit=unit)
     if unit or multi:

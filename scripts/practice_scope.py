@@ -1,4 +1,5 @@
 """Terms for asking about one observation that separates two equally good scopes."""
+from scripts import practice_layout
 from scripts.practice_seed_lib import at, bind, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Argmin, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
@@ -19,7 +20,7 @@ def examples(candidate):
     # appeared at the same positions or gave the same bindings.
     locations = MapList(get(candidate, "indices"), "i",
                         Vec(*(at(spans(candidate, side), V("i")) for side in (0, 1))))
-    return Vec(locations, at(get(candidate, "evidence"), 1))
+    return Vec(locations, at(get(candidate, "evidence"), 1), get(candidate, "separators"))
 
 
 def pair():
@@ -66,6 +67,7 @@ def inspect():
     unique = Let("starts", starts, FilterList(positions, "point", present(V("point"))))
     summary = record(unit=get(item, "unit"), size=get(item, "size"), examples=get(item, "examples"),
                      width=get(item, "width"), fields=get(item, "fields"))
+    summary = practice_layout.include(summary, item)
     scopes = IndexedMap(V("finalists"), "candidate", "which",
                         record(summary=summary, root=get(item, "root"), positions=unique))
     tie = record(status=L("ambiguous_unit"), alternatives=V("names"))
@@ -92,15 +94,18 @@ def ask():
 
     # A differing range with an unrelated value cannot distinguish
     # these lessons. Preserve repeated input identities as well.
-    fields = get(V("row"), "fields")
+    fields = V("parts")
+    raw = get(V("row"), "fields")
+    forms = get(get(group, "summary"), "separators")
     split = Gt(Count(MapSet(V("route"), "i", at(fields, V("i")))), L(1))
     fits = And(Covers(get(selection, "pattern"), fields), Not(Exists(get(selection, "routes"), "route", split)))
-    viable = FilterList(received, "row", fits)
+    visible = IfThenElse(Eq(forms, L(None)), raw, practice_layout.contents(raw, get(V("row"), "named")))
+    allowed = Or(Eq(forms, L(None)), In(get(V("row"), "separators"), forms))
+    viable = FilterList(received, "row", And(allowed, Let("parts", visible, fits)))
     yes = get(at(scopes, V("which")), "summary")
     no = get(at(scopes, Minus(L(1), V("which"))), "summary")
-    points = IndexedMap(rows, "reading", "which",
-                        MapList(viable, "row", record(point=get(V("row"), "point"),
-                                order=at(get(V("row"), "position"), 1), yes=yes, no=no)))
+    point = record(point=get(V("row"), "point"), order=at(get(V("row"), "position"), 1), yes=yes, no=no)
+    points = IndexedMap(rows, "reading", "which", Let("group", at(scopes, V("which")), MapList(viable, "row", point)))
     question = record(status=L("ambiguous_unit"), alternatives=names, contrast=V("first"))
     choose = Let("first", Argmin(V("options"), "option", get(V("option"), "order")), question)
     common = IfThenElse(Eq(get(selection, "shared"), L(True)), together(scopes, names), tie)
@@ -146,6 +151,7 @@ def rules():
                       alternatives=get(current, "alternatives"), structures=L(True), answered=choice,
                       size=get(V("selected"), "size"), width=get(V("selected"), "width"),
                       fields=get(V("selected"), "fields"), examples=get(V("selected"), "examples"))
+    selected = practice_layout.include(selected, V("selected"))
     chosen = IfThenElse(Eq(choice, L("yes")), get(contrast, "yes"), get(contrast, "no"))
     yield {
         "name": "binding_answer_scope",

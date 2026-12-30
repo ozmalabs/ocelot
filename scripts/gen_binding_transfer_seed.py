@@ -6,7 +6,7 @@ from pathlib import Path
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
-from scripts import practice_subtree, practice_surround, practice_units
+from scripts import practice_layout, practice_subtree, practice_surround, practice_units
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
@@ -183,7 +183,7 @@ def exclusions():
 
 def addressed(index):
     selected = get(A("request", "document"), "targets")
-    return And(Or(Eq(selected, L(None)), In(index, selected)),
+    return And(Or(Eq(selected, L(None)), In(index, selected)), practice_layout.eligible(index),
                practice_scope.eligible(at(A("request", "contexts"), index)))
 
 
@@ -2896,7 +2896,7 @@ def accepts_answer():
                     IfThenElse(Eq(A("pattern", "method"), L("recall")), recall_choice, binding_choice))
     fresh = And(Eq(get(q, "trial"), L(True)), Not(Eq(get(q, "new_context"), L(True))))
     checked = And(
-        OWNER, CURRENT, VERIFIED, practice_scope.current(), Eq(A("request", "owner"), V("agent")),
+        OWNER, CURRENT, VERIFIED, practice_scope.current(), practice_layout.current(), Eq(A("request", "owner"), V("agent")),
         Eq(A("request", "lesson"), V("practice")), Eq(Count(prior), L(1)), Eq(Count(used), L(1)),
         In(V("previous"), N("practice", "binding_request")),
         In(V("pattern"), N("practice", "has_binding_pattern")),
@@ -2961,6 +2961,7 @@ def answer_rules():
             receipt = A("request", "readback")
             observation.update(
                 instruction=T(item("instruction")), subject=T(item("subject")),
+                separators=T(practice_layout.reading(item("index"))),
                 result_subject=T(get(receipt, "subject")), result_reserved=T(get(receipt, "reserved")),
                 alongside=T(related), reserved=T(reserved_at(item("index"))), part=T(item("part")),
                 fixed_positions=T(IfThenElse(Eq(choice, L("fixed")), item("positions"), Vec())),
@@ -3971,6 +3972,7 @@ def rules():
     yield unit_rule()
     yield projection_rule()
     yield from practice_scope.rules()
+    yield practice_layout.rule()
     yield observations.rule()
     experiment = effects.requirements(And(VERIFIED, APPLICABLE))
     yield from practice_placements.rules(*experiment, practice_sequences.authorised())
@@ -4075,7 +4077,7 @@ def rules():
                      observations.READY, APPLICABLE, Not(UNTESTED)),
         "effects": [
             ["set_attr", "request", "review_sites", T(reviewing_sites())],
-            ["set_attr", "request", "status", T(IfThenElse(And(VERIFIED, practice_scope.current()),
+            ["set_attr", "request", "status", T(IfThenElse(And(VERIFIED, practice_scope.current(), practice_layout.current()),
                                                             A("pattern", "status"), L("stale_pattern")))],
             ["set_attr", "request", "template", T(IfThenElse(And(within, Or(supported, possible)),
                 choose((surround, learned("wrap")), (subtree, learned("slot")), default=inside_template()), L(None)))],
@@ -4230,7 +4232,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.82.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.83.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

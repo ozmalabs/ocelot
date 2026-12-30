@@ -1,5 +1,5 @@
 """Graph terms for choosing an observation by the bindings it can explain."""
-from scripts import practice_scope
+from scripts import practice_layout, practice_scope
 from scripts.practice_seed_lib import at, bind, concat, get, record
 from scripts.practice_units import NEED
 from scripts.track_i_seed_lib import (
@@ -55,19 +55,23 @@ def rate(layout, columns, sources, constant, frame_explains):
         return Minus(at(interval, 1), at(interval, 0))
 
     rating = record(unit=get(V("trial"), "unit"), depth=get(V("trial"), "depth"),
-                    opened=get(V("trial"), "opened"),
+                    opened=get(V("trial"), "opened"), separators=get(V("preserved"), "separators"),
                     examples=Count(records), size=get(V("option"), "size"),
                     direct=IfThenElse(V("direct"), L(1), L(0)),
                     aliases=IfThenElse(aliases, L(1), L(0)),
                     pattern=prior, routes=V("routes"), indices=get(V("option"), "indices"), root=get(V("option"), "unit"),
                     width=Sum(records, "sample", Plus(width(0), width(1))), fields=Plus(Count(prior), Count(result)),
-                    evidence=Vec(spans, MapList(records, "sample", Vec(old, new, get(pair, "named")))))
+                    evidence=Vec(spans, MapList(records, "sample", Vec(old, new, get(pair, "named"))),
+                                 get(V("preserved"), "separators")))
     bindings = bind(
         ("left", PAntiUnifyWitness(MapList(records, "sample", old))),
         ("right", PAntiUnifyWitness(MapList(records, "sample", new))),
         ("inputs", columns("left")), ("routes", targets), ("direct", direct),
         IfThenElse(supported, rating, L(None)))
-    return Let("training", get(V("trial"), "pairs"), IfThenElse(aligned, bindings, L(None)))
+    pairs = get(V("trial"), "pairs")
+    return bind(("preserved", practice_layout.inspect(pairs)),
+                ("training", IfThenElse(Eq(V("preserved"), L(None)), pairs, get(V("preserved"), "pairs"))),
+                IfThenElse(aligned, bindings, L(None)))
 
 
 def select(best, layout, columns, sources, constant, frame_explains):
@@ -82,6 +86,7 @@ def select(best, layout, columns, sources, constant, frame_explains):
     selected = record(status=L("selected"), unit=at(V("names"), 0), alternatives=V("names"), structures=L(True),
                       examples=get(V("top"), "examples"), fields=get(V("top"), "fields"),
                       size=get(V("top"), "size"), width=get(V("top"), "width"))
+    selected = practice_layout.include(selected, V("top"))
     # Keep an explanation by whole fields whenever one exists.
     # Questions about role membership alone cannot settle a tie
     # between two different text boundaries.

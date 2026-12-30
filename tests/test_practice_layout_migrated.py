@@ -56,10 +56,10 @@ def demo(agent):
 def test_keep_counterexamples_and_comments_intact(world):
     lesson, = demo(world)["lesson_ids"]
     text = "old(\n x, # attached\n y,\n)\nold(a,  b)\nold(q, w)\nold(e,f,)\n"
-    result = world.preview_working_edits("later.py", text, lesson_id=lesson, keep_lines=[6], target_sites=[1, 5, 6])
+    result = world.preview_working_edits("later.py", text, lesson_id=lesson, keep_lines=[6], target_sites=["1", "5", "6"])
     assert result["changed"] == [5]
     assert apply(dict(path="later.py", working=text), result) == text.replace("old(a,  b)", "new(b,  a)")
-    assert not world.preview_working_edits("later.py", text, lesson_id=lesson, target_sites=[6])["patch"]
+    assert not world.preview_working_edits("later.py", text, lesson_id=lesson, target_sites=["6"])["patch"]
 
 
 def test_preserve_a_disputed_scope_and_show_actual_bytes_when_a_value_needs_an_answer(world, tmp_path):
@@ -112,3 +112,76 @@ def test_layout_projection_needs_observations(world, damage):
         world.s.remove_edge(lesson, "uses_ranges", view)
     again = world.preview_working_edits("more.py", "old(a, b)\nold(x,y,)\n", lesson_id=lesson.value)
     assert not again["patch"]
+
+
+def test_separators_on_an_inventory_strip_are_evidence_not_output(world):
+    def stamp(tag, x, y):
+        return [("series", tag), ("item", x), ("item", y)]
+
+    def marks(join, tail):
+        split = ("link", join)
+        stop = ("end", "▷")
+        return ([(), (("begin", "◁"),), (split,), (split, stop) if tail else (stop,)], ())
+
+    def contents(values, tail):
+        tag, x, y = values
+        return [tag, ("begin", "◁"), x, ("link", "∥"), y] + ([("link", "∥")] if tail else []) + [("end", "▷")]
+
+    rows = []
+    for i, (x, y) in enumerate([(1, 2), (5, 7)]):
+        old = stamp("local", x, y)
+        new = stamp("sent", y, x)
+        form = marks("∥", i)
+        rows.append(dict(index=i, before=contents(old, i), after=contents(new, i), named=[0, 2, 4],
+                         result_named=[0, 2, 4], separators=form, result_separators=form))
+    before, after = (sum((row[side] for row in rows), []) for side in ("before", "after"))
+    ranges = {"strip/*": [(0, 6), (6, 13)]}
+    view = learn.compare_ranges(world, before, after, original=ranges, revised=ranges, structures=True)
+    world.s.set_attr(view, "observations", [
+        dict(unit="strip/*", variants=[dict(unit="strip", depth=0, opened=[], pairs=rows)])])
+    world.s.tick()
+    selection = world.s.node(view)["attrs"]["selection"]
+    assert selection["unit"] == "strip" and selection["separators"] == (marks("∥", False), marks("∥", True))
+    lesson = learn.practice(world, unit="strip")
+    world.s.add_edge(lesson, "uses_ranges", view)
+    for i, (x, y) in enumerate([(1, 2), (5, 7)]):
+        learn.observe(world, lesson, stamp("local", x, y), stamp("sent", y, x), separators=marks("∥", i), site=f"bin{i}")
+    invalid = (marks("∥", True)[0], (5,))
+    layouts = [marks("∥", False), marks("∥", True), marks("∦", False), marks("∦", True), invalid, None]
+    request = learn.request(world, lesson, [stamp("local", 8, 9)] * len(layouts), document={"separators": layouts})
+    reply = world.s.node(request)["attrs"]
+    assert reply["predictions"] == [dict(index=i, output=stamp("sent", 9, 8)) for i in (0, 1)]
+
+
+def test_a_disagreement_about_which_value_to_move_still_needs_help(world):
+    before = "attach(t, t)\nattach(r,r,)\nattach(x, y)\nattach(p,p)\n"
+    after = before.replace("attach(t, t)", "other(t, t)").replace("attach(r,r,)", "other(r,r,)")
+    proposal = world.preview_working_edits("array.py", after, parent=before, unit="auto")
+    assert proposal["changed"] == [4] and proposal["questions"][0]["line"] == 3
+    assert "other(x" not in proposal["patch"]
+
+
+def test_a_change_to_an_unnamed_operator_does_not_project_away(world):
+    old = "open(a + b, k)\nopen(c + d, m)\nopen(u - y, z)\n"
+    new = "open(a * b, k)\nopen(c * d, m)\nopen(u - y, z)\n"
+    reply = world.preview_working_edits("expr.py", new, parent=old, unit="auto")
+    assert not reply["patch"]
+    assert not reply["selection"].get("separators")
+
+
+def test_a_bound_callee_is_protected_across_layouts(world):
+    result = demo(world)
+    lesson, = result["lesson_ids"]
+    body = "def use(old):\n    return old(x,  y,)\n"
+    guarded = world.preview_working_edits("local.py", body, lesson_id=lesson)
+    assert not guarded["patch"]
+    assert guarded["questions"][0]["exception"] == "reserved"
+
+
+def test_new_examples_cannot_silently_rewrite_the_intervening_material(world):
+    lesson, = demo(world)["lesson_ids"]
+    with pytest.raises(ValueError, match="syntax units"):
+        world.preview_working_edits("new.py", "new(d, c)\n", parent="old(c,d,)\n", lesson_id=lesson)
+    contradictory = world.preview_working_edits("new.py", "new(c, d)\nold(v,w,)\n",
+                                               parent="old(c, d)\nold(v,w,)\n", lesson_id=lesson)
+    assert not contradictory["patch"]

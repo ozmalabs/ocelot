@@ -1120,6 +1120,8 @@ def main(argv=None):
                         numbers = ", ".join(str(i + 1) for i in positions)
                         details.append(f"{description} {fields} {numbers}")
                 print(f"Word {role['index'] + 1} {' and '.join(details)}.", file=sys.stderr)
+            if result.get("kept_layout"):
+                print("Keep the target's original spacing and separators.", file=sys.stderr)
             if shared := result.get("shared_units"):
                 print("Propose only at sites shared by " + " and ".join(shared) + ".", file=sys.stderr)
             elif view := result.get("selection"):

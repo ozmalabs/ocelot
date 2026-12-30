@@ -180,7 +180,7 @@ def _change(pair):
 
 def observe(world, lesson, before, after, *, site="", context=(), source="", groups=(), result_groups=(),
             reserved=(), follow=None, follow_site="", isolate=False, instruction=None,
-            subject=None, result_subject=None, result_reserved=None):
+            subject=None, result_subject=None, result_reserved=None, separators=()):
     """Supply one pair. A named source can provide several distinct sites."""
     if type(isolate) is not bool or (isolate and follow is not None):
         raise ValueError("isolate a sequence in one unpaired observation")
@@ -192,6 +192,8 @@ def observe(world, lesson, before, after, *, site="", context=(), source="", gro
             or (words and (isolate or follow is not None))):
         raise ValueError("supply an instruction for each example in an instructed practice only")
     effects = {}
+    if separators:
+        effects.update(separators=separators)
     if words:
         effects.update(subject=_subject(subject), result_subject=_subject(result_subject),
                        result_reserved=None if result_reserved is None else frozenset(
