@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
-from scripts import practice_comparison, practice_completion, practice_local_names
+from scripts import practice_comparison, practice_completion, practice_forwarding, practice_local_names
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
 from scripts import practice_extensions, practice_members, practice_neighbours, practice_rows, practice_two_changes
 from scripts import practice_observations as observations, practice_routines, practice_scope, practice_structure
@@ -4501,7 +4501,7 @@ def rules():
     experiment = effects.requirements(And(VERIFIED, APPLICABLE))
     yield instruction_rule(experiment[1])
     yield from practice_completion.rules(verified_instruction, instruction_roles, learned, instruction_fits,
-                                         characters, understood_practices, missing_roles, contained_layout)
+                                         characters, understood_practices, missing_roles, contained_layout, shifted_groups)
     yield from practice_comparison.rules(lessons_ready, instruction_lessons, verified_instruction, instruction_roles,
                                          learned, constant)
     yield prerequisite_rule()
@@ -4615,12 +4615,14 @@ def rules():
     within = Eq(A("request", "within"), L(True))
     context = containers(at(A("request", "contexts"), V("case_index")))
     together = practice_two_changes.predict(located, shifted_groups, context, reserved_at(V("case_index")))
-    guarded = IfThenElse(within, within_answer(IfThenElse(paired, together, inside_prediction())), guarded)
+    transfer = practice_forwarding.checked(reserved_at(V("case_index")), identifier)
+    enclosed = IfThenElse(functions.present(V("forwarding")), transfer, IfThenElse(paired, together, inside_prediction()))
+    guarded = IfThenElse(within, within_answer(enclosed), guarded)
     adding = And(Not(supported), Not(within), Not(Eq(A("pattern", "unit"), L(None))),
                  Gt(Count(learned("after")), Count(learned("before"))))
     cases = IndexedMap(A("request", "cases"), "case", "case_index",
                        IfThenElse(addressed(V("case_index")), with_spellings(guarded), record(status=L("outside_pattern"))))
-    cases = Let("examples_map", observed_spellings(), cases)
+    cases = bind(("forwarding", practice_forwarding.approved_region()), ("examples_map", observed_spellings()), cases)
     unmarked = And(within, possible, Eq(get(A("request", "document"), "targets"), L(None)))
     ask_copy = And(unmarked, Or(Not(effects.TESTING), functions.present(get(A("request", "template"), "check"))))
     decisions = Let("candidates", Let("completed", prior_results(), cases),
@@ -4805,7 +4807,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.141.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.142.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

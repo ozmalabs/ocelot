@@ -1,5 +1,5 @@
 """Offline graph terms for reading an incomplete instruction from one witnessed region."""
-from scripts import practice_keywords as calls
+from scripts import practice_forwarding, practice_keywords as calls
 from scripts.practice_checks import present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
@@ -21,7 +21,7 @@ def framed(region, failures):
     return Or(Not(REQUIRE_FRAME), Exists(failures, "visit", hit))
 
 
-def read(words, source, roles, learned, fits, plain, missing_roles, contained_layout):
+def read(words, source, roles, learned, fits, plain, missing_roles, contained_layout, shift):
     # Input positions supply the words, except for one new name
     # witnessed by a rejected call. Check the entire phrase together.
     marker = Eq(at(V("word"), 1), L("?"))
@@ -75,7 +75,9 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
             "init": Vec(), "body": concat(V("all_hits"), V("hits"))}
     plan = record(status=L("locate"), index=at(V("gaps"), 0), regions=V("regions"),
                   lines=MapList(readings, "reading", get(row, "line")), coverage=Vec(source, source))
-    scan = bind(("expected", expected), ("regions", hits),
+    transfer = practice_forwarding.regions(words, readings, lessons, path, owner, declaration, inside, plain, shift)
+    extended = Let("ordinary", hits, IfThenElse(Gt(Count(V("ordinary")), L(0)), V("ordinary"), transfer))
+    scan = bind(("expected", expected), ("regions", extended),
                 IfThenElse(Gt(Count(V("regions")), L(0)), plan, record(status=L("no_word"))))
     return bind(("roles", roles()), ("argument", calls.ARGUMENT), ("gaps", gaps), ("slots", slots),
                 ("sample", Pick(lessons)),
@@ -110,8 +112,11 @@ def locate(plan, over, twice, compare_bindings):
     lines = MapList(V("matches"), "hit", get(V("hit"), "line"))
     summary = record(candidates=Slice(lines, L(0), L(8)), failed=Count(V("failed")))
     where = dict(word=V("label"), path=get(region, "path"), lines=Vec(line), failed=Count(V("failed")))
-    location = IfThenElse(present(get(region, "owner")),
-                          record(**where, owner=get(region, "owner")), record(**where))
+    flow = get(region, "forwarding")
+    detail = record(after=get(flow, "previous"), receiver=get(flow, "receiver"))
+    location = choose((present(flow), record(**where, owner=get(region, "owner"), forwarding=detail)),
+                      (present(get(region, "owner")), record(**where, owner=get(region, "owner"))),
+                      default=record(**where))
     origin = Let("label", label,
                  record(word=at(at(phrase, index), 1), positions=Vec(get(region, "index")), location=location,
                         region=region))

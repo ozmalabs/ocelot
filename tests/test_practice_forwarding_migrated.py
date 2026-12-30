@@ -24,7 +24,8 @@ def ask(w, before, expected="", *, name="choose", option="receipt", alter=None):
     calls = []
     item, = [record for record in declarations(before) if record["name"] == name]
     del item["decorated"]
-    call = dict(item, qualified=name, keywords=[option], supplied=item["positional"], error="TypeError")
+    call = dict(item, qualified=name, keywords=[key for key in item["formal"][item["positional"]:]
+                                                if key not in item["named_defaults"]] + [option], supplied=item["positional"], error="TypeError")
 
     def check(path, text):
         assert path == FILE
@@ -56,3 +57,105 @@ def test_recognize_typed_and_plain_variations_of_the_demonstrated_function(model
     result, calls = ask(model, before, target)
     assert result["instruction"] == instruction and result["patch"]
     assert calls.count(target) == 2 and len(calls) == 6
+
+
+HEADER = """def choose(store, ticket, *, region,
+           note: str | None = None):
+"""
+BODY = '''    """Keep the existing loader and its comments."""
+    item = store.lookup(ticket)
+    # The secondary setting belongs to a later argument.
+    return store.send(
+        item, region=region,
+        note=note,
+        priority=2)
+'''
+LONG = HEADER + BODY
+WANTED = LONG.replace("note: str | None = None)", "note: str | None = None,\n           receipt: str | None = None)"
+                      ).replace("note=note,", "note=note,\n        receipt=receipt,")
+
+
+def test_copy_the_measured_option_after_a_restart_without_replacing_the_body(model):
+    extra = LONG.replace("choose", "other")
+    before = extra + LONG
+    actual, calls = ask(model, before, extra + WANTED)
+    assert actual["instruction"] == "relay receipt" and actual["patch"]
+    assert actual["lesson_comparison"]["rejected_keyword"]["line"] == 10
+    assert set(calls) == {before, extra + WANTED} and calls.count(extra + WANTED) == 2
+    assert actual["changed"] == [10]
+    assert actual["completion"]["location"]["forwarding"] == {"after": "note", "receiver": "send"}
+
+
+def test_keep_a_separator_from_the_list_not_from_an_expression_in_it(model):
+    before = """def choose(job, *, label=None):
+    return report(source(job,
+                         other), label=label, save=True)
+"""
+    answer = before.replace("label=None", "label=None, receipt=None").replace("label=label", "label=label, receipt=receipt")
+    actual, calls = ask(model, before, answer)
+    assert actual["patch"] and calls.count(answer) == 2
+
+
+def test_use_the_last_sibling_indentation_even_when_the_previous_parameter_fits_one_line(model):
+    before = LONG.replace("*, region,\n           note:", "*,\n           region, note:")
+    after = WANTED.replace("*, region,\n           note:", "*,\n           region, note:")
+    actual, calls = ask(model, before, after)
+    assert actual["instruction"] == "relay receipt"
+    assert set(calls) == {before, after} and calls.count(after) == 2
+
+
+@pytest.mark.parametrize("source", [
+    LONG.replace("note=note,", "label=note,"),
+    LONG.replace("note=note,", "note=region,"),
+    LONG.replace("note=note,", "note=note.value,"),
+    LONG.replace("item = store.lookup(ticket)", "item = store.lookup(ticket, note=note)"),
+    LONG.replace("item = store.lookup(ticket)", "receipt = store.lookup(ticket)"),
+    LONG.replace("item = store.lookup(ticket)", "item = store.lookup(receipt)"),
+    LONG.replace("note: str", "note: int"),
+    LONG.replace("None = None", "None = local()"),
+    LONG.replace("    item =", "    def other():\n        return 2\n    item ="),
+    LONG.replace("    item =", "    other = lambda x: x\n    item ="),
+    LONG.replace("*, ", ""),
+    LONG.replace("None = None)", "None = None, other=True)"),
+])
+def test_do_not_invent_a_target_or_copy_an_unsupported_declaration(model, source):
+    reply, calls = ask(model, source)
+    assert calls == [source, source] and not reply["patch"]
+
+
+def test_normalized_spelling_cannot_capture_the_new_name(model):
+    source = LONG.replace("item = store.lookup(ticket)", "item = store.lookup(ｒeceipt)")
+    # Compiler spellings arrive with the original placement checks.
+    reply, calls = ask(model, source)
+    assert calls == [source] * 4 and not reply["patch"]
+
+
+@pytest.mark.parametrize("value, passing", [
+    ("None", "str({key})"), ("make()", "{key}"), ("[]", "{key}"), ("1 + 2", "{key}"),
+])
+def test_do_not_generalize_a_different_use_or_repeat_an_expression(value, passing):
+    with closing(WorldAdapter(seeds=())) as w:
+        lesson = None
+        for title, obj, field, key, receiver in [("read", "path", "format", "encoding", "open"),
+                                                  ("emit", "text", "color", "length", "write")]:
+            old = f"def {title}({obj}, *, {field}={value}):\n    return {receiver}({obj}, {field}={field})\n"
+            new = old.replace(f"={value}", f"={value}, {key}={value}").replace(
+                f"{field}={field}", f"{field}={field}, {key}=" + passing.format(key=key))
+            demo = w.preview_working_edits("lesson.py", new, parent=old, instruction=f"convert {key}",
+                                           unit="function_definition/*", within=True, lesson_id=lesson)
+            lesson, = demo["lesson_ids"]
+        assert demo["pattern"] == "supported"
+        source = f"def choose(job, *, badge={value}):\n    before()\n    return transmit(job, badge=badge)\n"
+        result = history.probe(w, FILE, source, "choose", "receipt")
+        assert not result["attempts"] and result["runs"] == 2
+
+
+def test_a_changed_requested_keyword_cannot_reuse_the_earlier_pass(model):
+    def disturb(i):
+        if i == 5:
+            survey, = model.s.nodes("BindingComparison")
+            observed = model.s.node(survey)["attrs"]["scope"]
+            model.s.set_attr(survey, "scope", dict(observed, argument=dict(observed["argument"], keyword="other")))
+
+    reply, _ = ask(model, LONG, WANTED, alter=disturb)
+    assert not reply["patch"] and reply["pattern"] in ("stale", "inconsistent")

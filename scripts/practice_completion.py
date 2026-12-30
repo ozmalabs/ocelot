@@ -511,7 +511,7 @@ def choose_word():
                        location=IfThenElse(selected, location, get(PLAN, "location"))))
 
 
-def rules(verified, roles, learned, fits, characters, understood, missing_roles, contained_layout):
+def rules(verified, roles, learned, fits, characters, understood, missing_roles, contained_layout, shift):
     match = [["agent", "issues_instruction", "utterance"]]
     patterns = FilterList(N("practice", "has_binding_pattern"), "pattern", verified())
     intact = And(Eq(A("utterance", "checker"), L(True)), Eq(A("utterance", "status"), L("selected")),
@@ -529,7 +529,7 @@ def rules(verified, roles, learned, fits, characters, understood, missing_roles,
 
     stale = record(status=L("stale"))
     inner = reached.read(WORDS, SOURCE, roles, learned, fits, lambda value: plain_word(value, characters),
-                         missing_roles, contained_layout)
+                         missing_roles, contained_layout, shift)
     ordinary = plan(roles, learned, fits, characters, missing_roles)
     predict = IfThenElse(intact, IfThenElse(reached.WITHIN, inner, ordinary), stale)
     yield rule("binding_find_words", "observed", "planned",

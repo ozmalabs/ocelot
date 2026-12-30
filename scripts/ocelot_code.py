@@ -1266,6 +1266,9 @@ def main(argv=None):
                     location = result["completion"]["location"]
                     if report.get("rejected_keyword"):
                         print(f"Suggested change starts at line {location['lines'][0]}.", file=sys.stderr)
+                        if flow := location.get("forwarding"):
+                            print(f"Pass {name['keyword']} to {flow['receiver']} after {flow['after']}.",
+                                  file=sys.stderr)
                     elif location.get("owner"):
                         _explain_signature(location)
                     else:
