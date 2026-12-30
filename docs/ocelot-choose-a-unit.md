@@ -534,6 +534,12 @@ same target showed the required break and matched the file exactly.
 These results depend on what the teacher showed and which file
 was named. They give no credit for finding the target.
 
+Requiring an untouched sibling before learning a whole-document
+edit at `52bd6c63` kept all 112 submissions identical. A
+[second question about earlier pairs](ocelot-corresponding-rows.md#results-on-the-inspected-examples)
+later completed the two partial OzmaOS changes. Both had been
+inspected when designing that question.
+
 For the 14 trials in the seven header-marked groups, the literal
 replacement matched 12. The graph asked for a unit in all 14.
 The repeated edits to generated files remain a better fit for

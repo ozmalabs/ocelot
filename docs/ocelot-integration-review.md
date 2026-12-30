@@ -95,7 +95,7 @@ bash evaluation/repository_coding/check_runtime.sh
 ```
 
 The [check](../evaluation/repository_coding/check_runtime.sh) overlays the checkout
-with the substrate, its existing native module, the CLI, four
+with the substrate, its existing native module, the CLI, five
 domain modules, the package markers and the `binding_transfer`
 and `function_practice` seeds. The repository editor and its
 Python bridge, rule authors, tests, Git history and evaluation
@@ -130,6 +130,13 @@ and [confirms which argument to retain](ocelot-paired-changes.md#keep-the-argume
 After another restart, the patch adds a keyword parameter to `emit`
 and leaves `close` alone. Git applies both patches to temporary copies.
 The check compares each entire file against the expected bytes.
+
+In a JavaScript file with a palette and a series of calls, the
+check [adds a colour](ocelot-corresponding-rows.md#try-a-lookup-table).
+The graph infers the second insertion from the two earlier pairs.
+A new CLI process loads the question, confirms the use of the new
+name as both an identifier and text, and prints the patch. The
+check applies it and compares the entire file.
 
 The last example starts twice from the same saved state.
 It shows two different options in the same

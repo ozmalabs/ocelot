@@ -19,7 +19,7 @@ outside this line of work.
 
 The [coding guide](ocelot-coding-ability.md#worked-examples-and-limits)
 lists what each exercise established and what the instructor had to
-supply. These three exercises cover different levels of guidance.
+supply. These exercises cover different levels of guidance.
 
 * [Give two examples](ocelot-paired-changes.md#keep-the-arguments).
   Review exactly which values Ocelot proposes to preserve. Save the
@@ -27,6 +27,10 @@ supply. These three exercises cover different levels of guidance.
 * [Teach a sequence](ocelot-learned-sequences.md#try-a-single-instruction).
   The Studio demonstration recovers five edits from a single phrase.
   It uses 79 trusted test runs and depends on prior instruction.
+* [Follow a new row](ocelot-corresponding-rows.md#try-a-lookup-table).
+  With `--learn-edits --follow-rows` Ocelot can use earlier pairs in
+  one file to suggest a companion edit. Check that the runs really
+  do belong together before using `--answer-edit`.
 * [Try a directory](ocelot-directory-history.md). The older examples
   exposed a risk when a single answer widened a lesson to unrelated
   methods. Test changes on other operations as well as new arguments.

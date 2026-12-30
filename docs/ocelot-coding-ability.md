@@ -318,6 +318,8 @@ The numbers in different rows do not add up to a benchmark.
 | Start with | What to try | Limit |
 | --- | --- | --- |
 | One described edit | [Let the graph choose a grammar unit](ocelot-teaching-scope.md) and review a second example | All eight small exercises worked after approval. |
+| One working edit | [Ask about its use in a new file](ocelot-choose-a-unit.md#an-example-without-a-grammar-name) | After a confirmation, five complete matches across 98 named targets outside marked batches. |
+| An insertion into a list | [Ask whether a second list needs the corresponding rows](ocelot-corresponding-rows.md#try-a-lookup-table) | A second approval completed two inspected examples. Similar order alone does not prove intent. |
 | Two edits without a grammar name | [Teach the change and keep the values it needs](ocelot-choose-a-unit.md#teach-two-edits-without-a-syntax-name) | Five guided steps kept the same sites and patches. Seven sites still needed approval. |
 | Two repeated replacements | [Infer the fields](ocelot-select-structure.md), [ask about an occurrence](ocelot-scope-question.md#try-the-question) or [keep both roles](ocelot-agree-on-scope.md#try-a-separate-operation) | [With the argument checks](ocelot-keep-layout.md#five-withheld-sites) it completed 38 of 60 constructed files. With 21 answers it completed 55. |
 | Both ends of a field change | [Keep a value in the middle](ocelot-choose-a-frame.md) | Recovered one historical file with an unseen value in a nested call. Five other files were withheld. |

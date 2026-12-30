@@ -317,6 +317,46 @@ def probe_keyed_changes(world):
             and held["pattern"] == "unresolved_changes" and not held["patch"])
 
 
+def probe_corresponding_rows(world):
+    """Obtain an insertion only with agreement across every prior row and a current answer."""
+    entries = 'palette = [\n    "lime",\n    "cyan",\n    "red",\n]\n'
+    uses = "reserve(lime, lime)\nreserve(cyan, cyan)\nreserve(red, red)\n"
+    edited = entries.replace('    "cyan"', '    "indigo",\n    "cyan"')
+    try:
+        wrong = uses.replace("(cyan, cyan)", "(cyan, red)")
+        blocked = world.preview_working_edits("tints.py", edited + wrong, parent=entries + wrong, follow_rows=True)
+        first = world.preview_working_edits("tints.py", edited + uses, parent=entries + uses, follow_rows=True)
+        if blocked["questions"] or blocked["patch"] or first["patch"] or len(first["questions"]) != 1:
+            return False
+        accepted = world.answer_working_edit("tints.py", edited + uses, first["request_id"], "use")
+    except ValueError:
+        return False
+    expected = edited + uses.replace("reserve(cyan", "reserve(indigo, indigo)\nreserve(cyan")
+    return (first.get("correspondence", {}).get("pairs") == 3 and accepted["changed"] == [8]
+            and accepted["after"] == hashlib.sha256(expected.encode()).hexdigest())
+
+
+def probe_one_example(world):
+    """Select the enclosing unit without a grammar name, then review a new file."""
+    old = "def store(text):\n    report()\n    value = text.strip()\n    return save(value)\n"
+    new = "def show(text):\n    if not text:\n        return\n    value = text.strip()\n    display(value)\n"
+
+    def update(source):
+        return source.replace("value = text", "from names import normalise\n\n    value = normalise(text)")
+
+    try:
+        shown = world.preview_working_edits("store.py", update(old), parent=old, within=True)
+        if len(shown["lesson_ids"]) != 1 or shown.get("selection", {}).get("examples") != 1 or shown["patch"]:
+            return False
+        first = world.preview_working_edits("show.py", new, lesson_ids=shown["lesson_ids"], within=True)
+        if first["patch"] or len(first["questions"]) != 1 or not first["questions"][0].get("trial"):
+            return False
+        result = world.answer_working_edit("show.py", new, first["request_id"], "use")
+    except ValueError:
+        return False
+    return bool(result["patch"]) and result["after"] == hashlib.sha256(update(new).encode()).hexdigest()
+
+
 def probe_contained_edit(world):
     """Find a complete pair inside another function and leave a nested decoy alone."""
     old = "def a():\n    load(x)\n    show(y)\ndef b():\n    load(z)\n    show(w)\n"
@@ -1112,7 +1152,10 @@ def probe_coding(world):
     calculation = probe_calculation(world)
     checked_edit = probe_checked_edit(world)
     clarification = probe_question(world)
-    return {"function_transfer": function, "computed_edit": calculation, "probe": "coding", "area_round_trip": round_trip,
+    one_example = probe_one_example(world)
+    rows = probe_corresponding_rows(world)
+    return {"one_example": one_example, "corresponding_rows": rows,
+            "function_transfer": function, "computed_edit": calculation, "probe": "coding", "area_round_trip": round_trip,
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "checked_edit": checked_edit,
             "keyed_edits": keyed, "contained_edit": contained, "subtree": subtree, "chain": chain,
             "relocation": relocation,
@@ -1125,7 +1168,7 @@ def probe_coding(world):
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and chain
-            and relocation and copied_context and members and together and extension and neighbours
+            and relocation and copied_context and members and together and extension and neighbours and one_example and rows
             and sequence and label and instruction and declaration and prerequisite and condition and collection and function
             and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout
             and attempt.get("status") == "accepted" and verified == len(held_out)}

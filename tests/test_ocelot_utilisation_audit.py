@@ -282,6 +282,7 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         measure.coding_readers(world)
         result = measure.probe_coding(world)
         assert result["area_round_trip"] and result["passed"]
+        assert result["corresponding_rows"] and result["one_example"]
         assert result["edit_transfer"] and result["edit_answer"] and result["linked_edit"] and result["keyed_edits"]
         assert result["contained_edit"] and result["subtree"] and result["chain"] and result["relocation"]
         assert result["function_transfer"] and result["clarification"]
@@ -463,7 +464,9 @@ def test_coding_probe_needs_live_unit_selection_and_extraction():
             assert not result[affected] and not result["passed"]
             assert result[intact] and result["condition"] and result["contained_edit"]
             assert result["neighbours"] == (rule != "binding_isolate")
+            assert result["corresponding_rows"]
             if rule in {"binding_choose_unit", "binding_choose_projection", "binding_isolate"}:
+                assert not result["one_example"]
                 assert not result["paired_changes"]
                 assert not result["subtree"] and not result["chain"] and not result["relocation"] and not result["copied_context"]
             if rule in {"binding_choose_unit", "binding_choose_projection"}:
@@ -507,3 +510,16 @@ def test_layout_requires_the_saved_reading_even_on_recall():
         assert world.inner.remove_rule(world.inner.rule_names().index("binding_retain_layout"))
         assert not measure.probe_layout(world)
         assert measure.probe_structure(world)
+
+
+@pytest.mark.parametrize("rule", ["binding_compare_rows", "binding_answer_rows"])
+def test_an_inferred_follow_up_depends_on_its_comparison_and_approval(rule):
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+        assert measure.probe_corresponding_rows(world)
+        assert world.inner.remove_rule(world.inner.rule_names().index(rule))
+        assert not measure.probe_corresponding_rows(world)
+        assert measure.probe_one_example(world)

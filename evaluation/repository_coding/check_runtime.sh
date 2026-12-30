@@ -5,7 +5,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd -P)"
 userbase="$(python -m site --user-base)"
 visible=(
     runners/dsl/python substrate
-    domains/{__init__,binding_transfer,code_practice,repository_snapshot,ts_ingest}.py
+    domains/{__init__,binding_transfer,code_practice,repository_snapshot,row_practice,ts_ingest}.py
     scripts/{__init__,ocelot_code}.py
     seeds/{binding_transfer,function_practice}.json
 )
@@ -246,6 +246,24 @@ git -C "$repo" apply /tmp/extension-approved /tmp/extension-new-method
 printf 'def emit(item, *, detail=False):\n    return 3\n' | cmp - "$repo/three.py"
 printf 'def emit(entry, *, detail=False):\n    return 4\ndef close(entry):\n    return 5\n' | cmp - "$repo/four.py"
 echo "The restored answer kept the new input and left another operation alone."
+
+# The graph gets only the first insertion and the earlier pairs.
+test ! -e scripts/practice_rows.py
+palette=(python -m scripts.ocelot_code --root "$repo" --file palette.js)
+list='const palette = [\n  "red",\n  "blue",\n];\n'
+table='link(red, "red");\nlink(blue, "blue");\n'
+printf '%b%b' "$list" "$table" > "$repo/palette.js"
+git -C "$repo" add palette.js
+git -C "$repo" -c user.name=Teacher -c user.email=teacher@example.org commit -qm palette -- palette.js
+added='const palette = [\n  "red",\n  "green",\n  "blue",\n];\n'
+printf '%b%b' "$added" "$table" > "$repo/palette.js"
+"${palette[@]}" --learn-edits --follow-rows --save-session /tmp/palette --json > /tmp/prompt || test "$?" -eq 2
+key=$(python -c 'import json,sys; r=json.load(sys.stdin); assert not r["patch"] and r["correspondence"]["pairs"]==2; print(r["request_id"])' < /tmp/prompt)
+"${palette[@]}" --load-session /tmp/palette --answer-edit "$key" use > /tmp/palette.patch
+printf '%b%b' "$added" "$table" | cmp - "$repo/palette.js"
+git -C "$repo" apply /tmp/palette.patch
+printf '%blink(red, "red");\nlink(green, "green");\nlink(blue, "blue");\n' "$added" | cmp - "$repo/palette.js"
+echo "A second insertion used the earlier pairs in a JavaScript file."
 
 # Change the teaching only. Neither proposal is part of the installed rules.
 test ! -e scripts/practice_neighbours.py
