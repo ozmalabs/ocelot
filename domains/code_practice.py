@@ -137,11 +137,11 @@ def _local_symbols(source, language):
     return symbols
 
 
-def _expression_names(source, language):
-    """Read Python argument and iteration target spans, with UTF-8 columns."""
-    spans = {}
-    if language != "python" or ("lambda" not in source and "for" not in source):
-        return spans
+def _expression_roles(source, language, *, fields=False):
+    """Read local bindings and field contexts in Python's UTF-8 byte columns."""
+    spans, access = {}, {}
+    if language != "python" or (not fields and "lambda" not in source and "for" not in source):
+        return spans, access
     import ast
 
     def add(node, names):
@@ -169,7 +169,11 @@ def _expression_names(source, language):
     except (SyntaxError, ValueError, RecursionError) as error:
         raise ValueError("cannot read Python expression scopes") from error
     for node in ast.walk(root):
-        if isinstance(node, ast.Lambda):
+        if fields and isinstance(node, (ast.Attribute, ast.Subscript)):
+            start = node.lineno - 1, node.col_offset
+            end = node.end_lineno - 1, node.end_col_offset
+            access[start, end] = type(node.ctx).__name__
+        elif isinstance(node, ast.Lambda):
             args = node.args
             params = [p for p in (*args.posonlyargs, *args.args, args.vararg, *args.kwonlyargs, args.kwarg) if p]
             for p in params:
@@ -187,7 +191,7 @@ def _expression_names(source, language):
                     add(clause.iter, names)
                 for condition in clause.ifs:
                     add(condition, names)
-    return spans
+    return spans, access
 
 
 def _intersecting(spans, start, end):
@@ -272,7 +276,7 @@ def lines(source, language, stage="source", *, outer_names=False):
     """
     raw, root = _tree(source, language, stage)
     symbols = _local_symbols(source, language)
-    expressions = _expression_names(source, language)
+    expressions, _ = _expression_roles(source, language)
     groups = _line_groups(root)
     spans = iter(_spans(root))
     finish = (len(raw), len(raw), "")
@@ -642,7 +646,7 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
         raise ValueError(f"unknown, repeated or excessive {language} syntax unit")
     raw, root = _tree(source, language, stage)
     symbols = _local_symbols(source, language)
-    expressions = _expression_names(source, language)
+    expressions, access = _expression_roles(source, language, fields=typed_children)
     offsets = [0, *(m.end() for m in re.finditer(b"\n", raw)), len(raw)] if terminals and expressions else []
     rows, last = [], 0
     categories = _categories(grammar) if typed_children and not terminals else None
@@ -674,6 +678,8 @@ def units(source, language, unit, stage="source", *, typed_children=False, neste
                     contexts.append(ancestor.type + " " + raw[name.start_byte:name.end_byte].decode())
             ancestor = ancestor.parent
         contexts.extend(("outermost", "/".join((key, *chain))) for key in sorted(keys.get(node, ())))
+        if mode := access.get((node.start_point, node.end_point)):
+            contexts.append(("expr_context", mode))
         line, col = node.start_point
         prefix = "" if nested else raw[last:node.start_byte].decode()
         extent = (node.start_byte, node.end_byte) if nested else None

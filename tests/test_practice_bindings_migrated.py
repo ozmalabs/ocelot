@@ -282,3 +282,53 @@ def test_instruction_can_change_a_key_inside_a_narrower_scope():
         source = 'def values(stats):\n    return [stats["seconds"] for seconds in range(2)]\n'
         answer = student.preview_working_edits("cost.py", source, instruction="read stats seconds as samples")
         assert answer["changed"] == [2] and 'stats["samples"] for seconds in' in answer["patch"]
+
+
+def test_field_context_tracks_the_exact_expression_in_byte_columns():
+    src = 'é = d["x"]\nd["x"].tag = d["x"].tag\ndel d[\n  "x"\n]\nd["x"] += 1\n'
+    rows = code_practice.units(src, "python", "subscript|attribute", typed_children=True, nested=True)
+    observed = [(src.encode()[slice(*r.extent)].decode(), role[1])
+                for r in rows for role in r.context if isinstance(role, tuple) and role[0] == "expr_context"]
+    assert observed == [
+        ('d["x"]', "Load"), ('d["x"].tag', "Store"), ('d["x"]', "Load"),
+        ('d["x"].tag', "Load"), ('d["x"]', "Load"), ('d[\n  "x"\n]', "Del"), ('d["x"]', "Store"),
+    ]
+
+
+@pytest.mark.parametrize("unit,form", [("subscript/string", '{obj}["{name}"]'), ("attribute", "{obj}.{name}")])
+@pytest.mark.parametrize("roles,lines", [
+    (("answer = {}", "def get(box):\n    return {}"), [2]),
+    (("{} = 3", "{} = 4"), [1]),
+    (("{} = 3", "answer = {}"), [1, 2]),
+])
+def test_taught_context_distinguishes_reading_and_writing_after_reload(unit, form, roles, lines, tmp_path):
+    with closing(WorldAdapter(seeds=())) as student:
+        lesson = None
+        for frame, (obj, old, new) in zip(roles, (("row", "left", "right"), ("box", "hot", "cold"))):
+            def show(name):
+                return frame.format(form.format(obj=obj, name=name)) + "\n"
+
+            result = student.preview_working_edits(
+                "demo.py", show(new), parent=show(old), unit=unit, lesson_id=lesson,
+                instruction=f"route {obj} {old} to {new}")
+            lesson, = result["lesson_ids"]
+        assert result["pattern"] == "supported"
+        student.save(tmp_path / "student")
+
+    with closing(WorldAdapter.load(tmp_path / "student")) as student:
+        body = form.format(obj="stats", name="age")
+
+        def ask(src):
+            return student.preview_working_edits("cost.py", src, instruction="route stats age to count")
+
+        source = f"{body} = 4\nanswer = {body}\n"
+        for number, line in enumerate(source.splitlines(keepends=True), 1):
+            assert bool(ask(line)["patch"]) == (number in lines)
+        assert not ask(f"del {body}\n")["patch"]
+        proposal = ask(source)
+        if len(lines) == 1:
+            assert proposal["changed"] == lines
+            required = "Load" if lines == [2] else "Store"
+            assert proposal["questions"][0]["missing_roles"] == [("expr_context", required)]
+        else:
+            assert not proposal["patch"] and len(proposal["questions"][0]["candidates"]) == 2
