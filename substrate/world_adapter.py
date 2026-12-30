@@ -9191,11 +9191,11 @@ class WorldAdapter:
                        instruction=instruction, observations=observations,
                        checker=checker, scope_answer=scope_answer, heredoc=heredoc)
 
-    def complete_working_edit(self, path, working, instruction, *, checker):
-        """Ask for one missing word from the same source and compare the resulting edits on trusted tests."""
+    def complete_working_edit(self, path, working, instruction, *, checker, coverage=None):
+        """Ask for a missing word or supply per-test coverage to ask for both input and output."""
         from domains.practice_completion import preview
 
-        return preview(self, path, working, instruction, checker)
+        return preview(self, path, working, instruction, checker, coverage)
 
     def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False, together=False, heredoc=None,
                               target_sites=()):

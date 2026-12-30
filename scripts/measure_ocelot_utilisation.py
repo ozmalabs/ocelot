@@ -785,7 +785,7 @@ def probe_instruction(world):
 
 
 def probe_completion(world):
-    """Ask for an output word first, then reveal only which call is wrong."""
+    """Leave the input and output blank in a learned phrase with the output first."""
     cue = f"mez{len(world.s.nodes('BindingPractice'))}"
     body = "mark(value)\npost(value)\ncheck(value)\n"
     target = body.replace("mark", "post")
@@ -794,6 +794,9 @@ def probe_completion(world):
         return dict(suite_sha256="a" * 64, sources={path: hashlib.sha256(source.encode()).hexdigest()},
                     passed=["ok"] if source == target else [], failed=[] if source == target else ["ok"])
 
+    def trace(path, source):
+        return observe(path, source), [dict(path=path, check="ok", lines=[1])]
+
     lesson = None
     try:
         for arg, old, new in (("x", "keep", "store"), ("y", "publish", "send")):
@@ -801,12 +804,13 @@ def probe_completion(world):
                 "demo.py", f"{new}({arg})\n", parent=f"{old}({arg})\n", unit="call", lesson_id=lesson,
                 instruction=f"{cue} {new} for {old}")
             lesson, = given["lesson_ids"]
-        trial = world.complete_working_edit("next.py", body, f"{cue} ? for mark", checker=observe)
+        trial = world.complete_working_edit("next.py", body, f"{cue} ? for ?", checker=observe, coverage=trace)
     except ValueError:
         return False
     return (trial["status"] == "preview" and trial["instruction"] == f"{cue} post for mark"
             and trial["after"] == hashlib.sha256(target.encode()).hexdigest()
-            and trial["completion"]["words"] == ["check", "post"])
+            and trial["completion"]["words"] == ["check", "post"]
+            and trial["completion"]["location"] == dict(word="mark", failed=1, lines=[1]))
 
 
 def probe_declaration(world):

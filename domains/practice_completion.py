@@ -6,12 +6,33 @@ from substrate_rs import NodeID
 from domains import binding_transfer, code_practice
 
 
-def preview(world, path, working, instruction, checker):
+def _sample(coverage, path, working):
+    """Decode one test run. The graph checks labels, source and agreement."""
+    report, records = coverage(path, working)
+    parent = binding_transfer._checks(report)
+    if not isinstance(records, list) or len(records) > 4096:
+        raise ValueError("supply a list of at most 4096 coverage records")
+    traces, budget = [], 65536
+    limit = working.count("\n") + 1
+    for row in records:
+        if (not isinstance(row, dict) or not {"check", "path", "lines"} <= row.keys()
+                or any(not isinstance(row[key], str) or not row[key].isprintable()
+                       or not 1 <= len(row[key].encode()) <= 1024 for key in ("check", "path"))
+                or not isinstance(row["lines"], list) or len(row["lines"]) > budget
+                or any(type(i) is not int or not 1 <= i <= limit for i in row["lines"])):
+            raise ValueError("give check names, paths and bounded source lines for coverage")
+        budget -= len(row["lines"])
+        traces.append(dict(check=row["check"], path=row["path"], lines=sorted(set(row["lines"]))))
+    return dict(parent=parent, traces=sorted(traces, key=lambda t: (t["check"], t["path"])))
+
+
+def preview(world, path, working, instruction, checker, coverage=None):
     if not callable(checker):
         raise ValueError("give a trusted checker for a missing word")
     source, = code_practice.source_files({path: working}, None, 1)
-    if binding_transfer.instruction_words(instruction).count(("word", "?")) != 1:
-        raise ValueError("give one missing word written as a separate ?")
+    markers = binding_transfer.instruction_words(instruction).count(("word", "?"))
+    if markers not in (1, 2) or markers == 2 and not callable(coverage):
+        raise ValueError("mark each missing word with a separate ? and supply coverage for two words")
     cue = binding_transfer.interpret(world, instruction, checker=True)
     binding = world.s.node(cue)["attrs"]
     metadata = dict(path=path, before=source["sha256"], after=source["sha256"], method="instruction",
@@ -26,7 +47,8 @@ def preview(world, path, working, instruction, checker):
     language = code_practice.LANGUAGE[Path(path).suffix]
     rows = (code_practice.units(working, language, unit, typed_children=True, nested=True)
             if unit else code_practice.lines(working, language))
-    readings = [dict(fields=row.fields, groups=row.groups, subject=row.subject) for row in rows]
+    readings = [dict(fields=row.fields, groups=row.groups, subject=row.subject, line=row.line)
+                for row in rows if row.fields]
     world.s.set_attr(cue, "source", source)
     world.s.set_attr(cue, "unit", unit)
     world.s.set_attr(cue, "readings", readings)
@@ -36,6 +58,15 @@ def preview(world, path, working, instruction, checker):
     if scan["word_phase"] != "planned":
         raise ValueError("the graph did not finish reading the vocabulary")
     plan = scan["word_plan"]
+    observations = [_sample(coverage, request["path"], working) for request in plan.get("coverage", ())]
+    if observations:
+        world.s.set_attr(cue, "coverage_readings", observations)
+        world.s.set_attr(cue, "word_phase", "traced")
+        world.s.tick(max_steps=1024)
+        scan = world.s.node(cue)["attrs"]
+        if scan["word_phase"] != "planned":
+            raise ValueError("the graph did not finish locating the input word")
+        plan = scan["word_plan"]
 
     def observe(words):
         return code_practice.preview_files(world, {path: working}, lesson_id=lesson.value, checker=checker,
@@ -53,10 +84,12 @@ def preview(world, path, working, instruction, checker):
     result = reply["completion"]
     # A refuted proposal omits its public summary. The original and
     # every measured version still count toward the cost of the request.
-    runs = sum(1 + len(world.s.node(t)["attrs"]["effect"]["tested"]) for t in attempts)
+    runs = len(observations) + sum(1 + len(world.s.node(t)["attrs"]["effect"]["tested"]) for t in attempts)
     summary = dict(result, request_id=cue.value, words=plan.get("words", []), count=plan.get("count", 0), runs=runs,
                    index=plan.get("index"),
                    attempts=[t["request_id"] for t in trials], instruction=instruction)
+    if "location" in plan:
+        summary["location"] = plan["location"]
     if result.get("chosen") is not None:
         return dict(trials[result["chosen"]], completion=summary)
     return dict(metadata, status="needs_clarification", pattern=result["status"], completion=summary)

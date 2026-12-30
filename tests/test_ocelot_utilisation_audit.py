@@ -365,12 +365,12 @@ def test_collection_probe_requires_projection_and_recall(rule):
         assert measure.probe_condition(world)
 
 
-def test_completing_a_word_needs_both_graph_rules_in_addition_to_interpreting_the_instruction():
+def test_completing_two_words_needs_all_three_graph_rules_in_addition_to_interpreting_the_instruction():
     from contextlib import closing
     from scripts import measure_ocelot_utilisation as measure
     from substrate.world_adapter import WorldAdapter
 
-    for rule in ("binding_find_words", "binding_check_words"):
+    for rule in ("binding_find_words", "binding_locate_word", "binding_check_words"):
         with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
             assert measure.probe_completion(world)
             assert world.inner.remove_rule(world.inner.rule_names().index(rule))

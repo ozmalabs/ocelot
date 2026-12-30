@@ -1,4 +1,4 @@
-"""One missing word in a learned instruction. Observe other uses before measuring."""
+"""Missing words in a learned instruction. Observe other uses before measuring."""
 from contextlib import closing
 from hashlib import sha256
 import json
@@ -226,7 +226,125 @@ def test_missing_evidence_cannot_override_a_counterexample(world, tmp_path):
         assert other["instruction"] == PHRASE.replace("?", "stock") and other["patch"]
 
 
-def test_one_marker_also_works_for_taught_calls_in_the_trusted_cli(tmp_path):
+BOTH = "show item ? via ?"
+
+
+def locate(world, source, target, visits, *, change=None, phrase=BOTH):
+    tests, runs = [], []
+
+    def check(path, code):
+        tests.append(code)
+        assert path == FILE
+        ok = code == target
+        return dict(sources={path: sha256(code.encode()).hexdigest()}, suite_sha256="c" * 64,
+                    passed=["existing", *visits] if ok else ["existing"], failed=[] if ok else list(visits))
+
+    def coverage(path, code):
+        assert code == source
+        parent = check(path, code)
+        traces = [dict(check=name, path=path, lines=list(lines)) for name, lines in visits.items()]
+        traces.append(dict(check="existing", path=path, lines=[2]))
+        runs.append(1)
+        if len(runs) == 2:
+            traces.reverse()
+            for row in traces:
+                row["lines"].reverse()
+        if change:
+            change(len(runs), parent, traces)
+        return parent, traces
+
+    answer = world.complete_working_edit(FILE, source, phrase, checker=check, coverage=coverage)
+    assert answer["completion"]["runs"] == len(tests)
+    return answer, tests
+
+
+@pytest.mark.parametrize("lines", [[2], [4]])
+def test_failure_can_reach_one_of_two_needed_changes(world, tmp_path, lines):
+    world.save(tmp_path / "student")
+    before = catalog("previous", "previous")
+    with closing(WorldAdapter.load(tmp_path / "student")) as restored:
+        answer, tests = locate(restored, before, catalog("price", "price"), {"one": lines, "two": [2, 6]})
+    assert tests[:2] == [before] * 2 and len(tests) == 26
+    assert answer["status"] == "preview" and answer["changed"] == [2, 4]
+    assert answer["instruction"] == "show item previous via price"
+    assert answer["completion"]["words"] == ["label", "price", "stock"]
+    assert answer["completion"]["location"] == dict(word="previous", failed=2, lines=sorted({2, *lines}))
+
+
+@pytest.mark.parametrize("visits,expected", [
+    ({"one": [], "two": [2]}, "no_coverage"),
+    ({"one": [2], "two": [4]}, "no_coverage"),
+    ({"one": [4]}, "ambiguous_input"),
+    ({"one": [4, 2]}, "ambiguous_input"),
+    ({}, "already_satisfied"),
+])
+def test_a_single_input_word_must_explain_every_failure(world, visits, expected):
+    answer, tests = locate(world, catalog("previous"), catalog("price"), visits)
+    assert answer["pattern"] == expected and not answer["patch"]
+    assert tests == [catalog("previous")] * 2
+    if expected == "ambiguous_input":
+        candidates = answer["completion"]["location"]["candidates"]
+        assert candidates == sorted(["label", "price", "stock"] + (["previous"] if 2 in visits["one"] else []))
+
+
+@pytest.mark.parametrize("fault", ["coverage", "suite", "source", "names", "path", "orphan", "duplicate", "missing",
+                                  "lesson", "plan", "different_parent", "changed_result"])
+def test_coverage_must_agree_across_reads_and_match_each_candidate_baseline(world, fault):
+    def change(n, parent, traces):
+        if fault == "coverage" and n == 2:
+            traces[-1]["lines"] = [1, 2]
+        if fault == "suite" and n == 2 or fault == "different_parent":
+            parent["suite_sha256"] = "b" * 64
+        if fault == "source":
+            parent["sources"][FILE] = "b" * 64
+        if fault == "names" and n == 2:
+            parent["passed"] = ["else"]
+        if fault == "changed_result" and n == 2:
+            parent.update(passed=["existing", "one"], failed=[])
+        if fault in ("path", "orphan", "duplicate", "missing"):
+            row = next(t for t in traces if t["check"] == "one")
+            if fault == "duplicate":
+                traces.append(dict(row))
+            elif fault == "missing":
+                traces.remove(row)
+            else:
+                row["path" if fault == "path" else "check"] = "other"
+        if n == 2 and fault in ("lesson", "plan"):
+            cue, = world.s.nodes("BindingUtterance")
+            if fault == "plan":
+                world.s.set_attr(cue, "word_plan", {"status": "locate"})
+            else:
+                lesson, = world.s.nodes("BindingPractice")
+                assert binding_transfer.withdraw(world, lesson, world.s.nodes("BindingExample")[-1])
+
+    answer, calls = locate(world, catalog("previous"), catalog("price"), {"one": [2]}, change=change)
+    expected = {"different_parent": "inconsistent", "lesson": "stale", "plan": "stale", "missing": "no_coverage"}
+    assert not answer["patch"] and answer["pattern"] == expected.get(fault, "inconsistent_trace")
+    assert len(calls) == (14 if fault == "different_parent" else 2)
+
+
+def test_an_unreached_single_solution_cannot_account_for_a_failure_elsewhere(world):
+    answer, _ = locate(world, catalog("previous", "previous"), catalog("previous", "price"), {"one": [2]})
+    assert answer["pattern"] == "inconsistent" and not answer["patch"]
+
+
+@pytest.mark.parametrize("lines", [[False], [0], [89], ["1"], [1] * 65537])
+def test_reject_invalid_coverage_lines(world, lines):
+    with pytest.raises(ValueError, match="bounded source lines"):
+        locate(world, catalog("previous"), catalog("price"), {"one": lines})
+
+
+def test_only_the_paired_change_in_the_lesson_can_be_inferred(world):
+    source = catalog("previous")
+    for phrase in ("show ? previous via ?", "show ? ? via price"):
+        answer, calls = locate(world, source, catalog("price"), {"one": [2]}, phrase=phrase)
+        assert not calls and not answer["patch"] and answer["pattern"] == "unsupported_word"
+    source = catalog("previous", words=("a", "b", "c", "d", "e"))
+    answer, calls = locate(world, source, catalog("price"), {"one": [2]})
+    assert not calls and not answer["patch"] and answer["pattern"] == "too_many_words"
+
+
+def test_one_and_two_markers_for_taught_calls_in_the_trusted_cli(tmp_path):
     original = "def score(xs):\n    return min(xs)\n\n\ndef profile(xs):\n    return max(xs), sum(xs)\n"
     source = tmp_path / "app"
     source.mkdir()
@@ -267,6 +385,13 @@ class Scores(unittest.TestCase):
     result = json.loads(approved.stdout)
     assert result["completion"]["words"] == ["max", "sum"]
     assert "+    return max(xs)" in result["patch"] and result["comparison"]["fixed"]
+    args[args.index("route min to ?")] = "route ? to ?"
+    located = run("--test-edits", suite)
+    assert located.returncode == 0, located.stderr
+    result = json.loads(located.stdout)
+    assert result["completion"]["location"] == dict(word="min", lines=[2], failed=1)
+    assert "Input min" in located.stderr and "10 suite runs" in located.stderr
+    assert "route min to max" in located.stderr and "+    return max(xs)" in result["patch"]
     suite.write_text(suite.read_text().replace("score([8, 3]), 8", "score([8, 3]), 6"))
     missing = run("--test-edits", suite)
     assert missing.returncode == 2 and json.loads(missing.stdout)["pattern"] == "no_match"

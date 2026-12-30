@@ -22,6 +22,12 @@ class SuiteObserver:
         self.suite, self.original = suite, original
         self.parent = self.traces = None
 
+    def coverage(self, name, text):
+        if text != self.original:
+            raise ValueError("collect coverage on the original source")
+        result = self.suite.run(None)
+        return _report(self.suite, result, _pins({name: text})), result["traces"]
+
     def __call__(self, name, text):
         pin = hashlib.sha256(text.encode()).hexdigest()
         revision = None if text == self.original else dict(path=name, updated=text)

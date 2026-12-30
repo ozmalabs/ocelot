@@ -295,7 +295,7 @@ BASH
 
 # Add the source readers, sequence and check adapters and isolated unittest driver.
 for file in domains/{ast_to_term,function_practice,function_site,practice_checks,repository_checks}.py \
-            domains/{practice_callers,practice_joint,practice_routines,practice_sequence}.py \
+            domains/{practice_callers,practice_completion,practice_joint,practice_routines,practice_sequence}.py \
             scripts/{ocelot_suite,ocelot_unittest}.py; do
     mounts+=(--ro-bind "$root/$file" "$root/$file")
 done
@@ -593,5 +593,61 @@ if (a["patch"] or b["patch"] or a["pattern"] != "review_scope" or b["pattern"] !
         or Path("/tmp/project/pair.py").read_bytes() != b"a = 46\nb = 52\nc = 72\nd = 79\n"):
     raise SystemExit("Each question needs a separate address on the current input")
 print("Two reviewed occurrences could be tested together without editing existing results.")
+PY
+
+# With both names withheld the graph needs the line observations.
+test ! -e scripts/practice_completion.py
+work="$(mktemp -d)"
+repo="$work/app"
+git init -q "$repo"
+printf 'first = read(item)\n' > "$repo/one.py"
+printf 'def main(x):\n    return store(x)\n' > "$repo/two.py"
+cat > "$repo/scores.py" <<'PY'
+def score(xs):
+    return min(xs)
+
+
+def profile(xs):
+    return max(xs), sum(xs)
+PY
+git -C "$repo" add --all
+git -C "$repo" -c user.name=Guide -c user.email=demo@example.org \
+  -c commit.gpgSign=false -c core.hooksPath=/dev/null commit -qm original
+printf 'first = filter(item)\n' > "$repo/one.py"
+python -m scripts.ocelot_code --root "$repo" --file one.py \
+  --learn-edits --unit auto --describe-edit 'route read to filter' \
+  --save-session "$work/first" --json > "$work/record" || test "$?" -eq 2
+lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < "$work/record")
+printf 'def main(x):\n    return report(x)\n' > "$repo/two.py"
+python -m scripts.ocelot_code --root "$repo" --file two.py \
+  --learn-edits --lesson "$lesson" --describe-edit 'route store to report' \
+  --load-session "$work/first" --save-session "$work/taught"
+cat > "$work/test_scores.py" <<'PY'
+import unittest
+from scores import profile, score
+
+
+class Scores(unittest.TestCase):
+    def test_winner(self):
+        self.assertEqual(score([8, 3]), 8)
+
+    def test_other(self):
+        self.assertEqual(profile([6, 7]), (7, 13))
+PY
+python -m scripts.ocelot_code --root "$repo" --file scores.py \
+  --ask-edit 'route ? to ?' --infer-word --test-edits "$work/test_scores.py" \
+  --load-session "$work/taught" --json > "$work/result"
+git -C "$repo" diff --exit-code -- scores.py
+python - "$work/result" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+answer = json.loads(Path(sys.argv[1]).read_text())
+if (answer["instruction"] != "route min to max" or answer["changed"] != [2]
+        or answer["completion"]["location"] != dict(word="min", failed=1, lines=[2])
+        or answer["completion"]["runs"] != 10 or not answer["comparison"]["fixed"]):
+    raise SystemExit("Expected both missing words from the lesson, source and checks")
+print("A failing check located the input and a repeated comparison identified the replacement.")
 PY
 BASH

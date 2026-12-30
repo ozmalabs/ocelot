@@ -285,7 +285,8 @@ def _practice(args, agent):
         if args.infer_word:
             path, = working
             with _observe(working, args.test_edits) as checker:
-                return agent.complete_working_edit(path, working[path], args.ask_edit, checker=checker)
+                return agent.complete_working_edit(path, working[path], args.ask_edit, checker=checker,
+                                                   coverage=checker.coverage)
         if args.answer_edit:
             request, choice = args.answer_edit
             return _confirm(agent, working, args.test_edits, (int(request), choice))
@@ -747,7 +748,7 @@ def main(argv=None):
                         help="ask for a learned edit or sequence (sequences need --test-edits), "
                              "or name --lesson after one example to ask for a second")
     parser.add_argument("--infer-word", action="store_true",
-                        help="complete one ? word in --ask-edit from similar source units and trusted --test-edits")
+                        help="fill a ? word or a pair of ? words in --ask-edit using source and --test-edits")
     parser.add_argument("--supply-edit", metavar="WORDS",
                         help="preview a learned prerequisite and the blocked --ask-edit together on one file")
     parser.add_argument("--describe-edit", metavar="WORDS",
@@ -1174,6 +1175,12 @@ def main(argv=None):
                 print(f"Possible words {options} · {completion['runs']} suite runs · {completion['status']}",
                       file=sys.stderr)
                 if args.explain:
+                    if location := completion.get("location"):
+                        if "word" in location:
+                            print(f"  Input {location['word']} · {location['failed']} failures · "
+                                  f"lines {location['lines']}", file=sys.stderr)
+                        else:
+                            print(f"  Possible inputs {location['candidates']}", file=sys.stderr)
                     for word, outcome in zip(completion["words"], completion.get("outcomes", ())):
                         print(f"  {word} · {outcome}", file=sys.stderr)
                 if completion.get("chosen") is not None:
