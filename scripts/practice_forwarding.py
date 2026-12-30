@@ -163,6 +163,25 @@ def repeats_previous(shift):
                                               for prop in ("tokens", "groups"))))
 
 
+def argument_order():
+    # A new keyword can follow a positional argument only when
+    # its other positional siblings have already been supplied.
+    # Inspect the next child at this depth, never a nested label.
+    part = get(V("recipe"), "argument")
+    label = Eq(kind(V("piece")), L("keyword_argument"))
+    needed = And(Eq(kind(USE), L("positional")), Exists(get(part, "groups"), "piece", label))
+    left, right = end(USE), Minus(end(V("call_args")), L(1))
+    skip = Vec(*(L("python/function_definition/*/" + s) for s in (",", "gap", "relative_gap")))
+    offset = IfThenElse(In(at(V("token"), 0), skip), L(None), Plus(left, V("offset")))
+    positions = IndexedMap(Slice(FIELDS, left, right), "token", "offset", offset)
+    start_at = FilterList(positions, "i", present(V("i")))
+    child = V("sibling")
+    named = And(Eq(kind(child), L("keyword_argument")), Eq(start(child), at(V("starts"), 0)),
+                Lte(end(child), right))
+    allowed = Or(Eq(Count(V("starts")), L(0)), Exists(GROUPS, "sibling", named))
+    return Or(Not(needed), Let("starts", start_at, allowed))
+
+
 def apply(shift, *, training):
     def gap(key, parent, previous):
         return separator(parent, previous, get(get(V("recipe"), key), "separator"))
@@ -182,7 +201,7 @@ def apply(shift, *, training):
                         receiver=token(Minus(start(V("call_args")), L(1))), capture=V("capture"), **evidence))
     return bind(("left_gap", gap("declaration", V("params"), FORMAL)),
                 ("right_gap", gap("argument", V("call_args"), USE)),
-                IfThenElse(And(present(V("left_gap")), present(V("right_gap"))), built, L(None)))
+                IfThenElse(And(present(V("left_gap")), present(V("right_gap")), argument_order()), built, L(None)))
 
 
 def argument_sites():

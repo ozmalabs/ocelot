@@ -525,3 +525,37 @@ def test_matching_lengths_cannot_hide_a_change_inside_a_function(tmp_path):
             shadow = before.replace("observe(frame)", "observe(frame, quiet)")
             refused = w.preview_working_edits(FILE, shadow, instruction="supply receipt", within=True, target_sites=["1"])
             assert not refused["patch"]
+
+
+@pytest.mark.parametrize("next_field", ["item", "wrap(item, kind=2)", "(*args,)", "*args", "**options"])
+def test_do_not_try_a_keyword_before_a_later_positional_or_unpacked_argument(tmp_path, next_field):
+    before = f"def choose(item, tag):\n    return book(tag, {next_field})\n"
+    state = tmp_path / "teacher"
+    history.teach(state, lessons=[history.ORDINARY[1]])
+    with closing(WorldAdapter.load(state)) as w:
+        reply, calls = ask(w, before, eligible=1)
+        assert not reply["patch"] and calls == [before, before]
+
+
+@pytest.mark.parametrize("end", [")", ",)", ",\n    )", ", cost=fee(item))", ",\n        cost=fee(item))"])
+def test_accept_the_end_or_a_following_named_argument(tmp_path, end):
+    before = "def choose(item, tag):\n    return book(tag" + end + "\n"
+    after = before.replace("item, tag", "item, tag, receipt=None").replace("book(tag", "book(tag, receipt=receipt")
+    state = tmp_path / "teacher"
+    history.teach(state, lessons=[history.ORDINARY[1]])
+    with closing(WorldAdapter.load(state)) as w:
+        reply, calls = ask(w, before, after, eligible=1)
+        assert reply["instruction"] == "report receipt" and reply["patch"]
+        assert calls.count(after) == 2 and set(calls) == {before, after}
+
+
+def test_unsupported_keyword_placement_leaves_a_separate_positional_offer_measurable(tmp_path):
+    before = "def choose(item, tag):\n    return book(tag, item)\n"
+    after = before.replace("item, tag", "item, tag, receipt=None").replace("book(tag", "book(tag, receipt")
+    for i, lessons in enumerate(((history.MORE[0], history.ORDINARY[1]), (history.ORDINARY[1], history.MORE[0]))):
+        state = tmp_path / f"teacher{i}"
+        history.teach(state, lessons=lessons)
+        with closing(WorldAdapter.load(state)) as w:
+            reply, calls = ask(w, before, after)
+            assert reply["instruction"] == "attach receipt" and reply["patch"]
+            assert calls.count(after) == 2 and set(calls) == {before, after}
