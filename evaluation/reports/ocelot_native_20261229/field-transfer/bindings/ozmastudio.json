@@ -1,0 +1,388 @@
+{
+  "cases": [
+    {
+      "case": {
+        "column": 65,
+        "id": "03902e855c2c467cd4fb58bd9f50ca73033eddb212e1374e52c0b47583fe6d35",
+        "kind": "index",
+        "line": 100,
+        "receiver": "journals",
+        "start": 5597,
+        "word": "samples",
+        "wrong": "seconds"
+      },
+      "failed": [
+        "test_existing_file_preserved",
+        "test_irregular_time_flat_heap_and_decreasing_memory",
+        "test_offline_report_includes_only_selected_metrics"
+      ],
+      "three": {
+        "after": "c0fb215d5a29a126bd63750212903eccc35bdb92d2ac00c8c935a4a840fa6a81",
+        "before": "c0fb215d5a29a126bd63750212903eccc35bdb92d2ac00c8c935a4a840fa6a81",
+        "bindings": [
+          {
+            "cost": 36,
+            "count": 9,
+            "pool": {
+              "available": 4,
+              "eligible": 4
+            },
+            "status": "compare",
+            "word": "j"
+          },
+          {
+            "cost": 90,
+            "count": 12,
+            "pool": {
+              "available": 4,
+              "eligible": 4
+            },
+            "status": "compare",
+            "word": "journals"
+          },
+          {
+            "cost": 48,
+            "count": 12,
+            "pool": {
+              "available": 4,
+              "eligible": 4
+            },
+            "status": "compare",
+            "word": "result"
+          },
+          {
+            "cost": null,
+            "count": 9,
+            "pool": {
+              "available": 9,
+              "eligible": 9
+            },
+            "status": "too_many_words",
+            "word": "s"
+          },
+          {
+            "cost": 12,
+            "count": 2,
+            "pool": {
+              "available": 2,
+              "eligible": 2
+            },
+            "status": "compare",
+            "word": "studio"
+          },
+          {
+            "cost": null,
+            "count": 6,
+            "pool": {
+              "available": 6,
+              "eligible": 6
+            },
+            "status": "too_many_words",
+            "word": "v"
+          }
+        ],
+        "budget": 256,
+        "carried": null,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": null,
+        "instruction": "read ? ? as ?",
+        "lines": [],
+        "location": null,
+        "outcomes": [],
+        "patch": false,
+        "pool": null,
+        "runs": 2,
+        "shared": {
+          "candidates": [
+            "j",
+            "journals",
+            "result",
+            "s",
+            "studio",
+            "v"
+          ],
+          "count": 6,
+          "index": 1,
+          "selected": null
+        },
+        "status": "too_many_words",
+        "upper_bound": null,
+        "words": []
+      }
+    },
+    {
+      "case": {
+        "column": 28,
+        "id": "0c14b2d3ebe01e3d40395082972b598d44c7a877af41622d952ce28fc09c8b29",
+        "kind": "index",
+        "line": 87,
+        "receiver": "journals",
+        "start": 4607,
+        "word": "finished",
+        "wrong": "samples"
+      },
+      "failed": [
+        "test_existing_file_preserved",
+        "test_irregular_time_flat_heap_and_decreasing_memory",
+        "test_offline_report_includes_only_selected_metrics"
+      ],
+      "three": {
+        "after": "e898e973897b123ec1ffcef8146d1219a52c4ccf2307f35af77378a7b5e113b7",
+        "before": "e898e973897b123ec1ffcef8146d1219a52c4ccf2307f35af77378a7b5e113b7",
+        "bindings": [
+          {
+            "cost": 12,
+            "count": 3,
+            "pool": {
+              "available": 4,
+              "eligible": 4
+            },
+            "status": "compare",
+            "word": "j"
+          },
+          {
+            "cost": 90,
+            "count": 12,
+            "pool": {
+              "available": 4,
+              "eligible": 4
+            },
+            "status": "compare",
+            "word": "journals"
+          },
+          {
+            "cost": 48,
+            "count": 12,
+            "pool": {
+              "available": 4,
+              "eligible": 4
+            },
+            "status": "compare",
+            "word": "result"
+          },
+          {
+            "cost": null,
+            "count": 9,
+            "pool": {
+              "available": 9,
+              "eligible": 9
+            },
+            "status": "too_many_words",
+            "word": "s"
+          },
+          {
+            "cost": 4,
+            "count": 1,
+            "pool": {
+              "available": 2,
+              "eligible": 2
+            },
+            "status": "compare",
+            "word": "studio"
+          }
+        ],
+        "budget": 256,
+        "carried": null,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": null,
+        "instruction": "read ? ? as ?",
+        "lines": [],
+        "location": null,
+        "outcomes": [],
+        "patch": false,
+        "pool": null,
+        "runs": 2,
+        "shared": {
+          "candidates": [
+            "j",
+            "journals",
+            "result",
+            "s",
+            "studio"
+          ],
+          "count": 5,
+          "index": 1,
+          "selected": null
+        },
+        "status": "too_many_words",
+        "upper_bound": null,
+        "words": []
+      }
+    },
+    {
+      "case": {
+        "column": 57,
+        "id": "89ba163fda5a2dd31d232f8e81fcee08982db898946e19771ac6b3b66c470fbe",
+        "kind": "index",
+        "line": 91,
+        "receiver": "studio",
+        "start": 4932,
+        "word": "samples",
+        "wrong": "seconds"
+      },
+      "failed": [
+        "test_existing_file_preserved",
+        "test_irregular_time_flat_heap_and_decreasing_memory",
+        "test_offline_report_includes_only_selected_metrics"
+      ],
+      "three": {
+        "after": "819346660297687066ec3c8bce49695e94bb3f643b9d0e5eac9479c556e37fb7",
+        "before": "819346660297687066ec3c8bce49695e94bb3f643b9d0e5eac9479c556e37fb7",
+        "bindings": [
+          {
+            "cost": 24,
+            "count": 6,
+            "pool": {
+              "available": 4,
+              "eligible": 4
+            },
+            "status": "compare",
+            "word": "j"
+          },
+          {
+            "cost": 66,
+            "count": 9,
+            "pool": {
+              "available": 4,
+              "eligible": 4
+            },
+            "status": "compare",
+            "word": "journals"
+          },
+          {
+            "cost": 48,
+            "count": 12,
+            "pool": {
+              "available": 4,
+              "eligible": 4
+            },
+            "status": "compare",
+            "word": "result"
+          },
+          {
+            "cost": null,
+            "count": 9,
+            "pool": {
+              "available": 9,
+              "eligible": 9
+            },
+            "status": "too_many_words",
+            "word": "s"
+          },
+          {
+            "cost": 8,
+            "count": 1,
+            "pool": {
+              "available": 2,
+              "eligible": 2
+            },
+            "status": "compare",
+            "word": "studio"
+          },
+          {
+            "cost": null,
+            "count": 6,
+            "pool": {
+              "available": 6,
+              "eligible": 6
+            },
+            "status": "too_many_words",
+            "word": "v"
+          }
+        ],
+        "budget": 256,
+        "carried": null,
+        "completed": null,
+        "distinct": 1,
+        "exact": false,
+        "inputs": null,
+        "instruction": "read ? ? as ?",
+        "lines": [],
+        "location": null,
+        "outcomes": [],
+        "patch": false,
+        "pool": null,
+        "runs": 2,
+        "shared": {
+          "candidates": [
+            "j",
+            "journals",
+            "result",
+            "s",
+            "studio",
+            "v"
+          ],
+          "count": 6,
+          "index": 1,
+          "selected": null
+        },
+        "status": "too_many_words",
+        "upper_bound": null,
+        "words": []
+      }
+    }
+  ],
+  "control": {
+    "names": "53eb3f90a4f7015e30c6eea8ef171a01ff55417e50ee82208c02f8a631baec71",
+    "observed": 4,
+    "passed": 4,
+    "sha256": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444"
+  },
+  "file": "tools/endurance_report.py",
+  "original": {
+    "index journals": {
+      "after": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "before": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "bindings": null,
+      "budget": 256,
+      "carried": null,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read ? ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": null,
+      "runs": 2,
+      "shared": null,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    },
+    "index studio": {
+      "after": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "before": "696a7568e6918b74c2bfa3d88f95aded932271a9e9c4c0fd9919a390d0c99444",
+      "bindings": null,
+      "budget": 256,
+      "carried": null,
+      "completed": null,
+      "distinct": 1,
+      "inputs": [],
+      "instruction": "read ? ? as ?",
+      "lines": [],
+      "location": {
+        "candidates": [],
+        "failed": 0
+      },
+      "outcomes": [],
+      "patch": false,
+      "pool": null,
+      "runs": 2,
+      "shared": null,
+      "status": "already_satisfied",
+      "upper_bound": 2,
+      "words": []
+    }
+  },
+  "revision": "ad76155ce4cff44302fac5e2946ccce6b2e59b67",
+  "tests": "tools/test_endurance_report.py"
+}
