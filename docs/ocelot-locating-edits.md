@@ -155,3 +155,8 @@ selects the same two locations directly.
   Rename groups must stay together. The saved question must
   offer this option. An answer consumes the question in the
   updated session. Restoring an earlier copy restores its state.
+
+[Two more scripts](ocelot-embedded-source.md#first-results)
+needed new examples and a view of the Python code in their here
+documents. One was among the two omissions. In the other the
+original lesson had no argument to add.

@@ -31,6 +31,7 @@ Try [two changes matched by key](ocelot-instructed-values.md#try-a-batch),
 [an insertion after a stable neighbour](ocelot-insertion-context.md#vm-result),
 [a new argument across several shell scripts](ocelot-command-arguments.md#try-two-examples),
 [a review of tracked files with two exceptions](ocelot-locating-edits.md#try-one-review),
+[a Python edit inside a Bash script](ocelot-embedded-source.md#try-a-literal-body),
 [an edit inside repeated operations](ocelot-repeated-groups.md#try-the-right-operand),
 [a question about moving a whole value](ocelot-moving-a-value.md#try-a-question),
 [testing alternatives inside an expression](ocelot-check-a-group.md#try-a-checked-group)

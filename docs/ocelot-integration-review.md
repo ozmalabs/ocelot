@@ -78,6 +78,13 @@ After inspecting those proposals the reviewer omitted them, recovering
 the ten additions. This measures argument placement. We never started
 a VM.
 
+One exception required three shell changes and three changes in
+[an embedded Python report](ocelot-embedded-source.md#sequence-results).
+Twelve small examples, two rehearsals, one taught phrase, the name
+and language of the section and seven structural checks gave the
+exact file. The graph chose the grammar and location for each
+step. The first six checks accepted a change with missing quotes.
+
 ## Check the runtime in isolation
 
 On Linux with Bubblewrap and the local practice dependencies,
@@ -152,9 +159,10 @@ bash evaluation/repository_coding/replay_native.sh "$out/reports"
 The script also checks the [writer and reader](ocelot-concurrent-update.md),
 [three report versions](ocelot-select-by-checks.md#historical-comparison),
 [all six changes to one VM script](ocelot-insertion-context.md#vm-result),
-[a repeated argument in ten scripts](ocelot-command-arguments.md#result)
+[a repeated argument in ten scripts](ocelot-command-arguments.md#result),
+[the two scripts with Python sections](ocelot-embedded-source.md#sequence-results)
 and three guided versions of the [nested package exercise](ocelot-check-a-group.md#result).
-It compares eleven reports byte for byte with the
+It compares twelve reports byte for byte with the
 [recorded results](../evaluation/reports/ocelot_native_20261229).
 For Studio’s pointer exercise it requires the same report apart from the optional
 unit test counts. It requires the same total and at least as many
