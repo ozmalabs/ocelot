@@ -1,0 +1,542 @@
+{
+  "prices": {
+    "ambiguous_joint": {
+      "accepted": 0,
+      "cases": 12,
+      "evidence": "735b6306be8314a83c02008553f10ae30e42240d9022f58cc11104a37dba6223",
+      "examples": [
+        {
+          "after": "c89851fbf961bd247d6bc75d87f3ca0ca59d8facdb69da3f180e27eeea87d810",
+          "before": "c89851fbf961bd247d6bc75d87f3ca0ca59d8facdb69da3f180e27eeea87d810",
+          "changed": [],
+          "combinations": 4,
+          "questions": [],
+          "runs": 10,
+          "selected": [],
+          "singles_or_pairs": [
+            2,
+            2
+          ],
+          "status": "ambiguous"
+        },
+        {
+          "after": "c89851fbf961bd247d6bc75d87f3ca0ca59d8facdb69da3f180e27eeea87d810",
+          "before": "c89851fbf961bd247d6bc75d87f3ca0ca59d8facdb69da3f180e27eeea87d810",
+          "changed": [],
+          "combinations": 4,
+          "questions": [],
+          "runs": 10,
+          "selected": [],
+          "singles_or_pairs": [
+            2,
+            2
+          ],
+          "status": "ambiguous"
+        }
+      ],
+      "matches": 0,
+      "questions": 0,
+      "runs": 120,
+      "statuses": {
+        "ambiguous": 12
+      }
+    },
+    "missing_joint": {
+      "accepted": 0,
+      "cases": 12,
+      "evidence": "941e1f775611436e6053c4b5edd268157f452b3cd68cf81925d1c4b6255a47a9",
+      "examples": [
+        {
+          "after": "af1d07de722cf5633a6f4d6a5e2fe1389d9c0474420fc0fb74b54527fc8003c9",
+          "before": "c89851fbf961bd247d6bc75d87f3ca0ca59d8facdb69da3f180e27eeea87d810",
+          "changed": [
+            2,
+            5
+          ],
+          "combinations": 4,
+          "failed": [
+            "test_review.Prices.test_6"
+          ],
+          "matches": true,
+          "questions": [
+            {
+              "caller": "reseller",
+              "column": 24,
+              "line": 7,
+              "target": "rush"
+            }
+          ],
+          "runs": 11,
+          "selected": [
+            {
+              "index": 1,
+              "start": 2,
+              "stop": 3
+            },
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            }
+          ],
+          "singles_or_pairs": [
+            2,
+            2
+          ],
+          "status": "preview"
+        },
+        {
+          "after": "af1d07de722cf5633a6f4d6a5e2fe1389d9c0474420fc0fb74b54527fc8003c9",
+          "before": "c89851fbf961bd247d6bc75d87f3ca0ca59d8facdb69da3f180e27eeea87d810",
+          "changed": [
+            2,
+            5
+          ],
+          "combinations": 4,
+          "failed": [
+            "test_review.Prices.test_6"
+          ],
+          "matches": true,
+          "questions": [
+            {
+              "caller": "reseller",
+              "column": 24,
+              "line": 7,
+              "target": "rush"
+            }
+          ],
+          "runs": 11,
+          "selected": [
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            },
+            {
+              "index": 1,
+              "start": 2,
+              "stop": 3
+            }
+          ],
+          "singles_or_pairs": [
+            2,
+            2
+          ],
+          "status": "preview"
+        }
+      ],
+      "matches": 12,
+      "questions": 12,
+      "runs": 132,
+      "statuses": {
+        "preview": 12
+      }
+    },
+    "original_joint": {
+      "accepted": 12,
+      "cases": 12,
+      "evidence": "904491e6c637b6aef0ebb46b6c974131664c2aee9121a2cddcd9220e3308ff3c",
+      "examples": [
+        {
+          "after": "792c66cdbb3553e68317b786ff8fb39bf0697e15f2b0cee3a73de84ad1da6be8",
+          "before": "85f787adaa5c76a4da0ef8c8c16fe2a8c2a84ec3cc0e374d840498802b5ef2b7",
+          "changed": [
+            2,
+            5
+          ],
+          "combinations": 2,
+          "failed": [],
+          "matches": true,
+          "questions": [],
+          "runs": 8,
+          "selected": [
+            {
+              "index": 1,
+              "start": 2,
+              "stop": 3
+            },
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            }
+          ],
+          "singles_or_pairs": [
+            2,
+            1
+          ],
+          "status": "preview"
+        },
+        {
+          "after": "792c66cdbb3553e68317b786ff8fb39bf0697e15f2b0cee3a73de84ad1da6be8",
+          "before": "85f787adaa5c76a4da0ef8c8c16fe2a8c2a84ec3cc0e374d840498802b5ef2b7",
+          "changed": [
+            2,
+            5
+          ],
+          "combinations": 2,
+          "failed": [],
+          "matches": true,
+          "questions": [],
+          "runs": 8,
+          "selected": [
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            },
+            {
+              "index": 1,
+              "start": 2,
+              "stop": 3
+            }
+          ],
+          "singles_or_pairs": [
+            1,
+            2
+          ],
+          "status": "preview"
+        }
+      ],
+      "matches": 12,
+      "questions": 0,
+      "runs": 96,
+      "statuses": {
+        "preview": 12
+      }
+    },
+    "original_retry": {
+      "accepted": 0,
+      "cases": 12,
+      "evidence": "c077e3ab1c43ca0896592b6ae43a270755b0e2f2bc2c0c8eb5a31ffab874ff9f",
+      "examples": [
+        {
+          "after": "85f787adaa5c76a4da0ef8c8c16fe2a8c2a84ec3cc0e374d840498802b5ef2b7",
+          "before": "85f787adaa5c76a4da0ef8c8c16fe2a8c2a84ec3cc0e374d840498802b5ef2b7",
+          "changed": [],
+          "combinations": 0,
+          "questions": [],
+          "runs": 6,
+          "selected": null,
+          "singles_or_pairs": [
+            3,
+            1
+          ],
+          "status": "blocked"
+        },
+        {
+          "after": "85f787adaa5c76a4da0ef8c8c16fe2a8c2a84ec3cc0e374d840498802b5ef2b7",
+          "before": "85f787adaa5c76a4da0ef8c8c16fe2a8c2a84ec3cc0e374d840498802b5ef2b7",
+          "changed": [],
+          "combinations": 0,
+          "questions": [],
+          "runs": 6,
+          "selected": null,
+          "singles_or_pairs": [
+            1,
+            3
+          ],
+          "status": "blocked"
+        }
+      ],
+      "matches": 0,
+      "questions": 0,
+      "runs": 72,
+      "statuses": {
+        "blocked": 12
+      }
+    },
+    "original_strict": {
+      "accepted": 0,
+      "cases": 12,
+      "evidence": "afca4a42bf9bc5d8399e96c3905ea1a2a3fd3af38868696d5b0957f83d19c4f8",
+      "examples": [
+        {
+          "after": "85f787adaa5c76a4da0ef8c8c16fe2a8c2a84ec3cc0e374d840498802b5ef2b7",
+          "before": "85f787adaa5c76a4da0ef8c8c16fe2a8c2a84ec3cc0e374d840498802b5ef2b7",
+          "changed": [],
+          "combinations": 0,
+          "questions": [],
+          "runs": 4,
+          "selected": null,
+          "singles_or_pairs": [
+            3
+          ],
+          "status": "no_progress"
+        },
+        {
+          "after": "85f787adaa5c76a4da0ef8c8c16fe2a8c2a84ec3cc0e374d840498802b5ef2b7",
+          "before": "85f787adaa5c76a4da0ef8c8c16fe2a8c2a84ec3cc0e374d840498802b5ef2b7",
+          "changed": [],
+          "combinations": 0,
+          "questions": [],
+          "runs": 2,
+          "selected": null,
+          "singles_or_pairs": [
+            1
+          ],
+          "status": "no_progress"
+        }
+      ],
+      "matches": 0,
+      "questions": 0,
+      "runs": 36,
+      "statuses": {
+        "no_progress": 12
+      }
+    },
+    "required_joint": {
+      "accepted": 12,
+      "cases": 12,
+      "evidence": "61755cbea9634d2d81f658114ea002d8c349f7e99994e03eb54291ab59ea9191",
+      "examples": [
+        {
+          "after": "3e424cbd0011091edd0f830cdda74a1121811a170486fcac5c552b72cf8be322",
+          "before": "c89851fbf961bd247d6bc75d87f3ca0ca59d8facdb69da3f180e27eeea87d810",
+          "changed": [
+            2,
+            5,
+            7
+          ],
+          "combinations": 6,
+          "failed": [],
+          "matches": true,
+          "questions": [],
+          "runs": 13,
+          "selected": [
+            {
+              "index": 1,
+              "start": 2,
+              "stop": 3
+            },
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            },
+            {
+              "index": 1,
+              "start": 7,
+              "stop": 8
+            }
+          ],
+          "singles_or_pairs": [
+            2,
+            2
+          ],
+          "status": "preview"
+        },
+        {
+          "after": "3e424cbd0011091edd0f830cdda74a1121811a170486fcac5c552b72cf8be322",
+          "before": "c89851fbf961bd247d6bc75d87f3ca0ca59d8facdb69da3f180e27eeea87d810",
+          "changed": [
+            2,
+            5,
+            7
+          ],
+          "combinations": 6,
+          "failed": [],
+          "matches": true,
+          "questions": [],
+          "runs": 13,
+          "selected": [
+            {
+              "index": 0,
+              "start": 5,
+              "stop": 6
+            },
+            {
+              "index": 1,
+              "start": 2,
+              "stop": 3
+            },
+            {
+              "index": 1,
+              "start": 7,
+              "stop": 8
+            }
+          ],
+          "singles_or_pairs": [
+            2,
+            2
+          ],
+          "status": "preview"
+        }
+      ],
+      "matches": 12,
+      "questions": 0,
+      "runs": 156,
+      "statuses": {
+        "preview": 12
+      }
+    }
+  },
+  "studio": {
+    "failed": {
+      "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4": {
+        "down": [
+          "second down"
+        ],
+        "guard": [
+          "second down",
+          "onpointercancel other",
+          "onpointerup other",
+          "onlostpointercapture other",
+          "onlostpointercapture owner",
+          "onlostpointercapture idle"
+        ],
+        "move": [],
+        "other_ids": []
+      },
+      "parent": {
+        "down": [
+          "remembered",
+          "move other",
+          "second down"
+        ],
+        "guard": [
+          "remembered",
+          "move other",
+          "second down",
+          "onpointercancel other",
+          "onpointerup other",
+          "onlostpointercapture other",
+          "onlostpointercapture owner",
+          "onlostpointercapture idle"
+        ],
+        "move": [
+          "remembered",
+          "move other"
+        ],
+        "other_ids": [
+          "alternate 0",
+          "alternate 2",
+          "alternate 41",
+          "alternate 108",
+          "alternate 65536"
+        ]
+      }
+    },
+    "file": "graph/studio/studio.mjs",
+    "lessons": "b7d290c67f30b4688c1d2c6c004c69846f3f879a94482a70b9244de0f2741eb9",
+    "parent": "d95aa38a6561f064ea1bacdba1b0de3108298541",
+    "trials": {
+      "move_joint": {
+        "after": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+        "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "changed": [
+          901,
+          908
+        ],
+        "combinations": 7,
+        "evidence": "2b2b99001c11282a4567460e34876e5b809d2ca8e3d2ac3273bdcb40288563da",
+        "questions": [],
+        "runs": 18,
+        "selected": [
+          {
+            "index": 132,
+            "start": 908,
+            "stop": 909
+          },
+          {
+            "index": 58,
+            "start": 901,
+            "stop": 902
+          }
+        ],
+        "singles_or_pairs": [
+          7,
+          1
+        ],
+        "status": "preview"
+      },
+      "move_retry": {
+        "after": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "changed": [],
+        "combinations": 0,
+        "evidence": "b253ec6e092e6760940bf2f7e3e98c519eeaf84349d844a2cf34386565415e9e",
+        "questions": [],
+        "runs": 31,
+        "selected": null,
+        "singles_or_pairs": [
+          28,
+          1
+        ],
+        "status": "blocked"
+      },
+      "move_strict": {
+        "after": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "changed": [],
+        "combinations": 0,
+        "evidence": "2e1c7d1d2e43f4c6831c203156444c0ef62586e04a872623f72e370ca9e8b6fc",
+        "questions": [],
+        "runs": 29,
+        "selected": null,
+        "singles_or_pairs": [
+          28
+        ],
+        "status": "no_progress"
+      },
+      "remember_joint": {
+        "after": "5193c3d512d96e24c80ce4e6759c0be9b20de1d60429ac7cf425406d0faabbe4",
+        "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "changed": [
+          901,
+          908
+        ],
+        "combinations": 7,
+        "evidence": "69d12505355babd334e17593587acb1ecbd6896b139ec81e849a4d13e8c756d4",
+        "questions": [],
+        "runs": 18,
+        "selected": [
+          {
+            "index": 58,
+            "start": 901,
+            "stop": 902
+          },
+          {
+            "index": 132,
+            "start": 908,
+            "stop": 909
+          }
+        ],
+        "singles_or_pairs": [
+          1,
+          7
+        ],
+        "status": "preview"
+      },
+      "remember_retry": {
+        "after": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "changed": [],
+        "combinations": 0,
+        "evidence": "a7f4c79acc586188aa2035b9d1050e8754627e272eafe4a43273cf56ef85b717",
+        "questions": [],
+        "runs": 31,
+        "selected": null,
+        "singles_or_pairs": [
+          1,
+          28
+        ],
+        "status": "blocked"
+      },
+      "remember_strict": {
+        "after": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "before": "8bcb79c202881cbc62728562123eb9e6dbd4b9a7bd99729c838804a00cab3b14",
+        "changed": [],
+        "combinations": 0,
+        "evidence": "3880c9f276fbe04fa88f3d5987cb2d4f3ab6a61c1d525abb71c18705f1abe5b5",
+        "questions": [],
+        "runs": 2,
+        "selected": null,
+        "singles_or_pairs": [
+          1
+        ],
+        "status": "no_progress"
+      }
+    }
+  }
+}

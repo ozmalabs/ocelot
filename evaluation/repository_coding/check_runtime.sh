@@ -388,4 +388,27 @@ if (not reply.get("utterance_id") or reply.get("routine", {}).get("instructions"
     raise SystemExit("One instruction did not recover the two checked changes")
 print("An ordinary instruction recovered two steps and checked their combined effect.")
 PY
+
+# A new input needs the first lesson at two sites. The fourth
+# assignment matches the lesson too, but changing it breaks a check.
+printf 'a = 46\nb = 52\nc = 46\nd = 46\n' >"$repo/pair.py"
+cat >>/tmp/test_sum.py <<'PY'
+    def test_another(self): self.assertEqual(pair.b + pair.c, 151)
+    def test_untouched(self): self.assertEqual(pair.d, 46)
+PY
+"${cli[@]}" --load-session /tmp/steps --file pair.py --ask-edit "replace 46 52 with 72 79" \
+    --test-edits /tmp/test_sum.py >/tmp/repeated
+python - <<'PY'
+from hashlib import sha256
+import json
+from pathlib import Path
+reply = json.loads(Path("/tmp/repeated").read_text())
+joint = reply["joint"]
+if (joint.get("repeat", {}).get("step") != 0 or len(joint["selected"]) != 3
+        or reply["changed"] != [1, 2, 3]
+        or reply["after"] != sha256(b"a = 72\nb = 79\nc = 72\nd = 46\n").hexdigest()
+        or Path("/tmp/project/pair.py").read_bytes() != b"a = 46\nb = 52\nc = 46\nd = 46\n"):
+    raise SystemExit("One instruction did not transfer to a three-site repair")
+print("The saved phrase recovered three changes and left the fourth site alone.")
+PY
 BASH

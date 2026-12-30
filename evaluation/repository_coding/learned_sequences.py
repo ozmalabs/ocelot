@@ -40,6 +40,8 @@ def exercise(folder, world, layout, args, mode, condition):
     actual = study.apply(dict(path=prices.FILE, working=text), edit)
     expected = text.replace(f"def {special}(): return {old}", f"def {special}(): return {new}").replace(
         f"def partner(): return {special}()", f"def partner(): return {normal}()")
+    if condition == "required":
+        expected = expected.replace(f"def reseller(): return {special}()", f"def reseller(): return {normal}()")
     extra = (f"{special}() == {new}", f"{normal}() == {old}", f"partner() == {normal}()",
              "heavy() == light() == 51", "tax() == 1")
     if condition != "original":
@@ -83,6 +85,7 @@ def price_study(folder):
             label = f"{condition}_{mode}"
             summary[label] = dict(status=Counter(r["status"] for r in rows), cases=len(rows),
                                   runs=sum(r["runs"] for r in rows), asked=sum(len(r["questions"]) for r in rows),
+                                  exact=sum(r.get("exact", False) for r in rows),
                                   expansions=sum(r.get("expansion_matches", False) for r in rows),
                                   passed=sum(r.get("failed") == [] for r in rows), sample=rows[0], evidence=digest(rows))
             if mode == "learned":

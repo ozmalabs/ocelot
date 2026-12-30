@@ -58,6 +58,8 @@ def fees(folder, mode, reverse, layout, condition):
         return row
     expected = text.replace("def rush(): return 3", "def rush(): return 6").replace(
         "def partner(): return rush()", "def partner(): return basic()")
+    if condition == "required":
+        expected = expected.replace("def reseller(): return rush()", "def reseller(): return basic()")
     # This task changes rush pricing and its partner exemption. Both
     # freight prices must remain at their initial value.
     review = (*prices.DEFAULT[:2], "heavy() == 7", "light() == 7", "partner() == basic()", "tax() == 1")

@@ -22,9 +22,13 @@ browsers="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
 # reports. Hide the editor and fail on any import of its Python bridge.
 # The existing substrate_rs module in runners/dsl/python remains available.
 replay_example() {
-    local name="$1" driver="$2" checks=--check
+    local name="$1" driver="$2"
+    local -a checks=(--check)
     shift 2
-    if [[ "$driver" == learned_sequences ]]; then checks=--browser; fi
+    case "$driver" in
+        learned_sequences) checks=(--browser) ;;
+        joint_changes) checks=() ;;
+    esac
     echo "Replaying $driver"
     env -i PATH="$PATH" NODE_PATH="${NODE_PATH:-}" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
         PLAYWRIGHT_BROWSERS_PATH="$browsers" OZMA_CHROMIUM="${OZMA_CHROMIUM:-}" \
@@ -38,7 +42,7 @@ replay_example() {
             --bind "$out" /run/reports --tmpfs "$root/runners/coding" --remount-ro "$root/runners/coding" \
             --ro-bind-data 3 "$root/domains/repository_coding.py" \
             --chdir "$root" python -m "evaluation.repository_coding.$driver" "$@" \
-            "/run/reports/$name.json" "$checks" 3<<<'raise AssertionError("editor bridge was imported")'
+            "/run/reports/$name.json" "${checks[@]}" 3<<<'raise AssertionError("editor bridge was imported")'
     local received="$out/$name.json"
     local recorded="evaluation/reports/ocelot_native_20261229/$name.json"
     if [[ "$driver" != learned_sequences ]]; then
@@ -79,6 +83,8 @@ replay_example chain-now repeated_groups ../ozagia
 replay_example source-only-after repeated_groups ../ozagia --original-only
 replay_example checked-groups checked_groups ../ozagia
 replay_example sdk-sketch sdk_sketch ../ozma-sdk
-replay_example learned-sequences learned_sequences ../ozmastudio
+replay_example limit-message checked_limit ../ozma-sdk
+replay_example joint-followup joint_changes ../ozmastudio
+replay_example learned-followup learned_sequences ../ozmastudio
 replay_example studio-polling studio_polling ../ozmastudio
 echo "All thirteen exercises across five projects passed."
