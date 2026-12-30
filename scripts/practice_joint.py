@@ -1,5 +1,5 @@
-"""Offline graph rules for combining two taught edits at two or three sites."""
-from scripts import practice_checks as feedback
+"""Offline graph rules for combining two taught edits at separately measured sites."""
+from scripts import practice_checks as feedback, practice_evidence
 from scripts.practice_effects import DOC, present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
@@ -38,12 +38,24 @@ def sample():
                   matches=Vec(), selected=Vec(), candidate=L(None), sha256=L(None))
 
 
-def pair(left, right):
-    def part(item):
-        fields = dict(sha256=get(item, "sha256"), span=get(item, "span"), index=at(get(item, "group"), 0))
-        return IfThenElse(MULTI, record(**fields, path=get(item, "path")), record(**fields))
+def part(item, index, step=None):
+    fields = dict(sha256=get(item, "sha256"), span=get(item, "span"), index=index)
+    if step is not None:
+        fields["step"] = L(step)
+    return IfThenElse(MULTI, record(**fields, path=get(item, "path")), record(**fields))
 
-    return record(left=part(left), right=part(right))
+
+def placement(item, step=None):
+    return part(item, at(get(item, "group"), 0), step)
+
+
+def pair(left, right):
+    return record(left=placement(left), right=placement(right))
+
+
+def locations(pair):
+    old = FilterList(Vec(get(pair, "left"), get(pair, "right"), get(pair, "extra")), "part", present(V("part")))
+    return IfThenElse(present(get(pair, "sites")), get(pair, "sites"), old)
 
 
 def disjoint(left, right):
@@ -116,7 +128,7 @@ def complementary():
 def complete_snapshot(pair, after, original):
     # Compare the ordered path lists, including the untouched files.
     # A file used once must match its measured single edit exactly.
-    parts = FilterList(Vec(get(pair, "left"), get(pair, "right"), get(pair, "extra")), "part", present(V("part")))
+    parts = locations(pair)
     path = get(V("file"), "path")
     selected = FilterList(V("parts"), "part", Eq(get(V("part"), "path"), path))
     pins = MapSet(selected, "part", get(V("part"), "sha256"))
@@ -134,8 +146,8 @@ def select(requested, observations, *, extended):
     after, parent = version(row), A("trial", "original")
     single_file = And(Eq(Count(get(report, "sources")), L(1)),
                       Eq(at(get(report, "sources"), 0), record(path=A("series", "path"), sha256=after)),
-                      Not(In(after, Vec(A("series", "before"), get(get(pair, "left"), "sha256"),
-                                        get(get(pair, "right"), "sha256"), get(get(pair, "extra"), "sha256")))))
+                      present(after), Not(Eq(after, A("series", "before"))),
+                      Not(In(after, MapSet(locations(pair), "site", get(V("site"), "sha256")))))
     snapshot = And(Eq(get(report, "sources"), after), complete_snapshot(pair, after, get(parent, "sources")))
     valid = And(Eq(get(row, "pair"), pair), IfThenElse(MULTI, snapshot, single_file),
                 Eq(get(report, "suite_sha256"), get(parent, "suite_sha256")),
@@ -145,8 +157,9 @@ def select(requested, observations, *, extended):
     wins = FilterList(observations, "reading", Eq(Count(failures(row)), L(0)))
     single = record(op=L("confirm"), pair=get(V("winner"), "pair"), after=version(V("winner")),
                     candidate=get(V("winner"), "report"))
-    redundant = (Exists(V("matches"), "r", Not(present(get(get(V("r"), "pair"), "extra"))))
-                 if extended else L(False))
+    choice = get(V("r"), "pair")
+    full = Or(present(get(choice, "extra")), present(get(choice, "reasons")))
+    redundant = Exists(V("matches"), "r", Not(full)) if extended else L(False)
     return bind(("matches", wins), ("winner", at(V("matches"), 0)),
                 choose((Not(complete), record(op=L("changed_observations"))),
                        (redundant, record(op=L("unnecessary"))),
@@ -155,13 +168,46 @@ def select(requested, observations, *, extended):
                        default=record(op=L("no_match")) if extended else follow_up()))
 
 
+def explained_set():
+    # Relate every observation to the step and placement that made it.
+    def singles(step):
+        r = V("sample")
+        return MapList(trial_set(step), "sample",
+                       record(sites=Vec(placement(r, step)), failed=get(r, "failed")))
+
+    r = V("outcome")
+    pair = get(r, "pair")
+    left, right = get(pair, "left"), get(pair, "right")
+    sites = Vec(part(left, get(left, "index"), 0), part(right, get(right, "index"), 1))
+    pairs = MapList(READINGS, "outcome", record(sites=sites, failed=failures(r)))
+    reasons = practice_evidence.explain(get(A("trial", "original"), "failed"), V("singles"), pairs)
+    selected = V("selected_sites")
+    both = Eq(Count(MapSet(selected, "part", get(V("part"), "step"))), L(2))
+    conflict = And(Not(Eq(V("x"), V("y"))), Not(disjoint(V("x"), V("y"))))
+    overlap = Exists(selected, "x", Exists(selected, "y", conflict))
+    group = V("subset")
+    # Each group is a subset by construction. Only the full set has this size.
+    version = IfThenElse(Eq(Count(group), Count(selected)),
+                         record(sites=group, reasons=V("reasons")), record(sites=group))
+    batch = MapList(practice_evidence.remaining(selected), "subset", version)
+    stop = record(op=L("no_match"))
+    return bind(("singles", concat(singles(0), singles(1))), ("reasons", reasons),
+                IfThenElse(In(L(None), V("reasons")), stop,
+                           Let("selected_sites", practice_evidence.required(V("singles"), V("reasons")),
+                               choose((Or(Lt(Count(selected), L(3)), Not(both)), stop),
+                                      (Gt(Count(selected), L(6)), record(op=L("combination_limit"))),
+                                      (overlap, record(op=L("overlap"))),
+                                      default=record(op=L("extend"), pairs=batch)))))
+
+
 def follow_up():
-    # Never use an incomplete comparison at the limit. All three
-    # singletons and all three pairs must have actually failed.
-    requested = V("additional")
-    command = record(op=L("extend"), pairs=requested)
-    return Let("additional", complementary(), choose(
-        (Eq(Count(requested), L(0)), record(op=L("no_match"))),
+    # Preserve the earlier shared-site procedure. Try a larger set only
+    # if no such comparison was possible. Never use a partial batch.
+    plan = IfThenElse(Gt(Count(V("triples")), L(0)), record(op=L("extend"), pairs=V("triples")), explained_set())
+    command = V("extension")
+    requested = get(command, "pairs")
+    return bind(("triples", complementary()), ("extension", plan), choose(
+        (Not(Eq(get(command, "op"), L("extend"))), command),
         (Gt(Plus(Count(READINGS), Count(requested)), L(100)), record(op=L("combination_limit"))),
         (Not(present(MORE)), command),
         (Not(Eq(REQUESTED, command)), record(op=L("changed_observations"))),

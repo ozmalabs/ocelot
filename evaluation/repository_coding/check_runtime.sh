@@ -450,4 +450,30 @@ if {p.name: p.read_bytes() for p in copy.iterdir()} != updated:
     raise SystemExit("The combined patch did not reproduce both files")
 print("A single-file lesson transferred to two modules with one request after reload.")
 PY
+
+# Split the second value as well. Neither pair repairs both sums.
+printf 'b = 52\ne = 52\n' >"$repo/rate.py"
+sed 's/rate\.b + pair\.c/rate.e + pair.c/' /tmp/test_modules.py >/tmp/test_sums.py
+"${cli[@]}" --load-session /tmp/steps --file pair.py --file rate.py --explain \
+    --ask-edit "replace 46 52 with 72 79" --test-edits /tmp/test_sums.py >/tmp/sums 2>/tmp/causes
+grep -F 'Lines pair.py:1, rate.py:1 repaired ' /tmp/causes |grep -F test_sum
+grep -F 'Lines pair.py:2, rate.py:2 repaired ' /tmp/causes |grep -F test_another
+python - <<'PY'
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+reply = json.loads(Path("/tmp/sums").read_text())
+copy = Path("/tmp/sums-copy")
+copy.mkdir()
+for name in ("pair.py", "rate.py"):
+    shutil.copy(Path("/tmp/project") / name, copy / name)
+subprocess.run(["git", "apply", "--no-index", "-"], cwd=copy, input=reply["patch"].encode(), check=True)
+if (len(reply["joint"]["reasons"]) != 2 or len(reply["joint"]["tested"]) != 13
+        or (copy / "pair.py").read_bytes() != b"a = 72\nc = 72\nd = 46\n"
+        or (copy / "rate.py").read_bytes() != b"b = 79\ne = 79\n"):
+    raise SystemExit("The explained patch did not reproduce both sums")
+print("The same phrase repaired two separate sums and preserved the fifth value.")
+PY
 BASH

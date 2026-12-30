@@ -267,3 +267,83 @@ def test_same_checker_shape_for_a_single_file_in_the_file_api(agent):
     preview = agent.preview_file_sequence(files, STEPS, check_files=check, together=True)
     assert preview["after"] == digest(expected["all.py"])
     assert preview["changed"] == [1, 2]
+
+
+E = "other/value.py"
+SEPARATE = {**SOURCE, E: SOURCE[B]}
+CORRECT = {**TARGET, E: TARGET[B]}
+
+
+def independent(world, *, reverse=False, disturb=None):
+    files = dict(reversed(SEPARATE.items())) if reverse else SEPARATE
+    calls = []
+
+    def check(snapshot):
+        calls.append(snapshot.copy())
+        row = report(snapshot, east=all(snapshot[k] == CORRECT[k] for k in (A, B)),
+                     west=all(snapshot[k] == CORRECT[k] for k in (C, E)), stable=snapshot[D] == SOURCE[D])
+        if disturb:
+            disturb(len(calls), row)
+        return row
+
+    steps = STEPS[::-1] if reverse else STEPS
+    return world.preview_file_sequence(files, steps, check_files=check, together=True), calls
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_combining_evidence_keeps_identical_file_versions_distinct(agent, reverse):
+    result, calls = independent(agent, reverse=reverse)
+    files = dict(reversed(SEPARATE.items())) if reverse else SEPARATE
+    assert result["pattern"] == "preview" and D not in result["patch"]
+    assert_files(result, files, CORRECT)
+    assert len(calls) == 21 and calls[-2:] == [CORRECT, CORRECT]
+    assert all(x[D] == SEPARATE[D] for x in calls[13:])
+    joint = result["joint"]
+    assert len(joint["tested"]) == 13 and len(joint["selected"]) == 4
+    assert {r["check"]: {s["path"] for s in r["sites"]} for r in joint["reasons"]} == {
+        "east": {A, B}, "west": {C, E}}
+    subsets = {frozenset(k for k, v in files.items() if x[k] != v) for x in calls if x[D] == SOURCE[D]}
+    assert len(subsets) == 16
+
+
+@pytest.mark.parametrize("issue", ["subset", "suite", "reason", "paths", "full", "earlier", "confirmation"])
+def test_the_reasons_and_all_comparisons_must_survive_confirmation(agent, issue):
+    def disturb(n, row):
+        if n == 14 and issue == "subset":
+            del row["sources"][D]
+        if n == 15 and issue == "suite":
+            row["suite_sha256"] = digest("other suite")
+        if n == 20 and issue == "full":
+            row["sources"][A] = digest(SOURCE[A])
+        if n == 21:
+            node = agent.s.nodes("BindingSequence")[-1]
+            attrs = agent.s.node(node)["attrs"]
+            if issue == "confirmation":
+                row["passed"].remove("east")
+                row["failed"].append("east")
+            elif issue == "reason":
+                attrs["command"]["pair"]["reasons"][0]["check"] = "west"
+                agent.s.set_attr(node, "command", attrs["command"])
+            elif issue == "paths":
+                attrs["additional_request"]["pairs"][0]["sites"][0]["path"] = D
+                agent.s.set_attr(node, "additional_request", attrs["additional_request"])
+            elif issue == "earlier":
+                attrs["additional_readings"].pop(1)
+                agent.s.set_attr(node, "additional_readings", attrs["additional_readings"])
+
+    result, calls = independent(agent, disturb=disturb)
+    assert len(calls) in (20, 21)
+    assert result["pattern"] in ("changed_observations", "unconfirmed")
+    assert not result["joint"]["selected"] and "reasons" not in result["joint"]
+    assert_files(result, SEPARATE, SEPARATE)
+
+
+def test_failed_review_blocks_a_supported_union_after_reload(agent, tmp_path):
+    result, _ = independent(agent)
+    review = agent.record_code_checks(result["request_id"], parent=report(SEPARATE, task=False, old=True),
+                                      candidate=report(CORRECT, task=True, old=False))
+    agent.save(tmp_path / "saved")
+    with closing(WorldAdapter.load(tmp_path / "saved")) as restored:
+        blocked, _ = independent(restored, reverse=True)
+    assert blocked["pattern"] == "refuted" and not blocked["patch"]
+    assert blocked["refutations"][0]["comparison_id"] == review["comparison_id"]

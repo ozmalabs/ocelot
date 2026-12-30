@@ -338,6 +338,10 @@ def _edit_site(point):
     return location + str(point["line"]) + (f":{point['column']}" if "column" in point else "")
 
 
+def _joint_lines(item):
+    return ", ".join(f"{s['path']}:{s['start']}" if "path" in s else str(s["start"]) for s in item["sites"])
+
+
 def _scope_hint(question):
     if "line" not in question:
         return None
@@ -787,7 +791,7 @@ def main(argv=None):
     parser.add_argument("--allow-reordering", action="store_true",
                         help="use observed order and retry blocked steps in --sequence-edits, up to 36 attempts")
     parser.add_argument("--check-together", action="store_true",
-                        help="test two --sequence-edits lessons together on separate lines or files, including a repeat")
+                        help="test two --sequence-edits lessons jointly, using failed checks to compare up to six sites")
     parser.add_argument("--proposal-json", type=Path, help="reviewed ticket response to verify with --record-checks")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-test", action="append", metavar="MODULE.CLASS.METHOD",
@@ -1161,15 +1165,16 @@ def main(argv=None):
                             print(f"  In the temporary file at step {step['index'] + 1} · {hint}", file=sys.stderr)
                 if joint := result.get("joint"):
                     print(f"Tested {len(joint['tested'])} combinations · {result['pattern']}", file=sys.stderr)
+                    for reason in joint.get("reasons", ()):
+                        print(f"  Lines {_joint_lines(reason)} repaired {reason['check']}", file=sys.stderr)
                     if repeat := joint.get("repeat"):
                         print(f"Step {repeat['step'] + 1} applied twice. Each smaller change failed a check.",
                               file=sys.stderr)
                         for trial in joint["tested"]:
                             if trial["after"] not in repeat["basis"]:
                                 continue
-                            lines = ", ".join(f"{s['path']}:{s['start']}" if "path" in s else str(s["start"])
-                                              for s in trial["sites"])
-                            print(f"  Lines {lines} · still failed {', '.join(trial['failed'])}", file=sys.stderr)
+                            print(f"  Lines {_joint_lines(trial)} · still failed {', '.join(trial['failed'])}",
+                                  file=sys.stderr)
                 if summary := result.get("comparison"):
                     print(f"Confirmed checks · {len(summary['fixed'])} repaired · {summary['preserved']} preserved",
                           file=sys.stderr)

@@ -279,10 +279,10 @@ def test_complementary_failures_can_justify_a_second_placement_after_restart(age
 
 @pytest.mark.parametrize("cause, verdict, runs", [
     ("smaller", "unnecessary", 9), ("tie", "ambiguous", 13), ("conflict", "no_match", 7),
-    ("regression", "no_match", 9), ("no_gain", "no_match", 7), ("disconnected", "no_match", 10),
+    ("regression", "no_match", 9), ("no_gain", "no_match", 7),
 ])
-def test_every_change_must_be_needed_and_the_shared_site_must_be_the_same(agent, cause, verdict, runs):
-    code = BASE + ({"tie": "d = 3\n", "disconnected": "d = 7\n"}.get(cause, ""))
+def test_a_shared_site_alone_is_insufficient(agent, cause, verdict, runs):
+    code = BASE + ("d = 3\n" if cause == "tie" else "")
 
     def requirements(a, b, c, text):
         if cause == "smaller":
@@ -293,8 +293,6 @@ def test_every_change_must_be_needed_and_the_shared_site_must_be_the_same(agent,
             return dict(first=a and b, last=b and c, still_missing=False)
         if cause == "regression":
             return dict(first=a and b, last=b and c, old_case=not (a and c))
-        if cause == "disconnected":
-            return dict(first=a and b, last=c and "d = 8" in text)
         # Changing a and b clears the old failure. The other pair clears
         # nothing, and shares no remaining failure with the first.
         return dict(goal=a and b, hold=not (a and b and not c))
@@ -388,3 +386,75 @@ def test_render_three_ranges_and_reject_a_repeated_boundary():
     assert versions.render(dict(left=middle, right=end, extra=start)) == "intro\r\none\r\nthree\r\nfour!"
     with pytest.raises(ValueError, match="overlap"):
         versions.render(dict(left=middle, right=end, extra=middle))
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_two_disconnected_reasons_can_require_four_changes(agent, reverse):
+    code = BASE + "d = 7\n"
+    target = TRIPLE + "d = 8\n"
+    steps = STEPS[::-1] if reverse else STEPS
+    answer, calls = partials(agent, code=code, steps=steps,
+                             requirements=lambda a, b, c, t: dict(first=a and b, last=c and "d = 8" in t))
+    assert answer["pattern"] == "preview" and answer["after"] == digest(target)
+    assert len(calls) == 18 and len(set(calls)) == 16 and calls.count(code) == 2 and calls[-2:] == [target, target]
+    joint = answer["joint"]
+    assert len(joint["tested"]) == 11 and all(r["failed"] for r in joint["tested"][:-1])
+    assert {r["check"]: {s["start"] for s in r["sites"]} for r in joint["reasons"]} == {
+        "first": {1, 2}, "last": {3, 4}}
+    assert {s["start"]: s["step"] for s in joint["selected"]} == {
+        n: (n - 1 + reverse) % 2 for n in range(1, 5)}
+
+
+def test_single_repairs_explain_more_than_larger_repairs_containing_them(agent):
+    answer, calls = partials(agent, code=BASE + "d = 7\n",
+                             requirements=lambda a, b, c, t: dict(first=a, second=b, third=c, last="d = 8" in t))
+    assert answer["pattern"] == "preview" and len(calls) == 18
+    assert len(answer["joint"]["reasons"]) == 4
+    assert all(len(reason["sites"]) == 1 for reason in answer["joint"]["reasons"])
+
+
+@pytest.mark.parametrize("problem, expected, runs", [
+    ("alternative", "no_match", 13), ("missing", "no_match", 10), ("loss", "no_match", 10),
+    ("simpler", "unnecessary", 17), ("interaction", "no_match", 17),
+])
+def test_a_larger_set_needs_consistent_evidence_and_every_member(agent, problem, expected, runs):
+    code = BASE + "d = 7\n" + ("e = 3\n" if problem == "alternative" else "")
+
+    def needs(a, b, c, t):
+        d = "d = 8" in t
+        return dict(first=b and (a or "e = 6" in t),
+                    last=(c and d) or (problem == "simpler" and a and b and c),
+                    unavailable=problem != "missing",
+                    preserved=not ((problem == "loss" and a and b) or
+                                    (problem == "interaction" and a and b and c and d)))
+
+    result, calls = partials(agent, code=code, requirements=needs)
+    assert result["pattern"] == expected and len(calls) == runs
+    assert not result["patch"] and not result["joint"]["selected"] and result["after"] == digest(code)
+
+
+def test_unrelated_second_step_cannot_be_used_to_expand_the_first(agent):
+    code = BASE + "d = 3\n"
+    result, calls = partials(agent, code=code, requirements=lambda a, b, c, t: dict(a=a, c=c, d="d = 6" in t))
+    assert result["pattern"] == "no_match" and len(calls) == 9 and not result["patch"]
+
+
+@pytest.mark.parametrize("size, used", [(4, 7), (7, 6), (8, 6)])
+def test_budget_includes_unrelated_pairs_before_ordering_any_more(agent, size, used):
+    code = "".join(f"a{i} = 3\nb{i} = 7\n" for i in range(size))
+
+    def needs(a, b, c, t):
+        goals = {f"one{i}": f"a{i} = 6" in t for i in range(used - 3)}
+        goals.update({f"two{i}": f"b{i} = 8" in t for i in range(3)})
+        return goals
+
+    result, calls = partials(agent, code=code, requirements=needs)
+    first = size * size
+    # Six sites need two sets of three within-step pairs, plus
+    # all 42 subsets of size three and up.
+    if used <= 6 and first + 48 <= 100:
+        assert result["pattern"] == "preview" and len(calls) == 2 + size * 2 + first + 48 + 1
+        assert len(result["joint"]["selected"]) == used and len(result["joint"]["tested"]) == first + 48
+    else:
+        assert result["pattern"] == "combination_limit" and len(calls) == 2 + size * 2 + first
+        assert not result["patch"] and len(result["joint"]["tested"]) == first

@@ -6,6 +6,9 @@ from domains import binding_transfer, code_practice, practice_checks
 
 
 def parts(pair):
+    if "sites" in pair:
+        yield from pair["sites"]
+        return
     yield pair["left"]
     yield pair["right"]
     if "extra" in pair:
@@ -91,6 +94,8 @@ def describe(attrs, command):
     def location(item):
         start, stop = item["span"]
         location = dict(index=item["index"], start=start + 1, stop=stop + 1)
+        if "step" in item:
+            location["step"] = item["step"]
         if "path" in item:
             location["path"] = item["path"]
         return location
@@ -102,6 +107,8 @@ def describe(attrs, command):
             for key in ("joint_readings", "additional_readings") for r in attrs.get(key) or ()]
     choice = command.get("pair")
     result = dict(tested=rows, selected=sites(choice) if choice else [])
+    if choice and "reasons" in choice:
+        result["reasons"] = [dict(check=reason["check"], sites=sites(reason)) for reason in choice["reasons"]]
     if choice and "basis" in choice:
         result["repeat"] = dict(step=choice["repeated"], basis=list(choice["basis"]))
     return result
