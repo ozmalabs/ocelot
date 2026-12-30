@@ -165,23 +165,24 @@ def teach(root, rows, group, model, *, auto, reverse):
     return details, details[-1]["decision"] == "supported"
 
 
-def inputs(folder):
+def inputs(folder, *, named=False):
     selection = json.loads((folder / "selection.json").read_bytes())
     rows = selection["cases"]
     words = json.loads((folder / "words.json").read_bytes())
     pin = digest(selection)
     for r, (a, b) in zip(rows, words, strict=True):
         require([sha(a.encode()), sha(b.encode())] == [r["old"], r["new"]], "changed words")
-        r["phrase"] = f"change {a} into {b}"
+        prefix = f"in {r['name']} " if named else ""
+        r["phrase"] = f"{prefix}change {a} into {b}"
     return rows, words, selection["groups"], pin
 
 
-def run(root, folder, label, *, auto=False, reverse=False, teachers=None):
-    rows, words, selection, pin = inputs(folder)
-    groups, auxiliary = [], {}
+def run(root, folder, label, *, auto=False, reverse=False, teachers=None, named=False):
+    rows, words, selection, pin = inputs(folder, named=named)
+    groups, auxiliary = [], {"named": True} if named else {}
     if teachers:
         source_root, source_folder = teachers
-        examples, vocabulary, offers, extra = inputs(source_folder)
+        examples, vocabulary, offers, extra = inputs(source_folder, named=named)
         original = json.loads((folder / "fields.json").read_bytes())
         require(original["selection"] == pin and original["auto"] and not original["reverse"],
                 "use the original field selection result")
@@ -257,12 +258,13 @@ if __name__ == "__main__":
     parser.add_argument("--run")
     parser.add_argument("--grade")
     parser.add_argument("--auto", action="store_true")
+    parser.add_argument("--named", action="store_true", help="name the enclosing declaration in every instruction")
     parser.add_argument("--teachers", type=Path, nargs=2, metavar=("SIBLINGS", "SELECTION"))
     parser.add_argument("--reverse", action="store_true")
     args = parser.parse_args()
     if args.grade:
         grade(args.folder, args.grade)
     elif args.run:
-        run(args.root, args.folder, args.run, auto=args.auto, reverse=args.reverse, teachers=args.teachers)
+        run(args.root, args.folder, args.run, auto=args.auto, reverse=args.reverse, teachers=args.teachers, named=args.named)
     else:
         select(args.root, args.folder, libraries=args.libraries)
