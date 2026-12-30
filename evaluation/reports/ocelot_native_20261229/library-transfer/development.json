@@ -1,0 +1,2570 @@
+{
+  "cases": [
+    {
+      "bindings": {
+        "after": "9d5de7b9463f8a25e575fd6585b51ca5c1bf7384e4c668cd4c2a2f160f52b4ce",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [],
+        "before": "9d5de7b9463f8a25e575fd6585b51ca5c1bf7384e4c668cd4c2a2f160f52b4ce",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_coverage",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "3e5f0a9774779f2c0c244567e8d04e3a28bcfcc527e4f124d87505dbd3c2f94c",
+        "outcomes_sha256": "20973f353239147069d40198a496b0593ef028af9d8ab08a29c6b9a70dc34155",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 533,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 531
+      },
+      "failures": 1,
+      "id": "2ff5c5a2df0ba40f4ec44cd91b9ffeef8ae67014",
+      "lessons": {
+        "after": "9d5de7b9463f8a25e575fd6585b51ca5c1bf7384e4c668cd4c2a2f160f52b4ce",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [],
+        "before": "9d5de7b9463f8a25e575fd6585b51ca5c1bf7384e4c668cd4c2a2f160f52b4ce",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_coverage",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "3e5f0a9774779f2c0c244567e8d04e3a28bcfcc527e4f124d87505dbd3c2f94c",
+        "outcomes_sha256": "20973f353239147069d40198a496b0593ef028af9d8ab08a29c6b9a70dc34155",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 533,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 531
+      },
+      "methods": 534,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "7d1b6291e9d0f3425e3d33b069a81825474eb0e38a30a22abfad9bd3e8033387",
+        "agreement": "identical",
+        "all_passed": true,
+        "alternatives": [
+          [
+            "absent",
+            "compare"
+          ],
+          [
+            "nonempty",
+            "no_word"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_word"
+          ],
+          [
+            "guard",
+            "no_word"
+          ],
+          [
+            "leave",
+            "no_word"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_word"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "c7ffae50cd4f56e26d255ebc6021ab64003fadf91a528e41156a71469fcd89ed",
+        "bound": 6,
+        "changed": [
+          439
+        ],
+        "credit": true,
+        "decision": "selected",
+        "eligible": 11,
+        "fixed": 1,
+        "instruction_sha256": "3c545f4101257f42f1b8909e3a1c5478ccd8e687af523b5ff499777eaed4e043",
+        "observations": "631160e36c91430f96d7b3f598160ea3ea111685931f2fa1dcc1608ab5ef4567",
+        "outcomes_sha256": "4d623bd4dfff5ee04983239d1caf71edbfb3790848a418e670ba71076014563f",
+        "patch_sha256": "b08ccf1d9c616b582c752fa6f83af48c05b7a8a673182175329b88ccc23e2c52",
+        "preserved": 75,
+        "public_failures": 0,
+        "regressed": 0,
+        "runs": 6,
+        "status": "preview",
+        "submitted": true,
+        "total": 11,
+        "unresolved": 0,
+        "unseen": 73
+      },
+      "failures": 1,
+      "id": "420217827589d055320f11c35cbbce30ea2ed5f1",
+      "lessons": {
+        "after": "7d1b6291e9d0f3425e3d33b069a81825474eb0e38a30a22abfad9bd3e8033387",
+        "agreement": "identical",
+        "all_passed": true,
+        "alternatives": [
+          [
+            "absent",
+            "selected"
+          ],
+          [
+            "nonempty",
+            "no_word"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_word"
+          ],
+          [
+            "guard",
+            "no_word"
+          ],
+          [
+            "leave",
+            "no_word"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_word"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "c7ffae50cd4f56e26d255ebc6021ab64003fadf91a528e41156a71469fcd89ed",
+        "bound": 38,
+        "changed": [
+          439
+        ],
+        "credit": true,
+        "decision": "selected",
+        "eligible": 9,
+        "fixed": 1,
+        "instruction_sha256": "3c545f4101257f42f1b8909e3a1c5478ccd8e687af523b5ff499777eaed4e043",
+        "observations": "631160e36c91430f96d7b3f598160ea3ea111685931f2fa1dcc1608ab5ef4567",
+        "outcomes_sha256": "4d623bd4dfff5ee04983239d1caf71edbfb3790848a418e670ba71076014563f",
+        "patch_sha256": "b08ccf1d9c616b582c752fa6f83af48c05b7a8a673182175329b88ccc23e2c52",
+        "preserved": 75,
+        "public_failures": 0,
+        "regressed": 0,
+        "runs": 6,
+        "status": "preview",
+        "submitted": true,
+        "total": 11,
+        "unresolved": 0,
+        "unseen": 73
+      },
+      "methods": 76,
+      "module": "more_itertools/recipes.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "e65e36f8a8475ec6ed96b6550eb4d7b4e94fd1a1aa82b22a057b4fdb9d4c764d",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "compare"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_word"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "e65e36f8a8475ec6ed96b6550eb4d7b4e94fd1a1aa82b22a057b4fdb9d4c764d",
+        "bound": 10,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "d0aff5d634aecf964bbefa541805784d4cf65a8906ac93c750d866a822935915",
+        "outcomes_sha256": "4b60387af6a7e153bb871c270d240e1d5d7ab749db8e190382d62e596ab36e53",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 533,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 10,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 531
+      },
+      "failures": 1,
+      "id": "e733192454b73bbea8645e4dcbee95b13eba714c",
+      "lessons": {
+        "after": "e65e36f8a8475ec6ed96b6550eb4d7b4e94fd1a1aa82b22a057b4fdb9d4c764d",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "ambiguous_region"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_word"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "e65e36f8a8475ec6ed96b6550eb4d7b4e94fd1a1aa82b22a057b4fdb9d4c764d",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "incomplete",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "7bfd4bb4fe665f665aecb4ffab91ec0cec23e4fd6adcd1de9857e09383c8dcd0",
+        "outcomes_sha256": "4b60387af6a7e153bb871c270d240e1d5d7ab749db8e190382d62e596ab36e53",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 533,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 531
+      },
+      "methods": 534,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "7c27c57859fee17a9240a9478d34c8edcc8e088b051be7b99c2b990459e04396",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_word"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_word"
+          ],
+          [
+            "guard",
+            "no_word"
+          ],
+          [
+            "leave",
+            "no_word"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_coverage"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "7c27c57859fee17a9240a9478d34c8edcc8e088b051be7b99c2b990459e04396",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "25d9a6987cc08e225145e8d27b68bc933b6d5ea81df710dddd01abd5692bfbe7",
+        "outcomes_sha256": "02226954b5c1ec98384fa1a76ab842a793ba662be77c124659e8db2e697fba0a",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 173,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 171
+      },
+      "failures": 1,
+      "id": "7c8576f395c3e196d214c63064fe9e155d62617f",
+      "lessons": {
+        "after": "7c27c57859fee17a9240a9478d34c8edcc8e088b051be7b99c2b990459e04396",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_word"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_word"
+          ],
+          [
+            "guard",
+            "no_word"
+          ],
+          [
+            "leave",
+            "no_word"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "7c27c57859fee17a9240a9478d34c8edcc8e088b051be7b99c2b990459e04396",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "25d9a6987cc08e225145e8d27b68bc933b6d5ea81df710dddd01abd5692bfbe7",
+        "outcomes_sha256": "02226954b5c1ec98384fa1a76ab842a793ba662be77c124659e8db2e697fba0a",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 173,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 171
+      },
+      "methods": 174,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "20a22c47c8e034a37368094ddf149a57a3e72ffcaf10bb7f8c953be4efccfe72",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "20a22c47c8e034a37368094ddf149a57a3e72ffcaf10bb7f8c953be4efccfe72",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "5c8bb587704b8dc410f292dd9e2981b7b3d8e8b31d1a84caec8d3ba20a304506",
+        "outcomes_sha256": "2b0f30435c5467f41327b988d83f227682c6f77f10c2e4dc262a526337462e18",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 555,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 553
+      },
+      "failures": 1,
+      "id": "22cf656cc0458cfcee2286c0a02369da000023ad",
+      "lessons": {
+        "after": "20a22c47c8e034a37368094ddf149a57a3e72ffcaf10bb7f8c953be4efccfe72",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "20a22c47c8e034a37368094ddf149a57a3e72ffcaf10bb7f8c953be4efccfe72",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "5c8bb587704b8dc410f292dd9e2981b7b3d8e8b31d1a84caec8d3ba20a304506",
+        "outcomes_sha256": "2b0f30435c5467f41327b988d83f227682c6f77f10c2e4dc262a526337462e18",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 555,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 553
+      },
+      "methods": 556,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "ca5f703f5a5cd4b198382243950ccac3fbd6057ed9ccf8501cf2c6cfa9560e8a",
+        "agreement": "identical",
+        "all_passed": true,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "compare"
+          ]
+        ],
+        "before": "9edb79b3fc402dc0a1262ccde30c69b492791783d62304a18faabaa89de2a14e",
+        "bound": 6,
+        "changed": [
+          1407
+        ],
+        "credit": true,
+        "decision": "selected",
+        "eligible": 11,
+        "fixed": 1,
+        "instruction_sha256": "64562c7c324b0d17e56d9ae483c112305487ca933bb306b0443450e3be227675",
+        "observations": "346d3a8aeea69852fff14720930916d469fd2e891a066b72924c43d8ad4be5c7",
+        "outcomes_sha256": "c67f8d7ec0a3be6ad7e6a97f1e2d6addcf8e2cd5b474d78b5a837ee277dd164b",
+        "patch_sha256": "6a7a89ea78bee644176774f4e37975d11a1a9b69b831b0fdd7410c2e915ff070",
+        "preserved": 386,
+        "public_failures": 0,
+        "regressed": 0,
+        "runs": 6,
+        "status": "preview",
+        "submitted": true,
+        "total": 11,
+        "unresolved": 0,
+        "unseen": 384
+      },
+      "failures": 1,
+      "id": "76f51e4f11c9ff99ed080ca536fbd4735bbfae3f",
+      "lessons": {
+        "after": "ca5f703f5a5cd4b198382243950ccac3fbd6057ed9ccf8501cf2c6cfa9560e8a",
+        "agreement": "identical",
+        "all_passed": true,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "selected"
+          ]
+        ],
+        "before": "9edb79b3fc402dc0a1262ccde30c69b492791783d62304a18faabaa89de2a14e",
+        "bound": 38,
+        "changed": [
+          1407
+        ],
+        "credit": true,
+        "decision": "selected",
+        "eligible": 9,
+        "fixed": 1,
+        "instruction_sha256": "64562c7c324b0d17e56d9ae483c112305487ca933bb306b0443450e3be227675",
+        "observations": "346d3a8aeea69852fff14720930916d469fd2e891a066b72924c43d8ad4be5c7",
+        "outcomes_sha256": "c67f8d7ec0a3be6ad7e6a97f1e2d6addcf8e2cd5b474d78b5a837ee277dd164b",
+        "patch_sha256": "6a7a89ea78bee644176774f4e37975d11a1a9b69b831b0fdd7410c2e915ff070",
+        "preserved": 386,
+        "public_failures": 0,
+        "regressed": 0,
+        "runs": 6,
+        "status": "preview",
+        "submitted": true,
+        "total": 11,
+        "unresolved": 0,
+        "unseen": 384
+      },
+      "methods": 387,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "28dfdf18d317c3c4e93fecc652ddbf8566c4e1aafa88d38894975c0819c524d0",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_word"
+          ],
+          [
+            "guard",
+            "no_word"
+          ],
+          [
+            "leave",
+            "no_word"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "28dfdf18d317c3c4e93fecc652ddbf8566c4e1aafa88d38894975c0819c524d0",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "a6b48e9895a2132a5939b7099b1daec29ddf58fdfee99019dadf2e487fc5adf1",
+        "outcomes_sha256": "3e60a436fd4965480660ba03c1e528b7f74c28ef12e44d9bebede018d126d318",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 240,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 238
+      },
+      "failures": 1,
+      "id": "c21143520a1e0d81e7597ababe880900718c50f4",
+      "lessons": {
+        "after": "28dfdf18d317c3c4e93fecc652ddbf8566c4e1aafa88d38894975c0819c524d0",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_word"
+          ],
+          [
+            "guard",
+            "no_word"
+          ],
+          [
+            "leave",
+            "no_word"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "28dfdf18d317c3c4e93fecc652ddbf8566c4e1aafa88d38894975c0819c524d0",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "a6b48e9895a2132a5939b7099b1daec29ddf58fdfee99019dadf2e487fc5adf1",
+        "outcomes_sha256": "3e60a436fd4965480660ba03c1e528b7f74c28ef12e44d9bebede018d126d318",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 240,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 238
+      },
+      "methods": 241,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "c32933f4fd1c048b5addd4b55b2729daa937e28ecc3df7dfc1a2a9f83d423b9f",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_word"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_word"
+          ],
+          [
+            "guard",
+            "no_word"
+          ],
+          [
+            "leave",
+            "no_word"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_word"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "c32933f4fd1c048b5addd4b55b2729daa937e28ecc3df7dfc1a2a9f83d423b9f",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "b3f867553b436a19b78859059e3c3ea789100e8c005bea794ea56060cbada8c4",
+        "outcomes_sha256": "94f062acf53f1f9699c22efc29e37ecc960e2726c5babc1edbdd9bb232ef277d",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 146,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 144
+      },
+      "failures": 1,
+      "id": "f661ed5adececb4dae2a94da964060aedcbf62c0",
+      "lessons": {
+        "after": "c32933f4fd1c048b5addd4b55b2729daa937e28ecc3df7dfc1a2a9f83d423b9f",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_word"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_word"
+          ],
+          [
+            "guard",
+            "no_word"
+          ],
+          [
+            "leave",
+            "no_word"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_word"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "c32933f4fd1c048b5addd4b55b2729daa937e28ecc3df7dfc1a2a9f83d423b9f",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "b3f867553b436a19b78859059e3c3ea789100e8c005bea794ea56060cbada8c4",
+        "outcomes_sha256": "94f062acf53f1f9699c22efc29e37ecc960e2726c5babc1edbdd9bb232ef277d",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 146,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 144
+      },
+      "methods": 147,
+      "module": "more_itertools/recipes.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "fd8a98a6d3f61f003caa24faa7bf32ca293eee6de035a69a14e54da476f6bee7",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "fd8a98a6d3f61f003caa24faa7bf32ca293eee6de035a69a14e54da476f6bee7",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "78e0b4d02a50ec374160bd31d91494f1c60a34698f5580506fee28b575714461",
+        "outcomes_sha256": "b0cfb35069d4b45fae74b235fbe5a91e7d85fc2466731263b35b8fd9b248eb2d",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 327,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 325
+      },
+      "failures": 1,
+      "id": "de5ba0e9994a8b3c174cd07dff746f2557ea3969",
+      "lessons": {
+        "after": "fd8a98a6d3f61f003caa24faa7bf32ca293eee6de035a69a14e54da476f6bee7",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "fd8a98a6d3f61f003caa24faa7bf32ca293eee6de035a69a14e54da476f6bee7",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "78e0b4d02a50ec374160bd31d91494f1c60a34698f5580506fee28b575714461",
+        "outcomes_sha256": "b0cfb35069d4b45fae74b235fbe5a91e7d85fc2466731263b35b8fd9b248eb2d",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 327,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 325
+      },
+      "methods": 328,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "74dd72ab9b618060a1bf58c1259028e4a264381d26956a09c958ef49ff3d5778",
+        "agreement": "identical",
+        "all_passed": true,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "compare"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "c6da15f4ffb8f82ec6edc919e6de5a16cfcb55bd98eb7ea27584988a3b44e885",
+        "bound": 6,
+        "changed": [
+          286
+        ],
+        "credit": true,
+        "decision": "selected",
+        "eligible": 11,
+        "fixed": 1,
+        "instruction_sha256": "6cc8848967f99cbaba92820135bd7733e25eabd5839d733955bac7debe738d42",
+        "observations": "5865e748c8a9fb8b6441d2a6a25096730d96d58da927032956db5d33e8cabe13",
+        "outcomes_sha256": "fd4250cae69784ed39ecad8af5b789d092e0ba1c63477eadc17982ea93e85278",
+        "patch_sha256": "b5e030ec58cd8ec611008bc154dcb1166a0d0d7bcdc52332de67653205170a38",
+        "preserved": 543,
+        "public_failures": 0,
+        "regressed": 0,
+        "runs": 6,
+        "status": "preview",
+        "submitted": true,
+        "total": 11,
+        "unresolved": 0,
+        "unseen": 541
+      },
+      "failures": 1,
+      "id": "7de169f7ad39eb1f95f8358225476e6f1a59d3d7",
+      "lessons": {
+        "after": "74dd72ab9b618060a1bf58c1259028e4a264381d26956a09c958ef49ff3d5778",
+        "agreement": "identical",
+        "all_passed": true,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "selected"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "c6da15f4ffb8f82ec6edc919e6de5a16cfcb55bd98eb7ea27584988a3b44e885",
+        "bound": 38,
+        "changed": [
+          286
+        ],
+        "credit": true,
+        "decision": "selected",
+        "eligible": 9,
+        "fixed": 1,
+        "instruction_sha256": "6cc8848967f99cbaba92820135bd7733e25eabd5839d733955bac7debe738d42",
+        "observations": "5865e748c8a9fb8b6441d2a6a25096730d96d58da927032956db5d33e8cabe13",
+        "outcomes_sha256": "fd4250cae69784ed39ecad8af5b789d092e0ba1c63477eadc17982ea93e85278",
+        "patch_sha256": "b5e030ec58cd8ec611008bc154dcb1166a0d0d7bcdc52332de67653205170a38",
+        "preserved": 543,
+        "public_failures": 0,
+        "regressed": 0,
+        "runs": 6,
+        "status": "preview",
+        "submitted": true,
+        "total": 11,
+        "unresolved": 0,
+        "unseen": 541
+      },
+      "methods": 544,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "6c9aa7cbdd3b431d40021bc957a53ac009547bf3a6218ea3040b5c8d9f8cf5c5",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_coverage"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "choose",
+            "too_many_words"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "6c9aa7cbdd3b431d40021bc957a53ac009547bf3a6218ea3040b5c8d9f8cf5c5",
+        "bound": null,
+        "changed": [],
+        "credit": false,
+        "decision": "incomplete",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "ce635c6ad0b731d6d1013bc93bf2c98f394410a745e5fdda4ae32fe3db1af896",
+        "outcomes_sha256": "95a7233f5a4b033ac1de7a0ccbf965709a647e5014e44c64cf3411b09428d09d",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 542,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 540
+      },
+      "failures": 1,
+      "id": "cea037c7863034f6db912880878fcc6c733c64c2",
+      "lessons": {
+        "after": "6c9aa7cbdd3b431d40021bc957a53ac009547bf3a6218ea3040b5c8d9f8cf5c5",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_coverage"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "6c9aa7cbdd3b431d40021bc957a53ac009547bf3a6218ea3040b5c8d9f8cf5c5",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "ce635c6ad0b731d6d1013bc93bf2c98f394410a745e5fdda4ae32fe3db1af896",
+        "outcomes_sha256": "95a7233f5a4b033ac1de7a0ccbf965709a647e5014e44c64cf3411b09428d09d",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 542,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 540
+      },
+      "methods": 543,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "9c2e21cc8ed84a06f0ae7d71f8fa2b03a25f07110af76f2dde7cbd54c91a5832",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_word"
+          ],
+          [
+            "choose",
+            "too_many_words"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "9c2e21cc8ed84a06f0ae7d71f8fa2b03a25f07110af76f2dde7cbd54c91a5832",
+        "bound": null,
+        "changed": [],
+        "credit": false,
+        "decision": "incomplete",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "ffc43bac2f533d9cbe95de84fc0b1f10b07c7c28093a3958f1f9cd1c11568c5c",
+        "outcomes_sha256": "0d65fc6276e4826e7e0c367e41b747bf8e427901bea3a8880a1a3ca708b7f106",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 525,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 523
+      },
+      "failures": 1,
+      "id": "9df92dae3887383f053cf548ca21a89850699c9a",
+      "lessons": {
+        "after": "9c2e21cc8ed84a06f0ae7d71f8fa2b03a25f07110af76f2dde7cbd54c91a5832",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_word"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "9c2e21cc8ed84a06f0ae7d71f8fa2b03a25f07110af76f2dde7cbd54c91a5832",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "ffc43bac2f533d9cbe95de84fc0b1f10b07c7c28093a3958f1f9cd1c11568c5c",
+        "outcomes_sha256": "0d65fc6276e4826e7e0c367e41b747bf8e427901bea3a8880a1a3ca708b7f106",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 525,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 523
+      },
+      "methods": 526,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "9c04cc19c81e0ab51e44a354952d559c3b02559fc8c8543a8b7981e915d10d98",
+        "agreement": "different",
+        "all_passed": true,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "compare"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "1669ad913fa3ebda882e4c4410b939651a192bc4add5583f7ce196d2c4c577b8",
+        "bound": 10,
+        "changed": [
+          1394
+        ],
+        "credit": false,
+        "decision": "selected",
+        "eligible": 11,
+        "fixed": 1,
+        "instruction_sha256": "cd330dbf13c8f8f2c5e676cc3f1452a1b6d0ec10a7de06066d2b85ddc2fe3ba9",
+        "observations": "742b1508b9781fc52787aef958dd4426c958df7db61d22f5de2df5eb12fbcfe8",
+        "outcomes_sha256": "d984424d0563a67f617625c021e9cfacc3ce257cda259412e8ddb7101c50f63b",
+        "patch_sha256": "1257a7e15b06646a2cbd3ae4f62c1f3b6262c20c20c52e4bd7d52a00b968d96c",
+        "preserved": 456,
+        "public_failures": 0,
+        "regressed": 0,
+        "runs": 10,
+        "status": "preview",
+        "submitted": true,
+        "total": 11,
+        "unresolved": 0,
+        "unseen": 454
+      },
+      "failures": 1,
+      "id": "fc1f9acf1b7e11bbc64b54f8385f2e87ecd87452",
+      "lessons": {
+        "after": "1669ad913fa3ebda882e4c4410b939651a192bc4add5583f7ce196d2c4c577b8",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "ambiguous_region"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "1669ad913fa3ebda882e4c4410b939651a192bc4add5583f7ce196d2c4c577b8",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "incomplete",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "1d98b295e79106ff0a5572c080ac21573d19daf82123ba8d37effc42682e90dc",
+        "outcomes_sha256": "4edabeb061c6185167025b41bf9a3765ea6a19f55fc4fd95654320adde9eed01",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 456,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 454
+      },
+      "methods": 457,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "fd0a0f6e8aa738911a78c872446c333d81cdac7ff7aa1cf866a005e4ec1c16ee",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [],
+        "before": "fd0a0f6e8aa738911a78c872446c333d81cdac7ff7aa1cf866a005e4ec1c16ee",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_coverage",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "16185bd4fb2345aa8ef4043f32691edfce244c20c4d6abf1ad328b76d318b178",
+        "outcomes_sha256": "5fb8bbdf38c46d085ea8cb197590a3149eed210c854a4db50be0f6066b6cf77c",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 320,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 2,
+        "unseen": 319
+      },
+      "failures": 2,
+      "id": "d6e773411087fa494991d7a8ad81e6a9ad5ddd56",
+      "lessons": {
+        "after": "fd0a0f6e8aa738911a78c872446c333d81cdac7ff7aa1cf866a005e4ec1c16ee",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [],
+        "before": "fd0a0f6e8aa738911a78c872446c333d81cdac7ff7aa1cf866a005e4ec1c16ee",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_coverage",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "16185bd4fb2345aa8ef4043f32691edfce244c20c4d6abf1ad328b76d318b178",
+        "outcomes_sha256": "5fb8bbdf38c46d085ea8cb197590a3149eed210c854a4db50be0f6066b6cf77c",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 320,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 2,
+        "unseen": 319
+      },
+      "methods": 322,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "a6893ad993f30a3f4e77c7fe1c0208fd0b13f460a9ef2a48cf8488580cf66973",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "a6893ad993f30a3f4e77c7fe1c0208fd0b13f460a9ef2a48cf8488580cf66973",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "0dfe96b1ff4165ff5e634ca8fd1ebc3efb37d6999ae8c7419b2d12d25f442161",
+        "outcomes_sha256": "746037ce49414bb2b3ea282dfa2e4d21bcde39105b1cc134d40f4d1f742097e8",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 554,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 552
+      },
+      "failures": 1,
+      "id": "5a1d64d1915df11481dcd31ffaf7165419064116",
+      "lessons": {
+        "after": "a6893ad993f30a3f4e77c7fe1c0208fd0b13f460a9ef2a48cf8488580cf66973",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "a6893ad993f30a3f4e77c7fe1c0208fd0b13f460a9ef2a48cf8488580cf66973",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "0dfe96b1ff4165ff5e634ca8fd1ebc3efb37d6999ae8c7419b2d12d25f442161",
+        "outcomes_sha256": "746037ce49414bb2b3ea282dfa2e4d21bcde39105b1cc134d40f4d1f742097e8",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 554,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 552
+      },
+      "methods": 555,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "cc63928da04cdd205c991d3b75ad9c0bc66c81d2728af69902b931c34560738f",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_word"
+          ],
+          [
+            "guard",
+            "no_word"
+          ],
+          [
+            "leave",
+            "no_word"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "cc63928da04cdd205c991d3b75ad9c0bc66c81d2728af69902b931c34560738f",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "0831ab6617d3cdcca8926a39077b2b2c27ca692bf923d27dd77fef65a946d7ab",
+        "outcomes_sha256": "dca67bfba32a7222590ea8b79e429f4a608878f9d5a3cb6e951add1a13f7fd5a",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 281,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 2,
+        "unseen": 280
+      },
+      "failures": 2,
+      "id": "57c100e6b652505869f8764b428d8dee41b9f9c9",
+      "lessons": {
+        "after": "cc63928da04cdd205c991d3b75ad9c0bc66c81d2728af69902b931c34560738f",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_word"
+          ],
+          [
+            "guard",
+            "no_word"
+          ],
+          [
+            "leave",
+            "no_word"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "cc63928da04cdd205c991d3b75ad9c0bc66c81d2728af69902b931c34560738f",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "0831ab6617d3cdcca8926a39077b2b2c27ca692bf923d27dd77fef65a946d7ab",
+        "outcomes_sha256": "dca67bfba32a7222590ea8b79e429f4a608878f9d5a3cb6e951add1a13f7fd5a",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 281,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 2,
+        "unseen": 280
+      },
+      "methods": 283,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "bc1befc4b3862493959f708a33b94b21d227f40b4fca73ba7f8235cf3339eed8",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "bc1befc4b3862493959f708a33b94b21d227f40b4fca73ba7f8235cf3339eed8",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "daf7c2c07098d45c295362e1fbf48e3a062dbdda2a1fb2ae35c1f931d21bafaf",
+        "outcomes_sha256": "65742b2aa7d6c59a5d2986aee60aef187c2a6e2695f849eb80872f341677f978",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 553,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 551
+      },
+      "failures": 1,
+      "id": "aa8c480086052d4c2a64490d3214e67b7c6e674b",
+      "lessons": {
+        "after": "bc1befc4b3862493959f708a33b94b21d227f40b4fca73ba7f8235cf3339eed8",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "bc1befc4b3862493959f708a33b94b21d227f40b4fca73ba7f8235cf3339eed8",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_match",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "daf7c2c07098d45c295362e1fbf48e3a062dbdda2a1fb2ae35c1f931d21bafaf",
+        "outcomes_sha256": "65742b2aa7d6c59a5d2986aee60aef187c2a6e2695f849eb80872f341677f978",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 553,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 551
+      },
+      "methods": 554,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "5e31d1b20fac4a6c9fc8f175c17c17a3d0b00f9c1f20979ec3a147b2e4ba9d9b",
+        "agreement": "identical",
+        "all_passed": true,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "read",
+            "no_word"
+          ],
+          [
+            "stop",
+            "compare"
+          ],
+          [
+            "choose",
+            "no_coverage"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "5cf6ea1b7e4dd750e1649d56a4baed849e8ef8a9f40fd33f4c4acdf431cf7025",
+        "bound": 6,
+        "changed": [
+          477
+        ],
+        "credit": true,
+        "decision": "selected",
+        "eligible": 11,
+        "fixed": 1,
+        "instruction_sha256": "713b93894b30d40183a3eb1e9d704e9ea0f739f2e9173bde8b5186fa75064e13",
+        "observations": "6d05ea3128469320ef40793b1bbe3d424d3c064355d2663d5baca81c7bcb70c5",
+        "outcomes_sha256": "f701138294e492e32d55fe51bba0e11366d8374514e7d0824c0abeb4430d32cd",
+        "patch_sha256": "8beed6d12c89087e6d1e8f39381e97e6d237987f2fc4c60b4b96aa9abc9cf9be",
+        "preserved": 479,
+        "public_failures": 0,
+        "regressed": 0,
+        "runs": 6,
+        "status": "preview",
+        "submitted": true,
+        "total": 11,
+        "unresolved": 0,
+        "unseen": 477
+      },
+      "failures": 1,
+      "id": "e8e61f1bb0622eb574d702a06fc8490f5c42effb",
+      "lessons": {
+        "after": "5e31d1b20fac4a6c9fc8f175c17c17a3d0b00f9c1f20979ec3a147b2e4ba9d9b",
+        "agreement": "identical",
+        "all_passed": true,
+        "alternatives": [
+          [
+            "absent",
+            "no_coverage"
+          ],
+          [
+            "nonempty",
+            "no_coverage"
+          ],
+          [
+            "optional",
+            "no_word"
+          ],
+          [
+            "forget",
+            "no_coverage"
+          ],
+          [
+            "guard",
+            "no_coverage"
+          ],
+          [
+            "leave",
+            "no_coverage"
+          ],
+          [
+            "lead",
+            "no_word"
+          ],
+          [
+            "stop",
+            "selected"
+          ],
+          [
+            "stream",
+            "no_word"
+          ]
+        ],
+        "before": "5cf6ea1b7e4dd750e1649d56a4baed849e8ef8a9f40fd33f4c4acdf431cf7025",
+        "bound": 38,
+        "changed": [
+          477
+        ],
+        "credit": true,
+        "decision": "selected",
+        "eligible": 9,
+        "fixed": 1,
+        "instruction_sha256": "713b93894b30d40183a3eb1e9d704e9ea0f739f2e9173bde8b5186fa75064e13",
+        "observations": "6d05ea3128469320ef40793b1bbe3d424d3c064355d2663d5baca81c7bcb70c5",
+        "outcomes_sha256": "f701138294e492e32d55fe51bba0e11366d8374514e7d0824c0abeb4430d32cd",
+        "patch_sha256": "8beed6d12c89087e6d1e8f39381e97e6d237987f2fc4c60b4b96aa9abc9cf9be",
+        "preserved": 479,
+        "public_failures": 0,
+        "regressed": 0,
+        "runs": 6,
+        "status": "preview",
+        "submitted": true,
+        "total": 11,
+        "unresolved": 0,
+        "unseen": 477
+      },
+      "methods": 480,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "720ee190fb505d2e24b18cc67e309c27640e0f02dfdf42e7b8f31ab34de1f9e1",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [],
+        "before": "720ee190fb505d2e24b18cc67e309c27640e0f02dfdf42e7b8f31ab34de1f9e1",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_coverage",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "382ad282ccbbe4c30400261d9f9ffefb4cd652d7e35504822c50b42f084194bb",
+        "outcomes_sha256": "fd602ab21f0b8e9a859d87960be136301c4572b6ce6831c145947298932216e2",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 421,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 419
+      },
+      "failures": 1,
+      "id": "aeae34f87d1b9ad51c10b87a73805a2a5386b0ec",
+      "lessons": {
+        "after": "720ee190fb505d2e24b18cc67e309c27640e0f02dfdf42e7b8f31ab34de1f9e1",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [],
+        "before": "720ee190fb505d2e24b18cc67e309c27640e0f02dfdf42e7b8f31ab34de1f9e1",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_coverage",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "382ad282ccbbe4c30400261d9f9ffefb4cd652d7e35504822c50b42f084194bb",
+        "outcomes_sha256": "fd602ab21f0b8e9a859d87960be136301c4572b6ce6831c145947298932216e2",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 421,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 419
+      },
+      "methods": 422,
+      "module": "more_itertools/more.py",
+      "public": 3
+    },
+    {
+      "bindings": {
+        "after": "e4c33a572aa77b097f7b1e8549803709445f11a610742f35cb68f5f35995a300",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [],
+        "before": "e4c33a572aa77b097f7b1e8549803709445f11a610742f35cb68f5f35995a300",
+        "bound": 2,
+        "changed": [],
+        "credit": false,
+        "decision": "no_coverage",
+        "eligible": 11,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "902b6acbf7a055cec6bcbd31f30e446063aba750a6a8f6f5901ca20cfb28e894",
+        "outcomes_sha256": "b3ec3cfd79ce7bf3d3018634e358e1e4e64391670fa107c8c1fb9e9a112fbf08",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 555,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 553
+      },
+      "failures": 1,
+      "id": "da2457e66b17da2859078770079ed3efb284cd0d",
+      "lessons": {
+        "after": "e4c33a572aa77b097f7b1e8549803709445f11a610742f35cb68f5f35995a300",
+        "agreement": "different",
+        "all_passed": false,
+        "alternatives": [],
+        "before": "e4c33a572aa77b097f7b1e8549803709445f11a610742f35cb68f5f35995a300",
+        "bound": 38,
+        "changed": [],
+        "credit": false,
+        "decision": "no_coverage",
+        "eligible": 9,
+        "fixed": 0,
+        "instruction_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "observations": "902b6acbf7a055cec6bcbd31f30e446063aba750a6a8f6f5901ca20cfb28e894",
+        "outcomes_sha256": "b3ec3cfd79ce7bf3d3018634e358e1e4e64391670fa107c8c1fb9e9a112fbf08",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preserved": 555,
+        "public_failures": 1,
+        "regressed": 0,
+        "runs": 2,
+        "status": "needs_clarification",
+        "submitted": false,
+        "total": 11,
+        "unresolved": 1,
+        "unseen": 553
+      },
+      "methods": 556,
+      "module": "more_itertools/more.py",
+      "public": 3
+    }
+  ],
+  "controls": {
+    "failures": 22,
+    "methods": 8219,
+    "reference_pass": 20,
+    "unchanged_pass": 0
+  },
+  "inventory": "82274df6116298ff79a1395a339bfc1c4476fb62700f809ef41b2de01f9195e8",
+  "schema": "ocelot.library.grade.v1",
+  "seal": "bf3bbd2fb3dbae6c0cd0d1f362703ed117a63553e1fe1db73e68dd556e6fe6b1",
+  "totals": {
+    "bindings": {
+      "agreement": {
+        "different": 1,
+        "identical": 4
+      },
+      "credit": 4,
+      "decisions": {
+        "incomplete": 2,
+        "no_coverage": 4,
+        "no_match": 9,
+        "selected": 5
+      },
+      "fixed": 5,
+      "full_pass": 5,
+      "grading_errors": 0,
+      "n": 20,
+      "observer_errors": 0,
+      "preserved": 8197,
+      "proposals": 5,
+      "regressed": 0,
+      "runs": 72,
+      "unresolved": 17
+    },
+    "lessons": {
+      "agreement": {
+        "identical": 4
+      },
+      "credit": 4,
+      "decisions": {
+        "incomplete": 2,
+        "no_coverage": 4,
+        "no_match": 10,
+        "selected": 4
+      },
+      "fixed": 4,
+      "full_pass": 4,
+      "grading_errors": 0,
+      "n": 20,
+      "observer_errors": 0,
+      "preserved": 8197,
+      "proposals": 4,
+      "regressed": 0,
+      "runs": 56,
+      "unresolved": 18
+    }
+  }
+}

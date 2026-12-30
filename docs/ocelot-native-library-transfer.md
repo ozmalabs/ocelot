@@ -114,3 +114,65 @@ from teaching the next. Neither the lesson nor its words are supplied.
 All first answers must be present with unchanged digests before
 the grader opens the references. Input tasks whose controls change
 invalidate the comparison. Do not replace a hard case with an easier one.
+
+## Results at `34c94d11`
+
+**No proposals on the ten new changes.** Both conditions made
+two observations per task and never reached an edited trial.
+Leaving the source alone also passes none. The reference passes all ten.
+There were 16 initial failures across 3,494 methods. Six failing
+checks did not enter the supplied production module. Of the four
+that did, no eligible lesson supplied all the words at a reached site.
+
+| Group | Comparison | Proposed | Passed all | Exact bytes | Credit | Public suite runs |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [Development, 20](../evaluation/reports/ocelot_native_20261229/library-transfer/development.json) | Nine lessons | 4 | 4 | 4 | 4 | 56 |
+| Same 20 | Eleven with bindings | 5 | 5 | 4 | 4 | 72 |
+| [Fresh, 10](../evaluation/reports/ocelot_native_20261229/library-transfer/fresh.json) | Nine lessons | 0 | 0 | 0 | 0 | 20 |
+| Same 10 | Eleven with bindings | 0 | 0 | 0 | 0 | 20 |
+
+Both groups had zero observer and grading errors. Each condition
+preserved the 8,197 initially passing checks across the development
+examples and the 3,478 on the new cases. The development exercises
+include 22 initial failures. The four identical changes were
+`42021782`, `76f51e4f`, `7de169f7` and `e8e61f1b`.
+The [extra change](ocelot-reached-alternatives.md#outcome)
+on `fc1f9acf` passed all 457 checks but differed in executable syntax.
+It earns zero. There were no executable-only matches.
+
+After sealing we inspected the ten failures. Three calls supplied
+an unexpected keyword, two expected functions absent from the
+module and one indexed a generator. The four that entered the
+module needed a different exception message, different handling of
+an empty iterable, less memory or a new observable property. These
+are development inputs for future work. Neither a subsequent pass
+on one of them nor recognition of its failing call can change this score.
+
+## Reproduce the comparison
+
+Use the [original checkout and fixture requirements](ocelot-coding-transfer.md)
+with Python 3.14.10, tree-sitter 0.26.1 and tree-sitter-python 0.25.0 and the [first selection](../evaluation/reports/ocelot_native_20261229/library-transfer/selection.json).
+`REPO` must point to the local More Itertools Git history and
+`SIX` to the pinned `six.py`. Use a new output directory and
+Linux with Bubblewrap. As with the other studies, use trusted input
+revisions. The learner runs without a language model or the legacy
+editor. Network access was disabled and the old editor source was
+masked during collection and grading.
+
+```bash
+export OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 OCELOT_TEST_LIVE_STATE=0
+study=evaluation.repository_coding.transfer
+out="$(mktemp -d)"
+python -m "$study.native_selection" "$REPO" "$SIX" "$out/selection.json"
+python -m "$study.native_library" "$REPO" "$SIX" "$out/answers" --selection "$out/selection.json"
+python -m "$study.native_grade" "$REPO" "$SIX" "$out/answers" "$out/fresh.json" --selection "$out/selection.json"
+python -m "$study.native_library" "$REPO" "$SIX" "$out/dev" --development
+python -m "$study.native_grade" "$REPO" "$SIX" "$out/dev" "$out/development.json" --development
+```
+
+The two runs matched byte for byte on every private
+answer and both grades. The [development seal](../evaluation/reports/ocelot_native_20261229/library-transfer/development-seal.json)
+and [fresh seal](../evaluation/reports/ocelot_native_20261229/library-transfer/fresh-seal.json) list
+the digests in case order with the nine-lesson answer first in each
+pair. The reports omit diffs, instructions, test source and returned
+values. The grader reads neither a saved graph nor an editor.
