@@ -148,3 +148,48 @@ out="$(mktemp -d)"
 python -m evaluation.repository_coding.surrounding_edits ../ozagia "$out/report.json" --check
 cmp "$out/report.json" evaluation/reports/ocelot_native_20261229/surrounding-edits.json
 ```
+
+## Rewriting the parts around an expression
+
+Start at `461f0027`. The [Studio replay](ocelot-integration-review.md#repeat-the-five-checks)
+lost the worker selection on one live update. A teacher suggests
+writing a new file beside the old one and renaming it when complete.
+Use the existing single-writer fixture in its own temporary directory.
+The teacher has read the test. Keep the sibling checkout untouched.
+
+Two demonstrations taught the import of `rename`. Two more
+showed how to change a write with a simple payload. That lesson
+matched two of the three updates to active feeds. It also matched
+two initial writes. Even selecting the exact three updates left out
+the important one, which serializes an object with several fields.
+With a plain value in one demonstration and a call in the other,
+the graph reported `inconsistent_layout`. Teaching a whole
+statement block also missed the nested updates.
+
+### Plan
+
+```mermaid
+flowchart LR
+ A[Compare paired examples] --> B[Find a shared group that varies in size]
+ B --> C[Learn the change to the other fields]
+ C --> D[Require exact replay of every pair]
+ D --> E[Reload and locate candidates]
+ E --> F[Confirm locations and reparse]
+ F --> G[Check Studio with a delayed write]
+ F --> H[Check different records and Python]
+```
+
+Teach and request the change with `--within`. Keep the graph
+responsible for the choice of group and what to copy. Use the
+existing grammar, Python observer, CLI and engine unchanged.
+Require a unique explanation, one complete preserved group,
+a varying field outside it and a shared anchor. Reject changed
+structure, ambiguous locations, repeated application, contrary
+evidence and lost scope. Look for effects outside the lesson.
+
+Measure the first answer on all six writes before choosing the
+three updates. Independently check the patch and exercise the
+browser with the original assertions. Hold the second file open
+empty for 220 ms during its update. Compare an unchanged test,
+the partial edit and the full change. This tests one failure
+mode. It cannot promise reliable timing for general writers.
