@@ -5,7 +5,7 @@ import warnings
 
 from substrate_rs import NodeID
 
-from domains import binding_transfer, code_practice
+from domains import binding_transfer, code_practice, practice_keywords
 from domains.repository_snapshot import MAX_COMPARISON_FILES
 
 
@@ -57,7 +57,7 @@ def _ranges(data, frames, positions):
     return result
 
 
-def _sample(coverage, sources, *, require_frame=False):
+def _sample(coverage, sources, *, require_frame=False, rejected_keyword=False):
     """Decode one test run. The graph checks labels, source and agreement."""
     if len(sources) == 1:
         path, = sources
@@ -90,6 +90,8 @@ def _sample(coverage, sources, *, require_frame=False):
             item["frames"] = list(frames)
             if "positions" in row:
                 item["ranges"] = _ranges(sources.get(row["path"]), frames, row["positions"])
+        if rejected_keyword and "call" in row:
+            item["call"] = practice_keywords.observation(row["call"], lengths.get(row["path"], limit))
         traces.append(item)
     return dict(parent=parent, traces=sorted(traces, key=lambda t: (t["check"], t["path"])))
 
@@ -231,7 +233,8 @@ def _measure(world, cue, *, metadata, plan=None, observe=None, instruction=None,
     return dict(metadata, status="needs_clarification", pattern=result["status"], completion=summary)
 
 
-def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame=False, compare_bindings=False):
+def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame=False, compare_bindings=False,
+            rejected_keyword=False):
     """Read the checks requested by the graph and render its chosen result."""
     if type(trial_budget) is not int or not 2 <= trial_budget <= 256:
         raise ValueError("choose a trial budget from 2 to 256 suite runs")
@@ -248,17 +251,24 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
     if len(languages) != 1:
         raise ValueError("use sources in one language per comparison")
     language, = languages
+    if type(rejected_keyword) is not bool or (rejected_keyword and (
+            len(files) != 1 or language != "python" or require_frame or compare_bindings)):
+        raise ValueError("compare a rejected keyword on one Python file without other evidence modes")
     source = dict(files=files) if len(files) > 1 else files[0]
     binding_transfer.ensure_native_seeds(world.s, world.agent, (binding_transfer.SEED,))
     survey = binding_transfer._add(world, world.agent, "compares_lessons", "BindingComparison",
                                    phase="requested", language=language, source=source, budget=trial_budget,
                                    require_frame=require_frame, compare_bindings=compare_bindings)
+    if rejected_keyword:
+        world.s.set_attr(survey, "rejected_keyword", True)
+        world.s.set_attr(survey, "declarations", practice_keywords.declarations(next(iter(sources.values()))))
     world.s.tick(max_steps=1024)
     initial = world.s.node(survey)["attrs"]
     if initial["phase"] != "planned":
         raise ValueError("the graph did not finish looking up the learned instructions")
     plan = initial["plan"]
-    readings = [_sample(coverage, sources, require_frame=require_frame) for _ in plan["coverage"]]
+    readings = [_sample(coverage, sources, require_frame=require_frame, rejected_keyword=rejected_keyword)
+                for _ in plan["coverage"]]
     world.s.set_attr(survey, "coverage_readings", readings)
     world.s.set_attr(survey, "phase", "sampled")
     world.s.tick(max_steps=1024)
@@ -301,7 +311,9 @@ def compare(world, sources, *, checker, coverage, trial_budget=32, require_frame
                   excluded=[dict(lesson_id=row["lesson"].value, reason=row["reason"])
                             for row in initial["catalog"] if "reason" in row],
                   runs=len(readings) + sum(row["runs"] for row in comparisons))
-    if compare_bindings:
+    if rejected_keyword:
+        report["rejected_keyword"] = receipt.get("argument")
+    if compare_bindings or rejected_keyword:
         report["planned"] = [dict(request=phrase, status=slot["status"], runs=slot["charge"] if slot["known"] else None)
                              for phrase, slot in zip(phrases, reservation["slots"])]
     if require_frame:

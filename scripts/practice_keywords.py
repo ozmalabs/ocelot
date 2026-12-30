@@ -1,0 +1,82 @@
+"""Graph terms for learning from a direct Python call that did not enter its target."""
+from scripts.practice_checks import present
+from scripts.practice_seed_lib import at, bind, get, record
+from scripts.track_i_seed_lib import (
+    A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, Lte, MapList, MapSet, Minus,
+    Not, Or, Slice, V,
+)
+
+
+REQUESTED = Eq(A("comparison", "rejected_keyword"), L(True))
+DECLARATIONS = A("comparison", "declarations")
+ARGUMENT = Let("survey", A("utterance", "comparison"),
+               IfThenElse(present(V("survey")), get(A("survey", "scope"), "argument"), L(None)))
+
+
+def rejection():
+    # Join the runtime object with a unique unwrapped module definition.
+    call = V("call")
+    name, line = get(call, "name"), get(call, "line")
+    definitions = FilterList(DECLARATIONS, "definition", Eq(get(V("definition"), "name"), name))
+    keys = ("line", "formal", "positional", "defaults", "positional_only", "named_defaults", "variadic")
+    exact = And(Eq(Count(V("definitions")), L(1)), Eq(get(call, "qualified"), name),
+                Not(get(V("declaration"), "decorated")),
+                *(Eq(get(V("declaration"), k), get(call, k)) for k in keys))
+    # Only the unknown keyword may be out of place. Every required
+    # parameter must already be bound exactly once by the other arguments.
+    formal, keywords = get(call, "formal"), get(call, "keywords")
+    n, provided = get(call, "positional"), get(call, "supplied")
+    mandatory = Slice(formal, provided, Minus(n, get(call, "defaults")))
+    assigned = Slice(formal, L(0), provided)
+    named = Slice(formal, n, L(None))
+    missing = Not(In(V("key"), keywords))
+    acceptable = And(Eq(get(call, "error"), L("TypeError")), Eq(get(call, "positional_only"), L(0)),
+                     Not(get(call, "variadic")), Lte(provided, n),
+                     Eq(Count(keywords), Count(MapSet(keywords, "key", V("key")))),
+                     Not(Exists(keywords, "key", In(V("key"), assigned))),
+                     Not(Exists(mandatory, "key", missing)),
+                     Not(Exists(named, "key", And(missing, Not(In(V("key"), get(call, "named_defaults")))))))
+    extra = FilterList(keywords, "key", Not(In(V("key"), formal)))
+    answer = record(path=get(V("failure"), "path"), name=name, line=line, keyword=at(V("extra"), 0))
+    verified = bind(("definitions", definitions), ("declaration", at(V("definitions"), 0)),
+                    ("extra", extra), IfThenElse(And(exact, acceptable, Eq(Count(V("extra")), L(1))), answer, L(None)))
+    return Let("call", get(V("failure"), "call"), IfThenElse(present(call), verified, L(None)))
+
+
+def agreed():
+    first = at(V("reports"), 0)
+    same = And(Gt(Count(V("failed")), L(0)), V("stable"), V("complete"), present(first),
+               Not(Exists(V("reports"), "report", Not(Eq(V("report"), first)))))
+    return Let("reports", MapList(V("failures"), "failure", rejection()), IfThenElse(same, first, L(None)))
+
+
+def output_only():
+    return FilterList(V("roles"), "role", Eq(Count(get(V("role"), "inputs")), L(0)))
+
+
+def supplies_argument(learned):
+    # One new instruction word must name a parameter with a default
+    # AND occur in the body. Merely accepting a keyword is insufficient.
+    marks = learned("result_groups")
+    index = V("position")
+    start, end, kind = (at(V("mark"), i) for i in range(3))
+    parameter = And(Eq(kind, L("default_parameter")), Eq(start, index))
+    # A keyword label or an attribute suffix can have the requested
+    # spelling without referring to the newly declared local.
+    label = Or(And(Eq(kind, L("keyword_argument")), Eq(start, index)),
+               And(Eq(kind, L("attribute")), Eq(Minus(end, L(1)), index)))
+    body = And(Eq(kind, L("block")), Lte(start, index), Gt(end, index))
+    consumes = And(Eq(at(at(learned("after"), index), 0), L("python/function_definition/*/identifier")),
+                   Exists(marks, "mark", body), Not(Exists(marks, "mark", label)))
+    uses = get(at(V("fresh"), 0), "outputs")
+    return Let("fresh", output_only(),
+               And(Eq(A("practice", "unit"), L("function_definition/*")), Eq(Count(V("fresh")), L(1)),
+                   Exists(uses, "position", Exists(marks, "mark", parameter)),
+                   Exists(uses, "position", consumes)))
+
+
+def declared_here(region):
+    owner = get(region, "owner")
+    return Let("argument", ARGUMENT,
+               And(Eq(get(V("argument"), "path"), get(region, "path")),
+                   Eq(get(V("argument"), "line"), at(owner, 1)), Eq(get(V("argument"), "name"), at(owner, 0))))

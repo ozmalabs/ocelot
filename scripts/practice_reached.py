@@ -1,4 +1,5 @@
 """Offline graph terms for reading an incomplete instruction from one witnessed region."""
+from scripts import practice_keywords as calls
 from scripts.practice_checks import present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
@@ -21,8 +22,8 @@ def framed(region, failures):
 
 
 def read(words, source, roles, learned, fits, plain, missing_roles, contained_layout):
-    # Only an input position can supply a word. The complete instruction
-    # must also fit every other occurrence in the *same* region.
+    # Input positions supply the words, except for one new name
+    # witnessed by a rejected call. Check the entire phrase together.
     marker = Eq(at(V("word"), 1), L("?"))
     gaps = FilterList(IndexedMap(words, "word", "i", IfThenElse(marker, V("i"), L(None))), "j", present(V("j")))
     inputs = get(V("role"), "inputs")
@@ -33,7 +34,9 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
     lessons = N("practice", "binding_example")
     same = And(Eq(A("ex", "isolate"), L(True)), Eq(A("ex", "groups"), V("given")),
                Eq(A("ex", "result_groups"), A("sample", "result_groups")))
-    possible = And(known, Gt(Count(V("gaps")), L(0)), Lte(Count(V("gaps")), L(3)),
+    keyword = present(V("argument"))
+    supplied = IfThenElse(keyword, calls.supplies_argument(learned), known)
+    possible = And(supplied, Gt(Count(V("gaps")), L(0)), Lte(Count(V("gaps")), L(3)),
                    Not(present(learned("span"))), Not(present(learned("exchange"))),
                    Not(Exists(lessons, "ex", Not(same))))
     readings = A("utterance", "readings")
@@ -43,7 +46,8 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
     compatible, relative, expected = contained_layout(fields, groups, V("given"))
     shape = Slice(learned("before"), learned("length"), L(None))
     part = Slice(fields, start, end)
-    fill = Vec(L("word"), at(at(V("case"), at(V("slots"), V("i"))), 1))
+    slot = at(V("slots"), V("i"))
+    fill = Vec(L("word"), IfThenElse(present(slot), at(at(V("case"), slot), 1), get(V("argument"), "keyword")))
     phrase = IndexedMap(words, "word", "i", IfThenElse(marker, fill, V("word")))
     valid = And(Not(Exists(V("gaps"), "g", Not(plain(at(at(V("phrase"), V("g")), 1))))),
                 Let("combined", concat(V("phrase"), V("case")), fits(V("given"), get(row, "subject"))))
@@ -55,14 +59,17 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
     signature = And(Eq(at(context, 0), L("parameters")), Eq(at(context, 1), L("function_definition")))
     owner = Vec(at(get(row, "subject"), 1), at(get(row, "origin"), 0))
     candidate = record(path=path, line=Plus(get(row, "line"), breaks), index=V("row_index"),
-                       owner=IfThenElse(signature, owner, L(None)), origin=get(row, "origin"),
+                       owner=IfThenElse(Or(signature, keyword), owner, L(None)), origin=get(row, "origin"),
                        start=start, end=end, phrase=V("phrase"))
     offer = bind(("case", part), ("phrase", phrase), IfThenElse(valid, candidate, L(None)))
     matches = And(Lte(end, Count(fields)), Covers(shape, part), Eq(relative, V("expected")))
     starts = Sort(MapList(MapSet(groups, "child", at(V("child"), 0)), "k", V("k")))
     seen = MapList(starts, "start", IfThenElse(matches, offer, L(None)))
     inside = Eq(Count(missing_roles(get(row, "context"))), L(0))
-    row_matches = IfThenElse(And(compatible, inside), FilterList(seen, "hit", present(V("hit"))), Vec())
+    declaration = And(Eq(at(context, 0), L("function_definition")), Eq(at(context, 1), L("module")),
+                      Eq(owner, Vec(get(V("argument"), "name"), get(V("argument"), "line"))))
+    valid_site = And(compatible, inside, Or(Not(keyword), declaration))
+    row_matches = IfThenElse(valid_site, FilterList(seen, "hit", present(V("hit"))), Vec())
     rows = IndexedMap(readings, "reading", "row_index", row_matches)
     hits = {"type": "Fold", "source": rows, "var_name": "hits", "acc_name": "all_hits",
             "init": Vec(), "body": concat(V("all_hits"), V("hits"))}
@@ -70,7 +77,8 @@ def read(words, source, roles, learned, fits, plain, missing_roles, contained_la
                   lines=MapList(readings, "reading", get(row, "line")), coverage=Vec(source, source))
     scan = bind(("expected", expected), ("regions", hits),
                 IfThenElse(Gt(Count(V("regions")), L(0)), plan, record(status=L("no_word"))))
-    return bind(("roles", roles()), ("gaps", gaps), ("slots", slots), ("sample", Pick(lessons)),
+    return bind(("roles", roles()), ("argument", calls.ARGUMENT), ("gaps", gaps), ("slots", slots),
+                ("sample", Pick(lessons)),
                 ("given", A("sample", "groups")), IfThenElse(possible, scan, record(status=L("unsupported_word"))))
 
 
@@ -86,7 +94,8 @@ def heard_at(region, failures, count):
     called = Let("table", table, Exists(lines, "line", specific))
     hit = IfThenElse(present(owner), called, In(get(region, "line"), lines))
     visit = And(Eq(path, get(V("failure"), "path")), hit)
-    return And(Eq(Count(FilterList(failures, "failure", visit)), count), framed(region, failures))
+    ordinary = And(Eq(Count(FilterList(failures, "failure", visit)), count), framed(region, failures))
+    return IfThenElse(present(calls.ARGUMENT), calls.declared_here(region), ordinary)
 
 
 def locate(plan, over, twice, compare_bindings):

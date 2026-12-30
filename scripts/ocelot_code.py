@@ -283,7 +283,8 @@ def _practice(args, agent):
         from domains.practice_checks import _confirm, _observe, preview as tested_preview
 
         if args.compare_lessons:
-            with _observe(working, args.test_edits, positions=args.require_frame and args.compare_bindings) as checker:
+            with _observe(working, args.test_edits, positions=args.require_frame and args.compare_bindings,
+                          calls=args.rejected_keyword) as checker:
                 if len(working) > 1:
                     return agent.compare_file_lessons(working, check_files=checker, coverage=checker.coverage,
                                                       trial_budget=args.trial_budget or 32,
@@ -292,6 +293,7 @@ def _practice(args, agent):
                 return agent.compare_working_lessons(path, working[path], checker=checker, coverage=checker.coverage,
                                                      trial_budget=args.trial_budget or 32,
                                                      compare_bindings=args.compare_bindings,
+                                                     rejected_keyword=args.rejected_keyword,
                                                      require_frame=args.require_frame)
         if args.infer_word:
             path, = working
@@ -781,6 +783,9 @@ def main(argv=None):
     parser.add_argument("--require-frame", action="store_true",
                         help="require a site in a failing traceback with --compare-lessons or --infer-word. "
                              "For whole expressions require a reported range containing the expression")
+    parser.add_argument("--rejected-keyword", action="store_true",
+                        help="with --compare-lessons, read a Python keyword rejected before function entry. "
+                             "Load a session to compare demonstrated uses of that keyword")
     parser.add_argument("--compare-bindings", action="store_true",
                         help="with --trial-budget on one file, compare reached instructions with --within, "
                              "shared words for three gaps, or both kinds of lesson with --compare-lessons")
@@ -941,8 +946,12 @@ def main(argv=None):
     if args.supply_edit is not None and (args.ask_edit is None or len(args.files or ()) != 1
                                          or args.keep_line or args.unit is not None):
         parser.error("--supply-edit needs --ask-edit and one --file without --keep-line or --unit")
-    if args.compare_lessons and (not args.load_session or not args.test_edits or not args.files
-                                 or args.unit or args.target_site or args.keep_line or args.lesson):
+    if args.rejected_keyword and (not args.compare_lessons or len(args.files or ()) != 1
+                                  or args.compare_bindings or args.require_frame or args.within):
+        parser.error("--rejected-keyword needs --compare-lessons on one file without other evidence modes")
+    if args.compare_lessons and (not (args.load_session or args.rejected_keyword)
+                                 or not args.test_edits or not args.files or args.unit
+                                 or args.target_site or args.keep_line or args.lesson):
         parser.error("--compare-lessons needs --load-session, --file or --tracked and --test-edits without sites or a lesson")
     if args.same_context and not (args.infer_word or (args.compare_lessons and args.compare_bindings)):
         parser.error("--same-context needs --infer-word or --compare-lessons with --compare-bindings")
@@ -1232,6 +1241,13 @@ def main(argv=None):
                     print(f"Full comparison needs a budget of {report['upper_bound']} suite runs.", file=sys.stderr)
                 if report["status"] == "ambiguous":
                     print("Several changes passed. Supply a check that distinguishes them.", file=sys.stderr)
+                if name := report.get("rejected_keyword"):
+                    print(f"Rejected keyword {name['keyword']} at {name['path']}:{name['line']} "
+                          f"in {name['name']}.", file=sys.stderr)
+                    if report["status"] == "no_lessons":
+                        print("Show how to add a parameter and use it in the body.", file=sys.stderr)
+                if report["status"] == "no_rejected_keyword":
+                    print("The failures did not establish one unsupported keyword at one function.", file=sys.stderr)
                 if report["status"] == "no_coverage":
                     print("Coverage did not establish a file reached by all failures.", file=sys.stderr)
                 if args.explain:
@@ -1248,7 +1264,9 @@ def main(argv=None):
                 if report.get("chosen") is not None:
                     print(f"Selected instruction · {result['instruction']}", file=sys.stderr)
                     location = result["completion"]["location"]
-                    if location.get("owner"):
+                    if report.get("rejected_keyword"):
+                        print(f"Suggested change starts at line {location['lines'][0]}.", file=sys.stderr)
+                    elif location.get("owner"):
                         _explain_signature(location)
                     else:
                         path = location.get("path", result.get("path"))

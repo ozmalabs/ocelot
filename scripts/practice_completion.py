@@ -154,7 +154,7 @@ def certificate():
 
 EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, SAME_CONTEXT,
                COMPARE_BINDINGS, reached.WITHIN, reached.REQUIRE_FRAME, COMPARISON, A("utterance", "read_paths"),
-               shared_observations(), EXTENTS, reached.TABLES, PLAN)
+               shared_observations(), reached.calls.ARGUMENT, EXTENTS, reached.TABLES, PLAN)
 CUE = A("trial", "word_cue")
 
 

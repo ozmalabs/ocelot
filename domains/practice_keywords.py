@@ -1,0 +1,36 @@
+"""Mechanical signature and call records for the comparison rules."""
+import ast
+
+
+def declarations(source):
+    rows = []
+    for node in ast.parse(source).body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            args = node.args
+            positional = args.posonlyargs + args.args
+            names = [arg.arg for arg in positional + args.kwonlyargs]
+            defaults = sorted(arg.arg for arg, value in zip(args.kwonlyargs, args.kw_defaults, strict=True)
+                              if value is not None)
+            rows.append(dict(name=node.name, line=node.lineno, decorated=bool(node.decorator_list),
+                             formal=names, positional=len(positional), positional_only=len(args.posonlyargs),
+                             defaults=len(args.defaults), named_defaults=defaults,
+                             variadic=bool(args.vararg or args.kwarg)))
+    return rows
+
+
+def observation(data, length):
+    """Accept only bounded metadata. Never pass argument values through."""
+    def text(value):
+        return isinstance(value, str) and value.isprintable() and 1 <= len(value.encode()) <= 1024
+
+    names = ("name", "qualified", "error")
+    groups = ("formal", "named_defaults", "keywords")
+    sizes = ("positional", "positional_only", "defaults", "supplied")
+    if (not isinstance(data, dict) or set(data) != {*names, *groups, *sizes, "line", "variadic"}
+            or type(data["line"]) is not int or not 1 <= data["line"] <= length
+            or any(not text(data[k]) for k in names)
+            or any(type(data[k]) is not int or not 0 <= data[k] <= 128 for k in sizes)
+            or any(not isinstance(data[k], list) or len(data[k]) > 128 or not all(map(text, data[k])) for k in groups)
+            or type(data["variadic"]) is not bool):
+        raise ValueError("expected the signature and names of an observed call")
+    return data

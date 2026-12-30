@@ -259,13 +259,15 @@ class SuiteChecks(SnapshotChecks):
     """Observe all local unittest methods in explicit, separately staged files."""
     framework = "unittest"
 
-    def __init__(self, sources, added, folder, *, python_root=".", records=False, positions=False):
+    def __init__(self, sources, added, folder, *, python_root=".", records=False, positions=False, calls=False):
         if not added:
             raise ValueError(f"supply at least one trusted {self.framework} file")
         if type(records) is not bool:
             raise ValueError("record matching requires an explicit boolean")
         if type(positions) is not bool:
             raise ValueError("traceback positions require an explicit boolean")
+        if type(calls) is not bool or (positions and calls):
+            raise ValueError("collect one kind of call evidence at a time")
         self.records = MappingProxyType(dict(added)) if records else None
         self.extra = frozenset(added)
         self.modules = [Path(name).stem for name in added]
@@ -276,12 +278,12 @@ class SuiteChecks(SnapshotChecks):
         suite = b"\0".join([self.framework.encode() + b" modules", self.runner.read_bytes(), self.suite_runner.read_bytes(),
                             json.dumps(self.modules).encode(), corpus_id(added).encode()])
         self.helpers = ["--ro-bind", str(self.runner), "/check.py"]
-        if positions:
-            observer = folder / "positions.py"
-            observer.write_bytes(RUNNER.with_name("ocelot_positions.py").read_bytes())
+        if positions or calls:
+            observer = folder / "observation.py"
+            observer.write_bytes(RUNNER.with_name("ocelot_keyword_calls.py" if calls else "ocelot_positions.py").read_bytes())
             self.helpers = ["--ro-bind", str(self.runner), "/ocelot_unittest.py",
                             "--ro-bind", str(observer), "/check.py"]
-            suite += b"\0positions\0" + observer.read_bytes()
+            suite += (b"\0calls\0" if calls else b"\0positions\0") + observer.read_bytes()
         super().__init__(sources, suite, (), python_root=python_root)
 
     def observe(self, probe, revision):
@@ -341,23 +343,25 @@ class SuiteChecks(SnapshotChecks):
 
 
 @contextmanager
-def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False, positions=False):
+def _pinned_suite(sources, added, *, python_root=".", runtime=None, records=False, positions=False, calls=False):
+    if runtime is not None and calls:
+        raise ValueError("use the isolated unittest runner for call evidence")
     if runtime is not None and positions:
         raise ValueError("use the isolated unittest runner for traceback positions")
     with tempfile.TemporaryDirectory(prefix="ocelot-suite-") as folder:
         if runtime is None:
             yield SuiteChecks(sources, added, Path(folder), python_root=python_root, records=records,
-                              positions=positions)
+                              positions=positions, calls=calls)
         else:
             from .repository_pytest import PytestChecks
 
             yield PytestChecks(sources, added, Path(folder), runtime=runtime, python_root=python_root, records=records)
 
 
-def suite_checks(sources, files, *, python_root=".", records=False, positions=False):
+def suite_checks(sources, files, *, python_root=".", records=False, positions=False, calls=False):
     """Stage only explicitly supplied trusted test files. Collect inside the guest."""
     added = _test_files(python_view(sources, python_root), None, files)
-    return _pinned_suite(sources, added, python_root=python_root, records=records, positions=positions)
+    return _pinned_suite(sources, added, python_root=python_root, records=records, positions=positions, calls=calls)
 
 
 def verify_proposal(world, request_id, answer, sources, methods=(), *, test_files=(), python_root=".",
