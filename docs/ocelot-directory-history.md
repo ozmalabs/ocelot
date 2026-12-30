@@ -379,3 +379,41 @@ project code. The check never executes code from a prediction report.
 python -m evaluation.repository_coding.directory_controls \
   ../ozagia "$work/tasks" "$work/once" "$work/controls.json" --check
 ```
+
+## Results on the newer commits
+
+**No improvement transferred in this comparison.** The [initial
+learner](../evaluation/reports/ocelot_native_20261229/directory-later-first.json)
+and the [last one-answer run](../evaluation/reports/ocelot_native_20261229/directory-later-roles-once.json)
+both reproduced two of 42 unmarked edits with automatic unit
+selection. Both matched one complete group. Neither touched another
+edited file or an unchanged file. This is a small, historically
+overlapping sample with many unrelated edits.
+
+We opened the results after freezing all submissions. Of 30 groups,
+21 had prior revision mentions. One excluded demonstration removed
+one target. The 29 included groups contain 533 goals, 44 other edited
+paths and 1,574 untouched paths. The diagnostic header marker splits
+them as follows.
+
+| Group | Remaining edits | Literal replacement | Lines | Automatic unit | Within a unit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 21 unmarked groups | 42 | 0 | 0 | 2 | 0 |
+| Eight marked groups | 491 | 489 | 489 | 0 | 0 |
+
+Literal replacement and lines also changed two marked targets
+incorrectly and touched six other edited paths. Neither touched
+unchanged files. Within-unit review produced 387 questions and
+no exact file. Automatic selection supported two groups, asked for
+a unit on 18 and refused nine. Neither the group confirmation nor
+the `carry` procedure got an opportunity to help.
+
+In Ozma `fdcce92a` automatic selection recovered the one remaining
+file. In `9f182c08` it recovered one of two. Neither revision had a
+prior mention in the study inventory. The intervening graph versions
+gave identical scores on every newer group. The final scope fixes at
+`655b8a25` produced identical submissions to `4708e2fc`, including
+all 89 groups in both the original and one-answer comparisons.
+We retain one copy of those measurements. The [single-example
+exercise](ocelot-choose-a-unit.md#what-one-demonstration-changed)
+uses only older inputs and is outside these scores.
