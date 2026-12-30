@@ -1230,6 +1230,19 @@ def numeric_slot():
                            record(column=V("column"), text=V("text"), scope=shared_containers())))
 
 
+def independent_marker(pattern):
+    # A matching boundary on both sides of a capture may be a
+    # delimiter. Look for a stable named value on just one side.
+    slot = V("slot")
+    field = at(pattern, slot)
+    value = at(field, 1)
+    valid = And(Lte(L(0), slot), Gt(Count(pattern), slot), constant(field), Not(Eq(value, L(""))))
+    fixed = FilterList(get(at(EXAMPLES, 0), "named"), "slot", valid)
+    left = FilterList(V("fixed"), "slot", Gt(V("column"), slot))
+    right = FilterList(V("fixed"), "slot", Gt(slot, V("column")))
+    return Let("fixed", fixed, Not(Eq(MapSet(left, "slot", value), MapSet(right, "slot", value))))
+
+
 def frame_relation(*, reading=False):
     # Learn one opening, an intact variable part and a closing. Anchor
     # the entire opening. Copy the closing up to the first difference.
@@ -1258,7 +1271,9 @@ def frame_relation(*, reading=False):
         # A proposed view has no practice yet. It must identify the
         # changed field as a named part in every observation.
         allowed = And(In(V("column"), get(V("ex"), "named")), text_part(old_value), text_part(new_value))
-        accept = IfThenElse(And(eligible, Not(Exists(EXAMPLES, "ex", Not(allowed)))), frame, L(None))
+        supported = And(eligible, Not(Exists(EXAMPLES, "ex", Not(allowed))),
+                        independent_marker(get(V("positional"), "before")))
+        accept = IfThenElse(supported, frame, L(None))
     else:
         textual = And(Or(V("bracketed"), Not(Eq(A("practice", "unit"), L(None)))),
                       Not(Exists(EXAMPLES, "ex", Not(And(text_candidate(old_value), text_candidate(new_value))))))
@@ -4213,7 +4228,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.80.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.81.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),
