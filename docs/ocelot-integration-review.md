@@ -109,7 +109,13 @@ learns two changes, another restores the graph and asks about the
 method, and a third previews the confirmed change. The check
 compares the original bytes before applying the patch in a
 temporary project, checks the whole result and asks again to
-catch a repeat. The same saved agent also learns a second edit from
+catch a repeat. The first attempt to report a regression in this
+environment also imported the bridge. The adapter now loads it only
+for a legacy code change request. In a separate session the check
+[reports one fix and one regression](ocelot-check-feedback.md),
+restarts, and verifies that the same patch is withheld with the
+original comparison ID. An unknown request leaves no new session.
+The same saved agent also learns a second edit from
 two lists. A new process moves and repeats a field in another file
 without a syntax name. The test checks both unchanged lists and
 a second application. In a separate pair of processes we

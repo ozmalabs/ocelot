@@ -52,7 +52,7 @@ printf 'class Work:\n    def do(self, item):\n        prepare()\n        setup()
 cp "$repo/use.py" /tmp/original
 recall=("${cli[@]}" --load-session /tmp/state --file use.py --recall-edits "$lesson")
 "${recall[@]}" > /tmp/question || test "$?" -eq 2
-"${recall[@]}" --target-site 3:9 > /tmp/answer
+"${recall[@]}" --target-site 3:9 --save-session /tmp/answered > /tmp/answer
 cmp /tmp/original "$repo/use.py"
 python - <<'PY'
 import json
@@ -67,6 +67,44 @@ if answer["changed"] != [3] or not answer["patch"]:
     raise SystemExit("Expected one confirmed change")
 Path("/tmp/proposal").write_bytes(answer["patch"].encode())
 PY
+# In a separate session report a broken control and try the same edit again.
+request=$(python - <<'PY'
+import json
+from hashlib import sha256
+from pathlib import Path
+
+answer = json.loads(Path("/tmp/answer").read_bytes())
+suite = sha256(b"simulated regression").hexdigest()
+def report(side, passed, failed):
+    return dict(sources={"use.py": answer[side]}, suite_sha256=suite, passed=passed, failed=failed)
+Path("/tmp/checks").write_text(json.dumps(dict(parent=report("before", ["quiet"], ["send"]),
+                                            candidate=report("after", ["send"], ["quiet"]))))
+print(answer["request_id"])
+PY
+)
+python -m scripts.ocelot_code --root "$repo" --load-session /tmp/answered --record-checks "$request" \
+    --observations /tmp/checks --save-session /tmp/tested >/tmp/review || test "$?" -eq 2
+test -s /tmp/tested
+test -s /tmp/review
+python -m scripts.ocelot_code --root "$repo" --load-session /tmp/answered --record-checks 4294967295 \
+    --observations /tmp/checks --save-session /tmp/invalid 2>/tmp/refusal || test "$?" -eq 2
+grep -q 'unknown coding request' /tmp/refusal
+test ! -e /tmp/invalid
+"${cli[@]}" --load-session /tmp/tested --file use.py --recall-edits "$lesson" --target-site 3:9 \
+    >/tmp/withheld || test "$?" -eq 2
+python - <<'PY'
+import json
+from pathlib import Path
+
+review, withheld = (json.loads(Path("/tmp", name).read_bytes()) for name in ("review", "withheld"))
+if review["regressed"] != ["quiet"] or review["fixed"] != ["send"]:
+    raise SystemExit("Expected one reported regression")
+if (withheld["pattern"] != "refuted" or withheld["patch"]
+        or withheld["refutations"][0]["comparison_id"] != review["comparison_id"]):
+    raise SystemExit("Expected the saved observation to rule out the same patch")
+print("The graph remembered a regression without the repository editor or its bridge.")
+PY
+cmp /tmp/original "$repo/use.py"
 git -C "$repo" apply /tmp/proposal
 printf 'class Work:\n    def do(self, item):\n        prepare()\n        send(item)\n        setup()\n        run(item)\n' | cmp - "$repo/use.py"
 "${recall[@]}" --target-site 3:9 > /tmp/repeat || test "$?" -eq 2

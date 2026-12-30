@@ -9377,13 +9377,18 @@ class WorldAdapter:
         permissions and cannot authorize adoption of a learned program.
         """
         from substrate_rs import NodeID
-        from domains import repository_coding
 
-        if type(request_id) is int and 0 <= request_id < 2**32:
-            node = NodeID(request_id)
-            if self.s.has_node(node) and self.s.node(node)["type"] in ("BindingRequest", "BindingSequence"):
-                from domains import binding_transfer
-                return binding_transfer.record_checks(self, node, parent, candidate)
+        if type(request_id) is not int or not 0 <= request_id < 2**32:
+            raise ValueError("expected a world-local request ID")
+        node = NodeID(request_id)
+        kind = self.s.node(node)["type"] if self.s.has_node(node) else None
+        if kind in ("BindingRequest", "BindingSequence"):
+            from domains import binding_transfer
+            return binding_transfer.record_checks(self, node, parent, candidate)
+        if kind != "CodeChangeRequest":
+            raise ValueError("unknown coding request")
+
+        from domains import repository_coding
         return repository_coding.record_checks(self, request_id, parent, candidate)
 
     def _write_function_reply(self, mid, *, request_text=None):
