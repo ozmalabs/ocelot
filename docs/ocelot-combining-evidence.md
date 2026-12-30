@@ -79,3 +79,98 @@ flowchart TD
    after reload. Keep the source adapter limited to rendering
    and observing requests. Hold the same five-repository checks
    and comparison with the starting revision.
+
+## One instruction after a restart
+
+The [original graph](../evaluation/reports/ocelot_native_20261229/freshness-phrase-before.json)
+and [new graph](../evaluation/reports/ocelot_native_20261229/freshness-phrase.json)
+use the same [driver](../evaluation/repository_coding/freshness_instruction.py)
+and [external checks](../evaluation/repository_coding/checked_freshness.py).
+The teacher supplies four small before-and-after examples, then
+two complete single-file rehearsals with one named check each.
+The rehearsals cost twelve measurements in all. The stored phrase,
+each explicit order and the untaught control start from separate
+checkpoint loads. Each explicit order uses the four examples alone.
+
+| Supplied files and instruction | Before | After | Measurements after |
+| --- | --- | --- | ---: |
+| Either pair, learned phrase | Exact | Exact | 10 per pair |
+| All four, untaught phrase | No change | No change | 0 |
+| All four, explicit steps in either order | No change | Exact | 66 per order |
+| All four, learned phrase | No change | Exact | 66 |
+| All four, one requirement missing, four trials | No change | One caller missed each time | 37 per trial |
+
+The learned phrase produces the same bytes as all four files in
+Ozagia `ba41b2fc`. On the parent revision, the two context checks
+each need the signature on line 12 of the test double and one of
+the calls on lines 112 and 218 of `proactive_context.py`. The two
+lookup checks each need the other double on line 41 and one of
+the calls on lines 47 and 109 of `structural.py`. The two original
+behaviours must keep working. Use `--explain` to see the lines
+that repaired each check, or `joint.reasons` in the JSON response.
+
+There are 64 distinct versions including the parent. Each lesson
+measures the parent and the final version gets another measurement.
+Each measurement calls **two** external suites. The instructor
+can save work by supplying the two pairs separately when the
+division is already known. This experiment establishes no speedup.
+
+The independent grading step uses six additional inputs and
+seventeen tests from the project. The parent fails four of each.
+All pass on the full result. The project tests run with the
+remaining ten files of the commit supplied, including the actual
+implementation of `force`. The two doubles and both modules were
+chosen by hand. We inspected the intended changes and wrote
+the teaching examples and the trusted tests. This is a guided
+reproduction of part of one commit.
+
+## When a test is missing
+
+For each omission the new graph selects five of the six edits.
+The missing change fails one withheld requirement and one extra
+input. The project tests give 16, 17, 15 and 16 passes out of
+17 for `context_first`, `context_second`, `lookup_first` and
+`lookup_second` respectively. Even the version passing every
+project test leaves one caller requesting the wrong behaviour.
+
+## What the graph does
+
+The [evidence terms](../scripts/practice_evidence.py) work on
+sets of failed checks and the identities of changed sites.
+[Joint edit rules](../scripts/practice_joint.py) keep the
+two-site and shared-site procedures first. Only when those
+comparisons give no candidate do the rules look for one
+inclusion-minimal explanation per failure. For example, if a
+single site repairs a check, a pair containing that site does
+not explain it any better. An unrelated pair that also repairs
+it makes the evidence ambiguous. Changes that break a previously
+passing check cannot serve as explanations.
+
+For the selected union, every smaller subset must have failed.
+The final version has to pass twice. The graph rechecks paths,
+source identities, test names, suite identity and earlier
+observations on confirmation. The [adapter](../domains/practice_joint.py)
+splices the requested original lines, presents complete files to
+the checker and translates results. The existing substrate runs
+the rules. There is no search for a test or a patch in the
+adapter. More than six sites, overlapping ranges, an incomplete
+comparison or more than 100 combinations stop this procedure.
+Other repairs outside the measured set can still exist.
+
+[Single-file tests](../tests/test_practice_joint_migrated.py)
+and [multiple-file tests](../tests/test_practice_file_sequences_migrated.py)
+cover rejected observations, reversed steps, alternative explanations,
+equal file contents, changed results, limits and feedback after
+reload. The [isolated CLI](../evaluation/repository_coding/check_runtime.sh)
+uses the same phrase to repair different sums in two modules, leaves
+a fifth assignment alone and checks the patch on separate copies.
+
+To repeat the Ozagia exercise, use the
+[evaluation environment](ocelot-native-learning.md#environment-for-the-history-exercises)
+with a trusted checkout.
+
+```bash
+work="$(mktemp -d)"
+python -m evaluation.repository_coding.freshness_instruction ../ozagia "$work/freshness-phrase.json" --check
+cmp "$work/freshness-phrase.json" evaluation/reports/ocelot_native_20261229/freshness-phrase.json
+```

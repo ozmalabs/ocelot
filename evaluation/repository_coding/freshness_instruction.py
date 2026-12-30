@@ -112,6 +112,8 @@ def trial(session, request, tasks, inputs, support, modes):
                suites=len(tasks) * len(observations), observations=study.digest(observations),
                combinations=len(joint.get("tested", [])), selected=len(joint.get("selected", [])),
                substeps=edit.get("routine", {}).get("instructions"))
+    if joint.get("reasons"):
+        row["reasons"] = {r["check"]: [f"{s['path']}:{s['start']}" for s in r["sites"]] for r in joint["reasons"]}
     return row, result
 
 
