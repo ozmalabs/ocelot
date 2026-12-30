@@ -169,7 +169,11 @@ def facts(row, context):
     # Nonnegative offsets name enclosing roles. Negative offsets number
     # the observed fields. Keep them distinct even if their text agrees.
     cells = IndexedMap(row, "f", "i", Vec(Minus(L(-1), V("i")), V("f")))
-    return Union(roles(context), MapSet(cells, "cell", V("cell")))
+    # A wrapper can change the distance to an enclosing role. If a
+    # protected example alone had this role, retain that evidence too.
+    # Matching only the enclosure calls for a contrast, never an edit.
+    inside = MapSet(context, "role", Vec(L("inside"), V("role")))
+    return Union(Union(roles(context), inside), MapSet(cells, "cell", V("cell")))
 
 
 def exclusions():
@@ -4706,7 +4710,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.125.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.126.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

@@ -3320,3 +3320,26 @@ def test_auto_single_field_replays_all_evidence_and_checks_the_named_ranges(worl
         assert result == dict(status="ambiguous_unit", alternatives=["also", "crates", "loads"])
     else:
         assert result["status"] == "need_unit"
+
+
+def test_a_new_depth_does_not_erase_a_learned_exception(world, tmp_path):
+    lesson = learn.practice(world)
+    for label in "abc":
+        learn.observe(world, lesson, row(label), row("enable", label), context=["indoors"])
+    protect = learn.keep(world, lesson, row("c"), context=["outdoors"])
+
+    def ask(agent):
+        cases = [row("d")] * 4
+        contexts = [["outdoors"], ["container", "outdoors"], ["inside", "container", "outdoors"], ["container"]]
+        cue = learn.request(agent, lesson, cases, contexts=contexts)
+        return [entry["status"] for entry in agent.s.node(cue)["attrs"]["answers"]]
+
+    held = ["preserved", "uncertain_exception", "uncertain_exception", "prediction"]
+    assert ask(world) == held
+    world.save(tmp_path / "lesson")
+    with closing(WorldAdapter.load(tmp_path / "lesson")) as student:
+        assert ask(student) == held
+        lifted = learn.observe(student, lesson, row("e"), row("enable", "e"), context=["container", "outdoors"])
+        assert ask(student) == ["preserved", "prediction", "prediction", "prediction"]
+        assert learn.withdraw(student, lesson, lifted) and ask(student) == held
+        assert learn.unkeep(student, lesson, protect) and ask(student) == ["prediction"] * 4
