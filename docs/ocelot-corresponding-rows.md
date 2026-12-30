@@ -179,3 +179,29 @@ contiguous insertion. Keep all remaining edits out of the input.
 3. Run the same graph on both sets, then inspect misses. Distinguish
    parse failures and low coverage from wrong edits. Keep aggregate
    scores separate from the two development examples above.
+
+## What the first 442 files showed
+
+The [earlier files](../evaluation/reports/ocelot_native_20261229/insertions-earlier-first.json)
+gave zero complete predictions on 190 unfinished files. Of the
+252 already complete files, none received a suggestion. The one
+question followed a pair of counters. It would have updated a
+third at the same point, although it was used in a different
+operation. **Agreement can describe a coincidence.**
+
+In 111 of the unfinished files the first edit was outside the
+supported insertion shape. Another 51 lacked a suitable earlier
+sequence. The reader had a specific blind spot here. On a line
+like `import red`, it could present the word `red` twice, as an
+input and as the name of its enclosing scope. This made otherwise
+comparable lines such as `import blue` appear to have different
+surroundings.
+
+The first graph for both partitions was frozen before scoring.
+For the next trial, distinguish declarations contained in the
+observed line from names inherited from outside it. Expose the
+local name with its field and grammatical role. Keep the outer
+names. Test on ordinary records, import lists and class declarations
+and check that mismatched ancestors still stop the comparison.
+Repeat the complete earlier partition before scoring this change
+on the newer partition. Record the controls alongside any gains.
