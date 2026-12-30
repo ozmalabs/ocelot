@@ -81,10 +81,52 @@ the generated Python with a keyword call and checks that a different
 function binding the intended new name gets no edit after reload.
 This is a conservative local check. It does not follow imports or
 resolve attributes and it cannot see inside opaque arguments.
-Anonymous functions, comprehensions, decorators, private names and
-nested classes need care. There is no symbol table check for the
-other languages. Inspect the sites and use `--target-site` to narrow
-a question.
+Anonymous expressions are [checked separately](#a-name-bound-inside-an-expression).
+Decorators, private names and nested classes need care. There is no
+symbol table check for the other languages. Inspect the sites and
+use `--target-site` to narrow a question.
+
+## A name bound inside an expression
+
+A rename can turn a call to a global constructor into a call to
+an argument of the same name. Teach `Brush` to `Pen` by changing a
+class declaration and confirming two references. On `15575c5e`
+the resulting lesson incorrectly changed the second line here.
+
+```python
+draw = (lambda Pen:
+    Brush())
+```
+
+The Python reader reports which parameter and iteration names
+overlap each observed range. It reads parameter defaults and the
+first iterable in the surrounding scope, following the
+[expression rules](https://docs.python.org/3/reference/expressions.html#displays-for-lists-sets-and-dictionaries)
+and [assignment expression rules](https://peps.python.org/pep-0572/#scope-of-the-target).
+Where [the symbol table](https://docs.python.org/3.14/library/symtable.html#symtable.Symbol.is_comp_iter)
+identifies an inlined iteration variable, the reader keeps it off
+the enclosing function's list of locals. Older compilers may still
+supply a wider set.
+
+At `f08a8357` the graph checks whether a proposed change adds
+or removes uses of a name bound in a narrower region. Such names
+can rule out a change. They cannot provide an input to a larger
+edit. The graph checks questions, partial edits and explicitly
+addressed sites too. For example, the first call below is protected.
+A question about the other two can still lead to two edits.
+
+```python
+items = (lambda Pen: Brush(c)), (lambda other: Brush(y)), Brush(x)
+```
+
+The [25 checks](../tests/test_practice_bindings_migrated.py) include
+an executable example, a restart, UTF-8 addresses, different
+scopes on the same line, a binding in a nested lambda, and a
+record with no programming language. Reading an entire expression
+at once can combine several scopes and cause a refusal. Equal
+occurrence counts do not establish that a name still means the
+same thing. Use the smallest appropriate unit and run the code’s
+tests after inspection.
 
 ## Separate historical comparison
 
