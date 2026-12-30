@@ -165,28 +165,50 @@ def teach(root, rows, group, model, *, auto, reverse):
     return details, details[-1]["decision"] == "supported"
 
 
-def run(root, folder, label, *, auto=False, reverse=False):
+def inputs(folder):
     selection = json.loads((folder / "selection.json").read_bytes())
     rows = selection["cases"]
-    groups = []
     words = json.loads((folder / "words.json").read_bytes())
     pin = digest(selection)
     for r, (a, b) in zip(rows, words, strict=True):
         require([sha(a.encode()), sha(b.encode())] == [r["old"], r["new"]], "changed words")
         r["phrase"] = f"change {a} into {b}"
-    for group in selection["groups"]:
+    return rows, words, selection["groups"], pin
+
+
+def run(root, folder, label, *, auto=False, reverse=False, teachers=None):
+    rows, words, selection, pin = inputs(folder)
+    groups, auxiliary = [], {}
+    if teachers:
+        source_root, source_folder = teachers
+        examples, vocabulary, offers, extra = inputs(source_folder)
+        original = json.loads((folder / "fields.json").read_bytes())
+        require(original["selection"] == pin and original["auto"] and not original["reverse"],
+                "use the original field selection result")
+        refused = {g["teaching"][-1]["index"] for g in original["groups"]
+                   if g["teaching"][-1]["decision"] == "refusal"}
+        auxiliary.update(examples=extra, earlier=digest(original))
+        offered = {(g["language"], g["role"]): g for g in offers if len(g["teaching"]) == 2}
+    for group in selection:
         if not group["testing"]:
             continue
+        supplied = (teachers and (group["language"], group["role"]) in offered
+                    and refused.intersection(group["teaching"]))
+        if supplied:
+            source = source_root, examples, offered[group["language"], group["role"]]
+            names = vocabulary
+        else:
+            source, names = (root, rows, group), words
         with TemporaryDirectory() as scratch:
             state = Path(scratch) / "lesson"
-            taught, supported = teach(root, rows, group, state, auto=auto, reverse=reverse)
+            taught, supported = teach(*source, state, auto=auto, reverse=reverse)
             outcomes = []
             for index in group["testing"]:
                 r = rows[index]
                 before, after = (method_history.blob(root / r["project"], r[k], r["path"]) for k in ("parent", "id"))
                 require([sha(s.encode()) for s in (before, after)] == r["files"], "changed history")
                 first, second = words[index]
-                seen = {word for i in group["teaching"] for word in words[i]}
+                seen = {word for i in source[2]["teaching"] for word in names[i]}
                 query = dict(path=r["path"], phrase=r["phrase"], model=state if supported else None, within=not auto)
                 literal = before.replace(first, second)
                 location = r["unit_site"] if auto else r["declaration_site"]
@@ -195,8 +217,8 @@ def run(root, folder, label, *, auto=False, reverse=False):
                                      located=ask(**query, source=before, site=location),
                                      repeat=ask(**query, source=after),
                                      literal=sha(literal.encode())))
-            groups.append(dict(teaching=taught, outcomes=outcomes))
-    result = dict(selection=pin, auto=auto, reverse=reverse, groups=groups)
+            groups.append(dict(teaching=taught, outcomes=outcomes, **({"external": True} if supplied else {})))
+    result = dict(selection=pin, auto=auto, reverse=reverse, groups=groups, **auxiliary)
     print(write(folder / f"{label}.json", result))
 
 
@@ -235,11 +257,12 @@ if __name__ == "__main__":
     parser.add_argument("--run")
     parser.add_argument("--grade")
     parser.add_argument("--auto", action="store_true")
+    parser.add_argument("--teachers", type=Path, nargs=2, metavar=("SIBLINGS", "SELECTION"))
     parser.add_argument("--reverse", action="store_true")
     args = parser.parse_args()
     if args.grade:
         grade(args.folder, args.grade)
     elif args.run:
-        run(args.root, args.folder, args.run, auto=args.auto, reverse=args.reverse)
+        run(args.root, args.folder, args.run, auto=args.auto, reverse=args.reverse, teachers=args.teachers)
     else:
         select(args.root, args.folder, libraries=args.libraries)

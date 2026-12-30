@@ -66,3 +66,16 @@ are familiar and the actual changes might overlap. The teacher
 supplies the language by filename, both spellings in order, and the
 lesson group. This measures supervised role transfer. It does not
 measure independent repair or understanding of the reason for an edit.
+
+## Additional teaching after a compiler refusal
+
+Do not change the first answers. In six library groups an example
+did not pass the Python compiler check. Keep the check. For a
+separate assisted replay, let the teacher supply the first two
+changes from the five development projects in the same role when
+available. This replaces two failed teaching groups, `call.function`
+and `call.arguments`, covering 45 and nine requests. Keep the
+other 44 requests and their original teaching. The teacher knows
+the failed groups and the roles. None of the 98 target files or
+their changes will be reused for teaching. Use the same scorer and
+repeat with the teaching order reversed.
