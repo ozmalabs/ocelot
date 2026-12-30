@@ -1,0 +1,68 @@
+{
+  "asked": null,
+  "changed": [],
+  "checks": {
+    "complete": {
+      "failed": [],
+      "nested": 6,
+      "source": "df51ae68145487576d99f5df77443bd18b89a53c1b3fc8d5955172a538e61b3f",
+      "upstream": 5
+    },
+    "first": {
+      "failed": [
+        "test_nested_package[folder/main.rs-benches]",
+        "test_nested_package[folder/main.rs-tests]"
+      ],
+      "nested": 4,
+      "source": "57604a03019035668e8eea7efc5516118f9d789269f989ac18a092d41b4edab3",
+      "upstream": 5
+    },
+    "parent": {
+      "failed": [
+        "test_nested_package[folder/main.rs-benches]",
+        "test_nested_package[folder/main.rs-src/bin]",
+        "test_nested_package[folder/main.rs-tests]",
+        "test_nested_package[item.rs-benches]",
+        "test_nested_package[item.rs-src/bin]",
+        "test_nested_package[item.rs-tests]"
+      ],
+      "nested": 0,
+      "source": "4dd909015559a2fecb1fbe4feffe25384e782282d75d02e23c954925dde43da3",
+      "upstream": 5
+    },
+    "second": {
+      "failed": [
+        "test_nested_package[item.rs-benches]",
+        "test_nested_package[item.rs-tests]"
+      ],
+      "nested": 4,
+      "source": "ac4012c6359675ce6ff53a2316a5b5f527234d3e1f4abe0babac4de27ea2ffee",
+      "upstream": 5
+    },
+    "working": {
+      "failed": [
+        "test_nested_package[folder/main.rs-benches]",
+        "test_nested_package[folder/main.rs-tests]",
+        "test_nested_package[item.rs-benches]",
+        "test_nested_package[item.rs-tests]"
+      ],
+      "nested": 2,
+      "source": "17eaa5999f6d359c35cbe8636801d5aa221e3e2e6a8b290a4e874a82eda40a0b",
+      "upstream": 5
+    }
+  },
+  "chosen": [],
+  "exact": false,
+  "examples": 2,
+  "extra_bytes": 0,
+  "matches": "working",
+  "offered": [],
+  "output": "17eaa5999f6d359c35cbe8636801d5aa221e3e2e6a8b290a4e874a82eda40a0b",
+  "parent": "ea0ca5692f6a4056d3ac9edaedb938c587070f91",
+  "path": "src/ozagia/core/rust_modules.py",
+  "pattern": "need_grouped_record",
+  "repeated": [],
+  "reused": [],
+  "revision": "8267c65b9c7d31cf85db1e7fb65e74627496bd06",
+  "unit": "binary_operator.left/*"
+}

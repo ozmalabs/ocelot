@@ -28,6 +28,58 @@ def lesson():
                  for form in ("Path(manifest_dir) / {}", "Path({})"))
 
 
+def from_working_tree(folder, parent, working):
+    # Do not supply syntax names, extra examples or coordinates. Inspect the
+    # first offered candidate. Track explicit approval separately from reuse.
+    work, state, asked, accepted = (folder / name for name in ("example", "initial", "asked", "accepted"))
+    original(work, {FILE: parent})
+    path = work / FILE
+    path.write_text(working)
+    file = ("--file", FILE)
+    initial = cli(work, *file, "--learn-edits", "--within", "--save-session", state)
+    key, = initial["lesson_ids"]
+    args = (*file, "--recall-edits", key, "--within")
+    first = cli(work, *args, "--load-session", state)
+    require(not initial["patch"] and not first["patch"], "unexpected unconfirmed change")
+    report = dict(examples=len(initial["given_sites"]), extra_bytes=0, unit=initial["unit"],
+                  pattern=initial["pattern"], offered=first["windows"], asked=None, chosen=[],
+                  changed=[], reused=[], repeated=[])
+
+    def address(site):
+        return f"{site['line']}:{site['column']}"
+
+    actual = working
+    if first["windows"]:
+        site = address(first["windows"][0])
+        query = cli(work, *args, "--load-session", state, "--target-site", site, "--save-session", asked)
+        require(not query["patch"], "selection alone authorised a new binding")
+        prompt, = query["questions"]
+        report["asked"] = prompt["options"]
+        decide = (*file, "--load-session", asked, "--answer-edit", query["request_id"])
+        declined = cli(work, *decide, "keep")
+        require(not declined["patch"], "a declined proposal produced an edit")
+        reply = cli(work, *decide, "use", "--save-session", accepted)
+        require(path.read_text() == working, "answer wrote to the input")
+        report["chosen"].append(site)
+        report["changed"].extend(reply["changed_sites"])
+        actual = study.apply(dict(path=FILE, working=working), reply)
+        path.write_text(actual)
+        again = (*args, "--load-session", accepted)
+        remaining = cli(work, *again)
+        require(not remaining["patch"], "unconfirmed reuse")
+        for window in remaining["windows"]:
+            site = address(window)
+            next_reply = cli(work, *again, "--target-site", site)
+            require(path.read_text() == actual, "reuse wrote to the input")
+            report["chosen"].append(site)
+            report["reused"].extend(next_reply["changed_sites"])
+            actual = study.apply(dict(path=FILE, working=actual), next_reply)
+            path.write_text(actual)
+        report["repeated"] = cli(work, *again)["windows"]
+    report["output"] = study.sha(actual.encode())
+    return report, actual
+
+
 def preview(folder, parent, working):
     work = folder / "example"
     session = folder / "saved"
@@ -109,13 +161,15 @@ def main():
     parser.add_argument("ozagia", type=Path)
     parser.add_argument("report", type=Path)
     parser.add_argument("--check", action="store_true", help="test trusted pinned variants in temporary directories")
+    parser.add_argument("--original-only", action="store_true", help="use only the two existing edits and a yes/no answer")
     args = parser.parse_args()
     parent = study.version(args.ozagia, PARENT, FILE)
     require(parent.count(START) == 2, "changed working input")
     working = parent.replace(START, END)
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
-        result, actual = preview(root, parent, working)
+        run = from_working_tree if args.original_only else preview
+        result, actual = run(root, parent, working)
         target = study.version(args.ozagia, REVISION, FILE)
         result.update(revision=REVISION, parent=PARENT, path=FILE, exact=actual == target)
         if args.check:
