@@ -55,3 +55,17 @@ def test_allow_one_substitution_at_up_to_two_uses_and_nothing_else():
                     raw.replace(b"r.a()", b"r.c()"), raw.replace(b"r.a, r.a", b"r.long, r.c"),
                     raw.replace(b"r.a", b"s.a", 1), raw.replace(b"r.a", b"r['c']", 1)):
         assert not fields.permitted(raw, changed, "attribute", "r")
+
+
+def test_apply_the_measured_bytes_in_a_separate_copy():
+    from hashlib import sha256
+
+    import pytest
+
+    project = fields.PROJECTS["ozma"]
+    patch = (f"--- a/{project.module}\n+++ b/{project.module}\n"
+             "@@ -1 +1 @@\n-a = row.old\n+a = row.new\n")
+    answer = dict(patch=patch, after=sha256(b"a = row.new\n").hexdigest())
+    fields.replay_patch(project, b"a = row.old\n", answer)
+    with pytest.raises(RuntimeError, match="patch and tested bytes differ"):
+        fields.replay_patch(project, b"a = row.old\n", dict(answer, after="0" * 64))

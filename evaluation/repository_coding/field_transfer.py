@@ -203,7 +203,7 @@ def phrase(kind, obj, old, new):
     return f"read {obj} {old} as {new}" if kind == "index" else f"choose {new} over {old} on {obj}"
 
 
-def demonstrate(state):
+def demonstrate(state, *, vary_quotes=False):
     from substrate.world_adapter import WorldAdapter
 
     units = {}
@@ -213,7 +213,8 @@ def demonstrate(state):
             for obj, old, new, prefix in (("bag", "original", "wanted", "sample = "),
                                            ("row", "old", "new", "def pick(row):\n    return ")):
                 def show(word):
-                    suffix = f'["{word}"]' if kind == "index" else f".{word}"
+                    quote = "'" if vary_quotes and obj == "row" else '"'
+                    suffix = f"[{quote}{word}{quote}]" if kind == "index" else f".{word}"
                     return prefix + obj + suffix + "\n"
 
                 taught = teacher.preview_working_edits(
@@ -224,6 +225,17 @@ def demonstrate(state):
             units[kind] = taught["unit"]
         teacher.save(state)
     return units
+
+
+def replay_patch(project, raw, answer):
+    with TemporaryDirectory() as folder:
+        work = Path(folder)
+        file = work / project.module
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(raw)
+        execute(work, environment(work), ["git", "apply", "--no-index", "-"], data=answer["patch"].encode())
+        require(digest(file.read_bytes()) == answer["after"], "patch and tested bytes differ")
+        require([p for p in work.rglob("*") if p.is_file()] == [file], "unexpected file in patch")
 
 
 def trial(root, state, project, baseline, raw, kind, receiver, old):
@@ -260,6 +272,8 @@ def trial(root, state, project, baseline, raw, kind, receiver, old):
         record.update(status="timeout")
     except (ValueError, RuntimeError, SyntaxError) as exc:
         record.update(status="error", reason=str(exc).splitlines()[0][:180])
+    if record["patch"]:
+        replay_patch(project, raw, answer)
     return dict(record, runs=len(measured), distinct=len(set(measured)))
 
 
@@ -295,13 +309,14 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--check", action="store_true", help="run inspected tests in temporary copies")
     parser.add_argument("--project", choices=list(PROJECTS))
+    parser.add_argument("--vary-quotes", action="store_true", help="use single quotes in the second key example")
     args = parser.parse_args()
     names = [args.project] if args.project else list(PROJECTS)
     args.output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory() as folder:
         state = Path(folder) / "state"
         if args.check:
-            print("taught", demonstrate(state), flush=True)
+            print("taught", demonstrate(state, vary_quotes=args.vary_quotes), flush=True)
         for name in names:
             if args.check:
                 compare(args.siblings, name, state, PROJECTS[name], args.output / f"{name}.json")
