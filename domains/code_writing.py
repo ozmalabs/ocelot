@@ -426,18 +426,7 @@ def _requested_function_signature(text: str) -> tuple[str, list[str]] | None:
     return match.group(1), args
 
 
-def _rename_term_vars(value: Any, renames: dict[str, str]) -> Any:
-    """Copy a Term JSON tree while grounding its free argument names to the
-    request's own parameter names. Bound comprehension/MaxOver binders stay
-    untouched because they are carried in `var_name`, not `Var.name`."""
-    if isinstance(value, list):
-        return [_rename_term_vars(item, renames) for item in value]
-    if isinstance(value, dict):
-        out = {key: _rename_term_vars(item, renames) for key, item in value.items()}
-        if out.get("type") == "Var" and out.get("name") in renames:
-            out["name"] = renames[out["name"]]
-        return out
-    return value
+_rename_term_vars = ast_to_term.rename_term_vars
 
 
 def compose_function_from_request(agent, request_text: str) -> dict:

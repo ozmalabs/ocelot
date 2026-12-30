@@ -91,14 +91,14 @@ def _translate(source, name, *, collection=False):
 
 def _readback(world, source, name, parameters, *, collection=False, retain=True):
     """Translate source to a named expression and optionally a new positional body."""
-    from domains.code_writing import _rename_term_vars
+    from domains import ast_to_term
 
     observed = _translate(source, name, collection=collection)
     if retain and "expanded" in observed:
         # Positional binding keeps graph calls independent of the signature
         # used at the original site. Preserve the named term for the registry.
         positions = {p: f"__arg{i}" for i, p in enumerate(parameters)}
-        body = _rename_term_vars(json.loads(observed["expanded"]), positions)
+        body = ast_to_term.rename_term_vars(json.loads(observed["expanded"]), positions)
         observed["read_root"] = world.inner.add_term_subgraph(body)
     return observed
 

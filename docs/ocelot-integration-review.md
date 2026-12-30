@@ -96,6 +96,17 @@ when there was no distinguishing occurrence. A restored lesson
 also [kept the target’s original layout](ocelot-keep-layout.md#try-two-layouts)
 and left the commented call alone. This covers the
 specified practice commands.
+
+A second isolated run adds the Python syntax reader, return
+expression adapters and the trusted unittest runner. It still
+hides the code-writing stack, separate editor and offline rule
+authors. Two short examples teach an edit. After a restart the
+graph selects one change in each of two files. It finds a
+[distinguishing input](ocelot-question-a-test.md#try-the-question)
+for the third site where a test at zero passes on both versions.
+The reader and the older code-writing path now share
+[the parameter translation](../domains/ast_to_term.py).
+
 Older repository commands still use the editor.
 
 ## Repeat the five checks

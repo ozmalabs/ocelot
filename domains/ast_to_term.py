@@ -66,6 +66,18 @@ _SCALAR_FIELDS = (
 )
 
 
+def rename_term_vars(value: Any, renames: dict[str, str]) -> Any:
+    """Copy the Term JSON, renaming Var references while preserving binder declarations."""
+    if isinstance(value, list):
+        return [rename_term_vars(item, renames) for item in value]
+    if isinstance(value, dict):
+        out = {key: rename_term_vars(item, renames) for key, item in value.items()}
+        if out.get("type") == "Var" and out.get("name") in renames:
+            out["name"] = renames[out["name"]]
+        return out
+    return value
+
+
 def open_ast_productions(substrate) -> int:
     """Open the Γ production admitting the AstNode -child-> AstNode edge — the
     code-as-graph vocabulary ('a diagram is a graph', cmsg78). Before this, the

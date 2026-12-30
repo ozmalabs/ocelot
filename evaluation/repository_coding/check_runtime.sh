@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exercise only the checkout's graph runtime, the CLI and four adapters.
+# Exercise only the checkout's graph runtime, the CLI and the adapters used below.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd -P)"
 userbase="$(python -m site --user-base)"
@@ -16,14 +16,18 @@ done
 
 # Mount only the files above over the checkout. No alternate checkout
 # on PYTHONPATH, no evaluation helpers, editor or offline rule authors.
-env -i PATH="$PATH" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
-    PYTHONUSERBASE="$userbase" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root:$root/runners/dsl/python" \
-    HOME=/tmp/home XDG_CACHE_HOME=/tmp/home/cache XDG_STATE_HOME=/tmp/home/state \
-    OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 OZAGIA_EVAL_LIVE=0 OCELOT_TEST_LIVE_STATE=0 \
-    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 RAYON_NUM_THREADS=2 \
-    bwrap --new-session --die-with-parent --unshare-net --unshare-pid --unshare-ipc \
-        --ro-bind / / --dev /dev --proc /proc --tmpfs /run --tmpfs /tmp --dir /tmp/home \
-        --tmpfs "$root" "${mounts[@]}" --remount-ro "$root" --chdir "$root" bash -s <<'BASH'
+run_isolated_graph() {
+    env -i PATH="$PATH" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+        PYTHONUSERBASE="$userbase" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$root:$root/runners/dsl/python" \
+        HOME=/tmp/home XDG_CACHE_HOME=/tmp/home/cache XDG_STATE_HOME=/tmp/home/state \
+        OZMA_NO_LLM=1 OZMA_SEED_PERSIST_DISABLED=1 OZAGIA_EVAL_LIVE=0 OCELOT_TEST_LIVE_STATE=0 \
+        OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 RAYON_NUM_THREADS=2 \
+        bwrap --new-session --die-with-parent --unshare-net --unshare-pid --unshare-ipc \
+            --ro-bind / / --dev /dev --proc /proc --tmpfs /run --tmpfs /tmp --dir /tmp/home \
+            --tmpfs "$root" "${mounts[@]}" --remount-ro "$root" --chdir "$root" bash -s
+}
+
+run_isolated_graph <<'BASH'
 set -euo pipefail
 test ! -e runners/coding
 test ! -e domains/repository_coding.py
@@ -177,4 +181,50 @@ python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' < /tmp
 git -C "$repo" apply /tmp/extra-patch
 printf "right('done',  not queue.empty,)\nleft(*items, id)\n" | cmp - "$repo/later.py"
 echo "The third demonstration extended the restored lesson."
+BASH
+
+# Add only the source readers, check adapter and isolated unittest driver.
+for file in domains/{ast_to_term,function_practice,function_site,practice_checks,repository_checks}.py \
+            scripts/{ocelot_suite,ocelot_unittest}.py; do
+    mounts+=(--ro-bind "$root/$file" "$root/$file")
+done
+run_isolated_graph <<'BASH'
+set -euo pipefail
+test ! -e domains/code_writing.py
+test ! -e domains/repository_coding.py
+test ! -e runners/coding
+test ! -e scripts/gen_function_practice_seed.py
+
+repo=/tmp/project
+git init -q "$repo"
+printf 'def a(n): return n * 7\ndef b(m): return m * 7\n' > "$repo/demo.py"
+git -C "$repo" add demo.py
+git -C "$repo" -c user.name=Example -c user.email=demo@example.invalid commit -qm example
+printf 'def a(n): return n * 9\ndef b(m): return m * 9\n' > "$repo/demo.py"
+cli=(python -m scripts.ocelot_code --root "$repo" --json)
+"${cli[@]}" --file demo.py --learn-edits --unit integer --save-session /tmp/state >/tmp/demo
+lesson=$(python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])' </tmp/demo)
+printf 'def cost(n): return n * 7\n' > "$repo/price.py"
+printf 'def tax(n): return n * 7\ndef fee(n): return n * 7\n' > "$repo/bill.py"
+cat >/tmp/test_cost.py <<'PY'
+import unittest, price, bill
+
+class Example(unittest.TestCase):
+    def test_cost(self): self.assertEqual(price.cost(2), 18)
+    def test_tax(self): self.assertEqual(bill.tax(2), 18)
+    def test_zero(self): self.assertEqual(bill.fee(0), 0)
+PY
+"${cli[@]}" --load-session /tmp/state --recall-edits "$lesson" --file price.py --file bill.py \
+    --test-edits /tmp/test_cost.py >/tmp/answer
+python - <<'PY'
+import json
+from pathlib import Path
+
+answer = json.loads(Path("/tmp/answer").read_text())
+warning, = answer["checks"]["unchanged_outcomes"]
+if (answer["changed"] != ["price.py:1", "bill.py:1"] or len(answer["checks"]["tested"]) != 6
+        or warning["probe"] != dict(function="fee", inputs=dict(n=-1), outputs=[-9, -7])):
+    raise SystemExit("Expected a two-file patch and a question about fee")
+print("The saved graph selected a pair across files and found an input the tests missed.")
+PY
 BASH
