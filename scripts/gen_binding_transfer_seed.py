@@ -11,7 +11,7 @@ from scripts.practice_seed_lib import at, bind, choose, concat, get, record, see
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
     Argmax, Argmin, In, InN, IndexedMap, L, Let, MapList, MapSet, MinOver, Minus, N, Not, PAntiUnifyWitness,
-    Lte, Or, Pick, Plus, Sort, StringConcat, Times,
+    Lte, Or, Pick, Plus, Sort, StringConcat, Sum, Times,
     SetT, Slice, T, ToJsonString, Union, V, Vec, ZipWith, productions,
 )
 
@@ -2347,8 +2347,14 @@ def contained_sites(fields, groups):
                And(IfThenElse(trial, trace, confirmed), Eq(relative, V("expected")), recognized(part)))
     starts = MapSet(groups, "child", at(V("child"), 0))
     matches = FilterList(starts, "start", And(Lte(end, Count(fields)), fits))
+    # An intact copy gives a more specific question than substitutions
+    # in neighbouring records. This can only narrow a one-example trial.
+    identical = FilterList(V("matches"), "start", Eq(Slice(fields, start, end), learned("before")))
+    offer = Let("identical", identical,
+                IfThenElse(Eq(Count(V("identical")), L(1)), V("identical"), V("matches")))
     search = bind(("expected", expected), ("layout", IfThenElse(trial, layout(learned("before")), L(None))),
-                  Sort(matches))
+                  ("matches", matches), Sort(IfThenElse(And(trial, Gt(Count(V("matches")), L(1))),
+                                                      offer, V("matches"))))
     repeat = practice_chain.sites(fields, groups, learned("before"), given, shifted_groups,
                                   And(Eq(Count(disagreements(part)), L(0)), recognized(part)))
     use = IfThenElse(Eq(get(A("request", "template"), "chain"), L(None)), search, repeat)
@@ -2449,7 +2455,14 @@ def replace_part(fields, groups):
                       relocation=get(template, "relocation"))
     review = record(status=L("review_site"), window=window,
                     option=record(fragment=fragment, use=result))
-    prompt = record(status=L("select_site"), window=record(start=start, end=end))
+    point = record(start=start, end=end)
+    prompt = record(status=L("select_site"), window=point)
+    exact = And(get(template, "trial"), Eq(Slice(fields, start, end), learned("before")))
+    marked = record(status=L("select_site"), window=point, exact=review)
+    accepted = And(Eq(A("request", "answered"), L(True)), Eq(A("request", "choice"), L("use")),
+                   Eq(A("request", "answered_index"), V("case_index")),
+                   Exists(N("request", "answers_binding"), "previous",
+                          Eq(get(A("previous", "question"), "use"), result)))
     targets = get(A("request", "document"), "targets")
     decision = choose(
         (Gt(Count(V("conflicts")), L(0)), record(status=L("uncertain_exception"), reasons=L("reserved"),
@@ -2458,7 +2471,7 @@ def replace_part(fields, groups):
         # Only a complete measurement can release the chosen preview.
         # It never becomes an answer or an example.
         (And(effects.TESTING, Eq(A("request", "status"), L("supported")), Not(unfamiliar)), output),
-        (Eq(targets, L(None)), prompt),
+        (Eq(targets, L(None)), choose((accepted, output), (exact, marked), default=prompt)),
         (Or(get(template, "trial"), unfamiliar), IfThenElse(Eq(Count(targets), L(1)), review, prompt)),
         default=output)
     return choose(
@@ -2493,6 +2506,20 @@ def inside_prediction():
     ready = bind(*((key, get(V("plan"), key)) for key in ("start", "end", "inner", "bounds")),
                  replace_part(fields, groups))
     return Let("plan", plan, IfThenElse(Eq(get(V("plan"), "bounds"), L(None)), V("plan"), ready))
+
+
+def unique_copy():
+    # Ask directly only about a literal copy that survived the group
+    # and binding checks. Count across all files. A duplicate in a
+    # different context still leaves the location to the teacher.
+    item = V("candidate")
+    offered = functions.present(get(item, "exact"))
+    copies = Sum(A("request", "cases"), "row", Count(located(V("row"), learned("before"), free=True)))
+    unique = Eq(copies, L(1))
+    eligible = And(Eq(Count(FilterList(V("candidates"), "candidate", offered)), L(1)), unique)
+    location = In(get(item, "status"), Vec(L("select_site"), L("multiple_sites")))
+    answer = choose((offered, get(item, "exact")), (location, record(status=L("outside_pattern"))), default=item)
+    return IfThenElse(eligible, MapList(V("candidates"), "candidate", answer), V("candidates"))
 
 
 def inside_question():
@@ -4158,8 +4185,9 @@ def rules():
                  Gt(Count(learned("after")), Count(learned("before"))))
     cases = IndexedMap(A("request", "cases"), "case", "case_index",
                        IfThenElse(addressed(V("case_index")), guarded, record(status=L("outside_pattern"))))
+    ask_copy = And(within, possible, Not(effects.TESTING), Eq(get(A("request", "document"), "targets"), L(None)))
     decisions = Let("candidates", Let("completed", prior_results(), cases),
-                    IfThenElse(instructed, instruction_sites(), calculation_sites()))
+                    choose((ask_copy, unique_copy()), (instructed, instruction_sites()), default=calculation_sites()))
     reviewing = Eq(A("request", "review_sites"), L(True))
     accepted = Gt(Count(A("request", "answered_indices")), L(0))
     subset = IndexedMap(A("request", "answers"), "a", "i", IfThenElse(
@@ -4328,7 +4356,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.93.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.94.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

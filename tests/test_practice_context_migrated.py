@@ -260,3 +260,86 @@ def test_a_separate_partial_insertion_already_contains_a_taught_child(world):
     for prior in ("record()", "open_log()", "open_log()\n# note\nrecord()"):
         assert not recall("begin()\n# between\n" + prior + "\nwork()\n")["patch"]
     assert recall("def test():\n    record()\nbegin()\nwork()\n")["patch"]
+
+
+def one_list(world):
+    source = 'names = ["begin", "finish"]\n'
+    taught = world.preview_working_edits("show.py", source.replace('"finish"', '"close", "finish"'),
+                                        parent=source, unit="list/*", within=True)
+    return dict(lesson_id=taught["lesson_ids"][0], within=True)
+
+
+@pytest.mark.parametrize("choice", ["use", "keep"])
+def test_ask_about_a_unique_whole_copy_among_varying_candidates(world, tmp_path, choice):
+    lesson = one_list(world)
+    code = {"misc.py": 'marks = ["unchanged"]\n', "items.py": 'stages = ["x", "y", "finish", "z"]\n'}
+    asked = world.preview_working_files(code, **lesson)
+    assert not asked["patch"] and not asked["changed"] and "target_sites" not in asked
+    question, = asked["questions"]
+    assert question["trial"] and question["path"] == "items.py"
+    assert question["options"] == dict(use='"close", "finish"', keep='"finish"')
+    assert len(world.s.nodes("BindingExample")) == 1
+    world.save(tmp_path / "state")
+    with closing(WorldAdapter.load(tmp_path / "state")) as w:
+        with pytest.raises(ValueError, match="same working"):
+            w.answer_working_files({**code, "misc.py": "\n"}, asked["request_id"], choice)
+        result = w.answer_working_files(code, asked["request_id"], choice)
+        assert result["changed"] == (["items.py:1"] if choice == "use" else [])
+        assert len(w.s.nodes("BindingExample")) == (2 if choice == "use" else 1)
+        assert "misc.py" not in result["patch"]
+        if choice == "use":
+            assert '+stages = ["x", "y", "close", "finish", "z"]' in result["patch"]
+        else:
+            assert not result["patch"]
+
+
+@pytest.mark.parametrize("other", ["same", "separate", "file", "none", "partial"])
+def test_do_not_guess_among_duplicates_or_multiple_loose_matches(world, other):
+    lesson = one_list(world)
+    code = {"items.py": 'stages = ["x", "finish", "z"]\n'}
+    if other == "file":
+        code["extra.py"] = 'items = ["finish", "other"]\n'
+    elif other == "separate":
+        code["items.py"] += 'also = ["finish"]\n'
+    elif other == "none":
+        code["items.py"] = 'stages = ["lost", "gone"]\n'
+    elif other == "partial":
+        code["items.py"] = 'stages = ["close", "x", "finish", "z"]\n'
+    else:
+        code["items.py"] = 'stages = ["finish", "x", "finish", "z"]\n'
+    result = world.preview_working_files(code, **lesson)
+    assert not result["patch"] and not any(q.get("trial") for q in result["questions"])
+    with pytest.raises(ValueError, match="edit choice"):
+        world.answer_working_files(code, result["request_id"], "use")
+    assert len(world.s.nodes("BindingExample")) == 1
+
+
+def test_confirmation_can_require_the_effect_of_one_contained_edit(world, tmp_path):
+    import shutil
+    if not shutil.which("bwrap"):
+        pytest.skip("trusted project checks require bubblewrap")
+    from evaluation.repository_coding.guided_ozma import cli
+
+    lesson = one_list(world)
+    work = tmp_path / "demo"
+    work.mkdir()
+    source = 'stages = ["x", "finish", "z"]\n'
+    (work / "items.py").write_text(source)
+    review = world.preview_working_edits("items.py", source, **lesson)
+    saved = tmp_path / "question"
+    world.save(saved)
+    suite = tmp_path / "test_items.py"
+    accepted = tmp_path / "accepted"
+
+    def check(expected):
+        suite.write_text("import unittest, items\nclass TestItems(unittest.TestCase):\n"
+                         f"    def test_action(self): self.assertEqual(items.stages[-3:], {expected!r})\n")
+        return cli(work, "--file", "items.py", "--load-session", saved, "--test-edits", suite,
+                   "--answer-edit", review["request_id"], "use", "--save-session", accepted)
+
+    assert not check(["open", "finish", "z"])["patch"] and not accepted.exists()
+    result = check(["close", "finish", "z"])
+    assert accepted.is_file() and result["comparison"]["approved_question"] == review["request_id"]
+    assert result["windows"] == review["windows"]
+    assert apply(dict(path="items.py", working=source), result) == 'stages = ["x", "close", "finish", "z"]\n'
+    assert (work / "items.py").read_text() == source
