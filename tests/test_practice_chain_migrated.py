@@ -145,3 +145,34 @@ def test_one_unrelated_group_cannot_be_hidden_by_another_enclosing_link(world):
     # The extra group includes the marker and the other operand.
     parts.append((3, 5, "other"))
     assert not ask(world, lesson, (body, parts))["predictions"]
+
+
+@pytest.mark.parametrize(("path", "end"), [("powers.py", "\n"), ("powers.mjs", ";\n")])
+def test_trailing_operand_can_change_inside_a_right_associative_expression(world, tmp_path, path, end):
+    def rows(*values):
+        return "".join(f"emit({value})" + end for value in values)
+
+    old = rows("n ** x ** count(base)", "m ** y ** count(base)")
+    new = rows("n ** twice(x)", "m ** twice(y)")
+    teaching = world.preview_working_edits(path, new, parent=old, within=True)
+    lesson, = teaching["lesson_ids"]
+    world.save(tmp_path / "power")
+    controls = ("n ** (m ** q ** count(base))", "a ** b ** q ** count(step)")
+    fresh = rows("size(k) ** 3 ** power ** count(base)", *controls)
+    expected = rows("size(k) ** 3 ** twice(power)", *controls)
+    with closing(WorldAdapter.load(tmp_path / "power")) as saved:
+        opts = dict(lesson_id=lesson, within=True)
+        first = saved.preview_working_edits(path, fresh, **opts)
+        assert first["windows"] == [dict(line=1, column=6, first=1, last=1)] and not first["patch"]
+        patch = saved.preview_working_edits(path, fresh, **opts, target_sites=["1:6"])
+        assert apply(dict(path=path, working=fresh), patch) == expected
+        assert not saved.preview_working_edits(path, expected, **opts)["windows"]
+
+
+def test_depth_and_link_boundaries(world):
+    lesson = demonstrate(world)
+    for n, expected in [(1, True), (32, True), (33, False)]:
+        order = manifest(6, [str(i) for i in range(n)], leading=True)
+        assert bool(ask(world, lesson, order)["predictions"]) == expected
+    for label in ("", "  ", "twice"):
+        assert not ask(world, lesson, manifest(7, ["bay"], leading=True, link=label))["predictions"]

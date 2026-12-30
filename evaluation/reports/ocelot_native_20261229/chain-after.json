@@ -1,0 +1,97 @@
+{
+  "bytes": 128,
+  "changed": [
+    {
+      "column": 32,
+      "line": 319
+    },
+    {
+      "column": 32,
+      "line": 322
+    }
+  ],
+  "checks": {
+    "complete": {
+      "failed": [],
+      "nested": 6,
+      "source": "df51ae68145487576d99f5df77443bd18b89a53c1b3fc8d5955172a538e61b3f",
+      "upstream": 5
+    },
+    "first": {
+      "failed": [
+        "test_nested_package[folder/main.rs-benches]",
+        "test_nested_package[folder/main.rs-tests]"
+      ],
+      "nested": 4,
+      "source": "57604a03019035668e8eea7efc5516118f9d789269f989ac18a092d41b4edab3",
+      "upstream": 5
+    },
+    "parent": {
+      "failed": [
+        "test_nested_package[folder/main.rs-benches]",
+        "test_nested_package[folder/main.rs-src/bin]",
+        "test_nested_package[folder/main.rs-tests]",
+        "test_nested_package[item.rs-benches]",
+        "test_nested_package[item.rs-src/bin]",
+        "test_nested_package[item.rs-tests]"
+      ],
+      "nested": 0,
+      "source": "4dd909015559a2fecb1fbe4feffe25384e782282d75d02e23c954925dde43da3",
+      "upstream": 5
+    },
+    "second": {
+      "failed": [
+        "test_nested_package[item.rs-benches]",
+        "test_nested_package[item.rs-tests]"
+      ],
+      "nested": 4,
+      "source": "ac4012c6359675ce6ff53a2316a5b5f527234d3e1f4abe0babac4de27ea2ffee",
+      "upstream": 5
+    },
+    "working": {
+      "failed": [
+        "test_nested_package[folder/main.rs-benches]",
+        "test_nested_package[folder/main.rs-tests]",
+        "test_nested_package[item.rs-benches]",
+        "test_nested_package[item.rs-tests]"
+      ],
+      "nested": 2,
+      "source": "17eaa5999f6d359c35cbe8636801d5aa221e3e2e6a8b290a4e874a82eda40a0b",
+      "upstream": 5
+    }
+  },
+  "confirmed": [
+    "319:32",
+    "322:32"
+  ],
+  "exact": true,
+  "examples": 2,
+  "matches": "complete",
+  "offered": [
+    {
+      "column": 32,
+      "first": 319,
+      "last": 319,
+      "line": 319
+    },
+    {
+      "column": 32,
+      "first": 322,
+      "last": 322,
+      "line": 322
+    }
+  ],
+  "original": {
+    "pattern": "need_grouped_record",
+    "windows": []
+  },
+  "output": "df51ae68145487576d99f5df77443bd18b89a53c1b3fc8d5955172a538e61b3f",
+  "parent": "ea0ca5692f6a4056d3ac9edaedb938c587070f91",
+  "patch": "93d8df83da3d97f7444dad70040b614d9fa57ea2cd8b295a94a4ce787769542e",
+  "path": "src/ozagia/core/rust_modules.py",
+  "pattern": "supported",
+  "repeated": [],
+  "revision": "8267c65b9c7d31cf85db1e7fb65e74627496bd06",
+  "teaching": "59f59574f252c906976f45d50dbf36a787569337cebd3888daf166317095216e",
+  "unit": "binary_operator/*"
+}

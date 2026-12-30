@@ -36,9 +36,15 @@ questions about the intended scope raised that to 45. Answering
 eleven more about values to carry raised it to 55. On two of the
 remaining files, [an extra demonstration](ocelot-keep-layout.md#add-an-example-later)
 recovered all five missing calls. Withdrawing those examples
-restored both partial previews. These counts compare patches with expected
-files. The six exercises
-above and below also ran project tests.
+restored both partial previews. These counts compare patches
+with expected files.
+
+In [a separate Ozagia exercise](ocelot-repeated-groups.md#ozagia-result)
+the teacher gave two extra examples and two confirmations on one
+of the five missed historical files. The graph recovered the
+exact Python module. Five upstream tests passed even on the
+parent. Six new checks for nested packages distinguished the
+complete repair from either partial change.
 
 ## Check the runtime in isolation
 
@@ -97,7 +103,8 @@ bash evaluation/repository_coding/replay_native.sh "$out/reports"
 ```
 
 The script also checks the [live update exercise](ocelot-surrounding-edits.md#studio-result)
-below. It compares five reports byte for byte with the
+and the [nested package exercise](ocelot-repeated-groups.md#ozagia-result).
+It compares six reports byte for byte with the
 [recorded results](../evaluation/reports/ocelot_native_20261229).
 For Studio’s pointer exercise it requires the same report apart from the optional
 unit test counts. It requires the same total and at least as many

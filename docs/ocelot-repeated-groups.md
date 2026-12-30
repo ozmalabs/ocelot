@@ -56,3 +56,104 @@ flowchart LR
   changes to prior proposals, extra questions and supplied work.
   A successful extra lesson leaves the original result from two
   examples alone unchanged as evidence.
+
+## What changed
+
+The [first run](../evaluation/reports/ocelot_native_20261229/chain-before.json)
+with graph `3e671d81` selected `binary_operator/*` and found one
+of the two remaining calls. The same operation had a second
+enclosing group in the other call. Treating any enclosing
+group as a possible match would also cross unrelated boundaries.
+
+At `b2984a4f` the [graph](../scripts/practice_chain.py) records
+which edge of a group changed and what joined it to the other
+operand. It requires one complete child of the enclosing kind
+on input, a complete replacement and the same marker on both
+sides of the demonstration. Every example must agree. The graph
+can then verify up to 32 enclosing groups on the same side. It
+checks the whole structure of the matching child. A second
+possible child, a different operator or a crossing boundary
+withholds the change. Each ancestor keeps its place and its end
+moves by the size of the edit. The [reader](../domains/code_practice.py)
+checks the resulting groups against a fresh parse. Neither
+the reader nor the runtime needed a change here.
+
+## Ozagia result
+
+The Python module `src/ozagia/core/rust_modules.py` searches for
+targets relative to a manifest. Its helper already adds the
+manifest's directory. Several callers added it too. The effect
+could go unnoticed when the manifest was at the root.
+
+In addition to the two binary path edits already in the
+historical exercise, the teacher supplied these **two examples
+in another file**, 128 bytes across both versions.
+
+```diff
+-use(Path(manifest_dir) / entry / tail)
+-use(Path(manifest_dir) / column / rest)
++use(Path(entry) / tail)
++use(Path(column) / rest)
+```
+
+The [repeat](../evaluation/reports/ocelot_native_20261229/chain-after.json)
+found both sites on lines 319 and 322 after a restart. Two
+confirmations gave exactly the historical file. Repeating the
+request offered no sites. Both runs inferred the same syntax
+unit. Without the extra lesson neither run offered a site.
+
+| File | Pinned module tests | Nested target checks |
+| --- | ---: | ---: |
+| Parent | 5/5 | 0/6 |
+| Two edits already shown | 5/5 | 2/6 |
+| Plus the first missing call | 5/5 | 4/6 |
+| Plus the second missing call alone | 5/5 | 4/6 |
+| Both, identical to the historical file | 5/5 | 6/6 |
+
+The [test driver](../evaluation/repository_coding/repeated_groups.py)
+creates independent cases for binaries, tests and benchmarks.
+Each has a file and a directory variant under a nested package.
+Only the complete version found all of them. The original
+test suite missed this difference. We knew the solution when
+designing the exercise. Ocelot did not diagnose the bug,
+select the operation or write the checks.
+
+After freezing the graph, a [power expression](../tests/test_practice_chain_migrated.py)
+tested the other direction. Python and JavaScript transferred
+the change on the right. A parenthesized case was left alone.
+Both directions of a route record also retained the exact group
+boundaries. All [five earlier guided steps](ocelot-choose-a-unit.md#results-with-the-extra-context)
+gave the identical report, including unconfirmed suggestions.
+
+## Try the right operand
+
+In a temporary Git repository, commit a file `teach.py` with the
+two removed lines below. Replace them with the added lines and
+leave the change in the working tree. Put the third expression
+in a separate file `events.py`.
+
+```diff
+-emit(n ** x ** count(base))
+-emit(m ** y ** count(base))
++emit(n ** twice(x))
++emit(m ** twice(y))
+```
+
+```python
+emit(size(k) ** 3 ** power ** count(base))
+```
+
+From Ocelot with `repo` set to that repository and `state` to a
+fresh path outside it, teach and then review the site.
+
+```bash
+run=(python -m scripts.ocelot_code --root "$repo" --within)
+lesson=$("${run[@]}" --file teach.py --learn-edits --save-session "$state" --json |
+    python -c 'import json,sys; print(json.load(sys.stdin)["lesson_ids"][0])')
+recall=("${run[@]}" --file events.py --load-session "$state" --recall-edits "$lesson")
+"${recall[@]}" || test "$?" -eq 2
+"${recall[@]}" --target-site 1:6
+```
+
+The preview ends in `3 ** twice(power)`. The lesson changes
+the calculation deliberately. Check its meaning before use.

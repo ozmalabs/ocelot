@@ -70,7 +70,8 @@ PY
 replay_example ozma-keyed guided_ozma
 replay_example ozmaos guided_ozmaos
 replay_example surrounding-edits surrounding_edits ../ozagia
+replay_example chain-after repeated_groups ../ozagia
 replay_example sdk-sketch sdk_sketch ../ozma-sdk
 replay_example learned-sequences learned_sequences ../ozmastudio
 replay_example studio-updates studio_updates ../ozmastudio
-echo "All six exercises across five projects passed."
+echo "All seven exercises across five projects passed."

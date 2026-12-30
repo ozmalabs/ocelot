@@ -353,6 +353,26 @@ def probe_subtree(world):
             and answer["changed"] == [2] and answer["after"] == hashlib.sha256(expected.encode()).hexdigest())
 
 
+def probe_chain(world):
+    """Change a group through like operations, retaining the other operand at every level."""
+    before = "emit(n ** x ** count(base))\nemit(m ** y ** count(base))\n"
+    after = "emit(n ** twice(x))\nemit(m ** twice(y))\n"
+    source = "emit(size(k) ** 3 ** power ** count(base))\nemit(n ** (m ** q ** count(base)))\n"
+    expected = source.replace("power ** count(base)", "twice(power)")
+    try:
+        demo = world.preview_working_edits("powers.py", after, parent=before, within=True)
+        if demo.get("pattern") != "supported" or not demo["lesson_ids"] or demo["patch"]:
+            return False
+        options = dict(lesson_id=demo["lesson_ids"][0], within=True)
+        question = world.preview_working_edits("terms.py", source, **options)
+        result = world.preview_working_edits("terms.py", source, **options, target_sites=["1:6"])
+        again = world.preview_working_edits("terms.py", expected, **options)
+    except ValueError:
+        return False
+    return (not question["patch"] and question["windows"] == [dict(line=1, column=6, first=1, last=1)]
+            and result["after"] == hashlib.sha256(expected.encode()).hexdigest() and not again["windows"])
+
+
 def probe_structure(world):
     """Infer a view that explains both the move and the repeated value."""
     old = "[p, 3, q]\n[entry.tag, 3, steps[i]]\n"
@@ -943,6 +963,7 @@ def probe_coding(world):
     keyed = probe_keyed_changes(world)
     contained = probe_contained_edit(world)
     subtree = probe_subtree(world)
+    chain = probe_chain(world)
     structure = probe_structure(world)
     scope_answer = probe_scope(world)
     shared_scope = probe_shared_scope(world)
@@ -962,14 +983,15 @@ def probe_coding(world):
     clarification = probe_question(world)
     return {"function_transfer": function, "computed_edit": calculation, "probe": "coding", "area_round_trip": round_trip,
             "edit_transfer": transfer, "edit_answer": answered, "linked_edit": linked, "checked_edit": checked_edit,
-            "keyed_edits": keyed, "contained_edit": contained, "subtree": subtree, "clarification": clarification,
+            "keyed_edits": keyed, "contained_edit": contained, "subtree": subtree, "chain": chain,
+            "clarification": clarification,
             "inferred_structure": structure, "scope_answer": scope_answer, "shared_scope": shared_scope,
             "inferred_frame": frame, "layout": layout,
             "copied_context": copied_context, "working_sequence": sequence, "inferred_label": label, "condition": condition, "collection": collection,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
-            "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and copied_context
+            "passed": round_trip and transfer and answered and linked and keyed and contained and subtree and chain and copied_context
             and sequence and label and instruction and declaration and prerequisite and condition and collection and function
             and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout
             and attempt.get("status") == "accepted" and verified == len(held_out)}
