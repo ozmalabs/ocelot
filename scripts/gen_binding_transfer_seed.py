@@ -5,7 +5,7 @@ from pathlib import Path
 
 from scripts import gen_function_practice_seed as functions
 from scripts import practice_callers, practice_checks, practice_effects as effects, practice_placements, practice_sequences
-from scripts import practice_observations as observations, practice_routines, practice_surround
+from scripts import practice_observations as observations, practice_routines, practice_subtree, practice_surround
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record, seed_text
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Append, Count, Covers, Eq, Exists, FilterList, Gt, IfThenElse,
@@ -2336,7 +2336,9 @@ def inside_prediction():
         (Gt(Count(lost), L(0)), record(status=L("uncertain_scope"), missing=Vec(lost))),
         default=apply))
     surround = practice_surround.apply(fields, groups, learned, context, shifted_groups, root_span, located)
-    plan = IfThenElse(Eq(learned("method"), L("surround")), surround, ordinary)
+    subtree = practice_subtree.apply(fields, groups, learned, context, shifted_groups, root_span, constant, recognized)
+    plan = choose((Eq(learned("method"), L("surround")), surround),
+                  (Eq(learned("method"), L("subtree")), subtree), default=ordinary)
     ready = bind(*((key, get(V("plan"), key)) for key in ("start", "end", "inner", "bounds")),
                  replace_part(fields, groups))
     return Let("plan", plan, IfThenElse(Eq(get(V("plan"), "bounds"), L(None)), V("plan"), ready))
@@ -3899,11 +3901,15 @@ def rules():
     retry = And(FOCUSED, Not(A("pattern", "used_focus")))
     linked = Eq(A("pattern", "linked"), L(True))
     surround = Eq(learned("method"), L("surround"))
+    subtree = Eq(learned("method"), L("subtree"))
+    contained = Or(surround, subtree)
     available = And(Not(Or(INSTRUCTED, linked, FOCUSED)), Eq(Count(KEPT), L(0)),
                     Not(Eq(A("practice", "unit"), L(None))),
                     Eq(A("pattern", "status"), L("inconsistent_layout")))
-    trial = practice_surround.learn(located, root_span, shifted_groups, layout, shared_containers(), constant)
-    prediction = choose((surround, record(status=L("outside_pattern"))), (INSTRUCTED, instruction_prediction()),
+    wrap = practice_surround.learn(located, root_span, shifted_groups, layout, shared_containers(), constant)
+    rewrite = practice_subtree.learn(layout, shared_containers(), constant, root_span, shifted_groups)
+    trial = Let("wrap", wrap, IfThenElse(Eq(V("wrap"), L(None)), rewrite, V("wrap")))
+    prediction = choose((contained, record(status=L("outside_pattern"))), (INSTRUCTED, instruction_prediction()),
                         (linked, linked_prediction()),
                         (Eq(A("pattern", "method"), L("computed")), calculated_prediction()),
                         (Eq(A("pattern", "method"), L("span")), local_prediction()),
@@ -3949,8 +3955,10 @@ def rules():
             ["set_attr", "pattern", "relation", T(IfThenElse(available, Let("training", training,
                 Let("trial", trial, IfThenElse(functions.present(V("trial")), V("trial"), A("pattern", "relation")))),
                 A("pattern", "relation")))],
-            ["set_attr", "pattern", "method", T(IfThenElse(surround, L("surround"), A("pattern", "method")))],
-            ["set_attr", "pattern", "status", T(IfThenElse(surround, L("supported"), A("pattern", "status")))],
+            ["set_attr", "pattern", "method", T(IfThenElse(contained, learned("method"), A("pattern", "method")))],
+            ["set_attr", "pattern", "signature", T(IfThenElse(subtree, signature(learned("before")),
+                                                               A("pattern", "signature")))],
+            ["set_attr", "pattern", "status", T(IfThenElse(contained, L("supported"), A("pattern", "status")))],
             ["set_attr", "pattern", "focus", T(IfThenElse(INSTRUCTED, L(None), focus()))],
             ["set_attr", "pattern", "status", T(IfThenElse(retry, L("pending"), A("pattern", "status")))],
             ["set_attr", "pattern", "pending_focus", T(IfThenElse(retry, A("pattern", "focus"), L(None)))],
@@ -3984,7 +3992,7 @@ def rules():
             ["set_attr", "request", "review_sites", T(reviewing_sites())],
             ["set_attr", "request", "status", T(IfThenElse(VERIFIED, A("pattern", "status"), L("stale_pattern")))],
             ["set_attr", "request", "template", T(IfThenElse(And(within, Or(supported, possible)),
-                IfThenElse(surround, learned("wrap"), inside_template()), L(None)))],
+                choose((surround, learned("wrap")), (subtree, learned("slot")), default=inside_template()), L(None)))],
             ["set_attr", "request", "status", T(IfThenElse(And(within, Or(supported, possible), Eq(A("request", "template"), L(None))),
                 L("need_grouped_record"), A("request", "status")))],
             ["set_attr", "request", "addition", T(IfThenElse(And(supported, linked), linked_input(), L(None)))],

@@ -40,6 +40,7 @@ practice=(
     tests/test_function_site_migrated.py
     tests/test_function_recall_migrated.py
     tests/test_practice_surround_migrated.py
+    tests/test_practice_subtree_migrated.py
 )
 if [[ "${1:-}" == --practice ]]; then
     shift

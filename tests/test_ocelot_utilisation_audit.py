@@ -283,7 +283,7 @@ def test_coding_probe_requires_executable_results_beyond_the_examples(monkeypatc
         result = measure.probe_coding(world)
         assert result["area_round_trip"] and result["passed"]
         assert result["edit_transfer"] and result["edit_answer"] and result["linked_edit"] and result["keyed_edits"]
-        assert result["contained_edit"] and result["function_transfer"] and result["clarification"]
+        assert result["contained_edit"] and result["subtree"] and result["function_transfer"] and result["clarification"]
         assert result["computed_edit"] and result["checked_edit"]
         assert result["working_sequence"] and result["inferred_label"] and result["condition"]
         assert result["learned_instruction"] and result["prerequisite"] and result["declaration"]
@@ -328,6 +328,7 @@ def test_coding_probe_needs_a_live_transfer_rule():
         result = measure.probe_coding(world)
         assert result["verified"] == 3 and result["area_round_trip"]
         assert not result["edit_transfer"] and not result["contained_edit"] and not result["passed"]
+        assert not result["subtree"]
         assert result["function_transfer"] and not result["computed_edit"]
         assert not result["learned_instruction"] and not result["prerequisite"] and not result["declaration"]
 

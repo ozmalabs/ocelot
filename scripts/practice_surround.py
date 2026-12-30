@@ -66,21 +66,31 @@ def outer(fields, a, b):
     return concat(Slice(fields, L(0), a), Slice(fields, b, L(None)))
 
 
-def slots(layout):
-    fields, groups = A("ex", "before"), A("ex", "groups")
+def slots(layout, result):
+    fields = A("ex", "after" if result else "before")
+    groups = A("ex", "result_groups" if result else "groups")
     a, b = start(V("slot")), end(V("slot"))
     proper = FilterList(children(groups), "slot", Gt(Count(fields), Minus(b, a)))
     return MapSet(proper, "slot", record(left=a, right=Minus(Count(fields), b), kind=kind(V("slot")),
                                           shape=shape(groups, a, b), layout=layout(outer(fields, a, b))))
 
 
-def learn(located, root_span, shift, layout, scope, constant):
+def unique_slot(layout, found, *, result=False):
     # Use the unique common slot that leaves the most fields exposed.
     # Never choose a different shape by the order of the demonstrations.
-    examples = V("training")
     a, b = get(V("slot"), "left"), get(V("slot"), "right")
     common = FilterList(at(V("sets"), 0), "slot", Not(Exists(V("sets"), "s", Not(In(V("slot"), V("s"))))))
     width = Plus(a, b)
+    return bind(("sets", MapList(V("training"), "ex", slots(layout, result))), ("common", common),
+                ("first", Argmax(V("common"), "slot", width, L(None))),
+                ("size", IfThenElse(Eq(V("first"), L(None)), L(0), Let("slot", V("first"), width))),
+                ("best", FilterList(V("common"), "slot", Eq(width, V("size")))),
+                IfThenElse(Eq(Count(V("best")), L(1)), Let("slot", at(V("best"), 0), found), L(None)))
+
+
+def learn(located, root_span, shift, layout, scope, constant):
+    examples = V("training")
+    a, b = get(V("slot"), "left"), get(V("slot"), "right")
     fields = A("ex", "before")
     shell = outer(fields, a, Minus(Count(fields), b))
     sample = MapList(examples, "ex", shell)
@@ -90,13 +100,9 @@ def learn(located, root_span, shift, layout, scope, constant):
     anchor = And(Eq(Count(FilterList(V("mask"), "f", Not(constant(V("f"))))), L(1)),
                  Exists(V("mask"), "f", And(constant(V("f")), In(at(V("f"), 0), V("variable")))))
     result = record(method=L("surround"), wrap=V("wrap"), slot=V("slot"), before=V("mask"), scope=scope)
-    taught = bind(("slot", at(V("best"), 0)), ("mask", AntiUnify(sample)), ("variable", varying),
+    taught = bind(("mask", AntiUnify(sample)), ("variable", varying),
                   IfThenElse(anchor, result, L(None)))
-    identify = bind(("sets", MapList(examples, "ex", slots(layout))), ("common", common),
-                    ("first", Argmax(V("common"), "slot", width, L(None))),
-                    ("size", IfThenElse(Eq(V("first"), L(None)), L(0), Let("slot", V("first"), width))),
-                    ("best", FilterList(V("common"), "slot", Eq(width, V("size")))),
-                    IfThenElse(Eq(Count(V("best")), L(1)), taught, L(None)))
+    identify = unique_slot(layout, taught)
     wrappers = MapSet(examples, "ex", additions(located, root_span, shift))
     consistent = And(Eq(Count(V("wrappers")), L(1)), Not(In(L(None), V("wrappers"))))
     valid = And(Lte(Count(examples), L(16)), Gt(Count(MapSet(examples, "ex", Count(fields))), L(1)),
