@@ -52,6 +52,18 @@ def test_preserve_everything_outside_each_proposed_pair(world, fault):
     else:
         current = {"book": [(1, 4), (5, 7), (8, 12)][:2 if fault == "lost" else 3]}
     key, answer = offer(world, old, new, prior, current)
+    if fault == "one":
+        # A single edit now asks for its groups before offering a review.
+        # It still cannot support a multi-file comparison on its own.
+        assert answer["status"] == "inspect"
+        option, = answer["options"]
+        assert option["indices"] == [0]
+        result = choose(world, key, [dict(unit="book", pairs=[sample(0, "ab", "aBb")])])
+        assert result["status"] == "selected" and result["examples"] == 1
+        separate = learn.compare_ranges(world, fields(old), fields(new), original=prior,
+                                        revised=current, within=True, separate=True)
+        assert world.s.node(separate)["attrs"]["selection"]["status"] == "need_unit"
+        return
     if fault:
         assert answer["status"] == ("unchanged" if fault == "none" else "need_unit")
         return
@@ -183,3 +195,114 @@ def test_a_parent_role_cannot_break_an_incompatible_tie(world):
         readings.append(dict(unit=name, pairs=pairs, parent_field=name == "position"))
     result = choose(world, key, readings)
     assert result == dict(status="ambiguous_unit", alternatives=["name", "position"])
+
+
+SAMPLE = ("def read(text):\n"
+          "    \"\"\"Produce a record.\"\"\"\n"
+          "    body = text.strip()\n"
+          "    return view(body)\n")
+BEFORE_LINE = "    body = text.strip()\n"
+AFTER_LINE = "    from cleaner import normalise\n\n    body = normalise(text).strip()\n"
+DEMO = SAMPLE.replace(BEFORE_LINE, AFTER_LINE)
+TARGET = ("def other(text):\n"
+          "    if not text:\n"
+          "        raise ValueError\n"
+          "    body = text.strip()\n"
+          "    return body\n")
+
+
+def test_one_demonstration_finds_a_confirmable_replacement_in_a_different_body(world, tmp_path):
+    shown = world.preview_working_edits("first.py", DEMO, parent=SAMPLE, within=True)
+    assert shown["unit"] == "function_definition.body/*"
+    assert shown["selection"]["examples"] == 1
+    assert shown["pattern"] == "need_distinct_examples"
+    assert not shown["patch"]
+    world.save(tmp_path / "state")
+    path = "other.py"
+    with closing(WorldAdapter.load(tmp_path / "state")) as restored:
+        review = restored.preview_working_edits(path, TARGET, lesson_ids=shown["lesson_ids"], within=True)
+        assert not review["patch"]
+        question, = review["questions"]
+        assert question["trial"] and question["options"]["keep"] == BEFORE_LINE.strip()
+        assert question["options"]["use"] == AFTER_LINE.strip()
+        approved = restored.answer_working_edit(path, TARGET, review["request_id"], "use")
+        assert apply(dict(path=path, working=TARGET), approved) == TARGET.replace(BEFORE_LINE, AFTER_LINE)
+
+
+@pytest.mark.parametrize("fault", ["alias", "subset", "incomparable", "fewer", "other_children"])
+def test_one_example_can_prefer_a_strict_subset_but_cannot_guess_between_unrelated_views(world, fault):
+    # Only the middle record changed. The broad reading sees the first too.
+    before, after = "ax by cz dq", "ax BY cz dq"
+    spans = {"first": [(0, 2), (3, 5), (6, 8)]}
+    spans["second"] = {
+        "alias": spans["first"],
+        "subset": [(3, 5), (6, 8)],
+        "incomparable": [(3, 5), (6, 8), (9, 11)],
+        "fewer": [(3, 5), (9, 11)],
+        "other_children": [(3, 5)],
+    }[fault]
+    key, answer = offer(world, before, after, spans, spans)
+    assert answer["status"] == "inspect" and len(answer["options"]) == 2
+    observations = []
+    for option in answer["options"]:
+        i, = option["indices"]
+        unit = option["unit"]
+        pair = sample(i, "by", "BY", "different" if fault == "other_children" and unit == "second" else "book")
+        observations.append(dict(unit=unit, pairs=[pair]))
+    result = choose(world, key, observations)
+    if fault in ("incomparable", "fewer", "other_children"):
+        assert result == dict(status="ambiguous_unit", alternatives=["first", "second"])
+    else:
+        assert result["status"] == "selected" and result["examples"] == 1
+        assert result["unit"] == ("second" if fault == "subset" else "first")
+
+
+def test_a_single_replacement_cannot_join_changes_to_two_independent_children(world):
+    spans = {"one": [(1, 3)]}
+    key, answer = offer(world, "xabz", "xBYz", spans, spans)
+    assert answer["status"] == "inspect"
+    groups = [(0, 2, "record"), (0, 1, "left"), (1, 2, "right")]
+    pair = dict(index=0, before=fields("ab"), after=fields("BY"), groups=groups, result_groups=groups)
+    assert choose(world, key, [dict(unit="one", pairs=[pair])])["status"] == "need_unit"
+
+
+def test_no_single_record_fallback_even_if_the_more_separate_demonstrations_turn_out_unsuitable(world):
+    views = {"separate": [(0, 2), (3, 5)], "together": [(0, 5)]}
+    key, answer = offer(world, "ab cd", "AB CD", views, views)
+    assert [option["unit"] for option in answer["options"]] == ["separate"]
+    bad = sample(0, "ab", "AB")
+    bad["groups"].pop()
+    assert choose(world, key, [dict(unit="separate", pairs=[bad, sample(1, "cd", "CD")])])["status"] == "need_unit"
+
+
+@pytest.mark.parametrize("problem", ["argument", "other", "duplicate", "another_function", "already_done", "different"])
+def test_the_first_question_remains_bound_to_a_unique_and_applicable_replacement(world, problem):
+    taught = world.preview_working_edits("a.py", DEMO, parent=SAMPLE, within=True)
+    case = {
+        "argument": TARGET.replace("other(text)", "other(text, normalise)"),
+        "other": "def stop():\n    return False\n",
+        "duplicate": TARGET.replace(BEFORE_LINE, BEFORE_LINE * 2),
+        "another_function": TARGET + TARGET.replace("other(", "extra("),
+        "already_done": TARGET.replace(BEFORE_LINE, AFTER_LINE),
+        "different": TARGET.replace("text", "message"),
+    }[problem]
+    reply = world.preview_working_edits("b.py", case, lesson_ids=taught["lesson_ids"], within=True)
+    assert not reply["patch"] and not reply["changed"]
+    assert all("use" not in question.get("options", {}) for question in reply["questions"])
+    if problem == "argument":
+        assert reply["questions"] == [dict(line=2, column=5, exception="reserved", bindings=["normalise"])]
+    elif problem in ("other", "already_done"):
+        assert not reply["questions"]
+    elif problem == "duplicate":
+        assert len(reply["questions"][0]["sites"]) == 2
+    else:
+        assert len(reply["questions"][0]["candidates"]) == (2 if problem == "another_function" else 1)
+
+
+@pytest.mark.parametrize("rule", ["binding_choose_unit", "binding_choose_projection"])
+def test_the_first_question_also_requires_both_decisions_in_the_graph(world, rule):
+    learn.practice(world)
+    assert world.inner.remove_rule(world.inner.rule_names().index(rule))
+    with pytest.raises(ValueError, match="graph did not finish"):
+        world.preview_working_edits("demo.py", DEMO, parent=SAMPLE, within=True)
+    assert len(world.s.nodes("BindingPractice")) == 1

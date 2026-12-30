@@ -1,4 +1,4 @@
-"""Terms for choosing one record type from multiple replacements."""
+"""Select a record type for repeated edits or a question about one example."""
 from scripts.practice_seed_lib import at, bind, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmax, Count, Eq, Exists, FilterList, Gt, IfThenElse, IndexedMap, L, Let, Lte,
@@ -21,13 +21,15 @@ def inspect(entries, *, structures=False):
     before, after = V("before"), V("after")
     old, new = V("prior"), V("current")
     size = Count(old)
-    aligned = And(Gt(size, L(1)), Lte(size, L(8192)), Eq(size, Count(new)),
+    # Keep multi-file and structural readings on their existing threshold.
+    minimum = L(1) if structures else IfThenElse(A("view", "separate"), L(1), L(0))
+    aligned = And(Gt(size, minimum), Lte(size, L(8192)), Eq(size, Count(new)),
                   Eq(gaps(before, old), gaps(after, new)))
     same = Eq(Slice(before, at(V("a"), 0), at(V("a"), 1)), Slice(after, at(V("b"), 0), at(V("b"), 1)))
     matches = ZipWith(old, new, "a", "b", same)
     changed = IndexedMap(matches, "same", "i", IfThenElse(V("same"), L(None), V("i")))
     indices = FilterList(changed, "i", Not(Eq(V("i"), L(None))))
-    enough = And(Gt(Count(V("indices")), L(1)), Lte(Count(V("indices")), L(64)))
+    enough = And(Gt(Count(V("indices")), minimum), Lte(Count(V("indices")), L(64)))
     option = record(unit=V("name"), size=size, indices=V("indices"), occurrences=Vec(old, new))
     compare = Let("indices", indices, IfThenElse(enough, option, L(None)))
     candidate = bind(
@@ -35,9 +37,27 @@ def inspect(entries, *, structures=False):
         ("current", {"type": "DictGet", "dict": A("view", "revised"), "key": V("name")}),
         IfThenElse(aligned, compare, L(None)))
     options = FilterList(MapList(entries, "entry", candidate), "candidate", Not(Eq(V("candidate"), L(None))))
+    if not structures:
+        repeated = FilterList(V("aligned"), "candidate", Gt(Count(get(V("candidate"), "indices")), L(1)))
+        options = bind(("aligned", options), ("repeated", repeated),
+                       IfThenElse(Gt(Count(V("repeated")), L(0)), V("repeated"), V("aligned")))
     extra = {"structures": L(True)} if structures else {}
     request = record(status=L("inspect"), options=V("options"), **extra)
     return Let("options", options, IfThenElse(Gt(Count(V("options")), L(0)), request, NEED))
+
+
+def most_specific(options):
+    # In a single example two readings can describe the same change
+    # but observe a different set of other places. Keep a narrower
+    # reading only if every one of its paired spans is shared.
+    def evidence(name):
+        return get(V(name), "evidence")
+
+    common = Eq(at(evidence("choice"), 1), at(evidence("peer"), 1))
+    absent = {"type": "Difference", "a": at(evidence("choice"), 0), "b": at(evidence("peer"), 0)}
+    agrees = And(common, Eq(Count(absent), L(0)))
+    candidates = FilterList(options, "choice", Not(Exists(options, "peer", Not(agrees))))
+    return Let("narrow", candidates, IfThenElse(Gt(Count(V("narrow")), L(0)), V("narrow"), options))
 
 
 def select(edit_frame, best):
@@ -56,13 +76,26 @@ def select(edit_frame, best):
     # complete covers, prefer the one that needs less surrounding text.
     pair = V("pair")
     roots = MapSet(pairs, "pair", at(at(get(pair, "groups"), 0), 2))
-    invalid = Not(get(edit_frame(pair), "valid"))
+    # A single change may support a question about one intact child.
+    # A replacement spanning several children could conflate unrelated work.
+    frame = V("frame")
+    start = get(frame, "left")
+    end = Minus(Count(get(pair, "before")), get(frame, "right"))
+    exact = Exists(Slice(get(pair, "groups"), L(1), L(None)), "child",
+                   And(Eq(at(V("child"), 0), start), Eq(at(V("child"), 1), end)))
+    invalid = Let("frame", edit_frame(pair), IfThenElse(get(frame, "valid"),
+                  And(Eq(Count(pairs), L(1)), Not(exact)), L(True)))
     useful = And(Eq(Count(roots), L(1)), Not(Exists(pairs, "pair", invalid)))
     width = Sum(pairs, "pair", Plus(Count(get(pair, "before")), Count(get(pair, "after"))))
     groups = MapList(pairs, "pair", Vec(get(pair, "groups"), get(pair, "result_groups")))
+    places = get(V("option"), "occurrences")
+    intervals = ZipWith(at(places, 0), at(places, 1), "a", "b", Vec(V("a"), V("b")))
+    changed = MapList(indices, "i", Vec(at(at(places, 0), V("i")), at(at(places, 1), V("i"))))
+    single = Vec(MapSet(intervals, "bounds", V("bounds")), Vec(changed, groups))
+    evidence = IfThenElse(Eq(Count(pairs), L(1)), single, Vec(places, groups))
     rating = record(unit=unit, width=width, size=get(V("option"), "size"), examples=Count(pairs),
                     role=IfThenElse(Eq(get(V("reading"), "parent_field"), L(True)), L(1), L(0)),
-                    evidence=Vec(get(V("option"), "occurrences"), groups))
+                    evidence=evidence)
     ratings = ZipWith(options, readings, "option", "reading", IfThenElse(useful, rating, L(None)))
     distinct = MapSet(V("finalists"), "item", get(V("item"), "evidence"))
     names = Sort(MapList(V("finalists"), "item", get(V("item"), "unit")))
@@ -74,7 +107,8 @@ def select(edit_frame, best):
                       within=L(True), width=get(V("top"), "width"), size=get(V("top"), "size"),
                       examples=get(V("top"), "examples"))
     ranked = bind(
-        ("many", best(V("rated"), "examples", Argmax)), ("finalists", best(V("many"), "width")),
+        ("many", best(V("rated"), "examples", Argmax)), ("equal", best(V("many"), "width")),
+        ("finalists", IfThenElse(Eq(get(at(V("equal"), 0), "examples"), L(1)), most_specific(V("equal")), V("equal"))),
         ("names", names), ("top", at(V("finalists"), 0)),
         IfThenElse(Eq(Count(distinct), L(1)), selected, record(status=L("ambiguous_unit"), alternatives=V("names"))))
     rated = FilterList(ratings, "item", Not(Eq(V("item"), L(None))))
