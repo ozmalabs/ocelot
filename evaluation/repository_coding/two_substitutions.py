@@ -256,8 +256,15 @@ def suite(language, data, contexts):
     return check, log
 
 
-def try_edits(sessions, language, data, contexts, *, phrase, completed=None):
-    check, log = suite(language, data, contexts)
+def try_edits(sessions, language, data, contexts, *, phrase, completed=None, target_sites=(), trace=False):
+    observe, log = suite(language, data, contexts)
+    latest = None
+
+    def check(path, source):
+        nonlocal latest
+        latest = source
+        return observe(path, source)
+
     steps, words = words_for(data["words"])
     path = data["path"]
     text = data["working"] if completed is None else completed
@@ -266,17 +273,30 @@ def try_edits(sessions, language, data, contexts, *, phrase, completed=None):
     with closing(WorldAdapter.load(session)) as agent:
         try:
             if phrase:
-                result = agent.preview_working_edits(path, text, instruction=words, checker=check)
+                result = agent.preview_working_edits(path, text, instruction=words, checker=check,
+                                                     target_sites=target_sites)
             else:
-                result = agent.preview_edit_sequence(path, text, steps, checker=check, together=True)
+                result = agent.preview_edit_sequence(path, text, steps, checker=check, together=True,
+                                                     target_sites=target_sites)
         except ValueError as e:
             return dict(after=pin, status="refused", detail=digest(str(e)), runs=len(log), observations=digest(log))
     selected = pin
     if result["patch"]:
         selected = working_files.apply({path: text}, result)[path]
         working_files.confirmed(log, {path: selected})
-    return dict(after=selected, status=result["pattern"], runs=len(log), observations=digest(log),
-                questions=len(result.get("joint", {}).get("unchanged_outcomes", ())))
+    joint = result.get("joint", {})
+    row = dict(after=selected, status=result["pattern"], runs=len(log), observations=digest(log),
+               questions=len(joint.get("unchanged_outcomes", ())))
+    if trace:
+        row["question"] = joint.get("question")
+        if result["patch"]:
+            edits = one.changes(text, latest, language)
+            require(study.sha(latest.encode()) == selected and edits
+                    and all(list(change) in data["words"] for change, _, _ in edits), "unexpected replacement")
+            row["positions"] = [site for _, site, _ in edits]
+            if target_sites:
+                row["probes"] = digest(log[:-1])
+    return row
 
 
 def manifest(folder):

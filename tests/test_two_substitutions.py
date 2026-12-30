@@ -1,7 +1,8 @@
 """Check the history experiment's selection and grading without any sibling code."""
 import pytest
 
-from evaluation.repository_coding import substitution_history as one, two_substitutions as two
+from evaluation.repository_coding import placement_questions as placement, substitution_history as one
+from evaluation.repository_coding import two_substitutions as two
 
 
 def test_a_second_change_cannot_be_hidden_inside_the_first_study():
@@ -51,3 +52,35 @@ def test_confirmation_repeats_the_winner_even_when_it_was_measured_before_a_losi
                  [failed, passed, failed], [passed, passed, failed, passed]):
         with pytest.raises(RuntimeError):
             two.working_files.confirmed(rows, passed["sources"])
+
+
+def test_teacher_follows_source_order_and_never_invents_an_address():
+    question = {"sites": [dict(line=8), dict(line=2, column=9), dict(line=2, column=4)]}
+    assert placement.first_answer(question, ["2:4", "2:9", "8:16"]) == ["2:4"]
+    assert placement.first_answer(question, ["2:5", "8:16"]) == ["8"]
+    assert placement.first_answer(question, ["2:6"]) == []
+    assert placement.first_answer({"sites": []}, ["8:16"]) == []
+
+
+def test_location_questions_require_the_same_original_experiment():
+    selection = dict(cases={"x": {}})
+    original = dict(after="working", status="ambiguous", observations="measured")
+    previous = dict(selection=two.digest(selection), training={}, cases={"x": dict(phrase=original)})
+    point = dict(line=2, support=1)
+    question = dict(total=2, sites=[point])
+    row = dict(original, question=question)
+    batch = dict(selection=previous["selection"], training=two.digest({}), cases={"x": row})
+    placement.compare(batch, previous, selection)
+    for value in (dict(observations="changed"), dict(question=None), dict(question=dict(total=1, sites=[])),
+                  dict(question=dict(total=2, sites=[dict(point, support=2)]))):
+        with pytest.raises(RuntimeError):
+            placement.compare(dict(batch, cases={"x": dict(row, **value)}), previous, selection)
+
+
+def test_a_correct_but_incomplete_choice_is_a_different_file():
+    row = dict(status="preview", runs=5, after="partial", positions=["1:9", "2:14"])
+    args = "old", "new", {"1:9", "2:14", "3:10"}
+    result = placement.score(row, *args)
+    assert (result["outcome"], result["missing"], result["extra"]) == ("different", 1, 0)
+    with pytest.raises(RuntimeError):
+        placement.score(dict(row, after="new"), *args)
