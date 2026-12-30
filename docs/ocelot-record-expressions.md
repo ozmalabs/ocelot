@@ -190,8 +190,9 @@ a [second translation](../domains/ast_to_term.py) on the examples.
 The [input adapter](../domains/practice_collections.py) checks
 keys, types and bounds. No new operation was added to the engine.
 
-For this exercise declare a single record variable and one to three
-fields. Use a different name for each parameter and field.
+This first experiment declared a single record variable and one to
+three fields. The [follow-up](ocelot-record-shapes.md#teach-with-records-alone)
+learns up to five fields, including arrays of strings. Use a different name for each parameter and field.
 All input dictionaries have those exact keys. A field can be a
 printable string of up to 128 bytes or an integer of magnitude
 below 2³¹. Dictionary results have text keys. The optional filter
@@ -231,7 +232,7 @@ temporary copy and compare the entire module to its original bytes.
 | Both learnt expressions | 0 | 0 |
 
 The two extra checks use five fields and tuple dependencies as in
-the project. The learner saw only three text fields. The generated
+the project. In this first replay the learner saw only three text fields. The generated
 Python works on records with further keys. These results measure
 the expressions in a supplied module. They leave finding the
 functions, choosing the examples and implementing the rest of
