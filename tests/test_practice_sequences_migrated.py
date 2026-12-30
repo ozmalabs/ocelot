@@ -564,3 +564,90 @@ def test_ordered_use_of_an_approved_site_retains_the_initial_scope(agent, tmp_pa
         assert result["status"] == "preview" and result["changed"] == [1, 2]
         assert '+stages = ["y", "k", "close", "finish", "q"]' in result["patch"]
         assert result["steps"][1]["windows"][0]["first"] == 2
+
+
+def scoped_list(world):
+    before = {f"{letter}.py": f'def f{letter}():\n    with lock:\n        data = ["{letter}", "end"]\n'
+              for letter in "ab"}
+    after = {p: s.replace('"end"', '"close", "end"') for p, s in before.items()}
+    shown = world.preview_working_files(after, parents=before, unit="list/*", within=True)
+    return dict(lesson_id=shown["lesson_ids"][0])
+
+
+DIFFERENT = ('start()\ndef read():\n    a = ["x", "end", "tail"]\n'
+             '    b = ["y", "end"]\n    return a, b\n')
+
+
+def listen_and_close(path, text):
+    return report(path, text, start="start()\nlisten()" in text, changed='"x", "close", "end"' in text)
+
+
+def test_no_eligible_insertion_reports_the_missing_context_of_the_staged_file(agent, tmp_path):
+    steps = [scoped_sequence(agent)[1], scoped_list(agent)]
+    agent.save(tmp_path / "state")
+    with closing(WorldAdapter.load(tmp_path / "state")) as world:
+        result = preview(world, listen_and_close, DIFFERENT, steps)
+        assert result["pattern"] == "no_alternative" and not result["patch"] and not result["changed"]
+        one, two = result["steps"]
+        assert one["after"] == two["before"] != result["before"] and not one["questions"]
+        assert two["before"] == two["after"] and two["checks"]["tested"] == []
+        question, = two["questions"]
+        assert question["missing_roles"] == ["with_statement"] and question["covers"] == [4, 5]
+        assert "options" not in question and "with_statement" not in question["context"]
+        with pytest.raises(ValueError):
+            world.answer_working_edit("p.py", DIFFERENT, two["request_id"], "use")
+
+        contrast = 'def teach():\n    names = ["x", "end"]\n'
+        world.preview_working_edits("more.py", contrast.replace('"end"', '"close", "end"'),
+                                    parent=contrast, **steps[1], within=True)
+        rechecked = preview(world, listen_and_close, DIFFERENT, steps)
+        assert rechecked["changed"] == [2, 3] and not any(s["questions"] for s in rechecked["steps"])
+        assert 'a = ["x", "close", "end", "tail"]' in rechecked["patch"]
+        trials = rechecked["steps"][1]["checks"]["tested"]
+        assert [row["sites"][0]["line"] for row in trials] == [4, 5]
+        assert [row["failed"] for row in trials] == [[], ["changed"]]
+
+
+def test_a_checked_window_cannot_use_ambiguity_as_approval(agent):
+    step = scoped_list(agent)
+    source = 'def run():\n    with lock:\n        result = ["end", "end"]\n'
+    result = agent.preview_working_edits("file.py", source, **step, within=True, checker=listen_and_close)
+    assert result["checks"]["status"] == "no_alternative" and not result["patch"]
+    prompt, = result["questions"]
+    assert len(prompt["sites"]) == 2 and "options" not in prompt
+    clean = agent.preview_working_edits("file.py", source, **step, within=True,
+                                       checker=lambda p, t: report(p, t, already=True))
+    assert clean["checks"]["status"] == "already_satisfied" and not clean["questions"] and not clean["patch"]
+
+
+@pytest.mark.skipif(not shutil.which("bwrap"), reason="local Python checks need bubblewrap")
+def test_cli_explains_missing_roles_for_a_checked_context_and_staged_lines(agent, tmp_path):
+    step = scoped_list(agent)
+    root = tmp_path / "work"
+    root.mkdir()
+    source = "a = 3\n" + DIFFERENT.split("\n", 1)[1]
+    (root / "p.py").write_text(source)
+    suite = tmp_path / "test_contents.py"
+    suite.write_text('import p, unittest\nclass Contents(unittest.TestCase):\n'
+                     '    def test_number(self): self.assertEqual(p.a, 6)\n'
+                     '    def test_list(self): self.assertIn("close", p.read()[0])\n')
+    steps = tmp_path / "steps.json"
+    steps.write_text(json.dumps(["swap 3 for 6", step]))
+    agent.save(tmp_path / "state")
+
+    def ask(*request):
+        result = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", "--root", root, "--file", "p.py",
+                                 "--load-session", tmp_path / "state", *map(str, request),
+                                 "--test-edits", suite, "--json", "--explain"], capture_output=True, text=True,
+                                timeout=90)
+        assert result.returncode == 2 and "with_statement" in result.stderr, result.stderr
+        response = json.loads(result.stdout)
+        assert not response["patch"] and not response["changed"]
+        assert "--answer-edit" not in result.stderr
+        return response, result.stderr
+
+    direct, _ = ask("--recall-edits", step["lesson_id"], "--within")
+    staged, explanation = ask("--sequence-edits", steps)
+    assert "temporary file at step 2" in explanation and "lines [3, 4]" in explanation
+    assert staged["steps"][-1]["questions"] == direct["questions"]
+    assert (root / "p.py").read_text() == source

@@ -2495,7 +2495,7 @@ def inside_prediction():
     ordinary = Let("hits", contained_sites(fields, groups), choose(
         (Eq(Count(V("hits")), L(0)), record(status=L("outside_pattern"))),
         (Gt(Count(V("hits")), L(1)), record(status=L("multiple_sites"), positions=V("hits"))),
-        (Gt(Count(lost), L(0)), record(status=L("uncertain_scope"), missing=Vec(lost))),
+        (Gt(Count(lost), L(0)), record(status=L("uncertain_scope"), missing=Vec(lost), containers=L(True))),
         default=apply))
     surround = practice_surround.apply(fields, groups, learned, context, shifted_groups, root_span, located)
     subtree = practice_subtree.apply(fields, groups, learned, context, shifted_groups, root_span, constant, recognized)
@@ -2581,8 +2581,10 @@ def questions(status="uncertain_scope"):
                  "var_name": "part", "body": Union(V("used"), V("part"))}
     number = get(at(equal, 0), "index")
     covered = MapList(related, "item", get(V("item"), "index"))
-    scoped = SetT(L("recall"), L("span"), L("repeat"), L("insert"), L("lead"), L("instruction"), L("computed"))
-    prompt = IfThenElse(In(A("pattern", "method"), scoped),
+    scoped = SetT(L("recall"), L("span"), L("repeat"), L("insert"), L("lead"), L("instruction"), L("computed"),
+                  L("relocate"), L("surround"), L("subtree"))
+    enclosing = Eq(get(at(A("request", "answers"), number), "containers"), L(True))
+    prompt = IfThenElse(Or(enclosing, In(A("pattern", "method"), scoped)),
                         record(index=number, roles=Sort(MapList(at(V("need"), 0), "r", V("r"))), covers=covered),
                         record(index=number, positions=Sort(MapList(positions, "pos", V("pos"))),
                                covers=covered))
@@ -4356,7 +4358,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.95.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.96.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

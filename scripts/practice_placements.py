@@ -188,8 +188,14 @@ def rules(match, ready, authorised, request_path):
     expand = Eq(get(EFFECT, "status"), L("expand"))
     chosen = Eq(get(V("option"), "index"), V("i"))
     proposal = get(at(FilterList(OPTIONS, "option", chosen), 0), "proposal")
-    selected = IndexedMap(A("request", "answers"), "_", "i", IfThenElse(
-        In(V("i"), get(EFFECT, "selected")), proposal, record(status=L("outside_pattern"))))
+    # If a contained change could not even be tested, keep the reasons
+    # for the instructor. No placement, offer or prediction survives.
+    explain = And(Eq(get(DOC, "within"), L(True)), Eq(PHASE, L("no_alternative")),
+                  In(get(V("answer"), "status"),
+                     SetT(L("uncertain_scope"), L("multiple_sites"), L("uncertain_exception"))))
+    selected = IndexedMap(A("request", "answers"), "answer", "i", choose(
+        (In(V("i"), get(EFFECT, "selected")), proposal), (explain, V("answer")),
+        default=record(status=L("outside_pattern"))))
     yield {
         "name": "binding_check_placements", "match": match,
         "where": And(Not(present(EFFECT)), present(READINGS), eligible, Eq(A("trial", "proof"), PROOF),

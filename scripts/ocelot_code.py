@@ -333,6 +333,28 @@ def _edit_site(point):
     return location + str(point["line"]) + (f":{point['column']}" if "column" in point else "")
 
 
+def _scope_hint(question):
+    if "line" not in question:
+        return None
+    point = _edit_site(question)
+    if "missing_roles" in question:
+        # Enclosing roles can be names or pairs of depth and role.
+        roles = [role if isinstance(role, str) else role[1] for role in question["missing_roles"]]
+        return (f"Line {point} lacks the context {roles} shared by the examples. "
+                f"An example here could resolve lines {question['covers']}.")
+    if "sites" in question:
+        return f"Line {point} matches at fields {question['sites']}. Show which occurrence to change."
+    if "scope" in question:
+        fields = json.dumps(question["scope"], ensure_ascii=False)
+        return f"An example for {fields} at line {point} could resolve lines {question['covers']}."
+    if question.get("exception") == "reserved":
+        if names := question.get("bindings"):
+            return f"At {point} check the local bindings of {', '.join(names)}. Show their intended scope."
+        return f"At {point} a local binding differs. Check the intended meaning."
+    if "exception" in question:
+        return f"Line {point} partly matches an exception. Show how to handle it in the examples."
+
+
 def _label(value):
     if value.startswith("["):
         return json.loads(value)
@@ -1093,6 +1115,9 @@ def main(argv=None):
                     checks = step.get("checks", {})
                     print(f"Step {step['index'] + 1} · lesson {step['lesson_ids'][0]} · {len(checks.get('tested', []))} "
                           f"versions tested · {checks.get('status', 'refuted')}", file=sys.stderr)
+                    for problem in step.get("questions", ()):
+                        if hint := _scope_hint(problem):
+                            print(f"  In the temporary file at step {step['index'] + 1} · {hint}", file=sys.stderr)
                 if joint := result.get("joint"):
                     print(f"Tested {len(joint['tested'])} combinations · {result['pattern']}", file=sys.stderr)
                 if summary := result.get("comparison"):
@@ -1325,36 +1350,14 @@ def main(argv=None):
                     print(f"At {point} the declaration or local names differ, or a spelling is already in use.",
                           file=sys.stderr)
                     continue
-                if question.get("exception") == "reserved":
-                    if names := question.get("bindings"):
-                        print(f"At {point} check the local bindings of {', '.join(names)}. "
-                              "Show their intended scope in the examples.", file=sys.stderr)
-                    else:
-                        print(f"At {point} a local binding differs. Check the intended meaning.", file=sys.stderr)
-                    continue
-                if "exception" in question:
-                    print(f"Line {point} partly matches an exception. "
-                          "Show an edit or mark it with --keep-line.", file=sys.stderr)
+                if hint := _scope_hint(question):
+                    print(hint, file=sys.stderr)
                     continue
                 if "new_roles" in question:
                     new = [label for _, label in question["new_roles"]]
                     print(f"Line {point} has an unseen context {new}. "
                           f"Show an edit or mark it with --keep-line. "
                           f"This could resolve lines {question['covers']}.", file=sys.stderr)
-                    continue
-                if "missing_roles" in question:
-                    roles = [label for _, label in question["missing_roles"]]
-                    print(f"Line {point} differs in {roles}. "
-                          f"An example could resolve lines {question['covers']}.", file=sys.stderr)
-                    continue
-                if "sites" in question:
-                    print(f"Line {point} matches at fields {question['sites']}. "
-                          "Show which occurrence to change.", file=sys.stderr)
-                    continue
-                if "scope" in question:
-                    fields = json.dumps(question["scope"], ensure_ascii=False)
-                    print(f"An example for {fields} at line {point} "
-                          f"could resolve lines {question['covers']}.", file=sys.stderr)
                     continue
                 values = json.dumps(question["alternatives"], ensure_ascii=False)
                 print(f"Line {point} needs an example that distinguishes {values}.", file=sys.stderr)
