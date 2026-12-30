@@ -150,3 +150,45 @@ do
         --submit "$study/$set-auto.json" --grade "$study/$set-auto-grade.json"
 done
 ```
+
+## Choosing a unit from two or more examples
+
+30 December 2026. Start at `77ba1516`. The [live update](ocelot-surrounding-edits.md#studio-result)
+needed the teacher to name `expression_statement/*`. In the same
+two-file demonstration, `--unit auto` gave `need_unit`. With `--within`,
+both automatic selection and omitting the unit raised an error.
+Can the graph decide which surrounding record to use from the
+demonstrations alone?
+
+### Plan for paired examples
+
+```mermaid
+flowchart LR
+ A[Read both versions of each file] --> B[Find views covering all changes]
+ B --> C[Observe the changed occurrences and their groups]
+ C --> D[Check complete children in both versions]
+ D --> E[Choose a common view or ask the teacher]
+ E --> F[Use the existing learner and restart]
+ F --> G[Compare matches and patches at the original locations]
+```
+
+* Limit automatic selection for `--within` to a new lesson with
+  at least two working replacements. Require unchanged text
+  between corresponding occurrences, including file boundaries.
+  Use the graph’s existing test for a complete change inside a
+  larger group. Prefer the narrowest cover that accounts for
+  the individual demonstrations. Ask about incompatible ties.
+  Keep the ordinary selector and explicit choices available.
+* Test records without code, multiple files, differing lengths,
+  missing evidence, the order of presentation, ambiguous boundaries
+  and removal of either decision rule. Hold the target out until
+  after teaching. Use the same cases with the chosen and supplied
+  grammar names and save every refusal.
+* Compare the [Studio updates](ocelot-surrounding-edits.md#studio-result),
+  [Ozagia observer](ocelot-surrounding-edits.md#guided-result),
+  [OzmaOS writer](ocelot-contained-edits.md#guided-ozmaos-replay)
+  and [SDK setup and assertion](ocelot-in-context.md#sdk-results).
+  Use the exact intermediate files of the earlier exercises.
+  Report the original address confirmations separately. Compare
+  teaching a whole unit and isolating its changed part, since
+  the latter can also change what is learned.
