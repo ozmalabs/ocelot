@@ -47,3 +47,72 @@ flowchart LR
    controls. Report cost, wrong patches and losses alongside
    recoveries. Continue to treat the test suites and one file per
    project as teacher inputs.
+
+## What changed with no instruction
+
+At `6170a7d1` both the graph and the test harness received no
+operation, object, field name or line number. They still received
+four demonstrations across two operations, one module, the trusted
+tests and a budget. The observer allowed a change to either kind of
+read on any object with the replacement already in use. The learner
+had to find that word in the demonstrated context.
+
+| Comparison | Exact with instruction | Exact without instruction | Suite runs per condition |
+|---|---:|---:|---:|
+| [Visits](../evaluation/reports/ocelot_native_20261229/field-transfer/lessons) | 4 | 4 | 712 |
+| [With exception ranges](../evaluation/reports/ocelot_native_20261229/field-transfer/locations) | 3 | 3 | 202 |
+
+Each column covers the same 18 known alterations, including eight
+that passed unchanged. The recovered files and costs matched
+case by case. All proposed patches were exact. Both conditions
+left all 13 clean controls untouched in 26 extra runs each. With no
+instruction, six of the detected mistakes had an incomplete plan
+under visits alone. Ranges recovered two in Studio but still left
+one with competing passing changes. The range also ruled out
+three recoverable faults with downstream errors.
+
+In each recovery only one taught operation had an applicable
+direction. A better check of competition is the
+[CLI example](../tests/test_practice_comparison_migrated.py)
+with a missing badge. On the same line `entry.badge.flash()`,
+both a guard and a substitution can prevent the exception.
+
+| Expectation for a missing badge | First response after restart |
+|---|---|
+| No exception | Two answers pass. No preview. |
+| No event | Guard the call on the badge. |
+| Use the card | Call `entry.card.flash()`. |
+
+The graph [checks the total cost](../scripts/practice_comparison.py)
+before trying either. Ten checks cover the two alternatives. With
+permission for nine it stops after two observations of the original
+and reports the full cost. Changes to a previous measurement or
+lesson can invalidate the conclusion. The reservation rule is
+required, even with an otherwise working observer.
+
+## Run the comparison
+
+For a trusted Python file and a graph taught both types of change,
+run the following from Ocelot. Use a file name relative to the
+repository root. The command prints a preview.
+
+```bash
+python -m scripts.ocelot_code --root "$repo" --file "$module" \
+    --load-session "$state" --test-edits "$tests" --compare-lessons \
+    --compare-bindings --trial-budget 64 --explain
+python -m pytest -q tests/test_practice_comparison_migrated.py
+```
+
+The [project exercise](ocelot-field-transfer.md#repeat-a-run)
+uses a different observer for the five test environments. At
+`6170a7d1`, run the first comparison below. Add `--require-frame`
+and change the output directory for the second.
+
+```bash
+python -m evaluation.repository_coding.field_transfer "$siblings" "$out/lessons" \
+    --check --vary-quotes --trial-budget 256 --same-context --omit-receiver \
+    --compare-bindings --compare-lessons
+```
+
+[Try another library](ocelot-native-library-transfer.md) to see
+what a fixed set of lessons covers on actual historical changes.
