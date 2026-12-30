@@ -67,3 +67,34 @@ flowchart LR
    exact bytes and run the trusted test module on isolated copies
    with the empty, proposed and incorrect implementations. Supply
    all other changes. Report this as a guided exercise.
+
+## First project result
+
+At `cf12fa7f` the graph chose `task["id"]` from three fields and
+restored the return expression of `_task_ids` exactly. Six of
+36 tests failed with `[]`. All passed with the learnt expression.
+Choosing either of the other keys failed six tests. The two
+teaching examples and the rest of the source came from the
+evaluator. This is one expression in a known location.
+
+## Extension to lookups
+
+In the same file `_tasks_by_id` takes the same input but returns
+a dictionary. The graph already has `Fold`, `MkDict` and
+`DictMerge`. I checked that the last record with a repeated key
+wins, including after storing and reloading the program as graph
+nodes. Comparison is by dictionary contents. Dictionary iteration
+order and Python object identity fall outside this contract.
+
+1. Give both helpers the same input schema. Let examples distinguish
+   lists from dictionaries, the key from the value and the full
+   record from one of its fields. Allow the same integer filters.
+   Use text keys so the questions and answers survive JSON.
+2. Reuse the question, confirmation and recall paths. Test repeated
+   keys, fresh rows, empty inputs, disagreements and the effect of
+   removing a confirmed operand. Check that unrelated Python
+   expressions retain the same reader restrictions.
+3. Starting with both expressions blank, apply both proposals and
+   compare the entire file and project test results. Keep the
+   checks for each helper alone. Change one key at a time and
+   compare on new repeated and reordered records.
