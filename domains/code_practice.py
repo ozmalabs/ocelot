@@ -430,7 +430,7 @@ def _observe_pairs(world, view, options, catalogs):
                 reads.append(_reading(raw, node, None, categories=None))
             a, b = reads
             pairs.append(dict(index=i, before=a[0], after=b[0], groups=a[1], result_groups=b[1]))
-        samples.append(dict(unit=key, pairs=pairs))
+        samples.append(dict(unit=key, pairs=pairs, parent_field="." in key))
     world.s.set_attr(view, "observations", samples)
     world.s.tick(max_steps=1024)
     return world.s.node(view)["attrs"].get("selection")

@@ -153,3 +153,33 @@ def test_selection_requires_both_productions(world, rule):
     with pytest.raises(ValueError, match="graph did not finish"):
         world.preview_working_edits("show.py", AFTER, parent=BEFORE, within=True)
     assert len(world.s.nodes("BindingPractice")) == 1
+
+
+def test_use_the_demonstrated_role_in_a_different_container(world):
+    before = "def go(open_box, close_box):\n    a = sort(p)\ndef next_one(open_box, close_box):\n    b = sort(q, r)\n"
+    after = before.replace("    a =", "    open_box()\n    a =").replace("    b =", "    open_box()\n    b =")
+    after = after.replace("sort(p)\n", "sort(p)\n    close_box()\n").replace("sort(q, r)\n", "sort(q, r)\n    close_box()\n")
+    taught = world.preview_working_edits("tables.py", after, parent=before, within=True)
+    assert taught["selection"]["alternatives"] == ["block/*", "function_definition.body/*"]
+    key, = taught["lesson_ids"]
+    source = ("if condition:\n    w = sort(values)\nclass Box:\n    def run(self, open_box, close_box):\n"
+              "        prepare()\n        v = sort(items, key=f)\n        return v\n")
+    first = world.preview_working_edits("nested.py", source, lesson_id=key, within=True)
+    assert first["windows"] == [dict(line=5, column=9, first=6, last=6)] and not first["patch"]
+    answer = world.preview_working_edits("nested.py", source, lesson_id=key, within=True, target_sites=["5:9"])
+    actual = apply(dict(path="nested.py", working=source), answer)
+    assert actual == source.replace("        v = sort(items, key=f)\n",
+                                    "        open_box()\n        v = sort(items, key=f)\n        close_box()\n")
+
+
+def test_a_parent_role_cannot_break_an_incompatible_tie(world):
+    old, new = "xaByxcDy", "xaQyxcRy"
+    spans = {"name": [(1, 3), (5, 7)], "position": [(2, 4), (6, 8)]}
+    key, answer = offer(world, old, new, spans, spans)
+    readings = []
+    for option in answer["options"]:
+        name = option["unit"]
+        pairs = [sample(i, old[a:b], new[a:b]) for i, (a, b) in enumerate(spans[name])]
+        readings.append(dict(unit=name, pairs=pairs, parent_field=name == "position"))
+    result = choose(world, key, readings)
+    assert result == dict(status="ambiguous_unit", alternatives=["name", "position"])

@@ -60,11 +60,16 @@ def select(edit_frame, best):
     width = Sum(pairs, "pair", Plus(Count(get(pair, "before")), Count(get(pair, "after"))))
     groups = MapList(pairs, "pair", Vec(get(pair, "groups"), get(pair, "result_groups")))
     rating = record(unit=unit, width=width, size=get(V("option"), "size"), examples=Count(pairs),
+                    role=IfThenElse(Eq(get(V("reading"), "parent_field"), L(True)), L(1), L(0)),
                     evidence=Vec(get(V("option"), "occurrences"), groups))
     ratings = ZipWith(options, readings, "option", "reading", IfThenElse(useful, rating, L(None)))
     distinct = MapSet(V("finalists"), "item", get(V("item"), "evidence"))
     names = Sort(MapList(V("finalists"), "item", get(V("item"), "unit")))
-    selected = record(status=L("selected"), unit=at(V("names"), 0), alternatives=V("names"),
+    # Only within an equivalence class, preserve the named role in
+    # the parent. An enclosing record may have the same kind as its
+    # contents but a different role in a future example.
+    preferred = Sort(MapList(best(V("finalists"), "role", Argmax), "item", get(V("item"), "unit")))
+    selected = record(status=L("selected"), unit=at(preferred, 0), alternatives=V("names"),
                       within=L(True), width=get(V("top"), "width"), size=get(V("top"), "size"),
                       examples=get(V("top"), "examples"))
     ranked = bind(

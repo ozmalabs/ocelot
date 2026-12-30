@@ -238,3 +238,21 @@ Ozagia and OzmaOS. It missed both SDK changes. In a class, the
 outermost block contains the methods. It is not the body of a
 method. The check lesson learned successfully but offered no
 locations. The setup lesson still had an unbound output.
+
+### Keeping the demonstrated role
+
+When the intervals and group structures agree, prefer the
+observed role in the parent. For example, a function body
+remains a function body inside a class. A block can also
+belong to the class or to an unrelated conditional. The
+[tests](../tests/test_practice_units_migrated.py) show the
+difference and require a question for incompatible ties even
+when one candidate has a named role.
+
+With this [tie break](../evaluation/reports/ocelot_native_20261229/paired-units-by-role.json),
+four of five automatic lessons matched the original offers
+and patches. The assertion lesson found the body in the class.
+SDK setup still failed. The first unchanged statement showed
+only a pair of limits. The second named the object the inserted
+statement had to address. Both the explicit and inferred units
+kept only the first statement when taught with `--within`.
