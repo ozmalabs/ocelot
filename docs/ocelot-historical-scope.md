@@ -95,3 +95,61 @@ for run in named reverse; do
   python -m "$study" "$libraries" "$folder" --grade "$run"
 done
 ```
+
+## What changed at `06794468`
+
+The adapter exposes the first compiler diagnostic, the raw byte
+bounds, line numbers, kind, name and digest of the outer declaration.
+The [graph](../scripts/practice_units.py) compares the two readings
+with the named declaration it selected. When a module fails the
+compiler check, the diagnostic must be outside the definition. The
+[adapter](../domains/code_practice.py) then verifies the extent and
+digest against the full syntax tree, compiles the complete item and
+reads its symbols at the original line offsets. This second check
+matters because the module's first error can hide a later error in
+the definition itself. The CLI reports this limitation to the
+instructor.
+
+The saved example carries an edge to its original comparison. The
+graph checks the edge, owner, evidence and lesson on replay. A first
+test showed that checking the pattern alone let the graph learn it
+again without the missing evidence. The [regression tests](../tests/test_practice_historical_scope_migrated.py)
+now remove the scope or an edge after a restart. The graph must
+withhold the preview. The tests also put errors in a different method
+of the same class and before the entire definition. A class with
+any invalid method is still unusable.
+
+A definition cannot establish the state of its original module.
+Imports, globals, future directives and execution of other top-level
+code can all affect its meaning. Use the result as a demonstration of
+a syntactic change. A proposed edit still requires a readable working
+file. A whole declaration lesson still requires both original modules.
+
+## Original teachers
+
+| Requests | Exact before | Exact now | Whole files now | Different now | Withheld now |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [210 methods](../evaluation/reports/ocelot_native_20261229/historical-scope/methods-grade.json) | 10 | 56 | 8 | 0 | 154 |
+| Same methods with positions | 10 | 59 | 10 | 0 | 151 |
+| [98 functions](../evaluation/reports/ocelot_native_20261229/historical-scope/functions-grade.json) | 7 | 8 | 0 | 0 | 90 |
+| Same functions with positions | 7 | 8 | 0 | 0 | 90 |
+
+All replies on both the original and finished files agreed after
+reversing the [method](../evaluation/reports/ocelot_native_20261229/historical-scope/methods-back.json) and
+[function](../evaluation/reports/ocelot_native_20261229/historical-scope/functions-back.json) teachers.
+No completed file was changed. The 77 responses in the other
+function study still matched their original file byte for byte.
+
+* All seven method examples became readable. 68 requests still lacked
+  a usable lesson, down from 151. Six needed a different layout.
+  For 62 more, Ocelot could not assign a meaning to one of the
+  instruction words.
+* Of the six unreadable function examples, one became usable. The
+  other five had invalid syntax inside the selected function. Two
+  of those failures were hidden by an earlier unrelated error.
+  Missing lessons still account for 74 of 98 requests.
+* The original global replacements matched 81 methods and 38 functions.
+  They made different edits on 129 methods and 60 functions. None
+  of the comparisons runs the historical program. The alternative
+  [teacher set](ocelot-finding-a-role.md#additional-teaching-after-a-compiler-refusal)
+  remains a separate experiment.
