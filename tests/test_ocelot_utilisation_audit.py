@@ -365,6 +365,19 @@ def test_collection_probe_requires_projection_and_recall(rule):
         assert measure.probe_condition(world)
 
 
+def test_missing_record_shape_rule_only_blocks_inferred_schemas():
+    from contextlib import closing
+    from scripts import measure_ocelot_utilisation as measure
+    from substrate.world_adapter import WorldAdapter
+
+    with closing(WorldAdapter(seeds=measure.CODING_SEEDS)) as world:
+        assert measure.probe_records(world)
+        assert world.inner.remove_rule(world.inner.rule_names().index("function_record_shape"))
+        assert not measure.probe_records(world)
+        assert not world.s.nodes("FunctionRecords")
+        assert measure.probe_collection(world)
+
+
 def test_calculation_probe_depends_on_the_same_agent_and_the_choice_of_unit():
     from contextlib import closing
     from scripts import measure_ocelot_utilisation as measure

@@ -1061,6 +1061,8 @@ def main(argv=None):
     if function:
         if args.explain or not args.json:
             search = result["search"] or {}
+            if layout := result.get("collection"):
+                print(f"Record {layout['record']} · {json.dumps(layout['fields'])}", file=sys.stderr)
             if result["status"] == "recalled":
                 print(f"Recalled request {result['previous_request']} · rechecked {result['validation']['count']} "
                       "examples · no new search", file=sys.stderr)

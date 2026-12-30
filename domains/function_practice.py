@@ -166,6 +166,8 @@ def _send(world, study, rows, site, *, reply_to=None, answer=None, recall=False)
     keys = ("name", "parameters", "status", "search", "offered", "called", "reusable", "cuts",
             "source", "verification", "validation", "read_error", "question")
     result = {"lesson_ids": [study.value], "request_id": trial.value, **{k: attrs.get(k) for k in keys}}
+    if layout and "record" in layout:
+        result["collection"] = attrs["collection"]
     if recall:
         origin = attrs.get("previous")
         result["previous_request"] = origin.value if origin is not None else None
@@ -227,6 +229,23 @@ def read_alternative(world, path, text, trial):
     return dict(root=parts["site_root"], sha256=parts["site"]["sha256"])
 
 
+def _observe_records(world, rows):
+    """Pass row type observations through the graph before parsing the return site."""
+    load_seeds_into(world.s, world.agent, (SEED,))
+    sample = world.s.add_node("FunctionRecords", {"owner": world.agent, "phase": "observed", "rows": rows})
+    try:
+        world.s.add_edge(world.agent, "observes_records", sample)
+        world.s.tick(max_steps=1024)
+        shape = world.s.node(sample)["attrs"].get("shape")
+        if not shape:
+            raise PracticeError("the graph did not read the record observations")
+        if "error" in shape:
+            raise PracticeError(shape["error"])
+        return shape["fields"]
+    finally:
+        world.s.remove_node(sample)
+
+
 def learn(world, name, parameters, examples, *, path=None, working=None, probes=None, choices=None,
           predicate=False, target_site=None, observed=None, threshold=False, collection=None):
     """Start a named function from typed observations on this agent."""
@@ -248,6 +267,9 @@ def learn(world, name, parameters, examples, *, path=None, working=None, probes=
 
         if predicate or choices is not None or observed is not None:
             raise ValueError("supply collection examples separately from scalar and condition options")
+        if isinstance(collection, dict) and "record" in collection and "fields" not in collection:
+            types = tables.observed_types(parameters[0], examples)
+            collection = dict(collection, fields=_observe_records(world, types))
         collection = tables.layout(name, parameters, collection)
         rows = tables.observations(parameters, collection, examples)
         probes = tables.probes(parameters, collection, probes)

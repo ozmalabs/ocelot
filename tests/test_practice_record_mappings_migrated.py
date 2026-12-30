@@ -209,3 +209,91 @@ def test_command_line_accepts_a_json_object_after_reload_and_refuses_duplicate_k
     solution = json.loads(result.stdout)
     assert solution["source"] == SOURCE and f"+    return {EXPRESSION}" in solution["patch"]
     assert solution["validation"]["count"] == 3 and target.read_text() == EMPTY
+
+
+def test_use_every_observed_field_when_only_the_record_variable_is_declared(world, tmp_path):
+    def wrap(b, tags):
+        return dict(b, author="B", tags=tags)
+
+    shelf = [wrap(BOOKS[0], ["x", "ü"]), wrap(BOOKS[1], [])]
+    different = dict(reversed(list(wrap(BOOKS[2], ["old"]).items())))
+    trial = world.learn_function("catalogue", ["books"], [indexed([]), indexed(shelf), indexed([different])],
+                                 collection=dict(record="book"), path="store.py", working=EMPTY)
+    fields = dict(author="text", cost="integer", label="text", isbn="text", tags="strings")
+    assert trial["source"] == SOURCE and trial["collection"]["fields"] == sorted(fields.items())
+    assert not world.s.nodes("FunctionRecords")
+    lesson, = trial["lesson_ids"]
+    world.save(tmp_path / "inferred")
+    with closing(WorldAdapter.load(tmp_path / "inferred")) as student:
+        for changed in [BOOKS[0], dict(different, author=8), dict(different, tags=["ok", True]),
+                        dict(different, cost="0"), dict(different, copy=0)]:
+            with pytest.raises(ValueError):
+                student.challenge_function(lesson, [indexed([changed])])
+        witness = [different, *shelf]
+        confirm = student.challenge_function(lesson, [indexed(witness)])
+        assert confirm["status"] == "confirmed" and confirm["verification"]["failed"] == []
+        assert checked_values(student, confirm["request_id"], [((witness,), indexed(witness)["output"])])
+        again = student.recall_function(lesson, path="new.py", working=EMPTY)
+        assert again["status"] == "recalled" and again["collection"] == trial["collection"]
+        assert f"+    return {EXPRESSION}" in again["patch"]
+
+
+def test_an_unlabelled_probe_or_an_expected_result_cannot_supply_a_schema(world):
+    for label in ({}, {"x": BOOKS[0]}):
+        with pytest.raises(ValueError, match="observed record"):
+            world.learn_function("catalogue", ["books"], [dict(inputs=dict(books=[]), output=label)],
+                                 collection=dict(record="book"), probes=[dict(books=BOOKS)])
+    assert not world.s.nodes("FunctionRecords") and not world.s.nodes("FunctionPractice")
+
+
+@pytest.mark.parametrize("change", [
+    dict(label="a", isbn="i"), dict(BOOKS[0], key="x"), dict(BOOKS[0], cost="3"), dict(BOOKS[0], label=["a"]),
+])
+def test_conflicting_evidence_does_not_silently_drop_a_column(world, change):
+    with pytest.raises(ValueError, match="disagree"):
+        world.learn_function("catalogue", ["books"], [indexed([BOOKS[0]]), indexed([BOOKS[1], change])],
+                             collection=dict(record="book"))
+    assert not world.s.nodes("FunctionPractice")
+    trial = world.learn_function("catalogue", ["books"], [indexed(BOOKS), indexed(BOOKS[::-1])],
+                                 collection=dict(record="book"))
+    assert trial["source"] == SOURCE
+
+
+@pytest.mark.parametrize("entry", [
+    None, [], {}, dict(BOOKS[0], cost=True), dict(BOOKS[0], isbn=2.5), dict(BOOKS[0], text=[None]),
+    dict(BOOKS[0], x="q", y="w", z="e"), dict(BOOKS[0], items=["ok"] * 33), {"\t": "value"},
+    dict(a=1, b=2, c=3, d=4), {"id": {"nested": 4}}, {"books": 0},
+])
+def test_inferred_fields_respect_input_bounds_before_any_program_search(world, entry):
+    rows = [dict(inputs=dict(books=[entry]), output=[])]
+    with pytest.raises(ValueError):
+        world.learn_function("names", ["books"], rows, collection=dict(record="book"))
+    assert not world.s.nodes("FunctionRecords") and not world.s.nodes("FunctionTrial")
+
+
+def test_distinguishing_question_uses_declared_array_items(world):
+    rows = [dict(inputs=dict(books=[dict(tags=x, groups=x)]), output=[x]) for x in [[], ["a", "b"]]]
+    ask = world.learn_function("tags", ["books"], rows, collection=dict(record="book"))
+    q = ask["question"]
+    assert ask["status"] == "ambiguous" and q["behaviours"] == 2
+    row, = q["inputs"]["books"]
+    assert row["tags"] != row["groups"] and isinstance(row["tags"], list) and isinstance(row["groups"], list)
+    result = world.answer_function(ask["request_id"], [row["tags"]])
+    assert result["source"] == 'def tags(books):\n    return [book["tags"] for book in books]\n'
+    assert not result["validation"]["failed"]
+
+
+def test_mapping_to_arrays_with_a_comparison_and_a_new_call(world):
+    def case(limit):
+        data = [dict(rec, tags=[rec["isbn"], rec["label"]]) for rec in BOOKS]
+        return dict(inputs=dict(books=data, limit=limit),
+                    output={b["label"]: b["tags"] for b in data if b["cost"] < limit})
+
+    trial = world.learn_function("tags", ["books", "limit"], [case(3), case(4)], collection=dict(record="book"))
+    expr = '{book["label"]: book["tags"] for book in books if book["cost"] < limit}'
+    assert trial["search"]["term"] == expr and trial["validation"]["failed"] == []
+    lesson, = trial["lesson_ids"]
+    assert world.challenge_function(lesson, [case(8)])["status"] == "confirmed"
+    body = "def visit(store, cap):\n    return tags(store.stock, cap)\n"
+    recall = world.recall_function(lesson, path="read.py", working=body, target_site=2)
+    assert expr.replace("books", "store.stock").replace("limit", "cap") in recall["patch"]

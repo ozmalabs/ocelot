@@ -888,6 +888,34 @@ def probe_condition(world):
             and checked_values(world, result["request_id"], [((8, 8), True), ((34, 6), False), ((-9, -4), True)]))
 
 
+def probe_records(world):
+    """Observe a record schema, distinguish two keys and check repeated keys on recall."""
+    from domains.function_practice import PracticeError
+
+    name = f"index_{len(world.s.nodes('FunctionPractice'))}"
+    rows = [dict(code=x, label=x, tags=[x]) for x in ("a", "b")]
+    examples = [dict(inputs=dict(entries=[row]), output={row["code"]: row}) for row in rows]
+    current = f"def page(view):\n    return {name}(view.items)\n"
+    try:
+        ask = world.learn_function(name, ["entries"], examples, collection=dict(record="item"))
+        question = ask.get("question")
+        if not question or question["behaviours"] != 2 or ask["source"]:
+            return False
+        answer = {row["code"]: row for row in question["inputs"]["entries"]}
+        draft = world.answer_function(ask["request_id"], answer)
+        lesson, = draft["lesson_ids"]
+        witness = [*rows, dict(rows[0], tags=[], label="changed")]
+        checks = [dict(inputs=dict(entries=witness), output={"a": witness[-1], "b": rows[1]})]
+        confirm = world.challenge_function(lesson, checks)
+        replay = world.recall_function(lesson, path="page.py", working=current, target_site=2)
+    except PracticeError:
+        return False
+    record = dict(code="new", label="other", tags=["a", "b"])
+    return (draft["status"] == "draft" and confirm["status"] == "confirmed" and replay["status"] == "recalled"
+            and '+    return {item["code"]: item for item in view.items}' in replay["patch"]
+            and checked_values(world, confirm["request_id"], [(([record],), {"new": record}), (([],), {})]))
+
+
 def probe_collection(world):
     """Learn, confirm and recall a filter at a new call with different arguments."""
     from domains.function_practice import PracticeError
@@ -1240,6 +1268,7 @@ def probe_coding(world):
     prerequisite = probe_prerequisite(world)
     condition = probe_condition(world)
     collection = probe_collection(world)
+    records = probe_records(world)
     function = probe_function(world)
     calculation = probe_calculation(world)
     checked_edit = probe_checked_edit(world)
@@ -1255,14 +1284,14 @@ def probe_coding(world):
             "inferred_structure": structure, "scope_answer": scope_answer, "shared_scope": shared_scope,
             "inferred_frame": frame, "layout": layout, "members": members, "paired_changes": together, "extension": extension,
             "copied_context": copied_context, "neighbours": neighbours, "working_sequence": sequence,
-            "inferred_label": label, "condition": condition, "collection": collection,
+            "inferred_label": label, "condition": condition, "collection": collection, "records": records,
             "learned_instruction": instruction, "declaration": declaration, "prerequisite": prerequisite,
             "synthesis": attempt.get("status"), "construction": attempt.get("construction"),
             "examples": len(examples), "held_out": len(held_out), "verified": verified,
             "passed": round_trip and transfer and answered and declined and linked and keyed and contained and subtree
             and chain and relocation and copied_context and members and together and extension and neighbours
             and one_example and rows
-            and sequence and label and instruction and declaration and prerequisite and condition and collection and function
+            and sequence and label and instruction and declaration and prerequisite and condition and collection and records and function
             and calculation and clarification and checked_edit and structure and scope_answer and shared_scope and frame and layout
             and attempt.get("status") == "accepted" and verified == len(held_out)}
 

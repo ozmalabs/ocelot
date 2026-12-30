@@ -26,6 +26,19 @@ ARGUMENTS = get(APPLICATION, "arguments")
 ACTUAL = MapList(ARGUMENTS, "arg", get(V("arg"), "text"))
 
 
+def record_shape():
+    # The adapter supplies a dictionary of observed types per row.
+    # Unify only equal dictionaries. Order within a record is irrelevant.
+    # An empty set of rows supplies no evidence, even if the instructor
+    # supplies a nonempty output or a hypothetical question.
+    rows = A("sample", "rows")
+    distinct = MapSet(rows, "row", V("row"))
+    items = {"type": "DictItems", "seq": at(rows, 0)}
+    return choose((Eq(Count(rows), L(0)), record(error=L("need at least one observed record"))),
+                  (Eq(Count(distinct), L(1)), record(fields=Sort(items))),
+                  default=record(error=L("observed records disagree on their keys or types")))
+
+
 def available():
     # The caller explicitly marks one missing expression. Require
     # evidence for local reads and unshadowed global lookups here.
@@ -100,7 +113,10 @@ def witness_inputs():
     # values can distinguish different guards. Field names distinguish
     # projected text. These are questions only, never demonstrations.
     schema = concat(FIELDS, MapList(PARAMS, "p", Vec(V("p"), L("integer"))))
-    choices = IfThenElse(Eq(at(V("column"), 1), L("integer")), Vec(L(0), L(1)), Vec(at(V("column"), 0)))
+    name, kind = at(V("column"), 0), at(V("column"), 1)
+    strings = MapList(Vec(name), "s", V("s"))
+    choices = choose((Eq(kind, L("integer")), Vec(L(0), L(1))),
+                     (Eq(kind, L("strings")), Vec(strings)), default=Vec(name))
     extensions = MapList(choices, "value", Append(V("prefix"), V("value")))
     step = {"type": "Fold", "source": V("grid"), "init": Vec(), "acc_name": "next",
             "var_name": "prefix", "body": concat(V("next"), extensions)}

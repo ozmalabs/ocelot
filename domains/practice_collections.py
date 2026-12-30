@@ -8,10 +8,17 @@ def _name(value, *, function=False):
         raise ValueError("use up to 64 characters without shadowing tuple or zip")
 
 
+def _key(name):
+    if not isinstance(name, str) or not name or not name.isprintable() or len(name.encode()) > 64:
+        raise ValueError("give a nonempty printable record key up to 64 bytes")
+    return name
+
+
 def layout(name, parameters, config):
     if (not isinstance(config, dict) or set(config) - {"fields", "zipped", "tuple", "record"}
-            or not isinstance(config.get("fields"), (list, tuple)) or not 1 <= len(config["fields"]) <= 3):
-        raise ValueError("give one to three collection fields with optional record, zipped and tuple settings")
+            or not isinstance(config.get("fields"), (list, tuple))
+            or not 1 <= len(config["fields"]) <= (5 if "record" in config else 3)):
+        raise ValueError("give one to three collection fields or up to five fields of a record")
     fields = []
     _name(name, function=True)
     if "record" in config:
@@ -20,15 +27,17 @@ def layout(name, parameters, config):
             raise ValueError("use a distinct record variable for one sequence of dictionaries")
     for variable in parameters:
         _name(variable)
+    kinds = ("text", "integer", "strings") if "record" in config else ("text", "integer")
     for item in config["fields"]:
-        if not isinstance(item, (list, tuple)) or len(item) != 2 or item[1] not in ("text", "integer"):
-            raise ValueError("each field needs a name and type text or integer")
+        if not isinstance(item, (list, tuple)) or len(item) != 2 or item[1] not in kinds:
+            raise ValueError(f"each field needs a name and one of {kinds}")
         if "record" in config:
-            if not isinstance(item[0], str) or not item[0] or not item[0].isprintable() or len(item[0].encode()) > 64:
-                raise ValueError("give a nonempty printable record key up to 64 bytes")
+            _key(item[0])
         else:
             _name(item[0])
         fields.append(tuple(item))
+    if sum(kind == "integer" for _, kind in fields) > 3:
+        raise ValueError("give at most three integer fields")
     names = [key for key, _ in fields] + list(parameters)
     if len(set(names)) != len(names):
         raise ValueError("field and parameter names must be distinct")
@@ -44,6 +53,10 @@ def layout(name, parameters, config):
 
 
 def _cell(value, kind=None):
+    if kind == "strings":
+        if not isinstance(value, list):
+            raise ValueError("expected a JSON array of strings")
+        return [_cell(item, "text") for item in _sequence(value)]
     number = type(value) is int and abs(value) < 2**31
     text = isinstance(value, str) and value.isprintable() and len(value.encode()) <= 128
     if not (number and kind != "text" or text and kind != "integer"):
@@ -64,14 +77,20 @@ def _entry(item, schema):
 
 
 def output(values, config, *, mapping):
-    if not mapping:
-        return [_cell(value) for value in _sequence(values)]
     schema = dict(config["fields"])
+
+    def cell(value):
+        if isinstance(value, list) and "strings" in schema.values():
+            return _cell(value, "strings")
+        return _cell(value)
+
+    if not mapping:
+        return [cell(value) for value in _sequence(values)]
     if "record" not in config or config["tuple"] or "text" not in schema.values():
         raise ValueError("a dictionary result needs a record with a text field and no tuple setting")
     if type(values) is not dict or len(values) > 32:
         raise ValueError("give a dictionary with at most 32 entries")
-    return {_cell(key, "text"): _entry(value, schema) if isinstance(value, dict) else _cell(value)
+    return {_cell(key, "text"): _entry(value, schema) if isinstance(value, dict) else cell(value)
             for key, value in values.items()}
 
 
@@ -97,13 +116,39 @@ def point(parameters, config, data):
     return row
 
 
-def observations(parameters, config, examples):
+def _examples(examples):
     if not isinstance(examples, (list, tuple)) or not 1 <= len(examples) <= 32:
         raise ValueError("supply 1 to 32 collection examples")
-    rows = []
     for row in examples:
         if not isinstance(row, dict) or set(row) != {"inputs", "output"}:
             raise ValueError("give named inputs and one output per example")
+        yield row
+
+
+def observed_types(parameter, examples):
+    """Translate every observed row separately, before any comparison."""
+    rows = []
+    for row in _examples(examples):
+        inputs = row["inputs"]
+        if not isinstance(inputs, dict) or parameter not in inputs:
+            raise ValueError("expected the named record input")
+        for entry in _sequence(inputs[parameter]):
+            if type(entry) is not dict or not 1 <= len(entry) <= 5:
+                raise ValueError("give dictionaries with one to five fields")
+            types = {}
+            for name, value in entry.items():
+                kind = {str: "text", int: "integer", list: "strings"}.get(type(value))
+                if kind is None:
+                    raise ValueError("expected text, integers or arrays of strings")
+                _cell(value, kind)
+                types[_key(name)] = kind
+            rows.append(types)
+    return rows
+
+
+def observations(parameters, config, examples):
+    rows = []
+    for row in _examples(examples):
         if not rows:
             mapping = isinstance(row["output"], dict)
         label = output(row["output"], config, mapping=mapping)

@@ -1030,6 +1030,12 @@ def reuse_rule(ready):
 
 
 def rules():
+    yield {
+        "name": "function_record_shape", "match": [["agent", "observes_records", "sample"]],
+        "where": And(Eq(A("sample", "owner"), V("agent")), Eq(A("sample", "phase"), L("observed"))),
+        "effects": [["set_attr", "sample", "shape", T(collections.record_shape())],
+                    ["set_attr", "sample", "phase", "read"]],
+    }
     index = get(A("trial", "location"), "index")
     selected = at(A("trial", "readings"), index)
     yield rule("function_locate", "observing", "supplied", [
@@ -1158,13 +1164,14 @@ def rules():
 
 def build_seed():
     grammar = productions(SEED, [
+        ("Agent", "observes_records", "FunctionRecords"),
         ("Agent", "practises_function", "FunctionPractice"),
         ("FunctionPractice", "function_trial", "FunctionTrial"),
     ])
     for edge in grammar:
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
-    return {"id": SEED, "version": "1.30.0", "depends_on": [],
+    return {"id": SEED, "version": "1.31.0", "depends_on": [],
             "description": "Learn arithmetic and conditional functions, clarify choices and reuse verified expressions.",
             "productions": grammar, "rules": list(rules())}
 
