@@ -1,8 +1,8 @@
 """Select a record type for repeated edits or a question about one example."""
-from scripts.practice_seed_lib import at, bind, choose, get, record
+from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, Append, Argmax, Count, Eq, Exists, FilterList, Gt, IfThenElse, IndexedMap, L, Let, Lte,
-    MapList, MapSet, Minus, Not, Or, Plus, Slice, Sort, StringConcat, Sum, V, Vec, ZipWith,
+    MapList, MapSet, Minus, Not, Or, Plus, Slice, Sort, StringConcat, Sum, T, V, Vec, ZipWith,
 )
 
 NEED = record(status=L("need_unit"), alternatives=Vec())
@@ -30,6 +30,59 @@ def declaration():
     return bind(("left", matches("original")), ("right", matches("revised")), ("status", choice),
                 IfThenElse(Eq(V("status"), L("selected")), selected,
                            record(status=V("status"), original_count=Count(old), revised_count=Count(new))))
+
+
+def field_rule():
+    # Each requested declaration has already been identified independently.
+    # Use the phrase to select complete named children. Compare the entire
+    # rest of both declarations, including whitespace outside their parents.
+    observations = A("view", "field_readings")
+    selection = A("view", "selection")
+
+    def matches(key):
+        reading = get(observations, key)
+        row = V("candidate")
+        same = Eq(at(V("word"), 1), get(row, "text"))
+        unique = Eq(Count(FilterList(A("view", "instruction"), "word", same)), L(1))
+        return FilterList(get(reading, "fields"), "candidate", unique)
+
+    old, new = V("former"), V("latter")
+    before = get(get(observations, "original"), "source")
+    after = get(get(observations, "revised"), "source")
+
+    def parts(source, item):
+        start, end = get(item, "start"), get(item, "end")
+        return Slice(source, L(0), start), Slice(source, start, end), Slice(source, end, L(None))
+
+    prefix, remove, suffix = parts(before, old)
+    left, add, right = parts(after, new)
+    same = And(Eq(get(old, "context"), get(new, "context")),
+               Eq(get(old, "start"), get(new, "start")), Not(Eq(get(old, "text"), get(new, "text"))),
+               Eq(remove, get(old, "text")), Eq(add, get(new, "text")), Eq(prefix, left), Eq(suffix, right))
+    context = get(old, "context")
+    choice = record(status=L("selected"), unit=at(context, 0), field=at(context, 1),
+                    original=get(old, "parent"), revised=get(new, "parent"))
+    options = MapList(FilterList(V("targets"), "latter", same), "latter", choice)
+    pairs = {"type": "Fold", "source": V("origins"), "var_name": "former", "acc_name": "pairs",
+             "init": Vec(), "body": concat(V("pairs"), options)}
+    result = choose((Eq(Count(V("pairs")), L(0)), record(status=L("no_matching_field"))),
+                    (Eq(Count(V("pairs")), L(1)), at(V("pairs"), 0)),
+                    default=record(status=L("ambiguous_field")))
+    bounded = And(Lte(Count(V("origins")), L(64)), Lte(Count(V("targets")), L(64)))
+    find = bind(("origins", matches("original")), ("targets", matches("revised")),
+                IfThenElse(bounded, Let("pairs", pairs, result), record(status=L("too_many_fields"))))
+    # Bind each source reading to the requested declaration. A graph
+    # record can cross the I/O boundary in a different entry order.
+    identities = [Eq(get(get(observations, side), key), get(get(selection, side), key))
+                  for side in ("original", "revised") for key in ("extent", "sha256")]
+    return {
+        "name": "binding_choose_field", "match": [["agent", "compares_ranges", "view"]],
+        "where": And(Eq(A("view", "owner"), V("agent")), Eq(get(selection, "status"), L("selected")),
+                     Not(Eq(A("view", "declaration"), L(None))), Eq(A("view", "field_choice"), L(None)),
+                     Not(Eq(observations, L(None))), *identities),
+        "effects": [["set_attr", "view", "field_choice", T(find)],
+                    ["set_attr", "view", "field_readings", T(L(None))]],
+    }
 
 
 def gaps(fields, spans):

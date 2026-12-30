@@ -87,11 +87,12 @@ def compare_ranges(world, before, after, *, original, revised, instruction=None,
     return node
 
 
-def compare_declarations(world, name, canonical, original, revised, *, snapshot, steps=1024):
+def compare_declarations(world, name, canonical, original, revised, *, snapshot, instruction, steps=1024):
     """Report the requested name and the two syntax inventories to the graph."""
     ensure_native_seeds(world.s, world.agent, (SEED,))
     node = _add(world, world.agent, "compares_ranges", "BindingView",
-                declaration=name, canonical=canonical, original=original, revised=revised, snapshot=snapshot)
+                declaration=name, canonical=canonical, original=original, revised=revised, snapshot=snapshot,
+                instruction=instruction)
     world.s.tick(max_steps=steps)
     return node
 

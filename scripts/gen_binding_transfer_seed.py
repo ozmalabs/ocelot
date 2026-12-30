@@ -4523,6 +4523,7 @@ def rules():
     yield check_prerequisites_rule()
     yield plan_rule()
     yield unit_rule()
+    yield practice_units.field_rule()
     yield projection_rule()
     yield practice_extensions.rule(practice_structure.complete, layout, residual, best)
     yield from practice_scope.rules()
@@ -4828,7 +4829,7 @@ def build_seed():
         owner = V("src") if edge["src"]["type"] == "Agent" else A("src", "owner")
         edge["where"] = Eq(owner, A("tgt", "owner"))
     return {
-        "id": SEED, "version": "1.147.0", "depends_on": [functions.SEED],
+        "id": SEED, "version": "1.148.0", "depends_on": [functions.SEED],
         "description": "Infer shared bindings across paired observations and request contrasts when roles diverge.",
         "productions": grammar,
         "rules": list(rules()),

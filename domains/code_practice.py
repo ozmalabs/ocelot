@@ -1193,13 +1193,48 @@ def _declared_ranges(source, language):
     return entries
 
 
-def learn_committed(world, root, revision, path, name, instruction, *, lesson_id=None):
+def _field_readings(source, language, selected):
+    """Report named children, byte extents and Unicode offsets inside one selected declaration."""
+    raw, root = _tree(source, language, "source revision")
+    left, right = selected["extent"]
+    matches = [node for node in root.named_children if (node.start_byte, node.end_byte) == (left, right)]
+    body = raw[left:right]
+    if len(matches) != 1 or hashlib.sha256(body).hexdigest() != selected["sha256"]:
+        raise ValueError("the selected declaration no longer matches its source")
+    text = body.decode()
+    offsets = {left: 0}
+    cursor = left
+    for index, char in enumerate(text, 1):
+        cursor += len(char.encode())
+        offsets[cursor] = index
+    stack, fields, measured = matches, [], 0
+    while stack:
+        node = stack.pop()
+        stack.extend(reversed(node.named_children))
+        for i, child in enumerate(node.named_children):
+            key = node.field_name_for_named_child(i)
+            if not key:
+                continue
+            a, b = node.start_byte, node.end_byte
+            measured += b - a
+            if measured > 2 * 1024 * 1024 or len(fields) >= 8192:
+                raise ValueError("the named fields exceed the observation budget")
+            line, col = node.start_point
+            parent = dict(extent=(a, b), line=line + 1, column=col + 1, sha256=hashlib.sha256(raw[a:b]).hexdigest())
+            fields.append(dict(context=(node.type, key, a - left, right - b), parent=parent, text=child.text.decode(),
+                               start=offsets[child.start_byte], end=offsets[child.end_byte]))
+    return dict(source=text, fields=fields, extent=(left, right), sha256=selected["sha256"])
+
+
+def learn_committed(world, root, revision, path, name, instruction, *, lesson_id=None, infer_unit=False):
     """Observe one instructed change in two complete snapshots, without a checkout."""
     from domains.repository_snapshot import read_change
 
     if not isinstance(name, str) or not name.isprintable() or not name.strip() or len(name.encode()) > 256:
         raise ValueError("supply a declaration name of at most 256 bytes")
-    binding_transfer.instruction_words(instruction)
+    if type(infer_unit) is not bool:
+        raise ValueError("choose whether to identify a smaller unit")
+    words = binding_transfer.instruction_words(instruction)
     parent, commit, before, after = read_change(root, revision, path)
     sources, parents = {path: after}, {path: before}
     file, = source_files(sources, parents, 1)
@@ -1208,16 +1243,26 @@ def learn_committed(world, root, revision, path, name, instruction, *, lesson_id
                     before=hashlib.sha256(before.encode()).hexdigest(), after=file["sha256"])
     view = binding_transfer.compare_declarations(
         world, name, _canonical_name(language, name), _declared_ranges(before, language),
-        _declared_ranges(after, language), snapshot=snapshot)
+        _declared_ranges(after, language), snapshot=snapshot, instruction=words)
     selection = world.s.node(view)["attrs"].get("selection")
     if not selection:
         raise ValueError("the graph did not finish comparing declarations")
-    evidence = dict(**snapshot, name=name, view_id=view.value, **selection)
+    details = {}
+    if infer_unit and selection["status"] == "selected":
+        details["declaration"] = selection
+        readings = dict(original=_field_readings(before, language, selection["original"]),
+                        revised=_field_readings(after, language, selection["revised"]))
+        world.s.set_attr(view, "field_readings", readings)
+        world.s.tick(max_steps=1024)
+        selection = world.s.node(view)["attrs"].get("field_choice")
+        if not selection:
+            raise ValueError("the graph did not finish comparing fields")
+    evidence = dict(**snapshot, name=name, view_id=view.value, **selection, **details)
     if selection["status"] != "selected":
         return dict(path=path, before=file["sha256"], after=file["sha256"], status="needs_clarification",
                     pattern=selection["status"], method="unit", request_id=view.value, lesson_ids=[],
                     given=[], kept=[], changed=[], questions=[], patch="", example=evidence)
-    result = preview_files(world, sources, parents=parents, unit=selection["unit"], within=True,
+    result = preview_files(world, sources, parents=parents, unit=selection["unit"], within=not infer_unit,
                            lesson_id=lesson_id, instruction=instruction, _declaration=(view, selection))
     return dict(result, example=evidence)
 
@@ -1557,7 +1602,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     def site(index):
         path = paths[index]
         if _declaration:
-            return f"{path}:{unit}:@{_declaration[1]['revised']['name']}"
+            return f"{path}:{unit}:@{world.s.node(view)['attrs']['declaration']}"
         ordinal = index - ranges[path].start + 1
         if heredoc:
             path += f":{heredoc[0]}@{heredoc[1]}"

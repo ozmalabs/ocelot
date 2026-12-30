@@ -133,7 +133,7 @@ def test_cli_history_does_not_depend_on_worktree_and_prints_the_range(tmp_path):
     missing = subprocess.run([*args, "absent"], capture_output=True, text=True, timeout=60)
     assert missing.returncode == 2 and "No example learned" in missing.stderr
     assert json.loads(missing.stdout)["pattern"] == "missing_declaration"
-    for option in (["--unit", "auto"], ["--revision", "HEAD"], ["--teach-site", "2"]):
+    for option in (["--unit", "call"], ["--revision", "HEAD"], ["--teach-site", "2"]):
         conflict = subprocess.run([*args, "lower", *option], capture_output=True, text=True, timeout=60)
         assert conflict.returncode == 2 and "--from-commit REV NAME needs" in conflict.stderr
 
@@ -151,3 +151,73 @@ def test_history_does_not_weaken_the_working_snapshot_check(tmp_path):
         missing = w.learn_committed_edit(tmp_path, "HEAD", path, "absent", "use other", lesson_id=lesson)
         assert not missing["lesson_ids"] and len(w.s.nodes("BindingExample")) == 1
         assert len(w.s.nodes("BindingPractice")) == 1
+
+
+@pytest.mark.parametrize("ext,unit,first,second,target", [
+    ("py", "call", "def alpha(x):\n    return one(x)\n",
+     "def beta(x, y):\n    note = 'π日'\n    return two(x, y, z=5)\n",
+     "def gamma(it):\n    return three(read(it), flag=True)\n"),
+    ("js", "call_expression", "function alpha(x) { return one(x); }\n",
+     "function beta(x,y) { before(); return two(x,y); }\n",
+     "function gamma(it) { return three(read(it)); }\n"),
+])
+def test_find_the_whole_parent_of_an_instructed_field_and_transfer_its_role(tmp_path, ext, unit, first, second, target):
+    path = "lib." + ext
+    snapshots(tmp_path, path, first + second, second.replace("two", "dos") + first.replace("one", "uno"))
+    lesson = None
+    state = tmp_path / "saved"
+    for name, old, new in [("alpha", "one", "uno"), ("beta", "two", "dos")]:
+        with closing(WorldAdapter.load(state) if lesson else WorldAdapter(seeds=())) as w:
+            result = w.learn_committed_edit(tmp_path, "HEAD", path, name, f"use {new} over {old}",
+                                            infer_unit=True, lesson_id=lesson)
+            info = result["example"]
+            assert info["field"] == "function" and info["unit"] == unit
+            assert info["declaration"]["original"]["name"] == name and not result["patch"]
+            assert result["pattern"] == ("supported" if lesson else "need_distinct_instructions")
+            lesson, = result["lesson_ids"]
+            w.save(state)
+    with closing(WorldAdapter.load(state)) as w:
+        assert all(not w.s.node(view)["attrs"].get("field_readings") for view in w.s.nodes("BindingView"))
+        proposal = w.preview_working_edits(path, target, instruction="use tres over three")
+        after = target.replace("three", "tres")
+        assert proposal["after"] == sha256(after.encode()).hexdigest() and proposal["patch"]
+        assert not w.preview_working_edits(path, after, instruction="use tres over three")["patch"]
+        assert not w.preview_working_edits(path, target, instruction="use three over tres")["patch"]
+
+
+@pytest.mark.parametrize("start,finish,phrase,expected", [
+    ("old(x)", "new(x)", "use new over old", "selected"),
+    ("old(x)", "new(x)", "use new", "no_matching_field"),
+    ("old(x)", "new(x + 1)", "use new over old", "no_matching_field"),
+    ("old(x)", "new(x) ", "use new over old", "no_matching_field"),
+    ("old(x)", "new(x)", "use new over old and old", "no_matching_field"),
+    ("old(x)", "new(x)", "use new over old or new(x) over old(x)", "ambiguous_field"),
+    ("mark(x=old)", "mark(x=new)", "use new over old", "selected"),
+    ("obj.old", "obj.new", "use new over old", "selected"),
+])
+def test_field_and_instruction_must_explain_every_changed_byte_once(tmp_path, start, finish, phrase, expected):
+    path = "work.py"
+    code = "def inspect(x):\n    item = {}\n    return item\n"
+    snapshots(tmp_path, path, code.format(start), code.format(finish))
+    with closing(WorldAdapter(seeds=())) as w:
+        result = w.learn_committed_edit(tmp_path, "HEAD", path, "inspect", phrase, infer_unit=True)
+        assert result["example"]["status"] == expected
+        if expected == "selected":
+            assert len(w.s.nodes("BindingExample")) == 1
+            assert result["example"]["unit"] in ("keyword_argument", "call", "attribute")
+        else:
+            assert not result["lesson_ids"] and not w.s.nodes("BindingExample")
+
+
+def test_cli_can_infer_the_field_of_a_moved_declaration(tmp_path):
+    path = "app.py"
+    snapshots(tmp_path, path, SOURCE, "# updated\n" + CHANGE)
+    args = [sys.executable, "-m", "scripts.ocelot_code", "--root", tmp_path, "--learn-edits", "--file", path,
+            "--json", "--explain", "--from-commit", "HEAD", "lower", "--unit", "auto", "--describe-edit"]
+    cli = subprocess.run([*args, "change old into new"], capture_output=True, text=True, timeout=60)
+    assert cli.returncode == 2 and "call.function" in cli.stderr
+    answer = json.loads(cli.stdout)
+    assert answer["given"] == [3] and answer["pattern"] == "need_distinct_instructions"
+    denied = subprocess.run([*args, "use new"], capture_output=True, text=True, timeout=60)
+    assert denied.returncode == 2 and "both spellings" in denied.stderr
+    assert json.loads(denied.stdout)["pattern"] == "no_matching_field"

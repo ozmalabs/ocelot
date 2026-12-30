@@ -281,7 +281,7 @@ def _practice(args, agent):
     if args.from_commit is not None:
         revision, name = args.from_commit
         return agent.learn_committed_edit(args.root, revision, args.files[0], name, args.describe_edit,
-                                          lesson_id=args.lesson[0] if args.lesson else None)
+                                          infer_unit=args.unit == "auto", lesson_id=args.lesson[0] if args.lesson else None)
     working = _read_sources(args.root, args.files, practice=True)
     if args.test_edits:
         from domains.practice_checks import _confirm, _observe, preview as tested_preview
@@ -826,7 +826,7 @@ def main(argv=None):
                              "e.g. --heredoc PY python. Use positions in the original file")
     parser.add_argument("--from-commit", nargs=2, metavar=("REV", "NAME"),
                         help="teach --describe-edit from one top-level declaration in a commit and its single parent "
-                             "without reading the working tree. Use --learn-edits and one --file.")
+                             "without reading working files. With --unit auto, identify a named field by both spellings.")
     parser.add_argument("--teach-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="use only these working replacements as examples (repeatable)")
     parser.add_argument("--scope-answer", nargs=2, metavar=("REQUEST", "yes|no"),
@@ -939,11 +939,12 @@ def main(argv=None):
         parser.error("--heredoc needs --learn-edits, --recall-edits or --ask-edit without tests or observations")
     if args.from_commit is not None and (
             not args.learn_edits or len(args.files or ()) != 1 or args.describe_edit is None or args.tracked is not None
-            or args.heredoc or args.revision is not None or args.unit is not None or args.teach_site or args.target_site
+            or args.heredoc or args.revision is not None or args.unit not in (None, "auto") or args.teach_site
+            or args.target_site or (args.within and args.unit == "auto")
             or args.teach_pair or args.follow_site or args.follow_keys or args.follow_rows or args.scope_answer
             or args.keep_line or args.observations or args.test_edits):
         parser.error("--from-commit REV NAME needs --learn-edits, --describe-edit and one --file "
-                     "without other inputs, syntax or site selection")
+                     "with optional --unit auto alone and no other inputs or site selection")
     if args.tracked is not None:
         if not practice:
             parser.error("--tracked needs a working edit lesson, recall, instruction or answer")
@@ -1255,6 +1256,11 @@ def main(argv=None):
                     print(f"Teaching {example['name']} in {example['path']} from "
                           f"{example['parent'][:8]} line {example['original']['line']} and "
                           f"{example['commit'][:8]} line {example['revised']['line']}.", file=sys.stderr)
+                    if role := example.get("field"):
+                        print(f"The whole change is in {example['unit']}.{role}.", file=sys.stderr)
+                elif example.get("declaration"):
+                    print("No example learned. Name both spellings of one changed grammar field "
+                          "or omit --unit auto to teach the full declaration.", file=sys.stderr)
                 else:
                     print(f"No example learned for {example['name']}. Select one changed declaration with "
                           "the same name and kind at file scope on both sides.", file=sys.stderr)
