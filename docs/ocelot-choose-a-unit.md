@@ -192,3 +192,23 @@ flowchart LR
   Report the original address confirmations separately. Compare
   teaching a whole unit and isolating its changed part, since
   the latter can also change what is learned.
+
+### Before changing the selector
+
+The [comparison](../evaluation/repository_coding/paired_units.py)
+saves a fresh lesson in each condition. It loads a fresh copy for
+the first request and again for confirmation. The five inputs
+are the same intermediate versions used by the earlier guided
+exercises. It checks the earlier SDK patches and the byte digest
+of the OzmaOS input before giving credit. All five changes and
+the addresses have already been seen.
+
+In the [first run](../evaluation/reports/ocelot_native_20261229/paired-units-first.json),
+omitting the unit raised a validation error on all five inputs.
+Naming the unit produced the expected five patches when we
+retained the earlier teaching choices. Switching to `--within`
+while *teaching* cost one patch even with the correct name.
+For SDK setup, isolating the edit removed a line that showed
+which object receives the new setting. The pattern reported
+`unbound_output` and made no suggestion. Choosing a name and
+keeping enough of a demonstration are separate problems.
