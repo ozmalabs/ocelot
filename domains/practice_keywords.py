@@ -34,3 +34,24 @@ def observation(data, length):
             or type(data["variadic"]) is not bool):
         raise ValueError("expected the signature and names of an observed call")
     return data
+
+
+def events(data, length):
+    """Decode ordered observations for one method with more than one failure."""
+    if not isinstance(data, list) or not 2 <= len(data) <= 32:
+        raise ValueError("supply two to 32 tracebacks for a failed method")
+    rows = []
+    for event in data:
+        required = {"error", "subtest", "foreign"}
+        if (not isinstance(event, dict) or set(event) not in (required, required | {"call"})
+                or type(event["subtest"]) is not bool or type(event["foreign"]) is not bool
+                or not isinstance(event["error"], str) or not event["error"].isprintable()
+                or not 1 <= len(event["error"].encode()) <= 1024):
+            raise ValueError("expected a bounded subtest observation")
+        row = dict(event)
+        if "call" in row:
+            call = observation(row["call"], length)
+            if row["foreign"] or call["error"] != row["error"]:
+                raise ValueError("inconsistent subtest observation")
+        rows.append(row)
+    return rows

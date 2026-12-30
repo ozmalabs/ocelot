@@ -2,7 +2,7 @@
 from scripts.practice_checks import present
 from scripts.practice_seed_lib import at, bind, get, record
 from scripts.track_i_seed_lib import (
-    A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, L, Let, Lte, MapList, MapSet, Minus,
+    A, And, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let, Lte, MapList, MapSet, Minus,
     Not, Or, Slice, Sort, V, Vec,
 )
 
@@ -19,7 +19,7 @@ ARGUMENT = Let("survey", A("utterance", "comparison"),
 SIGNATURE = ("formal", "positional", "defaults", "positional_only", "named_defaults", "variadic")
 
 
-def rejection(declarations=DECLARATIONS):
+def rejection(declarations, observation):
     # Join the runtime object with a unique unwrapped module definition.
     call = V("call")
     name, line = get(call, "name"), get(call, "line")
@@ -46,7 +46,27 @@ def rejection(declarations=DECLARATIONS):
     answer = record(path=get(V("failure"), "path"), name=name, line=line, keyword=at(V("extra"), 0))
     verified = bind(("definitions", definitions), ("declaration", at(V("definitions"), 0)),
                     ("extra", extra), IfThenElse(And(exact, acceptable, Eq(Count(V("extra")), L(1))), answer, L(None)))
-    return Let("call", get(V("failure"), "call"), IfThenElse(present(call), verified, L(None)))
+    return Let("call", observation, IfThenElse(present(call), verified, L(None)))
+
+
+def method_rejection(declarations):
+    # An assertion after several subtests is still an obligation for
+    # the final version. Only the preceding verified calls can identify
+    # a target. Require them all to point to the same declaration.
+    events = get(V("failure"), "events")
+    event = V("event")
+    trace = get(event, "call")
+    verified = rejection(declarations, trace)
+    final = And(Eq(V("index"), Minus(Count(events), L(1))), Not(get(event, "subtest")),
+                Eq(get(event, "error"), L("AssertionError")), Not(present(trace)))
+    same = And(Eq(get(event, "subtest"), L(True)), Eq(get(event, "error"), L("TypeError")),
+               Eq(verified, V("initial")))
+    consistent = And(Not(get(event, "foreign")), Or(final, same))
+    readings = IndexedMap(events, "event", "index", consistent)
+    initial = rejection(declarations, get(at(events, 0), "call"))
+    multi = Let("initial", initial, IfThenElse(And(present(V("initial")), Not(In(L(False), readings))),
+                                              V("initial"), L(None)))
+    return IfThenElse(present(events), multi, rejection(declarations, get(V("failure"), "call")))
 
 
 def agreed(declarations=DECLARATIONS):
@@ -63,7 +83,7 @@ def agreed(declarations=DECLARATIONS):
     paired = Let("targets", targets, IfThenElse(multiple, both, L(None)))
     answer = IfThenElse(JOINT, paired, IfThenElse(equal, first, L(None)))
     ready = And(Gt(Count(V("failed")), L(0)), V("stable"), V("complete"), present(first))
-    return Let("reports", MapList(V("failures"), "failure", rejection(declarations)), IfThenElse(ready, answer, L(None)))
+    return Let("reports", MapList(V("failures"), "failure", method_rejection(declarations)), IfThenElse(ready, answer, L(None)))
 
 
 def output_only():

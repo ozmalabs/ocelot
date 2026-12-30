@@ -90,6 +90,10 @@ def _sample(coverage, sources, *, require_frame=False, rejected_keyword=False):
             item["frames"] = list(frames)
             if "positions" in row:
                 item["ranges"] = _ranges(sources.get(row["path"]), frames, row["positions"])
+        if rejected_keyword and "events" in row:
+            if "call" in row:
+                raise ValueError("supply one call or a sequence of failures")
+            item["events"] = practice_keywords.events(row["events"], lengths.get(row["path"], limit))
         if rejected_keyword and "call" in row:
             item["call"] = practice_keywords.observation(row["call"], lengths.get(row["path"], limit))
         traces.append(item)

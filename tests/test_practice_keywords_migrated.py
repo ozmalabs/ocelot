@@ -336,3 +336,69 @@ def test_changing_the_number_of_required_targets_invalidates_an_earlier_answer(t
 
     reply, calls = measure(taught, [both(SCALE)], calls=TWO, budget=18, change=change, joint_keyword=True)
     assert both(SCALE) in calls and reply["pattern"] == "stale" and not reply["patch"]
+
+
+@pytest.mark.skipif(sys.version_info < (3, 13), reason="requires CALL_KW")
+@pytest.mark.parametrize("kind, expected", [
+    ("consistent", "selected"), ("conflict", "no_rejected_keyword"), ("foreign", "no_rejected_keyword"),
+    ("later", "no_match"), ("unexplained", "no_rejected_keyword"), ("many", "no_rejected_keyword"),
+])
+def test_preserve_subtest_failures_and_measure_the_final_assertion(tmp_path, kind, expected):
+    first = {"conflict": "etch(2, factor=7)", "foreign": "outside(2, factor=7)",
+             "unexplained": "1/0"}.get(kind, "draw(2, factor=7)")
+    count = 33 if kind == "many" else 2
+    total = 13 if kind == "later" else 14
+    final = "" if kind in ("conflict", "foreign", "unexplained", "many") else f"self.assertEqual(values, [{total}] * 2)"
+    test = tmp_path / "test_cost.py"
+    test.write_text(f"""import unittest
+from draw import draw, etch
+
+
+def outside(x):
+    return x
+
+
+class Payment(unittest.TestCase):
+    def test_old(self):
+        self.assertEqual(draw(2), 2)
+
+    def test_new(self):
+        values = []
+        for index in range({count}):
+            with self.subTest(index=index):
+                if index == 0:
+                    values.append({first})
+                else:
+                    values.append(draw(2, factor=7))
+        {final}
+""")
+    with closing(WorldAdapter(seeds=())) as w, _observe({PATH: SOURCE}, [test], calls=True) as suite:
+        teach(w)
+        reply = w.compare_working_lessons(PATH, SOURCE, checker=suite, coverage=suite.coverage,
+                                          rejected_keyword=True, trial_budget=6)
+        comparison = reply["lesson_comparison"]
+        assert comparison["status"] == expected
+        assert bool(reply["patch"]) == (expected == "selected")
+        assert comparison["runs"] == (2 if expected == "no_rejected_keyword" else 6)
+        if kind in ("consistent", "later"):
+            assert comparison["rejected_keyword"] == PIN
+            first_trace = w.s.node(next(iter(w.s.nodes("BindingComparison"))))["attrs"]["coverage_readings"][0]
+            events, = [r["events"] for r in first_trace["traces"] if "events" in r]
+            assert [e["subtest"] for e in events] == [True, True, False]
+            assert [e["error"] for e in events] == ["TypeError", "TypeError", "AssertionError"]
+
+
+@pytest.mark.parametrize("case", ["empty", "long", "foreign", "error", "label", "extra", "flag", "bad-call"])
+def test_subtest_observations_reject_unbounded_or_inconsistent_metadata(case):
+    from domains.practice_keywords import events
+
+    first = dict(error="TypeError", subtest=True, foreign=False, call=CALL)
+    follow = dict(error="AssertionError", subtest=False, foreign=False)
+    invalid = {
+        "empty": [], "long": [first] * 33, "foreign": [dict(first, foreign=True), follow],
+        "error": [dict(first, error="ValueError"), follow], "label": [first, dict(follow, error="\n")],
+        "extra": [first, dict(follow, message="unexpected")], "flag": [dict(first, subtest=1), follow],
+        "bad-call": [dict(first, call=0), follow],
+    }
+    with pytest.raises(ValueError):
+        events(invalid[case], 3)

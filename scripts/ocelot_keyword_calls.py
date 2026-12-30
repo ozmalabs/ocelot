@@ -9,7 +9,16 @@ from types import FunctionType
 
 
 _helpers = runpy.run_path(str(Path(__file__).with_name("ocelot_unittest.py")))
-Result = _helpers["Result"]
+
+class Result(_helpers["Result"]):
+    """Record whether each traceback was delivered as a subtest failure."""
+
+    def addSubTest(self, test, subtest, err):
+        self.trace.subtest = True
+        try:
+            super().addSubTest(test, subtest, err)
+        finally:
+            self.trace.subtest = False
 
 
 def _keywords(code, offset):
@@ -35,7 +44,8 @@ class Trace(_helpers["Trace"]):
     def __init__(self, root):
         super().__init__(root)
         self.calls = deque(maxlen=64)
-        self.target = None
+        self.events = []
+        self.subtest = False
         self.monitoring = sys.argv[1:2] == ["trace"] and "CALL_KW" in dis.opmap
         if self.monitoring:
             monitor = sys.monitoring
@@ -63,7 +73,9 @@ class Trace(_helpers["Trace"]):
 
     def traceback(self, exc):
         super().traceback(exc)
-        self.target = None
+        if not self.monitoring or len(self.events) > 32:
+            return
+        target = None
         tb = exc[2]
         while tb.tb_next is not None:
             tb = tb.tb_next
@@ -72,8 +84,9 @@ class Trace(_helpers["Trace"]):
                 keys = _keywords(frame.f_code, offset)
                 if declaration is not None and keys is not None:
                     names, supplied = keys
-                    self.target = dict(**declaration, error=exc[0].__name__, keywords=list(names), supplied=supplied)
+                    target = dict(**declaration, error=exc[0].__name__, keywords=list(names), supplied=supplied)
                 break
+        self.events.append((self.subtest, exc[0].__name__, target))
 
     def records(self, check):
         if self.monitoring:
@@ -84,11 +97,23 @@ class Trace(_helpers["Trace"]):
             monitor.free_tool_id(self.tool)
         self.calls.clear()
         rows = super().records(check)
-        if self.target:
-            path = self.target.pop("path")
+        # A truncated trace must never look like complete evidence.
+        if len(self.events) > 32:
+            return rows
+        for path in sorted({call["path"] for _, _, call in self.events if call}):
             row = next((row for row in rows if row["path"] == path), None)
             if row is None:
                 row = dict(check=check, path=path, lines=[], frames=[])
                 rows.append(row)
-            row["call"] = self.target
+            events = []
+            for subtest, error, call in self.events:
+                foreign = call is not None and call["path"] != path
+                event = dict(subtest=subtest, error=error, foreign=foreign)
+                if call and not foreign:
+                    event["call"] = {k: v for k, v in call.items() if k != "path"}
+                events.append(event)
+            if len(events) == 1:
+                row["call"] = events[0]["call"]
+            else:
+                row["events"] = events
         return rows

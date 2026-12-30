@@ -1,0 +1,134 @@
+{
+  "files": "36b4153a1b6d79303d86d0849538d03407a39ec7061820eedb721c2e649bdcbf",
+  "parent": "87cdc8dff82478fa6478d681fcad2579b2bcba7e",
+  "pattern": "supported",
+  "reference": {
+    "failed": [],
+    "passed": [
+      "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+      "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+      "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+      "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+      "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+      "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+      "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+    ]
+  },
+  "results": {
+    "_dependencies": {
+      "checks": {
+        "failed": [
+          "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+          "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+          "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+          "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+          "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+          "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+          "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+        ],
+        "passed": []
+      },
+      "exact": false,
+      "path": "ozma_sdk/ozmapack_dependencies.py",
+      "record": {
+        "after": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2",
+        "before": "334f7c9e75e4be2b07fc9c9e3e6d8c6606cefa6b2d5ba5b8497876b6afcfd8a2",
+        "failures": [
+          7,
+          7
+        ],
+        "instruction": null,
+        "keyword": {
+          "keyword": "owner_limit",
+          "line": 66,
+          "name": "_dependencies",
+          "path": "ozma_sdk/ozmapack_dependencies.py"
+        },
+        "readings": "bd0196ddecc613e64aeb422104d3a4ccb5abb8097f0421bacec1b2a4eaba0895",
+        "runs": 2,
+        "status": "no_match"
+      },
+      "target_was_parent": false
+    },
+    "_validate_trial": {
+      "checks": {
+        "failed": [],
+        "passed": [
+          "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+          "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+          "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+          "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+          "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+          "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+          "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+        ]
+      },
+      "exact": true,
+      "path": "ozma_sdk/ozmapack_schedule_live.py",
+      "record": {
+        "after": "ec5da9e2031e038795d45530c119362e03de1cbf59321112d9d8b09a1ba9d68f",
+        "before": "966a662a627fdd0b56ea56db3e8b637f6298ec7b3624b1a7b07f3386e614e537",
+        "failures": [
+          6,
+          6,
+          6,
+          0,
+          6,
+          0
+        ],
+        "instruction": "vary demand_limit",
+        "keyword": {
+          "keyword": "demand_limit",
+          "line": 114,
+          "name": "_validate_trial",
+          "path": "ozma_sdk/ozmapack_schedule_live.py"
+        },
+        "readings": "16cb4d72f01dcf70a4ade57153f64041044f3552dac6804a585628d554e0f0a7",
+        "runs": 6,
+        "status": "selected"
+      },
+      "target_was_parent": false
+    },
+    "_validated_requests": {
+      "checks": {
+        "failed": [],
+        "passed": [
+          "test_ozmapack_owner_scale.OwnerScale.test_epoch_and_live_grant_refusals",
+          "test_ozmapack_owner_scale.OwnerScale.test_exact_coverage_checks_last_binding_and_length",
+          "test_ozmapack_owner_scale.OwnerScale.test_existing_limits",
+          "test_ozmapack_owner_scale.OwnerScale.test_full_history",
+          "test_ozmapack_owner_scale.OwnerScale.test_independent_budgets",
+          "test_ozmapack_owner_scale.OwnerScale.test_projection_budget_shared_across_checks",
+          "test_ozmapack_owner_scale.OwnerScale.test_undemanded_final_owner"
+        ]
+      },
+      "exact": true,
+      "path": "ozma_sdk/ozmapack_requirements.py",
+      "record": {
+        "after": "5a1c4e76f586e0daaabd6832e5c3ce99a09d1112bd2c420560e866bc74718f57",
+        "before": "64ab17f756dd00901d1342d06ff47e1d35b94bc001b97274fd9b56387703da68",
+        "failures": [
+          6,
+          6,
+          6,
+          0,
+          6,
+          0
+        ],
+        "instruction": "vary owner_limit",
+        "keyword": {
+          "keyword": "owner_limit",
+          "line": 85,
+          "name": "_validated_requests",
+          "path": "ozma_sdk/ozmapack_requirements.py"
+        },
+        "readings": "377b3fe9693592de00ade22c1ec857bb9b7d7d3ab4a3287c5b46195c44e4c22d",
+        "runs": 6,
+        "status": "selected"
+      },
+      "target_was_parent": true
+    }
+  },
+  "revision": "02be9ca1186228ec2cdf96c12315a1a780c2989f",
+  "suite": "939767ebc4471d98cf04b182f77d2e57af010dad1fe330fdc9b958da517bada3"
+}
