@@ -287,3 +287,7 @@ in which a change fixes one assertion but breaks a control. The
 CLI discards that confirmation. Several copies, a changed argument
 and a change from a function to a class also prevent this route
 to an approval.
+
+Without trusted checks the 658 [history replays](ocelot-corresponding-rows.md#results-with-the-owner-check)
+at `cfdc9f4c` produced byte-identical responses to `4b98ce41` in
+both partitions. We supplied no new location hints.

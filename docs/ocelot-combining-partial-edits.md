@@ -97,3 +97,33 @@ and a question about the remaining two sites.
    the parent and partial changes so a passing test cannot stand
    in for the repair. Other files in the commit remain outside
    this exercise.
+
+### Before combining the placements
+
+At `cc9de5ab` the [two lessons](../evaluation/repository_coding/checked_limit.py)
+were learned from four small functions, two per lesson. We used
+`--unit 'parameters/*'` for the signature and
+`--unit 'string|identifier'` for the message. The second lesson
+indicated two sites and asked about two others. After a restart
+we supplied both lessons, their order and the tests. No site
+addresses were supplied.
+
+The [first run](../evaluation/reports/ocelot_native_20261229/limit-before.json)
+used the parent package for selection. Each order tried three
+single changes and two pairs plus the two parent runs. With
+both requirements the graph withheld the proposal. With one
+requirement removed it offered a pair that passed the remaining
+checks. Each missed one of two error paths.
+
+For grading we applied each proposal with Git. Five separate
+checks exercise other inputs, including calls with the keyword.
+The project tests used four SDK modules from the later revision
+with the rest of that revision present. Thus they include the
+caller changes the agent did not make.
+
+| Layout module | Other inputs passed | Project tests passed |
+| --- | ---: | ---: |
+| Original | 1/5 | 20/22 |
+| Length path and signature only | 3/5 | 21/22 |
+| Count path and signature only | 4/5 | 21/22 |
+| Committed module | 5/5 | 22/22 |
