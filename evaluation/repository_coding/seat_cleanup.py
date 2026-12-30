@@ -136,7 +136,7 @@ def support(repo, revision):
     return {f: version(repo, revision, f) for f in files if f.endswith(".py")}
 
 
-def run_tests(package, source, *, trace=False, extra_checks=0):
+def run_tests(package, source, *, trace=False, extra_checks=0, trace_module=TRACE):
     # Use an isolated copy of the actual package. Exclude the address
     # discovery test. None of the remaining tests starts a seat.
     with tempfile.TemporaryDirectory() as tmp:
@@ -148,7 +148,7 @@ def run_tests(package, source, *, trace=False, extra_checks=0):
         args = [sys.executable, "-B", "-m", "pytest", "-q", "--noconftest", "-p", "no:cacheprovider",
                 "-p", "pytest_asyncio.plugin", "-k", "not TestResolveIP", "--junitxml", "results.xml", FILE]
         if trace:
-            (root / "observe_lines.py").write_text(TRACE)
+            (root / "observe_lines.py").write_text(trace_module)
             args.extend(["-p", "observe_lines"])
         proc = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True, timeout=45)
         tested = list(ElementTree.parse(root / "results.xml").iter("testcase"))

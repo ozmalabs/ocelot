@@ -651,3 +651,7 @@ if (answer["instruction"] != "route min to max" or answer["changed"] != [2]
 print("A failing check located the input and a repeated comparison identified the replacement.")
 PY
 BASH
+
+# Pipe the demonstration through the same restricted runtime. No offline
+# graph generators or evaluation modules are importable inside it.
+run_isolated_graph < "$root/evaluation/repository_coding/package_demo.sh"

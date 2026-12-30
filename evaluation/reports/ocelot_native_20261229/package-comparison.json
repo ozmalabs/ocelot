@@ -1,0 +1,211 @@
+{
+  "added_check": {
+    "after": "e5413409582be3715ef93e5e54800724ad25c5153f23cfeaf2796b9fd915618e",
+    "alternatives": [
+      {
+        "instruction": null,
+        "lines": [],
+        "request": "forget ? ? ?",
+        "runs": 4,
+        "snapshot": "aab97c58ee215d54bc8b7f642809f37f81068254f9a4c71934860bbf9064f390",
+        "status": "no_match"
+      },
+      {
+        "instruction": "guard self _stop_event set",
+        "lines": [
+          "agent/multiseat/seat.py:137"
+        ],
+        "request": "guard ? ? ?",
+        "runs": 4,
+        "snapshot": "e5413409582be3715ef93e5e54800724ad25c5153f23cfeaf2796b9fd915618e",
+        "status": "selected"
+      },
+      {
+        "instruction": null,
+        "lines": [],
+        "request": "leave ? ? ?",
+        "runs": 4,
+        "snapshot": "aab97c58ee215d54bc8b7f642809f37f81068254f9a4c71934860bbf9064f390",
+        "status": "no_match"
+      },
+      {
+        "instruction": null,
+        "lines": [],
+        "request": "lead with ? before ?",
+        "runs": 0,
+        "snapshot": "aab97c58ee215d54bc8b7f642809f37f81068254f9a4c71934860bbf9064f390",
+        "status": "no_word"
+      }
+    ],
+    "distinct": 1,
+    "eligible": 4,
+    "failed": [
+      6,
+      6,
+      6,
+      1,
+      6,
+      1,
+      6,
+      0,
+      6,
+      0,
+      6,
+      5,
+      6,
+      5
+    ],
+    "instruction": "guard self _stop_event set",
+    "observations": "1980994c63495c923c5b725bc3fceaef87556e09f859056a126672a3d9012677",
+    "patch": "--- a/agent/multiseat/seat.py\n+++ b/agent/multiseat/seat.py\n@@ -136,7 +136,8 @@\n     async def stop(self) -> None:\n         \"\"\"Clean shutdown of this seat.\"\"\"\n         log.info(\"Stopping seat %s\", self.name)\n-        self._stop_event.set()\n+        if self._stop_event:\n+            self._stop_event.set()\n \n         # Stop WebRTC peer connections\n         if self._webrtc:\n",
+    "paths": [
+      "agent/multiseat/seat.py"
+    ],
+    "reached": {
+      "test_stop_cleans_up_runner": {
+        "agent/multiseat/seat.py": 24
+      },
+      "test_stop_cleans_up_webrtc": {
+        "agent/multiseat/seat.py": 24
+      },
+      "test_stop_closes_transport": {
+        "agent/multiseat/seat.py": 24
+      },
+      "test_stop_stops_hid_injector": {
+        "agent/multiseat/seat.py": 24
+      },
+      "test_stop_terminates_screen_proc": {
+        "agent/multiseat/seat.py": 24
+      },
+      "test_stop_when_not_started": {
+        "agent/multiseat/seat.py": 24
+      }
+    },
+    "runs": 14,
+    "status": "selected",
+    "suite": "a8bc7bea721bf14f2612a5a1de5eed45c41ed397c75f845191b27dd502c62fc3"
+  },
+  "examples": 8,
+  "held": "3776df38af62ce97d8bc0f7d606271bbca2fa60db7d8bc586ba93622bbaf066b",
+  "independent_run": {
+    "new": 1,
+    "passed": 24
+  },
+  "original": {
+    "after": "aab97c58ee215d54bc8b7f642809f37f81068254f9a4c71934860bbf9064f390",
+    "alternatives": [
+      {
+        "instruction": "forget self _stop_event set",
+        "lines": [
+          "agent/multiseat/seat.py:137"
+        ],
+        "request": "forget ? ? ?",
+        "runs": 4,
+        "snapshot": "7312ee07185242ba4b246aae7ecfc23ac211bf1d14c3c2d2c3adf39daedccd1a",
+        "status": "selected"
+      },
+      {
+        "instruction": "guard self _stop_event set",
+        "lines": [
+          "agent/multiseat/seat.py:137"
+        ],
+        "request": "guard ? ? ?",
+        "runs": 4,
+        "snapshot": "e5413409582be3715ef93e5e54800724ad25c5153f23cfeaf2796b9fd915618e",
+        "status": "selected"
+      },
+      {
+        "instruction": null,
+        "lines": [],
+        "request": "leave ? ? ?",
+        "runs": 4,
+        "snapshot": "aab97c58ee215d54bc8b7f642809f37f81068254f9a4c71934860bbf9064f390",
+        "status": "no_match"
+      },
+      {
+        "instruction": null,
+        "lines": [],
+        "request": "lead with ? before ?",
+        "runs": 0,
+        "snapshot": "aab97c58ee215d54bc8b7f642809f37f81068254f9a4c71934860bbf9064f390",
+        "status": "no_word"
+      }
+    ],
+    "distinct": 2,
+    "eligible": 4,
+    "failed": [
+      6,
+      6,
+      6,
+      0,
+      6,
+      0,
+      6,
+      0,
+      6,
+      0,
+      6,
+      5,
+      6,
+      5
+    ],
+    "instruction": null,
+    "observations": "dd33b1c70f4c0fff093900e5ea2e5b84e82d2ef8aced29fecf935efa99482d5c",
+    "patch": "",
+    "paths": [
+      "agent/multiseat/seat.py"
+    ],
+    "reached": {
+      "test_stop_cleans_up_runner": {
+        "agent/multiseat/seat.py": 24
+      },
+      "test_stop_cleans_up_webrtc": {
+        "agent/multiseat/seat.py": 24
+      },
+      "test_stop_closes_transport": {
+        "agent/multiseat/seat.py": 24
+      },
+      "test_stop_stops_hid_injector": {
+        "agent/multiseat/seat.py": 24
+      },
+      "test_stop_terminates_screen_proc": {
+        "agent/multiseat/seat.py": 24
+      },
+      "test_stop_when_not_started": {
+        "agent/multiseat/seat.py": 24
+      }
+    },
+    "runs": 14,
+    "status": "ambiguous",
+    "suite": "e596621750d3be2c793c0fd815a25f4f60fb4ae0f983b61606b161830db891bf"
+  },
+  "parent": "503508f6eb0bcb26facfa575f5cc44c622582b75",
+  "replay": "e5664cacdedb7ec96f488b9304c4d56dd770338dc54cb35a8017eaec9703e84c",
+  "revision": "7e0c325f50822b5495388cfb7dd55c14ae8af0bc",
+  "sources": {
+    "agent/multiseat/__init__.py": "beb0d8f6277a24cb295883f72d1879ec9b17546bfbe470173830fbc9dbb60976",
+    "agent/multiseat/audio_backend.py": "3aca89bd10d8b80da7d975bd1b94ccc3f69c3da4eed5594ae01286a5b7f420e4",
+    "agent/multiseat/audio_linux.py": "2b2ee16f37c60bb88f05890bef2d1176a52085fc01943bff4dd8462f2221be4e",
+    "agent/multiseat/audio_windows.py": "39be2eadb310d40462896aff40dec045ff5c4c56dad1f6141d6b71c68c41d799",
+    "agent/multiseat/capture_windows.py": "758845d99e1a3da7e75bc10d40114e5ffe206f105c3ebd6499840fe8126c9268",
+    "agent/multiseat/display_backend.py": "37953e78aa393dff39767798362401d2ce6aa4fbde4e2b4e431e98bb1b608295",
+    "agent/multiseat/display_linux.py": "afeee340942458694eff93c582dc2d51dff745d15d96450b8dce06e92296c05f",
+    "agent/multiseat/display_windows.py": "30e354961583d88f3d94c5c384321bac9950b3fcf019fc6cdaecd5a65a1b3414",
+    "agent/multiseat/encoder_allocator.py": "7046c64ad82567fc26ce4cab19b62a68fd725813a07304107fd6713b75fe1c47",
+    "agent/multiseat/game_launcher.py": "f538ee191709baccacb9a6051bd82370a3e9b9c57d54f4b5c1d9449bafac217e",
+    "agent/multiseat/gpu_inventory.py": "5b429d13002c791bd07f03d690b239662d411b36ba8c62f9df9e9add7ac5e0ff",
+    "agent/multiseat/hotplug.py": "d045364f5df1f72efc4207043d29b123312528fa5f1413645f0e0d44812bbcf0",
+    "agent/multiseat/input_linux.py": "3b395169f45a79a89e4ad4a5dfff9ed44b849a41b502964d28e594856ff1a96b",
+    "agent/multiseat/input_router.py": "ddea71f7299883137720299e38aa283bdf993e766bf3e0945a1f74dd1db5ebce",
+    "agent/multiseat/input_windows.py": "57145e24b21ce83e3d361852d42dca7efe08c4b7886f56fe520b7fe2abf0de35",
+    "agent/multiseat/isolation.py": "7f9fef4229ea62b95f58cbcb687d36a11b0b16aec909d7d7b682b0ff1fdc467e",
+    "agent/multiseat/monitoring.py": "7cfa559bc22bde3eace5b8941a5b1076dca4f5239addbd9a307df26a685eada5",
+    "agent/multiseat/seat.py": "3d9557cf5aa0199000907164714432f9d718d37d0ccb150ad0a7f4f6aed34667",
+    "agent/multiseat/seat_manager.py": "f362d979df2d9d38fa38b9ddab472534a7b72d534c0ae4785ca8d6b4e307ab95",
+    "agent/multiseat/seat_profiles.py": "2ba3771cc0954015ee0c8ddf4290a0dec68c6e58f1c8336d662145de0efab13b",
+    "agent/multiseat/usb_topology.py": "6be974d0e0d15bf926fb1be77c65bf1b8f6f8d2f305a02149bc89649ddd20faa",
+    "agent/multiseat/virtual_display.py": "54a3f4a168377933db91a01ee2967c4929c72c842534528635b197fbeb0e84d8",
+    "agent/multiseat/webrtc_seat.py": "350c4a3cca44e67241dd60b91a949b988c46c12e79531eb7ac91cd35805252b8"
+  },
+  "tests": "tests/multiseat/test_seat.py"
+}

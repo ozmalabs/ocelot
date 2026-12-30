@@ -78,6 +78,7 @@ replay_example ozma-keyed guided_ozma
 replay_example seat-cleanup seat_cleanup ../ozma
 replay_example reached-statement reached_statement ../ozma
 replay_example compare-lessons compare_lessons ../ozma
+replay_example package-comparison package_comparison ../ozma
 replay_example ozmaos guided_ozmaos
 replay_example report-versions report_versions ../ozmaos
 replay_example vm-changes vm_changes ../ozmaos
