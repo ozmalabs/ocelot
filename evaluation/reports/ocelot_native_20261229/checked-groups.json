@@ -1,0 +1,186 @@
+{
+  "full": {
+    "calls": 4,
+    "changed": [
+      {
+        "column": 32,
+        "line": 319
+      },
+      {
+        "column": 32,
+        "line": 322
+      }
+    ],
+    "checks": {
+      "count": 2,
+      "failed": [
+        "test_registered_target[tests-service/main.rs-test]",
+        "test_registered_target[tests-smoke.rs-test]"
+      ],
+      "matches": [
+        [
+          {
+            "column": 32,
+            "line": 319
+          },
+          {
+            "column": 32,
+            "line": 322
+          }
+        ]
+      ],
+      "passed": [
+        "test_registered_target[src/bin-sample.rs-bin]"
+      ],
+      "status": "selected",
+      "suite_sha256": "3eb0589af2893c393ec4fec920d93e1cd4e736b86abeab0a2466f65d9accc20b",
+      "tested": [
+        {
+          "failed": [
+            "test_registered_target[tests-service/main.rs-test]"
+          ],
+          "sha256": "57604a03019035668e8eea7efc5516118f9d789269f989ac18a092d41b4edab3",
+          "sites": [
+            {
+              "column": 32,
+              "line": 319
+            }
+          ]
+        },
+        {
+          "failed": [
+            "test_registered_target[tests-smoke.rs-test]"
+          ],
+          "sha256": "ac4012c6359675ce6ff53a2316a5b5f527234d3e1f4abe0babac4de27ea2ffee",
+          "sites": [
+            {
+              "column": 32,
+              "line": 322
+            }
+          ]
+        },
+        {
+          "failed": [],
+          "sha256": "df51ae68145487576d99f5df77443bd18b89a53c1b3fc8d5955172a538e61b3f",
+          "sites": [
+            {
+              "column": 32,
+              "line": 319
+            },
+            {
+              "column": 32,
+              "line": 322
+            }
+          ]
+        }
+      ]
+    },
+    "evaluation": {
+      "failed": [],
+      "nested": 6,
+      "source": "df51ae68145487576d99f5df77443bd18b89a53c1b3fc8d5955172a538e61b3f",
+      "upstream": 5
+    },
+    "exact": true,
+    "examples": 2,
+    "file": "src/ozagia/core/rust_modules.py",
+    "original": [
+      {
+        "column": 32,
+        "first": 319,
+        "last": 319,
+        "line": 319
+      },
+      {
+        "column": 32,
+        "first": 322,
+        "last": 322,
+        "line": 322
+      }
+    ],
+    "parent": "ea0ca5692f6a4056d3ac9edaedb938c587070f91",
+    "revision": "8267c65b9c7d31cf85db1e7fb65e74627496bd06",
+    "unit": "binary_operator.left/*"
+  },
+  "weak": {
+    "calls": 3,
+    "changed": [
+      {
+        "column": 32,
+        "line": 319
+      }
+    ],
+    "checks": {
+      "count": 2,
+      "failed": [
+        "test_registered_target[tests-smoke.rs-test]"
+      ],
+      "matches": [
+        [
+          {
+            "column": 32,
+            "line": 319
+          }
+        ]
+      ],
+      "passed": [
+        "test_registered_target[src/bin-sample.rs-bin]"
+      ],
+      "status": "selected",
+      "suite_sha256": "94f53b693c12853d9350b41310b77275408f2c697ea9789b3ee9b16a5e28fd64",
+      "tested": [
+        {
+          "failed": [],
+          "sha256": "57604a03019035668e8eea7efc5516118f9d789269f989ac18a092d41b4edab3",
+          "sites": [
+            {
+              "column": 32,
+              "line": 319
+            }
+          ]
+        },
+        {
+          "failed": [
+            "test_registered_target[tests-smoke.rs-test]"
+          ],
+          "sha256": "ac4012c6359675ce6ff53a2316a5b5f527234d3e1f4abe0babac4de27ea2ffee",
+          "sites": [
+            {
+              "column": 32,
+              "line": 322
+            }
+          ]
+        }
+      ]
+    },
+    "evaluation": {
+      "failed": [
+        "test_nested_package[folder/main.rs-benches]",
+        "test_nested_package[folder/main.rs-tests]"
+      ],
+      "nested": 4,
+      "source": "57604a03019035668e8eea7efc5516118f9d789269f989ac18a092d41b4edab3",
+      "upstream": 5
+    },
+    "exact": false,
+    "examples": 2,
+    "file": "src/ozagia/core/rust_modules.py",
+    "original": [
+      {
+        "column": 32,
+        "first": 319,
+        "last": 319,
+        "line": 319
+      },
+      {
+        "column": 32,
+        "first": 322,
+        "last": 322,
+        "line": 322
+      }
+    ],
+    "parent": "ea0ca5692f6a4056d3ac9edaedb938c587070f91",
+    "revision": "8267c65b9c7d31cf85db1e7fb65e74627496bd06",
+    "unit": "binary_operator.left/*"
+  }
+}

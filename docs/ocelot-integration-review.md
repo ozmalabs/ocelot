@@ -48,6 +48,11 @@ still selected two sites. Five upstream tests passed even on the
 parent. Six new checks for nested packages distinguished the
 complete repair from either partial change.
 
+Using [three trusted checks](ocelot-check-a-group.md#result)
+on the same input, Ocelot selected both sites without confirmation
+and the preview passed all eleven grading cases. With one check
+omitted it selected just one site and failed two grading cases.
+
 ## Check the runtime in isolation
 
 On Linux with Bubblewrap and the local practice dependencies,
@@ -104,9 +109,9 @@ out="$(mktemp -d)"
 bash evaluation/repository_coding/replay_native.sh "$out/reports"
 ```
 
-The script also checks the [live update exercise](ocelot-surrounding-edits.md#studio-result)
-and both versions of the [nested package exercise](ocelot-moving-a-value.md#result).
-It compares seven reports byte for byte with the
+The script also checks the [writer and reader](ocelot-concurrent-update.md)
+and three guided versions of the [nested package exercise](ocelot-check-a-group.md#result).
+It compares eight reports byte for byte with the
 [recorded results](../evaluation/reports/ocelot_native_20261229).
 For Studio’s pointer exercise it requires the same report apart from the optional
 unit test counts. It requires the same total and at least as many
@@ -129,7 +134,11 @@ file timing trace. This experiment shows one possible cause.
 In the [follow-up](ocelot-surrounding-edits.md#studio-result), Ocelot
 learned to write a temporary file and rename it. The teacher chose
 which three writes to change. With a 220 ms delay, the original test
-and a partial proposal both failed. The full proposal passed.
+and a partial proposal both failed. The full proposal passed in
+that run. A [later failure and timing study](ocelot-concurrent-update.md)
+showed that the reader could still drop the selection. A second
+lesson and one confirmation produced a reader change that passed
+all three controlled timings.
 
 At `203ead90`, 1,437 practice tests passed with the separate editor
 hidden. The next project replay passed the five history exercises

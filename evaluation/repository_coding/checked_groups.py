@@ -39,28 +39,28 @@ def test_registered_target(tmp_path, directory, filename, kind):
 '''
 
 
-def measure(repo, root, path, text):
+def measure(repo, root, path, text, suite, total):
     require(path == FILE, "unexpected input path")
     root.mkdir()
     unpack(repo, root, PARENT, ["src/ozagia"])
     (root / path).write_text(text)
-    (root / "test_selection.py").write_text(SELECTION)
+    (root / "test_selection.py").write_text(suite)
     env = environment(root)
     env.update(PYTHONPATH=str(root / "src"), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", OZAGIA_HOME=str(root / "state"))
     xml = root / "tests.xml"
     status, log = execute(root, env, [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider",
                                       "--tb=short", "--junitxml", str(xml), "test_selection.py"], allow_failure=True)
     results = list(ElementTree.parse(xml).iter("testcase"))
-    require(status in (0, 1) and len(results) == 3 and not any(t.find("error") is not None
+    require(status in (0, 1) and len(results) == total and not any(t.find("error") is not None
             or t.find("skipped") is not None for t in results), log[-1000:])
     passed = [t.get("name") for t in results if t.find("failure") is None]
     failed = [t.get("name") for t in results if t.find("failure") is not None]
     require(bool(status) == bool(failed), log[-1000:])
-    return dict(sources={path: study.sha(text.encode())}, suite_sha256=study.sha((PARENT + SELECTION).encode()),
+    return dict(sources={path: study.sha(text.encode())}, suite_sha256=study.sha((PARENT + suite).encode()),
                 passed=passed, failed=failed)
 
 
-def exercise(repo, root):
+def exercise(repo, root, *, weak):
     parent = study.version(repo, PARENT, FILE)
     require(parent.count(START) == 2, "changed working input")
     text = parent.replace(START, END)
@@ -70,9 +70,10 @@ def exercise(repo, root):
         require(not teacher["patch"] and len(teacher["given_sites"]) == 2, "unexpected demonstration")
         world.save(root / "saved")
     calls = []
+    suite = "".join(line for line in SELECTION.splitlines(True) if not weak or "service/main.rs" not in line)
 
     def checker(path, source):
-        result = measure(repo, root / f"trial-{len(calls)}", path, source)
+        result = measure(repo, root / f"trial-{len(calls)}", path, source, suite, 2 if weak else 3)
         calls.append(result)
         return result
 
@@ -84,6 +85,11 @@ def exercise(repo, root):
         require(not before["patch"] and not after["patch"] and before["windows"] == after["windows"],
                 "measurement granted implicit approval")
         restored.save(root / "measured")
+    with closing(WorldAdapter.load(root / "measured")) as later:
+        window = before["windows"][0]
+        site = f"{window['line']}:{window['column']}"
+        question = later.preview_working_edits(FILE, text, **opts, target_sites=[site])
+        require(not question["patch"] and question["questions"][0].get("trial"), "accepted a test result as an example")
     actual = study.apply(dict(path=FILE, working=text), selected)
     # The reference file, pinned module tests and nested cases are
     # available only to this grader, after selection is complete.
@@ -100,8 +106,11 @@ def main():
     parser.add_argument("report", type=Path)
     parser.add_argument("--check", action="store_true", required=True, help="run the trusted pinned Python module")
     args = parser.parse_args()
-    with TemporaryDirectory() as tmp:
-        print(write(args.report, exercise(args.ozagia, Path(tmp))))
+    results = {}
+    for name in ("weak", "full"):
+        with TemporaryDirectory() as tmp:
+            results[name] = exercise(args.ozagia, Path(tmp), weak=name == "weak")
+    print(write(args.report, results))
 
 
 if __name__ == "__main__":
