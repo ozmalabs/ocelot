@@ -162,3 +162,41 @@ python -m evaluation.repository_coding.studio_placements \
 
 [Omit the positions on the other steps](ocelot-studio-without-positions.md#result)
 to compare a behavioural match with reproducing every byte.
+
+## One lesson across files
+
+30 December 2026. [Madeiral and Durieux](https://arxiv.org/abs/2104.02386)
+study how developers repeat a change in different parts of a fix.
+[RealisticEditBench](https://realisticeditbench.github.io/) uses prior
+edits and project tests to evaluate the next change. Try a small
+question here. Once a person has taught Ocelot a change, can it
+locate the right pair in several files with no target positions?
+
+Freeze the first example at `972ee297`. Two functions that multiply
+by three become functions that multiply by six. Supply just the
+lesson, three Python files and four tests after a restart.
+`write.encode` must double its result, `read.length` must agree with
+it and `old.encode` must retain its behaviour. A fourth check only
+uses `read.label` at zero. All four functions start with the same
+body. Without a suite the preview changed all four. The command
+for checking a preview accepted only one file. The corresponding
+adapter raised a value error with three.
+
+```mermaid
+flowchart LR
+ A[Freeze original files and checks] --> B[Request single edits across files]
+ B --> C[Measure each whole snapshot]
+ C --> D[If none pass try every pair]
+ D --> E[Require one passing pair]
+ E --> F[Check the full preview against the measurements]
+ F --> G[Ask about indistinguishable sites]
+ F --> H[Reload and try conflicting evidence]
+```
+
+The expected preview changes just the writer and the reader.
+Check a pair that helps only together, controls in other files,
+two passing choices, a changed file, a missing result and stale
+evidence. Keep the existing budget of ten single changes and 45
+pairs over the **entire** input. Each trial must account for every
+file, even when only one changes. Retain the single-file contract
+for sequences and observations.
