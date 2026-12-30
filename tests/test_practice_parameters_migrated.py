@@ -152,3 +152,77 @@ def test_check_the_full_cost_before_any_changed_version(course):
     with closing(WorldAdapter.load(course)) as w:
         reply, calls = request(w, OLD, NEW, budget=5)
         assert reply["pattern"] == "over_budget" and calls == [OLD] * 2
+
+
+GUARDED = """def bill(customer, items, notify=None):
+    if 1 <= len(items) <= 128:
+        return customer
+
+    def extra():
+        return 1 <= len(items) <= 128
+
+    return [extra() for item in items]
+"""
+SAFE = GUARDED.replace("notify=None)", "notify=None, *, ceiling=128)").replace(
+    "<= 128:", "<= normalize(ceiling):")
+
+
+def protected(w, *, checks=("normalize", "normalize"), reverse=False):
+    lesson = None
+    examples = (
+        ("arrange", "orders", "count", "stamp", ""),
+        ("pack", "boxes", "bound", "seal", "team, "),
+    )
+    for i in (1, 0) if reverse else (0, 1):
+        fn, key, word, action, prefix = examples[i]
+        before = (f"def {fn}({prefix}{key}, {action}=None):\n"
+                  f"    if 1 <= len({key}) <= 128:\n        return {action}\n"
+                  f"    def details():\n        return {key}\n    return details()\n")
+        use = f"{checks[i]}({word})" if checks[i] else word
+        revised = before.replace("=None)", f"=None, *, {word}=128)").replace("<= 128", f"<= {use}")
+        result = w.preview_working_edits(FILE, revised, parent=before, within=True, unit="function_definition/*",
+                                         instruction=f"enforce {word}", lesson_id=lesson)
+        lesson, = result["lesson_ids"]
+    return result
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_preserve_the_demonstrated_call_and_the_whole_nested_function(reverse, tmp_path):
+    saved = tmp_path / "prior"
+    with closing(WorldAdapter(seeds=())) as w:
+        assert protected(w, reverse=reverse)["pattern"] == "supported"
+        w.save(saved)
+    with closing(WorldAdapter.load(saved)) as w:
+        before = "def normalize(limit):\n    return max(1, limit)\n\n" + GUARDED
+        after = before.replace(GUARDED, SAFE)
+        reply, calls = request(w, before, after)
+        assert reply["instruction"] == "enforce ceiling"
+        assert reply["completion"]["location"]["parameter"]["helper"] == "normalize"
+        assert calls == [before, before, before, after, before, after]
+        assert apply(dict(path=FILE, working=before), reply) == after
+
+
+@pytest.mark.parametrize("checks", [("normalize", "clamp"), ("normalize", ""), ("abs", "normalize")])
+def test_refuse_disagreement_on_the_new_use(checks):
+    with closing(WorldAdapter(seeds=())) as w:
+        result = protected(w, checks=checks)
+        assert result["pattern"] != "supported"
+        reply, calls = request(w, GUARDED, SAFE)
+        assert not reply["patch"] and calls == [GUARDED, GUARDED]
+
+
+@pytest.mark.parametrize("source", [
+    GUARDED.replace("notify=None", "notify=False"),
+    GUARDED.replace("notify=None", "notify"),
+    GUARDED.replace("notify=None", "normalize=None"),
+    GUARDED.replace("return customer", "return normalize(customer)"),
+    GUARDED.replace("def extra()", "def extra(ceiling=7)"),
+    GUARDED.replace("<= 128:", "<= 17:"),
+    GUARDED.replace("    if 1", "    test = len(items) <= 128\n    if 1"),
+    GUARDED.replace("def extra()", "def normalize()").replace("extra()", "normalize()"),
+])
+def test_never_transfer_a_check_to_another_scope_or_name(source):
+    with closing(WorldAdapter(seeds=())) as w:
+        assert protected(w)["pattern"] == "supported"
+        reply, calls = request(w, source)
+        assert not reply["patch"] and all(t == source for t in calls)

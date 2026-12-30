@@ -1328,7 +1328,10 @@ def main(argv=None):
                         for part in location.get("members", [location]):
                             print(f"Suggested change starts at line {part['lines'][0]}.", file=sys.stderr)
                             if option := part.get("parameter"):
-                                print(f"Use {rejected['keyword']} in place of {option['default']} and keep "
+                                expression = rejected["keyword"]
+                                if helper := option.get("helper"):
+                                    expression = f"{helper}({expression})"
+                                print(f"Use {expression} in place of {option['default']} and keep "
                                       f"{option['default']} as the default.", file=sys.stderr)
                             if flow := part.get("forwarding"):
                                 print(f"Pass {rejected['keyword']} to {flow['receiver']} after {flow['after']}.",
@@ -1574,7 +1577,7 @@ def main(argv=None):
             for role in result.get("word_roles", []):
                 details = []
                 if role.get("parameter"):
-                    details.append("names the new parameter and its use in place of a literal")
+                    details.append("names the new parameter used in the replacement expression")
                 if role.get("forwarding"):
                     details.append("names the added parameter and the value passed to the call")
                 if subject := role.get("subject"):
