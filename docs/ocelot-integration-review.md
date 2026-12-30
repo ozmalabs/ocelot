@@ -53,6 +53,14 @@ on the same input, Ocelot selected both sites without confirmation
 and the preview passed all eleven grading cases. With one check
 omitted it selected just one site and failed two grading cases.
 
+In [a three-file OzmaOS replay](ocelot-select-by-checks.md#what-the-checks-missed)
+we supplied everything except the two version changes. Sixteen
+upstream tests accepted one. The graph flagged the two sites
+whose tests did not distinguish the versions. Adding one check
+on the VM version recovered both changes while preserving the
+appliance version. On the original parent the same version lesson
+still left eleven other failures.
+
 ## Check the runtime in isolation
 
 On Linux with Bubblewrap and the local practice dependencies,
@@ -109,9 +117,10 @@ out="$(mktemp -d)"
 bash evaluation/repository_coding/replay_native.sh "$out/reports"
 ```
 
-The script also checks the [writer and reader](ocelot-concurrent-update.md)
+The script also checks the [writer and reader](ocelot-concurrent-update.md),
+[three report versions](ocelot-select-by-checks.md#historical-comparison)
 and three guided versions of the [nested package exercise](ocelot-check-a-group.md#result).
-It compares eight reports byte for byte with the
+It compares nine reports byte for byte with the
 [recorded results](../evaluation/reports/ocelot_native_20261229).
 For Studio’s pointer exercise it requires the same report apart from the optional
 unit test counts. It requires the same total and at least as many

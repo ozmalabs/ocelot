@@ -241,3 +241,50 @@ the first response under each condition.
 3. Repeat on the completed files. Passing checks should stop the
    search. Check that changing the lesson or removing placement
    prevents a checked solution. Keep any failure in view.
+
+### What the checks missed
+
+At `bd4d9f4b` the graph selected exactly the two intended edits from
+the original files and three explicit version checks. Without the
+checks it changed all three versions. The selected patch left
+**eleven other upstream failures** on the parent. This lesson cannot
+perform the rest of the commit.
+
+The [first run](../evaluation/reports/ocelot_native_20261229/report-versions-first.json)
+omitted resources needed by the appliance tests. Four tests failed
+even on the complete upstream files. We repeated the upstream
+tests under their original paths. Supplying the [seven files
+they read](../evaluation/repository_coding/report_versions.py)
+raised the result on the reference from 12/16 to 16/16. We
+used the same committed files for every measurement below.
+
+| Starting point | Checks for selection | What changed | Passed on all 19 |
+| --- | --- | --- | ---: |
+| Parent | None | All three | 7 |
+| Parent | Three version expectations | Kernel and VM | 8 |
+| Other edits supplied | 16 upstream | Kernel | 18 |
+| Other edits supplied | Upstream and three versions | Kernel and VM | 19 |
+| Complete | Upstream and three versions | Nothing | 19 |
+| Other edits supplied | Upstream and VM version only | Kernel and VM | 19 |
+
+The [results](../evaluation/reports/ocelot_native_20261229/report-versions.json)
+preserve the complete comparison. Without the rule that checks
+the placements the batch could not finish. The three version
+expectations are also part of the final 19. These checks overlap.
+
+The VM fixture read the version from the module itself. The
+16 upstream tests accepted a partial change. Ocelot reported
+both omitted locations, including the one that really should
+stay unchanged. In the last row we added just the VM check
+after seeing the first results. That was enough to recover all
+three files byte for byte and leave a warning only on the
+unchanged appliance version.
+
+Repeat with the [project replays](ocelot-integration-review.md#repeat-the-five-checks)
+or supply a trusted OzmaOS history directly.
+
+```bash
+out="$(mktemp -d)"
+python -m evaluation.repository_coding.report_versions ../ozmaos "$out/versions.json" --check
+cmp "$out/versions.json" evaluation/reports/ocelot_native_20261229/report-versions.json
+```
