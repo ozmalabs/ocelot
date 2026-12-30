@@ -212,3 +212,46 @@ def test_repeat_on_a_longer_sequence_with_no_separate_head(world, tmp_path, path
 
         before, after = (ast.literal_eval(ast.parse(text).body[-1].value) for text in (fresh, expected))
         assert before == ["box", 1, 2, 3] and after == ["stack", 3, 1, 2]
+
+
+@pytest.mark.parametrize(("path", "cases"), [
+    ("parts.py", ["part=x, id=b", "*parts, y", "x, *items", "*p, *q", "**p, **q", "p=x, **items"]),
+    ("parts.mjs", ["x, ...items", "...items, z", "...p, ...q"]),
+])
+def test_a_positional_exchange_needs_compatible_fields_after_restart(world, tmp_path, path, cases):
+    before = "left(item, id)\nleft(\n    value,\n    key,\n)\n"
+    after = "right(id, item)\nright(\n    key,\n    value,\n)\n"
+    lesson, = world.preview_working_edits(path, after, parent=before, unit="auto")["lesson_ids"]
+    controls = "".join(f"left({args},)\n" for args in cases)
+    source = controls + "left(keys[0],  9,)\n"
+    world.save(tmp_path / "session")
+    with closing(WorldAdapter.load(tmp_path / "session")) as saved:
+        result = saved.preview_working_edits(path, source, lesson_id=lesson)
+        assert apply(dict(path=path, working=source), result) == controls + "right(9,  keys[0],)\n"
+        forced = saved.preview_working_edits(path, source, lesson_id=lesson, target_sites=["1:1"])
+        assert not forced["patch"]
+
+
+def test_a_keyword_mixed_into_a_call_does_not_break_the_rest_of_the_file(world):
+    lesson, = demo(world)["lesson_ids"]
+    source = "old(x, option=value)\nold(a,  b)\nold(*extras, k=value)\n"
+    result = world.preview_working_edits("ports.py", source, lesson_id=lesson)
+    assert apply(dict(path="ports.py", working=source), result) == source.replace("old(a,  b)", "new(b,  a)")
+
+
+def test_a_spread_in_another_role_cannot_distinguish_two_scopes(world):
+    before = "x = left(a, b)\ny = left(r, s)\nleft(*args, q)\nz = left(k, m)\n"
+    after = before.replace("left(a, b)", "right(b, a)").replace("left(r, s)", "right(s, r)")
+    result = world.preview_working_edits("pair.py", after, parent=before, unit="auto")
+    assert not result["questions"] and result["shared_units"]
+    assert apply(dict(path="pair.py", working=after), result) == after.replace("left(k, m)", "right(m, k)")
+
+
+def test_an_observed_prefix_can_move_with_its_value(world):
+    before = "left(*a, b)\nleft(*r,s,)\n"
+    after = "right(b, *a)\nright(s,*r,)\n"
+    learned = world.preview_working_edits("learn.py", after, parent=before, unit="auto")
+    lesson, = learned["lesson_ids"]
+    source = "left(*items,  tag)\nleft(a, b)\nleft(-cost, 42)\n"
+    reply = world.preview_working_edits("more.py", source, lesson_id=lesson)
+    assert apply(dict(path="more.py", working=source), reply) == source.replace("left(*items,  tag)", "right(tag,  *items)")

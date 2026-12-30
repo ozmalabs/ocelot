@@ -140,3 +140,29 @@ can change the meaning. Swapping the arguments of
 `left(x, b=y)` even caused Python's symbol reader to reject
 the preview. A parsed output alone cannot establish that the
 reordering is appropriate. Calls may also have side effects.
+
+## What counts as the same kind of value
+
+A [call](https://docs.python.org/3/reference/expressions.html#calls)
+can use names and unpacking. A parser can give two values the
+same field yet give their roots different grammatical categories.
+[Tree-sitter's language interface](https://tree-sitter.github.io/py-tree-sitter/classes/tree_sitter.Language.html)
+exposes the category hierarchy. In the installed Python grammar
+an unpacked sequence belongs to a class that also contains
+ordinary expressions. The hierarchy alone will miss that case.
+
+Before changing the graph, five [examples](../tests/test_practice_layout_migrated.py)
+failed at `ce818e5d`. An unpacked argument was even used to ask
+a question about the scope of a positional edit. Measure each
+field's symbol, enclosing grammar categories, direct child count
+and anonymous boundaries. For an unfamiliar value, require the
+graph to find category evidence for every position in one
+demonstration. Keep values that have one operand with a prefix
+or suffix distinct unless the symbol itself matches. Apply
+that test to both scope questions and proposals, including a
+saved lesson.
+
+Repeat the previous 135 files and try a new case after the
+freeze. Count the cost in otherwise correct proposals. A
+restriction on shape will sometimes withhold a useful change,
+and still cannot account for evaluation order.
