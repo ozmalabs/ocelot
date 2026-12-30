@@ -28,12 +28,12 @@ from the lessons. We held the ten demonstrations and seven
 confirmations fixed. The graph recovered the same five patches.
 This comparison includes the Studio fixture change below.
 
-In a separate [comparison across the five histories](ocelot-keep-layout.md#same-135-files)
+In a separate [comparison across the five histories](ocelot-keep-layout.md#five-withheld-sites)
 the teacher showed two edits and gave no grammar name. Ocelot
 finished one of six historical files with work remaining. On 60
-constructed tasks in real files it finished 40. Answering ten
-questions about the intended scope raised that to 47. Answering
-eleven more about values to carry raised it to 57. These counts compare patches with expected
+constructed tasks in real files it finished 38. Answering ten
+questions about the intended scope raised that to 45. Answering
+eleven more about values to carry raised it to 55. These counts compare patches with expected
 files. The six exercises
 above and below also ran project tests.
 

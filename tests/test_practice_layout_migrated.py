@@ -298,3 +298,38 @@ def test_postfix_marker_is_distinct_in_a_new_array(world):
     expected = source.replace('["low", 3, p[k]]', '["upper", p[k], 3]')
     result = world.preview_working_edits("cells.mjs", source, lesson_id=lesson)
     assert apply(dict(path="cells.mjs", working=source), result) == expected
+
+
+@pytest.mark.parametrize("together", [True, False])
+def test_only_attached_demonstrations_authorise_a_kind_of_value(world, tmp_path, together):
+    before = "left(item, id)\nleft(\n    value,\n    key,\n)\n"
+    after = "right(id, item)\nright(\n    key,\n    value,\n)\n"
+    old, new = "left(not ready, msg)\n", "right(msg, not ready)\n"
+    learning = world.preview_working_edits("pair.py", after + (new if together else ""),
+                                           parent=before + (old if together else ""), unit="auto")
+    lesson, = learning["lesson_ids"]
+    source = "left(not queue.empty,  'done',)\nleft(t, output)\nleft(*keys, obj)\n"
+    limited = source.replace("left(t, output)", "right(output, t)")
+    expanded = limited.replace("left(not queue.empty,  'done',)", "right('done',  not queue.empty,)")
+    world.save(tmp_path / "first")
+
+    def check(agent, expected):
+        result = agent.preview_working_edits("events.py", source, lesson_id=lesson)
+        assert apply(dict(path="events.py", working=source), result) == expected
+
+    with closing(WorldAdapter.load(tmp_path / "first")) as agent:
+        if not together:
+            check(agent, limited)
+            further = agent.preview_working_edits("more.py", new, parent=old, lesson_id=lesson)
+            assert further["pattern"] == "supported" and not further["patch"]
+        check(agent, expanded)
+        agent.save(tmp_path / "second")
+    with closing(WorldAdapter.load(tmp_path / "second")) as restored:
+        check(restored, expanded)
+        evidence = restored.s.neighbours(NodeID(lesson), "binding_example")
+        record, = [node for node in evidence if restored.s.node(node)["attrs"]["before"][1][1] == "not ready"]
+        learn.withdraw(restored, NodeID(lesson), record)
+        check(restored, limited)
+        restored.save(tmp_path / "final")
+    with closing(WorldAdapter.load(tmp_path / "final")) as final:
+        check(final, limited)

@@ -166,3 +166,48 @@ Repeat the previous 135 files and try a new case after the
 freeze. Count the cost in otherwise correct proposals. A
 restriction on shape will sometimes withhold a useful change,
 and still cannot account for evaluation order.
+
+### Five withheld sites
+
+At `5da85c73` all five failures passed. After the freeze,
+separate examples with one marked operand on either side left
+both unmarked and doubly marked pairs alone. A JavaScript example
+preserved the postfix increment in an array. The inventory strips
+used two different kinds of package and weight. The graph moved
+the new kinds when a whole example supported the combination.
+It withheld an unknown marker and an unclassified record.
+
+The [complete difference in grades](../evaluation/reports/ocelot_native_20261229/layout-kinds.json)
+contains just two files for every run. Three uses of `not` in
+Python and two string literals in a position that had only seen
+a reference in Rust lost suggestions. In each run the two files
+moved from complete to partial. These were appropriate changes
+for the constructed exercise. The earlier graph made them.
+
+| Constructed files | Complete | Partial | Withheld | Wrong | Exact sites |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Automatic | 38 | 7 | 15 | 0 | 193/331 |
+| Ten scope answers | 45 | 10 | 5 | 0 | 272/331 |
+| Ten opposite answers | 38 | 12 | 7 | 3 | 214/331 |
+| Scope and eleven carry answers | 55 | 2 | 3 | 0 | 319/331 |
+| Scope and eleven fixed answers | 45 | 3 | 3 | 9 | 242/331 |
+| Scope and eleven keep answers | 45 | 10 | 5 | 0 | 262/331 |
+
+Every historical first response stayed identical. The same one
+historical file was recovered, and all 69 controls stayed intact
+in every run. The follow-up did not use a new sample. The same
+lesson can still exchange expressions with side effects.
+
+## Add an example later
+
+At `510f0ca5` teaching a third example with a negation worked
+when it arrived together with the first two examples. Adding
+that same example to an existing lesson left the new input
+unrecognised. Compare both routes, including a restart, the
+withdrawal of the new evidence and the withdrawal of an original
+example. Do not let a saved comparison keep a retracted form alive.
+
+For each of the two partial files, supply one extra demonstration.
+Keep it separate from all original targets. Test the unchanged
+working files after restart. Count every supplied edit and every
+lost suggestion, including any change to the controls.
