@@ -208,3 +208,67 @@ lines and other changed lines. Use the same whole-file scoring,
 including repeat requests. This condition tells us whether the
 graph can finish a partly completed edit when someone supplies
 the surrounding changes. It does not measure making those changes.
+
+### First comparison at `3edc72c7`
+
+The whole-file match was Ozagia `4c86d217`. The learned phrase,
+two explicit steps, whole-word replacement and syntax replacement
+all got that file right. Six measurements for each learned request.
+No new patch on the answer.
+
+The [partial-file results](../evaluation/reports/ocelot_native_20261229/two-substitutions-partial.json)
+cover 19 more files, 18 Python and one JavaScript. Eleven were
+from Ozma, six from Ozagia, one from the SDK and one from Studio.
+No OzmaOS file qualified. There were 622 added and 251 removed
+lines across the 19 file diffs. We withheld 66 token changes on
+45 lines. Only 30 of those lines were withheld in full.
+
+| Method on the partly completed files | Exact | Different | Withheld | Changed a completed input |
+| --- | ---: | ---: | ---: | ---: |
+| Whole words | 9 | 10 | 0 | 10 |
+| All leaves of the requested kind | 9 | 10 | 0 | 10 |
+| Explicit steps or one learned phrase | 1 | 3 | 15 | 0 |
+| All matching leaves within the supplied parent kinds | 11 | 8 | 0 | 8 |
+| Explicit steps or phrase with counts by parent kind | 2 | 2 | 15 | 0 |
+
+The two learned methods agree case by case. Each used 122
+measurements per condition, excluding repeat requests. Training
+the phrases took four examples per pair of different kinds
+shared across the vocabulary, then two complete rehearsals per
+pair of kinds. We trained all twenty pairs across the two languages,
+taking 240 rehearsal measurements. This only tested a known form
+of words. It did not test independently interpreting an issue.
+
+Seventeen revisions had been listed previously. For the other two,
+the initial previews were both withheld. The counts let Ocelot
+recover the SDK file and ask about two other locations there.
+It withheld the Ozagia preview. Replacing every word got both
+wrong. Restricting syntax replacements to the supplied parent
+kinds got the SDK file right too. Overall, the simple operations
+recovered more files and made more wrong changes. Nothing here
+establishes that the proposals would pass the projects' tests.
+
+### Follow-up on distinct edits on the same line
+
+All three initial wrong previews needed two changes on one line.
+On `c34dd29` and `db8c7a5`, treating the whole line as occupied
+removed the intended pair from consideration. This left a wrong
+pair as the only passing choice. On `4f8662f`, two substitutions
+were needed on one line and a third on another. Four additional
+requests stopped at overlapping lines.
+
+Keep the original scores intact. Start a separate experiment with
+the [source ranges](../domains/code_practice.py) the syntax reader
+already measures. They refer to the original text. Require full
+non-overlapping grammar units on one line. Keep the original
+line-level treatment where those ranges are unavailable. A common
+prefix or suffix is insufficient evidence to split a token. The
+graph must decide whether to request a combined check. The source
+adapter should only verify and splice the requested fragments.
+
+Test variable-length replacements in both orders, Unicode, identical
+lines, true overlaps, partial measurements, inactive rules, repeated
+locations and feedback. In particular, adding an eligible pair can
+turn a seemingly unique success into ambiguity. Re-run all frozen
+inputs with identical checks and report each gained or lost answer.
+All of these cases now count as exposed.
