@@ -988,13 +988,13 @@ def _read_alternatives(world, request, path, inputs, read_proposal):
 
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
             unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
-            follow_keys=False, within=False, instruction=None, answer=None, observations=None, checker=None,
+            follow_keys=False, follow_rows=False, within=False, instruction=None, answer=None, observations=None, checker=None,
             scope_answer=None, omit_sites=(), heredoc=None):
     """Ingest a named working file and optional original. Return a preview only."""
     return preview_files(world, {path: working}, parents=None if parent is None else {path: parent},
                          lesson_id=lesson_id, lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit,
                          teach_sites=teach_sites, target_sites=target_sites, teach_pairs=teach_pairs,
-                         follow_site=follow_site, follow_keys=follow_keys, within=within,
+                         follow_site=follow_site, follow_keys=follow_keys, follow_rows=follow_rows, within=within,
                          instruction=instruction, answer=answer, observations=observations, checker=checker,
                          scope_answer=scope_answer, omit_sites=omit_sites, heredoc=heredoc)
 
@@ -1055,7 +1055,7 @@ def preview_dependent(world, path, working, *, instruction, supply, lesson_id=No
 
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
-                  follow_keys=False, within=False, instruction=None, answer=None, observations=None,
+                  follow_keys=False, follow_rows=False, within=False, instruction=None, answer=None, observations=None,
                   checker=None, check_files=None, scope_answer=None, omit_sites=(), heredoc=None,
                   _staged=None, _targets=None, _sequence=None, _container=None):
     """Ingest independent source snapshots as one ordered observation set."""
@@ -1095,6 +1095,22 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
             raise ValueError("supply a new edit to follow at the selected sites")
     multi = len(files) > 1
     snapshot = {"files": files} if multi else files[0]
+    row_answer = (isinstance(answer, (list, tuple)) and len(answer) == 2
+                  and binding_transfer.row_request(world, answer[0]) is not None)
+    if follow_rows or row_answer:
+        comparing = follow_rows and parents is not None and answer is None
+        replying = row_answer and parents is None and not follow_rows
+        if (multi or not (comparing or replying) or linked
+                or instruction is not None or within or lesson_id is not None or lesson_ids or unit is not None
+                or teach_sites or target_sites or keep_lines or observations is not None or scope_answer is not None
+                or check_files is not None or checker is not None or omit_sites or heredoc is not None
+                or _staged is not None or _targets is not None or _sequence is not None or _container is not None):
+            raise ValueError("compare rows in one file with its original or answer the saved question alone")
+        from domains import row_practice
+
+        path = snapshot["path"]
+        return row_practice.preview(world, sources[path], snapshot, answer=answer,
+                                    parent=parents[path] if parents is not None else None)
     utterance = None
     instructed = instruction is not None
     if scope_answer is not None and (parents is None or unit != "auto" or within or instructed or _targets is not None):

@@ -1,0 +1,63 @@
+"""Present line observations and check the syntax of one graph-proposed insertion."""
+from hashlib import sha256
+from pathlib import Path
+
+from domains import binding_transfer
+from domains.code_practice import LANGUAGE, _patch, lines
+
+
+def _data(rows):
+    # The first two observations describe neighbouring text, which
+    # changes on the two sides of every insertion.
+    return [((r.prefix, r.ending, r.context[2:]), r.fields) for r in rows]
+
+
+def _render(working, rows, language, proposal):
+    start, index, output = (proposal[k] for k in ("start", "index", "output"))
+    if not 0 <= start < len(rows) or not 0 <= index <= len(rows) or not output:
+        raise ValueError("invalid row insertion")
+    model = rows[start]
+    text = "".join(model.render(fields) for fields in output)
+    offset = sum(len(r.render(r.fields)) for r in rows[:index])
+    result = working[:offset] + text + working[offset:]
+    expected = _data(rows)
+    form, _ = expected[start]
+    expected[index:index] = [(form, fields) for fields in output]
+    if _data(lines(result, language, "proposed edit")) != expected:
+        raise ValueError("inserting the rows would change their fields or surroundings")
+    return text, result
+
+
+def preview(world, working, snapshot, *, parent=None, answer=None):
+    path = snapshot["path"]
+    language = LANGUAGE[Path(path).suffix]
+    current = lines(working, language, "working file")
+    if answer is None:
+        original = lines(parent, language, "original file")
+        request = binding_transfer.compare_rows(world, _data(original), _data(current), snapshot=snapshot)
+    else:
+        request = binding_transfer.answer_rows(world, *answer, snapshot=snapshot)
+    decision = world.s.node(request)["attrs"]["decision"]
+    state = decision["status"]
+    if state == "stale":
+        raise ValueError("answer an open row question against the same working file and contents")
+    result = dict(status="no_change", method="rows", pattern=state, request_id=request.value, lesson_ids=[],
+                  given=[], kept=[], changed=[], questions=[], patch="", path=path,
+                  before=snapshot["sha256"], after=snapshot["sha256"])
+    if "starts" in decision:
+        result.update(status="needs_clarification", destinations=[i + 1 for i in decision["starts"]])
+    if "proposal" not in decision:
+        return result
+    proposal = decision["proposal"]
+    text, updated = _render(working, current, language, proposal)
+    index, count = proposal["index"], len(proposal["output"])
+    if state == "review":
+        facts = dict(pairs=decision["count"], source=decision["source"] + 1, target=proposal["start"] + 1,
+                     insert=index + 1, count=count, routes=proposal["relation"]["routes"])
+        given = list(range(decision["position"] + 1, decision["position"] + 1 + count))
+        question = dict(line=index + 1, options={"use": text, "keep": ""}, covers=[dict(line=index + 1)])
+        result.update(status="needs_clarification", correspondence=facts, given=given, questions=[question])
+    elif state == "prediction":
+        result.update(status="preview", changed=list(range(index + 1, index + 1 + count)),
+                      patch=_patch(path, working, updated), after=sha256(updated.encode()).hexdigest())
+    return result

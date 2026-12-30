@@ -325,7 +325,8 @@ def _practice(args, agent):
                                                 unit=args.unit, teach_sites=args.teach_site,
                                                 target_sites=args.target_site, teach_pairs=args.teach_pair,
                                                 follow_site=args.follow_site, follow_keys=args.follow_keys,
-                                                within=args.within, instruction=args.describe_edit,
+                                                follow_rows=args.follow_rows, within=args.within,
+                                                instruction=args.describe_edit,
                                                 scope_answer=scope, heredoc=args.heredoc), commit=commit)
     return agent.preview_working_files(working, lesson_ids=args.recall_edits,
                                        keep_lines=args.keep_line, unit=args.unit, target_sites=args.target_site,
@@ -745,6 +746,8 @@ def main(argv=None):
     parser.add_argument("--within", action="store_true",
                         help="teach or recall part of a larger unit. Omit --unit to infer it. A single "
                              "example can lead to a question. Review with --explain before answering")
+    parser.add_argument("--follow-rows", action="store_true",
+                        help="look for a second insertion using corresponding rows already in one edited file")
     parser.add_argument("--follow-keys", action="store_true",
                         help="follow up to 16 changes using learned keys with exactly one distinct destination each")
     parser.add_argument("--follow-site", metavar="[PATH:]LINE[:BYTE]",
@@ -890,6 +893,11 @@ def main(argv=None):
         parser.error("--unit needs --learn-edits, --ask-edit or --recall-edits")
     if args.within and ((not args.learn_edits and len(args.recall_edits or ()) != 1) or args.keep_line):
         parser.error("--within needs --learn-edits or a single --recall-edits ID and no --keep-line")
+    if args.follow_rows and (not args.learn_edits or len(args.files or ()) != 1 or args.teach_pair
+                             or args.follow_site or args.follow_keys or args.lesson or args.keep_line or args.within
+                             or args.unit is not None or args.heredoc or args.teach_site or args.target_site
+                             or args.describe_edit is not None):
+        parser.error("--follow-rows needs --learn-edits with one file and no lessons, positions or unit")
     if args.follow_keys and (not args.learn_edits or not args.load_session or args.teach_pair or args.follow_site
                              or args.lesson or args.target_site or args.teach_site or args.keep_line):
         parser.error("--follow-keys needs --learn-edits and --load-session without a lesson or positions")
@@ -1194,6 +1202,12 @@ def main(argv=None):
                 print("No current lesson covers those words.", file=sys.stderr)
             if result["pattern"] == "ambiguous_instruction":
                 print("Choose a matching --lesson", *result["candidate_lessons"], file=sys.stderr)
+            if row := result.get("correspondence"):
+                print(f"Matched {row['pairs']} earlier pairs in the runs starting at lines "
+                      f"{row['source']} and {row['target']}. Check the proposed insertion at line {row['insert']}.",
+                      file=sys.stderr)
+            if result.get("method") == "rows" and (starts := result.get("destinations")):
+                print("Several matching runs start at lines", *starts, file=sys.stderr)
             if result.get("output_basis") == "addition":
                 print("Output fields are numbered within the insertion.", file=sys.stderr)
             for role in result.get("word_roles", []):
@@ -1354,6 +1368,8 @@ def main(argv=None):
                             print("fixed copies those values from the examples.", file=sys.stderr)
                         print("A saved answer can affect other files. "
                               "Preview the answer without --save-session first.", file=sys.stderr)
+                    elif result.get("method") == "rows":
+                        print("Choosing use previews the insertion. Keep leaves this file as it is.", file=sys.stderr)
                     elif "use" in question["options"]:
                         roles = question.get("new_roles") or question["missing_roles"]
                         print(f"The context differs at {roles}.", file=sys.stderr)

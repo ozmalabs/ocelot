@@ -219,3 +219,132 @@ def test_each_step_needs_its_graph_rule(world, rule):
             answer(world, node)
         else:
             question(world)
+
+
+NAMES = 'names = [\n    "red",\n    "green",\n    "blue",\n]\n'
+COLOURS = ('lookup = {\n    "red": ("colour", "red"),\n    "green": ("colour", "green"),\n'
+           '    "blue": ("colour", "blue"),\n}\n')
+SEPARATOR = "# Use the lookup table.\n"
+PARENT = NAMES + SEPARATOR + COLOURS
+WORK = PARENT.replace('"green",', '"gold",\n    "green",')
+FILE = "paint.py"
+GOLD = '    "gold": ("colour", "gold"),\n'
+
+
+def colour_lookup(program):
+    import ast
+
+    names, lookup = [ast.literal_eval(node.value) for node in ast.parse(program).body]
+    return [lookup.get(name) for name in names]
+
+
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+@pytest.mark.parametrize("final", [True, False])
+def test_only_a_confirmed_edit_completes_the_lookup_after_restart(world, tmp_path, ending, final):
+    from evaluation.repository_coding.binding_transfer import apply
+
+    source, target = ((s if final else s.rstrip()).replace("\n", ending) for s in (PARENT, WORK))
+    review = world.preview_working_edits(FILE, target, parent=source, follow_rows=True)
+    assert review["status"] == "needs_clarification" and review["method"] == "rows"
+    assert not review["lesson_ids"] and not review["changed"] and not review["patch"]
+    assert review["given"] == [3] and review["before"] == review["after"]
+    evidence = review["correspondence"]
+    assert (evidence["pairs"], evidence["source"], evidence["target"], evidence["insert"]) == (3, 2, 9, 10)
+    assert [x for x in evidence["routes"] if x] == [[1], [1]]
+    prompt, = review["questions"]
+    assert prompt["options"] == {"keep": "", "use": GOLD.replace("\n", ending)}
+    world.save(tmp_path / "rows")
+    with closing(WorldAdapter.load(tmp_path / "rows")) as again:
+        key = review["request_id"]
+        for name, text in (("old.py", target), (FILE, target + ending)):
+            with pytest.raises(ValueError, match="same working file"):
+                again.answer_working_edit(name, text, key, "use")
+        result = again.answer_working_files({FILE: target}, key, "use")
+        assert result["status"] == "preview" and result["changed"] == [10]
+        edited = apply(dict(working=target, path=FILE), result)
+        assert edited == target.replace('    "green":', prompt["options"]["use"] + '    "green":')
+        assert colour_lookup(target)[1] is None
+        assert colour_lookup(edited) == [("colour", x) for x in ("red", "gold", "green", "blue")]
+        with pytest.raises(ValueError, match="open row question"):
+            again.answer_working_edit(FILE, target, key, "use")
+        for original in (source, edited):
+            done = again.preview_working_edits(FILE, edited, parent=original, follow_rows=True)
+            assert not done["questions"] and not done["patch"]
+
+
+def test_a_second_plausible_target_is_reported_without_a_question(world):
+    third = COLOURS.replace("lookup", "other").replace("colour", "direction")
+    result = world.preview_working_edits(FILE, WORK + third, parent=PARENT + third, follow_rows=True)
+    assert result["pattern"] == "multiple_destinations" and result["destinations"] == [9, 14]
+    assert not result["questions"] and not result["patch"]
+
+
+@pytest.mark.parametrize("name,error", [("class", "cannot parse"), ("f.data", "change their fields"),
+                                        ("a, b", "change their fields"), ("λ", None)])
+def test_an_inserted_value_must_still_be_one_field_of_the_intended_kind(world, name, error):
+    dest = "register(red)\nregister(green)\nregister(blue)\n"
+    old = PARENT.replace(COLOURS, dest)
+    new = WORK.replace(COLOURS, dest).replace("gold", name)
+
+    def review():
+        return world.preview_working_edits(FILE, new, parent=old, follow_rows=True)
+
+    if error:
+        with pytest.raises(ValueError, match=error):
+            review()
+    else:
+        result = review()
+        assert result["questions"][0]["options"]["use"] == "register(λ)\n"
+        declined = world.answer_working_edit(FILE, new, result["request_id"], "keep")
+        assert declined["pattern"] == "declined" and not declined["patch"]
+
+
+def test_rows_need_one_original_and_cannot_discard_other_guidance(world):
+    for options in (dict(within=True), dict(unit="auto"), dict(lesson_id=1), dict(keep_lines=[1]),
+                    dict(instruction="add this"), dict(target_sites=["3"]), dict(teach_sites=["3"]),
+                    dict(checker=lambda *args: pytest.fail("should not run"))):
+        with pytest.raises(ValueError, match="compare rows"):
+            world.preview_working_edits(FILE, WORK, parent=PARENT, follow_rows=True, **options)
+    with pytest.raises(ValueError, match="compare rows"):
+        world.preview_working_edits(FILE, WORK, follow_rows=True)
+    with pytest.raises(ValueError, match="compare rows"):
+        world.preview_working_files({FILE: WORK, "two.py": WORK},
+                                    parents={FILE: PARENT, "two.py": PARENT}, follow_rows=True)
+    assert not world.s.nodes("BindingRows")
+
+
+def test_cli_reads_one_working_insertion_and_writes_no_code(tmp_path, capsys):
+    import json
+
+    from evaluation.repository_coding.binding_transfer import apply
+    from evaluation.repository_coding.guided_ozma import original
+    from scripts import ocelot_code
+
+    repo, review = tmp_path / "repo", tmp_path / "review"
+    original(repo, {FILE: PARENT})
+    (repo / FILE).write_text(WORK)
+    common = ["--root", str(repo), "--file", FILE, "--explain", "--json"]
+    args = common + ["--learn-edits", "--follow-rows", "--save-session", str(review)]
+    assert ocelot_code.main(args) == 2
+    out, explanation = capsys.readouterr()
+    question = json.loads(out)
+    assert "3 earlier pairs" in explanation and "line 10" in explanation and "--answer-edit" in explanation
+    assert not question["patch"] and question["questions"][0]["options"]["use"] == GOLD
+    reload = common + ["--load-session", str(review), "--answer-edit", str(question["request_id"])]
+    assert ocelot_code.main(reload + ["keep"]) == 0
+    assert not json.loads(capsys.readouterr().out)["patch"]
+    assert ocelot_code.main(reload + ["use"]) == 0
+    proposal = json.loads(capsys.readouterr().out)
+    accepted = apply(dict(path=FILE, working=WORK), proposal)
+    assert colour_lookup(accepted)[1] == ("colour", "gold")
+    assert (repo / FILE).read_text() == WORK
+
+
+@pytest.mark.parametrize("extra", [[], ["--learn-edits", "--within"], ["--learn-edits", "--unit", "auto"],
+                                    ["--learn-edits", "--file", "second.py"]])
+def test_cli_follow_rows_refuses_unrelated_modes(extra, capsys):
+    from scripts import ocelot_code
+
+    with pytest.raises(SystemExit) as exit_info:
+        ocelot_code.main(["--file", FILE, "--follow-rows", *extra])
+    assert exit_info.value.code == 2 and "--follow-rows needs" in capsys.readouterr().err

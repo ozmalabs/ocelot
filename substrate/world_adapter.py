@@ -9144,8 +9144,8 @@ class WorldAdapter:
 
     def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None, teach_sites=(), target_sites=(),
-                              teach_pairs=(), follow_site=None, follow_keys=False, within=False, instruction=None,
-                              observations=None, checker=None, scope_answer=None, heredoc=None):
+                              teach_pairs=(), follow_site=None, follow_keys=False, follow_rows=False, within=False,
+                              instruction=None, observations=None, checker=None, scope_answer=None, heredoc=None):
         """Show the graph a working edit or ask it to use a saved practice.
 
         Supply the original text as parent for new observations. Omit it to
@@ -9154,8 +9154,8 @@ class WorldAdapter:
         the graph to choose a unit from one or more changes. Repeat the
         same comparison with scope_answer=(request_id, "yes" or "no")
         to distinguish two scopes.
-        With within=True, omit the unit to learn from at least two
-        complete changes in larger records, including across files.
+        With within=True, omit the unit to learn from complete changes
+        inside larger records. A single example can lead to a question.
         Give an instruction with examples to teach its meaning.
         Without a parent, an instruction asks for a learned edit.
         Optional observations provide ordered readings or function examples.
@@ -9166,6 +9166,8 @@ class WorldAdapter:
         demonstrations and follow_site for the new edit to follow.
         With follow_keys, each changed record needs one distinct
         destination identified by a shared key in a saved lesson.
+        With follow_rows, compare one insertion with rows already in
+        this file. Use answer_working_edit to review the suggestion.
         Set within=True to find a complete sequence of groups inside
         a larger unit. With heredoc=("TAG", "python"), read the
         single literal body with that delimiter in a Bash script.
@@ -9176,7 +9178,8 @@ class WorldAdapter:
         return preview(self, path, working, parent=parent, lesson_id=lesson_id,
                        lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit, teach_sites=teach_sites,
                        target_sites=target_sites, teach_pairs=teach_pairs, follow_site=follow_site,
-                       follow_keys=follow_keys, within=within, instruction=instruction, observations=observations,
+                       follow_keys=follow_keys, follow_rows=follow_rows, within=within,
+                       instruction=instruction, observations=observations,
                        checker=checker, scope_answer=scope_answer, heredoc=heredoc)
 
     def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False, together=False, heredoc=None):
@@ -9228,15 +9231,16 @@ class WorldAdapter:
 
     def preview_working_files(self, sources, *, parents=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None, teach_sites=(), target_sites=(),
-                              teach_pairs=(), follow_site=None, follow_keys=False, within=False, instruction=None,
-                              observations=None, scope_answer=None, check_files=None, heredoc=None):
+                              teach_pairs=(), follow_site=None, follow_keys=False, follow_rows=False, within=False,
+                              instruction=None, observations=None, scope_answer=None, check_files=None, heredoc=None):
         """Prefix sites with PATH: for multiple files. Optional check_files observes each full snapshot."""
         from domains.code_practice import preview_files
 
         return preview_files(self, sources, parents=parents, lesson_id=lesson_id, lesson_ids=lesson_ids,
                              keep_lines=keep_lines, unit=unit, teach_sites=teach_sites, target_sites=target_sites,
                              teach_pairs=teach_pairs, follow_site=follow_site, follow_keys=follow_keys,
-                             within=within, instruction=instruction, observations=observations, scope_answer=scope_answer,
+                             follow_rows=follow_rows, within=within, instruction=instruction,
+                             observations=observations, scope_answer=scope_answer,
                              check_files=check_files, heredoc=heredoc)
 
     def answer_working_files(self, sources, request_id, choice, *, omit_sites=()):
