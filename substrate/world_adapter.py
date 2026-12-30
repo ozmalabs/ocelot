@@ -9145,7 +9145,7 @@ class WorldAdapter:
     def preview_working_edits(self, path, working, *, parent=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None, teach_sites=(), target_sites=(),
                               teach_pairs=(), follow_site=None, follow_keys=False, within=False, instruction=None,
-                              observations=None, checker=None, scope_answer=None):
+                              observations=None, checker=None, scope_answer=None, heredoc=None):
         """Show the graph a working edit or ask it to use a saved practice.
 
         Supply the original text as parent for new observations. Omit it to
@@ -9167,7 +9167,9 @@ class WorldAdapter:
         With follow_keys, each changed record needs one distinct
         destination identified by a shared key in a saved lesson.
         Set within=True to find a complete sequence of groups inside
-        a larger unit. This method only returns a proposed patch.
+        a larger unit. With heredoc=("TAG", "python"), read the
+        single literal body with that delimiter in a Bash script.
+        This method only returns a proposed patch.
         """
         from domains.code_practice import preview
 
@@ -9175,7 +9177,7 @@ class WorldAdapter:
                        lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit, teach_sites=teach_sites,
                        target_sites=target_sites, teach_pairs=teach_pairs, follow_site=follow_site,
                        follow_keys=follow_keys, within=within, instruction=instruction, observations=observations,
-                       checker=checker, scope_answer=scope_answer)
+                       checker=checker, scope_answer=scope_answer, heredoc=heredoc)
 
     def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False, together=False):
         """Preview ordered saved lessons against one trusted checker(path, text).
@@ -9225,7 +9227,7 @@ class WorldAdapter:
     def preview_working_files(self, sources, *, parents=None, lesson_id=None, lesson_ids=(),
                               keep_lines=(), unit=None, teach_sites=(), target_sites=(),
                               teach_pairs=(), follow_site=None, follow_keys=False, within=False, instruction=None,
-                              observations=None, scope_answer=None, check_files=None):
+                              observations=None, scope_answer=None, check_files=None, heredoc=None):
         """Prefix sites with PATH: for multiple files. Optional check_files observes each full snapshot."""
         from domains.code_practice import preview_files
 
@@ -9233,7 +9235,7 @@ class WorldAdapter:
                              keep_lines=keep_lines, unit=unit, teach_sites=teach_sites, target_sites=target_sites,
                              teach_pairs=teach_pairs, follow_site=follow_site, follow_keys=follow_keys,
                              within=within, instruction=instruction, observations=observations, scope_answer=scope_answer,
-                             check_files=check_files)
+                             check_files=check_files, heredoc=heredoc)
 
     def answer_working_files(self, sources, request_id, choice, *, omit_sites=()):
         """Answer against the same ordered files and return a joint preview."""

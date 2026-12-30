@@ -63,6 +63,39 @@ def _tree(source, language, stage):
     return raw, tree.root_node
 
 
+def _literal_body(source, marker, stage):
+    """Read one literal Bash here document without expansion or indentation removal."""
+    raw, root = _tree(source, "bash", stage)
+    token = marker.encode()
+    endings = [n for n in _selected(root, "heredoc_end", nested=True) if n.text == token]
+    if len(endings) != 1:
+        raise ValueError("expected exactly one here document with the specified delimiter")
+    end, = endings
+    parts = end.parent.children
+    if ([part.type for part in parts] != ["<<", "heredoc_start", "heredoc_body", "heredoc_end"]
+            or parts[1].text not in (b"'" + token + b"'", b'"' + token + b'"')
+            or parts[2].child_count or not parts[2].text.strip()
+            or not re.fullmatch(rb"[ \t]*\n", raw[parts[1].end_byte:parts[2].start_byte])
+            or parts[2].end_byte != end.start_byte or end.start_point.column != 0
+            or raw[end.end_byte:end.end_byte + 1] not in (b"\n", b"")):
+        raise ValueError("use one plain << with a quoted delimiter and a nonempty literal body")
+    body = parts[2]
+    return raw[:body.start_byte], body.text.decode(), raw[body.end_byte:], body.start_point.row
+
+
+def _place_body(rows, prefix, suffix, offset, nested):
+    """Translate the inner parser's byte ranges and positions back into the script."""
+    result = []
+    for row in rows:
+        extent = tuple(n + len(prefix) for n in row.extent) if row.extent else None
+        origin = (row.origin[0] + offset, row.origin[1]) if row.origin else None
+        result.append(replace(row, line=row.line + offset, origin=origin, extent=extent))
+    if not nested:
+        result[0] = replace(result[0], prefix=prefix.decode() + result[0].prefix)
+        result[-1] = replace(result[-1], ending=result[-1].ending + suffix.decode())
+    return result
+
+
 def _local_symbols(source, language):
     """Read compiler binding facts for named Python functions and classes."""
     if language != "python":
@@ -751,14 +784,14 @@ def _read_alternatives(world, request, path, inputs, read_proposal):
 def preview(world, path, working, *, parent=None, lesson_id=None, lesson_ids=(), keep_lines=(),
             unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
             follow_keys=False, within=False, instruction=None, answer=None, observations=None, checker=None,
-            scope_answer=None, omit_sites=()):
+            scope_answer=None, omit_sites=(), heredoc=None):
     """Ingest a named working file and optional original. Return a preview only."""
     return preview_files(world, {path: working}, parents=None if parent is None else {path: parent},
                          lesson_id=lesson_id, lesson_ids=lesson_ids, keep_lines=keep_lines, unit=unit,
                          teach_sites=teach_sites, target_sites=target_sites, teach_pairs=teach_pairs,
                          follow_site=follow_site, follow_keys=follow_keys, within=within,
                          instruction=instruction, answer=answer, observations=observations, checker=checker,
-                         scope_answer=scope_answer, omit_sites=omit_sites)
+                         scope_answer=scope_answer, omit_sites=omit_sites, heredoc=heredoc)
 
 
 def preview_dependent(world, path, working, *, instruction, supply, lesson_id=None, target_sites=()):
@@ -818,7 +851,8 @@ def preview_dependent(world, path, working, *, instruction, supply, lesson_id=No
 def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=(), keep_lines=(),
                   unit=None, teach_sites=(), target_sites=(), teach_pairs=(), follow_site=None,
                   follow_keys=False, within=False, instruction=None, answer=None, observations=None,
-                  checker=None, check_files=None, scope_answer=None, omit_sites=(), _staged=None, _targets=None, _sequence=None):
+                  checker=None, check_files=None, scope_answer=None, omit_sites=(), heredoc=None,
+                  _staged=None, _targets=None, _sequence=None):
     """Ingest independent source snapshots as one ordered observation set."""
     limit = 16 if check_files is not None or checker is not None else MAX_PRACTICE_FILES
     if not isinstance(sources, dict) or not 1 <= len(sources) <= limit:
@@ -949,6 +983,17 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         raise ValueError("look inside a unit with one terminal lesson or working examples")
     if answer_to is not None:
         within = saved.get("within", False)
+        if heredoc is not None:
+            raise ValueError("an answer uses the here document recorded in the question")
+        heredoc = saved.get("heredoc")
+    if heredoc is not None:
+        if (not isinstance(heredoc, (tuple, list)) or len(heredoc) != 2
+                or not isinstance(heredoc[0], str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", heredoc[0])
+                or heredoc[1] not in LANGUAGE.values() or any(LANGUAGE[Path(p).suffix] != "bash" for p in sources)):
+            raise ValueError("supply a simple delimiter and source language for a Bash here document")
+        if (unit == "auto" or checker is not None or observations is not None or _staged is not None or linked):
+            raise ValueError("read a literal body with ordinary lines or an explicit unit and no execution")
+        heredoc = tuple(heredoc)
 
     view = selection = None
     if unit == "auto":
@@ -1011,13 +1056,22 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         separated = bool(attrs.get("separators"))
     nested = bool(instructed and unit and parents is None)
 
+    edges = {}
+
     def split(path, text, stage):
         language = LANGUAGE[Path(path).suffix]
+        if heredoc is not None:
+            marker, language = heredoc
+            prefix, text, suffix, offset = _literal_body(text, marker, stage)
+            if edges.setdefault(path, (prefix, suffix)) != (prefix, suffix):
+                raise ValueError("the bytes outside the literal body must remain unchanged")
         if unit is None:
-            return lines(text, language, stage)
-        if instructed:
-            return units(text, language, unit, stage, typed_children=True, nested=nested)
-        return units(text, language, unit, stage, memberships=bool(shared), separated=separated)
+            rows = lines(text, language, stage)
+        elif instructed:
+            rows = units(text, language, unit, stage, typed_children=True, nested=nested)
+        else:
+            rows = units(text, language, unit, stage, memberships=bool(shared), separated=separated)
+        return rows if heredoc is None else _place_body(rows, prefix, suffix, offset, nested)
 
     # Never allow a line, neighbouring context or syntax unit to
     # straddle a file boundary, even if the total count is preserved.
@@ -1089,6 +1143,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     def site(index):
         path = paths[index]
         ordinal = index - ranges[path].start + 1
+        if heredoc:
+            path += f":{heredoc[0]}@{heredoc[1]}"
         return f"{path}:{unit}:{ordinal}" if unit else f"{path}:{ordinal}"
 
     def change(i):
@@ -1114,7 +1170,7 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         # Neither becomes a target when the parent is no longer present.
         ids = {site(i): i for i in inputs}
         try:
-            shown_sites = saved["examples"] if unit or multi else (site(line - 1) for line in saved["given"])
+            shown_sites = saved["examples"] if unit or multi or heredoc else (site(line - 1) for line in saved["given"])
             examples = [ids[key] for key in shown_sites]
             others = [ids[key] for key in saved.get("other", ())]
         except KeyError as exc:
@@ -1126,6 +1182,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
     omit = [inputs.index(i) for i in _positions(current, inputs, omit_sites, "omitted", addresses)] if omit_sites else []
     document = {**snapshot, "given": list(dict.fromkeys(address(i) for i in examples)), "kept": keep,
                 "lines": [current[i].line for i in inputs]}
+    if heredoc:
+        document.update(heredoc=heredoc, examples=[site(i) for i in examples])
     if _staged is not None or (instructed and parents is None):
         document["origins"] = [current[i].origin for i in inputs]
     if within:
@@ -1406,6 +1464,8 @@ def preview_files(world, sources, *, parents=None, lesson_id=None, lesson_ids=()
         metadata.update(shared_units=shared)
     if separated:
         metadata.update(kept_layout=True)
+    if heredoc:
+        metadata.update(heredoc=heredoc)
     if unit:
         metadata.update(unit=unit)
     if unit or multi:

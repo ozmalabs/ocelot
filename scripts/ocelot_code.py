@@ -309,7 +309,7 @@ def _practice(args, agent):
                                             lesson_id=args.lesson[0] if args.lesson else None,
                                             target_sites=args.target_site)
     if args.ask_edit is not None:
-        return agent.preview_working_files(working, instruction=args.ask_edit, unit=args.unit,
+        return agent.preview_working_files(working, instruction=args.ask_edit, unit=args.unit, heredoc=args.heredoc,
                                            lesson_id=args.lesson[0] if args.lesson else None,
                                            observations=_load_examples(args.observations) if args.observations else None,
                                            keep_lines=args.keep_line, target_sites=args.target_site)
@@ -326,10 +326,10 @@ def _practice(args, agent):
                                                 target_sites=args.target_site, teach_pairs=args.teach_pair,
                                                 follow_site=args.follow_site, follow_keys=args.follow_keys,
                                                 within=args.within, instruction=args.describe_edit,
-                                                scope_answer=scope), commit=commit)
+                                                scope_answer=scope, heredoc=args.heredoc), commit=commit)
     return agent.preview_working_files(working, lesson_ids=args.recall_edits,
                                        keep_lines=args.keep_line, unit=args.unit, target_sites=args.target_site,
-                                      within=args.within)
+                                       within=args.within, heredoc=args.heredoc)
 
 
 def _edit_site(point):
@@ -733,6 +733,9 @@ def main(argv=None):
                                        "or specify a grammar kind or field, "
                                        "e.g. call/argument_list, "
                                        "call.function or function_definition.body/* for all body tokens")
+    parser.add_argument("--heredoc", nargs=2, metavar=("DELIMITER", "LANGUAGE"),
+                        help="read the single literal body marked by a quoted delimiter in each Bash file, "
+                             "e.g. --heredoc PY python. Use positions in the original file")
     parser.add_argument("--teach-site", action="append", default=[], metavar="[PATH:]LINE[:BYTE]",
                         help="use only these working replacements as examples (repeatable)")
     parser.add_argument("--scope-answer", nargs=2, metavar=("REQUEST", "yes|no"),
@@ -834,6 +837,9 @@ def main(argv=None):
     sequence = args.sequence_edits is not None or args.ask_sequence is not None
     practice = (args.learn_edits or args.recall_edits is not None or args.answer_edit is not None
                 or args.ask_edit is not None or sequence)
+    if args.heredoc is not None and (not practice or sequence or args.test_edits or args.answer_edit
+                                     or args.supply_edit is not None or args.observations):
+        parser.error("--heredoc needs --learn-edits, --recall-edits or --ask-edit without tests or observations")
     if args.tracked is not None:
         if not practice:
             parser.error("--tracked needs a working edit lesson, recall, instruction or answer")
@@ -1181,6 +1187,9 @@ def main(argv=None):
             if result["pattern"] == "need_distinct_instructions" and not result["questions"]:
                 print("Teach the same lesson with another instruction and a different example. "
                       "You can also try --ask-edit with --lesson to review a possible example.", file=sys.stderr)
+            if result.get("heredoc"):
+                marker, language = result["heredoc"]
+                print(f"Read the literal {marker} body as {language}. Locations refer to the script.", file=sys.stderr)
             if result["pattern"] == "unknown_instruction":
                 print("No current lesson covers those words.", file=sys.stderr)
             if result["pattern"] == "ambiguous_instruction":
