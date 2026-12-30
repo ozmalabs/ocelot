@@ -34,3 +34,48 @@ fails and that a use cannot be promoted by changing which trial
 is current. Retain the original source, the new site, the proposal
 and the outcome for review. Keep the confirmed program and all
 its measurements, including any later negative evidence.
+
+## Result
+
+The [repeatable exercise](../evaluation/repository_coding/recall_storage.py) uses the
+SDK layout filter with four observations, then changes the file
+name and local limit at each use. The [original run](../evaluation/reports/ocelot_native_20261229/recall-storage-first.json)
+and [rerun](../evaluation/reports/ocelot_native_20261229/recall-storage.json) have equal proposal
+digests at every checkpoint. The 257th proposal after a restart
+matches the first. A contradiction then blocks further use.
+
+| Uses | Original saved bytes | Revised saved bytes | Added nodes before / after | Added edges before / after |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 438,318 | 429,077 | 0 / 0 | 0 / 0 |
+| 1 | 478,050 | 431,777 | 109 / 1 | 105 / 1 |
+| 32 | 1,719,375 | 515,592 | 3,488 / 32 | 3,360 / 32 |
+| 256 | 10,776,058 | 1,122,720 | 27,904 / 256 | 26,880 / 256 |
+
+Subtracting the starting checkpoints gives 10,337,740 and
+693,643 additional bytes over 256 uses, **93.3% less growth**.
+This is a measurement of saved state on one workload. Translation
+and verification still take work. A new site with an existing
+program can also require a separate body for its baseline.
+
+The [reader](../domains/function_practice.py) translates the
+definition and the new caller on temporary native graphs. The
+[release rule](../scripts/gen_function_practice_seed.py) checks the
+fresh expansion against the confirmed body, runs the examples
+and checks the inline expression. It links a successful use to
+the program on the original trial. The new record keeps its site,
+outcome and proposed change. It drops duplicate working values.
+A failed comparison retains the two readings for diagnosis.
+Only teaching can produce a new confirmation.
+[Changing a pointer to a use](../tests/test_function_recall_migrated.py)
+invalidates the next challenge and the next recall.
+
+Run from the Ocelot root in the [usual setup](ocelot-coding-ability.md#learn-from-a-working-edit).
+
+```bash
+work="$(mktemp -d)"
+python -m evaluation.repository_coding.recall_storage "$work/size.json"
+```
+
+Checkpoint sizes depend on the seed version and serialisation.
+Compare growth within each run. Compare the proposal digests and
+node counts directly across runs.

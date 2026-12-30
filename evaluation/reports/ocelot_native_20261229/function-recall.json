@@ -1,0 +1,57 @@
+{
+  "projections": {
+    "counts": {
+      "confirmations": 2720,
+      "demonstrations": 34390,
+      "lessons": 2720,
+      "native_cases": 16320,
+      "new_labels": 0,
+      "python_cases": 16320,
+      "recalled": 2720,
+      "rechecked": 37110,
+      "tested_at_confirmation": 190540,
+      "tested_at_recall": 0
+    },
+    "evidence": "a5842f4955b172a6a281f4598b8cae3fb2be63a365b0cad7e8be381f68365bb1",
+    "failures": []
+  },
+  "sdk": {
+    "inclusive": {
+      "changed": "38cf443f5fbb6fd8c13c5b8b175e562dccf37825780f00bff5fa6ed4e08badc3",
+      "correct_for_sdk": true,
+      "earlier_tested": 14,
+      "fresh": 256,
+      "labels": 4,
+      "marker": "301:38",
+      "new_labels": 0,
+      "rechecked": 4,
+      "source": "def finished(layouts, ends, cap):\n    return tuple(layout for layout, end in zip(layouts, ends) if end <= cap)\n",
+      "suite": {
+        "failed_subtests": 0,
+        "status": 0,
+        "tests": 12,
+        "version": "38cf443f5fbb6fd8c13c5b8b175e562dccf37825780f00bff5fa6ed4e08badc3"
+      },
+      "tested": 0
+    },
+    "strict": {
+      "changed": "c8321cb3e8892e0176cd4e41cd280a1543829e1384982f080812d2c116014751",
+      "correct_for_sdk": false,
+      "earlier_tested": 14,
+      "fresh": 256,
+      "labels": 4,
+      "marker": "301:38",
+      "new_labels": 0,
+      "rechecked": 4,
+      "source": "def finished(layouts, ends, cap):\n    return tuple(layout for layout, end in zip(layouts, ends) if end < cap)\n",
+      "suite": {
+        "failed_subtests": 6,
+        "status": 1,
+        "tests": 12,
+        "version": "c8321cb3e8892e0176cd4e41cd280a1543829e1384982f080812d2c116014751"
+      },
+      "tested": 0
+    }
+  },
+  "sdk_revision": "f2a1d5615802fe67c6188db119092d7d4c4ddb9c"
+}

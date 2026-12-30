@@ -29,6 +29,7 @@ or [adding checks around a call with new arguments](ocelot-surrounding-edits.md#
 Ocelot can also draft small Python functions from integer examples,
 [learn which items to keep from complete outputs](ocelot-collection-examples.md#try-a-question),
 [fill a missing expression in a larger edit](ocelot-in-context.md#try-a-marked-expression),
+[reuse a confirmed calculation on another caller](ocelot-recall-function.md#try-a-second-caller),
 [learn a comparison from a measured value](ocelot-measured-comparisons.md)
 or [use a confirmed function to change another file](ocelot-computed-edits.md#try-a-calculation).
 These are supervised previews.
@@ -260,7 +261,13 @@ above yields `return (x if (x <= 100) else 20)`. This is a revision.
 To test it on further labels, save the answering session too, then
 load it with `--lesson ID --learn-function MORE.json` where the new
 file contains only an `examples` array. Check `reusable` before relying
-on the [learned helper](ocelot-learned-functions.md) in a new task.
+on the [learned helper](ocelot-learned-functions.md) in a new search.
+
+With `status` equal to `confirmed` and no outstanding question, save
+that session and try `--load-session FILE --recall-function ID`. It
+rechecks the examples and the saved program without another search.
+[Try a call with different argument names](ocelot-recall-function.md#try-a-second-caller)
+and [see the cost of repeated use](ocelot-recall-cost.md#result).
 
 One to three parameters, integer inputs and outputs of magnitude
 below `2**31` and a single eligible return expression are the current
