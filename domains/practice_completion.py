@@ -41,14 +41,14 @@ def _versions(source):
 
 
 def preview(world, path, working, instruction, checker, coverage=None, trial_budget=None, same_context=False,
-            within=False):
+            within=False, compare_bindings=False):
     source, = code_practice.source_files({path: working}, None, 1)
     return _preview(world, {path: working}, source, [path], instruction, checker, coverage,
-                    trial_budget, same_context, within)
+                    trial_budget, same_context, within, compare_bindings=compare_bindings)
 
 
 def _preview(world, sources, source, paths, instruction, checker, coverage, trial_budget, same_context, within,
-             comparison=None):
+             comparison=None, compare_bindings=False):
     if type(within) is not bool or (within and not callable(coverage)):
         raise ValueError("provide coverage when filling words inside a record")
     if type(same_context) is not bool:
@@ -58,6 +58,8 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
     if not callable(checker):
         raise ValueError("give a trusted checker for a missing word")
     markers = binding_transfer.instruction_words(instruction).count(("word", "?"))
+    if type(compare_bindings) is not bool or (compare_bindings and (markers != 3 or within or trial_budget is None)):
+        raise ValueError("compare bindings with three gaps, a trial budget and no --within")
     if markers not in (1, 2, 3) or markers >= 2 and not callable(coverage):
         raise ValueError("mark one to three missing words with separate ? and supply coverage for multiple words")
     cue = binding_transfer.interpret(world, instruction, checker=True)
@@ -84,6 +86,7 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
     world.s.set_attr(cue, "unit", unit)
     world.s.set_attr(cue, "word_budget", trial_budget)
     world.s.set_attr(cue, "word_context", same_context)
+    world.s.set_attr(cue, "word_bindings", compare_bindings)
     world.s.set_attr(cue, "word_within", within)
     if comparison is not None:
         world.s.set_attr(cue, "comparison", comparison)
@@ -127,7 +130,7 @@ def _preview(world, sources, source, paths, instruction, checker, coverage, tria
     summary = dict(result, request_id=cue.value, words=plan.get("words", []), count=plan.get("count", 0), runs=runs,
                    index=plan.get("index"),
                    attempts=[t["request_id"] for t in trials], instruction=instruction)
-    for key in ("pool", "shared"):
+    for key in ("pool", "shared", "bindings", "carried"):
         if plan.get(key) is not None:
             summary[key] = plan[key]
     if "location" in plan:

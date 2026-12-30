@@ -295,7 +295,8 @@ def _practice(args, agent):
             with _observe(working, args.test_edits) as checker:
                 return agent.complete_working_edit(path, working[path], args.ask_edit, checker=checker,
                                                    coverage=checker.coverage, trial_budget=args.trial_budget,
-                                                   same_context=args.same_context, within=args.within)
+                                                   same_context=args.same_context, within=args.within,
+                                                   compare_bindings=args.compare_bindings)
         if args.answer_edit:
             request, choice = args.answer_edit
             return _confirm(agent, working, args.test_edits, (int(request), choice))
@@ -766,6 +767,9 @@ def main(argv=None):
                              "With --within, require one complete region reached by every failing test")
     parser.add_argument("--same-context", action="store_true",
                         help="with --infer-word, require each word to occur in the demonstrated syntax context")
+    parser.add_argument("--compare-bindings", action="store_true",
+                        help="with --infer-word and --trial-budget, compare all possible values of a shared word "
+                             "in a three-gap instruction")
     parser.add_argument("--supply-edit", metavar="WORDS",
                         help="preview a learned prerequisite and the blocked --ask-edit together on one file")
     parser.add_argument("--describe-edit", metavar="WORDS",
@@ -928,6 +932,8 @@ def main(argv=None):
         parser.error("--compare-lessons needs --load-session, --file or --tracked and --test-edits without sites or a lesson")
     if args.same_context and not args.infer_word:
         parser.error("--same-context needs --infer-word")
+    if args.compare_bindings and (not args.infer_word or args.trial_budget is None or args.within):
+        parser.error("--compare-bindings needs --infer-word and --trial-budget without --within")
     if args.infer_word and (not args.ask_edit or not args.test_edits or len(args.files or ()) != 1
                             or args.unit or args.target_site or args.keep_line or args.lesson):
         parser.error("--infer-word needs --ask-edit, one --file and --test-edits without a unit, sites or lessons")
@@ -1224,6 +1230,11 @@ def main(argv=None):
                     position = shared["index"] + 1
                     if shared["selected"] is not None:
                         print(f"Word {position} carried through the edit · {shared['selected']}", file=sys.stderr)
+                    elif bindings := completion.get("bindings"):
+                        print(f"Comparing {len(bindings)} values of word {position}", file=sys.stderr)
+                        if args.explain:
+                            for binding in bindings:
+                                print(f"  {binding['word']} · {binding['status']}", file=sys.stderr)
                     elif shared["count"]:
                         choices = ", ".join(shared["candidates"])
                         more = shared["count"] - len(shared["candidates"])
@@ -1257,8 +1268,10 @@ def main(argv=None):
                             print(f"  Possible inputs {location['candidates']}", file=sys.stderr)
                     for i, outcome in enumerate(completion.get("outcomes", ())):
                         source = completion.get("inputs")
+                        context = completion.get("carried")
                         pair = f"{source[i]} → " if source else ""
-                        print(f"  {pair}{completion['words'][i]} · {outcome}", file=sys.stderr)
+                        label = f"{context[i]} · " if context else ""
+                        print(f"  {label}{pair}{completion['words'][i]} · {outcome}", file=sys.stderr)
                 if completion.get("chosen") is not None:
                     print(f"Completed instruction · {result['instruction']}", file=sys.stderr)
                 else:

@@ -229,7 +229,8 @@ def test_missing_evidence_cannot_override_a_counterexample(world, tmp_path):
 BOTH = "show item ? via ?"
 
 
-def locate(world, source, target, visits, *, change=None, phrase=BOTH, budget=None, same_context=False):
+def locate(world, source, target, visits, *, change=None, phrase=BOTH, budget=None, same_context=False,
+           compare_bindings=False):
     tests, runs = [], []
 
     def check(path, code):
@@ -253,8 +254,8 @@ def locate(world, source, target, visits, *, change=None, phrase=BOTH, budget=No
             change(len(runs), parent, traces)
         return parent, traces
 
-    answer = world.complete_working_edit(FILE, source, phrase, checker=check, coverage=coverage,
-                                         trial_budget=budget, same_context=same_context)
+    answer = world.complete_working_edit(FILE, source, phrase, checker=check, coverage=coverage, trial_budget=budget,
+                                         same_context=same_context, compare_bindings=compare_bindings)
     assert answer["completion"]["runs"] == len(tests)
     return answer, tests
 
@@ -699,6 +700,10 @@ def test_third_gap_can_be_the_last_word_in_an_attribute_lesson():
         result, calls = locate(student, source, target, {"one": [1]}, phrase="select ? over ? on ?")
         assert result["instruction"] == "select price over sum on entry" and result["changed"] == [1]
         assert result["completion"]["shared"]["index"] == 5 and len(calls) == 6
+        both, calls = locate(student, source, target, {"one": [1, 3]}, phrase="select ? over ? on ?",
+                             compare_bindings=True, budget=6)
+        assert both["instruction"] == result["instruction"] and len(calls) == 6
+        assert [r["status"] for r in both["completion"]["bindings"]] == ["compare", "no_word"]
 
 
 def test_three_gaps_in_an_instruction_for_calls_work_with_a_real_suite(tmp_path):
@@ -725,10 +730,10 @@ class Scores(unittest.TestCase):
     original = "def score(xs, ys):\n    result = min(xs)\n    return result\n\ndef best(xs):\n    result = max(xs)\n    return result\n"
     module = path / "scores.py"
 
-    def run(text, phrase):
+    def run(text, phrase, *extras):
         module.write_text(text)
         options = ["--root", path, "--file", "scores.py", "--load-session", data, "--ask-edit", phrase,
-                   "--test-edits", trial, "--infer-word", "--trial-budget", "6", "--json", "--explain"]
+                   "--test-edits", trial, "--infer-word", "--trial-budget", "6", "--json", "--explain", *extras]
         result = subprocess.run([sys.executable, "-m", "scripts.ocelot_code", *options],
                                 capture_output=True, text=True, timeout=90)
         assert module.read_text() == text
@@ -745,6 +750,9 @@ class Scores(unittest.TestCase):
     assert "Supply word 4 in --ask-edit · xs, ys" in explanation and blocked["completion"]["runs"] == 2
     directed, _ = run(second, "route ? via xs to ?")
     assert directed["changed"] == [2] and "+    result = max(xs)" in directed["patch"]
+    automatic, why = run(second, phrase, "--compare-bindings")
+    assert automatic["patch"] == directed["patch"] and automatic["completion"]["runs"] == 6
+    assert "Comparing 2 values of word 4" in why and "ys · no_word" in why and "xs · min → max · selected" in why
 
 
 @pytest.mark.parametrize("rule", ["binding_find_words", "binding_locate_word", "binding_check_words"])
@@ -754,3 +762,95 @@ def test_no_adapter_fallback_can_fill_three_gaps(world, rule):
         locate(world, catalog("previous"), catalog("price"), {"one": [2]}, phrase=THREE)
     cue, = world.s.nodes("BindingUtterance")
     assert not world.s.node(cue)["attrs"].get("completion")
+
+
+PAIR = ('a = first["old"]\nb = second["old"]\n'
+        'c = first["new"]\nd = second["new"]\n')
+LEFT_EDIT = PAIR.replace('first["old"]', 'first["new"]')
+RIGHT_EDIT = PAIR.replace('second["old"]', 'second["new"]')
+
+
+@pytest.mark.parametrize("target,word,changed", [(LEFT_EDIT, "first", 1), (RIGHT_EDIT, "second", 2)])
+def test_compare_bindings_with_the_same_field_names_after_restart(world, tmp_path, target, word, changed):
+    world.save(tmp_path / "learned")
+    with closing(WorldAdapter.load(tmp_path / "learned")) as w:
+        answer, calls = locate(w, PAIR, target, {"bad": [1, 2]}, phrase=THREE, budget=10, compare_bindings=True)
+    assert answer.get("instruction") == f"show {word} old via new" and answer["changed"] == [changed]
+    comparison = answer["completion"]
+    assert comparison["upper_bound"] == 10 and comparison["carried"] == ["first", "second"]
+    assert comparison["words"] == ["new", "new"] and comparison["inputs"] == ["old", "old"]
+    assert comparison["location"] == dict(word="old", lines=[changed], failed=1)
+    assert calls == [PAIR, PAIR, PAIR, LEFT_EDIT, PAIR, RIGHT_EDIT, PAIR, RIGHT_EDIT, PAIR, LEFT_EDIT]
+
+
+@pytest.mark.parametrize("accepted,status", [({LEFT_EDIT, RIGHT_EDIT}, "ambiguous"), (set(), "no_match")])
+def test_a_budget_never_breaks_a_tie_or_accepts_the_last_unsuccessful_change(world, accepted, status):
+    result, calls = locate(world, PAIR, accepted, {"bad": [2, 1]}, phrase=THREE, budget=256, compare_bindings=True)
+    assert result["pattern"] == status and not result["patch"]
+    assert len(calls) == 10 and calls.count(LEFT_EDIT) == calls.count(RIGHT_EDIT) == 2
+
+
+def test_the_exact_common_budget_is_required_before_any_field_trial(world):
+    args = PAIR, LEFT_EDIT, {"bad": [2, 1]}
+    answer, calls = locate(world, *args, phrase=THREE, budget=9, compare_bindings=True)
+    assert answer["pattern"] == "over_budget" and not answer["patch"] and calls == [PAIR, PAIR]
+    assert answer["completion"]["upper_bound"] == 10
+    assert [r["cost"] for r in answer["completion"]["bindings"]] == [4, 4]
+    for invalid in (dict(phrase=THREE), dict(phrase=BOTH, budget=10)):
+        with pytest.raises(ValueError, match="compare bindings"):
+            locate(world, *args, compare_bindings=True, **invalid)
+
+
+def test_no_receiver_can_take_a_word_from_another_even_when_the_words_would_work(world):
+    source = 'a = first["old"]\nb = second["new"]\n'
+    target = source.replace("old", "new")
+    result, calls = locate(world, source, target, {"bad": [1, 2]}, phrase=THREE, budget=256, compare_bindings=True)
+    assert not result["patch"] and result["pattern"] == "no_word" and calls == [source, source]
+    assert all(b["status"] == "no_word" for b in result["completion"]["bindings"])
+
+
+def test_one_oversized_choice_blocks_all_placements(world):
+    extra = "".join(f'e = second["key{i}"]\n' for i in range(4))
+    source = PAIR + extra
+    answer, calls = locate(world, source, LEFT_EDIT + extra, {"bad": [1, 2]}, phrase=THREE,
+                           budget=256, compare_bindings=True)
+    assert answer["pattern"] == "too_many_words" and not answer["patch"] and calls == [source, source]
+    assert answer["completion"]["upper_bound"] is None
+    many = "".join(f'a = item{i}["old"]\n' for i in range(9))
+    text = PAIR + many
+    reply, calls = locate(world, text, LEFT_EDIT + many, {"bad": list(range(1, 14))}, phrase=THREE,
+                          budget=256, compare_bindings=True)
+    assert not reply["patch"] and reply["pattern"] == "too_many_bindings" and calls == [text, text]
+
+
+@pytest.mark.parametrize("disturbance", ["last", "sibling", "budget", "option", "positions"])
+def test_each_context_must_be_rechecked_against_intact_evidence(world, disturbance):
+    calls = []
+
+    def measure(path, code):
+        calls.append(code)
+        success = code == LEFT_EDIT
+        if disturbance == "last" and len(calls) == 10:
+            success = not success
+        if disturbance == "sibling" and len(calls) == 8:
+            success = True
+        if len(calls) == 7 and disturbance in ("budget", "option", "positions"):
+            node = next(n for n in world.s.nodes("BindingUtterance")
+                        if world.s.node(n)["attrs"].get("word_phase") == "planned")
+            if disturbance == "budget":
+                world.s.set_attr(node, "word_budget", 24)
+            elif disturbance == "option":
+                world.s.set_attr(node, "word_bindings", False)
+            else:
+                plan = world.s.node(node)["attrs"]["word_plan"]
+                plan["origins"][0]["positions"] = [1]
+                world.s.set_attr(node, "word_plan", plan)
+        return dict(sources={path: sha256(code.encode()).hexdigest()}, suite_sha256="4" * 64,
+                    passed=["check"] if success else [], failed=[] if success else ["check"])
+
+    def visits(path, code):
+        return measure(path, code), [dict(path=path, check="check", lines=[1, 2])]
+
+    result = world.complete_working_edit(FILE, PAIR, THREE, checker=measure, coverage=visits,
+                                         trial_budget=10, compare_bindings=True)
+    assert len(calls) <= 10 and not result["patch"] and result["pattern"] in ("stale", "inconsistent")

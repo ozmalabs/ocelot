@@ -4,7 +4,7 @@ from scripts.practice_checks import EFFECT, RECEIPT, RENDER, present
 from scripts.practice_seed_lib import at, bind, choose, concat, get, record
 from scripts.track_i_seed_lib import (
     A, And, AntiUnify, Count, Eq, Exists, FilterList, Gt, IfThenElse, In, IndexedMap, L, Let,
-    Lte, MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, T, Times, V, Vec, ZipWith,
+    Lte, MapList, MapSet, Minus, N, Not, Or, Pick, Plus, Slice, Sort, Sum, T, Times, V, Vec, ZipWith,
 )
 
 
@@ -16,6 +16,7 @@ ORDER = get(PLAN, "order")
 ATTEMPTS = A("utterance", "attempts")
 BUDGET = A("utterance", "word_budget")
 SAME_CONTEXT = A("utterance", "word_context")
+COMPARE_BINDINGS = Eq(A("utterance", "word_bindings"), L(True))
 
 
 def substitute(index, text, *, words=WORDS):
@@ -146,8 +147,8 @@ def certificate():
     return Vec(EVIDENCE, A("utterance", "completion"), ATTEMPTS, proof)
 
 
-EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, SAME_CONTEXT, reached.WITHIN,
-               COMPARISON, A("utterance", "read_paths"), shared_observations(), PLAN)
+EVIDENCE = Vec(V("practice"), V("pattern"), A("pattern", "seal"), WORDS, SOURCE, BUDGET, SAME_CONTEXT,
+               COMPARE_BINDINGS, reached.WITHIN, COMPARISON, A("utterance", "read_paths"), shared_observations(), PLAN)
 CUE = A("trial", "word_cue")
 
 
@@ -157,9 +158,8 @@ def proposed_peer(options, same_fields):
     # Permit testing a single placement only when *every* such peer
     # supplied this exact word and is the entire predicted result.
     words = A("request", "instruction")
-    i = at(FilterList(IndexedMap(get(PLAN, "words"), "word", "i",
-                  IfThenElse(Eq(at(at(words, get(PLAN, "index")), 1), V("word")), V("i"), L(None))),
-                  "i", present(V("i"))), 0)
+    matches = IndexedMap(ORDER, "phrase", "i", IfThenElse(Eq(words, V("phrase")), V("i"), L(None)))
+    i = at(FilterList(matches, "i", present(V("i"))), 0)
     output = get(get(at(options, 0), "proposal"), "output")
     peers = A("request", "possible_results")
     peer = And(In(V("p"), V("locations")), same_fields(at(A("request", "cases"), V("p")), output))
@@ -253,11 +253,12 @@ def localize():
                     default=get(V("scan"), "status"))
     blocked = record(status=V("reason"), location=record(candidates=Vec(), failed=count), cost=L(2),
                      shared=V("shared"), pool=get(V("scan"), "pool"), count=get(V("scan"), "count"))
+    located = IfThenElse(reached.WITHIN, reached.locate(PLAN, over), directions_for_input())
+    compare = And(COMPARE_BINDINGS, Eq(V("reason"), L("ambiguous_context")))
     decision = bind(
         ("shared", IfThenElse(And(enough, copied), copied_word(), L(None))),
         ("scan", IfThenElse(selected, on_object(), PLAN)), ("reason", status),
-        IfThenElse(Eq(V("reason"), L("locate")), IfThenElse(reached.WITHIN, reached.locate(PLAN, over),
-                                                             directions_for_input()), blocked))
+        choose((compare, compare_bindings()), (Eq(V("reason"), L("locate")), located), default=blocked))
     return with_traces(SOURCE, observations, decision)
 
 
@@ -283,7 +284,8 @@ def directions_for_input():
     used = MapSet(FilterList(V("positions"), "site", seen), "site", at(lines, V("site")))
     detail = record(word=at(words, V("i")), failed=failures, lines=Sort(MapList(used, "line", V("line"))))
     origin = Let("positions", at(sources, V("i")),
-                 record(word=at(words, V("i")), positions=V("positions"), location=detail))
+                 record(word=at(words, V("i")), positions=V("positions"), location=detail,
+                        carried=get(V("shared"), "selected")))
     # Keep each direction distinct, including a -> b and b -> a.
     others = FilterList(V("indices"), "j", Not(Eq(V("i"), V("j"))))
     direction = record(input=at(words, V("i")), output=at(words, V("j")), donors=at(donors, V("j")))
@@ -311,9 +313,66 @@ def directions_for_input():
                           shared=V("shared"), pool=get(V("scan"), "pool"))))
 
 
+def compare_bindings():
+    """Compare every supported value of a shared word within one budget."""
+    shared = V("shared")
+    choices = get(shared, "candidates")
+    # Scope the original two-word plan to EACH value. An object that
+    # supplies no second spelling has no direction to try. Other limits
+    # block the entire comparison, including already affordable groups.
+    context = record(index=get(PLAN, "copy"), selected=V("binding"))
+    one = bind(("shared", context), ("scan", on_object()),
+               IfThenElse(Eq(get(V("scan"), "status"), L("locate")), directions_for_input(), V("scan")))
+    plans = MapList(choices, "binding", one)
+    part = V("part")
+    status = get(part, "status")
+    active = Eq(status, L("compare"))
+    groups = FilterList(V("plans"), "part", active)
+    charged = In(status, Vec(L("compare"), L("over_budget")))
+    cost = IfThenElse(charged, Minus(get(part, "cost"), L(2)), L(0))
+    amount = Plus(L(2), Sum(V("plans"), "part", cost))
+    details = ZipWith(choices, V("plans"), "binding", "part",
+                      record(word=V("binding"), status=status, count=get(part, "count"),
+                             pool=get(part, "pool"), cost=IfThenElse(charged, cost, L(None))))
+    reason = choose(
+        (Exists(V("plans"), "part", Eq(status, L("too_many_words"))), L("too_many_words")),
+        (Exists(V("plans"), "part", Not(Or(charged, Eq(status, L("no_word"))))), L("incomplete")),
+        (over(V("amount")), L("over_budget")),
+        (Eq(Count(V("groups")), L(0)), L("no_word")),
+        default=L("compare"))
+
+    def combine(items):
+        flat = {"type": "Fold", "source": V("groups"), "var_name": "part", "acc_name": "combined_parts",
+                "init": Vec(), "body": concat(V("combined_parts"), items)}
+        return MapList(flat, "entry", V("entry"))
+
+    # Keep each donor and source address aligned with its whole phrase
+    # even when two objects use precisely the same field names.
+    words = get(part, "words")
+    forward = combine(Slice(get(part, "order"), L(0), Count(words)))
+    values = combine(MapList(words, "field", get(get(part, "shared"), "selected")))
+    brief = dict(shared=shared, bindings=details, status=V("reason"))
+    ready = record(**brief, index=get(PLAN, "index"), input=get(PLAN, "input"), cost=V("amount"),
+                   count=Count(V("forward")), words=combine(words), carried=values,
+                   inputs=combine(get(part, "inputs")), donors=combine(get(part, "donors")),
+                   origins=combine(get(part, "origins")), lines=get(PLAN, "lines"),
+                   parent=V("parent"), failures=V("failures"), order=twice(V("forward")),
+                   location=record(candidates=Vec(), failed=Count(V("failed"))))
+    blocked = record(**brief, cost=IfThenElse(In(V("reason"), Vec(L("over_budget"), L("no_word"))),
+                                               V("amount"), L(None)))
+    complete = bind(("plans", plans), ("groups", groups), ("amount", amount), ("reason", reason),
+                    IfThenElse(Eq(V("reason"), L("compare")), Let("forward", forward, ready), blocked))
+    return choose((Not(present(BUDGET)), record(status=L("ambiguous_context"), shared=shared)),
+                  (Not(Eq(get(shared, "count"), Count(choices))),
+                   record(status=L("too_many_bindings"), shared=shared)), default=complete)
+
+
 def origin(phrase):
     word = at(at(phrase, get(PLAN, "input")), 1)
-    return at(FilterList(get(PLAN, "origins"), "o", Eq(get(V("o"), "word"), word)), 0)
+    carried = at(at(phrase, get(get(PLAN, "shared"), "index")), 1)
+    matches = And(Eq(get(V("o"), "word"), word),
+                  Or(Not(present(get(PLAN, "bindings"))), Eq(get(V("o"), "carried"), carried)))
+    return at(FilterList(get(PLAN, "origins"), "o", matches), 0)
 
 
 def within_estimate(options):

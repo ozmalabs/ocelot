@@ -9214,17 +9214,19 @@ class WorldAdapter:
         return compare(self, sources, checker=check_files, coverage=coverage, trial_budget=trial_budget)
 
     def complete_working_edit(self, path, working, instruction, *, checker, coverage=None, trial_budget=None,
-                              same_context=False, within=False):
+                              same_context=False, within=False, compare_bindings=False):
         """Supply coverage for two or three gaps and a test budget for ambiguous inputs.
 
         A third gap stands for a word carried unchanged through the demonstrated edit.
+        With compare_bindings and a budget, compare the possible values of that word.
 
         With same_context, require a use in the demonstrated context for each missing word.
         With within, read missing inputs from one complete region reached by all failures.
         """
         from domains.practice_completion import preview
 
-        return preview(self, path, working, instruction, checker, coverage, trial_budget, same_context, within)
+        return preview(self, path, working, instruction, checker, coverage, trial_budget, same_context, within,
+                       compare_bindings)
 
     def preview_edit_sequence(self, path, working, steps, *, checker, reorder=False, together=False, heredoc=None,
                               target_sites=()):
