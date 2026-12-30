@@ -82,6 +82,11 @@ MORE = (
 )
 
 
+ORDINARY = (
+    ("extend", "{old}=None", "{old}={old}", "{name}=None", "{name}={name}"),
+    ("report", "{old}", "{old}", "{name}=None", "{name}={name}"),
+)
+
 FACTORIES = (("supply", "False", True), ("equip", "True", True), ("carry", "None", False))
 
 
@@ -103,19 +108,22 @@ def factory_examples(verb, default, named):
         yield example(False), example(True), f"{verb} {word}"
 
 
-def teach(state, *, lessons=BASIC, factories=()):
+def teach(state, *, lessons=BASIC, factories=(), ordinary=None):
     with closing(WorldAdapter(seeds=())) as w:
-        for verb, formal, actual, extra, use in lessons:
+        for entry in (*lessons, *(ORDINARY if ordinary else ())):
+            verb, formal, actual, extra, use = entry
             lesson = None
             for name, obj, field, word, func, label in [
                     ("produce", "offer", "price", "units", "square", "cost"),
                     ("publish", "name", "team", "badge", "show", "group")]:
+                leading = "area, " if ordinary == "varied" and entry in ORDINARY and lesson is not None else ""
+
                 def example(changed):
                     slots = dict(old=field, name=word, label=label)
                     params = formal + (", " + extra if changed else "")
                     args = actual + (", " + use if changed else "")
-                    return (f"def {name}({obj}, {params.format(**slots)}):\n"
-                            f"    return {func}({obj}, {args.format(**slots)})\n")
+                    return (f"def {name}({leading}{obj}, {params.format(**slots)}):\n"
+                            f"    return {func}({leading}{obj}, {args.format(**slots)})\n")
 
                 reply = w.preview_working_edits("first.py", example(True), parent=example(False),
                                                 lesson_id=lesson, unit="function_definition/*", within=True,
@@ -173,11 +181,12 @@ def probe(w, module, parent, name, keyword, *, record_refusals=False):
     return dict(attempts=candidates, runs=len(observations), eligible=report["eligible"], status=report["status"])
 
 
-def collect(siblings, selection, output, *, expanded=False, factories=False, record_refusals=False):
+def collect(siblings, selection, output, *, expanded=False, factories=False, record_refusals=False, ordinary=None):
     records = []
     with TemporaryDirectory() as tmp:
         state = Path(tmp) / "teacher"
-        teach(state, lessons=BASIC + MORE if expanded else BASIC, factories=FACTORIES if factories else ())
+        teach(state, lessons=BASIC + MORE if expanded else BASIC, factories=FACTORIES if factories else (),
+              ordinary=ordinary)
         for row in json.loads(selection.read_bytes())["cases"]:
             path = row["path"]
             parent = version(siblings / row["project"], row["parent"], path)
@@ -220,6 +229,7 @@ if __name__ == "__main__":
     parser.add_argument("grade", type=Path, nargs="?")
     parser.add_argument("--expanded", action="store_true", help="give all five lessons before probing")
     parser.add_argument("--factories", action="store_true", help="also teach the three nested examples in pairs")
+    parser.add_argument("--ordinary", choices=("equal", "varied"), help="add two lessons passing an option by keyword")
     parser.add_argument("--record-refusals", action="store_true", help="count unsupported sources as misses")
     args = parser.parse_args()
     if not args.answers:
@@ -228,4 +238,4 @@ if __name__ == "__main__":
         assess(args.siblings, args.selection, args.answers, args.grade)
     else:
         collect(args.siblings, args.selection, args.answers, expanded=args.expanded,
-                factories=args.factories, record_refusals=args.record_refusals)
+                factories=args.factories, record_refusals=args.record_refusals, ordinary=args.ordinary)
