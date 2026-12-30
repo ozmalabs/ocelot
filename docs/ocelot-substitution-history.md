@@ -131,3 +131,56 @@ python -m evaluation.repository_coding.substitution_history "$folder" --run init
 python -m evaluation.repository_coding.substitution_history "$folder" --grade initial
 python -m evaluation.repository_coding.substitution_history "$folder" --review "$out/review.json"
 ```
+
+## Two substitutions in one request
+
+30 December 2026. Freeze the graph at `645b1747` before selecting
+the next set. The [four-file exercise](ocelot-combining-evidence.md)
+needed tests written specifically for the change. Try a weaker
+instruction on a wider sample without hand-picking a lesson or
+location for any one revision.
+
+```mermaid
+flowchart TD
+ A[Select complete files with two substitutions] --> B[Keep the two triples of kind and spellings]
+ B --> C[One count check for each substitution]
+ B --> D[Also supply parent syntax kinds and counts]
+ E[Teach from short examples and save] --> F[Reload for each request]
+ C --> F
+ D --> F
+ F --> G[Save all first responses and comparison results]
+ G --> H[Open the revised files and check exact bytes]
+ H --> I[Repeat on completed inputs and examine errors]
+```
+
+1. Repeat the bounded five-history selection above for Python and
+   JavaScript. Select exactly two distinct triples with the same
+   64-site total limit and four distinct old and new spellings.
+   Keep the first eligible file per revision in the existing hash
+   order. Exclude repeat versions. Count earlier mentions as of
+   `645b1747`. Earlier inspections of these histories can overlap
+   even with previously unlisted revisions.
+2. Sort the two instructions by kind and spelling. Give both
+   triples and the original file, with no line numbers. Teach two
+   short examples per kind. Compare the two explicit steps with
+   one phrase taught on two complete rehearsals per pair of kinds.
+   Use the same graph revision for all trials. Preserve refusals,
+   ambiguity and unsupported cases in the totals.
+3. In the first condition, a check for each requested change
+   requires one fewer old leaf and one more new leaf of that kind.
+   Use at least one as the threshold, without revealing how many
+   changed. In a separate guided condition, supply the immediate
+   syntax parent kinds of the changes and the requested count
+   for each kind of parent. One check per instruction and parent
+   kind requires the corresponding decrease and increase.
+   These are **counts**, not tests of program behaviour. The
+   guided condition discloses information from the reference.
+4. Compare simultaneous whole-word replacements, replacements
+   of every matching leaf of the requested kind, and the same
+   operation restricted to supplied parent kinds. Freeze all
+   predictions before grading with the revised files. Count
+   extra proposals on completed inputs using the original
+   requirements. Measure exact files, different files, withheld
+   patches, questions and how many versions were checked.
+   No sibling code runs. No change to the graph follows from
+   inspecting the answers in this comparison.
