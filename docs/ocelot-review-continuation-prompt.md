@@ -67,8 +67,9 @@ bash evaluation/repository_coding/check.sh --practice
 ```
 
 Use the [evaluation environment](ocelot-native-learning.md#environment-for-the-history-exercises).
-The [component review](ocelot-integration-review.md) covers wider
-checks and known failures. Preserve the first result on each new
+The [five guided changes](ocelot-integration-review.md#five-supervised-changes)
+list what the instructor supplied. [Repeat them](ocelot-integration-review.md#repeat-the-five-checks)
+with the separate editor hidden. Preserve the first result on each new
 task. Log any instruction, approval, location or test supplied
 afterwards. Keep inspected examples for regression testing.
 

@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Recheck five supervised exercises without access to the separate editor.
+# Run only on trusted local histories. The exercises execute project tests.
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+    echo "Usage: bash evaluation/repository_coding/replay_native.sh NEW_OUTPUT_DIRECTORY" >&2
+    exit 2
+fi
+
+umask 077
+mkdir -- "$1"
+out="$(cd "$1" && pwd -P)"
+root="$(cd "$(dirname "$0")/../.." && pwd -P)"
+cd "$root"
+userbase="$(python -m site --user-base)"
+browsers="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
+
+# Run inside a private network namespace. Keep project code read-only.
+# Each exercise gets a fresh temporary home and a directory for
+# reports. Hide the coding editor behind an empty, read-only mount.
+# The existing substrate_rs module in runners/dsl/python remains available.
+replay_example() {
+    local name="$1" driver="$2" checks=--check
+    shift 2
+    if [[ "$driver" == learned_sequences ]]; then checks=--browser; fi
+    echo "Replaying $driver"
+    env -i PATH="$PATH" NODE_PATH="${NODE_PATH:-}" LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+        PLAYWRIGHT_BROWSERS_PATH="$browsers" OZMA_CHROMIUM="${OZMA_CHROMIUM:-}" \
+        PYTHONPATH="$root:$root/runners/dsl/python:$root/../ozagia/src${PYTHONPATH:+:$PYTHONPATH}" \
+        HOME=/tmp/home XDG_CACHE_HOME=/tmp/home/cache XDG_STATE_HOME=/tmp/home/state \
+        PYTHONUSERBASE="$userbase" PYTHONDONTWRITEBYTECODE=1 OZMA_NO_LLM=1 \
+        OZMA_SEED_PERSIST_DISABLED=1 OZAGIA_EVAL_LIVE=0 OCELOT_TEST_LIVE_STATE=0 \
+        OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 RAYON_NUM_THREADS=2 \
+        bwrap --die-with-parent --new-session --unshare-net --unshare-pid --unshare-ipc \
+            --ro-bind / / --dev /dev --proc /proc --tmpfs /run --tmpfs /tmp --dir /tmp/home \
+            --bind "$out" /run/reports --tmpfs "$root/runners/coding" --remount-ro "$root/runners/coding" \
+            --chdir "$root" python -m "evaluation.repository_coding.$driver" "$@" \
+            "/run/reports/$name.json" "$checks"
+    local received="$out/$name.json"
+    local recorded="evaluation/reports/ocelot_native_20261229/$name.json"
+    if [[ "$driver" != learned_sequences ]]; then
+        cmp "$received" "$recorded"
+        return
+    fi
+    # Studio's optional graphics tests depend on the local EGL device.
+    # Require all tests accounted for, at least as many passes and an
+    # exact match for every other field, including browser outcomes.
+    python - "$received" "$recorded" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+
+def evidence(path):
+    report = json.loads(Path(path).read_bytes())
+    tests = report["studio"]["independent"]["generated"]
+    passed, skipped = tests.pop("unit_pass"), tests.pop("unit_skipped")
+    return report, passed, skipped
+
+
+new, passed, skipped = evidence(sys.argv[1])
+recorded, previous, optional = evidence(sys.argv[2])
+if (new != recorded or passed < previous or skipped < 0 or passed + skipped != previous + optional):
+    raise SystemExit("Review the changed Studio report")
+print(f"Studio unit tests passed {passed}, skipped {skipped}")
+PY
+}
+replay_example ozma-keyed guided_ozma
+replay_example ozmaos guided_ozmaos
+replay_example surrounding-edits surrounding_edits ../ozagia
+replay_example sdk-sketch sdk_sketch ../ozma-sdk
+replay_example learned-sequences learned_sequences ../ozmastudio
+echo "All five supervised examples passed."

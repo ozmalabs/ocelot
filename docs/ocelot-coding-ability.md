@@ -32,8 +32,9 @@ Ocelot can also draft small Python functions from integer examples,
 [reuse a confirmed calculation on another caller](ocelot-recall-function.md#try-a-second-caller),
 [learn a comparison from a measured value](ocelot-measured-comparisons.md)
 or [use a confirmed function to change another file](ocelot-computed-edits.md#try-a-calculation).
-These are supervised previews.
-You choose the examples, check the patch and run appropriate tests.
+See [five worked changes](ocelot-integration-review.md#five-supervised-changes)
+for examples from each project and the instructions they required.
+These are supervised previews. You choose the examples, check the patch and run appropriate tests.
 You can [report what passed and failed](ocelot-check-feedback.md#record-a-check)
 to prevent a repeat of the same unsuccessful change.
 It still struggles with independent tickets. On the

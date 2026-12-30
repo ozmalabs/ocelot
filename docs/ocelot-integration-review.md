@@ -1,4 +1,67 @@
-# Coding and component checks on the merged editor
+# Coding and component checks
+
+30 December 2026. **Start by [teaching Ocelot an edit](ocelot-coding-ability.md#learn-from-a-working-edit)**.
+The agent can infer a transformation from examples, ask which
+interpretation you intended and reuse the answer in a fresh session.
+It previews a patch. You still decide whether the requirement is
+right, whether the tests establish it and whether to apply the change.
+
+## Five supervised changes
+
+We repeated the following exercises with the separate editor hidden.
+All five use the existing substrate and [graph rules](ocelot-native-learning.md#plan).
+The instructor had already seen the changes. Each row measures a
+specific part of a commit. These exercises give no new estimate of
+unaided ticket completion or time saved.
+
+| History | What the instructor supplied | What the graph did |
+| --- | --- | --- |
+| [Ozma `9480e11d`](ocelot-instructed-values.md) | Two ranking examples, four table examples, the syntax units and four new labels with their keys and placements | Reproduced a JavaScript ranking change and four Python table updates. All four ranking tests passed. |
+| [OzmaOS `79a23f6c`](ocelot-contained-edits.md#guided-ozmaos-replay) | Six examples including the new algorithm, three lessons in order and one confirmation | Restored the full script. Removing any of the three edits broke the upstream regression. |
+| [Ozagia `1b954697`](ocelot-surrounding-edits.md#guided-result) | Two short demonstrations, an enclosing block confirmation and the new module missing just two observer calls | Restored both calls around the planner. All nine tests passed. A separate observation checked the order, which the tests missed. |
+| [SDK `f2a1d561`](ocelot-in-context.md#sdk-results) | Six demonstrations, two confirmations, a marked expression, the schema, two examples of outputs and an answer about equality | Produced the same Python syntax tree with different line wrapping. All twelve tests passed even without the new loop. |
+| [Studio `ad76155c`](ocelot-learned-sequences.md#studio) | Five learned edits, two demonstrations of the whole sequence and a suite of event checks | Recalled the sequence from one phrase. It used 79 runs to locate and check the edits. Three defensive checks differ from upstream. Browser tests passed. |
+
+## Repeat the five checks
+
+Use a Linux checkout with the [native module and parsers](ocelot-native-learning.md#environment-for-the-history-exercises).
+Keep the trusted sibling histories beside Ocelot. These checks run
+archived code. Install the projects’ dependencies, Git, Bubblewrap
+with user namespaces, Node, TypeScript, Xvfb, and Node Playwright
+with Firefox. Put `tsc` on `PATH`, set `NODE_PATH` to the directory
+containing Playwright and use the browser cache for that installation.
+Keep the checkout and dependencies outside `/tmp` and `/run`, which
+the [script](../evaluation/repository_coding/replay_native.sh) replaces
+with temporary filesystems. It also gives each run a fresh home, a
+private network namespace and an empty read-only `runners/coding`.
+The rest of the host filesystem remains readable.
+
+```bash
+out="$(mktemp -d)"
+bash evaluation/repository_coding/replay_native.sh "$out/reports"
+```
+
+The script compares four reports byte for byte with the
+[recorded results](../evaluation/reports/ocelot_native_20261229).
+For Studio it requires the same report apart from the optional
+unit test counts. It requires the same total and at least as many
+passes. Software rendering exercised four more tests here, giving
+145 passes and one skip. The ordinary, WebGL and second pointer
+browser checks all passed. In a separate run, tracing process launches
+through the descendants of all five exercises found no attempt to run
+`ocelot-code`, `cargo`, `rustc` or a program in `runners/coding`.
+
+**One Studio browser run failed** at `graph/tests/browser.mjs:533`
+with an empty trend after revision two. We kept the assertion and
+ran the unchanged browser suite twice with each implementation.
+All four passed. In a separate copy of the 256-worker fixture,
+keeping the second file empty for 220 ms during an update reproduced
+the failure on both versions. Writing normally or renaming a complete
+file into place passed on both. The dashboard polls every 100 ms
+and clears selection on invalid input. The first failure had no
+file timing trace. This experiment shows one possible cause.
+
+## Earlier editor checks
 
 27 December 2026. **Use Ocelot with review.** The merged editor can
 [derive two fields from failing checks](ocelot-loop-summary.md#recovery-results)
